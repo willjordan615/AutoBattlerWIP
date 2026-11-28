@@ -156,7 +156,7 @@ prism('Plume dark outline',plume,.06,.15,dark,.022)
 center=(.22,2.16)
 prism('Swept crimson plume',[(center[0]+(a-center[0])*.87,center[1]+(b-center[1])*.78) for a,b in plume],-.025,.09,red,.025)
 # Large shield is the Bruiser's identifier.
-shield_start=set(bpy.context.scene.objects) Rounded shield layers and sculpted boss.
+shield_start=set(bpy.context.scene.objects) # Rounded shield layers and sculpted boss.
 cx=-.58
 poly=[(-.43,1.32),(-.26,1.40),(0,1.48),(.26,1.40),(.43,1.32),(.39,.96),(.26,.70),(0,.48),(-.26,.70),(-.39,.96)]
 def shield(scale):
