@@ -31,6 +31,7 @@ def finish(o,m,name,bevel=0):
     o.data.materials.append(m)
     if bevel:
         b=o.modifiers.new('Hand finished edges','BEVEL'); b.width=bevel; b.segments=3
+        if hasattr(o.data,'use_auto_smooth'): o.data.use_auto_smooth=True
         n=o.modifiers.new('Weighted normals','WEIGHTED_NORMAL')
     return o
 
@@ -55,6 +56,7 @@ def prism(name,poly,y,depth,m,bevel=.025):
     f += [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
     mesh=bpy.data.meshes.new(name);mesh.from_pydata(v,[],f);mesh.update()
     o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active=o;o.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');o.select_set(False)
     return finish(o,m,name,bevel)
@@ -116,8 +118,8 @@ area('Rim',(0,3,5),600,(1,.78,.52),3)
 scene=bpy.context.scene
 scene.world.color=(.22,.22,.22)
 scene.render.engine='CYCLES'
-scene.cycles.samples=24
-scene.cycles.use_denoising=True
+scene.cycles.samples=128
+scene.cycles.use_denoising=False
 scene.render.resolution_x=192;scene.render.resolution_y=224;scene.render.resolution_percentage=100
 scene.render.film_transparent=True
 scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'

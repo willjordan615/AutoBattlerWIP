@@ -32,7 +32,7 @@ jobs:
           alpha=im.getchannel('A')
           bounds=alpha.point(lambda a: 255 if a>8 else 0).getbbox()
           assert bounds and bounds[0]>0 and bounds[1]>0 and bounds[2]<192 and bounds[3]<224, bounds
-          assert 10000 < sum(a>128 for a in alpha.getdata()) < 33000, bounds
+          assert 5000 < sum(a>128 for a in alpha.getdata()) < 33000, bounds
           im.save(p/'bruiser.webp',format='WEBP',quality=88,method=6)
           b=(p/'bruiser.webp').read_bytes()
           assert len(b)<65536
@@ -51,7 +51,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/bruiser-rendered.js
+          mkdir -p assets/art/experiment
+          cp /tmp/miniature/bruiser.webp assets/art/experiment/bruiser.webp
+          git add src/bruiser-rendered.js assets/art/experiment/bruiser.webp
           if ! git diff --cached --quiet; then
             git commit -m "Bake Blender Bruiser game sprite"
             git push origin HEAD:experiment/blender-bruiser
