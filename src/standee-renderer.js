@@ -1,5 +1,6 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-exposure-5012';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-exposure-5012';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-paperdoll-5013';
+import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-paperdoll-5013';
+import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-paperdoll-5013';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -19,9 +20,11 @@ export function poseFor(piece,time,animate=true){
  const lean=phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null}={}){
  const sprites=new Map();let stageKey=null,stage=null;
- function sprite(type){
+ const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
+ function sprite(type,color,frame=0){
+  if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
   if(!makePath)return null;
   if(!sprites.has(type)){
    try{const c=makeCanvas(96,112),ctx=c.getContext('2d');if(!ctx||!paintStandee(ctx,type,makePath))return null;sprites.set(type,c);}
@@ -48,7 +51,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.restore();
  }
  function piece(ctx,p,time,animate=true){
-  const art=sprite(p.type);if(!art)return false;
+  const art=sprite(p.type,p.color,paperdollFrame(p,time,animate));if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
@@ -66,7 +69,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const text=p.type==='bruiser'?'B':p.type==='rogue'?'R':'A';ctx.strokeText(text,p.x,p.y+p.r*.77+6);ctx.fillStyle='#eee9d9';ctx.fillText(text,p.x,p.y+p.r*.77+6);ctx.restore();
  }
  function ghost(ctx,p,t){
-  const art=sprite(p.type);if(!art)return false;
+  const art=sprite(p.type,p.color);if(!art)return false;
   ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y);
   ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
   ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();return true;

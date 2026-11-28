@@ -4,3 +4,6 @@
 
 ## Painted chassis (5.0.4)
 `bruiser-painted.webp`, `rogue-painted.webp`, `ranged-painted.webp`: original concept images generated with OpenAI image generation for this project, approved by the project owner, then cropped, contrast-adjusted and resized to 96 × 112 transparent WebP for menu portraits only; battlefield miniatures are separately authored vectors in src/standee-art.js. Not represented as third-party CC0 artwork. No external textures are embedded in these derivatives.
+
+## Illustrated Bruiser paperdoll (5.0.13)
+`bruiser-paperdoll.webp`: original OpenAI-generated character component illustration, extracted into a transparent 96 × 160 atlas for this project. Ten separately drawn layers; recolored at runtime. No third-party assets incorporated.
