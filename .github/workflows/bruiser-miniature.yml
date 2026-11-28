@@ -22,6 +22,7 @@ jobs:
       - name: Render transparent miniature
         run: |
           mkdir -p /tmp/miniature
+          python3 -m py_compile scripts/art/render-bruiser.py
           blender --background --factory-startup --python-exit-code 1 --python scripts/art/render-bruiser.py -- /tmp/miniature/cel.png cel
           blender --background --factory-startup --python-exit-code 1 --python scripts/art/render-bruiser.py -- /tmp/miniature/bold.png bold
           /usr/bin/python3 - <<'PY'
@@ -55,7 +56,7 @@ jobs:
           d=ImageDraw.Draw(sheet)
           # Same camera and geometry, compare material treatments and real display sizes.
           baseline=Image.open('assets/art/experiment/bruiser-bold.webp').convert('RGBA')
-          for row,(label,art) in enumerate([('Previous bold cel',baseline),('New four-tone cel',cel),('New bold cel',bold)]):
+          for row,(label,art) in enumerate([('Previous bold cel',baseline),('Refined four-tone',cel),('Refined bold cel',bold)]):
               top=row*140
               d.text((12,top+5),label,fill='#eee7d7')
               for x,size in [(75,96),(204,48),(290,32),(370,24)]:
