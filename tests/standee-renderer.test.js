@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandeeRenderer,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER} from '../src/standee-renderer.js';
-import {STANDEE_PARTS,STANDEE_TYPES} from '../src/standee-art.js';
+import {createStandeeRenderer,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER,LIGHT_ART_MULTIPLIER} from '../src/standee-renderer.js';
+import {STANDEE_PARTS,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame,lightPaperdollPose} from '../src/standee-art.js';
 import {normalizeSettings} from '../src/performance-settings.js';
 function harness(){
  const canvases=[],calls=[];
@@ -10,12 +10,12 @@ function harness(){
  const renderer=createStandeeRenderer({makePath:d=>({d}),makeCanvas:(w,h)=>{const c={width:w,height:h,getContext:()=>ctx};canvases.push(c);return c;}});
  return {renderer,canvases,calls,ctx};
 }
-test('three distinct modular pieces cached once',()=>{
+test('three distinct modular pieces cached per pose and team',()=>{
  const {renderer,canvases,ctx}=harness();assert.deepEqual(STANDEE_TYPES,['bruiser','rogue','ranged']);
  assert.ok(Object.values(STANDEE_PARTS).every(x=>x.length>=12));assert.equal(renderer.available(),true);assert.equal(canvases.length,3);
  const p=Object.freeze({id:1,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:20,color:'#ffffff',facing:0,attackPhase:'windup'});
  for(let i=0;i<5;i++){assert.equal(renderer.piece(ctx,p,i),true);renderer.label(ctx,p);}
- assert.equal(canvases.length,3);
+ assert.equal(canvases.length,4);
 });
 test('stage is cached and rebuilt only for changed geometry or raster scale',()=>{
  const {renderer,canvases,ctx}=harness(),arena=Object.freeze({obstacles:Object.freeze([Object.freeze({x:100,y:120,w:40,h:80})])});
@@ -36,7 +36,7 @@ test('larger art and foreground team rim keep the simulation radius untouched',(
  const {renderer,calls,ctx}=harness();
  const p=Object.freeze({id:1,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:20,color:'#64b3ff',facing:0});
  assert.equal(STANDEE_SCALE,4.05);renderer.piece(ctx,p,0,false);
- const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-11*4.05)<1e-9);
+ const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*4.05*LIGHT_ART_MULTIPLIER)<1e-9);
  const front=calls.filter(c=>c[0]==='ellipse').at(-1);assert.equal(front[3],12.5);assert.equal(p.r,11);
  assert.equal(ctx.strokeStyle,p.color);
 });
@@ -80,9 +80,9 @@ test('paperdoll caches frames by color and pose',()=>{
  assert.notEqual(doll.frame('#f58086',0),a);assert.equal(made,5);
 });
 
-test('Bruiser artwork is 20 percent larger without changing base or other chassis',()=>{
+test('All chassis artwork is 20 percent larger without changing the bases',()=>{
  assert.equal(BRUISER_ART_MULTIPLIER,1.2);
- assert.ok(Math.abs(artScale(11,200,0,'bruiser')/artScale(11,200,0,'rogue')-1.2)<1e-9);
+ assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.ok(Math.abs(artScale(11,200,0,'bruiser')/artScale(11,200,0,'rogue')-1)<1e-9);
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
  assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*4.05*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
@@ -109,4 +109,27 @@ test('larger cosmetic sword uses padded frames without changing the body anchor'
  const doll=createBruiserPaperdoll({source:{},makeCanvas:(width,height)=>({width,height,getContext:()=>ctx})});
  for(const i of [0,7,8,9,10,11,12]){const a=doll.frame('#64b3ff',i);assert.equal(a.width,96+2*PAPERDOLL_PADDING);assert.equal(a.height,112+2*PAPERDOLL_PADDING);}
  assert.equal(scales.length,7);assert.ok(scales.every(v=>v[0]===1.2&&v[1]===1.2));
+});
+
+test('light chassis have distinct cached poses keyed to their own attack phases',()=>{
+ const {renderer,canvases,ctx,calls}=harness();
+ assert.equal(renderer.available(),true);
+ const p=Object.freeze({type:'rogue',id:3,x:120,y:200,r:11,color:'#f58086',attackPhase:'windup',attackElapsed:.12});
+ assert.equal(lightPaperdollFrame(p,0),9);assert.equal(lightPaperdollFrame({...p,type:'ranged'},0),8);
+ assert.equal(lightPaperdollFrame(p,0,false),0);
+ for(const type of ['rogue','ranged']){
+  const q={...p,type};
+  const before=canvases.length;assert.equal(renderer.piece(ctx,q,0),true);
+  assert.equal(renderer.piece(ctx,q,0),true);assert.equal(canvases.length,before+1);
+  assert.equal(renderer.piece(ctx,{...q,attackPhase:'recovery',attackElapsed:0},0),true);
+  assert.equal(canvases.length,before+2);
+  assert.equal(renderer.piece(ctx,{...q,color:'#f4d16f'},0),true);
+  assert.equal(canvases.length,before+3);
+  assert.equal(renderer.piece(ctx,q,0,false),true);
+  assert.equal(canvases.length,before+4);
+ }
+ assert.ok(lightPaperdollPose('rogue',9).rear>0&&lightPaperdollPose('rogue',10).rear<0);
+ assert.ok(lightPaperdollPose('ranged',9).rear<lightPaperdollPose('ranged',7).rear);
+ assert.equal(lightPaperdollPose('ranged',0).rear,0);
+ assert.ok(calls.some(c=>c[0]==='rotate'&&c[1]!==0));
 });

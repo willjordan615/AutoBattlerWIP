@@ -9,3 +9,5 @@
 `bruiser-paperdoll.webp`: original OpenAI-generated character component illustration, extracted into a transparent 96 × 160 atlas for this project. Ten separately drawn layers; recolored at runtime. No third-party assets incorporated.
 
 The decorative sword layer is original procedural vector artwork, drawn into the cached paperdoll poses. No external artwork is used for it.
+
+The Rogue and Ranged battlefield paperdolls reuse the original vector chassis artwork with articulated layers, procedural team accents and cached poses. No additional external assets or runtime dependencies.

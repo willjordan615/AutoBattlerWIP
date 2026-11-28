@@ -1,12 +1,13 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-sword-size-5016';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-sword-size-5016';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-sword-size-5016';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-light-paperdolls-5017';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-28-light-paperdolls-5017';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-light-paperdolls-5017';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 export const STANDEE_SCALE=4.05;
 export const BRUISER_ART_MULTIPLIER=1.20;
-export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
+export const LIGHT_ART_MULTIPLIER=1.20;
+export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'||type==='ranged'?LIGHT_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);
@@ -18,14 +19,16 @@ export function poseFor(piece,time,animate=true){
  if(!animate)return {flip,bob:0,lean:0};
  const move=piece.moving?1:0,phase=piece.attackPhase;
  const bob=move?Math.abs(Math.sin(time*13+piece.id*.7))*1.7:Math.sin(time*3+piece.id)*.45;
- const lean=piece.type==='bruiser'&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
+ const lean=STANDEE_TYPES.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null}={}){
  const sprites=new Map();let stageKey=null,stage=null;
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
+ const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
  function sprite(type,color,frame=0){
   if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
+  if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
   if(!makePath)return null;
   if(!sprites.has(type)){
    try{const c=makeCanvas(96,112),ctx=c.getContext('2d');if(!ctx||!paintStandee(ctx,type,makePath))return null;sprites.set(type,c);}
@@ -56,7 +59,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.restore();
  }
  function piece(ctx,p,time,animate=true){
-  const art=sprite(p.type,p.color,paperdollFrame(p,time,animate));if(!art)return false;
+  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate):lightPaperdollFrame(p,time,animate));if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
