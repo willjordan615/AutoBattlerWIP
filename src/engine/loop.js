@@ -1,16 +1,16 @@
 // Engine subsystem: loop. See AGENTS.md for ownership and test routes.
-import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r7';
-import {chooseTarget} from './targeting.js?v=engine-360-r7';
-import {distance,clearLine,bound} from './geometry.js?v=engine-360-r7';
-import {measure} from './telemetry.js?v=engine-360-r7';
-import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r7';
-import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r7';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r7';
-import {chooseMovement} from './movement.js?v=engine-360-r7';
-import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r7';
-import {resolveCollision} from './collision.js?v=engine-360-r7';
-import {advanceProjectiles} from './projectiles.js?v=engine-360-r7';
-import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r7';
+import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r8';
+import {chooseTarget} from './targeting.js?v=engine-360-r8';
+import {distance,clearLine,bound} from './geometry.js?v=engine-360-r8';
+import {measure} from './telemetry.js?v=engine-360-r8';
+import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r8';
+import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r8';
+import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r8';
+import {chooseMovement} from './movement.js?v=engine-360-r8';
+import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r8';
+import {resolveCollision} from './collision.js?v=engine-360-r8';
+import {advanceProjectiles} from './projectiles.js?v=engine-360-r8';
+import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r8';
 
 // Presentation-only outcomes, derived from existing evasion-filtered contacts.
 // A volley remains unresolved until its final lane expires; one successful

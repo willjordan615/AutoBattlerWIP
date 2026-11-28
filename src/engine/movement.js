@@ -1,10 +1,10 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r7';
-import {clearLine,distance,rectHit,clamp} from './geometry.js?v=engine-360-r7';
-import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r7';
-import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r7';
-import {coordinationStacks} from './stats.js?v=engine-360-r7';
-import {measure} from './telemetry.js?v=engine-360-r7';
+import {CHASSIS,radiusOf} from './config.js?v=engine-360-r8';
+import {clearLine,distance,rectHit,clamp} from './geometry.js?v=engine-360-r8';
+import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r8';
+import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r8';
+import {coordinationStacks} from './stats.js?v=engine-360-r8';
+import {measure} from './telemetry.js?v=engine-360-r8';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;

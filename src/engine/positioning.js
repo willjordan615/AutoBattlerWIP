@@ -1,9 +1,9 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
-import {stats,coordinationStacks} from './stats.js?v=engine-360-r7';
-import {distance,clearLine,clamp,rectHit} from './geometry.js?v=engine-360-r7';
-import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r7';
-import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r7';
-import {recentMovement} from './collision.js?v=engine-360-r7';
+import {stats,coordinationStacks} from './stats.js?v=engine-360-r8';
+import {distance,clearLine,clamp,rectHit} from './geometry.js?v=engine-360-r8';
+import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r8';
+import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r8';
+import {recentMovement} from './collision.js?v=engine-360-r8';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
@@ -107,6 +107,9 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   // same damage-independent pressure, preserving distance and existing weight.
   if(arm?.safetyPressure)features.safety=Math.min(1,nearest/Math.max(145,st.range*.95))-pressure*.55;
  }
+ // Slightly amplify the existing incoming-pressure term only in production.
+ // Do not change standing/retreating opponent pressure or drafted weights.
+ if(experiment==='production')features.safety-=.12*approachingThreat;
  features.safety-=1.5*encirclementRisk(encirclement,point);
  let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.

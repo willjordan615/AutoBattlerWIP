@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-28-awareness-508';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-28-awareness-509';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

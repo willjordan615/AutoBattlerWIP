@@ -40,3 +40,17 @@ test('hybrid target cards add only registered bonuses and stack without slots',(
  assert.match(cardSummary({kind:'target',key:'guardian'}),/\+5 base HP/);
  assert.match(cardDetail({kind:'target',key:'duelist'}),/4\.5 base movement speed/);
 });
+
+test('production applies a small extra safety cost only for incoming pressure on all chassis',()=>{
+ for(const type of ['bruiser','rogue','ranged']){
+  const b=spawn([type,'bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],44);
+  const [u,e]=b.units;Object.assign(u,{x:200,y:200});Object.assign(e,{x:300,y:200,intent:{x:-1,y:0}});
+  const st=stats(u),score=()=>positionScore(b,u,e,u,st,[e]);
+  const production=score();b.aiExperiment='threat-position';const baseline=score();
+  assert.ok(baseline-production>0&&baseline-production<.12,type);
+  for(const x of [0,1]){
+   e.intent={x,y:0};b.aiExperiment='production';const p=score();b.aiExperiment='threat-position';assert.equal(score(),p);
+  }
+  e.intent={x:-1,y:0};u.chassis.weights.safety=0;b.aiExperiment='production';const p=score();b.aiExperiment='threat-position';assert.equal(score(),p);
+ }
+});
