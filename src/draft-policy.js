@@ -1,6 +1,8 @@
 // Pure draft valuation: no engine rule changes, no hidden information, no RNG.
-import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r4';
-import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES} from './engine/module-registry.js?v=engine-360-r4';
+import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r5';
+import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES} from './engine/module-registry.js?v=engine-360-r5';
+
+import {placementRisk} from './engine/round.js?v=engine-360-r5';
 
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 const sum=(xs,f)=>xs.reduce((n,x)=>n+f(x),0);
@@ -14,7 +16,7 @@ const EXTRA_TRAITS={
  'passive:anchor':{survival:1,control:.5},'passive:wake':{control:.8,mobility:.7},
  'passive:repulsion':{survival:.7,control:.8},
  'target:opportunist':{focusFire:.8,mobility:.4},'target:pursuer':{mobility:.8,focusFire:.4},
- 'target:challenger':{focusFire:.7,control:.3}
+ 'target:challenger':{focusFire:.7,control:.3},'target:underdog':{control:.7,focusFire:.3}
 };
 // Weak priors only: 3.2 matched first-copy findings predate the 3.3 AI.
 // No direct conversion of card win correlations to scores. Keep all shifts small.
@@ -26,10 +28,26 @@ const invested=u=>u.modules.filter(x=>x.kind==='attack'||x.kind==='target').leng
 const baseWeight=(u,key)=>BASE_WEIGHTS[u.type][METRICS.indexOf(key)]||0;
 export function draftContext(match,index){
  const opponents=match.players.filter((p,i)=>i!==index&&p.hp>0),units=opponents.flatMap(p=>p.squad);
+ const active=opponents.length+1,hps=opponents.map(p=>p.hp),risks=opponents.map(p=>placementRisk(p,match.round,active,active));
  return {round:match.round,opponents:opponents.length,opponentUnits:units.length,
+  ownEliminationRisk:placementRisk(match.players[index],match.round,active,active),
+  opponentRiskSpread:risks.length>1?Math.max(...risks)-Math.min(...risks):0,
+  opponentHpSpread:hps.length>1?(Math.max(...hps)-Math.min(...hps))/Math.max(1,...hps):0,
   rangedShare:units.length?units.filter(u=>u.type==='ranged').length/units.length:0,
   opponentTeams:opponents.filter(p=>p.squad.length>1).length,
   opponentSlowShare:units.length?units.filter(u=>(u.mods.disruption||0)>0||u.passives.includes('wake')).length/units.length:0};
+}
+// Applied after empirical valuation: current standings are not learned model features.
+export function standingsDraftParts(card,context,score,skill=1){
+ const parts=[],add=(reason,points)=>{if(Math.abs(points)>=.01)parts.push({reason,points:Number(points.toFixed(2))})};
+ const c=context;
+ add('Immediate value under elimination risk',skill*(c.ownEliminationRisk||0)*clamp((score-21)*.18,-3,3));
+ if(card.kind==='target'){
+  if(card.key==='underdog')add('Player standings opportunity',c.opponents===1?-20:skill*(4*(c.opponentHpSpread||0)-1));
+  if(card.key==='executioner'&&c.opponents>1)add('Match elimination opportunity',skill*3*(c.opponentRiskSpread||0));
+  if(card.key==='opportunist'&&c.opponents>1)add('Round placement opportunity',skill*(1+Math.min(1,(c.ownEliminationRisk||0))));
+ }
+ return parts;
 }
 export function refineDraftParts({player,card,chassisIndex,passiveSlot,preferences:p,context:c,parts:original,traits,legacyEvaluate}){
  const parts=original.map(x=>({...x}));

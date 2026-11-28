@@ -1,6 +1,6 @@
-import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r4';
+import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r5';
 // Headless match orchestration: no DOM, Canvas or wall-clock dependencies.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r4';
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r5';
 export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
 export function cooperativeWeight(players){const alive=players.filter(p=>p.hp>0);return alive.length?alive.filter(p=>p.squad.length>1).length/alive.length:0;}
 export const catalog=[
@@ -41,7 +41,7 @@ export function ensureDraftChoice(match){
  const original=d.originalPool.findIndex(card=>card.uid===fallback.uid);
  if(original>=0)d.originalPool[original]={...fallback};
 }
-export function sampleOffer(match,allowUnit=true){const weight=cooperativeWeight(match.players);const offers=catalog.filter(c=>allowUnit||c.kind!=='unit');let total=offers.reduce((n,c)=>n+(COOPERATIVE_KEYS.has(c.key)?weight:1),0);let roll=match.random()*total;for(const c of offers){const w=COOPERATIVE_KEYS.has(c.key)?weight:1;if(w>0&&roll<w)return c;roll-=w;}return offers.find(c=>!COOPERATIVE_KEYS.has(c.key));}
+export function sampleOffer(match,allowUnit=true){const weight=cooperativeWeight(match.players);const offers=catalog.filter(c=>(allowUnit||c.kind!=='unit')&&(c.key!=='underdog'||match.players.filter(p=>p.hp>0).length>2));let total=offers.reduce((n,c)=>n+(COOPERATIVE_KEYS.has(c.key)?weight:1),0);let roll=match.random()*total;for(const c of offers){const w=COOPERATIVE_KEYS.has(c.key)?weight:1;if(w>0&&roll<w)return c;roll-=w;}return offers.find(c=>!COOPERATIVE_KEYS.has(c.key));}
 export function draftPool(match){
  const active=match.players.map((p,i)=>p.hp>0?i:-1).filter(i=>i>=0);
  const pool=Array.from({length:active.length+2},(_,i)=>({...sampleOffer(match),uid:match.round+'-'+i}));
@@ -61,7 +61,7 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
  if(card.kind==='attack')unit.mods[card.key]=(unit.mods[card.key]||0)+1;
   if(card.kind==='morphology'){unit.mods.growth=Number(card.key==='growth');unit.mods.shrink=Number(card.key==='shrink');unit.modules=unit.modules.filter(m=>m.kind!=='morphology');}
  if(card.kind==='target'){
-  for(const [key,value] of Object.entries(TARGET_MODULES[card.key]))unit.weights[key]+=value;
+  for(const [key,value] of Object.entries(TARGET_MODULES[card.key]))unit.weights[key]=(unit.weights[key]||0)+value;
   for(const [key,value] of Object.entries(TARGET_STAT_BONUSES[card.key]||{}))unit.mods[key]=(unit.mods[key]||0)+value;
  }
  if(card.kind==='passive'||card.kind==='utility'){

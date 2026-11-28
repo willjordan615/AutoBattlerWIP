@@ -1,4 +1,4 @@
-import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r4';
+import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r5';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
 export const DETAILS={
@@ -19,9 +19,10 @@ export const DETAILS={
  "passive:wake":"Movement leaves short-lived slowing patches, 18% movement slow. One patch per 0.5s, lasts 1.2s.",
  "passive:repulsion":"When threatened, push nearby opponents away. Cooldown 6s.",
  "utility:coordinated":"While at least one other teammate is alive, gain 10% HP, damage, movement speed, attack frequency and reach. On losing the last teammate, the bonus expires and current HP scales to preserve its percentage. Defense and physical size unchanged. Allies prefer loose formation when not productively engaged. Unique per fighter; uses one utility slot.",
- "target:opportunist":"Favor opponents whose attack is on cooldown.",
+ "target:opportunist":"Favor opponents whose attack is on cooldown, with a modest extra preference for squads close to round elimination.",
  "target:pursuer":"Increase Pursuer targeting weight by 1. Prefer opponents that are retreating.",
- "target:challenger":"Favor opponents with higher remaining HP percentage.",
+ "target:challenger":"Favor opponents with higher remaining fighter HP percentage.",
+ "target:underdog":"Increase Underdog targeting weight by 1. Favor teams with higher remaining player HP relative to other opponents. No effect when only one opposing team remains.",
  'unit:bruiser':'Recruit a durable melee Bruiser (maximum three fighters per squad). Each additional fighter reduces EVERY squad member\'s base HP and damage by 15% from the next combat round.',
  'unit:rogue':'Recruit a fast melee Rogue (maximum three fighters per squad). Each additional fighter reduces EVERY squad member\'s base HP and damage by 15% from the next combat round.',
  'unit:ranged':'Recruit a long-range projectile fighter (maximum three fighters per squad). Each additional fighter reduces EVERY squad member\'s base HP and damage by 15% from the next combat round.',
@@ -47,7 +48,7 @@ export const DETAILS={
  'attack:restless':'For 3 seconds after landing a hit, lower the priority of targeting that same enemy again. Stacks strengthen this preference for switching; other targeting weights can counteract it.',
  "attack:followthrough":"On a landed hit, move toward a valid adjacent position by the deepest struck fighter. Extra copies increase traversal speed; at two copies, prefer the opposite side and phase only through the selected fighter. Terrain and other pieces remain solid. Only a completed far-side traversal grants a free basic attack, at most once per second. Consecutive bonuses must target different fighters; the bonus cannot trigger Follow Through again.",
  'attack:disengage':'After each committed attack releases, heavily prioritize personal safety and retreat away from nearby enemies for 0.5 seconds. The fighter then re-evaluates its target normally. Works on melee and ranged attacks; extra stacks increase retreat speed by 10% each (up to 35%) without extending the retreat.',
- 'target:executioner':'Increase Kill Opportunity targeting weight by 1. Prefer enemies with a smaller percentage of HP remaining.',
+ 'target:executioner':'Increase Kill Opportunity and Match Elimination targeting weights by 1. Favor weakened fighters and, modestly, opponents whose player HP is vulnerable to elimination at the next losing placement.',
  'target:guardian':'Increase Ally Protection targeting weight by 1. Prefer enemies currently targeting your teammates. Adds 5 base maximum HP per copy before morphology and Coordinated multipliers.',
  'target:skirmisher':'Increase Preferred Range targeting weight by 1. Prefer enemies near this fighter\'s effective attack range.',
  'target:coward':'Increase Personal Safety targeting weight by 1. Prefer safer, more distant engagements; depending on other weights, this can also encourage retreat.',
@@ -78,9 +79,10 @@ export const SUMMARIES={
  "passive:wake":"Leave slowing patches while moving",
  "passive:repulsion":"Reactive space creation",
  "utility:coordinated":"+10% general stats while an ally lives · unique",
- "target:opportunist":"Favor recovering enemies",
+ "target:opportunist":"Favor recovering enemies and weakened squads",
  "target:pursuer":"Favor retreating targets",
- "target:challenger":"Favor healthy opponents",
+ "target:challenger":"Favor healthy fighters",
+ "target:underdog":"Favor high player HP · multiple opposing teams",
  'unit:bruiser':'Recruit Bruiser · each extra fighter lowers squad base HP/damage by 15%',
  'unit:rogue':'Recruit Rogue · each extra fighter lowers squad base HP/damage by 15%',
  'unit:ranged':'Recruit Ranged · each extra fighter lowers squad base HP/damage by 15%',
@@ -106,7 +108,7 @@ export const SUMMARIES={
  'attack:restless':'Recently hit enemies become lower-priority targets',
  "attack:followthrough":"Move adjacent · far-side bonus (1s, alternate targets)",
  'attack:disengage':'After attacking, retreat for 0.5s then retarget',
- 'target:executioner':'Kill Opportunity +1 · favor weakened enemies',
+ 'target:executioner':'Kill Opportunity +1 · favor weakened fighters and vulnerable players',
  'target:guardian':'Ally Protection +1 · +5 base HP',
  'target:skirmisher':'Preferred Range +1 · favor targets at ideal distance',
  'target:coward':'Personal Safety +1 · favor safer engagements',

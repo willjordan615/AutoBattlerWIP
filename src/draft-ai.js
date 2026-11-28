@@ -1,9 +1,9 @@
-import {draftContext,refineDraftParts} from './draft-policy.js?v=engine-360-r4';
-import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r4';
-import {measuredParts} from './draft-empirical.js?v=engine-360-r4';
-import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r4';
-import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r4';
-import {legal,canEquip,TARGET_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r4';
+import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r5';
+import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r5';
+import {measuredParts} from './draft-empirical.js?v=engine-360-r5';
+import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r5';
+import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r5';
+import {legal,canEquip,TARGET_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r5';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];
@@ -206,7 +206,9 @@ export function chooseCpuDraft(match,index,{policy='profiled',profile:override={
     (card.kind==='passive'||card.kind==='utility')&&
     player.squad[chassisIndex].passives.length>=2?2:1;
    for(let passiveSlot=0;passiveSlot<passiveSlots;passiveSlot++){
-    const evaluation=evaluator(player,card,chassisIndex,passiveSlot,preferences,context);
+    const raw=evaluator(player,card,chassisIndex,passiveSlot,preferences,context);
+    const standings=standingsDraftParts(card,context,raw.score,profile?.context??1);
+    const evaluation={score:raw.score+standings.reduce((n,p)=>n+p.points,0),parts:[...raw.parts,...standings],reasons:[...raw.reasons,...standings.map(p=>p.reason+' '+p.points)]};
     const variation=match.random()*(profile?.noise??2.5); // one existing RNG draw per legal option
     const adjusted=evaluation.score+variation;
     if(!best||adjusted>best.score)best={card,chassisIndex,passiveSlot,score:adjusted,

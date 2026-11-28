@@ -1,7 +1,7 @@
 // Engine subsystem: round. See AGENTS.md for ownership and test routes.
-import {rng,stats} from './stats.js?v=engine-360-r4';
-import {ARENAS,radiusOf} from './config.js?v=engine-360-r4';
-import {bound} from './geometry.js?v=engine-360-r4';
+import {rng,stats} from './stats.js?v=engine-360-r5';
+import {ARENAS,radiusOf} from './config.js?v=engine-360-r5';
+import {bound} from './geometry.js?v=engine-360-r5';
 
 export function teamPercent(state,owner){const team=state.units.filter(u=>u.owner===owner);const max=team.reduce((n,u)=>n+u.maxHp,0);return max?team.reduce((n,u)=>n+Math.max(0,u.hp),0)/max:0}
 // Randomize the *owner-to-corner assignment*, not just the arena orientation.
@@ -59,9 +59,15 @@ export function spawnFormation(players,arena=ARENAS[0],seed=1,previousSlots=null
  // provide enough clear space rather than silently shifting one team.
  throw Error('Arena cannot accommodate symmetric starting formation');
 }
-export function spawn(players,arena=ARENAS[0],seed=1,round=1,previousSlots=null){const random=rng(seed),formation=spawnFormation(players,arena,seed+round*37,previousSlots),slots=formation.slots;return {phase:'fight',time:0,tick:0,events:[],visualEvents:[],arena,spawnSlots:slots.slice(),units:players.flatMap((p,i)=>p.hp<=0?[]:p.squad.map((chassis,j)=>{const type=chassis.type,point=formation.points[i][j],u={id:i*100+j,owner:i,type,chassis,squadSize:p.squad.length,livingAllies:p.squad.length-1,x:point.x,y:point.y,cd:random()*.25,motion:[],effects:{},lastAttacked:null,lastAttackAt:-100,retaliationReady:0,effectActivations:{},disengageUntil:0,followthroughAt:0,followthroughCommit:null,focus:null,tauntedBy:null,tauntedUntil:0,facing:0,attack:null,mobilityCd:{},reactionCd:{},stateTime:0,hasteUntil:0,focusUntil:0,bulwarkUntil:0,combatStats:{damage:0,damageTaken:0,moduleDamage:{},moduleHits:{},attacks:0,shots:0,hits:0,wallHits:0,interceptions:0,dodges:0,evaded:0,prevented:0,haste:0,focus:0,bulwark:0},evadingUntil:0,phasingUntil:0,hp:1,maxHp:1,attacker:null};const st=stats(u);u.hp=u.maxHp=st.hp;bound(u,arena);return u})),players,eliminations:[],damageDealt:players.map(()=>0),zones:[],projectiles:[],nextProjectileId:1,nextAttackId:1,random}}
+export function spawn(players,arena=ARENAS[0],seed=1,round=1,previousSlots=null){const random=rng(seed),formation=spawnFormation(players,arena,seed+round*37,previousSlots),slots=formation.slots;return {phase:'fight',round,time:0,tick:0,events:[],visualEvents:[],arena,spawnSlots:slots.slice(),units:players.flatMap((p,i)=>p.hp<=0?[]:p.squad.map((chassis,j)=>{const type=chassis.type,point=formation.points[i][j],u={id:i*100+j,owner:i,type,chassis,squadSize:p.squad.length,livingAllies:p.squad.length-1,x:point.x,y:point.y,cd:random()*.25,motion:[],effects:{},lastAttacked:null,lastAttackAt:-100,retaliationReady:0,effectActivations:{},disengageUntil:0,followthroughAt:0,followthroughCommit:null,focus:null,tauntedBy:null,tauntedUntil:0,facing:0,attack:null,mobilityCd:{},reactionCd:{},stateTime:0,hasteUntil:0,focusUntil:0,bulwarkUntil:0,combatStats:{damage:0,damageTaken:0,moduleDamage:{},moduleHits:{},attacks:0,shots:0,hits:0,wallHits:0,interceptions:0,dodges:0,evaded:0,prevented:0,haste:0,focus:0,bulwark:0},evadingUntil:0,phasingUntil:0,hp:1,maxHp:1,attacker:null};const st=stats(u);u.hp=u.maxHp=st.hp;bound(u,arena);return u})),players,eliminations:[],damageDealt:players.map(()=>0),zones:[],projectiles:[],nextProjectileId:1,nextAttackId:1,random}}
 
 export function placementGroups(state){const active=state.players.map((p,i)=>p.hp>0?i:-1).filter(i=>i>=0);const alive=active.filter(i=>state.units.some(u=>u.owner===i&&u.hp>0));const dead=active.filter(i=>!alive.includes(i));const groups=[];const survivors=[...alive].sort((a,b)=>teamPercent(state,b)-teamPercent(state,a));for(const i of survivors){const score=teamPercent(state,i),last=groups.at(-1);if(last&&last[0].survivor&&Math.abs(last[0].score-score)<1e-9)last.push({owner:i,score,survivor:true});else groups.push([{owner:i,score,survivor:true}])}
  const deathTicks=new Map(state.eliminations.map(e=>[e.owner,e.tick]));dead.sort((a,b)=>(deathTicks.get(b)||0)-(deathTicks.get(a)||0));for(const i of dead){const score=deathTicks.get(i)||0,last=groups.at(-1);if(last&&!last[0].survivor&&last[0].score===score)last.push({owner:i,score,survivor:false});else groups.push([{owner:i,score,survivor:false}])}return groups.map(g=>g.map(x=>x.owner))}
 export function placementDamage(round,place,activeCount,streak){if(place===1)return 0;const base=3+(place-2)*3;return Math.round(base*(1+Math.max(0,round-1)*.35)*(1+Math.max(0,streak)*.15))}
+// Use the actual placement rules, including the prospective losing streak.
+export function placementRisk(player,round,place,activeCount){
+ if(!player||player.hp<=0||place<=1)return 0;
+ const losing=place>activeCount-Math.floor(activeCount/2);
+ return Math.min(1,placementDamage(round,place,activeCount,losing?(player.streak||0):0)/player.hp);
+}
 export function resolvePlayerHP(players,ranking,round){const bottom=Math.floor(ranking.length/2);for(let place=1;place<=ranking.length;place++){const p=players[ranking[place-1]];const losing=place>ranking.length-bottom;p.streak=losing?(p.streak||0)+1:0;p.hp=Math.max(0,p.hp-placementDamage(round,place,ranking.length,losing?p.streak-1:0))}return players}

@@ -7,7 +7,7 @@ export const CHASSIS={
  rogue:{name:'Rogue',hp:95,damage:18,range:60,speed:95.45,rate:.82,defense:1,radius:11,delivery:'melee',fill:'#c2a1fa',desc:'Fast opportunistic melee'},
  ranged:{name:'Ranged',hp:80,damage:14,range:160,speed:62,rate:1.12,defense:0,radius:11,delivery:'projectile',fill:'#8ce7bd',desc:'Long-range projectile attacker'}
 };
-export const METRICS=['kill','damage','threat','distance','allyProximity','safety','protection','ability','isolation','preferredRange','coordinated','independent','opportunist','pursuer','challenger'];
+export const METRICS=['kill','damage','threat','distance','allyProximity','safety','protection','ability','isolation','preferredRange','coordinated','independent','opportunist','pursuer','challenger','matchElimination','roundElimination','underdog'];
 export const BASE_WEIGHTS={
  bruiser:[.8,1,1.1,1.1,.9,.3,1.2,.5,.3,.7],
  rogue:[1.4,1.1,.5,.9,.2,.8,.1,.6,1.1,1],
