@@ -35,8 +35,10 @@ jobs:
               outline.putalpha(raw.getchannel('A').filter(ImageFilter.MaxFilter(thickness)))
               outline.alpha_composite(raw)
               return outline.resize((192,224),Image.Resampling.LANCZOS)
-          im=prepare('cel',5)
+          cel=prepare('cel',5)
           bold=prepare('bold',9)
+          im=bold
+          cel.save(p/'bruiser-cel.webp',format='WEBP',quality=90,method=6)
           bold.save(p/'bruiser-bold.webp',format='WEBP',quality=90,method=6)
           assert im.size==(192,224)
           alpha=im.getchannel('A')
@@ -52,8 +54,8 @@ jobs:
           sheet=Image.new('RGB',(440,420),'#343b3c')
           d=ImageDraw.Draw(sheet)
           # Same camera and geometry, compare material treatments and real display sizes.
-          baseline=Image.open('assets/art/experiment/bruiser.webp').convert('RGBA')
-          for row,(label,art) in enumerate([('Painted baseline',baseline),('Four-tone cel',im),('Bold three-tone cel',bold)]):
+          baseline=Image.open('assets/art/experiment/bruiser-bold.webp').convert('RGBA')
+          for row,(label,art) in enumerate([('Previous bold cel',baseline),('New four-tone cel',cel),('New bold cel',bold)]):
               top=row*140
               d.text((12,top+5),label,fill='#eee7d7')
               for x,size in [(75,96),(204,48),(290,32),(370,24)]:
@@ -77,6 +79,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p assets/art/experiment
           if [ ! -f assets/art/experiment/bruiser-painted-baseline.webp ]; then cp assets/art/experiment/bruiser.webp assets/art/experiment/bruiser-painted-baseline.webp; fi
+          cp assets/art/experiment/bruiser-bold.webp assets/art/experiment/bruiser-previous-bold.webp
+          cp /tmp/miniature/bruiser-cel.webp assets/art/experiment/bruiser-cel.webp
           cp /tmp/miniature/bruiser.webp assets/art/experiment/bruiser.webp
           cp /tmp/miniature/bruiser-bold.webp assets/art/experiment/bruiser-bold.webp
           cp /tmp/miniature/scale-review.png assets/art/experiment/scale-review.png

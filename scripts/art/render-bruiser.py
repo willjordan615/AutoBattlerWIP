@@ -1,6 +1,6 @@
 """Render an original tabletop Bruiser in Blender, offline. No runtime dependency."""
 import bpy, math, os, sys
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
 
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -43,15 +43,15 @@ def mat(name, rgb, metallic=0, rough=.5):
         output=tree.nodes.new('ShaderNodeOutputMaterial');tree.links.new(em.outputs[0],output.inputs['Surface'])
     return m
 
-steel=mat('Painted warm steel',(.22,.28,.32),.35,.47)
-edge=mat('Worn ivory steel',(.66,.63,.51),.32,.48)
-dark=mat('Charcoal iron',(.055,.075,.085),.16,.75)
-gold=mat('Antique bronze',(.53,.30,.065),.36,.48)
-blue=mat('Slate blue enamel',(.028,.20,.32),.10,.56)
-red=mat('Rust red wool',(.48,.047,.021),0,.78)
+steel=mat('Painted warm steel',(.24,.28,.39),.35,.47)
+edge=mat('Worn ivory steel',(.72,.68,.56),.32,.48)
+dark=mat('Charcoal iron',(.025,.030,.047),.16,.75)
+gold=mat('Antique bronze',(.65,.32,.037),.36,.48)
+blue=mat('Slate blue enamel',(.018,.17,.48),.10,.56)
+red=mat('Rust red wool',(.59,.035,.026),0,.78)
 leather=mat('Leather',(.12,.065,.038),0,.82)
 black=mat('Visor shadow',(.008,.013,.018),0,.82)
-stone=mat('Dark slate pedestal',(.040,.049,.060),.08,.68)
+stone=mat('Dark slate pedestal',(.035,.044,.060),.08,.68)
 
 def finish(o,m,name,bevel=0):
     o.name=name
@@ -102,15 +102,23 @@ def turned(name,profile,m,segments=64):
     o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o)
     for p in mesh.polygons:p.use_smooth=len(p.vertices)==4
     return finish(o,m,name)
-turned('Pedestal',[(0,.60),(.035,.66),(.09,.66),(.13,.60),(.17,.54),(.22,.49),(.26,.47),(.38,.36),(.43,.36),(.47,.46),(.52,.46)],stone)
-turned('Bronze pedestal band',[(.075,.661),(.10,.661),(.13,.617)],gold)
+turned('Pedestal',[(0,.64),(.025,.72),(.075,.72),(.12,.69),(.16,.64),(.20,.59),(.24,.51),(.28,.49)],stone)
+turned('Bronze pedestal band',[(.055,.721),(.085,.721),(.112,.70)],gold)
+turned('Recessed upper disc',[(.17,.635),(.19,.617),(.205,.58)],dark)
+def group_transform(objects,pivot,scale,tilt,shift):
+    p=Vector(pivot)
+    transform=Matrix.Translation(Vector(shift)+p) @ Matrix.Rotation(tilt,4,'Y') @ Matrix.Diagonal((*scale,1)) @ Matrix.Translation(-p)
+    for ob in objects: ob.matrix_world=transform @ ob.matrix_world
+body_start=set(bpy.context.scene.objects)
+
 # Rounded cuirass emerging from the stand, red mantle and broad layered shoulders.
 ell('Mantle',(0,.075,.94),(.73,.39,.58),red,32,20)
 prism('Mantle front folds',[(-.54,1.33),(-.30,1.26),(-.39,.66),(-.52,.56),(-.69,.69)],-.24,.12,red,.055)
 prism('Mantle front folds',[(.54,1.33),(.30,1.26),(.39,.66),(.52,.56),(.69,.69)],-.24,.12,red,.055)
 ell('Tapered breastplate',(0,-.055,1.02),(.57,.38,.53),steel,40,24)
 ell('Lower breastplate',(0,-.05,.67),(.40,.29,.22),dark)
-ell('Blue enamel chest',(0,-.335,.98),(.28,.105,.31),blue)
+ell('Chest inset dark seam',(0,-.33,.98),(.315,.13,.34),dark)
+ell('Blue enamel chest',(0,-.39,.98),(.27,.10,.28),blue)
 prism('Breastplate crest',[(-.055,1.22),(.055,1.22),(.055,1.08),(.14,1.08),(.14,1.00),(.055,1.00),(.055,.87),(-.055,.87),(-.055,1.00),(-.14,1.00),(-.14,1.08),(-.055,1.08)],-.439,.035,gold,.015)
 for sign in (-1,1):
     x=sign*.56
@@ -118,33 +126,51 @@ for sign in (-1,1):
     ell('Pauldron shell',(x,-.025,1.25),(.35,.33,.245),steel,32,16)
     # Sculpted armor plates with contrasting edges.
     poly=[(.28,1.39),(.47,1.53),(.72,1.49),(.91,1.32),(.83,1.14),(.62,1.10),(.36,1.21)]
-    prism('Pauldron raised edge',[(sign*a,b) for a,b in poly],-.24,.13,edge,.045)
     center=(.60,1.32)
-    prism('Pauldron inset',[(sign*(center[0]+(a-center[0])*.79),center[1]+(b-center[1])*.73) for a,b in poly],-.325,.075,steel,.035)
+    prism('Pauldron ink border',[(sign*(center[0]+(a-center[0])*1.10),center[1]+(b-center[1])*1.13) for a,b in poly],-.255,.15,dark,.035)
+    prism('Pauldron raised edge',[(sign*a,b) for a,b in poly],-.329,.10,edge,.035)
+    center=(.60,1.32)
+    prism('Pauldron inset',[(sign*(center[0]+(a-center[0])*.79),center[1]+(b-center[1])*.73) for a,b in poly],-.393,.065,steel,.025)
     ell('Mantle clasp',(sign*.30,-.33,1.34),(.085,.055,.085),gold)
     ell('Armored upper arm',(sign*.64,.015,.94),(.23,.25,.30),dark)
+bpy.context.view_layer.update()
+group_transform(set(bpy.context.scene.objects)-body_start,(0,0,1.1),(1.0,1.0,.98),-.055,(-.035,0,-.235))
 # Gorget and closed helmet, built as curved surface rather than separate blocks.
+head_start=set(bpy.context.scene.objects)
 ell('Gorget',(0,0,1.40),(.39,.30,.18),dark)
 # A tapered, pointed medieval helm, with a continuous dark visor and angular face plate.
 helm=turned('Helmet shell',[(1.43,.27),(1.48,.34),(1.62,.39),(1.82,.395),(1.96,.35),(2.08,.255),(2.18,.12),(2.22,.025)],steel)
 helm.scale.y=.91
 helm.location.y=-.02
-prism('Face plate rim',[(-.30,1.91),(0,2.03),(.30,1.91),(.29,1.62),(0,1.46),(-.29,1.62)],-.32,.13,edge,.033)
-prism('Face plate',[(-.255,1.87),(0,1.97),(.255,1.87),(.24,1.65),(0,1.52),(-.24,1.65)],-.395,.065,steel,.024)
-prism('Visor opening',[(-.255,1.85),(0,1.79),(.255,1.85),(.245,1.74),(.063,1.69),(.055,1.54),(-.055,1.54),(-.063,1.69),(-.245,1.74)],-.438,.042,black,.009)
-prism('Brow crest',[(-.29,1.91),(0,1.84),(.29,1.91),(.28,1.95),(0,1.90),(-.28,1.95)],-.407,.065,edge,.014)
+prism('Face plate ink border',[(-.33,1.91),(0,2.065),(.33,1.91),(.32,1.60),(0,1.425),(-.32,1.60)],-.328,.145,dark,.035)
+prism('Face plate rim',[(-.30,1.91),(0,2.03),(.30,1.91),(.29,1.62),(0,1.46),(-.29,1.62)],-.398,.10,edge,.028)
+prism('Face plate',[(-.255,1.87),(0,1.97),(.255,1.87),(.24,1.65),(0,1.52),(-.24,1.65)],-.462,.065,steel,.024)
+prism('Visor opening',[(-.255,1.85),(0,1.79),(.255,1.85),(.245,1.74),(.063,1.69),(.055,1.54),(-.055,1.54),(-.063,1.69),(-.245,1.74)],-.505,.042,black,.009)
+prism('Brow crest',[(-.29,1.91),(0,1.84),(.29,1.91),(.28,1.95),(0,1.90),(-.28,1.95)],-.495,.065,edge,.014)
 ell('Helmet ridge',(0,-.005,2.10),(.065,.25,.15),edge)
-# Large shield is the Bruiser's identifier. Rounded shield layers and sculpted boss.
+bpy.context.view_layer.update()
+group_transform(set(bpy.context.scene.objects)-head_start,(0,0,1.43),(1.26,1.15,1.14),-.075,(-.045,-.015,-.205))
+# Swept, stylized helmet plume: unmistakable silhouette, neutral deep red cloth.
+plume=[(-.10,2.01),(-.12,2.15),(-.03,2.27),(.13,2.32),(.32,2.27),(.48,2.12),(.58,2.08),(.45,2.00),(.31,2.04),(.17,2.13),(.04,2.13),(-.01,2.02)]
+prism('Plume dark outline',plume,.06,.15,dark,.022)
+center=(.22,2.16)
+prism('Swept crimson plume',[(center[0]+(a-center[0])*.87,center[1]+(b-center[1])*.78) for a,b in plume],-.025,.09,red,.025)
+# Large shield is the Bruiser's identifier.
+shield_start=set(bpy.context.scene.objects) Rounded shield layers and sculpted boss.
 cx=-.58
 poly=[(-.43,1.32),(-.26,1.40),(0,1.48),(.26,1.40),(.43,1.32),(.39,.96),(.26,.70),(0,.48),(-.26,.70),(-.39,.96)]
 def shield(scale):
     return [(cx+x*scale,.98+(z-.98)*scale) for x,z in poly]
-prism('Shield rim',shield(1),-.46,.17,gold,.055)
-prism('Shield enamel',shield(.78),-.57,.12,blue,.040)
-prism('Shield heraldry',[(cx-.06,1.27),(cx+.06,1.27),(cx+.06,1.07),(cx+.22,1.07),(cx+.22,.96),(cx+.06,.96),(cx+.06,.73),(cx-.06,.73),(cx-.06,.96),(cx-.22,.96),(cx-.22,1.07),(cx-.06,1.07)],-.67,.045,edge,.012)
-ell('Shield boss center',(cx,-.71,1.02),(.075,.055,.075),gold)
+prism('Shield dark perimeter',shield(1.08),-.43,.20,dark,.045)
+prism('Shield rim',shield(1),-.535,.15,gold,.045)
+prism('Shield enamel seam',shield(.84),-.61,.115,dark,.027)
+prism('Shield enamel',shield(.75),-.675,.08,blue,.030)
+prism('Shield heraldry',[(cx-.06,1.27),(cx+.06,1.27),(cx+.06,1.07),(cx+.22,1.07),(cx+.22,.96),(cx+.06,.96),(cx+.06,.73),(cx-.06,.73),(cx-.06,.96),(cx-.22,.96),(cx-.22,1.07),(cx-.06,1.07)],-.735,.045,edge,.012)
+ell('Shield boss center',(cx,-.775,1.02),(.075,.055,.075),gold)
 for x,z in [(cx-.24,1.18),(cx+.24,1.18),(cx,.66)]:
-    ell('Shield rivet',(x,-.65,z),(.043,.04,.043),gold)
+    ell('Shield rivet',(x,-.71,z),(.043,.04,.043),gold)
+bpy.context.view_layer.update()
+group_transform(set(bpy.context.scene.objects)-shield_start,(cx,-.5,.98),(1.04,1.0,1.04),.13,(-.025,-.025,-.20))
 # The miniature is presented as a complete collectible bust, not a cropped person.
 
 # Studio lighting; transparent background and fixed foot anchor.
@@ -170,9 +196,9 @@ if style!='painted':
     scene.view_settings.look='None'
 bpy.ops.object.camera_add()
 cam=bpy.context.object
-direction=Vector((2.1,-7,2.8)).normalized()
+direction=Vector((2.8,-7,3.0)).normalized()
 cam.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler()
-cam.data.type='ORTHO';cam.data.ortho_scale=2.80
+cam.data.type='ORTHO';cam.data.ortho_scale=2.95
 scene.camera=cam
 # Shift camera center to make ground origin map to (96,192) exactly.
 cam.location=direction*8+Vector((0,0,1.05))
