@@ -1,0 +1,72 @@
+name: Bruiser scratch design batch
+on:
+  push:
+    branches: [experiment/blender-bruiser]
+    paths:
+      - scripts/art/render-bruiser-studies.py
+      - .github/workflows/bruiser-studies.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  studies:
+    if: github.ref == 'refs/heads/experiment/blender-bruiser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender python3-pil
+      - name: Render five scratch studies
+        run: |
+          python3 -m py_compile scripts/art/render-bruiser-studies.py
+          mkdir -p /tmp/studies
+          for design in squire vanguard sentinel herald bust; do
+            blender --background --factory-startup --python-exit-code 1 --python scripts/art/render-bruiser-studies.py -- /tmp/studies/$design.png "$design"
+          done
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image,ImageDraw,ImageFilter
+          from pathlib import Path
+          p=Path('/tmp/studies')
+          names=['squire','vanguard','sentinel','herald','bust']
+          sheet=Image.new('RGB',(620,540),'#343b3c')
+          d=ImageDraw.Draw(sheet)
+          d.text((16,10),'BRUISER / scratch studies / identical camera and scale',fill='#f1e4c8')
+          for i,name in enumerate(names):
+              raw=Image.open(p/(name+'.png')).convert('RGBA')
+              assert raw.size==(384,448),raw.size
+              outline=Image.new('RGBA',raw.size,(22,20,24,255))
+              outline.putalpha(raw.getchannel('A').filter(ImageFilter.MaxFilter(9)))
+              outline.alpha_composite(raw)
+              art=outline.resize((192,224),Image.Resampling.LANCZOS)
+              bounds=art.getchannel('A').point(lambda a:255 if a>8 else 0).getbbox()
+              assert bounds and bounds[0]>0 and bounds[1]>0 and bounds[2]<192 and bounds[3]<224,(name,bounds)
+              art.save(p/(name+'.webp'),quality=90,method=6)
+              assert (p/(name+'.webp')).stat().st_size<65536
+              x=62+i*124
+              d.text((x-36,42),name.title(),fill='#f1e4c8')
+              for y,size in [(65,120),(225,64),(330,32),(415,24)]:
+                  small=art.resize((size,round(size*224/192)),Image.Resampling.LANCZOS)
+                  sheet.paste(small,(x-size//2,y),small)
+              print(name,bounds,(p/(name+'.webp')).stat().st_size)
+          for y,label in [(207,'120 px'),(308,'64 px'),(388,'32 px'),(466,'24 px')]:
+              d.text((12,y),label,fill='#c4c6c8')
+          sheet.save(p/'comparison.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bruiser-scratch-studies
+          path: /tmp/studies/
+      - name: Publish studies without replacing current game artwork
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p assets/art/experiment/studies
+          cp /tmp/studies/*.webp /tmp/studies/comparison.png assets/art/experiment/studies/
+          git add assets/art/experiment/studies
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish five scratch Bruiser studies"
+            git push origin HEAD:experiment/blender-bruiser
+          fi
