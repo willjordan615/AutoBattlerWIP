@@ -58,7 +58,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function pump(){
   const t=now();
   for(const s of [...queue])if(s.left||t-s.lastSeen>=rules.queueLeaseMs){removeQueued(s);sessions.delete(s.id);}
-  while(queue.length&&games.size<rules.maxMatches&&(queue.length>=4||t>=queueDeadline)){
+  while(queue.length&&games.size<rules.maxMatches&&(queue.length>=4||t>=queueDeadline||queue.every(s=>s.ready))){
    const group=queue.splice(0,4);queueDeadline=queue.length?queue[0].joined+rules.queueMs:null;
    createGame(group,t);
   }
@@ -78,7 +78,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function state(s,revision){
   const t=now();
-  if(!s.game)return {status:'queued',serverNow:t,queueCount:queue.length,queueDeadline};
+  if(!s.game)return {status:'queued',serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready};
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
@@ -92,11 +92,19 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,type,guestId:guest?.id,guestName:guest?.name,joined:t,lastSeen:t,game:null,seat:null,left:false};
+  const t=now(),id=makeToken(),s={id,type,guestId:guest?.id,guestName:guest?.name,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
   return {token:id,...state(s)};
  }
  function get(id,revision,guestId){const s=authenticate(id,guestId);s.lastSeen=now();pump();if(!sessions.has(id))fail(401,'Session expired');return state(s,revision);}
+ function ready(id,input,guestId){
+  const s=authenticate(id,guestId);
+  if(!input||typeof input.ready!=='boolean'||Object.keys(input).length!==1)fail(400,'Expected a ready vote');
+  s.lastSeen=now();pump();
+  // A full queue or deadline may have matched this player while the vote was in transit.
+  if(!s.game){s.ready=input.ready;pump();}
+  return state(s);
+ }
  function pick(id,input,guestId){
   const s=authenticate(id,guestId);s.lastSeen=now();pump();
   const g=games.get(s.game),t=now();
@@ -120,5 +128,5 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   return state(s);
  }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {join,get,pick,leave,pump,hasActiveGuest,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {join,get,ready,pick,leave,pump,hasActiveGuest,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }

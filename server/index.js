@@ -102,6 +102,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
     if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.join(v.type,guest));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));
+    if(path==='/api/quick/ready'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.ready(id,v,guest.id));}
     if(path==='/api/quick/pick'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.pick(id,v,guest.id));}
     if(path==='/api/quick/leave'&&req.method==='POST')return json(res,200,service.leave(id,guest.id));
     return json(res,404,{error:'Unknown endpoint'});

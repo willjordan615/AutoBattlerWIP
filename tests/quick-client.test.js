@@ -30,3 +30,23 @@ test('client submits an explicit revision-bound skip using the authenticated dra
  const calls=[];const client=new QuickClient({pollMs:1e9,fetcher:async(path,opts)=>{calls.push({path,opts});return path.endsWith('join')?response({token:'secret',status:'matched',revision:1}):response({status:'matched',revision:2});}});
  try{await client.start('rogue');assert.ok(await client.skip());assert.equal(calls[1].opts.headers.Authorization,'Bearer secret');assert.deepEqual(JSON.parse(calls[1].opts.body),{skip:true,revision:1});}finally{client.stop(false);}
 });
+
+test('ready vote waits for polling, uses own bearer token and can be withdrawn',async()=>{
+ let unblock;const calls=[],states=[];
+ const c=new QuickClient({pollMs:1e9,onState:s=>states.push(s),fetcher:async(path,opts)=>{
+  calls.push({path,opts});if(path.endsWith('join'))return response({token:'secret',status:'queued',ready:false,readyCount:0});
+  if(path.includes('state'))return new Promise(r=>{unblock=()=>r(response({status:'queued',ready:false,readyCount:0}));});
+  const {ready}=JSON.parse(opts.body);return response({status:'queued',ready,readyCount:ready?1:0});
+ }});
+ try{await c.start('rogue');const poll=c.poll(),vote=c.setReady(true);unblock();await poll;assert.equal(await vote,true);
+  assert.equal(states.at(-1).ready,true);assert.equal(calls.at(-1).opts.headers.Authorization,'Bearer secret');
+  assert.deepEqual(JSON.parse(calls.at(-1).opts.body),{ready:true});assert.equal(await c.setReady(false),true);assert.equal(states.at(-1).ready,false);
+ }finally{c.stop(false);}
+});
+test('ready vote does not submit after an in-flight poll matches the player',async()=>{
+ let unblock;const calls=[];const c=new QuickClient({pollMs:1e9,fetcher:async(path,opts)=>{
+  calls.push(path);if(path.endsWith('join'))return response({token:'secret',status:'queued'});
+  return new Promise(r=>{unblock=()=>r(response({status:'matched',revision:1}));});
+ }});
+ try{await c.start('rogue');const poll=c.poll(),vote=c.setReady(true);unblock();await poll;assert.equal(await vote,false);assert.equal(calls.filter(x=>x.endsWith('ready')).length,0);}finally{c.stop(false);}
+});

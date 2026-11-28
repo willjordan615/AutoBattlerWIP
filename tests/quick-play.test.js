@@ -140,3 +140,41 @@ test('intentional skip is revision-bound, preserves shared pool and clears the m
  assert.equal(s.missed[0],0);assert.equal(s.clocks[0],20000);
  assert.ok(s.match.draft.picks.some(p=>p.player===0&&p.skipped));
 });
+
+test('early start requires unanimous current queue consent and preserves FIFO',()=>{
+ const {q}=setup(),a=q.join('rogue'),b=q.join('ranged');
+ assert.equal(a.ready,false);assert.equal(b.readyCount,0);
+ let s=q.ready(a.token,{ready:true});assert.equal(s.status,'queued');assert.equal(s.readyCount,1);assert.equal(s.ready,true);
+ assert.equal(q.ready(a.token,{ready:true}).readyCount,1);
+ const c=q.join('bruiser');assert.equal(c.ready,false);assert.equal(c.readyCount,1);
+ assert.equal(q.ready(b.token,{ready:true}).status,'queued');
+ assert.equal(q.ready(a.token,{ready:false}).readyCount,1);
+ assert.equal(q.ready(c.token,{ready:true}).status,'queued');
+ s=q.ready(a.token,{ready:true});assert.equal(s.status,'matched');assert.deepEqual(s.humans,[true,true,true,false]);
+ assert.equal(q.get(b.token).seat,1);assert.equal(q.get(c.token).seat,2);
+ assert.equal(q.get(c.token).match.seed,s.match.seed);assert.equal(q.counts().matches,1);
+ assert.equal(q.ready(b.token,{ready:true}).status,'matched');
+});
+test('solo early start, cancellation, expiry, and queue deadline remain independent',()=>{
+ const {q}=setup(),a=q.join('rogue');assert.deepEqual(q.ready(a.token,{ready:true}).humans,[true,false,false,false]);
+ const b=q.join('bruiser'),c=q.join('ranged');q.ready(b.token,{ready:true});q.leave(c.token);
+ assert.deepEqual(q.get(b.token).humans,[true,false,false,false]);
+ const d=q.join('rogue');assert.equal(d.ready,false);assert.equal(d.readyCount,0);
+ const {q:leased,advance}=setup({queueLeaseMs:20000});
+ const x=leased.join('rogue'),y=leased.join('ranged');advance(10000);leased.ready(x.token,{ready:true});advance(10000);
+ assert.equal(leased.get(x.token).status,'matched');assert.throws(()=>leased.get(y.token),/expired/);
+});
+test('ready vote HTTP path rejects invalid data and another guest token',async()=>{
+ const {q}=setup(),server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+ try{
+  const cookies=await Promise.all([0,1].map(async()=>{const r=await fetch(url+'api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return r.headers.get('set-cookie').split(';')[0];}));
+  const post=(path,cookie,token,data)=>fetch(url+'api/quick/'+path,{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie,...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data)});
+  const a=await (await post('join',cookies[0],null,{type:'rogue'})).json();
+  const b=await (await post('join',cookies[1],null,{type:'ranged'})).json();
+  assert.equal((await post('ready',cookies[1],a.token,{ready:true})).status,401);
+  assert.equal((await post('ready',cookies[0],a.token,{ready:'true'})).status,400);
+  assert.equal((await post('ready',cookies[0],a.token,{ready:true,other:true})).status,400);
+  const s=await (await post('ready',cookies[0],a.token,{ready:true})).json();assert.equal(s.status,'queued');assert.equal(s.readyCount,1);
+  const matched=await (await post('ready',cookies[1],b.token,{ready:true})).json();assert.deepEqual(matched.humans,[true,true,false,false]);
+ }finally{await new Promise(r=>server.close(r));}
+});
