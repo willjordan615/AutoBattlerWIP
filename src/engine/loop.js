@@ -1,16 +1,16 @@
 // Engine subsystem: loop. See AGENTS.md for ownership and test routes.
-import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r8';
-import {chooseTarget} from './targeting.js?v=engine-360-r8';
-import {distance,clearLine,bound} from './geometry.js?v=engine-360-r8';
-import {measure} from './telemetry.js?v=engine-360-r8';
-import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r8';
-import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r8';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r8';
-import {chooseMovement} from './movement.js?v=engine-360-r8';
-import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r8';
-import {resolveCollision} from './collision.js?v=engine-360-r8';
-import {advanceProjectiles} from './projectiles.js?v=engine-360-r8';
-import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r8';
+import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r9';
+import {chooseTarget} from './targeting.js?v=engine-360-r9';
+import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r9';
+import {measure} from './telemetry.js?v=engine-360-r9';
+import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r9';
+import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r9';
+import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r9';
+import {chooseMovement} from './movement.js?v=engine-360-r9';
+import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r9';
+import {resolveCollision} from './collision.js?v=engine-360-r9';
+import {advanceProjectiles} from './projectiles.js?v=engine-360-r9';
+import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r9';
 
 // Presentation-only outcomes, derived from existing evasion-filtered contacts.
 // A volley remains unresolved until its final lane expires; one successful
@@ -51,14 +51,14 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  if(!retreating&&u.disengageUntil&&u.disengageUntil<=state.time){
   u.disengageUntil=0;u.focus=null;u.navigation=null;u.navProgress=null;
  }
- const d=distance(u,t),visible=clearLine(u,t,state.arena),inRange=d<=activeStats.range&&visible;
+ const d=distance(u,t),visible=attackLine(u,t,state.arena,activeStats),inRange=d<=activeStats.range&&visible;
  if(!u.attack){
   // Facing follows a target smoothly while moving; windup later locks the direction.
   const desired=Math.atan2(t.y-u.y,t.x-u.x);
   const delta=Math.atan2(Math.sin(desired-u.facing),Math.cos(desired-u.facing));
   u.facing+=Math.max(-dt*10,Math.min(dt*10,delta));
  }
- if(!u.attack&&!retreating&&!(u.followthroughCommit?.until>state.time)&&inRange&&u.cd<=0)startAttack(state,u,t);
+ if(!u.attack&&!retreating&&!(u.followthroughCommit?.until>state.time)&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
  if(!u.attack&&!retreating&&!committing)utilityMove(state,u,t,activeStats,dt,enemies,awareness);
@@ -67,8 +67,8 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  if(committing||retreating)u.holdingPosition=false;
  if(state.decisionAudit){
   const row=state.decisionAudit.units[u.id],c=row.counts;
-  const access=enemies.some(e=>distance(u,e)<=activeStats.range&&clearLine(u,e,state.arena));
-  const chosenAccess=distance(u,t)<=activeStats.range&&clearLine(u,t,state.arena);
+  const access=enemies.some(e=>distance(u,e)<=activeStats.range&&attackLine(u,e,state.arena,activeStats));
+  const chosenAccess=distance(u,t)<=activeStats.range&&attackLine(u,t,state.arena,activeStats);
   const mode=committing?'commit':retreating?'retreat':u.supportingAlly!=null?'support':u.localEscape?'escape':u.navigation?'route':u.holdingPosition?'hold':direction.x||direction.y?'free-move':'idle';
   const count=k=>{c[k]=(c[k]||0)+1};
   count('actionFrames');count('mode:'+mode);
@@ -137,7 +137,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   const active=units.filter(u=>state.units.some(e=>e.hp>0&&e.owner!==u.owner));
   const holding=active.filter(u=>u.holdingPosition);
   const opportunity=active.some(u=>state.units.some(e=>e.hp>0&&e.owner!==u.owner&&
-   clearLine(u,e,state.arena)&&distance(u,e)<=stats(u).range));
+   attackLine(u,e,state.arena,stats(u))&&distance(u,e)<=stats(u).range));
   const committed=active.some(u=>u.attack)||(state.projectiles||[]).length>0||attacks.length>0;
   const passive=active.length>=2&&holding.length===active.length&&!opportunity&&!committed;
   d.tactical||={frames:0,holdingUnitFrames:0,mutualPassiveFrames:0,
@@ -145,7 +145,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    attackReleases:0,holdWithAttackAccess:0,holdAwaitingApproach:0};
   const t=d.tactical;t.frames++;t.holdingUnitFrames+=holding.length;
   const holdingWithAccess=holding.filter(u=>state.units.some(e=>e.hp>0&&e.owner!==u.owner&&
-   clearLine(u,e,state.arena)&&distance(u,e)<=stats(u).range)).length;
+   attackLine(u,e,state.arena,stats(u))&&distance(u,e)<=stats(u).range)).length;
   t.holdWithAttackAccess+=holdingWithAccess;
   t.holdAwaitingApproach+=holding.length-holdingWithAccess;
   // Attack releases are fighter events, NOT the number of hit records.

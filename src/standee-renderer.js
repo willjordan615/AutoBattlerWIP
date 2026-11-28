@@ -1,5 +1,5 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-awareness-509';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-awareness-509';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-engagement-5010';
+import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-engagement-5010';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;

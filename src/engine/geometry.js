@@ -1,5 +1,5 @@
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
-import {ARENAS,CHASSIS,radiusOf} from './config.js?v=engine-360-r8';
+import {ARENAS,CHASSIS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r9';
 
 export function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 // Game-token rear sector: 70 degrees centered opposite facing.
@@ -14,6 +14,23 @@ export function bound(u,arena=ARENAS[0]){const r=radiusOf(u)+3;u.x=clamp(u.x,20+
 export function segmentRect(a,b,o,pad=0){const dx=b.x-a.x,dy=b.y-a.y;let lo=0,hi=1;for(const [p,q] of [[-dx,a.x-(o.x-pad)],[dx,o.x+o.w+pad-a.x],[-dy,a.y-(o.y-pad)],[dy,o.y+o.h+pad-a.y]]){if(Math.abs(p)<1e-9){if(q<0)return false;continue}const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false}return true}
 export function clearLine(a,b,arena=ARENAS[0],pad=0){return !arena.obstacles.some(o=>segmentRect(a,b,o,pad))}
 
+// Clearance agrees with the actual game projectile collision radius.
+export function attackLine(a,b,arena,st,extra=0){
+ return clearLine(a,b,arena,st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area||0)*3+extra:0);
+}
+export function nearBodyBlocker(state,u,target){
+ const d=distance(u,target);if(d<1e-8)return false;
+ const dx=(target.x-u.x)/d,dy=(target.y-u.y)/d;
+ return state.units.some(a=>{
+  if(a===u||a===target||a.hp<=0)return false;
+  const r=radiusOf(u)+radiusOf(a)+5,ax=a.x-u.x,ay=a.y-u.y,along=ax*dx+ay*dy;
+  return along>0&&along<d&&Math.hypot(ax,ay)<=r+18&&Math.abs(ax*dy-ay*dx)<r;
+ });
+}
+export function terrainRecoveryActive(state,u,target){
+ const r=u.terrainRecovery;
+ return !!(r&&r.targetId===target.id&&r.until>state.time&&distance(u,r)<20);
+}
 export function segmentCircleHit(a,b,center,radius){
  const dx=b.x-a.x,dy=b.y-a.y,fx=a.x-center.x,fy=a.y-center.y;
  const aa=dx*dx+dy*dy,cc=fx*fx+fy*fy-radius*radius;

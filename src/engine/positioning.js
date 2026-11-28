@@ -1,9 +1,9 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
-import {stats,coordinationStacks} from './stats.js?v=engine-360-r8';
-import {distance,clearLine,clamp,rectHit} from './geometry.js?v=engine-360-r8';
-import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r8';
-import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r8';
-import {recentMovement} from './collision.js?v=engine-360-r8';
+import {stats,coordinationStacks} from './stats.js?v=engine-360-r9';
+import {distance,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r9';
+import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r9';
+import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r9';
+import {recentMovement} from './collision.js?v=engine-360-r9';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
@@ -61,7 +61,7 @@ export function encirclementRisk(context,point){
 // Chassis differ through stats and initial weights, never privileged AI branches.
 export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies)){
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
- const d=distance(point,target),old=distance(u,target),visible=clearLine(point,target,state.arena);
+ const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
  const forecast=enemies.map(e=>{
@@ -143,8 +143,8 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
 // Only favor it when combat is available here or an opponent is actually
 // advancing into this position. A distant or stationary enemy must be pursued.
 export function holdingOpportunity(state,u,target,st,enemies){
- const d=distance(u,target),visible=clearLine(u,target,state.arena);
- if(!visible)return 0;
+ const d=distance(u,target),visible=attackLine(u,target,state.arena,st);
+ if(!visible||terrainRecoveryActive(state,u,target))return 0;
  const targetRadius=radiusOf(target);
  // An enemy's collision radius is not attack access: attack initiation in
  // tick() requires center distance <= st.range. Otherwise two melee fighters
@@ -197,7 +197,7 @@ export function cooperativeEngagement(state,u,st,enemies){
  if(!allies.length||u.attack||u.followthroughCommit?.until>state.time||
     u.disengageUntil>state.time)return null;
  // No coordination override for a fighter already able to attack something.
- if(enemies.some(e=>clearLine(u,e,state.arena)&&
+ if(enemies.some(e=>attackLine(u,e,state.arena,st)&&
     distance(u,e)<=st.range))return null;
  const wasIdle=u.supportNavigation!=null||u.previouslyHolding||u.holdingPosition||
   (!u.moveDecision?.x&&!u.moveDecision?.y)||

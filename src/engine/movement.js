@@ -1,26 +1,28 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r8';
-import {clearLine,distance,rectHit,clamp} from './geometry.js?v=engine-360-r8';
-import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r8';
-import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r8';
-import {coordinationStacks} from './stats.js?v=engine-360-r8';
-import {measure} from './telemetry.js?v=engine-360-r8';
+import {CHASSIS,radiusOf} from './config.js?v=engine-360-r9';
+import {clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r9';
+import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r9';
+import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r9';
+import {coordinationStacks} from './stats.js?v=engine-360-r9';
+import {measure} from './telemetry.js?v=engine-360-r9';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;
  u.supportingAlly=null;u.supportMode=null;
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
  const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
- const terrainBlocked=!clearLine(u,target,arena,0);
- const routeBlocked=terrainBlocked||(distance(u,target)>st.range&&!clearLine(u,target,arena,r));
+ const recovering=terrainRecoveryActive(state,u,target);
+ const terrainBlocked=!attackLine(u,target,arena,st);
+ const bodyBlocked=distance(u,target)>st.range&&nearBodyBlocker(state,u,target);
+ const routeBlocked=recovering||terrainBlocked||(distance(u,target)>st.range&&!clearLine(u,target,arena,r));
  const actorPressure=actorClearance(state,u,u,dt);
  u.navigationBlocked=routeBlocked;u.navigationActorPressure=actorPressure;
  let nav=u.navigation;
  const hasGoal=routeBlocked||distance(u,target)>Math.min(st.range*.85,st.range-5);
- let teamSupport=cooperativeEngagement(state,u,st,enemies);
+ let teamSupport=recovering?null:cooperativeEngagement(state,u,st,enemies);
  const coordinators=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
  const leader=coordinators[0],myWeight=coordinationStacks(u);
- const hasAttackAccess=enemies.some(e=>distance(u,e)<=st.range&&clearLine(u,e,arena));
+ const hasAttackAccess=enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,arena,st));
  // Formation is a fallback, never an override of productive engagement or terrain navigation.
  if(leader&&!teamSupport&&!nav&&!routeBlocked&&!hasAttackAccess&&(coordinationStacks(leader)>myWeight||(coordinationStacks(leader)===myWeight&&leader.id<u.id))){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
@@ -33,7 +35,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  if(teamSupport&&safety*encirclementRisk(encirclement,teamSupport.point)>safety*currentRisk+.35)teamSupport=null;
  // A direct attack position needs no terrain route. Tactical movement is free to
  // choose a preferred range, provided no terrain detour is being completed.
- if(nav&&!terrainBlocked&&distance(u,target)<=st.range){u.navigation=null;u.navProgress=null;nav=null;u.navNextPlanTime=state.time+.35}
+ if(nav&&!recovering&&!terrainBlocked&&distance(u,target)<=st.range){u.navigation=null;u.navProgress=null;nav=null;u.navNextPlanTime=state.time+.35}
  if(nav&&nav.path.length){
   while(nav.path.length>1&&distance(u,nav.path[0])<Math.max(7,step*1.5))nav.path.shift();
   // Skip only if terrain visibility genuinely makes a later waypoint reachable.
@@ -76,7 +78,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   for(const p of points){
    if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
    if(arena.obstacles.some(o=>rectHit(p.x,p.y,r+1,o)))continue;
-   if(!clearLine(p,target,arena,0))continue;
+   if(!attackLine(p,target,arena,st,recovering?2:0))continue;
+    if(recovering&&distance(p,u.terrainRecovery)<24)continue;
    const route=navigationPath(u,p,arena,r);
    if(!route)continue;
    const length=route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
@@ -90,8 +93,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // Independent collision-deadlock detector: route progress alone cannot
  // diagnose characters pushed back by teammates or enemies in open sightlines.
  const supportingAtPosition=teamSupport&&distance(u,teamSupport.point)<Math.max(18,st.radius+10);
- const activeApproach=(distance(u,target)>st.range||terrainBlocked)&&
-  !supportingAtPosition&&holdingOpportunity(state,u,target,st,enemies)===0;
+ const activeApproach=(distance(u,target)>st.range||terrainBlocked||recovering)&&
+  !supportingAtPosition&&(bodyBlocked||recovering||holdingOpportunity(state,u,target,st,enemies)===0);
  const motion=u.navMotion||(u.navMotion={x:u.x,y:u.y,time:state.time,stalls:0});
  if(state.time-motion.time>=.65){
   const displaced=distance(u,motion);
@@ -109,7 +112,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    for(const a of options){
     const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,700-r),
              y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,500-r)};
-    if(!arena.obstacles.some(o=>rectHit(p.x,p.y,r,o))&&clearLine(u,p,arena,r)){
+    if(!arena.obstacles.some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
      u.localEscape={point:p,until:state.time+1.4};
      u.navStuckCount=(u.navStuckCount||0)+1;
      break;
@@ -207,7 +210,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const candidates=[{x:0,y:0}];
  for(let i=0;i<16;i++){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
- const holdValue=holdingOpportunity(state,u,target,st,enemies)*(1-.9*riskSensitivity);
+ const holdValue=(bodyBlocked||recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  let best={x:0,y:0,score:-Infinity};
@@ -225,7 +228,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   }
   const score=positionScore(state,u,target,p,st,enemies,encirclement)-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
-   +3.5*safety*(currentRisk-projectedRisk);
+   +3.5*safety*(currentRisk-projectedRisk)
+    +(recovering?.6*(distance(p,u.terrainRecovery)-distance(u,u.terrainRecovery)):0);
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8)best={...dir,score};
  }
@@ -241,7 +245,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   }
  }
  u.holdingPosition=!(best.x||best.y)&&holdValue>0;
- if(state.moduleTelemetry&&u.chassis.mods.patience&&u.holdingPosition)measure(state,u,'patience',distance(u,target)<=st.range&&clearLine(u,target,state.arena)?'holdWithAttackAccessSeconds':'holdAwaitingApproachSeconds',dt);
+ if(state.moduleTelemetry&&u.chassis.mods.patience&&u.holdingPosition)measure(state,u,'patience',distance(u,target)<=st.range&&attackLine(u,target,state.arena,st)?'holdWithAttackAccessSeconds':'holdAwaitingApproachSeconds',dt);
  if(u.holdingPosition){
   u.navProgress=null;u.navMotion={x:u.x,y:u.y,time:state.time,stalls:0};
  }

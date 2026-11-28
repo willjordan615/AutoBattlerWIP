@@ -1,14 +1,14 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine} from './geometry.js?v=engine-360-r8';
-import {stats} from './stats.js?v=engine-360-r8';
-import {METRICS} from './config.js?v=engine-360-r8';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r8';
+import {clamp,distance,clearLine,attackLine,nearBodyBlocker} from './geometry.js?v=engine-360-r9';
+import {stats} from './stats.js?v=engine-360-r9';
+import {METRICS} from './config.js?v=engine-360-r9';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r9';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
 export function safetySensitivity(u){return 1+(1-healthFraction(u));}
 export function engagementPreference(state,u,e,st,d,bonus=.65){
- if(!clearLine(u,e,state.arena))return 0;
+ if(!attackLine(u,e,state.arena,st))return 0;
  if(d<=st.range)return bonus;
  return (.20*bonus/.65)*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
 }
@@ -107,9 +107,48 @@ function selectTarget(state,u,enemies){
  return best;
 }
 
- // Diagnostic wrapper: the original selector is authoritative, including tie order and taunt.
+ // Temporary local fallback; never changes drafted weights or overrides Taunt.
+function recoverTarget(state,u,enemies,preferred,stage){
+ if(!preferred)return preferred;
+ if(u.tauntedUntil>state.time&&enemies.some(e=>e.id===u.tauntedBy)){
+  if(stage==='intent'){u.engagementWatch=null;u.engagementFallback=null;}
+  return preferred;
+ }
+ const st=stats(u),access=e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st);
+ const fallback=u.engagementFallback;
+ if(fallback&&fallback.until>state.time){
+  const candidate=enemies.find(e=>e.id===fallback.id);
+  if(candidate&&access(candidate)&&(!access(preferred)||preferred===candidate))return candidate;
+ }
+ if(stage!=='intent')return preferred;
+ u.engagementFallback=null;
+ if(u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
+    u.ricochetStunUntil>state.time||access(preferred)){
+  u.engagementWatch=null;return preferred;
+ }
+ const alternatives=enemies.filter(access);
+ if(!alternatives.length||!(nearBodyBlocker(state,u,preferred)||!attackLine(u,preferred,state.arena,st))){
+  u.engagementWatch=null;return preferred;
+ }
+ const watch=u.engagementWatch;
+ if(!watch||watch.id!==preferred.id){
+  u.engagementWatch={id:preferred.id,time:state.time,x:u.x,y:u.y,d:distance(u,preferred)};return preferred;
+ }
+ if(state.time-watch.time<.75)return preferred;
+ if(distance(u,watch)>=Math.max(7,st.speed*.16)&&distance(u,preferred)<watch.d-6){
+  u.engagementWatch={id:preferred.id,time:state.time,x:u.x,y:u.y,d:distance(u,preferred)};return preferred;
+ }
+ let best=null,score=-Infinity;
+ for(const e of alternatives){const s=targetScoreDetails(state,u,e).total;if(s>score){score=s;best=e;}}
+ u.engagementFallback={id:best.id,until:state.time+Math.max(.85,Math.min(1.6,Math.max(0,u.cd)+.25))};
+ u.engagementWatch=null;u.navigation=null;u.navProgress=null;u.localEscape=null;
+ u.engagementRecoveries=(u.engagementRecoveries||0)+1;
+ return best;
+}
+// Diagnostic wrapper preserves tie order and taunt.
 export function chooseTarget(state,u,enemies,stage='direct'){
- const selected=selectTarget(state,u,enemies);
+ const preferred=selectTarget(state,u,enemies);
+ const selected=recoverTarget(state,u,enemies,preferred,stage);
  if(!state.decisionAudit)return selected;
  const audit=state.decisionAudit,rows=audit.units||=(Object.create(null));
  const row=rows[u.id]||={type:u.type,owner:u.owner,targets:[],moves:[],counts:{}};
@@ -129,7 +168,7 @@ export function chooseTarget(state,u,enemies,stage='direct'){
   const forced=u.tauntedUntil>state.time&&selected?.id===u.tauntedBy;
   row.targets.push({tick:state.tick,stage,focus:u.focus,chosen,alternative,
    rawBest:ranked[0]?.id??null,forced:!!forced,
-   reason:forced?'taunt':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
+   reason:forced?'taunt':selected!==preferred?'engagement-recovery':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
    margin:chosen&&alternative?chosen.total-alternative.total:null});
  }
  return selected;

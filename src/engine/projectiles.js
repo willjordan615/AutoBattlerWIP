@@ -1,9 +1,9 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
-import {measure} from './telemetry.js?v=engine-360-r8';
-import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r8';
-import {claimAttackEffect} from './effects.js?v=engine-360-r8';
-import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r8';
-import {stats} from './stats.js?v=engine-360-r8';
+import {measure} from './telemetry.js?v=engine-360-r9';
+import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r9';
+import {claimAttackEffect} from './effects.js?v=engine-360-r9';
+import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r9';
+import {stats} from './stats.js?v=engine-360-r9';
 
 // World-space projectile simulation. Every projectile is resolved in the
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.
@@ -53,7 +53,7 @@ function applyRicochetLocationEffects(state,shot,attacks){
 }
 export function advanceProjectiles(state,dt,attacks=[]){
  if(!state.projectiles?.length||dt<=0)return attacks;
- const remaining=[];
+ const remaining=[],blockedVolleys=new Map();
  for(const shot of state.projectiles){
   let frameTravel=shot.speed*dt;
   let travel=Math.min(frameTravel,shot.remaining);
@@ -101,6 +101,8 @@ export function advanceProjectiles(state,dt,attacks=[]){
      frameTravel=Math.max(0,frameTravel-epsilon);travel=Math.min(frameTravel,shot.remaining);
      continue;
     }
+    // Ignore side lanes, deliberate bounces, boundary expiry and successful volleys.
+    if(shot.lane===0&&collision.pad>0&&!shot.bounced&&!shot.volley.hitIds.size)shot.volley.terrainBlocked=true;
     active=false;break;
    }
    const victim=collision.unit;
@@ -127,7 +129,18 @@ export function advanceProjectiles(state,dt,attacks=[]){
    shot.penetration--;
    // Continue the residual segment, with the same collider excluded.
   }
+  if(shot.volley.terrainBlocked)blockedVolleys.set(shot.volley,shot);
   if(active&&shot.remaining>1e-7)remaining.push(shot);
+ }
+ if(blockedVolleys.size){
+  const stillActive=new Set(remaining.map(s=>s.volley));
+  for(const [volley,shot] of blockedVolleys){
+   if(stillActive.has(volley)||volley.hitIds.size||shot.source.hp<=0)continue;
+   const u=shot.source,prior=u.terrainRecovery;
+   const streak=prior?.targetId===shot.aimedAtId&&state.time-prior.lastAt<4?prior.streak+1:1;
+   u.terrainRecovery={targetId:shot.aimedAtId,streak,lastAt:state.time,x:u.x,y:u.y,until:streak>=2?state.time+1.35:0};
+   if(streak>=2){u.navigation=null;u.navProgress=null;u.navNextPlanTime=0;}
+  }
  }
  state.projectiles=remaining;
  return attacks;
