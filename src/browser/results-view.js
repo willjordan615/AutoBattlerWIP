@@ -1,0 +1,50 @@
+// Round result presentation; match transitions remain in game.js.
+import {CHASSIS} from '../simulation.js?v=engine-360-r11';
+import {renderMatchSummary} from '../match-summary.js?v=2026-11-28-architecture-510';
+export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,reset,playAgain}){
+ const lines=result.ranking.map((i,rank)=>match.players[i].name+' #'+(rank+1)+' · -'+result.damage[i]+' HP'+(result.remaining[i]===0?' · Eliminated':''));
+ $('results').replaceChildren();result.ranking.forEach((i,rank)=>{const row=document.createElement('div');row.className='placement-row';const name=document.createElement('strong');name.textContent='#'+(rank+1)+' '+match.players[i].name;name.style.color=COLORS[i];const hp=document.createElement('span');hp.textContent='−'+result.damage[i]+' HP · '+result.remaining[i]+' left';row.append(name,hp);$('results').append(row)});lines.forEach(log);const headline=$('resultHeadline');headline.replaceChildren();const placement=result.ranking.indexOf(localSeat);const h=document.createElement('strong');h.textContent=placement<0?'Spectating':(['1st','2nd','3rd','4th'][placement]+' place');const note=document.createElement('p');note.textContent='−'+result.damage[localSeat]+' match HP · '+result.remaining[localSeat]+' remaining';const reason=document.createElement('p');reason.className='muted';reason.textContent=result.time>=30-1e-6?'Time limit: surviving teams ranked by damage dealt, then remaining health.':'Combat ended with one or fewer surviving teams.';headline.append(h,note);if(result.time>=30-1e-6)headline.append(reason);
+ const summary=$('roundSummary');summary.replaceChildren();
+ const header=document.createElement('strong');header.textContent='Your squad · combat breakdown';summary.append(header);
+ const own=result.combatReport.filter(u=>u.owner===localSeat);
+ const fmt=n=>Math.round(n*10)/10;
+ for(const u of own){
+  const row=document.createElement('div');row.className='round-stat';
+  const heading=document.createElement('strong');heading.textContent=CHASSIS[u.type].name+' #'+(u.id%100+1);
+  const values=document.createElement('span');
+  values.textContent=fmt(u.damage)+' dealt · '+fmt(u.damageTaken)+' taken'+
+   (u.shots?' · '+u.hits+' hits / '+u.shots+' shots':' · '+u.attacks+' attacks')+
+   (u.wallHits?' · '+u.wallHits+' wall impacts':'')+
+   (u.interceptions?' · '+u.interceptions+' interceptions':'')+
+   (u.dodges?' · '+u.dodges+' dodge rolls':'')+
+   (u.evaded?' · '+u.evaded+' attacks evaded':'')+
+   (u.prevented?' · '+fmt(u.prevented)+' blocked':'')+
+   (u.haste?' · '+u.haste+' haste':'')+
+   (u.focus?' · '+u.focus+' focus':'')+
+   (u.bulwark?' · '+u.bulwark+' bulwark':'')+
+   (u.followthrough?' · '+u.followthrough+' follow-through advances ('+fmt(u.followthroughDistance)+' units)':'');
+  const bar=document.createElement('div');bar.className='damage-bar';const fill=document.createElement('i');fill.style.width=(100*u.damage/Math.max(1,...own.map(x=>x.damage)))+'%';bar.append(fill);row.append(heading,bar,values);
+  const bonus=Object.entries(u.moduleDamage||{}).filter(([,damage])=>damage>0.05).sort((a,b)=>b[1]-a[1]);
+  if(bonus.length){
+   const detail=document.createElement('small');detail.className='muted';
+   detail.textContent='Module damage: '+bonus.map(([name,value])=>name+' '+fmt(value)).join(' · ');
+   row.append(detail);
+  }
+  const delivery=Object.entries(u.moduleHits||{}).filter(([,damage])=>damage>0.05).sort((a,b)=>b[1]-a[1]);
+  if(delivery.length){
+   const detail=document.createElement('small');detail.className='muted';
+   detail.textContent='Delivery-enabled hits (overlapping): '+delivery.map(([name,value])=>name+' '+fmt(value)).join(' · ');
+   row.append(detail);
+  }
+  summary.append(row);
+ }
+ const totals=document.createElement('div');totals.className='round-team-totals';
+ totals.textContent='Team damage · '+match.players.map((player,index)=>{
+  const amount=result.combatReport.filter(u=>u.owner===index).reduce((sum,u)=>sum+u.damage,0);
+  return player.name+' '+fmt(amount);
+ }).join(' · ');
+ summary.append(totals);
+ if(view==='over'){
+  renderMatchSummary({headline,results:$('results'),summary,match,seat:localSeat,colors:COLORS,chassis:CHASSIS,onMenu:reset,onReplay:playAgain});
+ }
+}

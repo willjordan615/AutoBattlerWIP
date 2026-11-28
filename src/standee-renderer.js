@@ -1,6 +1,6 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-ready-vote-5019';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-28-ready-vote-5019';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-ready-vote-5019';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-architecture-510';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-28-architecture-510';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-architecture-510';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;

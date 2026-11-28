@@ -13,7 +13,7 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 - Bots should have a range of competence and playstyles, not universally optimal decisions. Use empirical valuation as a baseline; maintain seeded persistent preferences and imperfect selection. Never use fighter-stat handicaps for difficulty or silently change player-drafted targeting weights. Calibrate skill with matched games, not just score gaps. See docs/bot-profiles.md.
 - Team cooperation, holding and outlasting are legitimate. Do not enforce constant aggression. Distinguish physical navigation stalls from strategic waiting. Target threat/position evaluation and Damage Opportunity are distinct; preserve engagement awareness and additive draft weights.
 - Treat prolonged exposed inactivity without selected-target engagement access as a playability defect. Measure actual displacement, not merely movement commands; the arena audit reports incidents, samples and maximum duration (0.65 s threshold). Aim for zero incidents without penalizing productive holding or engine-imposed movement restrictions. Keep the accepted recovery policy local, bounded and separate from drafted weights. Use the comparative audit before changing it further.
-- Prioritize low-end Android performance, readability and responsiveness. No new runtime dependencies or combat rollouts during normal draft selection. Rendering preferences are local and never change engine ticks, RNG, server clocks or targeting. Retain essential combat cues at every quality level. Keep files focused; measure before optimizing.
+- Prioritize low-end Android performance, readability and responsiveness. No new runtime dependencies or combat rollouts during normal draft selection. Rendering preferences are local and never change engine ticks, RNG, server clocks or targeting. Retain essential combat cues at every quality level. Keep files focused; measure before optimizing. Prefer readable source over hand-minification; review authored files above 20 KB and split by responsibility, not arbitrary line counts. Preserve generated model data as generated data.
 
 ## Shared engine direction
 - Treat the autobattler as the first product built on a reusable autonomous, spatial simulation backbone. Future modes and games may include cooperative encounters, persistent character RPGs, asynchronous encounters and roguelike expeditions. These are potential applications, not commitments to build them now.
@@ -50,7 +50,8 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 | Tick/round/telemetry | src/engine/loop.js, round.js, telemetry.js | engine-core, engine-module-telemetry |
 | Draft/match lifecycle | src/headless.js | headless, engine-draft |
 | Bot choices | src/draft-ai.js, bot-profiles.js, draft-empirical*.js, draft-policy.js | bot-profiles, draft-empirical, draft-model-release, headless |
-| Browser/card text | src/game.js, module-info.js, mobility-visual.js, style.css | browser, mobility-visual |
+| Browser coordination/card text | src/game.js, module-info.js | browser |
+| Browser presentation | src/browser/ (arena, effects, inspector, results, standings), mobility-visual.js, style.css | browser, mobility-visual, presentation |
 
 Engine modules import direct dependencies, not the facade. Preserve ordered registries and avoid cycles. Add focused tests in owning suites.
 
