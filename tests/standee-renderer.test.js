@@ -52,7 +52,7 @@ test('battlefield pieces are separately drawn and never load portrait images',()
  assert.equal(canvases.length,3);
 });
 
-import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose,slashPose} from '../src/bruiser-paperdoll.js';
+import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose,slashPose,SWORD_ART_MULTIPLIER,PAPERDOLL_PADDING} from '../src/bruiser-paperdoll.js';
 import {readFileSync} from 'node:fs';
 test('paperdoll atlas matches layer bounds and preserves neutral and gold pixels',()=>{
  const b=readFileSync(new URL('../assets/art/bruiser-paperdoll.webp',import.meta.url));
@@ -72,7 +72,7 @@ test('paperdoll poses honor reduced motion',()=>{
  assert.equal(paperdollFrame({...p,attackPhase:null},3),paperdollFrame({...p,attackPhase:null},3));
 });
 test('paperdoll caches frames by color and pose',()=>{
- let made=0;const source={};const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}};
+ let made=0;const source={};const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},scale(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}};
  const doll=createBruiserPaperdoll({source,makeCanvas:(width,height)=>{made++;return {width,height,getContext:()=>ctx}}});
  const a=doll.frame('#64b3ff',0);assert.ok(a);assert.equal(made,2);
  assert.equal(doll.frame('#64b3ff',0),a);assert.equal(made,2);
@@ -101,4 +101,12 @@ test('illustrated slash changes the arm and torso rather than spinning only the 
  assert.ok(anticipation.arm>1&&release.arm< -1);assert.ok(anticipation.body<0&&release.body>0);
  assert.ok(follow.arm< -1&&rest.arm===0);
  for(const i of [7,8,9,10,11,12])assert.ok(Math.abs(swordPose(i)+slashPose(i).arm-slashPose(i).blade)<1e-9);
+});
+
+test('larger cosmetic sword uses padded frames without changing the body anchor',()=>{
+ assert.equal(SWORD_ART_MULTIPLIER,1.2);
+ const scales=[];const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},scale(...v){scales.push(v)},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}};
+ const doll=createBruiserPaperdoll({source:{},makeCanvas:(width,height)=>({width,height,getContext:()=>ctx})});
+ for(const i of [0,7,8,9,10,11,12]){const a=doll.frame('#64b3ff',i);assert.equal(a.width,96+2*PAPERDOLL_PADDING);assert.equal(a.height,112+2*PAPERDOLL_PADDING);}
+ assert.equal(scales.length,7);assert.ok(scales.every(v=>v[0]===1.2&&v[1]===1.2));
 });

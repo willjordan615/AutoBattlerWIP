@@ -40,8 +40,10 @@ export function slashPose(index){
 }
 // Compensate for shoulder rotation so the sprite's sword is never a free-spinning prop.
 export function swordPose(index){const p=slashPose(index);return p.blade-p.arm;}
+export const SWORD_ART_MULTIPLIER=1.20;
+export const PAPERDOLL_PADDING=16;
 function paintSword(g,index,lift,arm){
- g.save();g.translate(27.75,58+lift);g.rotate(arm);g.translate(18-27.75,85-58);g.rotate(swordPose(index));
+ g.save();g.translate(27.75,58+lift);g.rotate(arm);g.translate(18-27.75,85-58);g.rotate(swordPose(index));g.scale(SWORD_ART_MULTIPLIER,SWORD_ART_MULTIPLIER);
  const poly=(pts,fill,stroke=null,width=1)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.lineJoin='round';g.stroke();}};
  // Contrasting metal planes, gold trim and a broad icon silhouette.
  poly([[-7,-2],[1,-2],[1,2],[-7,2]],'#554338','#211c23',1.6);
@@ -56,7 +58,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-slash-5015',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-sword-size-5016',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;
@@ -81,7 +83,8 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
   try{
    const t=team(color);if(!t)return null;
    if(t.frames.has(index))return t.frames.get(index);
-   const c=makeCanvas(96,112),g=c.getContext('2d');if(!g)return null;
+   const c=makeCanvas(96+2*PAPERDOLL_PADDING,112+2*PAPERDOLL_PADDING),g=c.getContext('2d');if(!g)return null;
+   g.translate(PAPERDOLL_PADDING,PAPERDOLL_PADDING);
    const {lift,plume,arm,shield,body}=slashPose(index);
    const drawPart=(part)=>{
     const [name,sx,sy,sw,sh,x,y,w,h]=part;

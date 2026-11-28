@@ -1,6 +1,6 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-slash-5015';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-slash-5015';
-import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-slash-5015';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-sword-size-5016';
+import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-sword-size-5016';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-sword-size-5016';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -33,6 +33,10 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   }
   return sprites.get(type);
  }
+ function drawArt(ctx,art,s){
+  const pad=art.width===96+2*PAPERDOLL_PADDING&&art.height===112+2*PAPERDOLL_PADDING?PAPERDOLL_PADDING:0;
+  ctx.drawImage(art,(-48-pad)*s,(-96-pad)*s,(96+2*pad)*s,(112+2*pad)*s);
+ }
  function available(){return STANDEE_TYPES.every(t=>!!sprite(t));}
  function terrain(ctx,arena,grid,scale=1){
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale]);
@@ -56,7 +60,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
-  ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();
+  drawArt(ctx,art,s);ctx.restore();
   // Draw the near edge over the artwork so boots and equipment cannot hide affiliation.
   ctx.save();ctx.beginPath();ctx.ellipse(x,y+1,r+1.5,r*.69,0,.16,Math.PI-.16);ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();ctx.restore();
   return true;
@@ -73,7 +77,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const art=sprite(p.type,p.color);if(!art)return false;
   ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
   ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
-  ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();return true;
+  ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
  }
  function preview(canvas){
   if(!canvas||!available())return false;
