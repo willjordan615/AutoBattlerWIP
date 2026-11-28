@@ -1,6 +1,5 @@
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r11';
-import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
-import {cardDetail,cardSummary} from './module-info.js?v=engine-360-r11';
+import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r11';
 import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=engine-360-r11';
 import {QuickClient,savedSession} from './quick-client.js?v=2026-11-28-architecture-510';
@@ -20,6 +19,7 @@ import {renderInspectorView} from './browser/fighter-inspector.js?v=2026-11-28-a
 import {drawCombatEffects} from './browser/effects-renderer.js?v=2026-11-28-architecture-510';
 import {drawArena} from './browser/arena-renderer.js?v=2026-11-28-architecture-510';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-11-28-architecture-510';
+import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-11-28-architecture-510';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
@@ -88,52 +88,11 @@ function render(){if(audioPhase!==view){if(audioPhase==='fight')audio.stop('comb
  if(view==='options'){status.textContent='Options';phase.textContent='Options';info.textContent='Manage device settings, saved matches and optional data sharing.';}
  if(view==='queue'){status.textContent='Quick Play';phase.textContent='Finding players';info.textContent=connectionMessage||'Joining the queue…';const ready=button('Start now','Start with bots when every queued player agrees.',async()=>{const c=online;if(!c||c.pendingPick||onlineState?.status!=='queued')return;const vote=!onlineState.ready;ready.disabled=true;await c.setReady(vote);if(online===c&&view==='queue')updateOnlineClock();});ready.id='queueReady';ready.disabled=true;ready.setAttribute('aria-pressed','false');root.append(ready);}
  if(view==='start'){status.textContent='Choose a chassis';phase.textContent='Choose your starting chassis';info.textContent=(mode==='quick'?'Choose your fighter before entering Quick Play. Up to two minutes to find players. ':'Choose a fighter, then draft one upgrade each round. ')+(connectionMessage||'Combat is automatic.');for(const [id,c] of Object.entries(CHASSIS)){const b=button(c.name,c.desc+' · HP '+c.hp+' · Damage '+c.damage,()=>create(id));b.setAttribute('data-art',id);b.classList.add('chassis-choice');root.append(b)}}
- if(view==='draft'||view==='fight'||view==='results'||view==='over'){const draft=view==='results'||view==='over'?completedDraft:match.draft;status.textContent='Shared draft';phase.textContent='Round '+match.round+' draft';info.textContent=view==='draft'?(online?(onlineState?.turn===localSeat?'Your turn · choose an upgrade or skip.':'Waiting for '+(match.players[onlineState?.turn]?.name||'other players')+'.'):'Choose an upgrade or skip.'):'Round picks';for(const card of draft.originalPool){
- const pick=draft.picks.find(p=>p.uid===card.uid);
- const available=draft.pool.some(p=>p.uid===card.uid);
- const allowed=view==='draft'&&available&&legal(match.players[localSeat],card)&&(!online||onlineState?.turn===localSeat);
- const b=button(card.name.replace(/^(Attack|Targeting|Utility|Morphology): /,''),cardSummary(card),()=>{if(allowed)choose(card)});b.setAttribute('data-kind',card.kind);b.setAttribute('data-art',card.key);const kind=document.createElement('small');kind.className='card-kind';kind.textContent=({attack:'Attack',target:'Targeting',utility:'Utility',passive:'Passive',morphology:'Morphology',unit:'Recruit'})[card.kind];b.append(kind);
- b.classList.add('draft-card');
- b.setAttribute('aria-pressed',String(chosen===card.uid));
- if(chosen===card.uid)b.classList.add('selected');
- if(!allowed){b.disabled=true;b.classList.add('unavailable')}
- if(pick){
-  b.classList.add('claimed');
-  const tag=document.createElement('sup');
-  tag.className='draft-owner';
-  tag.textContent=pick.player===localSeat?'You':match.players[pick.player].name;tag.style.color=COLORS[pick.player];b.setAttribute('data-owner',String(pick.player));
-  b.append(tag);
-  b.setAttribute('aria-label',card.name+', selected by '+(pick.player===localSeat?'you':match.players[pick.player].name));
- }else if(!legal(match.players[localSeat],card)&&view==='draft'){
-  b.classList.add('squad-full');
-  const tag=document.createElement('sup');
-  tag.className='draft-owner';
-  tag.textContent=card.kind==='unit'?'Full':'No slot';
-  b.append(tag);
-  b.setAttribute('aria-label',card.name+', squad full');
- }
- root.append(b)
-}
-const card=view==='draft'?draft.pool.find(c=>c.uid===chosen):null;if(card){const detail=document.createElement('div');detail.className='draft-detail';const heading=document.createElement('strong');heading.textContent=card.name;const body=document.createElement('p');body.textContent=cardDetail(card);detail.append(heading,body);root.append(detail)}if(card&&card.kind!=='unit'){
- const slot=document.createElement('select');slot.id='slot';
- match.players[localSeat].squad.forEach((u,i)=>{
-  if(!canEquip(u,card))return;
-  const opt=document.createElement('option');opt.value=i;
-  opt.textContent='Attach to '+(i+1)+'. '+CHASSIS[u.type].name+
-   (card.kind==='utility'&&u.passives.includes(card.key)?' · upgrade to 2 copies':'');
-  slot.append(opt);
- });
- root.append(slot);
- if(card.kind==='passive'||card.kind==='utility'){
-  const passive=document.createElement('select');passive.id='passiveSlot';
-  const updateSlots=()=>{passive.replaceChildren();const u=match.players[localSeat].squad[Number(slot.value)||0];const upgrade=card.kind==='utility'&&u.passives.includes(card.key);for(let i=0;i<2;i++){const opt=document.createElement('option');opt.value=i;opt.textContent=upgrade?'Upgrade existing '+card.key:u.passives.length<2?'Use empty utility slot':'Replace '+u.passives[i];passive.append(opt)}passive.disabled=upgrade||u.passives.length<2;};slot.onchange=updateSlots;updateSlots();root.append(passive);
- }
-}
-if(view==='draft'){const yourTurn=online?onlineState?.turn===localSeat:match.draft.order[match.draft.turn]===localSeat;advance.style.display='';advance.disabled=!chosen||!yourTurn;advance.textContent=chosen==='skip'?'Confirm skip':'Confirm pick';skip.style.display='';skip.disabled=!yourTurn;skip.textContent=chosen==='skip'?'Skip selected · no upgrade':'Skip draft';skip.setAttribute('aria-pressed',String(chosen==='skip'));}}
+ renderDraftView({view,completedDraft,match,status,phase,info,online,onlineState,localSeat,root,button,choose,chosen,COLORS,advance,skip});
  if(view==='fight'){status.textContent='Combat running';phase.textContent='Combat in progress';info.textContent='Round picks'}
  if(view==='results'){status.textContent='Round complete';phase.textContent='Round '+lastResult.round+' complete';info.textContent='';if(!online){advance.style.display='';advance.disabled=false;advance.textContent='Next draft'}else info.textContent='Next draft starts automatically.'}
  if(view==='over'){status.textContent='Match complete';phase.textContent='Match complete';info.textContent=match.players.find(p=>p.hp>0)?.name+' wins the match!'}
- $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';const squad=$('squad');squad.replaceChildren();const heading=document.createElement('strong');heading.textContent='Your squad · '+(match?.players[localSeat].squad.length||0)+'/3';heading.style.color=COLORS[localSeat];squad.append(heading);for(const [i,u] of (match?.players[localSeat].squad||[]).entries()){const row=document.createElement('div');row.className='fighter';row.setAttribute('data-art',u.type);const name=document.createElement('strong');name.className='fighter-name';name.textContent=(i+1)+'. '+CHASSIS[u.type].name;row.append(name);const upgrades=u.modules.filter(m=>!m.passiveSlot&&m.kind!=='utility'&&m.kind!=='passive').map(m=>m.name.replace(/^(Attack|Targeting|Utility|Morphology): /,''));if(upgrades.length){const list=document.createElement('span');list.className='fighter-upgrades';list.textContent=' · '+upgrades.join(', ');row.append(list)}const slots=document.createElement('div');slots.className='fighter-slots';const label=document.createElement('span');label.className='slot-label';label.textContent='Utility';slots.append(label);for(let j=0;j<2;j++){const chip=document.createElement('span');const key=u.passives[j];chip.className='utility-slot'+(key?'':' empty');const module=u.modules.find(m=>m.passiveSlot===j+1);chip.textContent=key?(module?.name.replace(/^Utility: /,'')||key):'Empty';chip.setAttribute('aria-label','Utility slot '+(j+1)+': '+chip.textContent);slots.append(chip)}row.append(slots);squad.append(row)}renderStandings();renderDraftHistory();renderInspector()}
+ $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';renderSquadView({$,match,localSeat,COLORS});renderStandings();renderDraftHistory();renderInspector()}
 function selectFighter(owner,slot){$('fighterInfo').open=true;inspected={owner,slot};renderInspector();draw()}
 function renderInspector(){renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen:value=>{advancedOpen=value;},selectFighter,COLORS});}
 canvas.addEventListener('click',event=>{

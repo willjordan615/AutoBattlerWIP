@@ -51,11 +51,12 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 | Draft/match lifecycle | src/headless.js | headless, engine-draft |
 | Bot choices | src/draft-ai.js, bot-profiles.js, draft-empirical*.js, draft-policy.js | bot-profiles, draft-empirical, draft-model-release, headless |
 | Browser coordination/card text | src/game.js, module-info.js | browser |
-| Browser presentation | src/browser/ (arena, effects, inspector, results, standings), mobility-visual.js, style.css | browser, mobility-visual, presentation |
+| Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, style.css | browser, mobility-visual, presentation |
 
 Engine modules import direct dependencies, not the facade. Preserve ordered registries and avoid cycles. Add focused tests in owning suites.
 
 ## Verification
+- Run `npm run audit:architecture` for import integrity, browser module identity, and authored source/asset budgets. Resolve structural errors; review size warnings by responsibility, not arbitrary splitting.
 - Run smallest relevant tests for ordinary changes; npm test for milestones. Balance: npm run balance:report -- 100 strategic 1 (or random). Navigation: npm run diagnose:navigation -- 8 1. Scripted player: node scripts/agent-playtest.js 12 1 (see PLAYTESTING.md). This is a policy harness, not human or browser play.
 - For major changes use matched seeds, varied chassis and roster situations, and complete matches; parallelize by condition. Report completed samples, timeouts, uncertainty and causal limitations. Structural parity only for behavior-preserving refactors: npm run verify:parity -- <commit SHA>.
 - Refit the empirical model after material combat-rule changes using the manual empirical audit; validate on independent seeds before adopting coefficients. See docs/empirical-draft.md. Reusable final-balance workflow is manual only. Ordinary pushes run standard tests, plus an explicitly active experiment if needed.
