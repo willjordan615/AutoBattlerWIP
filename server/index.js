@@ -1,4 +1,7 @@
 import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve,sep,extname} from 'node:path';
@@ -7,6 +10,7 @@ import {createPlaytestSink} from './playtest.js';
 import {createGuests} from './guest.js';
 import {openHistory} from './history.js';
 import {mkdirSync} from 'node:fs';
+const gzipAsync=promisify(gzip);
 const root=fileURLToPath(new URL('../',import.meta.url));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json; charset=utf-8','.ogg':'audio/ogg','.wav':'audio/wav'};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
@@ -113,7 +117,16 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
    if(!/^\/(?:index\.html|style\.css|presentation\.css|assets\/art\/(?:(?:keep|grain|bruiser|rogue|ranged)\.svg|(?:bruiser|rogue|ranged)-painted\.webp|bruiser-paperdoll\.webp)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
    const file=resolve(root,'.'+p);if(!file.startsWith(root.endsWith(sep)?root:root+sep))return json(res,404,{error:'Not found'});
    let data;try{data=await readFile(file);}catch{return json(res,404,{error:'Not found'});}
-   res.writeHead(200,{...headers,'Content-Type':MIME[extname(file)]});res.end(req.method==='HEAD'?undefined:data);
+   const ext=extname(file),compressible=['.js','.css','.svg','.html','.json'].includes(ext);
+   const acceptsGzip=String(req.headers['accept-encoding']||'').split(',').some(part=>/^\s*gzip\s*(?:;\s*q=(?:1(?:\.0*)?|0\.[0-9]*[1-9][0-9]*))?\s*$/i.test(part));
+   const compressed=compressible&&data.length>=1024&&acceptsGzip;
+   const etag='"'+createHash('sha256').update(data).digest('hex')+(compressed?'-gzip':'')+'"';
+   const staticHeaders={...headers,'Cache-Control':'no-cache','Content-Type':MIME[ext],ETag:etag};
+   if(compressible)staticHeaders.Vary='Accept-Encoding';
+   if(compressed)staticHeaders['Content-Encoding']='gzip';
+   if(String(req.headers['if-none-match']||'').split(',').some(tag=>tag.trim().replace(/^W\//,'')===etag||tag.trim()==='*')){res.writeHead(304,staticHeaders);return res.end();}
+   if(compressed)data=await gzipAsync(data);
+   res.writeHead(200,{...staticHeaders,'Content-Length':data.length});res.end(req.method==='HEAD'?undefined:data);
   }catch(e){if(e instanceof QuickError)return json(res,e.status,{error:e.message});console.error('Request processing failed');json(res,500,{error:'Service temporarily unavailable'});}
  });
  const timer=setInterval(()=>{try{service.pump();}catch(e){console.error(e);}},pulseMs);timer.unref();server.on('close',()=>{clearInterval(timer);history.close();});

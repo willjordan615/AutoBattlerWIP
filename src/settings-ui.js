@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-28-exposure-5012';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-28-architecture-510';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
