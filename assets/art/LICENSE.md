@@ -7,3 +7,5 @@
 
 ## Illustrated Bruiser paperdoll (5.0.13)
 `bruiser-paperdoll.webp`: original OpenAI-generated character component illustration, extracted into a transparent 96 × 160 atlas for this project. Ten separately drawn layers; recolored at runtime. No third-party assets incorporated.
+
+The decorative sword layer is original procedural vector artwork, drawn into the cached paperdoll poses. No external artwork is used for it.

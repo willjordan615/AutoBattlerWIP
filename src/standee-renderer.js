@@ -1,11 +1,12 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-paperdoll-5013';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-paperdoll-5013';
-import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-paperdoll-5013';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-sword-5014';
+import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-sword-5014';
+import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-sword-5014';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 export const STANDEE_SCALE=4.05;
-const artScale=(r,y,bob=0)=>Math.min(r*STANDEE_SCALE/96,Math.max(.2,(y-bob-2)/91));
+export const BRUISER_ART_MULTIPLIER=1.20;
+export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);
@@ -52,7 +53,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function piece(ctx,p,time,animate=true){
   const art=sprite(p.type,p.color,paperdollFrame(p,time,animate));if(!art)return false;
-  const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob);
+  const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
   ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();
@@ -61,7 +62,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   return true;
  }
  function label(ctx,p){
-  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2)*91-10,3,510),fraction=clamp(p.hp/p.maxHp,0,1);
+  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10,3,510),fraction=clamp(p.hp/p.maxHp,0,1);
   ctx.fillStyle='#171d1e';ctx.fillRect(p.x-width/2-2,y-2,width+4,8);
   ctx.fillStyle=p.color;ctx.fillRect(p.x-width/2,y,width*fraction,4);
   // Small class rune beneath the base, distinct from team color.
@@ -70,7 +71,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function ghost(ctx,p,t){
   const art=sprite(p.type,p.color);if(!art)return false;
-  ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y);
+  ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
   ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
   ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();return true;
  }

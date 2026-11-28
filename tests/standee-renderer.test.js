@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandeeRenderer,poseFor,STANDEE_SCALE} from '../src/standee-renderer.js';
+import {createStandeeRenderer,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER} from '../src/standee-renderer.js';
 import {STANDEE_PARTS,STANDEE_TYPES} from '../src/standee-art.js';
 import {normalizeSettings} from '../src/performance-settings.js';
 function harness(){
@@ -52,7 +52,7 @@ test('battlefield pieces are separately drawn and never load portrait images',()
  assert.equal(canvases.length,3);
 });
 
-import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll} from '../src/bruiser-paperdoll.js';
+import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose} from '../src/bruiser-paperdoll.js';
 import {readFileSync} from 'node:fs';
 test('paperdoll atlas matches layer bounds and preserves neutral and gold pixels',()=>{
  const b=readFileSync(new URL('../assets/art/bruiser-paperdoll.webp',import.meta.url));
@@ -72,10 +72,24 @@ test('paperdoll poses honor reduced motion',()=>{
  assert.equal(paperdollFrame({...p,attackPhase:null},3),paperdollFrame({...p,attackPhase:null},3));
 });
 test('paperdoll caches frames by color and pose',()=>{
- let made=0;const source={};const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},restore(){}};
+ let made=0;const source={};const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}};
  const doll=createBruiserPaperdoll({source,makeCanvas:(width,height)=>{made++;return {width,height,getContext:()=>ctx}}});
  const a=doll.frame('#64b3ff',0);assert.ok(a);assert.equal(made,2);
  assert.equal(doll.frame('#64b3ff',0),a);assert.equal(made,2);
  assert.notEqual(doll.frame('#64b3ff',7),a);assert.equal(made,3);
  assert.notEqual(doll.frame('#f58086',0),a);assert.equal(made,5);
+});
+
+test('Bruiser artwork is 20 percent larger without changing base or other chassis',()=>{
+ assert.equal(BRUISER_ART_MULTIPLIER,1.2);
+ assert.ok(Math.abs(artScale(11,200,0,'bruiser')/artScale(11,200,0,'rogue')-1.2)<1e-9);
+ const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
+ assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*4.05*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
+});
+test('sword poses follow windup and recovery without affecting reduced motion',()=>{
+ assert.equal(paperdollFrame({attackPhase:'windup'},0),7);
+ assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.1},0),9);
+ assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0),10);
+ assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0,false),0);
+ assert.notEqual(swordPose(7),swordPose(8));assert.notEqual(swordPose(8),swordPose(10));
 });

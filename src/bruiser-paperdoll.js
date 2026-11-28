@@ -18,17 +18,33 @@ export function tintAccent(r,g,b,color){
 export function paperdollFrame(p,time,animate=true){
  if(!animate)return 0;
  if(p.attackPhase==='windup')return 7;
- if(p.attackPhase==='recovery')return 8;
+ if(p.attackPhase==='recovery'){const t=p.attackElapsed||0;return t<.075?8:t<.15?9:10;}
  const step=Math.round(Math.sin(time*(p.moving?13:3)+(p.id||0)*.7))+1;
  return (p.moving?4:1)+step;
 }
-const OFFSETS=[[0,0,0,0],[0,-.03,0,0],[0,0,0,0],[0,.03,0,0],[-1,-.10,-.04,-.05],[0,0,0,0],[-1,.10,.04,.05],[-1,-.13,-.13,-.13],[-1,.12,.15,.14]];
+const OFFSETS=[[0,0,0,0],[0,-.03,0,0],[0,0,0,0],[0,.03,0,0],[-1,-.10,-.04,-.05],[0,0,0,0],[-1,.10,.04,.05],[-1,-.13,-.13,-.13],[-1,.12,.15,.14],[-1,.09,.11,.09],[0,.04,.04,.03]];
+// Decorative, deliberately oversized fantasy sword. Its grip shares the arm pivot.
+// Coordinates are logical sprite pixels; this has no simulation meaning.
+export function swordPose(index){
+ return [1.94,1.98,1.94,1.90,2.02,1.94,1.86,-1.76,-.38,.38,1.25][index]??1.94;
+}
+function paintSword(g,index,lift,arm){
+ g.save();g.translate(27.75,58+lift);g.rotate(arm);g.translate(18-27.75,85-58);g.rotate(swordPose(index));
+ const poly=(pts,fill,stroke=null,width=1)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.lineJoin='round';g.stroke();}};
+ // Contrasting metal planes, gold trim and a broad icon silhouette.
+ poly([[-7,-2],[1,-2],[1,2],[-7,2]],'#554338','#211c23',1.6);
+ poly([[2,-5],[5,-5],[5,5],[2,5]],'#d9a657','#2d252a',1.5);
+ poly([[5,-3.7],[20,-3.7],[27,0],[20,3.7],[5,3.7]],'#b7b9c5','#29252c',1.8);
+ poly([[6,-2.5],[20,-2.5],[25,0],[6,0]],'#f0e4dc');
+ poly([[6,0],[25,0],[20,2.5],[6,2.5]],'#737486');
+ g.restore();
+}
 export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  const teams=new Map();let atlas=source;
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-paperdoll-5013',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-sword-5014',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;
@@ -62,6 +78,9 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
      g.save();g.translate(px,py+offset);g.rotate(angle);g.drawImage(t.atlas,sx,sy,sw,sh,x-px,y-py,w,h);g.restore();
     }else g.drawImage(t.atlas,sx,sy,sw,sh,x,y+offset,w,h);
    }
+   paintSword(g,index,lift,arm);
+   // Redraw just the gauntlet over the grip, with the same arm transform.
+   g.save();g.translate(27.75,58+lift);g.rotate(arm);g.drawImage(t.atlas,64,22,20,9,12-27.75,54+37*22/31-58,21,37*9/31);g.restore();
    t.frames.set(index,c);return c;
   }catch{return null;}
  }
