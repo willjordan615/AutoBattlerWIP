@@ -44,9 +44,9 @@ def mat(name, rgb, metallic=0, rough=.5):
     return m
 
 steel=mat('Painted warm steel',(.26,.29,.38),.35,.47)
-edge=mat('Worn ivory steel',(.67,.65,.56),.32,.48)
+edge=mat('Worn ivory steel',(.53,.56,.57),.32,.48)
 dark=mat('Charcoal iron',(.013,.017,.031),.16,.75)
-gold=mat('Antique bronze',(.55,.27,.046),.36,.48)
+gold=mat('Antique bronze',(.49,.24,.055),.36,.48)
 blue=mat('Slate blue enamel',(.025,.18,.46),.10,.56)
 red=mat('Rust red wool',(.44,.025,.044),0,.78)
 leather=mat('Leather',(.12,.065,.038),0,.82)
@@ -113,12 +113,12 @@ def group_transform(objects,pivot,scale,tilt,shift):
 body_start=set(bpy.context.scene.objects)
 
 # Tapered armor silhouette. Replace round toy-like body with structured plates and cloth.
-ell('Mantle',(0,.09,.92),(.59,.34,.56),red,24,16)
+prism('Mantle backing',[(-.65,1.35),(.65,1.35),(.64,.84),(.42,.48),(-.42,.48),(-.64,.84)],.13,.25,red,.055)
 prism('Mantle silhouette',[(-.56,1.37),(-.29,1.32),(-.33,.67),(-.47,.49),(-.65,.62),(-.65,1.03)],-.18,.14,dark,.035)
 prism('Mantle front folds',[(-.52,1.31),(-.34,1.25),(-.38,.68),(-.48,.55),(-.60,.66),(-.59,1.03)],-.27,.08,red,.025)
 prism('Mantle silhouette',[(.56,1.37),(.29,1.32),(.33,.67),(.47,.49),(.65,.62),(.65,1.03)],-.18,.14,dark,.035)
 prism('Mantle front folds',[(.52,1.31),(.34,1.25),(.38,.68),(.48,.55),(.60,.66),(.59,1.03)],-.27,.08,red,.025)
-ell('Cuirass core',(0,-.02,1.03),(.43,.32,.46),steel,24,16)
+prism('Cuirass core',[(-.46,1.38),(0,1.48),(.46,1.38),(.40,.95),(.27,.70),(-.27,.70),(-.40,.95)],.015,.48,dark,.065)
 prism('Cuirass dark perimeter',[(-.39,1.35),(0,1.45),(.39,1.35),(.42,1.13),(.30,.88),(.22,.76),(-.22,.76),(-.30,.88),(-.42,1.13)],-.25,.18,dark,.045)
 prism('Chest plate',[(-.34,1.31),(0,1.40),(.34,1.31),(.37,1.13),(.26,.90),(.18,.83),(-.18,.83),(-.26,.90),(-.37,1.13)],-.36,.095,steel,.035)
 prism('Chest upper bevel',[(-.34,1.31),(0,1.40),(.34,1.31),(.29,1.26),(0,1.33),(-.29,1.26)],-.42,.045,edge,.012)
@@ -129,11 +129,11 @@ for z,wide in [(.79,.30),(.68,.27),(.58,.24)]:
     prism('Waist lame steel',[(-wide+.035,z+.045),(0,z+.02),(wide-.035,z+.045),(wide-.06,z-.022),(0,z-.045),(-wide+.06,z-.022)],-.31,.065,steel,.018)
 for sign in (-1,1):
     # Angular shoulder shell with a clean rim, rather than spherical shoulder pads.
-    poly=[(.29,1.39),(.46,1.53),(.68,1.49),(.85,1.30),(.78,1.14),(.60,1.10),(.37,1.22)]
-    center=(.57,1.31)
-    prism('Pauldron backing',[(sign*(center[0]+(a-center[0])*1.08),center[1]+(b-center[1])*1.10) for a,b in poly],-.05,.42,dark,.055)
-    prism('Pauldron rim',[(sign*a,b) for a,b in poly],-.29,.13,edge,.028)
-    prism('Pauldron inset',[(sign*(center[0]+(a-center[0])*.79),center[1]+(b-center[1])*.76) for a,b in poly],-.37,.08,steel,.022)
+    poly=[(.27,1.38),(.44,1.53),(.66,1.52),(.91,1.34),(.84,1.19),(.61,1.14),(.36,1.22)]
+    center=(.58,1.32)
+    prism('Pauldron backing',[(sign*(center[0]+(a-center[0])*1.04),center[1]+(b-center[1])*1.06) for a,b in poly],-.05,.42,dark,.055)
+    prism('Pauldron rim',[(sign*a,b) for a,b in poly],-.27,.10,edge,.018)
+    prism('Pauldron inset',[(sign*(center[0]+(a-center[0])*.90),center[1]+(b-center[1])*.87) for a,b in poly],-.33,.07,steel,.020)
     # Clearly separated lower armor plate with a smaller outline.
     arm=[(.47,1.13),(.69,1.13),(.76,.99),(.68,.85),(.49,.88),(.43,1.00)]
     prism('Arm seam',[(sign*a,b) for a,b in arm],-.025,.30,dark,.035)
@@ -141,26 +141,49 @@ for sign in (-1,1):
     ell('Mantle clasp',(sign*.28,-.405,1.29),(.065,.04,.065),gold,16,10)
 bpy.context.view_layer.update()
 group_transform(set(bpy.context.scene.objects)-body_start,(0,0,1.1),(1.0,1.0,.98),-.045,(-.015,0,-.235))
-# Gorget and closed helmet, built as curved surface rather than separate blocks.
+# Sleek greathelm: continuous faceted shell rather than sphere with a face attached.
 head_start=set(bpy.context.scene.objects)
-ell('Gorget',(0,0,1.40),(.39,.30,.18),dark)
-# A tapered, pointed medieval helm, with a continuous dark visor and angular face plate.
-helm=turned('Helmet shell',[(1.43,.28),(1.49,.35),(1.65,.405),(1.84,.405),(1.98,.37),(2.08,.28),(2.15,.14),(2.17,.04)],steel)
-helm.scale.y=.91
-helm.location.y=-.02
-prism('Face plate ink border',[(-.33,1.91),(0,2.065),(.33,1.91),(.32,1.60),(0,1.425),(-.32,1.60)],-.328,.145,dark,.035)
-prism('Face plate rim',[(-.30,1.91),(0,2.03),(.30,1.91),(.29,1.62),(0,1.46),(-.29,1.62)],-.398,.10,edge,.028)
-prism('Face plate',[(-.255,1.87),(0,1.97),(.255,1.87),(.24,1.65),(0,1.52),(-.24,1.65)],-.462,.065,steel,.024)
-prism('Visor opening',[(-.265,1.86),(0,1.80),(.265,1.86),(.255,1.735),(.071,1.68),(.06,1.53),(-.06,1.53),(-.071,1.68),(-.255,1.735)],-.505,.042,black,.009)
-prism('Brow crest',[(-.29,1.91),(0,1.84),(.29,1.91),(.28,1.95),(0,1.90),(-.28,1.95)],-.495,.065,edge,.014)
-ell('Helmet ridge',(0,-.005,2.10),(.065,.25,.15),edge)
+def loft(name,rings,section,m,bevel=.012):
+    n=len(section)
+    vertices=[(x*rx,y*ry+offset,z) for z,rx,ry,offset in rings for x,y in section]
+    faces=[tuple(reversed(range(n)))]
+    for j in range(len(rings)-1):
+        for i in range(n):
+            a=j*n+i;b=j*n+(i+1)%n
+            faces.append((a,b,b+n,a+n))
+    faces.append(tuple(range((len(rings)-1)*n,len(rings)*n)))
+    mesh=bpy.data.meshes.new(name);mesh.from_pydata(vertices,[],faces);mesh.update()
+    ob=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(ob)
+    return finish(ob,m,name,bevel)
+# The front of the helmet is a subtle V in plan; broad temples, narrow chin.
+section=[(0,-1),(.68,-.87),(1,-.48),(1,.40),(.65,.86),(0,1),(-.65,.86),(-1,.40),(-1,-.48),(-.68,-.87)]
+loft('Gorget',[(1.28,.29,.24,0),(1.39,.37,.28,0),(1.47,.32,.24,0)],section,dark)
+loft('Greathelm shell',[(1.40,.23,.29,-.025),(1.49,.32,.35,-.015),(1.78,.38,.37,0),(1.96,.35,.34,.025),(2.10,.23,.25,.045),(2.17,.065,.095,.06)],section,steel)
+# Visor built from two sloping cheek planes, flush to the front rather than a chunky surround.
+def cheek(name,sign,points,m,depth=.018):
+    # points are x,y,z triples on the angled shell; duplicate into the shell for thickness.
+    n=len(points)
+    v=[(sign*x,y,z) for x,y,z in points]+[(sign*x,y+depth,z) for x,y,z in points]
+    f=[tuple(range(n)),tuple(reversed(range(n,2*n)))]
+    f += [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+    mesh=bpy.data.meshes.new(name);mesh.from_pydata(v,[],f);mesh.update()
+    o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');o.select_set(False)
+    return finish(o,m,name,.006)
+for sign in (-1,1):
+    cheek('Visor shadow',sign,[(0,-.402,1.79),(.25,-.36,1.85),(.32,-.27,1.82),(.31,-.27,1.73),(.055,-.407,1.70),(.05,-.392,1.58),(0,-.397,1.56)],black)
+    cheek('Brow bevel',sign,[(0,-.408,1.81),(.25,-.368,1.87),(.33,-.27,1.84),(.32,-.27,1.80),(.25,-.368,1.83),(0,-.408,1.77)],edge)
+    cheek('Lower cheek bevel',sign,[(.07,-.385,1.61),(.25,-.31,1.69),(.29,-.27,1.65),(.13,-.33,1.53),(.04,-.33,1.48)],steel)
+# Narrow central ridge, with no bright picture-frame border around the visor.
+cheek('Helm ridge highlight',1,[(0,-.385,1.88),(.04,-.372,1.90),(.035,-.26,2.065),(0,-.267,2.09)],edge)
 bpy.context.view_layer.update()
-group_transform(set(bpy.context.scene.objects)-head_start,(0,0,1.43),(1.34,1.12,1.13),-.045,(-.018,-.015,-.205))
-# Swept, stylized helmet plume: unmistakable silhouette, neutral deep red cloth.
-plume=[(-.13,1.99),(-.17,2.14),(-.08,2.27),(.09,2.32),(.26,2.29),(.43,2.17),(.57,2.14),(.49,2.05),(.35,2.05),(.20,2.15),(.05,2.16),(-.02,2.03)]
-prism('Plume dark outline',plume,.06,.15,dark,.022)
-center=(.22,2.16)
-prism('Swept crimson plume',[(center[0]+(a-center[0])*.87,center[1]+(b-center[1])*.78) for a,b in plume],-.025,.09,red,.025)
+group_transform(set(bpy.context.scene.objects)-head_start,(0,0,1.43),(1.12,1.03,1.19),-.10,(-.025,-.025,-.225))
+# Low swept cloth crest, a single expressive shape rather than a balloon.
+plume=[(-.13,2.00),(-.15,2.12),(-.04,2.24),(.12,2.27),(.31,2.22),(.47,2.12),(.58,2.12),(.50,2.04),(.35,2.04),(.16,2.13),(.03,2.12),(-.01,2.01)]
+prism('Plume dark outline',plume,.07,.12,dark,.018)
+center=(.20,2.14)
+prism('Swept crimson plume',[(center[0]+(a-center[0])*.91,center[1]+(b-center[1])*.77) for a,b in plume],.005,.07,red,.016)
 # Large shield is the Bruiser's identifier.
 shield_start=set(bpy.context.scene.objects) # Rounded shield layers and sculpted boss.
 cx=-.58
@@ -169,14 +192,14 @@ def shield(scale):
     return [(cx+x*scale,.98+(z-.98)*scale) for x,z in poly]
 prism('Shield dark perimeter',shield(1.08),-.43,.20,dark,.045)
 prism('Shield rim',shield(1),-.535,.15,gold,.045)
-prism('Shield enamel seam',shield(.84),-.61,.115,dark,.027)
-prism('Shield enamel',shield(.75),-.675,.08,blue,.030)
+prism('Shield enamel seam',shield(.88),-.61,.115,dark,.027)
+prism('Shield enamel',shield(.81),-.675,.08,blue,.030)
 prism('Shield heraldry',[(cx-.06,1.27),(cx+.06,1.27),(cx+.06,1.07),(cx+.22,1.07),(cx+.22,.96),(cx+.06,.96),(cx+.06,.73),(cx-.06,.73),(cx-.06,.96),(cx-.22,.96),(cx-.22,1.07),(cx-.06,1.07)],-.735,.045,edge,.012)
 ell('Shield boss center',(cx,-.775,1.02),(.075,.055,.075),gold)
 for x,z in [(cx-.24,1.18),(cx+.24,1.18),(cx,.66)]:
     ell('Shield rivet',(x,-.71,z),(.043,.04,.043),gold)
 bpy.context.view_layer.update()
-group_transform(set(bpy.context.scene.objects)-shield_start,(cx,-.5,.98),(.91,.92,.98),.18,(-.045,-.035,-.19))
+group_transform(set(bpy.context.scene.objects)-shield_start,(cx,-.5,.98),(.87,.84,1.06),.12,(-.04,.015,-.18))
 # The miniature is presented as a complete collectible bust, not a cropped person.
 
 # Studio lighting; transparent background and fixed foot anchor.
