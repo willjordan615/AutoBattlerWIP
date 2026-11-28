@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {createMatch,draftPool,assign,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
+import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 
@@ -102,13 +102,20 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const g=games.get(s.game),t=now();
   if(!g||g.phase!=='draft'||activeSeat(g)!==s.seat)fail(409,'Not your draft turn');
   if(input.revision!==g.revision)fail(409,'Draft changed');
-  if(typeof input.uid!=='string'||!Number.isInteger(input.slot)||!Number.isInteger(input.passiveSlot)||input.slot<0||input.slot>2||input.passiveSlot<0||input.passiveSlot>1)fail(400,'Invalid pick');
-  const card=g.match.draft.pool.find(c=>c.uid===input.uid),p=g.match.players[s.seat];
-  if(!card||!legal(p,card)||card.kind!=='unit'&&(!p.squad[input.slot]||!canEquip(p.squad[input.slot],card)))fail(400,'Illegal pick');
-  // All user input is validated before mutation; stale or late picks cannot spend time twice.
+  const skipping=input.skip===true;
+  if(input.skip!==undefined&&!skipping)fail(400,'Invalid pick');
+  let card;
+  if(skipping){
+   if(input.uid!==undefined||input.slot!==undefined||input.passiveSlot!==undefined)fail(400,'Invalid skip');
+  }else{
+   if(typeof input.uid!=='string'||!Number.isInteger(input.slot)||!Number.isInteger(input.passiveSlot)||input.slot<0||input.slot>2||input.passiveSlot<0||input.passiveSlot>1)fail(400,'Invalid pick');
+   card=g.match.draft.pool.find(c=>c.uid===input.uid);const p=g.match.players[s.seat];
+   if(!card||!legal(p,card)||card.kind!=='unit'&&(!p.squad[input.slot]||!canEquip(p.squad[input.slot],card)))fail(400,'Illegal pick');
+  }
+  // A timely intentional skip resets the missed-turn streak just like a pick.
   if(t>=g.turnStart+allowance(g,s.seat)){advanceDraft(g,t);fail(409,'Draft clock expired');}
-  assign(g.match,s.seat,card.uid,input.slot,input.passiveSlot);
-  g.match.draft.picks.at(-1).passiveSlot=input.passiveSlot;
+  if(skipping)skipDraft(g.match,s.seat);
+  else{assign(g.match,s.seat,card.uid,input.slot,input.passiveSlot);g.match.draft.picks.at(-1).passiveSlot=input.passiveSlot;}
   g.missed[s.seat]=0;g.turnStart=null;g.revision++;advanceDraft(g,t);
   return state(s);
  }

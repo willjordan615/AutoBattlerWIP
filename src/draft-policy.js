@@ -1,8 +1,8 @@
 // Pure draft valuation: no engine rule changes, no hidden information, no RNG.
-import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r5';
-import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES} from './engine/module-registry.js?v=engine-360-r5';
+import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r6';
+import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES} from './engine/module-registry.js?v=engine-360-r6';
 
-import {placementRisk} from './engine/round.js?v=engine-360-r5';
+import {placementRisk} from './engine/round.js?v=engine-360-r6';
 
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 const sum=(xs,f)=>xs.reduce((n,x)=>n+f(x),0);
@@ -86,7 +86,7 @@ export function refineDraftParts({player,card,chassisIndex,passiveSlot,preferenc
  if(key==='challenger'&&stack('precision'))add('Uses healthy-target bonus',Math.min(5,stack('precision')*2.5));
  if(card.kind==='target'){
   const metric=Object.keys(TARGET_MODULES[key]||{})[0];
-  const copies=metric?Math.max(0,(w[metric]||0)-baseWeight(u,metric)):0;
+  const copies=metric?Math.max(0,(w[metric]||0)-baseWeight(u,metric))/TARGET_MODULES[key][metric]:0;
   add('Additional preference concentration',-Math.min(5,Math.max(0,copies-1)*1.25));
   if(TARGET_STAT_BONUSES[key])add('Hybrid stat benefit',key==='duelist'?2.5:2);
   if(key==='guardian')add('Protectable allies',peers.length?Math.min(3,peers.length*1.5):-5);

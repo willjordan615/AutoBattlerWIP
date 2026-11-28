@@ -124,3 +124,19 @@ test('finished guests can rejoin the same FIFO with newcomers and old leave cann
  assert.equal(next.phase,'draft');assert.equal(next.seat,1);assert.equal(next.types[1],types[0]);assert.equal(next.match.round,1);assert.equal(next.match.players[1].hp,100);assert.equal(next.missed[1],0);
  assert.deepEqual(next.humans,[true,true,true,true]);assert.equal(q.get(newcomer.token,undefined,guests[4].id).seat,0);
 });
+
+test('intentional skip is revision-bound, preserves shared pool and clears the missed clock streak',()=>{
+ const {q,advance}=setup(),a=join4(q);advance(20000);
+ let s=q.get(a[0].token);
+ while(s.phase==='draft'){const i=s.turn;q.pick(a[i].token,{skip:true,revision:s.revision});s=q.get(a[0].token);}
+ advance(s.deadline-s.serverNow);advance(RULES.resultMs);s=q.get(a[0].token);
+ while(s.turn!==0&&s.phase==='draft'){q.pick(a[s.turn].token,{skip:true,revision:s.revision});s=q.get(a[0].token);}
+ assert.equal(s.phase,'draft');assert.equal(s.clocks[0],17000);
+ const pool=structuredClone(s.match.draft.pool),squad=structuredClone(s.match.players[0].squad),rev=s.revision;
+ assert.throws(()=>q.pick(a[0].token,{skip:true,revision:rev-1}),/Draft changed/);
+ assert.throws(()=>q.pick(a[0].token,{skip:true,uid:pool[0].uid,revision:rev}),/Invalid skip/);
+ s=q.pick(a[0].token,{skip:true,revision:rev});
+ assert.deepEqual(s.match.draft.pool,pool);assert.deepEqual(s.match.players[0].squad,squad);
+ assert.equal(s.missed[0],0);assert.equal(s.clocks[0],20000);
+ assert.ok(s.match.draft.picks.some(p=>p.player===0&&p.skipped));
+});

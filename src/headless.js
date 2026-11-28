@@ -1,6 +1,6 @@
-import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r5';
+import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r6';
 // Headless match orchestration: no DOM, Canvas or wall-clock dependencies.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r5';
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r6';
 export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
 export function cooperativeWeight(players){const alive=players.filter(p=>p.hp>0);return alive.length?alive.filter(p=>p.squad.length>1).length/alive.length:0;}
 export const catalog=[
@@ -93,6 +93,15 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
  }else unit.modules.push({kind:card.kind,name:card.name});
  }
  d.pool.splice(index,1);d.picks.push({player:playerIndex,uid:card.uid,card:card.name,chassisIndex,reasoning:reasoning?{baseScore:reasoning.baseScore,variation:reasoning.variation,reasons:[...reasoning.reasons],breakdown:reasoning.breakdown.map(x=>({...x})),...(reasoning.profile?{profile:{...reasoning.profile}}:{})}:null});d.turn++;if(d.turn===d.order.length)match.phase='combat';else ensureDraftChoice(match);return card
+}
+// A voluntary pass is a completed turn, not a shared offer or a random pick.
+export function skipDraft(match,playerIndex){
+ const d=match.draft;
+ if(match.phase!=='draft'||!d||d.order[d.turn]!==playerIndex)throw Error('Not this player\'s draft turn');
+ d.picks.push({player:playerIndex,uid:null,card:'Skipped draft',chassisIndex:null,reasoning:null,skipped:true});
+ d.turn++;
+ if(d.turn===d.order.length)match.phase='combat';else ensureDraftChoice(match);
+ return d.picks.at(-1);
 }
 export function autoDraft(match){if(!match.draft)draftPool(match);while(match.phase==='draft'){ensureDraftChoice(match);const d=match.draft,i=d.order[d.turn],p=match.players[i];const legalCards=d.pool.filter(c=>legal(p,c));const card=legalCards[Math.floor(match.random()*legalCards.length)];
  const slots=card.kind==='unit'?[0]:p.squad.map((unit,index)=>canEquip(unit,card)?index:-1).filter(index=>index>=0);

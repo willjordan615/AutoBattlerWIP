@@ -1,13 +1,13 @@
 // Marginal value of equipped combinations, not a fixed build recipe.
-import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r5';
-import {TARGET_MODULES,UTILITY_MODULES,PASSIVE_MODULES} from './engine/module-registry.js?v=engine-360-r5';
-import {assign,legal,canEquip} from './headless.js?v=engine-360-r5';
+import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r6';
+import {TARGET_MODULES,UTILITY_MODULES,PASSIVE_MODULES} from './engine/module-registry.js?v=engine-360-r6';
+import {assign,legal,canEquip} from './headless.js?v=engine-360-r6';
 const cap=(x,max)=>Math.min(max,Math.max(0,x));
 const CAPS={chain:4,sunder:3,burning:6,hazardous:5,restless:3,resonance:4,expose:4,fortify:4,siphon:4,steadfast:4,patience:4,rally:4,disruption:6};
 const targetMetric=key=>Object.keys(TARGET_MODULES[key]||{})[0];
 export function equippedStrength(u,key){
  const metric=targetMetric(key);
- if(metric)return Math.max(0,(u.weights[metric]||0)-(BASE_WEIGHTS[u.type][METRICS.indexOf(metric)]||0));
+ if(metric)return Math.max(0,(u.weights[metric]||0)-(BASE_WEIGHTS[u.type][METRICS.indexOf(metric)]||0))/TARGET_MODULES[key][metric];
  if(UTILITY_MODULES.includes(key))return u.passives.includes(key)?Math.max(1,u.mods[key]||0):0;
  if(PASSIVE_MODULES.includes(key))return Number(u.passives.includes(key));
  return cap(u.mods[key]||0,CAPS[key]??Infinity);

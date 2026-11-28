@@ -1,6 +1,6 @@
 // Engine subsystem: collision. See AGENTS.md for ownership and test routes.
-import {distance,bound} from './geometry.js?v=engine-360-r5';
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r5';
+import {distance,bound} from './geometry.js?v=engine-360-r6';
+import {CHASSIS,radiusOf} from './config.js?v=engine-360-r6';
 
 // A planted fighter braces; movement over the previous half second supplies
 // momentum. Max HP provides mass without making damage change physics mid-fight.

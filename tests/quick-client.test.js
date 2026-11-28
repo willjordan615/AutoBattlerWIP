@@ -25,3 +25,8 @@ test('confirm during a poll waits for the poll instead of silently dropping the 
  const client=new QuickClient({onState:s=>states.push(s),onError:e=>error=e,pollMs:1e9});
  try{await client.start('rogue');assert.equal(error,undefined);assert.equal(states[0]?.status,'queued');}finally{client.stop(false);globalThis.fetch=original;}
 });
+
+test('client submits an explicit revision-bound skip using the authenticated draft path',async()=>{
+ const calls=[];const client=new QuickClient({pollMs:1e9,fetcher:async(path,opts)=>{calls.push({path,opts});return path.endsWith('join')?response({token:'secret',status:'matched',revision:1}):response({status:'matched',revision:2});}});
+ try{await client.start('rogue');assert.ok(await client.skip());assert.equal(calls[1].opts.headers.Authorization,'Bearer secret');assert.deepEqual(JSON.parse(calls[1].opts.body),{skip:true,revision:1});}finally{client.stop(false);}
+});

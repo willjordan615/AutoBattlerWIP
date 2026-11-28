@@ -21,7 +21,7 @@ test('checkpoint restores deterministic RNG and next combat result',()=>{
  const types=['rogue','ranged','bruiser','rogue'],a=attachRandom(createMatch(types,9876));draftPool(a);autoDraft(a);
  const restored=parseCheckpoint(makeCheckpoint(a,types,[]));assert.ok(restored);const b=restored.match;
  assert.deepEqual(fight(a),fight(b));assert.deepEqual(a.draft,b.draft);assert.equal(a.randomCalls,b.randomCalls);assert.equal(a.random(),b.random());
- assert.equal(parseCheckpoint('bad'),null);assert.equal(parseCheckpoint(makeCheckpoint(a,types,[]).replace('engine-360-r5','obsolete')),null);
+ assert.equal(parseCheckpoint('bad'),null);assert.equal(parseCheckpoint(makeCheckpoint(a,types,[]).replace('engine-360-r6','obsolete')),null);
 });
 
 test('history HTTP API authenticates the guest, refuses cross-origin and extra fields, and cannot accept scores',async()=>{

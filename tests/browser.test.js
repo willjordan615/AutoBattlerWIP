@@ -60,4 +60,5 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  // The winner drafts last; a last-place human can legitimately have zero prior claims.
  assert.equal(claimed.length,cards.filter(x=>x['data-owner']!==undefined).length);
  for(const card of claimed){assert.equal(card.disabled,true);assert.ok(card.children.some(child=>child.className==='draft-owner'&&/^Bot [123]$/.test(child.textContent)),'Claimed card has a bot superscript')}
+ $('skipDraft').onclick();assert.equal($('advance').textContent,'Confirm skip');$('advance').onclick();assert.equal($('layout')['data-phase'],'fight');assert.ok($('draftHistoryItems').children.some(row=>row.children[0].textContent==='Skipped draft'));assert.equal($('skipDraft').style.display,'none');
 });

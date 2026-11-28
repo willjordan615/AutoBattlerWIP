@@ -29,10 +29,12 @@ export class QuickClient{
   catch(e){if(!this.closed){if(e.status===401){this.stop(false);this.onError?.(e,true);}else this.onError?.(e,false);}}
   finally{this.busy=false;this.polling=null;this.schedule();}
  }
- async pick(uid,slot,passiveSlot){
+ skip(){return this.submitDraft({skip:true});}
+ pick(uid,slot,passiveSlot){return this.submitDraft({uid,slot,passiveSlot});}
+ async submitDraft(input){
   if(this.closed||this.pendingPick||!this.token)return false;
   this.pendingPick=true;const revision=this.revision;clearTimeout(this.timer);
-  try{if(this.polling)await this.polling.catch(()=>{});if(this.closed)return false;if(this.revision!==revision)throw Error('Draft changed — choose again.');clearTimeout(this.timer);this.busy=true;this.accept(await this.request('pick','POST',{uid,slot,passiveSlot,revision}));return true;}
+  try{if(this.polling)await this.polling.catch(()=>{});if(this.closed)return false;if(this.revision!==revision)throw Error('Draft changed — choose again.');clearTimeout(this.timer);this.busy=true;this.accept(await this.request('pick','POST',{...input,revision}));return true;}
   catch(e){if(!this.closed)this.onError?.(e,false);return false;}
   finally{this.busy=false;this.pendingPick=false;this.schedule();}
  }

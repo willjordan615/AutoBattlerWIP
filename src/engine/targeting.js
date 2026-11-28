@@ -1,8 +1,8 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine} from './geometry.js?v=engine-360-r5';
-import {stats} from './stats.js?v=engine-360-r5';
-import {METRICS} from './config.js?v=engine-360-r5';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r5';
+import {clamp,distance,clearLine} from './geometry.js?v=engine-360-r6';
+import {stats} from './stats.js?v=engine-360-r6';
+import {METRICS} from './config.js?v=engine-360-r6';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r6';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
@@ -64,11 +64,11 @@ export function standingsFeatures(state,u,e){
  const owners=[...new Set(state.units.filter(a=>a.hp>0).map(a=>a.owner))];
  const opponents=owners.filter(i=>i!==u.owner&&players[i]?.hp>0);
  if(active<3||opponents.length<2||!opponents.includes(e.owner))return result;
- if(w.matchElimination)result.matchElimination=.35*placementRisk(players[e.owner],state.round||1,owners.length,active);
- if(w.roundElimination)result.roundElimination=.35*(1-teamPercent(state,e.owner));
+ if(w.matchElimination)result.matchElimination=placementRisk(players[e.owner],state.round||1,owners.length,active);
+ if(w.roundElimination)result.roundElimination=(1-teamPercent(state,e.owner));
  if(w.underdog){
   const hps=opponents.map(i=>players[i].hp);
-  result.underdog=.5*(players[e.owner].hp-Math.min(...hps))/Math.max(1,...hps);
+  result.underdog=(players[e.owner].hp-Math.min(...hps))/Math.max(20,Math.max(...hps)-Math.min(...hps));
  }
  return result;
 }

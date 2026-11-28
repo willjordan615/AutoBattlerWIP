@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMatch,assign,catalog,sampleOffer} from '../src/headless.js';
+import {createMatch,assign,skipDraft,draftPool,catalog,sampleOffer} from '../src/headless.js';
 import {spawn,placementRisk} from '../src/engine/round.js';
 import {standingsFeatures,targetScoreDetails} from '../src/engine/targeting.js';
 import {draftContext,standingsDraftParts} from '../src/draft-policy.js';
@@ -22,7 +22,7 @@ test('standings features require drafted weights and distinguish player and figh
  assert.ok(b.underdog>a.underdog);
  assert.ok(b.roundElimination>a.roundElimination);
  assert.ok(targetScoreDetails(s,u,high).contributions.underdog>0);
- assert.ok(Object.values(b).every(x=>x>=0&&x<=.5));
+ assert.ok(Object.values(b).every(x=>x>=0&&x<=1));
  low.hp=0;s.units[3].hp=0;
  assert.deepEqual(standingsFeatures(s,u,high),{matchElimination:0,roundElimination:0,underdog:0});
 });
@@ -35,7 +35,7 @@ test('drafted targeting weights stack including restored chassis with absent key
   m.phase='draft';m.draft={pool:[card],originalPool:[card],order:[0],turn:0,picks:[]};
   assign(m,0,key);
  }
- assert.equal(u.weights.matchElimination,2);assert.equal(u.weights.roundElimination,1);assert.equal(u.weights.underdog,2);
+ assert.equal(u.weights.matchElimination,4);assert.equal(u.weights.roundElimination,2);assert.equal(u.weights.underdog,4);
  assert.ok(Math.abs(u.weights.kill-2.8)<1e-9);
 });
 test('risk uses placement and round; bot adjustments reflect visible standings',()=>{
@@ -47,4 +47,21 @@ test('risk uses placement and round; bot adjustments reflect visible standings',
  m.players[2].hp=m.players[3].hp=0;
  for(let i=0;i<1000;i++)assert.notEqual(sampleOffer(m).key,'underdog');
  assert.ok(standingsDraftParts({kind:'target',key:'underdog'},draftContext(m,0),21).some(x=>x.points<0));
+});
+
+test('one Underdog pick can decisively distinguish standings without changing fighter stats',()=>{
+ const {s,u,low,high}=fixture();
+ u.chassis.weights.underdog=2;
+ assert.equal(targetScoreDetails(s,u,high).contributions.underdog,2);
+ assert.equal(targetScoreDetails(s,u,low).contributions.underdog,0);
+});
+test('voluntary skips preserve offers and squads, advance once, and can complete an entire draft',()=>{
+ const {m}=fixture();draftPool(m);
+ const pool=structuredClone(m.draft.pool),players=structuredClone(m.players);
+ const first=m.draft.order[0];
+ skipDraft(m,first);
+ assert.throws(()=>skipDraft(m,first),/Not this player/);
+ while(m.phase==='draft')skipDraft(m,m.draft.order[m.draft.turn]);
+ assert.equal(m.phase,'combat');assert.deepEqual(m.players,players);assert.deepEqual(m.draft.pool,pool);
+ assert.equal(m.draft.picks.length,4);assert.ok(m.draft.picks.every(p=>p.skipped&&p.uid===null));
 });

@@ -1,5 +1,5 @@
 // Engine subsystem: module-registry. See AGENTS.md for ownership and test routes.
-import {distance} from './geometry.js?v=engine-360-r5';
+import {distance} from './geometry.js?v=engine-360-r6';
 
 // Attack modules are composed by stage, not treated as interchangeable procs.
 // Geometric/conditional effects work per hit; persistent aftermath has an
@@ -29,8 +29,8 @@ export const ATTACK_STAGES={
 export const ATTACK_MODULES=['projectiles','piercing','area','knockback','taunt','range','sunder','precision','expose','disruption','momentum','chain','burning','hazardous','restless','followthrough','disengage','velocity','rally','resonance','fortify','siphon','steadfast','patience','resolve','ricochet'];
 export const UTILITY_MODULES=['dash','dodge','backstep','flank','intercept','coordinated'];
 export const TARGET_MODULES={
- executioner:{kill:1,matchElimination:1},guardian:{protection:1},skirmisher:{preferredRange:1},
- coward:{safety:1},duelist:{isolation:1},hunter:{distance:1},aggressor:{damage:1},opportunist:{opportunist:1,roundElimination:1},pursuer:{pursuer:1},challenger:{challenger:1},underdog:{underdog:1}
+ executioner:{kill:1,matchElimination:2},guardian:{protection:1},skirmisher:{preferredRange:1},
+ coward:{safety:1},duelist:{isolation:1},hunter:{distance:1},aggressor:{damage:1},opportunist:{opportunist:1,roundElimination:2},pursuer:{pursuer:1},challenger:{challenger:1},underdog:{underdog:2}
 };
 // Stackable fractional increments to existing stat fields, not new draft slots.
 export const TARGET_STAT_BONUSES=Object.freeze({
