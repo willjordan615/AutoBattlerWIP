@@ -13,7 +13,9 @@ function preferenceFixture(){
  return {b,u,front,rear,enemies:[front,rear]};
 }
 test('persistent obstruction gradually discounts a preferred target without editing weights',()=>{
- const {b,u,front,rear,enemies}=preferenceFixture(),weights={...u.chassis.weights};
+ const {b,u,front,rear,enemies}=preferenceFixture();
+ // A moderate preference can be overcome by the bounded soft penalty.
+ u.chassis.weights.kill=1.6;const weights={...u.chassis.weights};
  const chooseGradually=()=>{observeEngagement(b,u,enemies);return chooseTarget(b,u,enemies,'action');};
  assert.equal(chooseGradually(),rear);
  b.time=.4;assert.equal(chooseGradually(),rear);
@@ -25,6 +27,19 @@ test('persistent obstruction gradually discounts a preferred target without edit
  assert.deepEqual(u.chassis.weights,weights);
  u.tauntedBy=rear.id;u.tauntedUntil=b.time+2;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
 });
+test('bounded frustration does not force a switch against a strong drafted preference',()=>{
+ const {b,u,rear,enemies}=preferenceFixture();u.chassis.weights.kill=3;
+ const weights={...u.chassis.weights};
+ // Isolate soft viability from the separate exposed-idle emergency override.
+ for(let i=0;i<=20;i++){
+  b.time=i*.4;observeEngagement(b,u,enemies);
+  assert.equal(chooseTarget(b,u,enemies,'action'),rear);
+ }
+ assert.ok(engagementPenalty(b,u,rear)>1);
+ assert.ok(engagementPenalty(b,u,rear)<=2.4);
+ assert.deepEqual(u.chassis.weights,weights);
+});
+
 test('a newly accessible target regains its full preference immediately',()=>{
  const {b,u,front,rear,enemies}=preferenceFixture();
  u.engagementViability={[rear.id]:{value:3,updated:0}};
