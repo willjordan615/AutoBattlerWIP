@@ -11,7 +11,7 @@ for(const arena of ARENAS)for(let i=0;i<8;i++){
  const players=Array.from({length:4},(_,owner)=>({name:'P'+owner,hp:100,streak:0,squad:[makeChassis(types[(i+owner)%3]),makeChassis(types[(i+owner+1)%3])]}));
  // Mixed baseline and strongly specialized builds, same inputs across revisions.
  if(i%2)for(const p of players){p.squad[0].weights.kill+=3;p.squad[1].weights.safety+=2;}
- const b=spawn(players,arena,seed+i);const timeout=play(b,fixed);cases.push({arena:arena.name,seed:seed+i,timeout,elapsed:+b.time.toFixed(2),damage:b.units.map(u=>+(u.combatStats.damage||0).toFixed(1))});
+ const b=spawn(players,arena,seed+i);b.auditSeed=seed+i;const timeout=play(b,fixed);cases.push({arena:arena.name,seed:seed+i,timeout,elapsed:+b.time.toFixed(2),damage:b.units.map(u=>+(u.combatStats.damage||0).toFixed(1))});
 }
 let rounds=0,timeouts=0;const games=[];
 for(let i=0;i<n;i++){
@@ -22,10 +22,12 @@ for(let i=0;i<n;i++){
    const p=m.draft.order[m.draft.turn],choice=chooseCpuDraft(m,p);
    if(!choice?.card)skipDraft(m,p);else assign(m,p,choice.card.uid,choice.chassisIndex,choice.passiveSlot);
   }
-  const b=beginCombat(m);timeouts+=Number(play(b,live));rounds++;completeCombat(m,b);
+  const b=beginCombat(m);b.auditSeed=seed+i;timeouts+=Number(play(b,live));rounds++;completeCombat(m,b);
  }
  games.push({seed:seed+i,completed:m.phase==='finished',rounds:m.history.length,remaining:m.players.map(p=>p.hp)});
 }
 const f=fixed.report(),l=live.report();
 const report={fixed:{cases,summary:summarizeArena(f),raw:f},live:{games,rounds,timeouts,summary:summarizeArena(l),raw:l}};
 console.log(JSON.stringify(report));
+// Strict acceptance gate is optional for historical comparisons.
+if(process.argv.includes('--require-zero')&&[f,l].some(r=>Object.values(r.groups).some(g=>g.exposedIdleSamples>0)))process.exitCode=1;

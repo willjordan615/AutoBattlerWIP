@@ -4,9 +4,9 @@ import {clearLine,stats,radiusOf,PROJECTILE_RADIUS,STEP} from '../src/simulation
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const line=(state,a,b,st)=>clearLine(a,b,state.arena,st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area||0)*3:0);
 const rectDistance=(u,o)=>Math.hypot(Math.max(o.x-u.x,0,u.x-o.x-o.w),Math.max(o.y-u.y,0,u.y-o.y-o.h));
-const fresh=()=>({samples:0,nearWall:0,nearObstacle:0,nearCorner:0,access:0,chosenAccess:0,alternateOnly:0,exposed:0,multiTeamExposure:0,exposedNoAccess:0,wallNoAccess:0,holdWithAccess:0,holdWithoutAccess:0,stationaryNoAccess:0,approach:0,retreat:0,lostAccessWhileMoving:0,targetSwitches:0,preferredRangeError:0,travel:0,damage:0,damageTaken:0,attacks:0,wallHits:0,recoveries:0,recoveryWithAccess:0,orbitSamples:0,orbitEpisodes:0,orbitWithAlternateSamples:0,indecisionSamples:0,indecisionEpisodes:0,indecisionWithAlternateSamples:0,productiveCircleSamples:0,heat:Array(48).fill(0)});
+const fresh=()=>({samples:0,nearWall:0,nearObstacle:0,nearCorner:0,access:0,chosenAccess:0,alternateOnly:0,exposed:0,multiTeamExposure:0,exposedNoAccess:0,wallNoAccess:0,holdWithAccess:0,holdWithoutAccess:0,stationaryNoAccess:0,stationaryExposedSamples:0,exposedIdleSamples:0,exposedIdleEpisodes:0,maxExposedIdleSeconds:0,approach:0,retreat:0,lostAccessWhileMoving:0,targetSwitches:0,preferredRangeError:0,travel:0,damage:0,damageTaken:0,attacks:0,wallHits:0,recoveries:0,recoveryWithAccess:0,orbitSamples:0,orbitEpisodes:0,orbitWithAlternateSamples:0,indecisionSamples:0,indecisionEpisodes:0,indecisionWithAlternateSamples:0,productiveCircleSamples:0,heat:Array(48).fill(0)});
 export function createArenaObserver({interval=3}={}){
- const rows=new Map(),prior=new Map(),recoveries=new Map(),windows=new Map(),activeFlags=new Map(),events=[];
+ const rows=new Map(),prior=new Map(),recoveries=new Map(),windows=new Map(),activeFlags=new Map(),exposedStalls=new Map(),exposedEvents=[],events=[];
  const key=(s,u)=>s.arena.name+' / '+u.type;
  const row=(s,u)=>{const k=key(s,u);if(!rows.has(k))rows.set(k,fresh());return rows.get(k)};
  function sample(s){
@@ -32,6 +32,19 @@ export function createArenaObserver({interval=3}={}){
    const col=Math.max(0,Math.min(7,Math.floor((u.x-20)/680*8))),gridRow=Math.max(0,Math.min(5,Math.floor((u.y-20)/480*6)));
    r.heat[gridRow*8+col]++;
    const prev=prior.get(u.id);
+   const terrainLock=u.terrainRecovery?.until>s.time&&u.terrainRecovery.targetId===target?.id&&dist(u,u.terrainRecovery)<20;
+   const able=!(u.attack||u.ricochetStunUntil>s.time||u.disengageUntil>s.time||u.followthroughCommit?.until>s.time);
+   const bad=threat.length>0&&(!chosen||terrainLock)&&able;
+   if(prev&&dist(u,prev)<1&&threat.length>0)r.stationaryExposedSamples++;
+   let stall=exposedStalls.get(u.id);
+   if(!bad){exposedStalls.delete(u.id);stall=null;}
+   else if(!stall||dist(u,stall)>5){stall={x:u.x,y:u.y,time:s.time,reported:false};exposedStalls.set(u.id,stall);}
+   if(stall){
+    const elapsed=s.time-stall.time;r.maxExposedIdleSeconds=Math.max(r.maxExposedIdleSeconds,elapsed);
+    if(elapsed>=.65-1e-8){r.exposedIdleSamples++;
+     if(!stall.reported){stall.reported=true;r.exposedIdleEpisodes++;if(exposedEvents.length<120)exposedEvents.push({arena:s.arena.name,seed:s.auditSeed??null,round:s.round,t:+s.time.toFixed(2),id:u.id,type:u.type,x:Math.round(u.x),y:Math.round(u.y),targetId:u.focus,chosen,alternate:access&&!chosen,holding:!!u.holdingPosition,threatIds:threat.map(e=>e.id),move:u.moveDecision??null});}
+    }
+   }
    if(prev){
     const moved=dist(u,prev);r.travel+=moved;
     r.stationaryNoAccess+=Number(moved<1&&!access&&!u.holdingPosition&&!u.attack);
@@ -95,15 +108,15 @@ export function createArenaObserver({interval=3}={}){
  }
  function end(s){
   for(const u of s.units){const r=row(s,u),c=u.combatStats||{};for(const k of ['damage','damageTaken','attacks','wallHits'])r[k]+=c[k]||0;}
-  prior.clear();recoveries.clear();windows.clear();activeFlags.clear();
+  prior.clear();recoveries.clear();windows.clear();activeFlags.clear();exposedStalls.clear();
  }
- return {sample,end,report:()=>({groups:Object.fromEntries(rows),events})};
+ return {sample,end,report:()=>({groups:Object.fromEntries(rows),events,exposedEvents})};
 }
 export function mergeReports(reports){
  const groups={};
  for(const report of reports)for(const [key,values] of Object.entries(report.groups)){
   const r=groups[key]||=fresh();for(const [k,v] of Object.entries(values)){
-   if(k==='heat')v.forEach((n,i)=>r.heat[i]+=n);else r[k]+=v;
+   if(k==='heat')v.forEach((n,i)=>r.heat[i]+=n);else if(k==='maxExposedIdleSeconds')r[k]=Math.max(r[k],v);else r[k]+=v;
   }
  }
  return {groups};
@@ -111,7 +124,7 @@ export function mergeReports(reports){
 export function summarizeArena(report){
  const by={};for(const [key,r] of Object.entries(report.groups)){
   const n=r.samples||1,p=k=>+(100*r[k]/n).toFixed(1);
-  by[key]={samples:r.samples,accessPct:p('access'),chosenPct:p('chosenAccess'),alternateOnlyPct:p('alternateOnly'),wallPct:p('nearWall'),obstaclePct:p('nearObstacle'),cornerPct:p('nearCorner'),exposedNoAccessPct:p('exposedNoAccess'),multiTeamExposurePct:p('multiTeamExposure'),wallNoAccessPct:p('wallNoAccess'),holdWithAccessPct:p('holdWithAccess'),holdWithoutAccessPct:p('holdWithoutAccess'),stationaryNoAccessPct:p('stationaryNoAccess'),retreatPct:p('retreat'),lostAccessPerMinute:+(r.lostAccessWhileMoving/n*600).toFixed(1),switchesPerMinute:+(r.targetSwitches/n*600).toFixed(1),rangeError:+(r.preferredRangeError/n).toFixed(2),damagePerSecond:+(r.damage/(n*3*STEP)).toFixed(2),damageTakenPerSecond:+(r.damageTaken/(n*3*STEP)).toFixed(2),wallHitsPerAttack:+(r.wallHits/Math.max(1,r.attacks)).toFixed(2),recoveries:r.recoveries,recoveryWithAccess:r.recoveryWithAccess,orbitPct:p('orbitSamples'),orbitEpisodes:r.orbitEpisodes,orbitWithAlternatePct:p('orbitWithAlternateSamples'),indecisionPct:p('indecisionSamples'),indecisionEpisodes:r.indecisionEpisodes,indecisionWithAlternatePct:p('indecisionWithAlternateSamples'),productiveCirclePct:p('productiveCircleSamples')};
+  by[key]={samples:r.samples,accessPct:p('access'),chosenPct:p('chosenAccess'),alternateOnlyPct:p('alternateOnly'),wallPct:p('nearWall'),obstaclePct:p('nearObstacle'),cornerPct:p('nearCorner'),exposedNoAccessPct:p('exposedNoAccess'),multiTeamExposurePct:p('multiTeamExposure'),wallNoAccessPct:p('wallNoAccess'),holdWithAccessPct:p('holdWithAccess'),holdWithoutAccessPct:p('holdWithoutAccess'),stationaryNoAccessPct:p('stationaryNoAccess'),stationaryExposedPct:p('stationaryExposedSamples'),exposedIdlePct:p('exposedIdleSamples'),exposedIdleSamples:r.exposedIdleSamples,exposedIdleEpisodes:r.exposedIdleEpisodes,maxExposedIdleSeconds:+r.maxExposedIdleSeconds.toFixed(2),retreatPct:p('retreat'),lostAccessPerMinute:+(r.lostAccessWhileMoving/n*600).toFixed(1),switchesPerMinute:+(r.targetSwitches/n*600).toFixed(1),rangeError:+(r.preferredRangeError/n).toFixed(2),damagePerSecond:+(r.damage/(n*3*STEP)).toFixed(2),damageTakenPerSecond:+(r.damageTaken/(n*3*STEP)).toFixed(2),wallHitsPerAttack:+(r.wallHits/Math.max(1,r.attacks)).toFixed(2),recoveries:r.recoveries,recoveryWithAccess:r.recoveryWithAccess,orbitPct:p('orbitSamples'),orbitEpisodes:r.orbitEpisodes,orbitWithAlternatePct:p('orbitWithAlternateSamples'),indecisionPct:p('indecisionSamples'),indecisionEpisodes:r.indecisionEpisodes,indecisionWithAlternatePct:p('indecisionWithAlternateSamples'),productiveCirclePct:p('productiveCircleSamples')};
  }
  return by;
 }

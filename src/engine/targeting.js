@@ -1,8 +1,8 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine,attackLine,nearBodyBlocker} from './geometry.js?v=engine-360-r10';
-import {stats} from './stats.js?v=engine-360-r10';
-import {METRICS} from './config.js?v=engine-360-r10';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r10';
+import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r11';
+import {stats} from './stats.js?v=engine-360-r11';
+import {METRICS} from './config.js?v=engine-360-r11';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r11';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
@@ -72,6 +72,28 @@ export function standingsFeatures(state,u,e){
  }
  return result;
 }
+// A local playability invariant: an exposed fighter with no usable selected
+// engagement must not idle indefinitely. Actual positions, not move commands,
+// determine the stall. Attacks and engine-imposed movement locks are exempt.
+export const EXPOSURE_RESPONSE=.25;
+export function engagementAccess(state,u,e,st=stats(u)){
+ return !!e&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st)&&!terrainRecoveryActive(state,u,e);
+}
+export function exposedAt(state,u,p,enemies){
+ return enemies.some(e=>{const es=stats(e);return distance(p,e)<=es.range&&attackLine(e,p,state.arena,es);});
+}
+export function observeExposedIdle(state,u,enemies){
+ const t=enemies.find(e=>e.id===u.focus),st=stats(u);
+ if(!t||u.attack||u.ricochetStunUntil>state.time||u.disengageUntil>state.time||
+  u.followthroughCommit?.until>state.time||engagementAccess(state,u,t,st)||!exposedAt(state,u,u,enemies)){
+  u.exposedIdleWatch=null;return;
+ }
+ const w=u.exposedIdleWatch;
+ if(!w||distance(w,u)>5)u.exposedIdleWatch={x:u.x,y:u.y,time:state.time};
+}
+export function exposedIdleUrgent(state,u){
+ return !!u.exposedIdleWatch&&state.time-u.exposedIdleWatch.time>=EXPOSURE_RESPONSE-1e-8;
+}
 // Per-target viability is transient and independent of draft weights. Old
 // frustration fades; a newly accessible target immediately regains its value.
 export function engagementPenalty(state,u,e,st=stats(u)){
@@ -123,8 +145,8 @@ export function observeEngagement(state,u,enemies){
  if(watch.stall<.75)return;
  const alternate=enemies.some(e=>e!==target&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st));
  const blocked=nearBodyBlocker(state,u,target)||!visible;
- const rate=.85+(blocked?.65:0)+(alternate?.65:0);
- memory[target.id]={value:Math.min(3.2,value+dt*rate),updated:state.time};
+ const rate=alternate?1.5+(blocked?.65:0):.55+(blocked?.35:0);
+ memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
 export function targetScoreDetails(state,u,e){
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
@@ -149,13 +171,38 @@ export function targetScoreDetails(state,u,e){
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
+ const current=enemies.find(e=>e.id===u.focus),st=stats(u);
+ const committed=u.exposedEngagement;
+ if(committed?.until>state.time){
+  const e=enemies.find(e=>e.id===committed.id);
+  if(engagementAccess(state,u,e,st))return e;
+ }
+ if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
+  let alternate=null,value=-Infinity;
+  for(const e of enemies)if(engagementAccess(state,u,e,st)){
+   const score=targetScoreDetails(state,u,e).total;if(score>value){alternate=e;value=score;}
+  }
+  if(alternate)return alternate;
+ }
  let best=null,score=-Infinity;
- for(const e of enemies){const value=targetScoreDetails(state,u,e).total;if(value>score){score=value;best=e}}
- const current=enemies.find(e=>e.id===u.focus);
+ const old=current?targetScoreDetails(state,u,current):null;
+ for(const e of enemies){
+  const detail=targetScoreDetails(state,u,e);
+  let value=detail.total;
+  // Frustration alone should not exchange a stalled pursuit for an equally
+  // inaccessible one. A normal drafted preference can still choose it.
+  if(old&&e!==current&&old.viabilityPenalty>detail.viabilityPenalty&&
+     !engagementAccess(state,u,e,st)){
+   const betterSight=!attackLine(u,current,state.arena,st)&&attackLine(u,e,state.arena,st);
+   const closer=distance(u,e)<distance(u,current)-Math.max(18,st.range*.15)&&attackLine(u,e,state.arena,st);
+   if(!betterSight&&!closer)value=Math.min(value,detail.baseTotal-old.viabilityPenalty);
+  }
+  if(value>score){score=value;best=e;}
+ }
  // Routing to a target is a commitment. Small score changes should not flip
  // destinations every tick, especially while turning around solid obstacles.
  if(current&&current!==best){
-  const currentScore=targetScoreDetails(state,u,current).total;
+  const currentScore=old.total;
   const hysteresis=u.navigation?.path?.length&&engagementPenalty(state,u,current)<.8?.6:.24;
   if(score-currentScore<hysteresis)return current;
  }
@@ -164,9 +211,12 @@ function selectTarget(state,u,enemies){
 
 // Diagnostic wrapper preserves tie order and taunt.
 export function chooseTarget(state,u,enemies,stage='direct'){
- if(stage==='intent')observeEngagement(state,u,enemies);
+ if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
  const selected=selectTarget(state,u,enemies);
+ if(stage==='intent'&&current&&selected&&current!==selected&&exposedIdleUrgent(state,u)&&engagementAccess(state,u,selected)&&!(u.tauntedUntil>state.time)){
+  u.exposedEngagement={id:selected.id,until:state.time+.65};u.exposedRetargets=(u.exposedRetargets||0)+1;
+ }
  // Count only preference changes where the viability adjustment changes
  // the selected-vs-current ordering; no forced target override is involved.
  let recovery=false;

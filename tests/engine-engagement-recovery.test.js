@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,STEP,stats,chooseTarget,chooseMovement,holdingOpportunity,clearLine,attackLine,bound,tick,advanceProjectiles} from '../src/simulation.js';
 import {projectileFixture} from './simulation-fixtures.js';
-import {engagementPenalty} from '../src/engine/targeting.js?v=engine-360-r10';
-import {spawnProjectileVolley} from '../src/engine/projectiles.js?v=engine-360-r10';
+import {engagementPenalty,observeEngagement,observeExposedIdle,exposedIdleUrgent} from '../src/engine/targeting.js?v=engine-360-r11';
+import {spawnProjectileVolley} from '../src/engine/projectiles.js?v=engine-360-r11';
 
 function preferenceFixture(){
  const b=projectileFixture(ARENAS[0],['bruiser','bruiser','bruiser']);
@@ -14,11 +14,12 @@ function preferenceFixture(){
 }
 test('persistent obstruction gradually discounts a preferred target without editing weights',()=>{
  const {b,u,front,rear,enemies}=preferenceFixture(),weights={...u.chassis.weights};
- assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
- b.time=.4;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
- b.time=.8;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
+ const chooseGradually=()=>{observeEngagement(b,u,enemies);return chooseTarget(b,u,enemies,'action');};
+ assert.equal(chooseGradually(),rear);
+ b.time=.4;assert.equal(chooseGradually(),rear);
+ b.time=.8;assert.equal(chooseGradually(),rear);
  let chosen=rear;
- for(let i=3;i<=12&&chosen===rear;i++){b.time=i*.4;chosen=chooseTarget(b,u,enemies,'intent');}
+ for(let i=3;i<=12&&chosen===rear;i++){b.time=i*.4;chosen=chooseGradually();}
  assert.equal(chosen,front);
  u.focus=front.id;assert.equal(chooseTarget(b,u,enemies,'action'),front);
  assert.deepEqual(u.chassis.weights,weights);
@@ -91,4 +92,22 @@ test('ranged pair at a grazing wall cannot repeat blocked releases without movin
  tick(b,STEP);assert.equal(u.attack,null);
  for(let i=0;i<240;i++){if(tick(b,STEP))break;}
  assert.ok(u.combatStats.damage+e.combatStats.damage>0,'pair must resume productive engagement');
+});
+
+test('exposed stalled fighter chooses an accessible opponent without changing draft weights',()=>{
+ const {b,u,front,rear,enemies}=preferenceFixture();u.chassis.weights.kill=20;
+ const weights={...u.chassis.weights};
+ b.time=1;chooseTarget(b,u,enemies,'intent');
+ b.time=1.3;assert.equal(chooseTarget(b,u,enemies,'intent'),front);
+ u.focus=front.id;assert.equal(chooseTarget(b,u,enemies,'action'),front);
+ assert.deepEqual(u.chassis.weights,weights);
+ u.tauntedBy=rear.id;u.tauntedUntil=2;assert.equal(chooseTarget(b,u,enemies,'action'),rear);
+});
+test('exposed fighter with no reciprocal access repositions rather than idling',()=>{
+ const b=projectileFixture(ARENAS[0],['bruiser','ranged']),[u,e]=b.units;
+ Object.assign(u,{x:180,y:200,focus:e.id});Object.assign(e,{x:290,y:200});
+ b.time=1;observeExposedIdle(b,u,[e]);b.time=1.3;observeExposedIdle(b,u,[e]);
+ assert.ok(exposedIdleUrgent(b,u));
+ const dir=chooseMovement(b,u,e,stats(u),[e],STEP);
+ assert.ok(Math.hypot(dir.x,dir.y)>.9);assert.equal(u.holdingPosition,false);
 });

@@ -28,3 +28,15 @@ test('stationary indecision is not confused with deliberate holding',()=>{
  for(let i=0;i<=40;i++){b.tick=i*3;b.time=i*.1;o.sample(b);}
  const r=o.report().groups['Open Arena / ranged'];assert.equal(r.indecisionEpisodes,1);assert.ok(r.indecisionSamples>0);assert.equal(r.orbitEpisodes,0);
 });
+
+test('exposed idle counts an unproductive hold but exempts attack commitments and stuns',()=>{
+ const b=spawn([0,1].map((i)=>({name:'P'+i,hp:100,squad:[makeChassis(i?'ranged':'bruiser')]})),ARENAS[0],42);
+ const [a,e]=b.units;Object.assign(a,{x:180,y:200,focus:e.id,holdingPosition:true});Object.assign(e,{x:290,y:200,focus:a.id});
+ const o=createArenaObserver();
+ for(let i=0;i<=10;i++){b.tick=i*3;b.time=i*.1;o.sample(b);}
+ const r=o.report().groups['Open Arena / bruiser'];assert.equal(r.exposedIdleEpisodes,1);assert.ok(r.exposedIdleSamples>0);
+ assert.ok(o.report().groups['Open Arena / ranged'].stationaryExposedSamples===0);
+ const safe=createArenaObserver();
+ for(let i=0;i<=10;i++){b.tick=i*3;b.time=i*.1;a.ricochetStunUntil=2;safe.sample(b);}
+ assert.equal(safe.report().groups['Open Arena / bruiser'].exposedIdleEpisodes,0);
+});
