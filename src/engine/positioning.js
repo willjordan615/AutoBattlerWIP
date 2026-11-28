@@ -1,15 +1,65 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
-import {stats,coordinationStacks} from './stats.js?v=engine-360-r6';
-import {distance,clearLine,clamp,rectHit} from './geometry.js?v=engine-360-r6';
-import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r6';
-import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r6';
-import {recentMovement} from './collision.js?v=engine-360-r6';
+import {stats,coordinationStacks} from './stats.js?v=engine-360-r7';
+import {distance,clearLine,clamp,rectHit} from './geometry.js?v=engine-360-r7';
+import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r7';
+import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r7';
+import {recentMovement} from './collision.js?v=engine-360-r7';
+
+// Forecast only for living opponents on distinct teams. Reuse the same
+// lightweight inputs across the candidate positions in one movement decision.
+export function encirclementContext(state,u,enemies){
+ if((state.aiExperiment??'production')!=='production'||!(u.chassis.weights.safety>0))return null;
+ const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
+ if(new Set(live.map(e=>e.owner)).size<2)return null;
+ const threats=live.map(e=>{
+  const es=stats(e),intent=e.intent||{x:0,y:0};
+  const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,700-es.radius),
+   y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,500-es.radius)};
+  return {e,reach:es.range+es.radius+12,future:clearLine(e,future,state.arena,es.radius)?future:e};
+ });
+ return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
+}
+// Extra safety cost from simultaneous pressure on different sides. Count
+// only the strongest cross-team pair; duplicate fighters do not multiply it.
+export function encirclementRisk(context,point){
+ if(!context)return 0;
+ const incoming=[];
+ for(const {e,reach,future} of context.threats){
+  const now=distance(point,e),soon=distance(point,future);
+  let pressure=0,source=e;
+  if(now<reach+20&&clearLine(point,e,context.arena))
+   pressure=clamp((reach+20-now)/45,0,1);
+  if(soon<now-3&&soon<reach+95&&clearLine(point,future,context.arena)){
+   const predicted=clamp(1-Math.max(0,soon-reach)/95,0,1);
+   if(predicted>pressure){pressure=predicted;source=future;}
+  }
+  if(pressure<=0)continue;
+  const d=distance(point,source);
+  if(d<1e-6)continue;
+  incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
+ }
+ let risk=0;
+ for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
+  const a=incoming[i],b=incoming[j];
+  if(a.owner===b.owner)continue;
+  const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
+  risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
+ }
+ if(!risk)return 0;
+ // Close, visible allies partially mitigate exposure, never erase it.
+ let support=0;
+ for(const ally of context.allies){
+  const d=distance(point,ally);
+  if(d<110&&clearLine(point,ally,context.arena))support+=clamp(1-d/110,0,1)*.2;
+ }
+ return risk*(1-Math.min(.35,support));
+}
 
 // Utility movement is deterministic, shares the existing targeting weights, and
 // consumes its own cooldown. Terrain still blocks every movement technique.
 // Shared movement policy: the same ten editable weights score every position.
 // Chassis differ through stats and initial weights, never privileged AI branches.
-export function positionScore(state,u,target,point,st,enemies){
+export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies)){
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  const d=distance(point,target),old=distance(u,target),visible=clearLine(point,target,state.arena);
  // Anticipate where enemies are headed, rather than only where they stand.
@@ -57,6 +107,7 @@ export function positionScore(state,u,target,point,st,enemies){
   // same damage-independent pressure, preserving distance and existing weight.
   if(arm?.safetyPressure)features.safety=Math.min(1,nearest/Math.max(145,st.range*.95))-pressure*.55;
  }
+ features.safety-=1.5*encirclementRisk(encirclement,point);
  let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.
  // The preference is relative: a bold ranged build may stand its ground.

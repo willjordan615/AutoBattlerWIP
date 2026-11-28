@@ -1,15 +1,16 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r6';
-import {clearLine,distance,rectHit,clamp} from './geometry.js?v=engine-360-r6';
-import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r6';
-import {cooperativeEngagement,positionScore,holdingOpportunity} from './positioning.js?v=engine-360-r6';
-import {coordinationStacks} from './stats.js?v=engine-360-r6';
-import {measure} from './telemetry.js?v=engine-360-r6';
+import {CHASSIS,radiusOf} from './config.js?v=engine-360-r7';
+import {clearLine,distance,rectHit,clamp} from './geometry.js?v=engine-360-r7';
+import {actorClearance,navigationPath} from './navigation.js?v=engine-360-r7';
+import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r7';
+import {coordinationStacks} from './stats.js?v=engine-360-r7';
+import {measure} from './telemetry.js?v=engine-360-r7';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;
  u.supportingAlly=null;u.supportMode=null;
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
+ const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
  const terrainBlocked=!clearLine(u,target,arena,0);
  const routeBlocked=terrainBlocked||(distance(u,target)>st.range&&!clearLine(u,target,arena,r));
  const actorPressure=actorClearance(state,u,u,dt);
@@ -28,6 +29,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&!arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
   }
  }
+ // Do not choose a fresh support goal that exposes the fighter more than its current position.
+ if(teamSupport&&safety*encirclementRisk(encirclement,teamSupport.point)>safety*currentRisk+.35)teamSupport=null;
  // A direct attack position needs no terrain route. Tactical movement is free to
  // choose a preferred range, provided no terrain detour is being completed.
  if(nav&&!terrainBlocked&&distance(u,target)<=st.range){u.navigation=null;u.navProgress=null;nav=null;u.navNextPlanTime=state.time+.35}
@@ -79,7 +82,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const length=route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
    // Distance is meaningful to avoid massive detours; a clear firing line
    // and tactical positioning still determine the final destination.
-   const score=positionScore(state,u,target,p,st,enemies)-length*.008;
+   const score=positionScore(state,u,target,p,st,enemies,encirclement)-length*.008;
    if(score>best){best=score;chosen={targetId:target.id,targetPosition:{x:target.x,y:target.y},destination:p,path:route}}
   }
   if(chosen){nav=chosen;u.navigation=nav;u.navProgress={time:state.time,best:remaining(nav),failures:0}}
@@ -130,7 +133,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const forward=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
    const pressure=actorClearance(state,u,p,dt*.8);
    // Keep forward movement dominant except when immediately colliding.
-   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies)*.02);
+   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,encirclement)*.02);
    if(score>best){best=score;selected={...dir,score}}
   }
   return selected;
@@ -203,7 +206,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const angle=Math.atan2(target.y-u.y,target.x-u.x);
  const candidates=[{x:0,y:0}];
  for(let i=0;i<16;i++){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
- const holdValue=holdingOpportunity(state,u,target,st,enemies);
+ const riskSensitivity=clamp(safety,0,1)*currentRisk;
+ const holdValue=holdingOpportunity(state,u,target,st,enemies)*(1-.9*riskSensitivity);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  let best={x:0,y:0,score:-Infinity};
@@ -212,9 +216,17 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const pressure=actorClearance(state,u,p,dt*.8);
   const progress=distance(u,target)-distance(p,target);
-  const score=positionScore(state,u,target,p,st,enemies)-pressure*.09
-   +(hasGoal?progress*.09:0)+(!(dir.x||dir.y)?holdValue:0);
-  if(trace)trace.push({...dir,score,pressure,progress,holdBonus:!(dir.x||dir.y)?holdValue:0});
+  // Local steps are only a few pixels. Compare a short legal lookahead as
+  // well so a meaningful safety improvement is not drowned out by progress.
+  let projectedRisk=currentRisk;
+  if(encirclement&&(dir.x||dir.y)){
+   const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,500-r)};
+   projectedRisk=encirclementRisk(encirclement,clearLine(u,look,arena,r)?look:p);
+  }
+  const score=positionScore(state,u,target,p,st,enemies,encirclement)-pressure*.09
+   +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
+   +3.5*safety*(currentRisk-projectedRisk);
+  if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8)best={...dir,score};
  }
  if(trace){
