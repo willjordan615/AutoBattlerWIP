@@ -1,6 +1,6 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-light-paperdolls-5017';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-28-light-paperdolls-5017';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-light-paperdolls-5017';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-attack-variations-5018';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-28-attack-variations-5018';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-28-attack-variations-5018';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -22,8 +22,25 @@ export function poseFor(piece,time,animate=true){
  const lean=STANDEE_TYPES.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
+// Presentation-only cycle state; repeated renders never advance it.
+export function createAttackVariationCycle(){
+ const actors=new Map();let lastTime=-Infinity;
+ return (p,time)=>{
+  if(time<lastTime-1e-6)actors.clear();
+  lastTime=time;
+  const key=p.type+':'+p.id,phase=p.attackPhase,elapsed=p.attackElapsed||0;
+  let s=actors.get(key);
+  if(!s){s={variant:0,started:false,phase:null,elapsed:0};actors.set(key,s);}
+  if(phase==='windup'||phase==='recovery'){
+   const next=!s.phase||(phase==='windup'&&s.phase==='recovery')||(phase===s.phase&&elapsed<s.elapsed-1e-6);
+   if(next){if(s.started)s.variant=(s.variant+1)%3;s.started=true;}
+  }
+  s.phase=phase||null;s.elapsed=elapsed;return s.variant;
+ };
+}
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null}={}){
  const sprites=new Map();let stageKey=null,stage=null;
+ const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
  function sprite(type,color,frame=0){
@@ -59,7 +76,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.restore();
  }
  function piece(ctx,p,time,animate=true){
-  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate):lightPaperdollFrame(p,time,animate));if(!art)return false;
+  const variant=animate?attackVariant(p,time):0;
+  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant));if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);

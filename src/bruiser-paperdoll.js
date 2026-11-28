@@ -15,10 +15,11 @@ export function tintAccent(r,g,b,color){
  const t=color.map(c=>value*(1-sat+sat*c/max));
  return [r,g,b].map((c,i)=>Math.round(Math.max(0,Math.min(255,c+(t[i]-c)*mask))));
 }
-export function paperdollFrame(p,time,animate=true){
+export function paperdollFrame(p,time,animate=true,variant=0){
  if(!animate)return 0;
- if(p.attackPhase==='windup'){const t=p.attackElapsed||0;return t<.06?11:t<.12?12:7;}
- if(p.attackPhase==='recovery'){const t=p.attackElapsed||0;return t<.075?8:t<.15?9:10;}
+ const offset=(variant===1||variant===2?variant:0)*6;
+ if(p.attackPhase==='windup'){const t=p.attackElapsed||0;return offset+(t<.06?11:t<.12?12:7);}
+ if(p.attackPhase==='recovery'){const t=p.attackElapsed||0;return offset+(t<.075?8:t<.15?9:10);}
  const step=Math.round(Math.sin(time*(p.moving?13:3)+(p.id||0)*.7))+1;
  return (p.moving?4:1)+step;
 }
@@ -32,7 +33,13 @@ const POSES=[
  [0,.12,-1.62,.10,.12,.65], // follow-through
  [0,.04,-.50,.03,.04,1.45], // settle
  [0,-.06,.58,-.05,-.04,-2.10], // anticipation starts
- [0,-.12,1.28,-.10,-.08,-1.66] // rising silhouette
+ [0,-.12,1.28,-.10,-.08,-1.66], // rising silhouette
+ // Alternate A: compact rising gesture, same six frame layout.
+ [-1,-.14,.85,-.10,-.13,2.55],[-2,.18,-1.15,.18,.15,-.48],[-1,.13,-1.48,.11,.10,-.91],
+ [0,.03,-.35,.02,.02,1.62],[0,-.04,.25,-.03,-.04,2.15],[-1,-.09,.54,-.07,-.08,2.38],
+ // Alternate B: high silhouette and heavier visual settle.
+ [-2,-.19,1.65,-.22,-.15,-1.48],[-3,.22,-.88,.24,.20,.71],[-2,.16,-1.12,.16,.16,1.12],
+ [0,.07,-.30,.04,.05,1.72],[0,-.06,.47,-.08,-.06,-2.35],[-1,-.12,1.05,-.14,-.11,-1.94]
 ];
 export function slashPose(index){
  const [lift,plume,arm,shield,body,blade]=POSES[index]||POSES[0];
@@ -58,7 +65,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-light-paperdolls-5017',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-attack-variations-5018',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;

@@ -112,16 +112,16 @@ function accent(fill,team){
  return hex(b.map(x=>lum*(.18+.82*x/peak)));
 }
 function shade(fill,f){return hex(rgb(fill).map(x=>x*f));}
-export function lightPaperdollFrame(p,time,animate=true){
+export function lightPaperdollFrame(p,time,animate=true,variant=0){
  if(!animate)return 0;
- const t=p.attackElapsed||0;
+ const t=p.attackElapsed||0,offset=(variant===1||variant===2?variant:0)*6;
  if(p.attackPhase==='windup'){
   const cuts=p.type==='rogue'?[.045,.095]:[.065,.14];
-  return t<cuts[0]?7:t<cuts[1]?8:9;
+  return offset+(t<cuts[0]?7:t<cuts[1]?8:9);
  }
  if(p.attackPhase==='recovery'){
   const cuts=p.type==='rogue'?[.045,.085]:[.06,.12];
-  return t<cuts[0]?10:t<cuts[1]?11:12;
+  return offset+(t<cuts[0]?10:t<cuts[1]?11:12);
  }
  const step=Math.round(Math.sin(time*(p.moving?13:3)+(p.id||0)*.7))+1;
  return (p.moving?4:1)+step;
@@ -131,13 +131,25 @@ const ROGUE_POSES=[
  [0,0,0,0,0,0,0],[0,-.02,-.035,0,0,0,0],[0,0,0,0,0,0,0],[0,.02,.035,0,0,0,0],
  [-1,-.025,-.12,.13,-.13,1,0],[0,.025,0,0,0,0,0],[-1,-.025,.12,-.13,.13,-1,0],
  [0,-.07,-.10,.22,-.12,0,0],[-1,-.14,-.16,.52,-.28,0,0],[-1,-.19,-.22,.78,-.50,0,0],
- [-2,.24,.22,-1.35,-.42,0,0],[-1,.14,.16,-.72,-.16,0,0],[0,.035,.04,-.13,0,0,0]
+ [-2,.24,.22,-1.35,-.42,0,0],[-1,.14,.16,-.72,-.16,0,0],[0,.035,.04,-.13,0,0,0],
+ // Alternate A: lead-arm accent.
+ [0,-.04,-.08,-.10,.30,0,0],[-1,-.10,-.14,-.23,.62,0,0],[-2,-.14,-.19,-.38,.90,0,0],
+ [-2,.18,.22,-.30,-1.12,0,0],[-1,.10,.13,-.12,-.65,0,0],[0,.03,.04,0,-.16,0,0],
+ // Alternate B: lower silhouette and two-arm flourish.
+ [1,-.06,-.10,.24,.24,0,0],[2,-.12,-.16,.44,.45,0,0],[3,-.15,-.20,.64,.64,0,0],
+ [0,.18,.25,-.95,-.92,0,0],[-1,.12,.18,-.58,-.53,0,0],[0,.04,.05,-.12,-.12,0,0]
 ];
 const RANGED_POSES=[
  [0,0,0,0,0,0,0],[0,-.02,-.03,0,0,0,0],[0,0,0,0,0,0,0],[0,.02,.03,0,0,0,0],
  [-1,-.025,-.10,0,0,1,0],[0,.025,0,0,0,0,0],[-1,-.025,.10,0,0,-1,0],
  [0,-.025,-.04,-3,2,0,0],[0,-.05,-.08,-8,4,0,-1],[0,-.08,-.13,-15,5,0,-2],
- [-1,.07,.12,-20,4,0,1],[0,.025,.06,-10,2,0,0],[0,0,.025,-3,1,0,0]
+ [-1,.07,.12,-20,4,0,1],[0,.025,.06,-10,2,0,0],[0,0,.025,-3,1,0,0],
+ // Alternate A: raised bow silhouette.
+ [0,-.035,-.04,-3,2,0,-3],[-1,-.065,-.09,-9,4,0,-6],[-2,-.10,-.14,-15,5,0,-8],
+ [-2,.065,.12,-19,4,0,-5],[-1,.035,.07,-10,3,0,-2],[0,0,.03,-3,1,0,0],
+ // Alternate B: low stance and distinct settling movement.
+ [1,-.015,-.04,-3,1,0,2],[2,-.035,-.08,-8,3,0,4],[3,-.055,-.12,-14,4,0,5],
+ [1,.085,.14,-20,4,0,3],[0,.045,.09,-10,2,0,2],[0,.01,.03,-3,1,0,0]
 ];
 export function lightPaperdollPose(type,index){
  const [lift,body,cape,rear,lead,stride,bowY]=(type==='rogue'?ROGUE_POSES:RANGED_POSES)[index]||(type==='rogue'?ROGUE_POSES:RANGED_POSES)[0];
@@ -178,6 +190,7 @@ export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
    const pivot=(x,y,a,fn)=>{g.save();g.translate(x,y);g.rotate(a);g.translate(-x,-y);fn();g.restore();};
    const shift=(x,y,fn)=>{g.save();g.translate(x,y);fn();g.restore();};
    const rogue=type==='rogue';
+   const windup=index>=7&&(index-7)%6<3;
    pivot(42,35,pose.cape,()=>group([0,1]));
    // Keep feet near the shared anchor; alternating small steps are cosmetic.
    pivot(36,73,pose.stride*.09,()=>group(rogue?[2,4]:[4,6]));
@@ -187,7 +200,7 @@ export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
     if(rogue){
      group([6,7,8,9]);
      // Each arm, glove and decorative blade is an inseparable articulated group.
-     pivot(61,44,pose.lead,()=>{group([11,19]);draw('M87 66 L92 55',null,'#fff2d7');});
+     pivot(61,44,pose.lead,()=>{group([11,19,21]);draw('M87 66 L92 55',null,'#fff2d7');});
      group([12,13,14,15,16,17]);
      pivot(29,46,pose.rear,()=>{group([10,18,20]);draw('M7 84 L13 73',null,'#fff2d7');});
     }else{
@@ -201,10 +214,10 @@ export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
      draw('M59 43 L68 47 L'+(frontX+1)+' '+(frontY-2)+' L'+(frontX-3)+' '+(frontY+5)+' L63 60 L53 50Z',sleeve,ink,2.5,false);
      shift(pose.lead,pose.bowY,()=>{part(22);part(21);});
      const tipX=77+pose.lead,topY=13+pose.bowY,bottomY=87+pose.bowY;
-     const stringX=index>=7&&index<=9?backX:68+pose.lead;
-     const stringY=index>=7&&index<=9?backY:49+pose.bowY;
+     const stringX=windup?backX:68+pose.lead;
+     const stringY=windup?backY:49+pose.bowY;
      draw('M'+tipX+' '+topY+' L'+stringX+' '+stringY+' L'+(75+pose.lead)+' '+bottomY,null,'#eee0be',1.8,false);
-     if(index>=7&&index<=9)draw('M'+backX+' '+backY+' L'+(frontX+10)+' '+backY,null,'#e4d9bd',1.8,false);
+     if(windup)draw('M'+backX+' '+backY+' L'+(frontX+10)+' '+backY,null,'#e4d9bd',1.8,false);
     }
    });
    g.restore();

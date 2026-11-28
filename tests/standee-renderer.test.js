@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandeeRenderer,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER,LIGHT_ART_MULTIPLIER} from '../src/standee-renderer.js';
+import {createStandeeRenderer,createAttackVariationCycle,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER,LIGHT_ART_MULTIPLIER} from '../src/standee-renderer.js';
 import {STANDEE_PARTS,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame,lightPaperdollPose} from '../src/standee-art.js';
 import {normalizeSettings} from '../src/performance-settings.js';
 function harness(){
@@ -132,4 +132,47 @@ test('light chassis have distinct cached poses keyed to their own attack phases'
  assert.ok(lightPaperdollPose('ranged',9).rear<lightPaperdollPose('ranged',7).rear);
  assert.equal(lightPaperdollPose('ranged',0).rear,0);
  assert.ok(calls.some(c=>c[0]==='rotate'&&c[1]!==0));
+});
+
+test('visual attack variation cycles independently, holds through phases, and resets on rewind',()=>{
+ const choose=createAttackVariationCycle(),p={id:4,type:'rogue',attackPhase:'windup',attackElapsed:0};
+ assert.equal(choose(p,1),0);assert.equal(choose(p,1),0);
+ assert.equal(choose({...p,id:5},1),0);
+ assert.equal(choose({...p,attackElapsed:.08},1.08),0);
+ assert.equal(choose({...p,attackPhase:'recovery'},1.18),0);
+ assert.equal(choose({...p,attackPhase:null},1.4),0);
+ assert.equal(choose(p,2),1);
+ assert.equal(choose({...p,id:5,attackPhase:'recovery'},2),0);
+ assert.equal(choose({...p,attackPhase:'recovery'},2.18),1);
+ assert.equal(choose(p,3),2);
+ assert.equal(choose({...p,attackPhase:'recovery'},3.18),2);
+ assert.equal(choose(p,4),0);
+ assert.equal(choose(p,0),0);
+});
+test('each chassis has three distinct attack sequences and shared idle poses',()=>{
+ for(const type of STANDEE_TYPES){
+  const frame=type==='bruiser'?paperdollFrame:lightPaperdollFrame;
+  const pose=type==='bruiser'?slashPose:i=>lightPaperdollPose(type,i);
+  for(const phase of ['windup','recovery']){
+   const p={type,attackPhase:phase,attackElapsed:0};
+   const frames=[0,1,2].map(v=>frame(p,0,true,v));
+   assert.equal(new Set(frames).size,3);
+   assert.equal(new Set(frames.map(i=>JSON.stringify(pose(i)))).size,3);
+   for(const v of [0,1,2])assert.equal(frame(p,0,false,v),0);
+  }
+  assert.equal(frame({type},1,true,0),frame({type},1,true,2));
+ }
+});
+test('alternate pose frames render and are cached for light chassis',()=>{
+ const {renderer,ctx,canvases}=harness();
+ for(const type of ['rogue','ranged']){
+  const p={type,id:7,x:100,y:200,r:11,color:'#64b3ff',attackPhase:'windup',attackElapsed:0};
+  let t=type==='rogue'?0:10;
+  const before=canvases.length;
+  for(let i=0;i<4;i++){
+   assert.equal(renderer.piece(ctx,p,t),true);
+   assert.equal(renderer.piece(ctx,{...p,attackPhase:'recovery'},t+.2),true);t++;
+  }
+  assert.equal(canvases.length,before+6);
+ }
 });
