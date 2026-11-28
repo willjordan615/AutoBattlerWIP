@@ -52,7 +52,7 @@ test('battlefield pieces are separately drawn and never load portrait images',()
  assert.equal(canvases.length,3);
 });
 
-import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose} from '../src/bruiser-paperdoll.js';
+import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose,slashPose} from '../src/bruiser-paperdoll.js';
 import {readFileSync} from 'node:fs';
 test('paperdoll atlas matches layer bounds and preserves neutral and gold pixels',()=>{
  const b=readFileSync(new URL('../assets/art/bruiser-paperdoll.webp',import.meta.url));
@@ -67,7 +67,7 @@ test('paperdoll atlas matches layer bounds and preserves neutral and gold pixels
 });
 test('paperdoll poses honor reduced motion',()=>{
  const p={id:3,moving:true,attackPhase:'windup'};
- assert.equal(paperdollFrame(p,3,false),0);assert.equal(paperdollFrame(p,3,true),7);
+ assert.equal(paperdollFrame(p,3,false),0);assert.equal(paperdollFrame(p,3,true),11);
  assert.equal(paperdollFrame({...p,attackPhase:'recovery'},3),8);
  assert.equal(paperdollFrame({...p,attackPhase:null},3),paperdollFrame({...p,attackPhase:null},3));
 });
@@ -87,9 +87,18 @@ test('Bruiser artwork is 20 percent larger without changing base or other chassi
  assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*4.05*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
 test('sword poses follow windup and recovery without affecting reduced motion',()=>{
- assert.equal(paperdollFrame({attackPhase:'windup'},0),7);
+ assert.equal(paperdollFrame({attackPhase:'windup'},0),11);
+ assert.equal(paperdollFrame({attackPhase:'windup',attackElapsed:.09},0),12);
+ assert.equal(paperdollFrame({attackPhase:'windup',attackElapsed:.18},0),7);
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.1},0),9);
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0),10);
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0,false),0);
  assert.notEqual(swordPose(7),swordPose(8));assert.notEqual(swordPose(8),swordPose(10));
+});
+
+test('illustrated slash changes the arm and torso rather than spinning only the blade',()=>{
+ const anticipation=slashPose(7),release=slashPose(8),follow=slashPose(9),rest=slashPose(0);
+ assert.ok(anticipation.arm>1&&release.arm< -1);assert.ok(anticipation.body<0&&release.body>0);
+ assert.ok(follow.arm< -1&&rest.arm===0);
+ for(const i of [7,8,9,10,11,12])assert.ok(Math.abs(swordPose(i)+slashPose(i).arm-slashPose(i).blade)<1e-9);
 });

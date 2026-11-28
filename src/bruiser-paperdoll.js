@@ -17,17 +17,29 @@ export function tintAccent(r,g,b,color){
 }
 export function paperdollFrame(p,time,animate=true){
  if(!animate)return 0;
- if(p.attackPhase==='windup')return 7;
+ if(p.attackPhase==='windup'){const t=p.attackElapsed||0;return t<.06?11:t<.12?12:7;}
  if(p.attackPhase==='recovery'){const t=p.attackElapsed||0;return t<.075?8:t<.15?9:10;}
  const step=Math.round(Math.sin(time*(p.moving?13:3)+(p.id||0)*.7))+1;
  return (p.moving?4:1)+step;
 }
-const OFFSETS=[[0,0,0,0],[0,-.03,0,0],[0,0,0,0],[0,.03,0,0],[-1,-.10,-.04,-.05],[0,0,0,0],[-1,.10,.04,.05],[-1,-.13,-.13,-.13],[-1,.12,.15,.14],[-1,.09,.11,.09],[0,.04,.04,.03]];
-// Decorative, deliberately oversized fantasy sword. Its grip shares the arm pivot.
-// Coordinates are logical sprite pixels; this has no simulation meaning.
-export function swordPose(index){
- return [1.94,1.98,1.94,1.90,2.02,1.94,1.86,-1.76,-.38,.38,1.25][index]??1.94;
+// Cached stylized animation poses: lift, plume, arm, shield, torso tilt, blade angle.
+// Arm movement drives the grip position; the blade stays fixed to the illustrated hand.
+const POSES=[
+ [0,0,0,0,0,1.94],[0,-.03,0,0,0,1.94],[0,0,0,0,0,1.94],[0,.03,0,0,0,1.94],
+ [-1,-.10,-.04,-.05,0,1.94],[0,0,0,0,0,1.94],[-1,.10,.04,.05,0,1.94],
+ [0,-.18,1.88,-.13,-.10,-1.12], // held anticipation
+ [-1,.20,-1.38,.14,.16,.06], // release: arm across the chest
+ [0,.12,-1.62,.10,.12,.65], // follow-through
+ [0,.04,-.50,.03,.04,1.45], // settle
+ [0,-.06,.58,-.05,-.04,-2.10], // anticipation starts
+ [0,-.12,1.28,-.10,-.08,-1.66] // rising silhouette
+];
+export function slashPose(index){
+ const [lift,plume,arm,shield,body,blade]=POSES[index]||POSES[0];
+ return {lift,plume,arm,shield,body,blade};
 }
+// Compensate for shoulder rotation so the sprite's sword is never a free-spinning prop.
+export function swordPose(index){const p=slashPose(index);return p.blade-p.arm;}
 function paintSword(g,index,lift,arm){
  g.save();g.translate(27.75,58+lift);g.rotate(arm);g.translate(18-27.75,85-58);g.rotate(swordPose(index));
  const poly=(pts,fill,stroke=null,width=1)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.lineJoin='round';g.stroke();}};
@@ -44,7 +56,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-sword-5014',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-slash-5015',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;
@@ -70,17 +82,25 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
    const t=team(color);if(!t)return null;
    if(t.frames.has(index))return t.frames.get(index);
    const c=makeCanvas(96,112),g=c.getContext('2d');if(!g)return null;
-   const [lift,plume,arm,shield]=OFFSETS[index]||OFFSETS[0];
-   for(const [name,sx,sy,sw,sh,x,y,w,h] of PAPERDOLL_PARTS){
+   const {lift,plume,arm,shield,body}=slashPose(index);
+   const drawPart=(part)=>{
+    const [name,sx,sy,sw,sh,x,y,w,h]=part;
     const offset=name==='skirt'?0:lift;
     const angle=name==='plume'?plume:name==='arm'?arm:name==='shield'?shield:0;
     if(angle){const px=name==='plume'?x+w*.85:name==='arm'?x+w*.75:x+w*.48;const py=name==='plume'?y+h*.83:name==='arm'?y+4:y+h*.4;
      g.save();g.translate(px,py+offset);g.rotate(angle);g.drawImage(t.atlas,sx,sy,sw,sh,x-px,y-py,w,h);g.restore();
     }else g.drawImage(t.atlas,sx,sy,sw,sh,x,y+offset,w,h);
-   }
+   };
+   const part=name=>PAPERDOLL_PARTS.find(p=>p[0]===name);
+   // The lower mount stays fixed while the upper figure tilts and the hand travels.
+   drawPart(part('skirt'));
+   g.save();g.translate(48,86);g.rotate(body);g.translate(-48,-86);
+   for(const name of ['cape','far','chest','gorget','plume','helm','shield'])drawPart(part(name));
+   // On release the illustrated arm crosses in front of the chest and shield.
+   // Sword first, hand over grip, shoulder plate over the arm connection.
    paintSword(g,index,lift,arm);
-   // Redraw just the gauntlet over the grip, with the same arm transform.
-   g.save();g.translate(27.75,58+lift);g.rotate(arm);g.drawImage(t.atlas,64,22,20,9,12-27.75,54+37*22/31-58,21,37*9/31);g.restore();
+   drawPart(part('arm'));drawPart(part('shoulder'));
+   g.restore();
    t.frames.set(index,c);return c;
   }catch{return null;}
  }

@@ -1,6 +1,6 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-sword-5014';
-import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-sword-5014';
-import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-sword-5014';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-slash-5015';
+import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-slash-5015';
+import {createBruiserPaperdoll,paperdollFrame} from './bruiser-paperdoll.js?v=2026-11-28-slash-5015';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -18,7 +18,7 @@ export function poseFor(piece,time,animate=true){
  if(!animate)return {flip,bob:0,lean:0};
  const move=piece.moving?1:0,phase=piece.attackPhase;
  const bob=move?Math.abs(Math.sin(time*13+piece.id*.7))*1.7:Math.sin(time*3+piece.id)*.45;
- const lean=phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
+ const lean=piece.type==='bruiser'&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null}={}){
