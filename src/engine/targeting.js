@@ -1,8 +1,8 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine,attackLine,nearBodyBlocker} from './geometry.js?v=engine-360-r9';
-import {stats} from './stats.js?v=engine-360-r9';
-import {METRICS} from './config.js?v=engine-360-r9';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r9';
+import {clamp,distance,clearLine,attackLine,nearBodyBlocker} from './geometry.js?v=engine-360-r10';
+import {stats} from './stats.js?v=engine-360-r10';
+import {METRICS} from './config.js?v=engine-360-r10';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r10';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
@@ -72,6 +72,60 @@ export function standingsFeatures(state,u,e){
  }
  return result;
 }
+// Per-target viability is transient and independent of draft weights. Old
+// frustration fades; a newly accessible target immediately regains its value.
+export function engagementPenalty(state,u,e,st=stats(u)){
+ const entry=u.engagementViability?.[e.id];
+ if(!entry||distance(u,e)<=st.range&&attackLine(u,e,state.arena,st))return 0;
+ return Math.max(0,entry.value-Math.max(0,state.time-entry.updated)*.28);
+}
+function routeLength(u,target){
+ const path=u.navigation?.targetId===target.id?u.navigation.path:null;
+ return path?.length?path.reduce((n,p,i)=>n+distance(i?path[i-1]:u,p),0):null;
+}
+// Evaluate actual post-collision progress once per 0.4 simulated seconds.
+// A useful detour, a closing target, safe waiting and completed attacks do
+// not build frustration. Moving sideways alone is not evidence of progress.
+export function observeEngagement(state,u,enemies){
+ const target=enemies.find(e=>e.id===u.focus);
+ if(!target){u.engagementWatch=null;return;}
+ const old=u.engagementWatch;
+ if(old?.id===target.id&&state.time-old.time<.4-1e-8)return;
+ const st=stats(u),d=distance(u,target),visible=attackLine(u,target,state.arena,st);
+ const access=visible&&d<=st.range,route=routeLength(u,target);
+ const goal=u.navigation?.targetId===target.id?u.navigation.destination:null;
+ const pressure=enemies.reduce((sum,e)=>{
+  const es=stats(e),gap=distance(u,e);
+  return sum+(attackLine(e,u,state.arena,es)?Math.max(0,1-gap/(es.range+30)):0);
+ },0);
+ const attacks=u.combatStats?.attacks||0,damage=u.combatStats?.damage||0;
+ const paused=!!u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
+  u.ricochetStunUntil>state.time||u.tauntedUntil>state.time;
+ const watch={id:target.id,time:state.time,x:u.x,y:u.y,tx:target.x,ty:target.y,d,visible,route,goal,pressure,attacks,damage,paused,stall:0};
+ u.engagementWatch=watch;
+ const memory=u.engagementViability||=(Object.create(null));
+ const entry=memory[target.id];
+ const value=entry?Math.max(0,entry.value-(state.time-entry.updated)*.28):0;
+ if(access){if(entry)delete memory[target.id];return;}
+ if(old?.id!==target.id)return;
+ const dt=Math.min(.5,state.time-old.time);
+ if(dt<=0)return;
+ const gain=Math.max(4,st.speed*dt*.20);
+ const approaching=distance({x:old.x,y:old.y},target)<old.d-gain*.55;
+ const routeProgress=route!=null&&old.route!=null&&goal&&old.goal&&distance(goal,old.goal)<8&&old.route-route>=gain;
+ const closing=d<old.d-gain;
+ const safer=pressure<old.pressure-.12&&(u.chassis.weights.safety||0)>.5;
+ const usefulHold=u.holdingPosition&&(approaching||u.supportingAlly!=null&&pressure<.2);
+ const useful=paused||old.paused||attacks>old.attacks||damage>old.damage||
+  (!old.visible&&visible)||routeProgress||closing||safer||usefulHold;
+ if(useful){if(entry){const next=Math.max(0,value-dt*1.5);if(next>0)memory[target.id]={value:next,updated:state.time};else delete memory[target.id];}return;}
+ watch.stall=(old.stall||0)+dt;
+ if(watch.stall<.75)return;
+ const alternate=enemies.some(e=>e!==target&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st));
+ const blocked=nearBodyBlocker(state,u,target)||!visible;
+ const rate=.85+(blocked?.65:0)+(alternate?.65:0);
+ memory[target.id]={value:Math.min(3.2,value+dt*rate),updated:state.time};
+}
 export function targetScoreDetails(state,u,e){
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
@@ -89,8 +143,9 @@ export function targetScoreDetails(state,u,e){
  const contributions=Object.fromEntries(METRICS.map(k=>[k,(w[k]||0)*(features[k]||0)]));
  const restlessness=u.chassis.mods.restless||0;
  const recent=u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0;
- const total=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
- return {total,features,contributions};
+ const baseTotal=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
+ const viabilityPenalty=engagementPenalty(state,u,e,st);
+ return {total:baseTotal-viabilityPenalty,baseTotal,viabilityPenalty,features,contributions};
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
@@ -101,54 +156,26 @@ function selectTarget(state,u,enemies){
  // destinations every tick, especially while turning around solid obstacles.
  if(current&&current!==best){
   const currentScore=targetScoreDetails(state,u,current).total;
-  const hysteresis=u.navigation?.path?.length?.6:.24;
+  const hysteresis=u.navigation?.path?.length&&engagementPenalty(state,u,current)<.8?.6:.24;
   if(score-currentScore<hysteresis)return current;
  }
  return best;
 }
 
- // Temporary local fallback; never changes drafted weights or overrides Taunt.
-function recoverTarget(state,u,enemies,preferred,stage){
- if(!preferred)return preferred;
- if(u.tauntedUntil>state.time&&enemies.some(e=>e.id===u.tauntedBy)){
-  if(stage==='intent'){u.engagementWatch=null;u.engagementFallback=null;}
-  return preferred;
- }
- const st=stats(u),access=e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st);
- const fallback=u.engagementFallback;
- if(fallback&&fallback.until>state.time){
-  const candidate=enemies.find(e=>e.id===fallback.id);
-  if(candidate&&access(candidate)&&(!access(preferred)||preferred===candidate))return candidate;
- }
- if(stage!=='intent')return preferred;
- u.engagementFallback=null;
- if(u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
-    u.ricochetStunUntil>state.time||access(preferred)){
-  u.engagementWatch=null;return preferred;
- }
- const alternatives=enemies.filter(access);
- if(!alternatives.length||!(nearBodyBlocker(state,u,preferred)||!attackLine(u,preferred,state.arena,st))){
-  u.engagementWatch=null;return preferred;
- }
- const watch=u.engagementWatch;
- if(!watch||watch.id!==preferred.id){
-  u.engagementWatch={id:preferred.id,time:state.time,x:u.x,y:u.y,d:distance(u,preferred)};return preferred;
- }
- if(state.time-watch.time<.75)return preferred;
- if(distance(u,watch)>=Math.max(7,st.speed*.16)&&distance(u,preferred)<watch.d-6){
-  u.engagementWatch={id:preferred.id,time:state.time,x:u.x,y:u.y,d:distance(u,preferred)};return preferred;
- }
- let best=null,score=-Infinity;
- for(const e of alternatives){const s=targetScoreDetails(state,u,e).total;if(s>score){score=s;best=e;}}
- u.engagementFallback={id:best.id,until:state.time+Math.max(.85,Math.min(1.6,Math.max(0,u.cd)+.25))};
- u.engagementWatch=null;u.navigation=null;u.navProgress=null;u.localEscape=null;
- u.engagementRecoveries=(u.engagementRecoveries||0)+1;
- return best;
-}
 // Diagnostic wrapper preserves tie order and taunt.
 export function chooseTarget(state,u,enemies,stage='direct'){
- const preferred=selectTarget(state,u,enemies);
- const selected=recoverTarget(state,u,enemies,preferred,stage);
+ if(stage==='intent')observeEngagement(state,u,enemies);
+ const current=enemies.find(e=>e.id===u.focus);
+ const selected=selectTarget(state,u,enemies);
+ // Count only preference changes where the viability adjustment changes
+ // the selected-vs-current ordering; no forced target override is involved.
+ let recovery=false;
+ if(stage==='intent'&&current&&selected&&current!==selected&&!(u.tauntedUntil>state.time)){
+  const old=targetScoreDetails(state,u,current),next=targetScoreDetails(state,u,selected);
+  const rawHysteresis=u.navigation?.path?.length?.6:.24;
+  recovery=old.viabilityPenalty>next.viabilityPenalty&&next.baseTotal-old.baseTotal<rawHysteresis;
+  if(recovery)u.engagementRecoveries=(u.engagementRecoveries||0)+1;
+ }
  if(!state.decisionAudit)return selected;
  const audit=state.decisionAudit,rows=audit.units||=(Object.create(null));
  const row=rows[u.id]||={type:u.type,owner:u.owner,targets:[],moves:[],counts:{}};
@@ -168,7 +195,7 @@ export function chooseTarget(state,u,enemies,stage='direct'){
   const forced=u.tauntedUntil>state.time&&selected?.id===u.tauntedBy;
   row.targets.push({tick:state.tick,stage,focus:u.focus,chosen,alternative,
    rawBest:ranked[0]?.id??null,forced:!!forced,
-   reason:forced?'taunt':selected!==preferred?'engagement-recovery':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
+   reason:forced?'taunt':recovery?'engagement-viability':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
    margin:chosen&&alternative?chosen.total-alternative.total:null});
  }
  return selected;

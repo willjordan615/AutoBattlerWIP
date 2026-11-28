@@ -7,7 +7,7 @@ const n=Number(process.argv[2]||4),seed=Number(process.argv[3]||4101);
 function play(b,observer){for(let i=0;i<900;i++){const result=tick(b,STEP);observer.sample(b);if(result!==null)break;}observer.end(b);return b.time>=30-1e-6;}
 const fixed=createArenaObserver(),live=createArenaObserver(),cases=[];
 const types=['bruiser','rogue','ranged'];
-for(const arena of ARENAS)for(let i=0;i<4;i++){
+for(const arena of ARENAS)for(let i=0;i<8;i++){
  const players=Array.from({length:4},(_,owner)=>({name:'P'+owner,hp:100,streak:0,squad:[makeChassis(types[(i+owner)%3]),makeChassis(types[(i+owner+1)%3])]}));
  // Mixed baseline and strongly specialized builds, same inputs across revisions.
  if(i%2)for(const p of players){p.squad[0].weights.kill+=3;p.squad[1].weights.safety+=2;}

@@ -1,9 +1,9 @@
-import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r9';
-import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r9';
-import {measuredParts} from './draft-empirical.js?v=engine-360-r9';
-import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r9';
-import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r9';
-import {legal,canEquip,TARGET_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r9';
+import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r10';
+import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r10';
+import {measuredParts} from './draft-empirical.js?v=engine-360-r10';
+import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r10';
+import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r10';
+import {legal,canEquip,TARGET_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r10';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];

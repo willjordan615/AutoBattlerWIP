@@ -2,20 +2,63 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,STEP,stats,chooseTarget,chooseMovement,holdingOpportunity,clearLine,attackLine,bound,tick,advanceProjectiles} from '../src/simulation.js';
 import {projectileFixture} from './simulation-fixtures.js';
-import {spawnProjectileVolley} from '../src/engine/projectiles.js?v=engine-360-r9';
+import {engagementPenalty} from '../src/engine/targeting.js?v=engine-360-r10';
+import {spawnProjectileVolley} from '../src/engine/projectiles.js?v=engine-360-r10';
 
-test('persistent local obstruction permits an accessible alternate without editing preferences',()=>{
+function preferenceFixture(){
  const b=projectileFixture(ARENAS[0],['bruiser','bruiser','bruiser']);
  const [u,front,rear]=b.units;Object.assign(u,{x:150,y:200,focus:rear.id});Object.assign(front,{x:181,y:200});Object.assign(rear,{x:225,y:200,hp:1});
  for(const k of Object.keys(u.chassis.weights))u.chassis.weights[k]=0;
- u.chassis.weights.kill=20;
- const weights={...u.chassis.weights};
- assert.equal(chooseTarget(b,u,[front,rear],'intent'),rear);
- b.time=.4;assert.equal(chooseTarget(b,u,[front,rear],'intent'),rear);
- b.time=.8;assert.equal(chooseTarget(b,u,[front,rear],'intent'),front);
- u.focus=front.id;assert.equal(chooseTarget(b,u,[front,rear],'action'),front);
+ u.chassis.weights.kill=2;
+ return {b,u,front,rear,enemies:[front,rear]};
+}
+test('persistent obstruction gradually discounts a preferred target without editing weights',()=>{
+ const {b,u,front,rear,enemies}=preferenceFixture(),weights={...u.chassis.weights};
+ assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
+ b.time=.4;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
+ b.time=.8;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
+ let chosen=rear;
+ for(let i=3;i<=12&&chosen===rear;i++){b.time=i*.4;chosen=chooseTarget(b,u,enemies,'intent');}
+ assert.equal(chosen,front);
+ u.focus=front.id;assert.equal(chooseTarget(b,u,enemies,'action'),front);
  assert.deepEqual(u.chassis.weights,weights);
- u.tauntedBy=rear.id;u.tauntedUntil=2;assert.equal(chooseTarget(b,u,[front,rear],'intent'),rear);
+ u.tauntedBy=rear.id;u.tauntedUntil=b.time+2;assert.equal(chooseTarget(b,u,enemies,'intent'),rear);
+});
+test('a newly accessible target regains its full preference immediately',()=>{
+ const {b,u,front,rear,enemies}=preferenceFixture();
+ u.engagementViability={[rear.id]:{value:3,updated:0}};
+ assert.equal(chooseTarget(b,u,enemies),front);
+ rear.x=205;assert.equal(chooseTarget(b,u,enemies),rear);
+});
+test('approach progress and actual attacks do not accumulate frustration',()=>{
+ const {b,u,rear,enemies}=preferenceFixture();rear.x=360;
+ for(let i=0;i<8;i++){b.time=i*.4;u.x=150+i*12;chooseTarget(b,u,enemies,'intent');}
+ assert.equal(u.engagementViability?.[rear.id],undefined);
+ for(let i=8;i<16;i++){b.time=i*.4;u.combatStats.attacks++;chooseTarget(b,u,enemies,'intent');}
+ assert.equal(u.engagementViability?.[rear.id],undefined);
+});
+test('circling without closing builds a target-specific penalty even with no physical blocker',()=>{
+ const {b,u,front,rear}=preferenceFixture();Object.assign(rear,{x:360,y:260});Object.assign(front,{x:360,y:420});
+ let chosen=rear;
+ for(let i=0;i<=14;i++){
+  b.time=i*.4;u.x=360+100*Math.cos(i*.15);u.y=260+100*Math.sin(i*.15);
+  chosen=chooseTarget(b,u,[rear],'intent');
+ }
+ assert.equal(chosen,rear);assert.ok(u.engagementViability[rear.id].value>1);
+ b.time+=15;assert.equal(chooseTarget(b,u,[rear],'action'),rear);
+ assert.equal(engagementPenalty(b,u,rear),0);
+});
+test('progress on a stable terrain detour is not mistaken for circling',()=>{
+ const {b,u,rear}=preferenceFixture();rear.x=360;
+ const goal={x:75,y:125};u.navigation={targetId:rear.id,destination:goal,path:[goal]};
+ for(let i=0;i<8;i++){b.time=i*.4;u.x=150-i*8;u.y=200-i*8;chooseTarget(b,u,[rear],'intent');}
+ assert.equal(u.engagementViability?.[rear.id],undefined);
+});
+
+test('a deliberate hold while the preferred opponent approaches is productive',()=>{
+ const {b,u,rear}=preferenceFixture();u.holdingPosition=true;rear.x=350;
+ for(let i=0;i<8;i++){b.time=i*.4;rear.x=350-i*8;chooseTarget(b,u,[rear],'intent');}
+ assert.equal(engagementPenalty(b,u,rear),0);
 });
 
 test('projectile-width corner obstruction is not attack access or a holding opportunity',()=>{

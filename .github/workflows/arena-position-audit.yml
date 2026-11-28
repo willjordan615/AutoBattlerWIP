@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'scripts/arena-position-*.js'
+      - 'src/engine/targeting.js'
+      - 'src/engine/movement.js'
       - '.github/workflows/arena-position-audit.yml'
   workflow_dispatch:
 jobs:
@@ -11,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        revision: [baseline, current]
+        revision: [baseline, previous, current]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,9 +28,19 @@ jobs:
         run: |
           cp scripts/arena-position-*.js baseline/scripts/
           cd baseline
-          node scripts/arena-position-audit.js 4 4101 > ../arena-baseline.json
+          node scripts/arena-position-audit.js 8 4101 > ../arena-baseline.json
+      - if: matrix.revision == 'previous'
+        uses: actions/checkout@v4
+        with:
+          ref: 95300dfcbabd93ee8d23c6803a08a3091a3be499
+          path: previous
+      - if: matrix.revision == 'previous'
+        run: |
+          cp scripts/arena-position-*.js previous/scripts/
+          cd previous
+          node scripts/arena-position-audit.js 8 4101 > ../arena-previous.json
       - if: matrix.revision == 'current'
-        run: node scripts/arena-position-audit.js 4 4101 > arena-current.json
+        run: node scripts/arena-position-audit.js 8 4101 > arena-current.json
       - run: node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('arena-'+process.argv[1]+'.json'));console.log(JSON.stringify({fixed:r.fixed.summary,live:r.live.summary,games:r.live.games,rounds:r.live.rounds,timeouts:r.live.timeouts},null,2))" ${{ matrix.revision }}
       - uses: actions/upload-artifact@v4
         with:
