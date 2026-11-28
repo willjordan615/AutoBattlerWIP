@@ -3,7 +3,10 @@ import bpy, math, os, sys
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
-out = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "/tmp/bruiser.png"
+args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+out = args[0] if args else '/tmp/bruiser.png'
+style = args[1] if len(args)>1 else 'cel'
+assert style in ('painted','cel','bold')
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 
@@ -15,6 +18,29 @@ def mat(name, rgb, metallic=0, rough=.5):
     p.inputs['Base Color'].default_value=(*rgb,1)
     p.inputs['Metallic'].default_value=metallic
     p.inputs['Roughness'].default_value=rough
+    if style != 'painted':
+        # Analytic lighting with hard bands: a real cel material, independent of studio reflections.
+        tree=m.node_tree; tree.nodes.clear()
+        geo=tree.nodes.new('ShaderNodeNewGeometry')
+        dot=tree.nodes.new('ShaderNodeVectorMath');dot.operation='DOT_PRODUCT'
+        dot.inputs[1].default_value=Vector((-.48,-.68,.70)).normalized()
+        tree.links.new(geo.outputs['Normal'],dot.inputs[0])
+        remap=tree.nodes.new('ShaderNodeMath');remap.operation='MULTIPLY_ADD'
+        remap.inputs[1].default_value=.5;remap.inputs[2].default_value=.5
+        tree.links.new(dot.outputs['Value'],remap.inputs[0])
+        ramp=tree.nodes.new('ShaderNodeValToRGB');ramp.color_ramp.interpolation='CONSTANT'
+        tree.links.new(remap.outputs[0],ramp.inputs[0])
+        levels= [(0,.32),(.49,.66),(.74,1.10),(.91,1.55)] if style=='cel' else [(0,.24),(.57,.82),(.83,1.52)]
+        cr=ramp.color_ramp
+        for e in list(cr.elements)[2:]:cr.elements.remove(e)
+        for i,(at,factor) in enumerate(levels):
+            e=cr.elements[i] if i<2 else cr.elements.new(at)
+            e.position=at
+            tint=(.86,.95,1.12) if i==0 else (1.05,1.0,.88) if i==len(levels)-1 else (1,1,1)
+            e.color=tuple(min(1,c*factor*t) for c,t in zip(rgb,tint))+(1,)
+        em=tree.nodes.new('ShaderNodeEmission')
+        tree.links.new(ramp.outputs['Color'],em.inputs['Color'])
+        output=tree.nodes.new('ShaderNodeOutputMaterial');tree.links.new(em.outputs[0],output.inputs['Surface'])
     return m
 
 steel=mat('Painted warm steel',(.22,.28,.32),.35,.47)
@@ -132,13 +158,16 @@ area('Rim',(0,3,5),480,(1,.87,.67),2.8)
 scene=bpy.context.scene
 scene.world.color=(.08,.08,.08)
 scene.render.engine='CYCLES'
-scene.cycles.samples=128
+scene.cycles.samples=128 if style=='painted' else 16
 scene.cycles.use_denoising=False
-scene.render.resolution_x=192;scene.render.resolution_y=224;scene.render.resolution_percentage=100
+scene.render.resolution_x=192;scene.render.resolution_y=224;scene.render.resolution_percentage=100 if style=='painted' else 200
 scene.render.film_transparent=True
 scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
+if style!='painted':
+    scene.view_settings.view_transform='Standard'
+    scene.view_settings.look='None'
 bpy.ops.object.camera_add()
 cam=bpy.context.object
 direction=Vector((2.1,-7,2.8)).normalized()
