@@ -1,6 +1,6 @@
 import {paintCourtyard} from './courtyard-art.js?v=2026-11-28-exposure-5012';
 import {paintStandee,STANDEE_TYPES} from './standee-art.js?v=2026-11-28-exposure-5012';
-import {BRUISER_SPRITE} from './bruiser-rendered.js?v=blender-bruiser-1';
+import {BRUISER_SPRITE} from './bruiser-rendered.js?v=blender-bruiser-2';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -57,7 +57,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function piece(ctx,p,time,animate=true){
   const art=sprite(p.type);if(!art)return false;
-  const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob);
+  const {x,y,r}=p,pose=poseFor(p,time,animate);
+  if(p.type==='bruiser'&&art===renderedBruiser){pose.bob*=.25;pose.lean*=.6;}
+  const s=artScale(r,y,pose.bob);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
   ctx.drawImage(art,-48*s,-96*s,96*s,112*s);ctx.restore();
