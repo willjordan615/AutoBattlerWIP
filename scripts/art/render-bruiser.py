@@ -17,15 +17,15 @@ def mat(name, rgb, metallic=0, rough=.5):
     p.inputs['Roughness'].default_value=rough
     return m
 
-steel=mat('Painted warm steel',(.29,.34,.35),.22,.62)
-edge=mat('Worn ivory steel',(.52,.53,.47),.26,.57)
+steel=mat('Painted warm steel',(.22,.28,.32),.35,.47)
+edge=mat('Worn ivory steel',(.66,.63,.51),.32,.48)
 dark=mat('Charcoal iron',(.055,.075,.085),.16,.75)
-gold=mat('Antique bronze',(.40,.23,.075),.30,.60)
-blue=mat('Slate blue enamel',(.055,.15,.21),.04,.70)
-red=mat('Rust red wool',(.29,.065,.04),0,.86)
+gold=mat('Antique bronze',(.53,.30,.065),.36,.48)
+blue=mat('Slate blue enamel',(.028,.20,.32),.10,.56)
+red=mat('Rust red wool',(.48,.047,.021),0,.78)
 leather=mat('Leather',(.12,.065,.038),0,.82)
 black=mat('Visor shadow',(.008,.013,.018),0,.82)
-stone=mat('Dark slate pedestal',(.085,.10,.105),.08,.76)
+stone=mat('Dark slate pedestal',(.040,.049,.060),.08,.68)
 
 def finish(o,m,name,bevel=0):
     o.name=name
@@ -79,7 +79,9 @@ def turned(name,profile,m,segments=64):
 turned('Pedestal',[(0,.60),(.035,.66),(.09,.66),(.13,.60),(.17,.54),(.22,.49),(.26,.47),(.38,.36),(.43,.36),(.47,.46),(.52,.46)],stone)
 turned('Bronze pedestal band',[(.075,.661),(.10,.661),(.13,.617)],gold)
 # Rounded cuirass emerging from the stand, red mantle and broad layered shoulders.
-ell('Mantle',(0,.075,.94),(.69,.37,.55),red,32,20)
+ell('Mantle',(0,.075,.94),(.73,.39,.58),red,32,20)
+prism('Mantle front folds',[(-.54,1.33),(-.30,1.26),(-.39,.66),(-.52,.56),(-.69,.69)],-.24,.12,red,.055)
+prism('Mantle front folds',[(.54,1.33),(.30,1.26),(.39,.66),(.52,.56),(.69,.69)],-.24,.12,red,.055)
 ell('Tapered breastplate',(0,-.055,1.02),(.57,.38,.53),steel,40,24)
 ell('Lower breastplate',(0,-.05,.67),(.40,.29,.22),dark)
 ell('Blue enamel chest',(0,-.335,.98),(.28,.105,.31),blue)
@@ -88,27 +90,33 @@ for sign in (-1,1):
     x=sign*.56
     ell('Pauldron backing',(x,.005,1.17),(.35,.35,.29),dark)
     ell('Pauldron shell',(x,-.025,1.25),(.35,.33,.245),steel,32,16)
-    ell('Pauldron lower band',(x,-.13,1.08),(.30,.26,.12),edge)
+    # Sculpted armor plates with contrasting edges.
+    poly=[(.28,1.39),(.47,1.53),(.72,1.49),(.91,1.32),(.83,1.14),(.62,1.10),(.36,1.21)]
+    prism('Pauldron raised edge',[(sign*a,b) for a,b in poly],-.24,.13,edge,.045)
+    center=(.60,1.32)
+    prism('Pauldron inset',[(sign*(center[0]+(a-center[0])*.79),center[1]+(b-center[1])*.73) for a,b in poly],-.325,.075,steel,.035)
     ell('Mantle clasp',(sign*.30,-.33,1.34),(.085,.055,.085),gold)
     ell('Armored upper arm',(sign*.64,.015,.94),(.23,.25,.30),dark)
 # Gorget and closed helmet, built as curved surface rather than separate blocks.
 ell('Gorget',(0,0,1.40),(.39,.30,.18),dark)
-ell('Helmet shell',(0,-.025,1.77),(.405,.365,.43),steel,48,28)
-ell('Lower helm',(0,-.055,1.57),(.34,.32,.24),steel,32,20)
-# Dark visor fitted to the ellipsoid, with gently angled eye slit.
-prism('Visor opening',[(-.27,1.82),(-.13,1.78),(0,1.79),(.13,1.78),(.27,1.82),(.25,1.73),(.055,1.70),(.048,1.53),(-.048,1.53),(-.055,1.70),(-.25,1.73)],-.367,.075,black,.016)
-ell('Brow left',(-.14,-.35,1.84),(.155,.075,.047),edge)
-ell('Brow right',(.14,-.35,1.84),(.155,.075,.047),edge)
-ell('Helmet ridge',(0,-.005,2.07),(.068,.32,.16),edge)
+# A tapered, pointed medieval helm, with a continuous dark visor and angular face plate.
+helm=turned('Helmet shell',[(1.43,.27),(1.48,.34),(1.62,.39),(1.82,.395),(1.96,.35),(2.08,.255),(2.18,.12),(2.22,.025)],steel)
+helm.scale.y=.91
+helm.location.y=-.02
+prism('Face plate rim',[(-.30,1.91),(0,2.03),(.30,1.91),(.29,1.62),(0,1.46),(-.29,1.62)],-.32,.13,edge,.033)
+prism('Face plate',[(-.255,1.87),(0,1.97),(.255,1.87),(.24,1.65),(0,1.52),(-.24,1.65)],-.395,.065,steel,.024)
+prism('Visor opening',[(-.255,1.85),(0,1.79),(.255,1.85),(.245,1.74),(.063,1.69),(.055,1.54),(-.055,1.54),(-.063,1.69),(-.245,1.74)],-.438,.042,black,.009)
+prism('Brow crest',[(-.29,1.91),(0,1.84),(.29,1.91),(.28,1.95),(0,1.90),(-.28,1.95)],-.407,.065,edge,.014)
+ell('Helmet ridge',(0,-.005,2.10),(.065,.25,.15),edge)
 # Large shield is the Bruiser's identifier. Rounded shield layers and sculpted boss.
-cx=-.53
-poly=[(-.42,1.19),(-.28,1.34),(0,1.40),(.28,1.34),(.42,1.19),(.38,.91),(.27,.69),(0,.51),(-.27,.69),(-.38,.91)]
+cx=-.58
+poly=[(-.43,1.32),(-.26,1.40),(0,1.48),(.26,1.40),(.43,1.32),(.39,.96),(.26,.70),(0,.48),(-.26,.70),(-.39,.96)]
 def shield(scale):
     return [(cx+x*scale,.98+(z-.98)*scale) for x,z in poly]
 prism('Shield rim',shield(1),-.46,.17,gold,.055)
-prism('Shield enamel',shield(.82),-.57,.12,blue,.040)
-ell('Shield boss',(cx,-.66,.98),(.16,.105,.16),edge,32,20)
-ell('Shield boss center',(cx,-.744,.98),(.078,.04,.078),gold)
+prism('Shield enamel',shield(.78),-.57,.12,blue,.040)
+prism('Shield heraldry',[(cx-.06,1.27),(cx+.06,1.27),(cx+.06,1.07),(cx+.22,1.07),(cx+.22,.96),(cx+.06,.96),(cx+.06,.73),(cx-.06,.73),(cx-.06,.96),(cx-.22,.96),(cx-.22,1.07),(cx-.06,1.07)],-.67,.045,edge,.012)
+ell('Shield boss center',(cx,-.71,1.02),(.075,.055,.075),gold)
 for x,z in [(cx-.24,1.18),(cx+.24,1.18),(cx,.66)]:
     ell('Shield rivet',(x,-.65,z),(.043,.04,.043),gold)
 # The miniature is presented as a complete collectible bust, not a cropped person.
@@ -118,11 +126,11 @@ def area(name,loc,energy,color,size):
     bpy.ops.object.light_add(type='AREA',location=loc)
     o=bpy.context.object;o.name=name;o.data.energy=energy;o.data.color=color;o.data.shape='DISK';o.data.size=size
     o.rotation_euler=(Vector((0,0,1.05))-o.location).to_track_quat('-Z','Y').to_euler()
-area('Key',(-3,-4,6),430,(1,.89,.73),3.2)
-area('Fill',(4,-3,3),165,(.78,.88,1),4)
-area('Rim',(0,3,5),300,(1,.84,.62),3)
+area('Key',(-3,-4,6),610,(1,.91,.78),2.6)
+area('Fill',(4,-3,3),105,(.76,.85,1),3.2)
+area('Rim',(0,3,5),480,(1,.87,.67),2.8)
 scene=bpy.context.scene
-scene.world.color=(.16,.16,.16)
+scene.world.color=(.08,.08,.08)
 scene.render.engine='CYCLES'
 scene.cycles.samples=128
 scene.cycles.use_denoising=False
@@ -130,6 +138,7 @@ scene.render.resolution_x=192;scene.render.resolution_y=224;scene.render.resolut
 scene.render.film_transparent=True
 scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
 scene.view_settings.view_transform='AgX'
+scene.view_settings.look='AgX - Medium High Contrast'
 bpy.ops.object.camera_add()
 cam=bpy.context.object
 direction=Vector((2.1,-7,2.8)).normalized()

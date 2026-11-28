@@ -43,9 +43,9 @@ jobs:
           sheet=Image.new('RGB',(400,252),'#343b3c')
           d=ImageDraw.Draw(sheet)
           for x,size in [(105,192),(245,48),(320,32),(372,24)]:
-              piece=im.resize((size,round(size*224/192)),Image.Resampling.LANCZOS)
-              y=210-round(size*6/7)
-              d.ellipse((x-size*.22,210-size*.09,x+size*.22,210+size*.09),fill='#456f90',outline='#90bdd8',width=2)
+              piece=Image.open(p/'bruiser.webp').convert('RGBA').resize((size,round(size*224/192)),Image.Resampling.LANCZOS)
+              y=210-round(size)
+              d.ellipse((x-size*.27,210-size*.20,x+size*.27,210-size*.04),fill='#456f90',outline='#90bdd8',width=2)
               sheet.paste(piece,(round(x-size/2),y),piece)
               d.text((x-12,230),str(size)+'px',fill='#eee7d7')
           sheet.save(p/'scale-review.png')
