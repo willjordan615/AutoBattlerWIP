@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-ranged-paperdolls-514';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-ranged-scale-515';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
