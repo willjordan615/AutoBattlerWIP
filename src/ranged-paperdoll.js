@@ -1,6 +1,6 @@
 // Illustrated Ranged cosmetics. No gameplay state or random draws.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-hooded-archer-516';
-import {lightPaperdollPose} from './standee-art.js?v=2026-11-29-hooded-archer-516';
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-hooded-contour-517';
+import {lightPaperdollPose} from './standee-art.js?v=2026-11-29-hooded-contour-517';
 export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp','ranged-hooded.webp'];
 export function rangedAppearance(id=0,seed=0){
  let n=(Number(seed)^0x72e319ab^Math.imul(Number(id)+1,0x9e3779b1))|0;
@@ -19,6 +19,27 @@ const DEST=[
  [[20,4,54,44],[32,41,32,33],[10,35,43,34],[22,43,20,30],[57,43,20,30],[29,63,38,29],[31,72,17,25],[49,72,17,25],[23,42,19,17]],
  [[22,5,49,46],[32,43,32,31],[10,36,43,43],[24,43,20,30],[57,43,20,30],[30,65,36,28],[31,70,17,27],[49,70,17,27],[23,42,19,17],[19,26,19,40]]
 ];
+// Darken the hooded archer's pale cutout edges and add a one-pixel ink contour.
+ // Work within each atlas cell so adjacent components cannot bleed into one another.
+export function inkHoodedEdges(data,width=96,height=160){
+ if(width!==96||height!==160||data.length!==width*height*4)return;
+ const original=new Uint8ClampedArray(data),ink=[35,30,33];
+ for(let cell=0;cell<10;cell++){
+  const left=cell%3*32,top=Math.floor(cell/3)*40;
+  for(let y=top;y<top+40;y++)for(let x=left;x<left+32;x++){
+   const p=(y*width+x)*4,a=original[p+3];
+   const l=x>left?original[p-4+3]:0,r=x<left+31?original[p+4+3]:0;
+   const u=y>top?original[p-width*4+3]:0,d=y<top+39?original[p+width*4+3]:0;
+   const max=Math.max(l,r,u,d),min=Math.min(l,r,u,d);
+   if(a<128&&max>a){
+    for(let k=0;k<3;k++)data[p+k]=ink[k];
+    data[p+3]=Math.max(a,Math.round(max*.78));
+   }else if(a>=128&&min<128){
+    for(let k=0;k<3;k++)data[p+k]=Math.round(original[p+k]*.37+ink[k]*.63);
+   }
+  }
+ }
+}
 const PIVOTS=[[48,43],[48,55],[49,43],[34,46],[61,46],[48,69],[40,74],[56,74],[34,46]];
 function pivot(g,x,y,a,draw){g.save();g.translate(x,y);g.rotate(a);g.translate(-x,-y);draw();g.restore();}
 function turn(x,y,px,py,a){
@@ -51,7 +72,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
  const atlasHeight=i=>i===2?160:120;
  if(!sources&&typeof Image==='function')RANGED_ATLASES.forEach((name,i)=>{
   const im=new Image();im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===atlasHeight(i)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-hooded-archer-516',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-hooded-contour-517',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;
@@ -61,6 +82,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
   g.drawImage(atlas,0,0);
   const image=g.getImageData(0,0,96,height),d=image.data,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
   for(let i=0;i<d.length;i+=4)if(d[i+3]){const v=tintAccent(d[i],d[i+1],d[i+2],rgb);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];}
+  if(appearance===2)inkHoodedEdges(d,96,height);
   g.putImageData(image,0,0);
   if(teams.size>=12)teams.delete(teams.keys().next().value);
   const entry={atlas:c,frames:new Map(),color:hex};teams.set(key,entry);return entry;
@@ -74,7 +96,13 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    g.translate(pad,pad);
    const pose=lightPaperdollPose('ranged',index),mage=appearance===1,phase=index>=7?(index-7)%6:-1,aim=phase>=0&&phase<3;
    const charge=aim?(phase+1)/3:phase===3?1:phase===4?.4:0;
-   const part=i=>g.drawImage(t.atlas,...SOURCE[appearance][i],...DEST[appearance][i]);
+   const part=i=>{
+    const src=SOURCE[appearance][i],dest=DEST[appearance][i];
+    if(appearance!==2){g.drawImage(t.atlas,...src,...dest);return;}
+    // Include the one-pixel contour without shifting or enlarging the original art.
+    const [sx,sy,sw,sh]=src,[x,y,w,h]=dest,dx=w/sw,dy=h/sh;
+    g.drawImage(t.atlas,sx-1,sy-1,sw+2,sh+2,x-dx,y-dy,w+2*dx,h+2*dy);
+   };
    const joint=(i,a,fn=()=>part(i))=>pivot(g,...PIVOTS[i],a,fn);
    const rearAngle=mage?-.1-charge*.9:-.42+pose.rear*.047;
    const leadAngle=mage?-.2-charge*.26:-.72+pose.bowY*.04-pose.lead*.025;

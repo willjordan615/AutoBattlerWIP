@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRangedPaperdolls,rangedAppearance,RANGED_ATLASES} from '../src/ranged-paperdoll.js';
+import {createRangedPaperdolls,rangedAppearance,RANGED_ATLASES,inkHoodedEdges} from '../src/ranged-paperdoll.js';
 import {createStandeeRenderer} from '../src/standee-renderer.js';
 
 test('stable ranged cosmetic split does not require randomness',()=>{
@@ -41,4 +41,18 @@ test('standee integration uses loaded ranged raster artwork and keeps ghost iden
   assert.equal(r.ghost(ctx,{...p,toX:120,toY:200},.5),true);assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],sprite);
  }
  assert.equal(r.ghost(ctx,{...p,id:undefined},.5),false);
+});
+
+test('hooded contour darkens edges, preserves interior and cannot bleed across cells',()=>{
+ const data=new Uint8ClampedArray(96*160*4);
+ const at=(x,y)=>(y*96+x)*4;
+ const pixel=(x,y)=>Array.from(data.slice(at(x,y),at(x,y)+4));
+ for(let y=10;y<15;y++)for(let x=10;x<15;x++)data.set([150,100,80,255],at(x,y));
+ data.set([150,100,80,255],at(31,20));
+ inkHoodedEdges(data);
+ assert.deepEqual(pixel(12,12),[150,100,80,255]);
+ assert.deepEqual(pixel(10,12),[78,56,50,255]);
+ assert.deepEqual(pixel(9,12),[35,30,33,199]);
+ assert.deepEqual(pixel(8,12),[0,0,0,0]);
+ assert.deepEqual(pixel(32,20),[0,0,0,0]);
 });
