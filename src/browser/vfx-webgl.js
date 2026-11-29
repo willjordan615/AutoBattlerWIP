@@ -61,8 +61,8 @@ export function createParticleGPU({makeCanvas=()=>document.createElement('canvas
    for(const [loc,size,offset] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,offset);}
    gl.uniform1f(scaleUniform,scale);gl.uniform1f(maxUniform,maxSize);
    const n=Math.min(capacity,particles.length);
-   for(let i=0;i<n;i++){const p=particles[i],t=p.age/p.life,k=i*8;
-    data[k]=p.x;data[k+1]=p.y;data[k+2]=p.size*(.7+.3*t);data[k+3]=p.rgb[0];data[k+4]=p.rgb[1];data[k+5]=p.rgb[2];data[k+6]=(1-t)*(1-t);data[k+7]=p.glow;
+   for(let i=0;i<n;i++){const p=particles[i],t=Math.max(0,p.age/p.life),k=i*8;
+    data[k]=p.x;data[k+1]=p.y;data[k+2]=p.size*(.7+.3*t);data[k+3]=p.rgb[0];data[k+4]=p.rgb[1];data[k+5]=p.rgb[2];data[k+6]=p.age<0?0:p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t);data[k+7]=p.glow;
    }
    gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,n*8));gl.drawArrays(gl.POINTS,0,n);
    ctx.drawImage(canvas,0,0,720,520);return true;

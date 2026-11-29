@@ -33,3 +33,8 @@ test('regen is a subtle upward green pulse for injured living holders only',()=>
  unit.hp=100;for(let i=16;i<=45;i++){state.tick=i;state.time=i/30;p.sync(state,{fps:30});}assert.equal(p.active.length,0);
  p.clear();unit.hp=80;state.tick=60;state.time=2;p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
 });
+
+test('siphon bubbles follow the receiving fighter and only emit on healing',()=>{
+ const p=createParticles(),u={id:3,owner:0,x:120,y:60,hp:50,maxHp:100},state={tick:1,time:1/30,units:[u],projectiles:[],zones:[],visualEvents:[{kind:'siphon',owner:0,sourceId:3,x:20,y:60,toX:120,toY:60,value:3}]};
+ p.sync(state,{fps:30});assert.ok(p.active.length>0);assert.ok(p.active.every(v=>v.transfer));const first=p.active[0],start=first.x;state.visualEvents=[];state.tick++;state.time+=.15;p.sync(state,{fps:30});assert.ok(first.x>start);u.x=180;state.tick++;state.time+=.1;p.sync(state,{fps:30});assert.ok(first.x>start+35);p.clear();state.tick++;state.visualEvents=[{kind:'siphon',owner:0,sourceId:3,x:20,y:60,toX:120,toY:60,value:0}];p.sync(state,{fps:30});assert.equal(p.active.length,0);
+});

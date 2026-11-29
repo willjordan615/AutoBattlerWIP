@@ -170,7 +170,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  const resolved=resolveAttackModules(state,landed).concat(environmentalAttacks(state,dt));
  // Preserve a visual distinction between direct hits and fractional DoT ticks.
  const directTargets=new Set(resolved.filter(a=>!a.indirect).map(a=>a.target));
- const totals=new Map();
+ const totals=new Map(),siphonContacts=new Map();
  for(const a of resolved){
   // Estimate the defense prevented by a timed Bulwark rather than counting
   // hypothetical dodged damage as prevention.
@@ -204,7 +204,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
     if(a.chainRedirected)combat.chainRedirected=(combat.chainRedirected||0)+
      a.chainRedirected*dealt/Math.max(1e-9,a.damage);
    }
-   if(!a.indirect&&!a.secondary&&a.source.hp>0&&a.source.chassis.mods.siphon){a.source.pendingSiphon=(a.source.pendingSiphon||0)+dealt*Math.min(.24,.06*a.source.chassis.mods.siphon);}
+   if(!a.indirect&&!a.secondary&&a.source.hp>0&&a.source.chassis.mods.siphon){const value=dealt*Math.min(.24,.06*a.source.chassis.mods.siphon);a.source.pendingSiphon=(a.source.pendingSiphon||0)+value;const contacts=siphonContacts.get(a.source)||[];contacts.push({target:a.target,value});siphonContacts.set(a.source,contacts);}
    state.damageDealt[a.source.owner]+=dealt;
    a.source.combatStats&&(a.source.combatStats.damage+=dealt);
    if(state.diagnostics&&state.diagnostics.units[a.source.id])state.diagnostics.units[a.source.id].damage+=dealt;
@@ -228,7 +228,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    targetId:target.id,x:target.x,y:target.y,value:applied,owner:target.owner});
  }
  syncLivingAllies(state);
- for(const u of state.units){if(u.pendingSiphon){if(u.hp>0){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+u.pendingSiphon);measure(state,u,'siphon','actualHealing',u.hp-before);measure(state,u,'siphon','overhealing',u.pendingSiphon-(u.hp-before));}u.pendingSiphon=0;}}
+ for(const u of state.units){if(u.pendingSiphon){if(u.hp>0){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+u.pendingSiphon);const healed=u.hp-before;measure(state,u,'siphon','actualHealing',healed);if(healed>0){for(const contact of siphonContacts.get(u)||[]){state.visualEvents.push({kind:'siphon',owner:u.owner,sourceId:u.id,targetId:contact.target.id,x:contact.target.x,y:contact.target.y,toX:u.x,toY:u.y,value:healed*contact.value/u.pendingSiphon});}}measure(state,u,'siphon','overhealing',u.pendingSiphon-(u.hp-before));}u.pendingSiphon=0;}}
  // Taunt begins on a landed attack. Repeated hits refresh the duration; stacks increase it.
  // Multiple simultaneous taunts resolve deterministically in attack processing order.
  for(const a of resolved){if(a.taunt>0&&a.source.hp>0&&a.target.hp>0){a.target.tauntedBy=a.source.id;a.target.tauntedUntil=state.time+.25*a.taunt}}

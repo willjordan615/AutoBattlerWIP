@@ -1,10 +1,12 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-regen-vfx-522';
-export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null}){
+import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-status-vfx-523';
+import {drawStatuses} from './vfx-status.js?v=2026-11-29-status-vfx-523';
+export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false}){
  if(!battle)return effects;
  const now=battle.time;
+ drawStatuses(ctx,battle,cosmetics,reducedMotion);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
@@ -45,6 +47,8 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
     ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.closePath();
    }
    ctx.fill();ctx.restore();
+  }else if(e.kind==='repulsion'){
+   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();ctx.ellipse(e.x,e.y,6+49*t,4+28*t,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }else if(e.kind==='chain'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
    ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.toX,e.toY);ctx.stroke();ctx.restore();
