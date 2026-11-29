@@ -65,7 +65,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-28-architecture-510',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-29-team-markers-511',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;
