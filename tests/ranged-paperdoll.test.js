@@ -6,7 +6,7 @@ import {createStandeeRenderer} from '../src/standee-renderer.js';
 
 test('stable ranged cosmetic split does not require randomness',()=>{
  const a=Array.from({length:1000},(_,seed)=>rangedAppearance(101,seed));
- for(const skin of [0,1,2]){const n=a.filter(v=>v===skin).length;assert.ok(n>280&&n<390);}
+ for(const skin of [0,1,2,3]){const n=a.filter(v=>v===skin).length;assert.ok(n>200&&n<300);}
  assert.deepEqual(a,Array.from({length:1000},(_,seed)=>rangedAppearance(101,seed)));
 });
 test('packed ranged artwork is small, transparent WebP at the expected dimensions',()=>{
@@ -23,18 +23,18 @@ function harness(){
  const makeCanvas=(width,height)=>{const c={width,height,getContext:()=>ctx};canvases.push(c);return c;};
  return {calls,canvases,ctx,makeCanvas};
 }
-test('all three ranged atlases render and cache every pose and tint independently',()=>{
- const {calls,canvases,makeCanvas}=harness(),d=createRangedPaperdolls({makeCanvas,sources:[{},{},{}]});
+test('all four ranged atlases render and cache every pose and tint independently',()=>{
+ const {calls,canvases,makeCanvas}=harness(),d=createRangedPaperdolls({makeCanvas,sources:[{},{},{},{}]});
  const a=d.frame(0,'#f58086'),b=d.frame(1,'#f58086');assert.ok(a&&b&&a!==b);assert.equal(a.width,128);assert.equal(a.height,144);
  assert.equal(d.frame(0,'#f58086'),a);
- for(let skin=0;skin<3;skin++)for(let i=0;i<25;i++)assert.ok(d.frame(skin,'#f58086',i));
- assert.equal(canvases.length,78);assert.ok(calls.filter(x=>x[0]==='tint').every(x=>x[1]>x[3]));
+ for(let skin=0;skin<4;skin++)for(let i=0;i<25;i++)assert.ok(d.frame(skin,'#f58086',i));
+ assert.equal(canvases.length,104);assert.ok(calls.filter(x=>x[0]==='tint').every(x=>x[1]>x[3]));
  assert.equal(createRangedPaperdolls({makeCanvas,sources:[null,{}]}).frame(0,'#f58086'),null);
 });
 test('standee integration uses loaded ranged raster artwork and keeps ghost identity',()=>{
- const {calls,ctx,makeCanvas}=harness(),sources=[{name:'archer'},{name:'mage'},{name:'hooded'}],r=createStandeeRenderer({makeCanvas,makePath:null,rangedSources:sources});
+ const {calls,ctx,makeCanvas}=harness(),sources=[{name:'archer'},{name:'mage'},{name:'hooded'},{name:'dark-mage'}],r=createStandeeRenderer({makeCanvas,makePath:null,rangedSources:sources});
  const p={id:101,type:'ranged',x:100,y:200,r:11,color:'#64b3ff'};
- for(const skin of [0,1,2]){
+ for(const skin of [0,1,2,3]){
   const seed=Array.from({length:100},(_,i)=>i).find(i=>rangedAppearance(p.id,i)===skin);r.setAppearanceSeed(seed);
   assert.equal(r.piece(ctx,p,0,false),true);assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]===sources[skin]));
   const sprite=calls.filter(c=>c[0]==='drawImage').at(-1)[1];
@@ -55,4 +55,11 @@ test('hooded contour darkens edges, preserves interior and cannot bleed across c
  assert.deepEqual(pixel(9,12),[35,30,33,199]);
  assert.deepEqual(pixel(8,12),[0,0,0,0]);
  assert.deepEqual(pixel(32,20),[0,0,0,0]);
+});
+
+test('dark mage uses casting rather than bow poses and reads the padded book cell',()=>{
+ const {calls,makeCanvas}=harness();const d=createRangedPaperdolls({makeCanvas,sources:[{},{},{},{}]});
+ assert.ok(d.frame(3,'#64b3ff',9));
+ assert.ok(calls.some(c=>c[0]==='ellipse'&&c[1]===0&&c[2]===-34));
+ assert.ok(calls.some(c=>c[0]==='drawImage'&&c[2]===64&&c[3]===81&&c[4]===32&&c[5]===38));
 });

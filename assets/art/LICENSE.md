@@ -22,3 +22,6 @@ Hooded archer contour: original runtime ink treatment adds a thin neutral dark e
 
 ## Dark Bruiser (5.1.8)
 `bruiser-dark.webp`: original OpenAI-generated alternate concept component sheet, extracted with the Illustrated Paperdoll Pipeline into a 96 × 160 atlas (3,758 bytes, ten parts). Red accent fabric recolored for team tint; one-pixel charcoal edge treatment matches the hooded archer and is baked into the texture. Alpha quantized for compact delivery. Existing procedural equipment, pose schedule and base reused. Cosmetic-only equal-probability choice; no third-party assets.
+
+## Dark Mage (5.1.9)
+`ranged-dark-mage.webp`: original OpenAI-generated alternate mage component sheet, packed with the Illustrated Paperdoll Pipeline as a transparent 96 × 120 WebP (4,052 bytes, nine parts including a spellbook). Red cloth accents converted to blue for team tint, one-pixel charcoal edge treatment baked into individual components, alpha quantized for compact delivery. Existing procedural staff and casting poses reused. Equal-probability Ranged cosmetic; no gameplay changes or third-party artwork.

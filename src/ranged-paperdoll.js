@@ -1,7 +1,7 @@
 // Illustrated Ranged cosmetics. No gameplay state or random draws.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-dark-bruiser-518';
-import {lightPaperdollPose} from './standee-art.js?v=2026-11-29-dark-bruiser-518';
-export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp','ranged-hooded.webp'];
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-dark-mage-519';
+import {lightPaperdollPose} from './standee-art.js?v=2026-11-29-dark-mage-519';
+export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp','ranged-hooded.webp','ranged-dark-mage.webp'];
 export function rangedAppearance(id=0,seed=0){
  let n=(Number(seed)^0x72e319ab^Math.imul(Number(id)+1,0x9e3779b1))|0;
  n=Math.imul(n^(n>>>16),0x7feb352d);
@@ -12,12 +12,14 @@ export function rangedAppearance(id=0,seed=0){
 const SOURCE=[
  [[1,6,30,28],[33,1,29,38],[65,7,30,26],[3,41,26,38],[34,41,27,38],[65,44,30,32],[6,81,20,38],[37,81,22,38],[65,87,30,25]],
  [[1,7,30,25],[33,1,30,38],[65,7,30,25],[2,41,28,38],[35,41,26,38],[65,46,30,28],[5,81,22,38],[37,81,22,38],[65,87,30,25]],
- [[1,5,30,29],[33,3,30,34],[65,3,30,34],[3,41,25,38],[37,41,21,38],[66,41,28,38],[4,81,24,38],[35,81,25,38],[65,87,30,26],[4,121,24,38]]
+ [[1,5,30,29],[33,3,30,34],[65,3,30,34],[3,41,25,38],[37,41,21,38],[66,41,28,38],[4,81,24,38],[35,81,25,38],[65,87,30,26],[4,121,24,38]],
+ [[1,3,30,34],[33,5,30,30],[65,1,30,37],[6,41,19,38],[40,41,16,38],[65,41,30,38],[5,81,22,38],[36,81,24,38],[65,82,30,36]]
 ];
 const DEST=[
  [[23,7,47,43],[32,43,32,32],[12,35,40,35],[24,43,20,30],[57,43,20,30],[31,65,34,24],[31,70,17,27],[49,70,17,27],[23,42,19,17]],
  [[20,4,54,44],[32,41,32,33],[10,35,43,34],[22,43,20,30],[57,43,20,30],[29,63,38,29],[31,72,17,25],[49,72,17,25],[23,42,19,17]],
- [[22,5,49,46],[32,43,32,31],[10,36,43,43],[24,43,20,30],[57,43,20,30],[30,65,36,28],[31,70,17,27],[49,70,17,27],[23,42,19,17],[19,26,19,40]]
+ [[22,5,49,46],[32,43,32,31],[10,36,43,43],[24,43,20,30],[57,43,20,30],[30,65,36,28],[31,70,17,27],[49,70,17,27],[23,42,19,17],[19,26,19,40]],
+ [[22,5,49,46],[32,42,32,31],[9,35,44,43],[24,43,20,30],[57,43,20,30],[28,62,40,31],[31,72,17,25],[49,72,17,25],[30,59,16,18]]
 ];
 // Darken the hooded archer's pale cutout edges and add a one-pixel ink contour.
  // Work within each atlas cell so adjacent components cannot bleed into one another.
@@ -72,7 +74,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
  const atlasHeight=i=>i===2?160:120;
  if(!sources&&typeof Image==='function')RANGED_ATLASES.forEach((name,i)=>{
   const im=new Image();im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===atlasHeight(i)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-dark-bruiser-518',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-dark-mage-519',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;
@@ -84,7 +86,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
   for(let i=0;i<d.length;i+=4)if(d[i+3]){const v=tintAccent(d[i],d[i+1],d[i+2],rgb);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];}
   if(appearance===2)inkHoodedEdges(d,96,height);
   g.putImageData(image,0,0);
-  if(teams.size>=12)teams.delete(teams.keys().next().value);
+  if(teams.size>=16)teams.delete(teams.keys().next().value);
   const entry={atlas:c,frames:new Map(),color:hex};teams.set(key,entry);return entry;
  }
  function frame(appearance,color,index=0){
@@ -94,11 +96,11 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    if(t.frames.has(index))return t.frames.get(index);
    const pad=PAPERDOLL_PADDING,c=makeCanvas(96+2*pad,112+2*pad),g=c.getContext('2d');if(!g)return null;
    g.translate(pad,pad);
-   const pose=lightPaperdollPose('ranged',index),mage=appearance===1,phase=index>=7?(index-7)%6:-1,aim=phase>=0&&phase<3;
+   const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3,phase=index>=7?(index-7)%6:-1,aim=phase>=0&&phase<3;
    const charge=aim?(phase+1)/3:phase===3?1:phase===4?.4:0;
    const part=i=>{
     const src=SOURCE[appearance][i],dest=DEST[appearance][i];
-    if(appearance!==2){g.drawImage(t.atlas,...src,...dest);return;}
+    if(appearance!==2&&appearance!==3){g.drawImage(t.atlas,...src,...dest);return;}
     // Include the one-pixel contour without shifting or enlarging the original art.
     const [sx,sy,sw,sh]=src,[x,y,w,h]=dest,dx=w/sw,dy=h/sh;
     g.drawImage(t.atlas,sx-1,sy-1,sw+2,sh+2,x-dx,y-dy,w+2*dx,h+2*dy);
@@ -113,9 +115,9 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    g.save();g.translate(0,pose.lift);
    pivot(g,48,78,pose.body,()=>{
     part(1);part(5);part(0);
-    if(mage){staff(g,leadHand,-.12+pose.bowY*.035,t.color,charge);joint(3,rearAngle);glint(g,rearHand,t.color,charge);}
+    if(mage){staff(g,leadHand,-.12+pose.bowY*.035,t.color,charge);joint(3,rearAngle,()=>{if(appearance===3)part(8);part(3);});glint(g,rearHand,t.color,charge);}
     else{bow(g,leadHand,rearHand,aim);joint(3,rearAngle);}
-    joint(4,leadAngle);joint(8,rearAngle*.3);
+    joint(4,leadAngle);if(appearance!==3)joint(8,rearAngle*.3);
    });
    g.restore();t.frames.set(index,c);return c;
   }catch{return null;}

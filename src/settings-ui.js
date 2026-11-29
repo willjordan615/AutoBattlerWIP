@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-dark-bruiser-518';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-dark-mage-519';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
