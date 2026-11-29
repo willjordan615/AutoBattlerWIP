@@ -1,14 +1,15 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-rogue-paperdolls-512';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-rogue-paperdolls-512';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-rogue-paperdolls-512';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-rogue-paperdolls-512';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-rogue-scale-513';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-rogue-scale-513';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-rogue-scale-513';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-rogue-scale-513';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 export const STANDEE_SCALE=4.05;
 export const BRUISER_ART_MULTIPLIER=1.20;
 export const LIGHT_ART_MULTIPLIER=1.20;
-export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'||type==='ranged'?LIGHT_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
+export const ROGUE_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;
+export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'?ROGUE_ART_MULTIPLIER:type==='ranged'?LIGHT_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandeeRenderer,createAttackVariationCycle,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER,LIGHT_ART_MULTIPLIER} from '../src/standee-renderer.js';
+import {createStandeeRenderer,createAttackVariationCycle,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPLIER,LIGHT_ART_MULTIPLIER,ROGUE_ART_MULTIPLIER} from '../src/standee-renderer.js';
 import {STANDEE_PARTS,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame,lightPaperdollPose} from '../src/standee-art.js';
 import {normalizeSettings} from '../src/performance-settings.js';
 function harness(){
@@ -36,7 +36,7 @@ test('larger art and foreground team rim keep the simulation radius untouched',(
  const {renderer,calls,ctx}=harness();
  const p=Object.freeze({id:1,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:20,color:'#64b3ff',facing:0});
  assert.equal(STANDEE_SCALE,4.05);renderer.piece(ctx,p,0,false);
- const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*4.05*LIGHT_ART_MULTIPLIER)<1e-9);
+ const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*4.05*ROGUE_ART_MULTIPLIER)<1e-9);
  const front=calls.filter(c=>c[0]==='ellipse').at(-1);assert.equal(front[3],12.5);assert.equal(p.r,11);
  assert.equal(ctx.strokeStyle,p.color);
 });
@@ -82,7 +82,7 @@ test('paperdoll caches frames by color and pose',()=>{
 
 test('All chassis artwork is 20 percent larger without changing the bases',()=>{
  assert.equal(BRUISER_ART_MULTIPLIER,1.2);
- assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.ok(Math.abs(artScale(11,200,0,'bruiser')/artScale(11,200,0,'rogue')-1)<1e-9);
+ assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.2)<1e-9);assert.equal(artScale(11,200,0,'ranged'),artScale(11,200,0,'bruiser'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
  assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*4.05*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
@@ -175,4 +175,14 @@ test('alternate pose frames render and are cached for light chassis',()=>{
   }
   assert.equal(canvases.length,before+6);
  }
+});
+
+test('rogue art scale increases by 20 percent without changing base or top-edge protection',()=>{
+ const r=11,old=r*STANDEE_SCALE*LIGHT_ART_MULTIPLIER/96;
+ assert.ok(Math.abs(artScale(r,200,0,'rogue')/old-1.2)<1e-9);
+ assert.equal(artScale(r,30,0,'rogue'),artScale(r,30,0,'ranged'));
+ const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'rogue',x:100,y:200,r,hp:10,maxHp:10,color:'#64b3ff'});
+ renderer.piece(ctx,p,0,false);const image=calls.filter(c=>c[0]==='drawImage').at(-1);
+ assert.ok(Math.abs(image[4]-128*old*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
+ assert.equal(renderer.label(ctx,p),200-artScale(r,200,2,'rogue')*91-10);
 });
