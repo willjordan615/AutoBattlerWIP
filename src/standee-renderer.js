@@ -1,6 +1,7 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-team-markers-511';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-team-markers-511';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-team-markers-511';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-rogue-paperdolls-512';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-rogue-paperdolls-512';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-rogue-paperdolls-512';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-rogue-paperdolls-512';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -38,12 +39,16 @@ export function createAttackVariationCycle(){
   s.phase=phase||null;s.elapsed=elapsed;return s.variant;
  };
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null}={}){
  const sprites=new Map();let stageKey=null,stage=null;
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
- function sprite(type,color,frame=0){
+ const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
+ let appearanceSeed=0;
+ function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
+ function sprite(type,color,frame=0,appearance=0){
+  if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
   if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
   if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
   if(!makePath)return null;
@@ -77,7 +82,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function piece(ctx,p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
-  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant));if(!art)return false;
+  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant),rogueAppearance(p.id,appearanceSeed));if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
@@ -95,7 +100,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const text=p.type==='bruiser'?'B':p.type==='rogue'?'R':'A';ctx.strokeText(text,p.x,p.y+p.r*.77+6);ctx.fillStyle='#eee9d9';ctx.fillText(text,p.x,p.y+p.r*.77+6);ctx.restore();return y;
  }
  function ghost(ctx,p,t){
-  const art=sprite(p.type,p.color);if(!art)return false;
+  if(p.type==='rogue'&&!Number.isInteger(p.id))return false;
+  const art=sprite(p.type,p.color,0,rogueAppearance(p.id,appearanceSeed));if(!art)return false;
   ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
   ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
   ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
@@ -110,5 +116,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,piece,label,ghost,preview};
+ return {available,terrain,piece,label,ghost,preview,setAppearanceSeed};
 }

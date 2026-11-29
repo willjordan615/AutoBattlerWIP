@@ -10,4 +10,5 @@
 
 The decorative sword layer is original procedural vector artwork, drawn into the cached paperdoll poses. No external artwork is used for it.
 
-The Rogue and Ranged battlefield paperdolls reuse the original vector chassis artwork with articulated layers, procedural team accents and cached poses. No additional external assets or runtime dependencies.
+## Illustrated Rogue appearances (5.1.2)
+`rogue-duelist.webp` and `rogue-hooded.webp`: original OpenAI-generated component artwork based on the two approved concepts. Each transparent 96 × 120 WebP contains nine separately extracted parts, recolored and assembled into cached poses at runtime. Decorative blades and coin bases are original procedural artwork. The match seed and fighter ID select either cosmetic with equal probability; no gameplay rules change. The original vector rogue remains a fallback; Ranged still uses the articulated vector artwork. No external assets or runtime dependencies.

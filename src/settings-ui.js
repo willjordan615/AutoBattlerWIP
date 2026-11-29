@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-team-markers-511';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-rogue-paperdolls-512';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

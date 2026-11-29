@@ -8,7 +8,12 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
   if(e.kind==='mobility'){
-   if(isUtilityAfterimage(e)){if(!standeeActive||!standees.ghost(ctx,{...e,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner]},t))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS);}
+   if(isUtilityAfterimage(e)){
+    // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
+    const candidates=(battle.units||[]).filter(u=>u.owner===e.owner&&u.type===e.type);
+    const id=e.id??(candidates.length===1?candidates[0].id:undefined);
+    if(!standeeActive||!standees.ghost(ctx,{...e,id,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner]},t))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS);
+   }
    else{
     // Follow Through retains its own continuous movement trace.
     ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle=COLORS[e.owner];
