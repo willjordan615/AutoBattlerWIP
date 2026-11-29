@@ -1,0 +1,88 @@
+// Illustrated Ranged cosmetics. No gameplay state or random draws.
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-ranged-paperdolls-514';
+import {lightPaperdollPose} from './standee-art.js?v=2026-11-29-ranged-paperdolls-514';
+import {rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-ranged-paperdolls-514';
+export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp'];
+export const rangedAppearance=(id=0,seed=0)=>rogueAppearance(id,(Number(seed)^0x72e319ab)|0);
+// Source rectangles from the atlas packer; destination and pivot coordinates in local art space.
+const SOURCE=[
+ [[1,6,30,28],[33,1,29,38],[65,7,30,26],[3,41,26,38],[34,41,27,38],[65,44,30,32],[6,81,20,38],[37,81,22,38],[65,87,30,25]],
+ [[1,7,30,25],[33,1,30,38],[65,7,30,25],[2,41,28,38],[35,41,26,38],[65,46,30,28],[5,81,22,38],[37,81,22,38],[65,87,30,25]]
+];
+const DEST=[
+ [[23,7,47,43],[32,43,32,32],[12,35,40,35],[24,43,20,30],[57,43,20,30],[31,65,34,24],[31,70,17,27],[49,70,17,27],[23,42,19,17]],
+ [[20,4,54,44],[32,41,32,33],[10,35,43,34],[22,43,20,30],[57,43,20,30],[29,63,38,29],[31,72,17,25],[49,72,17,25],[23,42,19,17]]
+];
+const PIVOTS=[[48,43],[48,55],[49,43],[34,46],[61,46],[48,69],[40,74],[56,74],[34,46]];
+function pivot(g,x,y,a,draw){g.save();g.translate(x,y);g.rotate(a);g.translate(-x,-y);draw();g.restore();}
+function turn(x,y,px,py,a){
+ const dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a)];
+}
+// Decorative silhouettes are drawn in the same cached pose as their illustrated hands.
+function stroke(g,points,color,width){
+ g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);
+ g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();
+}
+function bow(g,hand,other,aim){
+ const [x,y]=hand,shape=[[x-9,y-31],[x+1,y-24],[x+7,y-14],[x+2,y],[x+7,y+14],[x+1,y+24],[x-9,y+31]];
+ stroke(g,shape,'#28222a',5);stroke(g,shape,'#ad8050',2.8);
+ stroke(g,[shape[0],aim?other:[x-9,y],shape.at(-1)],'#eee2c9',1.1);
+}
+function staff(g,hand,angle,color,pulse){
+ const [x,y]=hand;g.save();g.translate(x,y);g.rotate(angle);
+ stroke(g,[[0,-28],[0,28]],'#27242a',5);stroke(g,[[0,-28],[0,28]],'#a87b4f',2.8);
+ g.beginPath();g.ellipse(0,-34,8,10,0,0,Math.PI*2);g.strokeStyle='#c9a66b';g.lineWidth=3;g.stroke();
+ g.beginPath();g.moveTo(0,-42);g.lineTo(5,-34);g.lineTo(0,-26);g.lineTo(-5,-34);g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#eee7d4';g.lineWidth=1;g.stroke();
+ if(pulse>0){g.beginPath();g.ellipse(0,-34,10+pulse*3,12+pulse*3,0,0,Math.PI*2);g.globalAlpha=.3+.2*pulse;g.strokeStyle=color;g.lineWidth=1.6;g.stroke();}
+ g.restore();
+}
+function glint(g,hand,color,amount){
+ if(!amount)return;const [x,y]=hand;
+ g.save();g.globalAlpha=.5+.4*amount;g.beginPath();g.moveTo(x+4,y-13);g.lineTo(x+9,y-5);g.lineTo(x+4,y+1);g.lineTo(x-1,y-5);g.closePath();g.fillStyle=color;g.fill();g.restore();
+}
+export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
+ const atlases=sources?[...sources]:[null,null],teams=new Map();
+ if(!sources&&typeof Image==='function')RANGED_ATLASES.forEach((name,i)=>{
+  const im=new Image();im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===120){atlases[i]=im;onReady();}};
+  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-ranged-paperdolls-514',import.meta.url).href;
+ });
+ function team(appearance,color){
+  const atlas=atlases[appearance];if(!atlas)return null;
+  const hex=/^#[0-9a-f]{6}$/i.test(color||'')?color.toLowerCase():'#64b3ff',key=appearance+':'+hex;
+  if(teams.has(key))return teams.get(key);
+  const c=makeCanvas(96,120),g=c.getContext('2d',{willReadFrequently:true});if(!g)return null;
+  g.drawImage(atlas,0,0);
+  const image=g.getImageData(0,0,96,120),d=image.data,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  for(let i=0;i<d.length;i+=4)if(d[i+3]){const v=tintAccent(d[i],d[i+1],d[i+2],rgb);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];}
+  g.putImageData(image,0,0);
+  if(teams.size>=8)teams.delete(teams.keys().next().value);
+  const entry={atlas:c,frames:new Map(),color:hex};teams.set(key,entry);return entry;
+ }
+ function frame(appearance,color,index=0){
+  if(!atlases[appearance])return null;
+  try{
+   const t=team(appearance,color);if(!t)return null;
+   if(t.frames.has(index))return t.frames.get(index);
+   const pad=PAPERDOLL_PADDING,c=makeCanvas(96+2*pad,112+2*pad),g=c.getContext('2d');if(!g)return null;
+   g.translate(pad,pad);
+   const pose=lightPaperdollPose('ranged',index),mage=appearance===1,phase=index>=7?(index-7)%6:-1,aim=phase>=0&&phase<3;
+   const charge=aim?(phase+1)/3:phase===3?1:phase===4?.4:0;
+   const part=i=>g.drawImage(t.atlas,...SOURCE[appearance][i],...DEST[appearance][i]);
+   const joint=(i,a,fn=()=>part(i))=>pivot(g,...PIVOTS[i],a,fn);
+   const rearAngle=mage?-.1-charge*.9:-.42+pose.rear*.047;
+   const leadAngle=mage?-.2-charge*.26:-.72+pose.bowY*.04-pose.lead*.025;
+   const rearHand=turn(mage?38:40,69,...PIVOTS[3],rearAngle);
+   const leadHand=turn(72,69,...PIVOTS[4],leadAngle);
+   joint(2,pose.cape);joint(6,pose.stride*.09);joint(7,-pose.stride*.09);
+   g.save();g.translate(0,pose.lift);
+   pivot(g,48,78,pose.body,()=>{
+    part(1);part(5);part(0);
+    if(mage){staff(g,leadHand,-.12+pose.bowY*.035,t.color,charge);joint(3,rearAngle);glint(g,rearHand,t.color,charge);}
+    else{bow(g,leadHand,rearHand,aim);joint(3,rearAngle);}
+    joint(4,leadAngle);joint(8,rearAngle*.3);
+   });
+   g.restore();t.frames.set(index,c);return c;
+  }catch{return null;}
+ }
+ return {frame};
+}
