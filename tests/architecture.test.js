@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {ROGUE_ATLASES} from '../src/rogue-paperdoll.js';
 import {createApp} from '../server/index.js';
 test('production import graph and browser module identities are valid',()=>{
  assert.match(execFileSync(process.execPath,['scripts/audit-architecture.js'],{encoding:'utf8',cwd:new URL('../',import.meta.url)}),/Architecture:/);
@@ -21,5 +23,29 @@ test('static assets revalidate, negotiate gzip and leave private responses uncac
   const d=await fetch(url+'/src/game.js',{method:'HEAD',headers:{'Accept-Encoding':'identity'}});
   assert.equal(d.headers.get('etag'),etag);assert.equal(await d.text(),'');
   const api=await fetch(url+'/health');assert.equal(api.headers.get('cache-control'),'no-store');await api.text();
+ }finally{await new Promise(r=>server.close(r));}
+});
+
+test('all illustrated battlefield atlases are served as WebP, including versioned URLs',async()=>{
+ const server=createApp();
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port;
+ const version=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).version;
+ try{
+  for(const name of ['bruiser-paperdoll.webp',...ROGUE_ATLASES]){
+   const path='/assets/art/'+name+'?v='+version;
+   const res=await fetch(url+path);
+   assert.equal(res.status,200,name);
+   assert.equal(res.headers.get('content-type'),'image/webp',name);
+   assert.equal(res.headers.get('cache-control'),'no-cache',name);
+   assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(new URL('../assets/art/'+name,import.meta.url)),name);
+   const head=await fetch(url+path,{method:'HEAD'});
+   assert.equal(head.status,200,name);
+   assert.equal(head.headers.get('content-type'),'image/webp',name);
+   assert.equal(await head.text(),'');
+  }
+  const missing=await fetch(url+'/assets/art/not-approved.webp');
+  assert.equal(missing.status,404);
+  await missing.text();
  }finally{await new Promise(r=>server.close(r));}
 });
