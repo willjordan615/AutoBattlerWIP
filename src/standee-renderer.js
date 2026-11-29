@@ -1,12 +1,13 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-particle-vfx-520';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-particle-vfx-520';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-particle-vfx-520';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-particle-vfx-520';
-import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-particle-vfx-520';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-model-scale-521';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-model-scale-521';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-model-scale-521';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-model-scale-521';
+import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-model-scale-521';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
-export const STANDEE_SCALE=4.05;
+// Uniform cosmetic scale; coin bases and simulation geometry are unchanged.
+export const STANDEE_SCALE=4.05*1.10;
 export const BRUISER_ART_MULTIPLIER=1.20;
 export const LIGHT_ART_MULTIPLIER=1.20;
 export const ROGUE_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;

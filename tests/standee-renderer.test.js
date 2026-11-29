@@ -32,11 +32,11 @@ test('classic is a persistent choice and unsupported vector backend is harmless'
  const r=createStandeeRenderer({makePath:null});assert.equal(r.available(),false);
 });
 
-test('larger art and foreground team rim keep the simulation radius untouched',()=>{
+test('10 percent larger art and foreground team rim keep the simulation radius untouched',()=>{
  const {renderer,calls,ctx}=harness();
  const p=Object.freeze({id:1,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:20,color:'#64b3ff',facing:0});
- assert.equal(STANDEE_SCALE,4.05);renderer.piece(ctx,p,0,false);
- const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*4.05*ROGUE_ART_MULTIPLIER)<1e-9);
+ assert.ok(Math.abs(STANDEE_SCALE-4.05*1.10)<1e-9);renderer.piece(ctx,p,0,false);
+ const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*STANDEE_SCALE*ROGUE_ART_MULTIPLIER)<1e-9);
  const front=calls.filter(c=>c[0]==='ellipse').at(-1);assert.equal(front[3],12.5);assert.equal(p.r,11);
  assert.equal(ctx.strokeStyle,p.color);
 });
@@ -84,7 +84,7 @@ test('All chassis artwork is 20 percent larger without changing the bases',()=>{
  assert.equal(BRUISER_ART_MULTIPLIER,1.2);
  assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.2)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.equal(artScale(11,200,0,'ranged'),artScale(11,200,0,'rogue'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
- assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*4.05*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
+ assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*STANDEE_SCALE*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
 test('sword poses follow windup and recovery without affecting reduced motion',()=>{
  assert.equal(paperdollFrame({attackPhase:'windup'},0),11);
