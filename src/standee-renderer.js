@@ -1,8 +1,8 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-hooded-contour-517';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-hooded-contour-517';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-hooded-contour-517';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-hooded-contour-517';
-import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-hooded-contour-517';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-dark-bruiser-518';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-dark-bruiser-518';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-dark-bruiser-518';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-dark-bruiser-518';
+import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-dark-bruiser-518';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -42,20 +42,20 @@ export function createAttackVariationCycle(){
   s.phase=phase||null;s.elapsed=elapsed;return s.variant;
  };
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rangedSources=null}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
  const sprites=new Map();let stageKey=null,stage=null;
  const attackVariant=createAttackVariationCycle();
- const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
+ const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
  const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogueAppearance(p.id,appearanceSeed);
+ const appearanceFor=p=>p.type==='bruiser'?bruiserAppearance(p.id,appearanceSeed):p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogueAppearance(p.id,appearanceSeed);
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
   if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
   if(type==='ranged'){const art=ranged.frame(appearance,color,frame);if(art)return art;}
-  if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
+  if(type==='bruiser'){const art=doll.frame(color,frame,appearance);if(art)return art;}
   if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
   if(!makePath)return null;
   if(!sprites.has(type)){
@@ -106,7 +106,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const text=p.type==='bruiser'?'B':p.type==='rogue'?'R':'A';ctx.strokeText(text,p.x,p.y+p.r*.77+6);ctx.fillStyle='#eee9d9';ctx.fillText(text,p.x,p.y+p.r*.77+6);ctx.restore();return y;
  }
  function ghost(ctx,p,t){
-  if((p.type==='rogue'||p.type==='ranged')&&!Number.isInteger(p.id))return false;
+  if(!Number.isInteger(p.id))return false;
   const art=sprite(p.type,p.color,0,appearanceFor(p));if(!art)return false;
   ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
   ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();

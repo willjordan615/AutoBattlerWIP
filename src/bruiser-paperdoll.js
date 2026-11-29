@@ -6,6 +6,26 @@ export const PAPERDOLL_PARTS=[
  ['shoulder',0,80,25,21,14,38,31,26],['plume',32,80,28,23,23,9,34,28],
  ['helm',64,80,25,29,39,23,32,38],['shield',0,120,26,38,55,47,32,48]
 ];
+export const BRUISER_ATLASES=['bruiser-paperdoll.webp','bruiser-dark.webp'];
+export function bruiserAppearance(id=0,seed=0){
+ let n=(Number(seed)^0x51d4c33b^Math.imul(Number(id)+1,0x9e3779b1))|0;
+ n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);
+ return (n^(n>>>16))&1;
+}
+// Dark armor has the same local base anchor and arm pivot as the original.
+// The one-pixel ink contour is baked into each component; include its padding.
+export const DARK_BRUISER_PARTS=[
+ ['head',1,7,30,26,25,6,51,45],
+ ['chest',33,6,30,28,29,39,42,39],
+ ['cape',65,6,30,28,9,35,53,50],
+ ['arm',3,41,25,38,12,54,21,37],
+ ['far',38,41,20,38,57,43,22,40],
+ ['skirt',65,43,30,33,24,67,48,25],
+ ['rear-leg',8,81,15,38,30,76,20,23],
+ ['lead-leg',39,81,18,38,49,76,20,23],
+ ['shield',67,81,26,38,55,47,32,48],
+ ['shoulder',1,129,30,21,14,38,31,26]
+];
 const TINT=new Set(['cape','skirt','plume','shield']);
 export function tintAccent(r,g,b,color){
  const mask=Math.max(0,Math.min(1,(b-r-7)/24,(b-g-3)/15));
@@ -60,23 +80,23 @@ function paintSword(g,index,lift,arm){
  poly([[6,0],[25,0],[20,2.5],[6,2.5]],'#737486');
  g.restore();
 }
-export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
- const teams=new Map();let atlas=source;
- if(!atlas&&typeof Image==='function'){
-  const im=new Image();
-  im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-paperdoll.webp?v=2026-11-29-hooded-contour-517',import.meta.url).href;
- }
- function team(color){
-  if(!atlas)return null;
-  const key=/^#[0-9a-f]{6}$/i.test(color||'')?color.toLowerCase():'#64b3ff';
+export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onReady=()=>{}}){
+ const teams=new Map(),atlases=sources?[...sources]:[source,null];
+ if(!sources&&typeof Image==='function')BRUISER_ATLASES.forEach((name,i)=>{
+  if(atlases[i])return;const im=new Image();
+  im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlases[i]=im;onReady();}};
+  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-dark-bruiser-518',import.meta.url).href;
+ });
+ function team(color,appearance){
+  const atlas=atlases[appearance];if(!atlas)return null;
+  const hex=/^#[0-9a-f]{6}$/i.test(color||'')?color.toLowerCase():'#64b3ff',key=appearance+':'+hex;
   if(teams.has(key))return teams.get(key);
-  const rgb=[1,3,5].map(i=>parseInt(key.slice(i,i+2),16));
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
   const c=makeCanvas(96,160),g=c.getContext('2d',{willReadFrequently:true});
   if(!g)return null;
   g.drawImage(atlas,0,0);
-  for(const [name,x,y,w,h] of PAPERDOLL_PARTS){
-   if(!TINT.has(name))continue;
+  for(const [name,x,y,w,h] of appearance===1?DARK_BRUISER_PARTS:PAPERDOLL_PARTS){
+   if(!TINT.has(name)&&!(appearance===1&&name==='head'))continue;
    const im=g.getImageData(x,y,w,h),d=im.data;
    for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=tintAccent(d[i],d[i+1],d[i+2],rgb);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];}
    g.putImageData(im,x,y);
@@ -85,27 +105,32 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
   if(teams.size>=8)teams.delete(teams.keys().next().value);
   teams.set(key,entry);return entry;
  }
- function frame(color,index=0){
-  if(!atlas)return null;
+ function frame(color,index=0,appearance=0){
+  if(!atlases[appearance])return null;
   try{
-   const t=team(color);if(!t)return null;
+   const t=team(color,appearance);if(!t)return null;
    if(t.frames.has(index))return t.frames.get(index);
    const c=makeCanvas(96+2*PAPERDOLL_PADDING,112+2*PAPERDOLL_PADDING),g=c.getContext('2d');if(!g)return null;
    g.translate(PAPERDOLL_PADDING,PAPERDOLL_PADDING);
    const {lift,plume,arm,shield,body}=slashPose(index);
    const drawPart=(part)=>{
-    const [name,sx,sy,sw,sh,x,y,w,h]=part;
+    let [name,sx,sy,sw,sh,x,y,w,h]=part;
+    const dark=appearance===1;
+    // Expand the source and destination equally so the original pixels keep their position.
+    const dx=dark?w/sw:0,dy=dark?h/sh:0;
+    const draw=(px,py)=>g.drawImage(t.atlas,sx-(dark?1:0),sy-(dark?1:0),sw+(dark?2:0),sh+(dark?2:0),x-px-dx,y-py-dy,w+2*dx,h+2*dy);
     const offset=name==='skirt'?0:lift;
-    const angle=name==='plume'?plume:name==='arm'?arm:name==='shield'?shield:0;
+    const angle=name==='plume'?plume:name==='arm'?arm:name==='shield'?shield:dark&&name==='head'?plume*.25:dark&&name==='cape'?plume*.65:0;
     if(angle){const px=name==='plume'?x+w*.85:name==='arm'?x+w*.75:x+w*.48;const py=name==='plume'?y+h*.83:name==='arm'?y+4:y+h*.4;
-     g.save();g.translate(px,py+offset);g.rotate(angle);g.drawImage(t.atlas,sx,sy,sw,sh,x-px,y-py,w,h);g.restore();
-    }else g.drawImage(t.atlas,sx,sy,sw,sh,x,y+offset,w,h);
+     g.save();g.translate(px,py+offset);g.rotate(angle);draw(px,py);g.restore();
+    }else draw(0,-offset);
    };
-   const part=name=>PAPERDOLL_PARTS.find(p=>p[0]===name);
+   const part=name=>(appearance===1?DARK_BRUISER_PARTS:PAPERDOLL_PARTS).find(p=>p[0]===name);
    // The lower mount stays fixed while the upper figure tilts and the hand travels.
+   if(appearance===1){drawPart(part('rear-leg'));drawPart(part('lead-leg'));}
    drawPart(part('skirt'));
    g.save();g.translate(48,86);g.rotate(body);g.translate(-48,-86);
-   for(const name of ['cape','far','chest','gorget','plume','helm','shield'])drawPart(part(name));
+   for(const name of appearance===1?['cape','far','chest','head','shield']:['cape','far','chest','gorget','plume','helm','shield'])drawPart(part(name));
    // On release the illustrated arm crosses in front of the chest and shield.
    // Sword first, hand over grip, shoulder plate over the arm connection.
    paintSword(g,index,lift,arm);

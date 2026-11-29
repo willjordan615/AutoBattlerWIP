@@ -19,3 +19,6 @@ The decorative sword layer is original procedural vector artwork, drawn into the
 `ranged-hooded.webp` (5.1.6): original OpenAI-generated hooded archer component sheet, extracted into a transparent 96 × 160 atlas with ten parts. Red cloth accents converted to blue for runtime team recoloring. The Ranged cosmetics now have equal probability across three appearances. Existing bow poses and procedural coin base are reused. No gameplay changes or third-party artwork.
 
 Hooded archer contour: original runtime ink treatment adds a thin neutral dark edge to each isolated component once per tinted atlas, preserving the existing artwork and rig.
+
+## Dark Bruiser (5.1.8)
+`bruiser-dark.webp`: original OpenAI-generated alternate concept component sheet, extracted with the Illustrated Paperdoll Pipeline into a 96 × 160 atlas (3,758 bytes, ten parts). Red accent fabric recolored for team tint; one-pixel charcoal edge treatment matches the hooded archer and is baked into the texture. Alpha quantized for compact delivery. Existing procedural equipment, pose schedule and base reused. Cosmetic-only equal-probability choice; no third-party assets.
