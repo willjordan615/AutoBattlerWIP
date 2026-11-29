@@ -1,8 +1,8 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-status-vfx-523';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-status-vfx-523';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-status-vfx-523';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-status-vfx-523';
-import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-status-vfx-523';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-shield-fit-524';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-shield-fit-524';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-shield-fit-524';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-shield-fit-524';
+import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-shield-fit-524';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -28,6 +28,13 @@ export function poseFor(piece,time,animate=true){
  return {flip,bob,lean};
 }
 // Presentation-only cycle state; repeated renders never advance it.
+// A shield surrounds the illustrated silhouette, not the physical collision circle.
+export function standeeShieldBounds(piece,time,animate=true){
+ const {x,y,r,type}=piece,pose=poseFor(piece,time,animate),s=artScale(r,y,pose.bob,type);
+ const center=-40*s;
+ return {x:x-pose.flip*Math.sin(pose.lean)*center,y:y-pose.bob+Math.cos(pose.lean)*center,
+  rx:Math.max(r+5,62*s+4),ry:Math.max(r+5,64*s+4),angle:pose.flip*pose.lean};
+}
 export function createAttackVariationCycle(){
  const actors=new Map();let lastTime=-Infinity;
  return (p,time)=>{
