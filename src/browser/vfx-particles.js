@@ -14,7 +14,8 @@ export const EMITTERS=Object.freeze({
  magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'arcane'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
- guard:def(6,.3,36,8,0,.55,'frost')
+ guard:def(6,.3,36,8,0,.55,'frost'),
+ regen:def(3,.65,5,8,-12,.5,'emerald')
 });
 export const BUDGETS=Object.freeze({20:80,30:240,60:480});
 const MAX=480,hex=/^#[0-9a-f]{6}$/i,cache=new Map();
@@ -41,7 +42,7 @@ export function createParticles(){
   const pal=resolvePalette(cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=80?.48:limit<=240?.8:1)));
   for(let i=0;i<count&&active.length<limit;i++){
    const p=free.pop(),a=random()*Math.PI*2,s=d.speed*(.35+random()*.85),j=options.radius?Math.sqrt(random())*options.radius:0;
-   p.color=i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
+   p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
    p.x=x+Math.cos(a)*j;p.y=y+Math.sin(a)*j;p.vx=Math.cos(a)*s+(options.vx||0);p.vy=Math.sin(a)*s+(options.vy||0);
    p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65);p.gravity=d.gravity;p.glow=d.glow;active.push(p);
   }
@@ -62,6 +63,9 @@ export function createParticles(){
   for(const u of state.units||[]){
    if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);emit('fade',u.x,u.y,palette(u.owner,u.id,'fade'));}continue;}
    seen.add(u.id);
+   // Only injured living Regen holders emit; stagger the gentle upward pulses.
+   if((state.tick+u.id)%15===0&&u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
+    emit('regen',u.x,u.y-8,palette(u.owner,u.id,'regen'),{radius:7,vy:-17});
    if(state.tick%4===0&&u.effects?.burn?.until>state.time)emit('ember',u.x,u.y-6,palette(u.owner,u.id,'ember'),{radius:5});
   }
   for(const shot of state.projectiles||[]){

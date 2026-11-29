@@ -24,3 +24,12 @@ test('GPU unavailable safely falls back to Canvas',()=>{
  const gpu=createParticleGPU({makeCanvas:()=>({getContext:()=>null})}),p=createParticles();p.emit('impact',12,14);
  assert.equal(gpu.draw({},p.active),false);const ctx=new Proxy({},{get:()=>()=>{}});assert.doesNotThrow(()=>drawParticles2D(ctx,p.active));
 });
+
+test('regen is a subtle upward green pulse for injured living holders only',()=>{
+ const p=createParticles(),unit={id:0,owner:0,x:90,y:120,hp:80,maxHp:100,chassis:{passives:['regen']}};
+ const state={time:.5,tick:15,units:[unit,{...unit,id:15,hp:100},{...unit,id:30,hp:0},{...unit,id:45,chassis:{passives:[]}}],projectiles:[],zones:[],visualEvents:[]};
+ const before=JSON.stringify(state);p.sync(state,{fps:30});assert.equal(p.active.length,2);assert.equal(JSON.stringify(state),before);
+ assert.ok(p.active.every(v=>v.vy<0&&[PALETTES.emerald.primary,PALETTES.emerald.secondary].includes(v.color)));
+ unit.hp=100;for(let i=16;i<=45;i++){state.tick=i;state.time=i/30;p.sync(state,{fps:30});}assert.equal(p.active.length,0);
+ p.clear();unit.hp=80;state.tick=60;state.time=2;p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
+});
