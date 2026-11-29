@@ -1,7 +1,8 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
-export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS}){
+import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-dark-mage-519';
+export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null}){
  if(!battle)return effects;
  const now=battle.time;
  effects=effects.filter(e=>now-e.born<e.duration);
@@ -70,11 +71,21 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }
  }
  for(const shot of battle.projectiles||[]){
-  ctx.save();ctx.strokeStyle=COLORS[shot.owner];ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(shot.x-shot.vx*11,shot.y-shot.vy*11);
-  ctx.lineTo(shot.x,shot.y);ctx.stroke();
-  ctx.fillStyle='#fff4ca';ctx.beginPath();
-  ctx.arc(shot.x,shot.y,3.5,0,Math.PI*2);ctx.fill();ctx.restore();
+  const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
+  const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
+  ctx.save();ctx.translate(shot.x,shot.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));
+  if(orb){
+   ctx.globalAlpha=.32;ctx.fillStyle=pal.primary;ctx.beginPath();ctx.ellipse(-5,0,11,5,0,0,Math.PI*2);ctx.fill();
+   ctx.globalAlpha=1;ctx.fillStyle=pal.primary;ctx.strokeStyle=team;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,0,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=pal.highlight;ctx.beginPath();ctx.arc(1,-1,2,0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.globalAlpha=.45;ctx.strokeStyle=pal.primary;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-4,0);ctx.stroke();
+   ctx.globalAlpha=1;ctx.strokeStyle='#272326';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(3,0);ctx.stroke();
+   ctx.strokeStyle=pal.highlight;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(3,0);ctx.stroke();
+   ctx.fillStyle=team;ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-12,-3);ctx.lineTo(-11,0);ctx.lineTo(-12,3);ctx.closePath();ctx.fill();
+   ctx.fillStyle=pal.highlight;ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(0,-2.8);ctx.lineTo(0,2.8);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
  }
  return effects;
 }
