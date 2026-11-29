@@ -6,7 +6,7 @@ import {createStandeeRenderer} from '../src/standee-renderer.js';
 
 test('stable ranged cosmetic split does not require randomness',()=>{
  const a=Array.from({length:1000},(_,seed)=>rangedAppearance(101,seed));
- assert.ok(a.filter(Boolean).length>440&&a.filter(Boolean).length<560);
+ for(const skin of [0,1,2]){const n=a.filter(v=>v===skin).length;assert.ok(n>280&&n<390);}
  assert.deepEqual(a,Array.from({length:1000},(_,seed)=>rangedAppearance(101,seed)));
 });
 test('packed ranged artwork is small, transparent WebP at the expected dimensions',()=>{
@@ -14,7 +14,7 @@ test('packed ranged artwork is small, transparent WebP at the expected dimension
   const b=readFileSync(new URL('../assets/art/'+file,import.meta.url));
   assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
   assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16);
-  assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,120);assert.ok(b.length<9000);
+  assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,file==='ranged-hooded.webp'?160:120);assert.ok(b.length<9000);
  }
 });
 function harness(){
@@ -23,18 +23,18 @@ function harness(){
  const makeCanvas=(width,height)=>{const c={width,height,getContext:()=>ctx};canvases.push(c);return c;};
  return {calls,canvases,ctx,makeCanvas};
 }
-test('both ranged atlases render and cache every pose and tint independently',()=>{
- const {calls,canvases,makeCanvas}=harness(),d=createRangedPaperdolls({makeCanvas,sources:[{},{}]});
+test('all three ranged atlases render and cache every pose and tint independently',()=>{
+ const {calls,canvases,makeCanvas}=harness(),d=createRangedPaperdolls({makeCanvas,sources:[{},{},{}]});
  const a=d.frame(0,'#f58086'),b=d.frame(1,'#f58086');assert.ok(a&&b&&a!==b);assert.equal(a.width,128);assert.equal(a.height,144);
  assert.equal(d.frame(0,'#f58086'),a);
- for(let skin=0;skin<2;skin++)for(let i=0;i<25;i++)assert.ok(d.frame(skin,'#f58086',i));
- assert.equal(canvases.length,52);assert.ok(calls.filter(x=>x[0]==='tint').every(x=>x[1]>x[3]));
+ for(let skin=0;skin<3;skin++)for(let i=0;i<25;i++)assert.ok(d.frame(skin,'#f58086',i));
+ assert.equal(canvases.length,78);assert.ok(calls.filter(x=>x[0]==='tint').every(x=>x[1]>x[3]));
  assert.equal(createRangedPaperdolls({makeCanvas,sources:[null,{}]}).frame(0,'#f58086'),null);
 });
 test('standee integration uses loaded ranged raster artwork and keeps ghost identity',()=>{
- const {calls,ctx,makeCanvas}=harness(),sources=[{name:'archer'},{name:'mage'}],r=createStandeeRenderer({makeCanvas,makePath:null,rangedSources:sources});
+ const {calls,ctx,makeCanvas}=harness(),sources=[{name:'archer'},{name:'mage'},{name:'hooded'}],r=createStandeeRenderer({makeCanvas,makePath:null,rangedSources:sources});
  const p={id:101,type:'ranged',x:100,y:200,r:11,color:'#64b3ff'};
- for(const skin of [0,1]){
+ for(const skin of [0,1,2]){
   const seed=Array.from({length:100},(_,i)=>i).find(i=>rangedAppearance(p.id,i)===skin);r.setAppearanceSeed(seed);
   assert.equal(r.piece(ctx,p,0,false),true);assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]===sources[skin]));
   const sprite=calls.filter(c=>c[0]==='drawImage').at(-1)[1];

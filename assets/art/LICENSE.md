@@ -15,3 +15,5 @@ The decorative sword layer is original procedural vector artwork, drawn into the
 
 ## Illustrated Ranged appearances (5.1.4)
 `ranged-archer.webp` and `ranged-mage.webp`: original OpenAI-generated component artwork based on approved archer and wizard concepts. Nine parts per transparent 96 × 120 WebP atlas, extracted with the Illustrated Paperdoll Pipeline. Decorative bow, staff and casting glint are original procedural game art. Stable equal-probability appearance selection is cosmetic only; both use the Ranged chassis and existing timing, projectiles and rules. Original articulated vectors remain a fallback. No third-party assets.
+
+`ranged-hooded.webp` (5.1.6): original OpenAI-generated hooded archer component sheet, extracted into a transparent 96 × 160 atlas with ten parts. Red cloth accents converted to blue for runtime team recoloring. The Ranged cosmetics now have equal probability across three appearances. Existing bow poses and procedural coin base are reused. No gameplay changes or third-party artwork.

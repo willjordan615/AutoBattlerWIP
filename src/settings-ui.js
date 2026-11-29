@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-ranged-scale-515';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-hooded-archer-516';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
