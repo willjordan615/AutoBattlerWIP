@@ -1,8 +1,8 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-dark-mage-519';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-dark-mage-519';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-dark-mage-519';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-dark-mage-519';
-import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-dark-mage-519';
+import {paintCourtyard} from './courtyard-art.js?v=2026-11-29-particle-vfx-520';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-29-particle-vfx-520';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-29-particle-vfx-520';
+import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-29-particle-vfx-520';
+import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-29-particle-vfx-520';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;

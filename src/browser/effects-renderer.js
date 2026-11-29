@@ -1,7 +1,7 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-dark-mage-519';
+import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-particle-vfx-520';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null}){
  if(!battle)return effects;
  const now=battle.time;
