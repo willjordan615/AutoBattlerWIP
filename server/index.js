@@ -21,7 +21,7 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt)}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts;
  const accountFor=req=>accounts.read(req.headers.cookie);
@@ -105,6 +105,8 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     if(!guest)throw new QuickError(401,'Guest profile required. Reload the game and allow first-party cookies.');
     const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
     if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.join(v.type,guest));}
+    if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
+    if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));
     if(path==='/api/quick/ready'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.ready(id,v,guest.id));}
     if(path==='/api/quick/pick'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.pick(id,v,guest.id));}

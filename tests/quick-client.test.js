@@ -50,3 +50,37 @@ test('ready vote does not submit after an in-flight poll matches the player',asy
  }});
  try{await c.start('rogue');const poll=c.poll(),vote=c.setReady(true);unblock();await poll;assert.equal(await vote,false);assert.equal(calls.filter(x=>x.endsWith('ready')).length,0);}finally{c.stop(false);}
 });
+
+test('temporary outage retains seat, requests full state and reports recovery',async()=>{
+ const calls=[],states=[],errors=[];let offline=false;
+ const c=new QuickClient({pollMs:1e9,onState:s=>states.push(s),onError:(e,t)=>errors.push(t),fetcher:async(path,opts)=>{
+  calls.push(path);if(path.endsWith('join'))return response({token:'seat',status:'matched',revision:1});
+  if(path.endsWith('connection'))return response({ok:true});
+  if(offline)throw new TypeError('Failed to fetch');return response({status:'matched',revision:2,seat:1,match:{round:2}});
+ }});
+ try{await c.start('rogue');offline=true;await c.poll();assert.equal(c.token,'seat');assert.equal(c.closed,false);assert.equal(c.revision,null);assert.deepEqual(errors,[false]);offline=false;await c.wake();assert.equal(states.at(-1).match.round,2);assert.ok(calls.includes('./api/quick/state'));assert.ok(calls.includes('./api/quick/connection'));}finally{c.stop(false);}
+});
+test('401 checks authenticated active seat before clearing token; recovery uses complete snapshot',async()=>{
+ const calls=[],states=[];let old=true;
+ const c=new QuickClient({pollMs:1e9,onState:s=>states.push(s),fetcher:async(path,opts)=>{
+  calls.push(path);if(path.endsWith('recover'))return response({token:'replacement'});
+  if(path.endsWith('connection'))return response({ok:true});
+  if(old){old=false;return response({error:'Session expired'},401);}
+  assert.equal(opts.headers.Authorization,'Bearer replacement');return response({status:'matched',revision:9,seat:2,match:{round:4}});
+ }});
+ try{await c.resume('stale');assert.equal(c.token,'replacement');assert.equal(c.closed,false);assert.equal(states.at(-1).seat,2);assert.equal(c.revision,9);assert.ok(calls.includes('./api/quick/recover'));}finally{c.stop(false);}
+});
+test('verified absent active seat ends explicitly rather than creating a replacement match',async()=>{
+ let error;const calls=[];const c=new QuickClient({pollMs:1e9,onError:(e,t)=>{if(t)error=e.message;},fetcher:async(path)=>{calls.push(path);return path.endsWith('recover')?response({token:null}):response({error:'Session expired'},401);}});
+ await c.resume('expired');assert.equal(c.closed,true);assert.match(error,/expired/);assert.ok(!calls.some(p=>p.endsWith('join')));
+});
+test('lost join response recovers existing seat without creating another queue entry',async()=>{
+ const calls=[],states=[];const c=new QuickClient({pollMs:1e9,onState:s=>states.push(s),fetcher:async(path)=>{calls.push(path);if(path.endsWith('join'))throw new TypeError('connection lost');if(path.endsWith('recover'))return response({token:'existing'});if(path.endsWith('connection'))return response({ok:true});return response({status:'queued',queueCount:1});}});
+ try{await c.start('rogue');assert.equal(c.token,'existing');assert.equal(states.at(-1).status,'queued');assert.equal(calls.filter(p=>p.endsWith('join')).length,1);}finally{c.stop(false);}
+});
+test('explicit leave that failed offline is retried before recovery lookup',async()=>{
+ const old=globalThis.sessionStorage,mem=new Map();Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)}});
+ const calls=[];let offline=false;const c=new QuickClient({pollMs:1e9,fetcher:async(path,opts)=>{calls.push(path);if(offline)throw new TypeError('offline');return path.endsWith('join')?response({token:'old',status:'queued'}):path.endsWith('recover')?response({token:null}):response({ok:true});}});
+ try{await c.start('rogue');offline=true;c.stop();await Promise.resolve();offline=false;assert.equal(await new QuickClient({fetcher:c.fetcher}).lookup(),null);assert.deepEqual(calls.slice(-2),['./api/quick/leave','./api/quick/recover']);}
+ finally{c.stop(false);if(old===undefined)delete globalThis.sessionStorage;else Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:old});}
+});
