@@ -196,12 +196,12 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  main:has(>#layout[data-phase=fight]){
   max-width:none;height:100vh;height:100dvh;
   padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
-  display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden
  }
 
- main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:1;margin-bottom:4px;max-height:20vh;overflow:auto}
+ main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:2;margin-bottom:4px;max-height:20vh;overflow:auto}
  #layout[data-phase=fight]{
-  grid-row:2;display:grid;min-height:0;height:100%;width:100%;
+  grid-row:3;display:grid;min-height:0;height:100%;width:100%;
   container-type:size;grid-template-columns:minmax(0,1fr) minmax(124px,24%);
   grid-template-rows:auto auto auto minmax(0,1fr);
   grid-template-areas:"arena head" "arena standings" "arena controls" "arena inspector";
@@ -298,7 +298,13 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 /* Align a newly opened draft with the standings at the top of the viewport. */
 #layout[data-phase=draft]{scroll-margin-top:max(4px,env(safe-area-inset-top))}
 
-/* No persistent title bar: reserve the viewport for the game itself. */
 #status[hidden]{display:none}
-.options-identity{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px;padding:4px 0;color:var(--muted)}
-.options-identity small{font-size:10px;color:var(--muted)}
+
+/* Functional HUD, not a website masthead. Version is a development-only label. */
+.game-hud{display:flex;align-items:center;gap:8px;min-height:24px;padding:3px 5px;margin:0 0 4px;font-size:11px;line-height:1.15;color:#b9b9ac;border-bottom:1px solid #53574d}
+.game-hud #guestName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#hudVersion{font-size:10px;white-space:nowrap;color:#a99d85}
+.hud-connection{margin-left:auto;display:flex;gap:7px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hudLatency{color:#c7c3b5}#hudServer{color:#c4bcaa}#hudServer::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:1px}
+#hudServer[data-state=online]{color:#9bd0ae}#hudServer[data-state=reconnecting],#hudServer[data-state=checking]{color:#d9ba78}#hudServer[data-state=unavailable]{color:#e5a6a2}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){main:has(>#layout[data-phase=fight])>#gameHud{grid-row:1;margin-bottom:2px;min-height:22px}}

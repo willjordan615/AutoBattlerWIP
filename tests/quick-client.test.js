@@ -84,3 +84,8 @@ test('explicit leave that failed offline is retried before recovery lookup',asyn
  try{await c.start('rogue');offline=true;c.stop();await Promise.resolve();offline=false;assert.equal(await new QuickClient({fetcher:c.fetcher}).lookup(),null);assert.deepEqual(calls.slice(-2),['./api/quick/leave','./api/quick/recover']);}
  finally{c.stop(false);if(old===undefined)delete globalThis.sessionStorage;else Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:old});}
 });
+
+test('Quick Play records real successful request latency without additional requests',async()=>{
+ let calls=0;const client=new QuickClient({pollMs:1e9,fetcher:async()=>{calls++;return response({token:'secret',status:'matched',revision:1});}});
+ try{assert.equal(client.lastLatencyMs,null);await client.start('rogue');assert.ok(Number.isFinite(client.lastLatencyMs)&&client.lastLatencyMs>=0);assert.equal(calls,1);}finally{client.stop(false);}
+});

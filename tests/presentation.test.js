@@ -66,10 +66,12 @@ test('combat entry restores the top of the page rather than hiding standings abo
  assert.ok(!game.includes("$('arena').scrollIntoView"));
 });
 
-test('game has no persistent header; guest identity and version live in options',()=>{
+test('game uses a compact functional HUD without a title masthead',()=>{
  const html=read('index.html');
  assert.doesNotMatch(html,/<main><header>/);
- assert.match(html,/<section id="settingsPanel"[^>]*><div class="options-identity"><span id="guestName"/);
+ assert.match(html,/<div id="gameHud"[^>]*><span id="guestName"/);
+ assert.match(html,/id="hudVersion"/);assert.match(html,/id="hudLatency"/);assert.match(html,/id="hudServer"/);
+ assert.match(read('src/game.js'),/fetch\('\.\/health'/);
  assert.match(html,/<strong id="status" hidden>/);
  assert.equal((html.match(/id="guestName"/g)||[]).length,1);
 });

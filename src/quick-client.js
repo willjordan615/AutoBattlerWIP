@@ -8,15 +8,16 @@ const reason=e=>e?.status===401?'auth':e?.status>=500?'server':e?.name==='Timeou
 const temporary=e=>!e?.status||e.status===408||e.status===429||e.status>=500;
 export class QuickClient{
  constructor({onState,onError,prepare=async()=>{},fetcher=(...args)=>globalThis.fetch(...args),pollMs=500}={}){
-  this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;
+  this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;this.lastLatencyMs=null;
  }
  async request(path,method='GET',data,token=this.token){
   const headers={Accept:'application/json'};
   if(token)headers.Authorization='Bearer '+token;
   if(data!==undefined)headers['Content-Type']='application/json';
+  const started=performance.now();
   const res=await this.fetcher('./api/quick/'+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});
   if(!res.headers.get('content-type')?.includes('application/json')){const e=Error(res.status===404?'Quick Play requires the hosted multiplayer server.':'Quick Play temporarily unavailable');e.status=res.status;throw e;}
-  const json=await res.json();if(!res.ok){const e=Error(json.error||'Quick Play unavailable');e.status=res.status;throw e;}return json;
+  const json=await res.json();if(!res.ok){const e=Error(json.error||'Quick Play unavailable');e.status=res.status;throw e;}if(/^(state(?:\?|$)|join$|pick$|ready$)/.test(path))this.lastLatencyMs=Math.max(0,performance.now()-started);return json;
  }
  async leavePending(){const id=pendingLeave();if(!id)return;try{await this.request('leave','POST',undefined,id);}catch(e){if(e.status!==401)throw e;}if(pendingLeave()===id)saveLeave(null);}
  async lookup(){await this.leavePending();return (await this.request('recover','GET',undefined,null)).token||null;}

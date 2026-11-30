@@ -65,3 +65,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Refit the empirical model after material combat-rule changes using the manual empirical audit; validate on independent seeds before adopting coefficients. See docs/empirical-draft.md. Reusable final-balance workflow is manual only. Ordinary pushes run standard tests, plus an explicitly active experiment if needed.
 
 - Phone draft presentation: keep the whole original contested offer pool visible in a compact two-column portrait / three-column landscape board, with compact standings, squad details on demand, and separate selection controls. Never clip confirmation, skip, or slot selectors to force viewport fit; allow natural overflow on exceptionally short screens.
+
+- Compact functional HUD: display name, measured HTTP round-trip latency, and server availability/reconnection status. Reuse Quick Play request timings; use low-frequency health checks otherwise, only while visible. No title masthead. Remove the prototype version label from the HUD before public release; keep diagnostic version metadata in Options/export. Reserve future currency display for an actual economy.
