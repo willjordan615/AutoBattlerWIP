@@ -6,16 +6,22 @@ const SPECS={
  results:[['resultsPanel',360,10,.40]],over:[['resultsPanel',420,12,.35]]
 };
 export function createPhaseTransitions(getNode){
- let lastKey=null,active=[],token=0;
+ let lastKey=null,active=[],token=0,lastPhase='';
+ const report=message=>{const output=getNode('transitionStatus');if(output)output.textContent=message;};
+ const veil=getNode('phaseVeil');
+ const eventMatches=e=>e.animationName==='phase-reveal-'+(token%2?'a':'b')&&e.target===veil;
+ veil?.addEventListener?.('animationstart',e=>{if(eventMatches(e))report(lastPhase+' · animation started');});
+ veil?.addEventListener?.('animationend',e=>{if(eventMatches(e))report(lastPhase+' · animation completed ('+Math.round(e.elapsedTime*1000)+' ms)');});
  function cancel(){
   for(const animation of active)animation?.cancel?.();active=[];
   getNode('phaseVeil')?.setAttribute?.('data-reveal','');
  }
- function sync(phase,round,{reducedMotion=false,hidden=false}={}){
+ function sync(phase,round,{reducedMotion=false,systemReducedMotion=false,hidden=false}={}){
   const key=phase+':'+(round??'');
-  if(reducedMotion||hidden){cancel();lastKey=key;return false;}
+  if(reducedMotion||systemReducedMotion||hidden){cancel();lastKey=key;report(hidden?'Skipped: browser tab hidden':systemReducedMotion?'Disabled: system/browser requests reduced motion':'Disabled: game reduced-motion setting');return false;}
   if(lastKey===key)return false;
-  const previous=lastKey;lastKey=key;cancel();
+  const previous=lastKey;lastKey=key;cancel();lastPhase=phase;
+  if(previous!==null)report(phase+' · transition requested');
   if(previous===null)return false;
   // Alternate animation names so even consecutive rapid phase changes restart
   // the CSS reveal, including WebViews without Element.animate().
@@ -31,6 +37,7 @@ export function createPhaseTransitions(getNode){
     active.push(node.animate(frames,{duration,easing:'cubic-bezier(.25,.55,.25,1)',fill:'none'}));
    }catch{}
   }
+  if(!reveal&&!active.length)report(phase+' · animation unavailable');
   return reveal||active.length>0;
  }
  return {sync,cancel};

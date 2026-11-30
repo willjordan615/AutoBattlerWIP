@@ -36,3 +36,16 @@ test('viewport veil restarts only on phase changes even without Web Animations',
  assert.equal(c.sync('draft',2,{reducedMotion:true}),false);assert.equal(attrs['data-reveal'],'');
  c.sync('options');assert.equal(attrs['data-pace'],'menu');c.cancel();assert.equal(attrs['data-reveal'],'');
 });
+
+test('diagnostic distinguishes suppressed animation and actual browser events',()=>{
+ const attrs={},events={},status={},veil={setAttribute(k,v){attrs[k]=v},addEventListener(k,fn){events[k]=fn}};
+ const c=createPhaseTransitions(id=>id==='phaseVeil'?veil:id==='transitionStatus'?status:{});
+ c.sync('draft',1);c.sync('fight',1);
+ assert.match(status.textContent,/requested/);
+ events.animationstart({target:veil,animationName:'phase-reveal-a'});
+ assert.match(status.textContent,/started/);
+ events.animationend({target:veil,animationName:'phase-reveal-a',elapsedTime:.42});
+ assert.match(status.textContent,/completed \(420 ms\)/);
+ c.sync('results',1,{systemReducedMotion:true});assert.match(status.textContent,/system\/browser/);
+ c.sync('draft',2,{reducedMotion:true});assert.match(status.textContent,/game reduced-motion/);
+});
