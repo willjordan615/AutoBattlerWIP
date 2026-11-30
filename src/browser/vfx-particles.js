@@ -1,5 +1,7 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {bodyBounds,bodyPoint,eventBody,feetBounds} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-effect-colors-528';
+export const PARTICLE_SHAPES=Object.freeze({regen:SHAPE.cross,haste:SHAPE.chevron,rally:SHAPE.doubleChevron,slow:SHAPE.down,frost:SHAPE.snowflake,focus:SHAPE.glint,enhanced:SHAPE.glint,shieldBreak:SHAPE.shard,sunder:SHAPE.broken,inspiration:SHAPE.clock,ember:SHAPE.flame,bounce:SHAPE.star,retaliation:SHAPE.returnArrow,resonance:SHAPE.ring});
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -69,7 +71,7 @@ export function createParticles(){
    p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
    const spread=options.spread,scale=options.scale||1;
    p.x=x+Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j);p.y=y+Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j);p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
-   p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
+   p.shape=PARTICLE_SHAPES[name]??SHAPE.dot;p.angle=Number.isFinite(options.angle)?options.angle:0;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale*(p.shape===SHAPE.dot?1:1.32);p.gravity=d.gravity;p.glow=d.glow;if(name==='regen'){p.vx*=.20;}if(name==='slow'){p.vy=Math.abs(p.vy)+9;}if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
  function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20}={}){
@@ -81,6 +83,7 @@ export function createParticles(){
   const at=(x,y,filter)=>eventBody(units,x,y,state.time,standeeActive,animate,filter);
   const around=(b,amount=.45)=>({scale:b.scale,spread:standeeActive?{rx:b.rx*amount,ry:b.ry*amount}:undefined});
   const unitEmit=(name,u,pal,vertical,spread,legacyOffset,extra={})=>{const b=body(u),pos=standeeActive?bodyPoint(b,0,vertical):{x:u.x,y:u.y+legacyOffset};emit(name,pos.x,pos.y,pal,{...extra,...around(b,spread)});};
+  const footEmit=(name,u,pal,extra={})=>{const f=feetBounds(u,state.time,standeeActive,animate);emit(name,f.x+(extra.dx||0),f.y+(extra.dy||0),pal,{...extra,scale:f.scale,spread:{rx:f.rx*.45,ry:f.ry*.18}});};
   for(const e of state.visualEvents||[]){
    const pal=palette(e.owner,e.sourceId??e.id??e.targetId,e.kind);
    if(e.kind==='moduleCue'){
@@ -96,16 +99,18 @@ export function createParticles(){
    else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));}
    else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit(e.ability==='anchor'?'anchor':'guard',b.x,b.y,palette(e.owner,e.sourceId??e.id,e.ability)??pal,around(b,.5));}
    else if(e.kind==='reaction'&&e.ability==='focus'){const b=at(e.x,e.y,{owner:e.owner});emit('focus',b.x,b.y-(standeeActive?0:12),pal,around(b,.35));}
-   else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
+   // Rally is shown on actual recipients, not on every release of the provider.
   }
   for(const u of state.units||[]){
    if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);unitEmit('fade',u,palette(u.owner,u.id,'fade'),0,.65,0);}continue;}
    seen.add(u.id);
    const prev=status.get(u.id)||{},fx=u.effects||{},now=state.time;
    if(fx.sunderUntil>now&&!(prev.sunder>now))unitEmit('sunder',u,palette(u.owner,u.id,'sunder'),0,.45,-9,{radius:5});
-   status.set(u.id,{sunder:fx.sunderUntil});
-   if((state.tick+u.id)%7===0&&fx.slowUntil>now)unitEmit('slow',u,palette(u.owner,u.id,'disruption'),.2,.62,0,{radius:7});
-   if((state.tick+u.id)%5===0&&u.hasteUntil>now&&Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1)unitEmit('haste',u,palette(u.owner,u.id,'haste'),.1,.55,0,{vx:-(u.intent?.x||0)*25,vy:-(u.intent?.y||0)*25});
+   if((state.tick+u.id)%7===0&&fx.slowUntil>now)footEmit('slow',u,palette(u.owner,u.id,'disruption'));
+   const dx=u.intent?.x||0,dy=u.intent?.y||0,len=Math.hypot(dx,dy);
+   if((state.tick+u.id)%5===0&&u.hasteUntil>now&&len>.1){const f=feetBounds(u,state.time,standeeActive,animate);footEmit('haste',u,palette(u.owner,u.id,'haste'),{dx:-dx/len*f.rx*.65,dy:-dy/len*f.ry*.3,vx:-dx/len*25,vy:-dy/len*12,angle:Math.atan2(dy,dx)});}
+   if(u.rallyUntil>now&&!(prev.rally>now))footEmit('rally',u,palette(u.owner,u.id,'rally'),{angle:-Math.PI/2});
+   status.set(u.id,{sunder:fx.sunderUntil,rally:u.rallyUntil});
    if((state.tick+u.id)%18===0&&u.chassis?.passives?.includes('inspiration')&&(state.units||[]).some(a=>a!==u&&a.owner===u.owner&&a.hp>0&&Math.hypot(a.x-u.x,a.y-u.y)<=220))unitEmit('inspiration',u,palette(u.owner,u.id,'inspiration'),0,.6,-9,{radius:6});
    // Only injured living Regen holders emit; stagger the gentle upward pulses.
    if((state.tick+u.id)%15===0&&u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
@@ -123,6 +128,7 @@ export function createParticles(){
 export function drawParticles2D(ctx,particles){
  ctx.save();
  for(const p of particles){if(p.age<0)continue;const t=p.age/p.life,a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=p.size*(.7+.3*t)*.5;
+  if(p.shape){drawGlyph(ctx,p.shape,p.x,p.y,r,p.color,p.angle,a);continue;}
   ctx.fillStyle=p.color;
   if(p.glow>.4){ctx.globalAlpha=a*.2;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=a*.9;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.8,r*(p.glow>.4?.4:.62)),0,Math.PI*2);ctx.fill();

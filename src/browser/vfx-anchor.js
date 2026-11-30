@@ -25,3 +25,10 @@ export function eventBody(units,x,y,time,standee,animate,{id,owner,enemyOf}={}){
  const b=bodyBounds(u,time,true,animate),dx=x-u.x,dy=y-u.y;
  return {...b,x:b.x+dx,y:b.y+dy,headY:Math.max(5,b.headY+dy)};
 }
+
+// Foot-space stays near the ground plane even with taller illustrated models.
+// Use model width for trail size, but never lift a speed cue to the torso.
+export function feetBounds(u,time,standee=false,animate=true){
+ const b=bodyBounds(u,time,standee,animate);
+ return {x:u.x,y:u.y,rx:standee?b.rx*.8:b.rx,ry:standee?Math.max(7,b.ry*.35):b.ry*.6,scale:b.scale};
+}
