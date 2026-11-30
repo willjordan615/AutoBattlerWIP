@@ -233,3 +233,64 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 /* Illustrated rear wall adds 96 world pixels of decorative headroom. */
 #arena[data-wall=true]{aspect-ratio:720/616}
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){#layout[data-phase=fight] #arena[data-wall=true]{width:min(100%,calc((100dvh - 12px)*720/616));width:min(100%,calc(100cqh*720/616));aspect-ratio:720/616}}
+
+/* Compact draft board: summaries stay on the board, full descriptions on demand. */
+#draftSelection[hidden]{display:none}
+#draftInfoDialog{max-width:min(440px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:#222b30;border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
+#draftInfoDialog::backdrop{background:#101719b3}
+#draftInfoDialog h2{color:#e4c88c;margin:0 0 8px}
+#draftInfoBody{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+#draftInfoDialog form{margin-top:12px}#draftInfoDialog button{min-height:40px;width:100%}
+#layout[data-phase=draft] #decision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip" "leave leave";gap:5px;padding:8px;align-content:start}
+#layout[data-phase=draft] #phaseTitle{grid-area:title;font-size:17px;margin:0;text-align:left}
+#layout[data-phase=draft] #phaseInfo{grid-area:info;font-size:12px;line-height:1.25;margin:0;text-align:left}
+#layout[data-phase=draft] #choices{grid-area:cards;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-areas:"icon name" "kind kind" "summary summary" "owner owner";align-content:start;align-items:center;gap:1px 5px;min-height:0;padding:6px;margin:0;text-align:left;box-shadow:none}
+#layout[data-phase=draft] #choices>.draft-card::before{grid-area:icon;width:17px;height:17px;align-self:start}
+#layout[data-phase=draft] #choices>.draft-card strong{grid-area:name;font-size:14px;line-height:1.1;overflow-wrap:anywhere}
+#layout[data-phase=draft] #choices>.draft-card .card-kind{grid-area:kind;font-size:9px;line-height:1.1;letter-spacing:.04em}
+#layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){grid-area:summary;font-size:11px;line-height:1.2;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#layout[data-phase=draft] #choices>.draft-card .draft-owner{grid-area:owner;position:static;display:block;max-width:100%;text-overflow:ellipsis;overflow:hidden;font-size:10px;line-height:1.1;margin:1px 0 0;padding:0;border:0;background:none;white-space:nowrap}
+#layout[data-phase=draft] #choices>.draft-card.selected:not(.claimed):not(.unavailable){box-shadow:inset 0 0 0 1px #e1c58b;border-color:#f3d69c}
+#layout[data-phase=draft] #squad{grid-area:squad;display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:0;padding:0;border:0;min-width:0}
+#layout[data-phase=draft] #squad>strong{flex:1;font-size:12px;white-space:nowrap}
+#layout[data-phase=draft] #squad .draft-squad-more{font-size:11px;padding:3px 6px;min-height:28px}
+#layout[data-phase=draft] #squad>.fighter{flex:1 1 28%;min-width:0;padding:4px;border:1px solid #55574c;border-radius:3px;background:#222b30;text-align:center}
+#layout[data-phase=draft] #squad>.fighter::before,#layout[data-phase=draft] #squad .fighter-upgrades,#layout[data-phase=draft] #squad .fighter-slots{display:none}
+#layout[data-phase=draft] #squad>.fighter .fighter-name{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+#layout[data-phase=draft] #draftSelection{grid-area:selection;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+#layout[data-phase=draft] #draftSelection[hidden]{display:none}
+#layout[data-phase=draft] .draft-selection-head{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;min-width:0}
+#layout[data-phase=draft] .draft-selection-head strong{font-size:12px;color:#e4c88c;line-height:1.15;overflow-wrap:anywhere}
+#layout[data-phase=draft] .draft-more{min-height:28px;font-size:11px;padding:3px 7px;flex:none}
+#layout[data-phase=draft] #draftSelection select{flex:1 1 44%;width:0;min-width:0;padding:5px;font-size:12px;min-height:36px}
+#layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft,#layout[data-phase=draft] #restart{margin:0;width:100%;min-height:40px;font-size:13px;padding:6px}
+#layout[data-phase=draft] #advance{grid-area:confirm}#layout[data-phase=draft] #skipDraft{grid-area:skip}#layout[data-phase=draft] #restart{grid-area:leave;min-height:27px;padding:2px;font-size:11px}
+#layout[data-phase=draft] #soloResume{display:none}
+@media(max-width:1100px){
+ main:has(>#layout[data-phase=draft]){max-width:none;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+ main:has(>#layout[data-phase=draft])>header{display:none}
+ main:has(>#layout[data-phase=draft])>#graphicsLoading{position:fixed;right:6px;bottom:4px;width:110px;pointer-events:none;opacity:.8;z-index:20;display:block;padding:3px;font-size:9px}
+ main:has(>#layout[data-phase=draft])>#graphicsLoading[hidden]{display:none}
+ main:has(>#layout[data-phase=draft])>#graphicsLoading progress{display:block;width:100%;height:4px}
+ #layout[data-phase=draft]{display:grid;grid-template-columns:1fr;gap:4px}
+ #layout[data-phase=draft]>#advancedPanel{display:none}
+ #layout[data-phase=draft]>.standings-panel{grid-column:1/-1;grid-row:1;padding:3px}
+ #layout[data-phase=draft] #standings{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ #layout[data-phase=draft] #standings .stand{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;text-align:center;min-width:0;font-size:10px;line-height:1.15}
+ #layout[data-phase=draft] #standings .stand>span:first-child{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+ #layout[data-phase=draft] .match-hp-bar{grid-column:1/-1;height:4px}
+ #layout[data-phase=draft] .draft-clock{font-size:10px}
+ #layout[data-phase=draft]>#decision{grid-column:1/-1;grid-row:2}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(158px,29%);grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip" "cards leave";gap:3px 6px;padding:6px}
+ #layout[data-phase=draft] #choices{grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch;grid-auto-rows:1fr}
+ #layout[data-phase=draft] #phaseTitle{font-size:15px}#layout[data-phase=draft] #phaseInfo{font-size:11px}
+ #layout[data-phase=draft] #squad>.fighter{flex-basis:26%;padding:3px 1px}
+ #layout[data-phase=draft] #squad>strong{font-size:10px}#layout[data-phase=draft] #squad .draft-squad-more{font-size:10px;min-height:25px}
+ #layout[data-phase=draft] #draftSelection select{flex-basis:100%;min-height:31px;padding:3px}
+ #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:34px;padding:4px}
+ #layout[data-phase=draft] #restart{min-height:22px}
+}
+/* On very short viewports allow natural page overflow instead of clipping controls. */

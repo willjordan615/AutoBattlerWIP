@@ -40,3 +40,13 @@ test('phone landscape dedicates a full-height proportional arena to combat only'
  assert.match(css,/orientation:portrait/);
  assert.match(read('index.html'),/viewport-fit=cover/);
 });
+
+test('compact draft keeps all offers and controls available in both orientations',()=>{
+ const css=read('presentation.css'),html=read('index.html'),draft=read('src/browser/draft-view.js');
+ assert.match(css,/grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip"/);
+ assert.match(css,/grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip"/);
+ assert.match(css,/#layout\[data-phase=draft\] #choices\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(html,/id="draftSelection"/);assert.match(html,/<dialog id="draftInfoDialog"/);
+ assert.match(draft,/for\(const card of draft.originalPool\)/);assert.match(draft,/showDetails\(card.name,cardDetail\(card\)\)/);
+ assert.match(draft,/selection.append\(slot\)/);assert.match(draft,/selection.append\(passive\)/);
+});
