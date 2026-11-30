@@ -31,7 +31,7 @@ export const EMITTERS=Object.freeze({
  chainWeapon:def(1,.27,21,8,0,.95,'lightning'),chainProjectile:def(1,.20,18,7,0,.95,'lightning'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
- guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(3,.42,8,8,-15,.65,'stability'),
+ guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(2,.42,8,7,-15,.25,'stability'),
  regen:def(3,.65,5,9,-12,.7,'emerald'),
  siphon:def(8,.48,0,11,0,.65,'crimson'),
  sunder:def(5,.36,27,7,24,.25,'ivory'),

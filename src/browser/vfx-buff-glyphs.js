@@ -24,7 +24,12 @@ export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
   ctx.moveTo(x,y-4.1*s);ctx.lineTo(x,y+4.1*s);
   ctx.moveTo(x-3.7*s,y);ctx.lineTo(x+3.7*s,y);
  }
- softStroke(ctx,pal.highlight,(kind==='anchor'?1.65:kind==='focus'?1.4:2.2)*s,alpha,pal.primary);
+ if(kind==='anchor'){
+  // Deliberately quiet spectral glyph: a thin translucent core and faint halo.
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=pal.primary;ctx.globalAlpha=alpha*.085;ctx.lineWidth=2.3*s;ctx.shadowColor=pal.primary;ctx.shadowBlur=1.5*s;ctx.stroke();
+  ctx.strokeStyle=pal.highlight;ctx.globalAlpha=alpha*.34;ctx.lineWidth=1.25*s;ctx.shadowBlur=.65*s;ctx.stroke();ctx.restore();
+ }else softStroke(ctx,pal.highlight,(kind==='focus'?1.4:2.2)*s,alpha,pal.primary);
  ctx.restore();
 }
 export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity){
