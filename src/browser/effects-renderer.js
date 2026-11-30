@@ -43,6 +43,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
+import {healingLabel} from './healing-readouts.js?v=2026-11-30-effect-colors-528';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];
@@ -108,12 +109,13 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=COLORS[e.owner];
    ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,3+t*9,0,Math.PI*2);
    softStroke(ctx,COLORS[e.owner],2,1-t);ctx.restore();
-  }else{
+  }else if(e.kind==='damage'||e.kind==='heal'){
+   const healing=e.kind==='heal';
    ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.font='bold 16px system-ui';
    ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#142034';
-   const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});const x=b.x,y=standeeActive&&b.rx>0?Math.max(8-ARENA_HEADROOM,b.headY-10-t*24):e.y-26-t*26;
-   const label='-'+(e.dot||e.value<.5?(e.value<.1?e.value.toFixed(2):e.value.toFixed(1)):Math.round(e.value));
-   ctx.strokeText(label,x,y);ctx.fillStyle='#fff0d1';
+   const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});const x=b.x+(healing?12:0),y=standeeActive&&b.rx>0?Math.max(8-ARENA_HEADROOM,b.headY-10-t*24):e.y-26-t*26;
+   const label=healing?healingLabel(e.value):'-'+(e.dot||e.value<.5?(e.value<.1?e.value.toFixed(2):e.value.toFixed(1)):Math.round(e.value));
+   ctx.strokeText(label,x,y);ctx.fillStyle=healing?'#95f2a6':'#fff0d1';
    ctx.fillText(label,x,y);ctx.restore();
   }
  }
