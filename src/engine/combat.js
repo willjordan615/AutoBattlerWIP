@@ -84,7 +84,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
      knockback:st.knockback,taunt:st.taunt,deliveredBy});
    }
   }
-  if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally);if(state.moduleTelemetry)ally.rallySource=u.id;measure(state,u,'rally','allyApplications');}}
+  if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally);ally.rallySource=u.id;measure(state,u,'rally','allyApplications');}}
   u.cd+=st.rate+profile.windup*timing-attackWindup(u);
   if(u.chassis.mods.disengage){
    u.disengageUntil=state.time+.5;

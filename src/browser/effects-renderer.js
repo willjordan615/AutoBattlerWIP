@@ -3,7 +3,8 @@ import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {drawWeaponGlow} from './weapon-glow.js?v=2026-11-30-effect-colors-528';
-import {eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-11-30-effect-colors-528';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
@@ -39,6 +40,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
    }
  }
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
+ drawSupportAuras(ctx,battle,animate,cosmetics);
 }
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
@@ -53,7 +55,13 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
   if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
-  else if(e.kind==='mobility')continue;
+  else if(e.kind==='mobility'){
+   if(e.ability==='intercept'){
+    const source=units.find(u=>u.id===e.id&&u.hp>0),ally=units.find(u=>u.id===e.allyId&&u.hp>0&&u.owner===e.owner);
+    if(source&&ally)drawSupportLink(ctx,bodyBounds(source,now,standeeActive,animate),bodyBounds(ally,now,standeeActive,animate),effectPalette('intercept',cosmetics(source.owner,source.id,'intercept')?.palette),now,source.id,animate&&!reducedMotion,1-t);
+   }
+   continue;
+  }
   else if(e.kind==='attackCommit'){
    // Compact, fading white attack cue; cosmetic only, with no stroke or particles.
    ctx.save();ctx.globalAlpha=(1-t)*.5;ctx.fillStyle='#ffffff';

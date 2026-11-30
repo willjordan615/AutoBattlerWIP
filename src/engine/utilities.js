@@ -103,7 +103,7 @@ export function reactToThreat(state,u,target,st,context){
  if(u.chassis.passives.includes('haste')&&ready('haste')&&(context.engaging||context.retreating)){
   activate('haste',1.5,5);
  }
- if(u.chassis.passives.includes('aegis')&&ready('aegis')){const ally=context.endangeredAllies.filter(a=>distance(a,u)<=120).sort((a,b)=>healthFraction(a)-healthFraction(b)||a.id-b.id)[0];if(ally){ally.shield=Math.max(ally.shieldUntil>now?ally.shield||0:0,12);ally.shieldUntil=now+2;if(state.moduleTelemetry)ally.shieldSource=u.id;measure(state,u,'aegis','shieldApplications');activate('aegis',0,6);state.visualEvents.push({kind:'moduleCue',cue:'aegisTransfer',x:u.x,y:u.y,toX:ally.x,toY:ally.y,owner:u.owner,sourceId:u.id,targetId:ally.id});}}
+ if(u.chassis.passives.includes('aegis')&&ready('aegis')){const ally=context.endangeredAllies.filter(a=>distance(a,u)<=120).sort((a,b)=>healthFraction(a)-healthFraction(b)||a.id-b.id)[0];if(ally){ally.shield=Math.max(ally.shieldUntil>now?ally.shield||0:0,12);ally.shieldUntil=now+2;ally.shieldSource=u.id;measure(state,u,'aegis','shieldApplications');activate('aegis',0,6);state.visualEvents.push({kind:'moduleCue',cue:'aegisTransfer',x:u.x,y:u.y,toX:ally.x,toY:ally.y,owner:u.owner,sourceId:u.id,targetId:ally.id});}}
  if(u.chassis.passives.includes('anchor')&&ready('anchor')&&context.incoming>0&&holdingOpportunity(state,u,target,st,state.units.filter(e=>e.hp>0&&e.owner!==u.owner))>0)activate('anchor',1.5,6);
  if(u.chassis.passives.includes('repulsion')&&ready('repulsion')&&context.incoming>0){const close=context.close.filter(e=>distance(e,u)<55);if(close.length){for(const e of close){const d=Math.max(1,distance(e,u));const ox=e.x,oy=e.y;e.x+=(e.x-u.x)/d*14;e.y+=(e.y-u.y)/d*14;bound(e,state.arena);measure(state,u,'repulsion','actualDisplacement',Math.hypot(e.x-ox,e.y-oy));}activate('repulsion',0,6);}}
  if(u.chassis.passives.includes('focus')&&ready('focus')&&context.finish){
@@ -140,7 +140,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  })).filter(pair=>pair.explicit||pair.proximity<65))
  .sort((a,b)=>Number(b.explicit)-Number(a.explicit)||a.proximity-b.proximity||distance(u,a.enemy)-distance(u,b.enemy)||a.enemy.id-b.enemy.id);
  const intercept=attackers.find(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
- if(intercept&&context.endangeredAllies.length)offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true});
+ if(intercept&&context.endangeredAllies.length)offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id});
  // Dodge is an emergency reaction, handled before routine utility movement.
  if((context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
@@ -155,7 +155,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);
  cds[best.key]=now+utilityCooldown(best.cooldown,st[best.key]);
  if(best.options.evade)u.evadingUntil=now+best.options.evade;
- state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key});
+ state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key,id:u.id,...(best.key==='intercept'?{allyId:best.options.allyId}: {})});
  return true;
 }
 // The after-attack Disengage module temporarily replaces ordinary movement

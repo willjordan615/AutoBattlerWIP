@@ -113,3 +113,21 @@ test('Focus swords are visible only while the resolved buff is active, even with
  u.focusUntil=1;const expired=recorder();drawStatuses(expired.ctx,battle,()=>null,true,true,false);
  assert.equal(expired.calls.filter(v=>v[0]==='beginPath').length,0);
 });
+
+import {supportLinks,inspirationAuras,drawSupportLinks,drawSupportAuras} from '../src/browser/vfx-support-links.js';
+test('support cues connect actual living beneficiaries and sources without duplicate coordination links',()=>{
+ const a=unit(0,0,100),b=unit(1,0,180),c=unit(2,0,250),enemy=unit(100,1,160);
+ a.chassis.mods.coordinated=1;b.chassis.mods.coordinated=1;b.chassis.passives=['inspiration'];a.reactionCd={focus:2};c.reactionCd={focus:1};
+ c.rallyUntil=2;c.rallySource=b.id;c.shieldUntil=2;c.shield=5;c.shieldSource=a.id;
+ const battle={time:1,units:[a,b,c,enemy]},before=JSON.stringify(battle),links=supportLinks(battle);
+ assert.equal(links.filter(l=>l.kind==='coordinated').length,3);
+ assert.deepEqual(links.filter(l=>l.kind==='rally').map(l=>[l.source.id,l.target.id]),[[1,2]]);
+ assert.deepEqual(links.filter(l=>l.kind==='aegis').map(l=>[l.source.id,l.target.id]),[[0,2]]);
+ assert.ok(links.every(l=>l.source.owner===l.target.owner));
+ assert.deepEqual(inspirationAuras(battle).map(u=>u.id),[1,0]);
+ const r=recorder();drawSupportLinks(r.ctx,battle,true,true);assert.equal(r.calls.filter(v=>v[0]==='quadraticCurveTo').length,links.length);
+ const aura=recorder();drawSupportAuras(aura.ctx,battle,false);assert.equal(aura.calls.filter(v=>v[0]==='ellipse').length,6);
+ assert.equal(JSON.stringify(battle),before);
+ b.hp=0;assert.ok(supportLinks(battle).every(l=>l.source!==b&&l.target!==b));assert.equal(inspirationAuras(battle).length,0);
+ battle.time=2;assert.ok(supportLinks(battle).every(l=>l.kind==='coordinated'));
+});

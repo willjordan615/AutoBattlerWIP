@@ -2,6 +2,7 @@
 import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
 import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {drawSupportLinks} from './vfx-support-links.js?v=2026-11-30-effect-colors-528';
 import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-11-30-effect-colors-528';
 import {drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 const TAU=Math.PI*2;
@@ -42,6 +43,7 @@ export function drawShieldShimmer(ctx,b,time,id,animate,pal){
 }
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
  const now=battle.time;
+ drawSupportLinks(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics);
  for(const u of battle.units||[]){
   if(u.hp<=0)continue;
   const {x,y}=u,r=radiusOf(u),fx=u.effects||{};
@@ -67,12 +69,12 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
   if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
   if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);softStroke(ctx,color('retaliation','ember'),standeeActive?2.6:1.8,.62);}
   if(u.focusUntil>now)drawBuffGlyphs(ctx,'focus',b,now,u.id,!reducedMotion,effectPalette('focus',cosmetics(u.owner,u.id,'focus')?.palette),u.focusUntil-now);
-  if((battle.units||[]).some(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis?.passives?.includes('inspiration')&&Math.hypot(a.x-u.x,a.y-u.y)<=220)){ctx.globalAlpha=.65;ctx.strokeStyle=color('inspiration','frost');ctx.lineWidth=2;for(const sign of [-1,1]){const p=bodyPoint(b,sign*.62,.45),size=standeeActive?5:3;ctx.beginPath();ctx.moveTo(p.x-size,p.y+size*.5);ctx.lineTo(p.x,p.y-size);ctx.lineTo(p.x+size,p.y+size*.5);softStroke(ctx,color('inspiration','frost'),2,.65);}}
+
   if(fx.expose?.until>now)mark('expose','arcane',r+6,-r-7);
   if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark('taunt','ember',-r-6,-r-7);
   if(u.ricochetStunUntil>now){ctx.fillStyle=color('stun','ivory');ctx.globalAlpha=.85;for(let i=0;i<3;i++){const a=i*TAU/3+(reducedMotion?0:now*3);ctx.beginPath();ctx.arc((standeeActive?b.x:x)+Math.cos(a)*(standeeActive?b.rx*.7:r+5),(standeeActive?b.headY+5:y-r*1.65)+Math.sin(a)*4,standeeActive?3:2,0,TAU);softFill(ctx,color('stun','ivory'),.85,3);}}
-  if(u.rallyUntil>now)ring('rally','agility',r+7,r*.75,.68);
-  if(u.chassis?.mods?.coordinated&&u.livingAllies>0)brackets('coordinated','arcane',1.02,-.23,.55);
+
+
   if(u.chassis?.mods?.resolve&&fx.slowUntil>now)ring('resolve','stability',r+6,r*.8,.85);
   ctx.restore();
  }
