@@ -1,3 +1,4 @@
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-11-30-effect-colors-528';
 import {ARENA_HEADROOM} from './performance-settings.js?v=2026-11-30-effect-colors-528';
 import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-11-30-effect-colors-528';
 import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-30-effect-colors-528';
@@ -134,6 +135,28 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.save();ctx.beginPath();ctx.ellipse(x,y+1,r+1.5,r*.69,0,.16,Math.PI-.16);ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();ctx.restore();
   return true;
  }
+ function defeat(ctx,p,age,reducedMotion=false){
+  if(age<0||age>=.6)return;
+  const {x,y,r,type,color}=p,skin=appearanceFor(p),art=sprite(type,color,0,skin),scale=artScale(r,y,0,type);
+  const pose=defeatPose(age,type,reducedMotion),flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
+  // The miniature and its coin base topple/fade; detached costume/equipment
+  // layers are existing tinted WebP tiles, not anatomical effects.
+  if(art&&pose.alpha>0){
+   ctx.save();ctx.globalAlpha=pose.alpha*.8;base(ctx,p);ctx.restore();
+   ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3);ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
+   if(!reducedMotion&&pose.scatter>0){
+    const fragments=type==='bruiser'?doll.fragments(color,skin):type==='rogue'?rogues.fragments(skin,color):ranged.fragments(skin,color);
+    for(let i=0;i<fragments.length;i++){
+     const part=fragments[i],[px,py,w,h]=part.dest,dir=i%2?-1:1;
+     const t=pose.scatter,dx=(px+w/2-48)*scale*flip*(1-t*.75)+dir*(13+i*5)*t*scale;
+     const dy=(py+h/2-96)*scale*(1-t)+t*(3+i*3)*scale;
+     ctx.save();ctx.globalAlpha=pose.alpha*t*.9;ctx.translate(x+dx,y+dy);ctx.rotate(dir*t*(.8+i*.35));ctx.scale(flip,1);
+     ctx.drawImage(part.atlas,...part.src,-w*scale/2,-h*scale/2,w*scale,h*scale);ctx.restore();
+    }
+   }
+  }
+  drawDefeatSparks(ctx,p,age,Math.max(.65,scale),reducedMotion);
+ }
  function label(ctx,p){
   ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10-(p.jump||0),3-ARENA_HEADROOM,510),fraction=clamp(p.hp/p.maxHp,0,1);
   ctx.fillStyle='#171d1e';ctx.fillRect(p.x-width/2-2,y-2,width+4,8);
@@ -160,5 +183,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,piece,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {available,terrain,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

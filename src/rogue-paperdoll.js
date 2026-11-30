@@ -85,5 +85,9 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
    t.frames.set(index,c);return c;
   }catch{return null;}
  }
- return {frame};
+ function fragments(appearance,color){
+  const t=team(appearance,color);if(!t)return [];
+  return [2,5,8].map(i=>({atlas:t.atlas,src:[i%3*32,Math.floor(i/3)*40,32,40],dest:PARTS[i].slice(0,4)}));
+ }
+ return {frame,fragments};
 }

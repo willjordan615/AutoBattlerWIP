@@ -104,7 +104,7 @@ export function createParticles(){
    else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
   }
   for(const u of state.units||[]){
-   if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);unitEmit('fade',u,palette(u.owner,u.id,'fade'),0,.65,0);}continue;}
+   if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);}continue;}
    seen.add(u.id);
    const prev=status.get(u.id)||{},fx=u.effects||{},now=state.time;
    if(fx.sunderUntil>now&&!(prev.sunder>now))unitEmit('sunder',u,palette(u.owner,u.id,'sunder'),0,.45,-9,{radius:5});

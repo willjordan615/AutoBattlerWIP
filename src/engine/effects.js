@@ -120,7 +120,7 @@ export function resolveAttackModules(state,attacks){
    const damage=Math.max(0,raw-stats(chained).defense)*split;
    output.push({source,target:chained,rawDamage:raw*split,
     damage,secondary:true,moduleDamage:{chain:damage}});
-   state.visualEvents.push({kind:'chain',x:target.x,y:target.y,toX:chained.x,toY:chained.y,owner:source.owner});
+   state.visualEvents.push({kind:'chain',x:target.x,y:target.y,toX:chained.x,toY:chained.y,owner:source.owner,fromTargetId:target.id,toTargetId:chained.id});
   }
   if(mods.sunder){effects.sunder=Math.min(3,mods.sunder);effects.sunderUntil=state.time+2}
   if(mods.expose)effects.expose={owner:source.owner,sourceId:source.id,stacks:Math.min(4,mods.expose),until:state.time+1.5};

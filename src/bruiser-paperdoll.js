@@ -146,5 +146,9 @@ export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onRe
    t.frames.set(index,c);return c;
   }catch{return null;}
  }
- return {frame};
+ function fragments(color,appearance=0){
+  const t=team(color,appearance);if(!t)return [];
+  return (appearance===1?DARK_BRUISER_PARTS:PAPERDOLL_PARTS).filter(p=>['cape','shield','shoulder'].includes(p[0])).map(([,sx,sy,sw,sh,x,y,w,h])=>({atlas:t.atlas,src:[sx,sy,sw,sh],dest:[x,y,w,h]}));
+ }
+ return {frame,fragments};
 }

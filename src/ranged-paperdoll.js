@@ -133,5 +133,9 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    g.restore();t.frames.set(index,c);return c;
   }catch{return null;}
  }
- return {frame};
+ function fragments(appearance,color){
+  const t=team(appearance,color);if(!t)return [];
+  return [2,5,8].map(i=>({atlas:t.atlas,src:SOURCE[appearance][i],dest:DEST[appearance][i]}));
+ }
+ return {frame,fragments};
 }

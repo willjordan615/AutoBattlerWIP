@@ -55,6 +55,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
+  if(e.kind==='defeat')continue;
   if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
   else if(e.kind==='mobility'){
    if(e.ability==='intercept'){
