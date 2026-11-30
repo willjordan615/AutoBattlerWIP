@@ -1,4 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
+import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-body-vfx-526';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -43,7 +44,7 @@ export function createParticles(){
  function clear(){while(active.length)free.push(active.pop());seen.clear();dead.clear();status.clear();battle=null;clock=0;lastTick=-1;seed=123456789;}
  function setBudget(n){limit=Math.max(0,Math.min(MAX,n|0));while(active.length>limit)release(active.length-1);}
  function advance(now){const dt=Math.max(0,Math.min(.25,now-clock));clock=now;
-  for(let i=active.length-1;i>=0;i--){const p=active[i];p.age+=dt;if(p.age>=p.life){release(i);continue;}if(p.transfer){const t=p.age/p.life,travel=Math.max(0,Math.min(1,t));const dest=p.destination;const dx=(dest?.hp>0?dest.x:p.toX)-p.fromX,dy=(dest?.hp>0?dest.y:p.toY)-p.fromY;const length=Math.max(1,Math.hypot(dx,dy)),wave=Math.sin(travel*Math.PI)*Math.sin(travel*9+p.phase)*p.wobble;p.x=p.fromX+dx*travel-dy/length*wave;p.y=p.fromY+dy*travel+dx/length*wave-14*Math.sin(travel*Math.PI);}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;}}
+  for(let i=active.length-1;i>=0;i--){const p=active[i];p.age+=dt;if(p.age>=p.life){release(i);continue;}if(p.transfer){const t=p.age/p.life,travel=Math.max(0,Math.min(1,t));const dest=p.destination;const point=dest?.hp>0?(p.bodyTransfer?bodyBounds(dest,now,true,p.animate):dest):{x:p.toX,y:p.toY};const dx=point.x-p.fromX,dy=point.y-p.fromY;const length=Math.max(1,Math.hypot(dx,dy)),wave=Math.sin(travel*Math.PI)*Math.sin(travel*9+p.phase)*p.wobble;p.x=p.fromX+dx*travel-dy/length*wave;p.y=p.fromY+dy*travel+dx/length*wave-14*Math.sin(travel*Math.PI);}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;}}
  }
  function emit(name,x,y,cosmetic,options={}){
   const d=EMITTERS[name];if(!d||!Number.isFinite(x)||!Number.isFinite(y)||!limit)return;
@@ -51,46 +52,51 @@ export function createParticles(){
   for(let i=0;i<count&&active.length<limit;i++){
    const p=free.pop(),a=random()*Math.PI*2,s=d.speed*(.35+random()*.85),j=options.radius?Math.sqrt(random())*options.radius:0;
    p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
-   p.x=x+Math.cos(a)*j;p.y=y+Math.sin(a)*j;p.vx=Math.cos(a)*s+(options.vx||0);p.vy=Math.sin(a)*s+(options.vy||0);
-   p.transfer=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65);p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=5+random()*9;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
+   const spread=options.spread,scale=options.scale||1;
+   p.x=x+Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j);p.y=y+Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j);p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
+   p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
- function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false}={}){
+ function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20}={}){
   if(state!==battle||state&&state.time<clock){clear();battle=state;clock=state?.time||0;}
   setBudget(reducedMotion?0:(BUDGETS[profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
   lastTick=state.tick;advance(state.time);
   const palette=(owner,id,kind)=>cosmetics(owner,id,kind)?.palette;
+  const units=state.units||[],body=(u)=>bodyBounds(u,state.time,standeeActive,animate);
+  const at=(x,y,filter)=>eventBody(units,x,y,state.time,standeeActive,animate,filter);
+  const around=(b,amount=.45)=>({scale:b.scale,spread:standeeActive?{rx:b.rx*amount,ry:b.ry*amount}:undefined});
+  const unitEmit=(name,u,pal,vertical,spread,legacyOffset,extra={})=>{const b=body(u),pos=standeeActive?bodyPoint(b,0,vertical):{x:u.x,y:u.y+legacyOffset};emit(name,pos.x,pos.y,pal,{...extra,...around(b,spread)});};
   for(const e of state.visualEvents||[]){
    const pal=palette(e.owner,e.sourceId??e.id??e.targetId,e.kind);
-   if(e.kind==='siphon'&&e.value>0)emit('siphon',e.x,e.y-9,pal,{radius:4,toX:e.toX,toY:e.toY,destination:(state.units||[]).find(u=>u.id===e.sourceId)});
+   if(e.kind==='siphon'&&e.value>0){const a=at(e.x,e.y,{id:e.targetId,enemyOf:e.owner}),b=at(e.toX,e.toY,{id:e.sourceId});emit('siphon',a.x,a.y-(standeeActive?0:9),pal,{radius:4,...around(a,.30),toX:b.x,toY:b.y,destination:units.find(u=>u.id===e.sourceId),bodyTransfer:standeeActive,animate});}
    else if(e.kind==='impact')emit('impact',e.x,e.y,pal);
-   else if(e.kind==='damage')emit('contact',e.x,e.y,pal);
+   else if(e.kind==='damage'){const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});emit('contact',b.x,b.y,pal,around(b,.28));}
    else if(e.kind==='wallImpact')emit('wall',e.x,e.y,pal);
-   else if(e.kind==='chain'){emit('chain',e.x,e.y,pal);emit('chain',e.toX,e.toY,pal);}
-   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability))emit('guard',e.x,e.y,pal);
-   else if(e.kind==='reaction'&&e.ability==='focus')emit('focus',e.x,e.y-12,pal);
-   else if(e.kind==='attackRelease'&&(state.units||[]).some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally))emit('rally',e.x,e.y,pal);
+   else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));}
+   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit('guard',b.x,b.y,pal,around(b,.5));}
+   else if(e.kind==='reaction'&&e.ability==='focus'){const b=at(e.x,e.y,{owner:e.owner});emit('focus',b.x,b.y-(standeeActive?0:12),pal,around(b,.35));}
+   else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
   }
   for(const u of state.units||[]){
-   if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);emit('fade',u.x,u.y,palette(u.owner,u.id,'fade'));}continue;}
+   if(u.hp<=0){if(seen.has(u.id)&&!dead.has(u.id)){dead.add(u.id);unitEmit('fade',u,palette(u.owner,u.id,'fade'),0,.65,0);}continue;}
    seen.add(u.id);
    const prev=status.get(u.id)||{},fx=u.effects||{},now=state.time;
-   if(fx.sunderUntil>now&&!(prev.sunder>now))emit('sunder',u.x,u.y-9,palette(u.owner,u.id,'sunder'),{radius:5});
-   if(prev.retaliation>now&&!u.retaliationReady)emit('focus',u.x,u.y-10,palette(u.owner,u.id,'retaliation'));
+   if(fx.sunderUntil>now&&!(prev.sunder>now))unitEmit('sunder',u,palette(u.owner,u.id,'sunder'),0,.45,-9,{radius:5});
+   if(prev.retaliation>now&&!u.retaliationReady)unitEmit('focus',u,palette(u.owner,u.id,'retaliation'),-.15,.45,-10);
    status.set(u.id,{sunder:fx.sunderUntil,retaliation:u.retaliationReady});
-   if((state.tick+u.id)%7===0&&fx.slowUntil>now)emit('slow',u.x,u.y,palette(u.owner,u.id,'disruption'),{radius:7});
-   if((state.tick+u.id)%5===0&&u.hasteUntil>now&&Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1)emit('haste',u.x,u.y,palette(u.owner,u.id,'haste'),{vx:-(u.intent?.x||0)*25,vy:-(u.intent?.y||0)*25});
-   if((state.tick+u.id)%18===0&&u.chassis?.passives?.includes('inspiration')&&(state.units||[]).some(a=>a!==u&&a.owner===u.owner&&a.hp>0&&Math.hypot(a.x-u.x,a.y-u.y)<=220))emit('inspiration',u.x,u.y-9,palette(u.owner,u.id,'inspiration'),{radius:6});
+   if((state.tick+u.id)%7===0&&fx.slowUntil>now)unitEmit('slow',u,palette(u.owner,u.id,'disruption'),.2,.62,0,{radius:7});
+   if((state.tick+u.id)%5===0&&u.hasteUntil>now&&Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1)unitEmit('haste',u,palette(u.owner,u.id,'haste'),.1,.55,0,{vx:-(u.intent?.x||0)*25,vy:-(u.intent?.y||0)*25});
+   if((state.tick+u.id)%18===0&&u.chassis?.passives?.includes('inspiration')&&(state.units||[]).some(a=>a!==u&&a.owner===u.owner&&a.hp>0&&Math.hypot(a.x-u.x,a.y-u.y)<=220))unitEmit('inspiration',u,palette(u.owner,u.id,'inspiration'),0,.6,-9,{radius:6});
    // Only injured living Regen holders emit; stagger the gentle upward pulses.
    if((state.tick+u.id)%15===0&&u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
-    emit('regen',u.x,u.y-8,palette(u.owner,u.id,'regen'),{radius:7,vy:-17});
-   if(state.tick%4===0&&u.effects?.burn?.until>state.time)emit('ember',u.x,u.y-6,palette(u.owner,u.id,'ember'),{radius:5});
+    unitEmit('regen',u,palette(u.owner,u.id,'regen'),.28,.65,-8,{radius:7,vy:-17});
+   if(state.tick%4===0&&u.effects?.burn?.until>state.time)unitEmit('ember',u,palette(u.owner,u.id,'ember'),.22,.65,-6,{radius:5});
   }
   for(const shot of state.projectiles||[]){
    const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
    if(state.tick%(orb?2:3)===0)emit(orb?'magicTrail':'arrowTrail',shot.x,shot.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
   }
-  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*.8});
+  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.8:.95),scale:z.slow?1:1.35});
  }
  return {clear,sync,emit,advance,setBudget,active};
 }

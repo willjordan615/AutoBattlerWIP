@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-29-quick-reconnect-525';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-30-body-vfx-526';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
