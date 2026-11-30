@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawModuleCue} from '../src/browser/vfx-module-cues.js';
-import {drawStatuses,drawAnchor} from '../src/browser/vfx-status.js';
+import {drawStatuses,drawAnchor,drawDisengageTrails} from '../src/browser/vfx-status.js';
 import {createParticles,BUDGETS,PALETTES,effectPalette,EFFECT_FAMILIES} from '../src/browser/vfx-particles.js';
 import {ARENAS,STEP,tick} from '../src/simulation.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
@@ -60,4 +60,15 @@ test('literal anchor and chain use a dark core and wide pale outline in both mot
 });
 test('actual particles use the semantic movement and stability families',()=>{
  for(const name of ['haste','rally','evade','anchor']){const p=createParticles();p.emit(name,100,100);assert.ok(p.active.length);assert.ok(p.active.every(v=>Object.values(effectPalette(name)).includes(v.color)));}
+});
+
+test('disengage streaks trail actual movement direction, fade before expiry and stop when stationary',()=>{
+ const u=unit(0,0);u.disengageUntil=1.5;
+ const battle={time:1,units:[u]};
+ const render=()=>{const {ctx,calls}=recorder();drawDisengageTrails(ctx,battle,()=>null,true,false);return {calls,alpha:ctx.globalAlpha};};
+ const first=render();const starts=first.calls.filter(c=>c[0]==='moveTo'),ends=first.calls.filter(c=>c[0]==='lineTo');
+ assert.equal(starts.length,2);assert.ok(starts.every((c,i)=>c[1]<ends[i][1]&&ends[i][1]<u.x));
+ battle.time=1.45;assert.ok(render().alpha<first.alpha);
+ battle.time=1.5;assert.equal(render().calls.length,0);
+ battle.time=1;u.intent={x:0,y:0};assert.equal(render().calls.length,0);
 });

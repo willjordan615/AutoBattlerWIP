@@ -1,20 +1,16 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
-import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
-import {drawStatuses} from './vfx-status.js?v=2026-11-30-effect-colors-528';
-export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
- if(!battle)return effects;
- const now=battle.time,units=battle.units||[];
- const at=(x,y,filter)=>eventBody(units,x,y,now,standeeActive,animate,filter);
- drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate);
- effects=effects.filter(e=>now-e.born<e.duration);
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
+export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,COLORS,cosmetics=()=>null,animate=true}){
+ if(!battle)return;
+ const now=battle.time;
  for(const e of effects){
+  if(e.kind!=='mobility'||now-e.born>=e.duration)continue;
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
-  if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
-  else if(e.kind==='mobility'){
    const trail=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory').primary;
    if(isUtilityAfterimage(e)){
     // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
@@ -24,11 +20,22 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    }
    else{
     // Follow Through retains its own continuous movement trace.
-    ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle=e.ability==='followthrough'?trail:COLORS[e.owner];
-    ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(e.x,e.y);
-    ctx.lineTo(e.toX,e.toY);ctx.stroke();ctx.restore();
+    ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,e.ability==='followthrough'?trail:COLORS[e.owner],(1-t)*(1-t)*.7,7);ctx.restore();
    }
-  }else if(e.kind==='attackCommit'){
+ }
+ drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
+}
+export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
+ if(!battle)return effects;
+ const now=battle.time,units=battle.units||[];
+ const at=(x,y,filter)=>eventBody(units,x,y,now,standeeActive,animate,filter);
+ drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate);
+ effects=effects.filter(e=>now-e.born<e.duration);
+ for(const e of effects){
+  const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
+  if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
+  else if(e.kind==='mobility')continue;
+  else if(e.kind==='attackCommit'){
    // Compact, fading white attack cue; cosmetic only, with no stroke or particles.
    ctx.save();ctx.globalAlpha=(1-t)*.5;ctx.fillStyle='#ffffff';
    ctx.beginPath();

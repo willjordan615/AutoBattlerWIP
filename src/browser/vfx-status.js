@@ -2,7 +2,27 @@
 import {effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
 import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 const TAU=Math.PI*2;
+export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
+ const now=battle.time;
+ for(const u of battle.units||[]){
+  if(u.hp<=0||!(u.disengageUntil>now))continue;
+  const dx=u.intent?.x||0,dy=u.intent?.y||0,len=Math.hypot(dx,dy);
+  if(len<=.1)continue;
+  const b=bodyBounds(u,now,standeeActive,animate),ux=dx/len,uy=dy/len;
+  const r=radiusOf(u),color=effectPalette('disengage',cosmetics(u.owner,u.id,'disengage')?.palette).primary;
+  const fade=Math.min(1,(u.disengageUntil-now)/.18);
+  ctx.save();
+  for(const side of [-1,1]){
+   // Near the base, outside the silhouette; the tail points opposite motion.
+   const x=u.x-ux*r*.45-uy*side*r*.85,y=u.y-uy*r*.45+ux*side*r*.85;
+   const length=Math.max(r*1.9,b.rx*1.25);
+   drawFadingTrail(ctx,x-ux*length,y-uy*length,x,y,color,.82*fade*fade,standeeActive?3.3:2);
+  }
+  ctx.restore();
+ }
+}
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
  const now=battle.time;
  for(const u of battle.units||[]){
@@ -25,7 +45,6 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
   if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
   if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);ctx.stroke();}
   if(u.focusUntil>now){ctx.fillStyle=color('focus','ivory');ctx.globalAlpha=.88;for(let i=0;i<3;i++){const a=i*TAU/3+(animate?now*4:0),p=bodyPoint(b,Math.cos(a)*.74,-.23+Math.sin(a)*.39);ctx.beginPath();ctx.arc(p.x,p.y,standeeActive?3.4:2.1,0,TAU);ctx.fill();}}
-  if(u.disengageUntil>now){const dx=u.intent?.x||0,dy=u.intent?.y||0,len=Math.hypot(dx,dy);if(len>.1){ctx.strokeStyle=color('disengage','agility');ctx.globalAlpha=.78;ctx.lineWidth=standeeActive?3.3:2;ctx.beginPath();for(const s of [-1,1]){const x=b.x-dx/len*b.rx*.35-dy/len*s*b.rx*.38,y=b.y-dy/len*b.rx*.35+dx/len*s*b.rx*.38;ctx.moveTo(x,y);ctx.lineTo(x-dx/len*b.rx*.95,y-dy/len*b.rx*.95);}ctx.stroke();}}
   if((battle.units||[]).some(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis?.passives?.includes('inspiration')&&Math.hypot(a.x-u.x,a.y-u.y)<=220)){ctx.globalAlpha=.65;ctx.strokeStyle=color('inspiration','frost');ctx.lineWidth=2;for(const sign of [-1,1]){const p=bodyPoint(b,sign*.62,.45),size=standeeActive?5:3;ctx.beginPath();ctx.moveTo(p.x-size,p.y+size*.5);ctx.lineTo(p.x,p.y-size);ctx.lineTo(p.x+size,p.y+size*.5);ctx.stroke();}}
   if(fx.expose?.until>now)mark('expose','arcane',r+6,-r-7);
   if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark('taunt','ember',-r-6,-r-7);

@@ -15,9 +15,9 @@ function render(standeeActive,scale=.75,localSeat=2){
  const previous=globalThis.document;
  globalThis.document={hidden:false};
  try{
-  drawArena({ctx,profile:{scale,grid:false,fps:20},standeeActive,standees:{terrain:()=>true,piece:()=>{},label:(_ctx,p)=>p.y-60},battle:{units,time:0},COLORS,localSeat,settings:{reducedMotion:true},drawEffects:()=>calls.push(['effects'])});
+  drawArena({ctx,profile:{scale,grid:false,fps:20},standeeActive,standees:{terrain:()=>true,piece:()=>calls.push(['piece']),label:(_ctx,p)=>p.y-60},battle:{units,time:0},COLORS,localSeat,settings:{reducedMotion:true},drawMovementEffects:()=>calls.push(['movement']),drawEffects:()=>calls.push(['effects'])});
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
- return {overlay:calls.slice(calls.findIndex(c=>c[0]==='effects')+1),target};
+ return {calls,overlay:calls.slice(calls.findIndex(c=>c[0]==='effects')+1),target};
 }
 for(const standeeActive of [true,false]){
  test('only living local fighters receive fixed size foreground markers: '+(standeeActive?'standee':'classic'),()=>{
@@ -36,3 +36,11 @@ for(const standeeActive of [true,false]){
   assert.equal(render(standeeActive,1,3).overlay.length,0);
  });
 }
+
+test('movement pass is after terrain and before living models in both themes',()=>{
+ for(const standee of [true,false]){
+  const {calls}=render(standee),movement=calls.findIndex(c=>c[0]==='movement');
+  const unit=calls.findIndex(c=>c[0]===(standee?'piece':'arc'));
+  assert.ok(movement>=0&&movement<unit);assert.ok(unit<calls.findIndex(c=>c[0]==='effects'));
+ }
+});

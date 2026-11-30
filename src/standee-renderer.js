@@ -3,6 +3,7 @@ import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} fr
 import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -116,9 +117,10 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function ghost(ctx,p,t){
   if(!Number.isInteger(p.id))return false;
   const art=sprite(p.type,p.color,0,appearanceFor(p));if(!art)return false;
-  ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
-  ctx.strokeStyle=p.trailColor||p.color;ctx.globalAlpha=(1-t)*(p.trailColor?.78:.36);ctx.lineWidth=p.trailColor?3:2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
-  ctx.globalAlpha=(1-t)*.36;ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
+  if(t>=1)return false;
+  ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
+  drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);
+  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
  }
  function preview(canvas){
   if(!canvas||!available())return false;

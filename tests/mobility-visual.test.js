@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AFTERIMAGE_DURATION,isUtilityAfterimage,drawUtilityAfterimage,teamFill} from '../src/mobility-visual.js';
+import {AFTERIMAGE_DURATION,isUtilityAfterimage,drawUtilityAfterimage,teamFill,drawFadingTrail} from '../src/mobility-visual.js';
 
 const colors=['#64b3ff','#f58086'];
 const chassis={bruiser:{radius:15,fill:'#eeb878'},rogue:{radius:11,fill:'#c2a1fa'},ranged:{radius:11,fill:'#8ce7bd'}};
@@ -59,4 +59,15 @@ test('semantic movement trail preserves team ownership of the ghost',()=>{
  const {ctx,ops}=mockCanvas();drawUtilityAfterimage(ctx,{kind:'mobility',ability:'dash',type:'bruiser',owner:0,x:10,y:20,toX:30,toY:40},0,colors,chassis,'#b9f39a');
  assert.ok(ops.some(o=>Array.isArray(o)&&o[0]==='strokeStyle'&&o[1]==='#b9f39a'));
  assert.ok(ops.some(o=>Array.isArray(o)&&o[0]==='fillStyle'&&o[1]===colors[0]));
+});
+
+test('movement streak fades spatially toward the old position and temporally toward expiry',()=>{
+ const {ctx,ops}=mockCanvas(),stops=[];
+ const gradient={addColorStop:(...args)=>stops.push(args)};
+ ctx.createLinearGradient=(...args)=>{ops.push(['gradient',...args]);return gradient;};
+ drawFadingTrail(ctx,10,20,30,40,'#b9f39a',.6,3);
+ assert.deepEqual(stops,[[0,'#b9f39a00'],[.55,'#b9f39a80'],[1,'#b9f39a']]);
+ assert.ok(ops.some(o=>o[0]==='gradient'&&o[1]===10&&o[3]===30));
+ assert.ok(ops.some(o=>o[0]==='globalAlpha'&&o[1]===.6));
+ const count=ops.length;drawFadingTrail(ctx,10,20,30,40,'#b9f39a',0,3);assert.equal(ops.length,count);
 });
