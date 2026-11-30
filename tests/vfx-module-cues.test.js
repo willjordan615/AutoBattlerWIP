@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {drawModuleCue} from '../src/browser/vfx-module-cues.js';
+import {drawStatuses} from '../src/browser/vfx-status.js';
+import {createParticles,BUDGETS} from '../src/browser/vfx-particles.js';
+import {ARENAS,STEP,tick} from '../src/simulation.js';
+import {projectileFixture,testShot} from './simulation-fixtures.js';
+const unit=(id,owner,x=160)=>({id,owner,type:'bruiser',x,y:220,hp:80,maxHp:100,chassis:{mods:{},passives:[]},intent:{x:1,y:0}});
+const recorder=()=>{const calls=[];const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>{for(const a of args)if(typeof a==='number')assert.ok(Number.isFinite(a),String(k)+' received '+a);calls.push([k,...args]);})});return {ctx,calls};};
+test('every discrete cue renders finite coordinates in both themes and reduced motion without mutating state',()=>{
+ const a=unit(0,0),b=unit(1,1,250),battle={time:1,units:[a,b]},before=JSON.stringify(battle);
+ const base={kind:'moduleCue',x:b.x,y:b.y,sourceId:a.id,targetId:b.id,owner:0,angle:0,area:2,momentum:3};
+ const events=[{...base,cue:'enhancedHit',cues:['precision','momentum','resonance','retaliation','rear','area']},...['shieldAbsorb','shieldBreak','evade','bounce'].map(cue=>({...base,cue})),{...base,cue:'aegisTransfer',x:a.x,y:a.y,toX:b.x,toY:b.y}];
+ for(const standee of [false,true])for(const reducedMotion of [false,true])for(const e of events){const {ctx,calls}=recorder();drawModuleCue(ctx,e,.25,battle,standee,!reducedMotion,reducedMotion);assert.ok(calls.length>4,e.cue);}
+ assert.equal(JSON.stringify(battle),before);
+});
+test('new persistent statuses fit illustrated model and remain visible without animation',()=>{
+ const a=unit(0,0),b=unit(1,0,230);b.chassis.passives=['inspiration'];
+ Object.assign(a,{anchorUntil:2,steadfastUntil:2,focusUntil:2,retaliationReady:2,disengageUntil:2,livingAllies:1});a.chassis.mods.coordinated=1;
+ const battle={time:1,units:[a,b]},before=JSON.stringify(battle),{ctx,calls}=recorder();
+ drawStatuses(ctx,battle,()=>null,true,true,false);
+ assert.ok(calls.filter(c=>c[0]==='arc').length>=3);assert.ok(calls.filter(c=>c[0]==='stroke').length>=5);assert.equal(JSON.stringify(battle),before);
+});
+test('activation particles obey existing preset caps and reduced motion',()=>{
+ const u=unit(0,0),event={kind:'moduleCue',cue:'shieldBreak',x:u.x,y:u.y,targetId:u.id,owner:0};
+ const state={time:1,tick:30,units:[u],visualEvents:Array(200).fill(event),projectiles:[],zones:[]};
+ for(const fps of [20,30,60]){const p=createParticles();p.sync(state,{fps},{standeeActive:true});assert.ok(p.active.length>0&&p.active.length<=BUDGETS[fps]);p.sync(state,{fps},{reducedMotion:true});assert.equal(p.active.length,0);}
+});
+function impact({hpRatio=1,shield=0,evade=false}={}){
+ const state=projectileFixture(ARENAS[0],['ranged','bruiser']),[a,b]=state.units;
+ a.cd=b.cd=1000;a.chassis.mods.precision=2;b.hp=b.maxHp*hpRatio;
+ if(shield){b.shield=shield;b.shieldUntil=10;}if(evade)b.evadingUntil=10;
+ const shot=testShot(state,a,{damage:20,speed:900});shot.x=b.x-20;shot.y=b.y;shot.aimedAtId=b.id;
+ tick(state,STEP);return {state,b,cues:state.visualEvents.filter(e=>e.kind==='moduleCue')};
+}
+test('precision is credited only for a qualifying landed hit; evasion suppresses it',()=>{
+ const full=impact();assert.ok(full.cues.some(e=>e.cue==='enhancedHit'&&e.cues.includes('precision')));
+ const low=impact({hpRatio:.5});assert.ok(!low.cues.some(e=>e.cues?.includes('precision')));
+ const evaded=impact({evade:true});assert.ok(evaded.cues.some(e=>e.cue==='evade'));assert.ok(!evaded.cues.some(e=>e.cue==='enhancedHit'));assert.equal(evaded.b.hp,evaded.b.maxHp);
+});
+test('shield absorbs or breaks according to actual remaining shield and suppresses fully absorbed damage cues',()=>{
+ const guarded=impact({shield:100});assert.ok(guarded.cues.some(e=>e.cue==='shieldAbsorb'&&e.value>0));assert.ok(!guarded.cues.some(e=>e.cue==='enhancedHit'));assert.equal(guarded.b.hp,guarded.b.maxHp);
+ const broken=impact({shield:1});assert.ok(broken.cues.some(e=>e.cue==='shieldBreak'&&e.value===1));assert.equal(broken.b.shield,0);
+});

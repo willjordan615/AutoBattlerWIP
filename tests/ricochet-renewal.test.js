@@ -20,6 +20,7 @@ test('Ranged Ricochet renews original upgraded travel distance and preserves spe
  assert.ok(Math.abs(shot.remaining-stats(source).range)<.002);
  assert.equal(shot.speed,speed);assert.equal(shot.damage,raw);
  assert.equal(state.moduleTelemetry[source.id].ricochet.bounces,1);
+ assert.equal(state.visualEvents.filter(e=>e.kind==='moduleCue'&&e.cue==='bounce').length,1);
  advanceProjectiles(state,1,[]);
  assert.equal(state.projectiles.length,0);
 });

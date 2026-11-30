@@ -32,7 +32,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    ctx.save();ctx.globalAlpha=(1-t)*.5;ctx.fillStyle='#ffffff';
    ctx.beginPath();
    const area=Math.min(4,Math.max(0,e.area||0)),b=at(e.x,e.y,{id:e.sourceId,owner:e.owner});
-   const scale=area&&standeeActive?Math.max(1,b.scale*.75):1;
+   const scale=area&&standeeActive&&e.type!=='ranged'?Math.max(1,b.scale*.75):1;
    const forward=(distance,side=0)=>{
     const angle=e.angle+Math.PI/2;
     return [e.x+Math.cos(e.angle)*distance+Math.cos(angle)*side,
