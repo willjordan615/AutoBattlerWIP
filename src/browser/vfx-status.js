@@ -1,7 +1,7 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette} from './vfx-particles.js?v=2026-11-30-module-cues-527';
+import {effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-module-cues-527';
+import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 const TAU=Math.PI*2;
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
  const now=battle.time;
