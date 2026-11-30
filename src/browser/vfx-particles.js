@@ -68,10 +68,10 @@ export function createParticles(){
   const pal=effectPalette(name,cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=80?.48:limit<=240?.8:1)));
   for(let i=0;i<count&&active.length<limit;i++){
    const p=free.pop(),a=random()*Math.PI*2,s=d.speed*(.35+random()*.85),j=options.radius?Math.sqrt(random())*options.radius:0;
-   p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
+   p.color=name==='regen'?pal.primary:i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
    const spread=options.spread,scale=options.scale||1;
    p.x=x+Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j);p.y=y+Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j);p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
-   p.shape=PARTICLE_SHAPES[name]??SHAPE.dot;p.angle=Number.isFinite(options.angle)?options.angle:0;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale*(p.shape===SHAPE.dot?1:1.32);p.gravity=d.gravity;p.glow=d.glow;if(name==='regen'){p.vx*=.20;}if(name==='slow'){p.vy=Math.abs(p.vy)+9;}if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
+   p.shape=PARTICLE_SHAPES[name]??SHAPE.dot;p.angle=Number.isFinite(options.angle)?options.angle:0;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale*(p.shape===SHAPE.dot?1:1.32);p.gravity=d.gravity;p.glow=d.glow;if(name==='regen'){p.vx*=.20;}if(name==='rally'){p.vx*=.35;p.vy*=.25;}if(name==='slow'){p.vy=Math.abs(p.vy)+9;}if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
  function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20}={}){

@@ -29,7 +29,8 @@ void main(){
   float c=cos(v_glyph.y),s=sin(v_glyph.y);
   vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y)+vec2(0.5);
   if(q.x<0.0||q.x>1.0||q.y<0.0||q.y>1.0){gl_FragColor=vec4(0.0);return;}
-  vec2 cell=vec2(mod(v_glyph.x,${ATLAS_COLS}.0),floor(v_glyph.x/${ATLAS_COLS}.0));
+  float glyph=floor(v_glyph.x+0.5);
+  vec2 cell=vec2(mod(glyph,${ATLAS_COLS}.0),floor(glyph/${ATLAS_COLS}.0));
   float a=texture2D(u_atlas,(cell+q)/vec2(${ATLAS_COLS}.0,${ATLAS_ROWS}.0)).a*v_color.a;
   vec3 color=mix(v_color.rgb,vec3(1.0),0.14);
   gl_FragColor=vec4(color*a,a);return;

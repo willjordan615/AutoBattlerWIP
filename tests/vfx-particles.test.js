@@ -56,7 +56,7 @@ test('mage projectiles keep exactly the same isolated particle treatment in both
  const a=createParticles(),b=createParticles();a.sync(state,{fps:30},{appearance:()=>1});b.sync(state,{fps:30},{appearance:()=>1,standeeActive:true});
  assert.deepEqual(a.active,b.active);
 });
-test('hazard emits larger particles over the existing ground radius and frost is unchanged',()=>{
+test('hazard emits larger particles over the existing ground radius',()=>{
  const state={time:1,tick:30,units:[],projectiles:[],visualEvents:[],zones:[{owner:0,x:100,y:100,radius:25}]};
  const p=createParticles(),base=createParticles();p.sync(state,{fps:30});base.setBudget(240);base.emit('hazard',100,100,undefined,{radius:20});
  assert.equal(p.active.length,base.active.length);assert.ok(p.active.every((v,i)=>v.size>base.active[i].size));assert.ok(p.active.every(v=>Math.hypot(v.x-100,v.y-100)<=25));
@@ -66,4 +66,40 @@ test('illustrated siphon starts and arrives at the bodies rather than the bases'
  const state={time:1,tick:30,units:[a,b],projectiles:[],zones:[],visualEvents:[{kind:'siphon',sourceId:1,targetId:2,owner:0,x:b.x,y:b.y,toX:a.x,toY:a.y,value:5}]};
  const p=createParticles();p.sync(state,{fps:30},{standeeActive:true,animate:false});
  assert.ok(p.active.length>0);assert.ok(p.active.every(v=>v.fromY<b.y-8&&v.toY<a.y-8&&v.bodyTransfer));
+});
+
+import {SHAPE,drawGlyph,makeGlyphAtlas,ATLAS_COLS,ATLAS_ROWS,ATLAS_CELL} from '../src/browser/vfx-shapes.js';
+import {bodyBounds,feetBounds} from '../src/browser/vfx-anchor.js';
+test('healing crosses stand upright and drift upward, while projectile and transfer dots are unchanged',()=>{
+ const p=createParticles();p.emit('regen',100,100,undefined,{vy:-17});assert.ok(p.active.every(v=>v.shape===SHAPE.cross&&v.angle===0&&v.vy<0&&Math.abs(v.vx)<2));
+ p.clear();for(const key of ['magicTrail','arrowTrail','hazard']){p.emit(key,100,100);assert.ok(p.active.every(v=>v.shape===SHAPE.dot));}
+});
+test('speed and slow particles stay near feet with directional chevrons and downward arrows',()=>{
+ const u={id:0,type:'bruiser',owner:0,x:160,y:220,hp:80,maxHp:100,chassis:{mods:{},passives:[]},intent:{x:0,y:1},hasteUntil:10,rallyUntil:10,effects:{slowUntil:10}};
+ const state={tick:35,time:1,units:[u],visualEvents:[],zones:[],projectiles:[]},p=createParticles(),b=bodyBounds(u,1,true,false),f=feetBounds(u,1,true,false);
+ p.sync(state,{fps:30},{standeeActive:true,animate:false});
+ assert.ok(f.y>b.y);for(const shape of [SHAPE.chevron,SHAPE.doubleChevron,SHAPE.down])assert.ok(p.active.some(v=>v.shape===shape));
+ assert.ok(p.active.every(v=>Math.abs(v.y-u.y)<f.ry*.6));assert.ok(p.active.filter(v=>v.shape===SHAPE.chevron).every(v=>v.angle===Math.PI/2&&v.vy<0));
+ assert.ok(p.active.filter(v=>v.shape===SHAPE.down).every(v=>v.vy>0&&v.angle===0));
+ state.tick++;state.time+=1/30;p.sync(state,{fps:30},{standeeActive:true,animate:false});assert.equal(p.active.filter(v=>v.shape===SHAPE.doubleChevron).length,4);
+});
+test('rally is emitted on actual recipients only, never on a provider release alone',()=>{
+ const u={id:0,type:'bruiser',owner:0,x:150,y:220,hp:80,maxHp:100,chassis:{mods:{rally:1},passives:[]}};
+ const p=createParticles(),state={tick:1,time:1,units:[u],visualEvents:[{kind:'attackRelease',sourceId:0,owner:0,x:u.x,y:u.y}],zones:[],projectiles:[]};
+ p.sync(state,{fps:30});assert.equal(p.active.length,0);u.rallyUntil=5;state.tick++;p.sync(state,{fps:30});assert.ok(p.active.every(v=>v.shape===SHAPE.doubleChevron));
+});
+test('all shared glyphs draw finite coordinates and atlas fits every cell',()=>{
+ const calls=[],ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>{for(const x of args)if(typeof x==='number')assert.ok(Number.isFinite(x));calls.push(k);})});
+ const canvas={getContext:()=>ctx};assert.equal(makeGlyphAtlas(canvas),canvas);assert.equal(canvas.width,ATLAS_COLS*ATLAS_CELL);assert.equal(canvas.height,ATLAS_ROWS*ATLAS_CELL);
+ assert.ok(Math.max(...Object.values(SHAPE))<ATLAS_COLS*ATLAS_ROWS);for(const shape of Object.values(SHAPE))assert.doesNotThrow(()=>drawGlyph(ctx,shape,100,120,5,'#ffffff',1));
+ assert.ok(calls.includes('fillRect')&&calls.includes('quadraticCurveTo'));
+ const p=createParticles();p.emit('regen',100,100);assert.doesNotThrow(()=>drawParticles2D(ctx,p.active));
+});
+test('GPU atlas uploads once and mixed glyph/dot particles retain a single draw',()=>{
+ const ops=[],ctx2=new Proxy({}, {get:(o,k)=>o[k]??(()=>{})});let id=0;
+ const gl=new Proxy({getParameter:()=>[1,64],getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>id++,getUniformLocation:()=>1,isContextLost:()=>false,bufferSubData:(_a,_b,v)=>ops.push(['data',Array.from(v)]),texImage2D:(...v)=>ops.push(['atlas',v.at(-1).width,v.at(-1).height]),drawArrays:(_a,_b,n)=>ops.push(['draw',n])},{get:(o,k)=>o[k]??(()=>({}))});
+ const gpu=createParticleGPU({makeCanvas:()=>({getContext:k=>k==='webgl'?gl:ctx2})}),p=createParticles();p.emit('regen',100,100);p.emit('magicTrail',120,100);assert.equal(gpu.draw({drawImage:()=>{}},p.active,.5),true);
+ assert.equal(ops.filter(v=>v[0]==='atlas').length,1);assert.equal(ops.filter(v=>v[0]==='draw').length,1);
+ const values=ops.find(v=>v[0]==='data')[1];assert.equal(values.length,p.active.length*10);assert.equal(values[8],SHAPE.cross);assert.equal(values.at(-2),SHAPE.dot);
+ assert.equal(gpu.draw({drawImage:()=>{}},p.active,.5),true);assert.equal(ops.filter(v=>v[0]==='atlas').length,1);
 });
