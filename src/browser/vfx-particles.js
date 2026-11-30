@@ -1,5 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-29-quick-reconnect-525';
+import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-body-vfx-526';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
