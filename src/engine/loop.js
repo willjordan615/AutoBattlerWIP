@@ -164,6 +164,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  const landed=attacks.filter(a=>{
   if(a.target.evadingUntil<=state.time)return true;
   a.target.combatStats&&(a.target.combatStats.evaded++);
+  state.visualEvents.push({kind:'moduleCue',cue:'evade',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner});
   return false;
  });
  emitAttackOutcomes(state,landed,projectilesBefore);
@@ -182,10 +183,16 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    a.target.combatStats.prevented+=prevented;
   }
   if(a.projectile&&a.source.combatStats)a.source.combatStats.hits++;
-  if(a.target.shieldUntil>state.time&&a.target.shield>0){const absorbed=Math.min(a.target.shield,a.damage);a.target.shield-=absorbed;a.damage-=absorbed;if(state.moduleTelemetry){const source=state.units.find(u=>u.id===a.target.shieldSource);if(source)measure(state,source,'aegis','damageAbsorbed',absorbed);}}
+  if(a.target.shieldUntil>state.time&&a.target.shield>0){const absorbed=Math.min(a.target.shield,a.damage);a.target.shield-=absorbed;a.damage-=absorbed;if(absorbed>0)state.visualEvents.push({kind:'moduleCue',cue:a.target.shield<=0?'shieldBreak':'shieldAbsorb',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner,angle:Math.atan2(a.source.y-a.target.y,a.source.x-a.target.x),value:absorbed});if(state.moduleTelemetry){const source=state.units.find(u=>u.id===a.target.shieldSource);if(source)measure(state,source,'aegis','damageAbsorbed',absorbed);}}
   const prior=totals.get(a.target)||0;
   const dealt=Math.max(0,Math.min(a.damage,a.target.hp-prior));
   if(dealt>0){
+   if(!a.indirect&&!a.secondary){
+    // Presentation metadata is derived only from resolved outcomes, never from equipped modules alone.
+    const cues=['precision','momentum','resonance','retaliation','expose'].filter(k=>a.moduleDamage?.[k]>0);
+    if(a.rearHit)cues.push('rear');if(a.projectile&&a.source.chassis.mods.area>0)cues.push('area');
+    if(cues.length)state.visualEvents.push({kind:'moduleCue',cue:'enhancedHit',cues,x:a.target.x,y:a.target.y,targetId:a.target.id,sourceId:a.source.id,owner:a.source.owner,angle:a.attackDirection??Math.atan2(a.target.y-a.source.y,a.target.x-a.source.x),momentum:a.moduleDamage?.momentum||0,area:a.source.chassis.mods.area||0});
+   }
    if(a.postBounce)measure(state,a.source,'ricochet','postBounceActualDamage',dealt);
     if(a.moduleDamage?.resonance)measure(state,a.source,'resonance','creditedDamage',Math.min(dealt,a.moduleDamage.resonance*dealt/Math.max(1e-9,a.damage)));
    const combat=a.source.combatStats;

@@ -95,6 +95,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
      measure(state,shot.source,'ricochet','bounces');
      measure(state,shot.source,'ricochet','renewedTravelAllowance',Math.max(0,renewed-shot.remaining));
      shot.remaining=renewed;shot.segmentDistance=0;shot.bounced=true;
+     state.visualEvents.push({kind:'moduleCue',cue:'bounce',x:shot.x,y:shot.y,owner:shot.owner,sourceId:shot.source.id,angle:Math.atan2(shot.vy,shot.vx)});
      applyRicochetLocationEffects(state,shot,attacks);
      const epsilon=Math.min(.001,shot.remaining);
      shot.x+=shot.vx*epsilon;shot.y+=shot.vy*epsilon;shot.remaining-=epsilon;shot.segmentDistance+=epsilon;

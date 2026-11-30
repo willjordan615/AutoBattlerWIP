@@ -1,5 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-body-vfx-526';
+import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-module-cues-527';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -24,7 +24,10 @@ export const EMITTERS=Object.freeze({
  haste:def(2,.26,8,6,0,.35,'ivory'),
  focus:def(5,.3,20,8,-8,.7,'ivory'),
  rally:def(5,.35,28,7,-8,.5,'ivory'),
- inspiration:def(2,.55,6,7,-12,.45,'frost')
+ inspiration:def(2,.55,6,7,-12,.45,'frost'),
+ shieldBreak:def(8,.36,33,9,14,.7,'frost'),bounce:def(5,.25,40,8,0,.8,'ivory'),
+ enhanced:def(4,.24,32,8,0,.7,'ivory'),retaliation:def(5,.28,30,9,-8,.8,'ember'),
+ resonance:def(4,.28,26,9,0,.8,'arcane'),evade:def(3,.22,15,8,0,.5,'frost')
 });
 export const BUDGETS=Object.freeze({20:80,30:240,60:480});
 const MAX=480,hex=/^#[0-9a-f]{6}$/i,cache=new Map();
@@ -68,7 +71,13 @@ export function createParticles(){
   const unitEmit=(name,u,pal,vertical,spread,legacyOffset,extra={})=>{const b=body(u),pos=standeeActive?bodyPoint(b,0,vertical):{x:u.x,y:u.y+legacyOffset};emit(name,pos.x,pos.y,pal,{...extra,...around(b,spread)});};
   for(const e of state.visualEvents||[]){
    const pal=palette(e.owner,e.sourceId??e.id??e.targetId,e.kind);
-   if(e.kind==='siphon'&&e.value>0){const a=at(e.x,e.y,{id:e.targetId,enemyOf:e.owner}),b=at(e.toX,e.toY,{id:e.sourceId});emit('siphon',a.x,a.y-(standeeActive?0:9),pal,{radius:4,...around(a,.30),toX:b.x,toY:b.y,destination:units.find(u=>u.id===e.sourceId),bodyTransfer:standeeActive,animate});}
+   if(e.kind==='moduleCue'){
+    const b=at(e.x,e.y,{id:e.targetId}),opts=around(b,.32);
+    if(e.cue==='shieldBreak')emit('shieldBreak',b.x,b.y,pal,{...opts,spread:standeeActive?{rx:b.rx*.8,ry:b.ry*.8}:undefined});
+    else if(e.cue==='bounce')emit('bounce',e.x,e.y,pal,{vx:Math.cos(e.angle)*24,vy:Math.sin(e.angle)*24});
+    else if(e.cue==='evade')emit('evade',b.x,b.y,pal,opts);
+    else if(e.cue==='enhancedHit'){const cues=e.cues||[];if(cues.includes('retaliation'))emit('retaliation',b.x,b.y,pal,opts);else if(cues.includes('resonance')||cues.includes('expose'))emit('resonance',b.x,b.y,pal,opts);else emit('enhanced',b.x,b.y,pal,{...opts,vx:cues.includes('momentum')?Math.cos(e.angle)*Math.min(45,e.momentum*8):0,vy:cues.includes('momentum')?Math.sin(e.angle)*Math.min(45,e.momentum*8):0});}
+   }else if(e.kind==='siphon'&&e.value>0){const a=at(e.x,e.y,{id:e.targetId,enemyOf:e.owner}),b=at(e.toX,e.toY,{id:e.sourceId});emit('siphon',a.x,a.y-(standeeActive?0:9),pal,{radius:4,...around(a,.30),toX:b.x,toY:b.y,destination:units.find(u=>u.id===e.sourceId),bodyTransfer:standeeActive,animate});}
    else if(e.kind==='impact')emit('impact',e.x,e.y,pal);
    else if(e.kind==='damage'){const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});emit('contact',b.x,b.y,pal,around(b,.28));}
    else if(e.kind==='wallImpact')emit('wall',e.x,e.y,pal);
@@ -82,8 +91,7 @@ export function createParticles(){
    seen.add(u.id);
    const prev=status.get(u.id)||{},fx=u.effects||{},now=state.time;
    if(fx.sunderUntil>now&&!(prev.sunder>now))unitEmit('sunder',u,palette(u.owner,u.id,'sunder'),0,.45,-9,{radius:5});
-   if(prev.retaliation>now&&!u.retaliationReady)unitEmit('focus',u,palette(u.owner,u.id,'retaliation'),-.15,.45,-10);
-   status.set(u.id,{sunder:fx.sunderUntil,retaliation:u.retaliationReady});
+   status.set(u.id,{sunder:fx.sunderUntil});
    if((state.tick+u.id)%7===0&&fx.slowUntil>now)unitEmit('slow',u,palette(u.owner,u.id,'disruption'),.2,.62,0,{radius:7});
    if((state.tick+u.id)%5===0&&u.hasteUntil>now&&Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1)unitEmit('haste',u,palette(u.owner,u.id,'haste'),.1,.55,0,{vx:-(u.intent?.x||0)*25,vy:-(u.intent?.y||0)*25});
    if((state.tick+u.id)%18===0&&u.chassis?.passives?.includes('inspiration')&&(state.units||[]).some(a=>a!==u&&a.owner===u.owner&&a.hp>0&&Math.hypot(a.x-u.x,a.y-u.y)<=220))unitEmit('inspiration',u,palette(u.owner,u.id,'inspiration'),0,.6,-9,{radius:6});
@@ -96,7 +104,7 @@ export function createParticles(){
    const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
    if(state.tick%(orb?2:3)===0)emit(orb?'magicTrail':'arrowTrail',shot.x,shot.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
   }
-  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.8:.95),scale:z.slow?1:1.35});
+  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.9:.98),scale:z.slow?1.18:1.55});
  }
  return {clear,sync,emit,advance,setBudget,active};
 }
