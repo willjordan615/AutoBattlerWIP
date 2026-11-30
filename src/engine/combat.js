@@ -48,7 +48,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
    if(attack.elapsed>=attackWindup(u)*profile.lock){
     attack.locked=true;
     state.visualEvents.push({kind:'attackCommit',x:u.x,y:u.y,owner:u.owner,
-     type:u.type,angle:attack.direction,reach:st.range,arc:profile.arc});
+     type:u.type,sourceId:u.id,angle:attack.direction,reach:st.range,arc:profile.arc,area:st.area});
    }
   }
   if(attack.elapsed+1e-8<attackWindup(u))return;
@@ -89,7 +89,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
   if(u.chassis.mods.disengage){
    u.disengageUntil=state.time+.5;
    u.navigation=null;u.navProgress=null;
-   state.visualEvents.push({kind:'reaction',ability:'disengage',x:u.x,y:u.y,owner:u.owner});
+   state.visualEvents.push({kind:'reaction',ability:'disengage',sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner});
   }
   return;
  }
