@@ -24,9 +24,9 @@ const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
 export function poseFor(piece,time,animate=true){
  const facing=Number.isFinite(piece.facing)?piece.facing:0;
  const flip=Math.cos(facing)<-.1?-1:1;
- if(!animate)return {flip,bob:0,lean:0};
+ if(!animate)return {flip,bob:piece.jump||0,lean:0};
  const move=piece.moving?1:0,phase=piece.attackPhase;
- const bob=move?Math.abs(Math.sin(time*13+piece.id*.7))*1.7:Math.sin(time*3+piece.id)*.45;
+ const bob=piece.jump>0?piece.jump:move?Math.abs(Math.sin(time*13+piece.id*.7))*1.7:Math.sin(time*3+piece.id)*.45;
  const lean=STANDEE_TYPES.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
@@ -135,7 +135,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   return true;
  }
  function label(ctx,p){
-  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10,3-ARENA_HEADROOM,510),fraction=clamp(p.hp/p.maxHp,0,1);
+  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10-(p.jump||0),3-ARENA_HEADROOM,510),fraction=clamp(p.hp/p.maxHp,0,1);
   ctx.fillStyle='#171d1e';ctx.fillRect(p.x-width/2-2,y-2,width+4,8);
   ctx.fillStyle=p.color;ctx.fillRect(p.x-width/2,y,width*fraction,4);
   // Small class rune beneath the base, distinct from team color.

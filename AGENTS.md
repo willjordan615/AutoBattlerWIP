@@ -70,4 +70,6 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 
 - Phase-specific phone viewport: hide the arena entirely during drafts (including landscape), and align the whole decision panel if the HUD plus draft cannot fit. Keep combat arena and player HP together, with draft controls hidden during phone playback. Re-align only on phase/round or physical orientation changes.
 
-- Combat playback has no manual pause or single-tick stepping controls, including advanced settings. Keep the round timer read-only and the Solo 1×/2×/4× speed selector inline; Quick Play stays synchronized at 1×.
+- Combat playback has no manual pause or single-tick stepping controls, including advanced settings. Keep the round timer read-only and the Solo 0.5×/1×/2×/4× speed selector inline; Quick Play stays synchronized at 1×.
+
+- Confirmed match finale: buffer at most 18 presentation snapshots during potentially decisive rounds; replay the actual final second at half speed, with a bounded camera zoom and brief cosmetic winner hops. Skip incomplete recordings and reduced-motion mode; never delay authoritative Quick Play actions or modify simulation state.
