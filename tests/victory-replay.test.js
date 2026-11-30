@@ -1,21 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {couldFinishMatch,createFinishBuffer,replayCamera,replayFrame,victoryHop} from '../src/browser/victory-replay.js';
-test('record only rounds that could decide the match',()=>{
- assert.equal(couldFinishMatch({round:1,players:[{hp:100},{hp:100}]}),false);
- assert.equal(couldFinishMatch({round:5,players:[{hp:100},{hp:1}]}),true);
-});
-test('bounded final replay preserves recorded snapshots and requires confirmed final result',()=>{
- const b=createFinishBuffer();b.reset({round:5,players:[{hp:100},{hp:1}]});
+import {createFinishBuffer,replayCamera,replayFrame,victoryHop} from '../src/browser/victory-replay.js';
+test('every round records a bounded final sequence, using actual placement winner',()=>{
+ const b=createFinishBuffer();b.reset({round:1,players:[{hp:100},{hp:100}]});
  const battle={tick:0,time:0,units:[{id:0,owner:0,x:100,y:120,hp:10},{id:100,owner:1,x:150,y:120,hp:2}],zones:[],projectiles:[]};
  for(let i=0;i<=60;i++){battle.tick=i;battle.time=i/30;if(i===60)battle.units[1].hp=0;b.capture(battle,[],[],i===60);}
- assert.equal(b.read({remaining:[100,1],time:2}),null);
- assert.equal(b.read({remaining:[100,0],time:3}),null);
- const seq=b.read({remaining:[100,0],time:2});
- assert.equal(seq.winner,0);assert.ok(seq.frames.length<=18);assert.ok(seq.duration>1000);
+ assert.equal(b.read({remaining:[100,97],time:2}),null);
+ assert.equal(b.read({ranking:[0,1],remaining:[100,97],time:3}),null);
+ const result={ranking:[0,1],remaining:[100,97],time:2};
+ const seq=b.read(result);
+ assert.equal(seq.winner,0);assert.ok(seq.frames.length<=18);assert.ok(seq.duration>900&&seq.duration<=1200.001);assert.equal(seq.hold,950);
  assert.equal(seq.frames[0].battle.units[1].hp,2);assert.equal(seq.frames.at(-1).battle.units[1].hp,0);
  battle.units[0].x=999;assert.equal(seq.frames.at(-1).battle.units[0].x,100);
  assert.equal(replayFrame(seq,0),seq.frames[0]);assert.equal(replayFrame(seq,seq.duration+1),seq.frames.at(-1));
+ const final=b.read(result,{matchFinal:true});assert.ok(final.duration>seq.duration);
+ const short=b.read(result,{budget:1300});assert.ok(short.duration+short.hold<=1300.001);
+ assert.equal(b.read(result,{budget:100}),null);
+ const reduced=b.read(result,{reducedMotion:true});assert.equal(reduced.duration,0);assert.equal(reduced.hold,650);
+ const timeout=b.read({...result,ranking:[1,0]});assert.equal(timeout.winner,1);assert.equal(timeout.celebrate,false);
 });
 test('camera keeps arena coverage at edges and hop ends cleanly',()=>{
  for(const x of [0,360,720])for(const y of [-96,260,520]){

@@ -363,3 +363,6 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight] .round-playback{flex-wrap:wrap;justify-content:center;gap:4px}
  #layout[data-phase=fight] .round-playback #speed{min-height:30px;padding:3px 5px}
 }
+
+/* Winner text replaces the round label only during the brief finish sequence. */
+.round-playback #round{min-width:0;white-space:normal;overflow-wrap:anywhere}

@@ -72,4 +72,4 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 
 - Combat playback has no manual pause or single-tick stepping controls, including advanced settings. Keep the round timer read-only and the Solo 0.5×/1×/2×/4× speed selector inline; Quick Play stays synchronized at 1×.
 
-- Confirmed match finale: buffer at most 18 presentation snapshots during potentially decisive rounds; replay the actual final second at half speed, with a bounded camera zoom and brief cosmetic winner hops. Skip incomplete recordings and reduced-motion mode; never delay authoritative Quick Play actions or modify simulation state.
+- Confirmed round finale: buffer at most 18 presentation snapshots per round; replay the last 0.6s (1s for match finale) at half speed, focus on the final exchange, then frame and celebrate the confirmed round winner for up to 950ms. Reduced-motion mode holds a static final frame. Fit Quick Play into the existing server result deadline, cancel on the next phase, and never modify simulation state.
