@@ -51,13 +51,19 @@ test('compact draft keeps all offers and controls available in both orientations
  assert.match(draft,/selection.append\(slot\)/);assert.match(draft,/selection.append\(passive\)/);
 });
 
-test('new drafts align to the standings without scrolling on each selection',()=>{
+test('new drafts prioritize the entire decision panel without scrolling on each selection',()=>{
  const game=read('src/game.js');
  assert.match(game,/if\(key===draftScrollKey\)return/);
  assert.match(game,/view==='draft'&&match\?String\(match.seed\)\+':'\+match.round:null/);
  assert.match(game,/if\(view!=='draft'\|\|draftScrollKey!==key\)return/);
  assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
  assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
+ assert.match(game,/const anchor=fits\?hud:decision/);
+ assert.match(game,/\$\('battlePanel'\)\.hidden=view==='draft'/);
+ assert.match(game,/function draw\(\)\{if\(view==='draft'\)return/);
+ assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
+ assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
+ assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings\}/);
 });
 
 test('combat entry restores the top of the page rather than hiding standings above the arena',()=>{
