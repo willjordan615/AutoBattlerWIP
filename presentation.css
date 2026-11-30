@@ -58,8 +58,8 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .battle-head{padding:5px 5px 9px;color:var(--brass);font-variant-numeric:tabular-nums}
 .battle-head h2{color:var(--paper)}
 #arena{border:1px solid #91805e;border-radius:3px;background:#272e30;aspect-ratio:720/520}
-.controls{gap:6px}
-.controls button,.controls select{min-height:44px}
+
+
 .inspector{background:transparent;box-shadow:none}
 .inspector h3,.round-summary>strong{color:var(--brass)}
 .inspector-line,.placement-row,.round-stat,.fighter,.draft-history-row,#log div{border-color:#43463f}
@@ -203,8 +203,8 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight]{
   grid-row:3;display:grid;min-height:0;height:100%;width:100%;
   container-type:size;grid-template-columns:minmax(0,1fr) minmax(124px,24%);
-  grid-template-rows:auto auto auto minmax(0,1fr);
-  grid-template-areas:"arena head" "arena standings" "arena controls" "arena inspector";
+  grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"arena head" "arena standings" "arena inspector";
   align-items:start;gap:4px;overflow:hidden
  }
  #layout[data-phase=fight]>#battlePanel{display:contents}
@@ -221,9 +221,9 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight] #standings{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
  #layout[data-phase=fight] #standings .stand{padding:3px 2px;gap:2px;font-size:10px;min-width:0}
  #layout[data-phase=fight] #standings .stand>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- #layout[data-phase=fight] .controls{grid-area:controls;padding:2px;gap:4px;justify-content:center}
- #layout[data-phase=fight] .controls button,#layout[data-phase=fight] .controls select{min-height:36px;padding:5px 8px;font-size:12px}
- #layout[data-phase=fight] .controls label{width:auto;display:flex;align-items:center;gap:4px}
+
+
+
  #layout[data-phase=fight] #fighterInfo{grid-area:inspector;width:100%;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:2px 4px;margin:0}
 }
 
@@ -331,8 +331,8 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight]>#battlePanel{order:1;width:100%;padding:4px}
  #layout[data-phase=fight] .battle-head{padding:2px 4px 5px}
  #layout[data-phase=fight] .battle-head h2{font-size:16px}
- #layout[data-phase=fight] .controls{padding:4px 0;gap:4px}
- #layout[data-phase=fight] .controls button,#layout[data-phase=fight] .controls select{min-height:36px;padding:5px 8px;font-size:12px}
+
+
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
  #layout[data-phase=draft] #decision{grid-template-areas:"title info" "cards squad" "cards selection" "cards confirm" "cards skip" "cards leave";gap:3px 6px;align-items:start}
@@ -350,4 +350,16 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #standings .stand>span:first-child{flex:1;min-width:0}
  #layout[data-phase=draft] #standings .match-hp-bar{display:none}
  #layout[data-phase=fight]>.standings-panel{grid-column:auto;grid-area:standings}
+}
+
+/* Combat playback: only elapsed time and Solo speed, beside the round. */
+.round-playback{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.round-playback #speed{min-height:32px;padding:4px 7px;margin:0;font-size:12px;line-height:1.15}
+.round-playback #speed:disabled{display:none}
+@media (orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] .battle-head h2::after{content:none}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ #layout[data-phase=fight] .round-playback{flex-wrap:wrap;justify-content:center;gap:4px}
+ #layout[data-phase=fight] .round-playback #speed{min-height:30px;padding:3px 5px}
 }

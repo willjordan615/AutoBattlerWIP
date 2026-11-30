@@ -34,7 +34,7 @@ test('all three optimized local WebP assets have the expected dimensions and alp
 test('phone landscape dedicates a full-height proportional arena to combat only',()=>{
  const css=read('presentation.css');
  assert.match(css,/orientation:landscape\) and \(max-height:600px\)/);
- assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena controls" "arena inspector"/);
+ assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena inspector"/);
  assert.match(css,/width:min\(100%,calc\(100cqh\*18\/13\)\)/);
  assert.match(css,/#layout\[data-phase=fight\]>#battlePanel\{display:contents\}/);
  assert.match(css,/orientation:portrait/);
@@ -80,4 +80,13 @@ test('game uses a compact functional HUD without a title masthead',()=>{
  assert.match(read('src/game.js'),/fetch\('\.\/health'/);
  assert.match(html,/<strong id="status" hidden>/);
  assert.equal((html.match(/id="guestName"/g)||[]).length,1);
+});
+
+test('combat has a read-only timer and inline Solo speed without pause or single-step controls',()=>{
+ const html=read('index.html'),game=read('src/game.js');
+ assert.match(html,/<div class="round-playback"><span id="round">Round 1<\/span><span id="timer">0\.0s<\/span><select id="speed"/);
+ assert.doesNotMatch(html,/id="(?:pause|step)"/);
+ assert.ok(!game.includes("$('pause')")&&!game.includes("$('step')"));
+ assert.match(game,/\$\('speed'\)\.disabled=!!online;if\(online\)\$\('speed'\)\.value='1'/);
+ assert.match(game,/function step\(\)/);
 });

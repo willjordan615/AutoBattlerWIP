@@ -69,3 +69,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Compact functional HUD: display name, measured HTTP round-trip latency, and server availability/reconnection status. Reuse Quick Play request timings; use low-frequency health checks otherwise, only while visible. No title masthead. Remove the prototype version label from the HUD before public release; keep diagnostic version metadata in Options/export. Reserve future currency display for an actual economy.
 
 - Phase-specific phone viewport: hide the arena entirely during drafts (including landscape), and align the whole decision panel if the HUD plus draft cannot fit. Keep combat arena and player HP together, with draft controls hidden during phone playback. Re-align only on phase/round or physical orientation changes.
+
+- Combat playback has no manual pause or single-tick stepping controls, including advanced settings. Keep the round timer read-only and the Solo 1×/2×/4× speed selector inline; Quick Play stays synchronized at 1×.
