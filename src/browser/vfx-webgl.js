@@ -56,6 +56,8 @@ export function createParticleGPU({makeCanvas=()=>document.createElement('canvas
   if(failed||lost||(!program&&!init()))return false;
   try{
    if(gl.isContextLost())return false;
+   // Soft sprites do not benefit from supersampling the entire transparent layer.
+   scale=Math.min(1,scale);
    const width=Math.round(720*scale),height=Math.round(520*scale);
    if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);

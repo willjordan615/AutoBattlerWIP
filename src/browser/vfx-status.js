@@ -38,7 +38,7 @@ export function drawShieldShimmer(ctx,b,time,id,animate,pal){
  g.addColorStop(.60,pal.primary+'65');g.addColorStop(.82,pal.primary+'12');g.addColorStop(1,pal.primary+'00');
  ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,b.rx,b.ry,b.angle,0,TAU);
  ctx.globalAlpha=.28;ctx.fillStyle=g;ctx.fill();
- ctx.globalAlpha=.95;ctx.strokeStyle=g;ctx.lineWidth=3.2;ctx.shadowColor=pal.primary;ctx.shadowBlur=4;ctx.stroke();
+ ctx.globalAlpha=.95;ctx.strokeStyle=g;ctx.lineWidth=3.2;ctx.stroke();
  ctx.restore();
 }
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
@@ -63,12 +63,12 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
    for(const sign of [-1,1]){const points=[[sign*(wide-.20),low-.32],[sign*wide,low-.20],[sign*wide,low+.20],[sign*(wide-.20),low+.32]];for(let i=0;i<points.length;i++){const p=bodyPoint(b,...points[i]);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}}if(base==='stability'){const p=effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette);outlinedStability(ctx,p,standeeActive?3:2,alpha);}else softStroke(ctx,color(kind,base),standeeActive?2.5:1.8,alpha);};
   // Beneficial buffs share the rising glyph language; independent of optional particles.
   if(u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
-   drawBuffGlyphs(ctx,'regen',b,now,u.id,!reducedMotion,effectPalette('regen',cosmetics(u.owner,u.id,'regen')?.palette));
+   drawBuffGlyphs(ctx,'regen',b,now,u.id,animate&&!reducedMotion,effectPalette('regen',cosmetics(u.owner,u.id,'regen')?.palette));
   if(u.anchorUntil>now)
-   drawBuffGlyphs(ctx,'anchor',b,now,u.id,!reducedMotion,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette),u.anchorUntil-now);
+   drawBuffGlyphs(ctx,'anchor',b,now,u.id,animate&&!reducedMotion,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette),u.anchorUntil-now);
   if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
   if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);softStroke(ctx,color('retaliation','ember'),standeeActive?2.6:1.8,.62);}
-  if(u.focusUntil>now)drawBuffGlyphs(ctx,'focus',b,now,u.id,!reducedMotion,effectPalette('focus',cosmetics(u.owner,u.id,'focus')?.palette),u.focusUntil-now);
+  if(u.focusUntil>now)drawBuffGlyphs(ctx,'focus',b,now,u.id,animate&&!reducedMotion,effectPalette('focus',cosmetics(u.owner,u.id,'focus')?.palette),u.focusUntil-now);
 
   if(fx.expose?.until>now)mark('expose','arcane',r+6,-r-7);
   if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark('taunt','ember',-r-6,-r-7);

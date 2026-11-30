@@ -1,8 +1,9 @@
 // Small deterministic buff glyph streams. No per-unit emitter allocations,
 // simulation RNG, or dependency on pooled combat particle capacity.
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-11-30-effect-colors-528';
 import {softStroke} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
-const TAU=Math.PI*2;
-export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
+const TAU=Math.PI*2,cache=createVfxSpriteCache(24);
+function paintBuffGlyph(ctx,kind,x,y,s,alpha,pal){
  if(alpha<=0)return;
  ctx.save();ctx.beginPath();
  if(kind==='anchor'){
@@ -31,6 +32,13 @@ export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
   ctx.strokeStyle=pal.highlight;ctx.globalAlpha=alpha*.34;ctx.lineWidth=1.25*s;ctx.shadowBlur=.65*s;ctx.stroke();ctx.restore();
  }else softStroke(ctx,pal.highlight,(kind==='focus'?1.4:2.2)*s,alpha,pal.primary);
  ctx.restore();
+}
+export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
+ if(alpha<=0)return;
+ const sprite=cache.get(kind+':'+pal.primary+':'+pal.highlight,72,(g,n)=>paintBuffGlyph(g,kind,n/2,n/2,3,1,pal));
+ if(sprite&&typeof ctx.drawImage==='function'){
+  const extent=24*s;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(sprite,x-extent/2,y-extent/2,extent,extent);ctx.restore();
+ }else paintBuffGlyph(ctx,kind,x,y,s,alpha,pal);
 }
 export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity){
  if(remaining<=0)return;

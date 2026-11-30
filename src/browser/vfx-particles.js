@@ -1,4 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-11-30-effect-colors-528';
 import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
@@ -151,21 +152,27 @@ export function softFill(ctx,color,alpha,blur=3){
  if(!(alpha>0))return;
  ctx.save();ctx.fillStyle=color;ctx.globalAlpha=alpha*.65;ctx.shadowColor=color;ctx.shadowBlur=blur;ctx.fill();ctx.restore();
 }
+const particleSprites=createVfxSpriteCache(96);
+function paintParticle(ctx,x,y,r,p,alpha){
+ const g=ctx.createRadialGradient?.(x,y,0,x,y,r);
+ if(g?.addColorStop){
+  const stop=(at,a)=>g.addColorStop(at,p.color+Math.round(255*a).toString(16).padStart(2,'0'));
+  const glow=p.glow||0;
+  stop(0,.75+.20*glow);stop(.25,.47+.16*glow);stop(.5,.14+.08*glow);stop(.75,.025+.025*glow);stop(1,0);
+  ctx.fillStyle=g;ctx.globalAlpha=alpha;
+ }else{ctx.fillStyle=p.color;ctx.globalAlpha=alpha*.35;}
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
 export function drawParticles2D(ctx,particles){
  ctx.save();
  for(const p of particles){
   if(p.age<0)continue;
   const t=Math.max(0,Math.min(1,p.age/p.life)),a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=Math.max(.8,p.size*(.7+.3*t)*.5*1.35);
   if(a<=0)continue;
-  const g=ctx.createRadialGradient?.(p.x,p.y,0,p.x,p.y,r);
-  if(g?.addColorStop){
-   const stop=(at,alpha)=>g.addColorStop(at,p.color+Math.round(255*alpha).toString(16).padStart(2,'0'));
-   const glow=p.glow||0;
-   // Approximate the same continuous radial profile as the GPU shader.
-   stop(0,.75+.20*glow);stop(.25,.47+.16*glow);stop(.5,.14+.08*glow);stop(.75,.025+.025*glow);stop(1,0);
-   ctx.fillStyle=g;ctx.globalAlpha=a;
-  }else{ctx.fillStyle=p.color;ctx.globalAlpha=a*.35;}
-  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+  const sprite=particleSprites.get(p.color+':'+(p.glow||0),48,(g,n)=>paintParticle(g,n/2,n/2,n/2,p,1));
+  if(sprite&&typeof ctx.drawImage==='function'){
+   ctx.globalAlpha=a;ctx.drawImage(sprite,p.x-r,p.y-r,r*2,r*2);
+  }else paintParticle(ctx,p.x,p.y,r,p,a);
  }
  ctx.restore();
 }

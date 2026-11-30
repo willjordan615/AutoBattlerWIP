@@ -10,6 +10,7 @@ export function supportLinks(battle){
   if(seen.has(key))return;seen.add(key);links.push({kind,source,target});
  };
  for(const target of units){
+  if(!target.chassis?.mods?.coordinated&&!(target.rallyUntil>now)&&!(target.shieldUntil>now&&target.shield>0))continue;
   const allies=units.filter(a=>a!==target&&a.owner===target.owner);
   if(target.chassis?.mods?.coordinated)for(const ally of allies)add('coordinated',ally,target,true);
   if(target.rallyUntil>now)add('rally',allies.find(a=>a.id===target.rallySource),target);

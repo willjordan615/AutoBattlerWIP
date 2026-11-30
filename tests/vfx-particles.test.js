@@ -114,3 +114,15 @@ test('persistent weapon glow is independent of particles and has no hard boundar
  drawWeaponGlow(ctx,[{x:20,y:30}],{burning:true,chain:true},1,false);
  assert.equal(gradients.length,2);assert.ok(gradients.every(g=>g.stops[0][0]===0&&g.stops.at(-1)[0]===1&&g.stops.at(-1)[1].endsWith('00')));
 });
+
+import {createVfxSpriteCache} from '../src/browser/vfx-sprite-cache.js';
+test('VFX sprite cache rasterizes each key once and bounds memory',()=>{
+ let allocations=0,paints=0;
+ const cache=createVfxSpriteCache(2,()=>{allocations++;return {getContext:()=>({})};});
+ const paint=()=>paints++;
+ const first=cache.get('a',72,paint);for(let i=0;i<100;i++)assert.equal(cache.get('a',72,paint),first);
+ assert.equal(allocations,1);assert.equal(paints,1);assert.equal(first.width,72);
+ cache.get('b',48,paint);cache.get('c',48,paint);assert.equal(cache.size,2);
+ assert.notEqual(cache.get('a',72,paint),first);assert.equal(paints,4);assert.equal(cache.size,2);
+ assert.equal(createVfxSpriteCache(2,()=>null).get('a',48,paint),null);
+});
