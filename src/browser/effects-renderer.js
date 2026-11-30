@@ -4,6 +4,7 @@ import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v
 import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
+import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses} from './vfx-status.js?v=2026-11-30-effect-colors-528';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
@@ -28,6 +29,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
     ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(e.x,e.y);
     ctx.lineTo(e.toX,e.toY);ctx.stroke();ctx.restore();
    }
+   if(!reducedMotion&&(isUtilityAfterimage(e)||e.ability==='followthrough')){const dx=e.toX-e.x,dy=e.toY-e.y;if(Math.hypot(dx,dy)>8)drawGlyph(ctx,SHAPE.chevron,e.x+dx*.65,e.y+dy*.65,6,trail,Math.atan2(dy,dx),(1-t)*.9);}
   }else if(e.kind==='attackCommit'){
    // Compact, fading white attack cue; cosmetic only, with no stroke or particles.
    ctx.save();ctx.globalAlpha=(1-t)*.5;ctx.fillStyle='#ffffff';
@@ -59,7 +61,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,6+(standeeActive?b.rx*.28*(1-t):0)+49*t,4+(standeeActive?b.ry*.28*(1-t):0)+28*t,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }else if(e.kind==='chain'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight;ctx.lineWidth=2;
-   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner}),dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy));ctx.beginPath();ctx.moveTo(a.x,a.y);for(let i=1;i<6;i++){const off=(i%2?1:-1)*Math.min(7,len*.12);ctx.lineTo(a.x+dx*i/6-dy/len*off,a.y+dy*i/6+dx/len*off);}ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
   }else if(e.kind==='wallImpact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#f8d991';ctx.lineWidth=1.5;
    ctx.beginPath();
