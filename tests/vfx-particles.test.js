@@ -67,3 +67,16 @@ test('illustrated siphon starts and arrives at the bodies rather than the bases'
  const p=createParticles();p.sync(state,{fps:30},{standeeActive:true,animate:false});
  assert.ok(p.active.length>0);assert.ok(p.active.every(v=>v.fromY<b.y-8&&v.toY<a.y-8&&v.bodyTransfer));
 });
+
+test('illustrated projectile particles follow the same weapon-height projection as the visible projectile',()=>{
+ const source={id:1,type:'ranged',owner:0,x:100,y:200,chassis:{mods:{}}};
+ const shot={owner:0,source,x:120,y:200,vx:1,vy:0,distanceTraveled:20,volley:{origin:{x:100,y:200},direction:0}};
+ const state={time:2,tick:60,units:[],zones:[],visualEvents:[],projectiles:[shot]};
+ const before=JSON.stringify(state);
+ for(const skin of [0,1,2,3]){
+  const classic=createParticles(),art=createParticles();classic.sync(state,{fps:30},{appearance:()=>skin});art.sync(state,{fps:30},{appearance:()=>skin,standeeActive:true,animate:false});
+  assert.equal(art.active.length,classic.active.length);assert.ok(art.active.length>0);
+  assert.ok(art.active.every((v,i)=>v.y<classic.active[i].y-8&&v.size===classic.active[i].size));
+ }
+ assert.equal(JSON.stringify(state),before);
+});

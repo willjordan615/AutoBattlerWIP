@@ -2,7 +2,7 @@
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
-import {eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
 export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,COLORS,cosmetics=()=>null,animate=true}){
@@ -90,9 +90,10 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }
  }
  for(const shot of battle.projectiles||[]){
-  const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
+  const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
   const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
-  ctx.save();ctx.translate(shot.x,shot.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));
+  const pos=projectilePoint(shot,standeeActive,skin,animate);
+  ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));
   if(orb){
    ctx.globalAlpha=.32;ctx.fillStyle=pal.primary;ctx.beginPath();ctx.ellipse(-5,0,11,5,0,0,Math.PI*2);ctx.fill();
    ctx.globalAlpha=1;ctx.fillStyle=pal.primary;ctx.strokeStyle=team;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,0,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();

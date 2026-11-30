@@ -47,6 +47,17 @@ function pivot(g,x,y,a,draw){g.save();g.translate(x,y);g.rotate(a);g.translate(-
 function turn(x,y,px,py,a){
  const dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a)];
 }
+// Shared release socket in the same local coordinates as the cached illustrated pose.
+export function rangedWeaponPoint(appearance,index=10){
+ const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3,phase=index>=7?(index-7)%6:-1;
+ const charge=phase>=0&&phase<3?(phase+1)/3:phase===3?1:phase===4?.4:0;
+ const angle=mage?-.2-charge*.26:-.72+pose.bowY*.04-pose.lead*.025;
+ const [hx,hy]=turn(72,69,...PIVOTS[4],angle);
+ const staffAngle=-.12+pose.bowY*.035;
+ const x=mage?hx+34*Math.sin(staffAngle):hx+2,y=mage?hy-34*Math.cos(staffAngle):hy;
+ const [px,py]=turn(x,y,48,78,pose.body);
+ return {x:px-48,y:py+pose.lift-96};
+}
 // Decorative silhouettes are drawn in the same cached pose as their illustrated hands.
 function stroke(g,points,color,width){
  g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);

@@ -1,5 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -113,8 +113,8 @@ export function createParticles(){
    if(state.tick%4===0&&u.effects?.burn?.until>state.time)unitEmit('ember',u,palette(u.owner,u.id,'ember'),.22,.65,-6,{radius:5});
   }
   for(const shot of state.projectiles||[]){
-   const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
-   if(state.tick%(orb?2:3)===0)emit(orb?'magicTrail':'arrowTrail',shot.x,shot.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
+   const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
+   if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});}
   }
   if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.9:.98),scale:z.slow?1.18:1.55});
  }

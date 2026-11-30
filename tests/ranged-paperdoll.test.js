@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRangedPaperdolls,rangedAppearance,RANGED_ATLASES,inkHoodedEdges} from '../src/ranged-paperdoll.js';
+import {createRangedPaperdolls,rangedAppearance,RANGED_ATLASES,inkHoodedEdges,rangedWeaponPoint} from '../src/ranged-paperdoll.js';
 import {createStandeeRenderer} from '../src/standee-renderer.js';
 
 test('stable ranged cosmetic split does not require randomness',()=>{
@@ -62,4 +62,12 @@ test('dark mage uses casting rather than bow poses and reads the padded book cel
  assert.ok(d.frame(3,'#64b3ff',9));
  assert.ok(calls.some(c=>c[0]==='ellipse'&&c[1]===0&&c[2]===-34));
  assert.ok(calls.some(c=>c[0]==='drawImage'&&c[2]===64&&c[3]===81&&c[4]===32&&c[5]===38));
+});
+
+test('release sockets distinguish the bow grip from the elevated staff crystal',()=>{
+ for(const index of [0,9,10,16,22]){
+  const bow=rangedWeaponPoint(0,index),staff=rangedWeaponPoint(1,index);
+  assert.deepEqual(bow,rangedWeaponPoint(2,index));assert.deepEqual(staff,rangedWeaponPoint(3,index));
+  assert.ok(bow.x>0&&bow.y<0);assert.ok(staff.y<bow.y-15);
+ }
 });

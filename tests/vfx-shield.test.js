@@ -10,11 +10,24 @@ test('shield surrounds scaled art and follows its bob, not its collision center'
  }
 });
 
-import {bodyBounds,bodyPoint,eventBody} from '../src/browser/vfx-anchor.js';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint} from '../src/browser/vfx-anchor.js';
 test('body anchors use the identical shield bounds and respect classic and upper arena edge',()=>{
  for(const type of ['bruiser','rogue','ranged']){const u={id:0,type,owner:0,x:120,y:180,chassis:{mods:{}}};const b=bodyBounds(u,0,true,false);
   assert.ok(b.y<u.y);assert.ok(b.headY<b.y);assert.deepEqual(bodyPoint(b),{x:b.x,y:b.y});assert.deepEqual(bodyPoint(bodyBounds(u,0,false,false)),{x:u.x,y:u.y});
   assert.ok(bodyBounds({...u,y:23},0,true,false).headY>=5);
   assert.equal(eventBody([u],120,180,0,true,false,{id:0}).y,b.y);assert.equal(eventBody([u],400,400,0,true,false,{owner:0}).y,400);
  }
+});
+
+test('projectile projection follows weapon, mirrors heading, and stays stable after source movement',()=>{
+ const source={id:1,type:'ranged',owner:0,x:100,y:200,chassis:{mods:{}}};
+ const shot={source,x:100,y:200,vx:1,vy:0,distanceTraveled:0,volley:{origin:{x:100,y:200},direction:0}};
+ const arrow=projectilePoint(shot,true,0),magic=projectilePoint(shot,true,1);
+ assert.ok(arrow.x>100&&arrow.y<200&&magic.y<arrow.y);
+ assert.deepEqual(projectilePoint(shot,false,1),{x:100,y:200});
+ source.x=300;source.y=400;assert.deepEqual(projectilePoint(shot,true,0),arrow);
+ const left=projectilePoint({...shot,volley:{...shot.volley,direction:Math.PI}},true,0);
+ assert.ok(Math.abs(left.x+arrow.x-200)<1e-9);assert.equal(left.y,arrow.y);
+ const flight=projectilePoint({...shot,x:180,distanceTraveled:80},true,1);
+ assert.equal(flight.x,180);assert.ok(flight.y<200);
 });
