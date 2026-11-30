@@ -1,6 +1,6 @@
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
+import {standeeShieldBounds} from '../standee-renderer.js?v=2026-11-30-shape-language-529';
 export function bodyBounds(u,time,standee=false,animate=true){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
  if(!standee)return {x:u.x,y:u.y,rx:r,ry:r,angle:0,scale:1,headY:u.y-r};
@@ -24,4 +24,11 @@ export function eventBody(units,x,y,time,standee,animate,{id,owner,enemyOf}={}){
  if(!u)return {x,y,rx:0,ry:0,scale:1,headY:y};
  const b=bodyBounds(u,time,true,animate),dx=x-u.x,dy=y-u.y;
  return {...b,x:b.x+dx,y:b.y+dy,headY:Math.max(5,b.headY+dy)};
+}
+
+// Foot-space stays near the ground plane even with taller illustrated models.
+// Use model width for trail size, but never lift a speed cue to the torso.
+export function feetBounds(u,time,standee=false,animate=true){
+ const b=bodyBounds(u,time,standee,animate);
+ return {x:u.x,y:u.y,rx:standee?b.rx*.8:b.rx,ry:standee?Math.max(7,b.ry*.35):b.ry*.6,scale:b.scale};
 }

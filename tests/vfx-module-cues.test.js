@@ -61,3 +61,8 @@ test('literal anchor and chain use a dark core and wide pale outline in both mot
 test('actual particles use the semantic movement and stability families',()=>{
  for(const name of ['haste','rally','evade','anchor']){const p=createParticles();p.emit(name,100,100);assert.ok(p.active.length);assert.ok(p.active.every(v=>Object.values(effectPalette(name)).includes(v.color)));}
 });
+
+test('persistent movement strokes are placed on ground plane rather than portrait center',()=>{
+ const a=unit(0,0);a.hasteUntil=3;a.disengageUntil=3;const {ctx,calls}=recorder();drawStatuses(ctx,{time:1,units:[a]},()=>null,true,true,false);
+ const moves=calls.filter(v=>v[0]==='moveTo');assert.equal(moves.length,2);assert.ok(moves.every(v=>Math.abs(v[2]-a.y)<14));
+});

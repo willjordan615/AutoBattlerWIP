@@ -1,4 +1,4 @@
-import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-30-effect-colors-528';
+import {PRESETS,loadSettings,saveSettings} from './performance-settings.js?v=2026-11-30-shape-language-529';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

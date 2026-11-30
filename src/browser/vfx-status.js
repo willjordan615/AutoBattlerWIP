@@ -1,7 +1,8 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
+import {effectPalette} from './vfx-particles.js?v=2026-11-30-shape-language-529';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-shape-language-529';
+import {bodyBounds,bodyPoint,feetBounds} from './vfx-anchor.js?v=2026-11-30-shape-language-529';
 const TAU=Math.PI*2;
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
  const now=battle.time;
@@ -10,8 +11,9 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
   const {x,y}=u,r=radiusOf(u),fx=u.effects||{};
   const color=(kind,base)=>effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette,base).primary;
   const b=bodyBounds(u,now,standeeActive,animate);
-  const ring=(kind,base,rx,ry,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.2:1.8;ctx.beginPath();ctx.ellipse(standeeActive?b.x:x,standeeActive?b.y+b.ry*.12:y,standeeActive?b.rx*.9*rx/(r+5):rx,standeeActive?b.ry*.58*ry/(r*.65):ry,standeeActive?b.angle:0,0,TAU);if(base==='stability')outlinedStability(ctx,effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette),standeeActive?2.2:1.8,alpha);else ctx.stroke();};
-  const mark=(kind,base,dx,dy)=>{const p=standeeActive?bodyPoint(b,Math.sign(dx)*.85,-.42):{x:x+dx,y:y+dy},s=standeeActive?5.5:4;ctx.globalAlpha=.87;ctx.strokeStyle=color(kind,base);ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(p.x,p.y-s);ctx.lineTo(p.x+s,p.y);ctx.lineTo(p.x,p.y+s);ctx.lineTo(p.x-s,p.y);ctx.closePath();ctx.stroke();};
+  const feet=feetBounds(u,now,standeeActive,animate);
+  const glyph=(shape,kind,point,size,angle=0,alpha=.9)=>drawGlyph(ctx,shape,point.x,point.y,size,color(kind),angle,alpha);
+  const mark=(shape,kind,sign)=>{const p=standeeActive?bodyPoint(b,sign*.93,-.64):{x:x+sign*(r+7),y:y-r-5};glyph(shape,kind,p,standeeActive?7*b.scale:5,0,.96);};
   ctx.save();
   if(u.shieldUntil>now&&u.shield>0||u.bulwarkUntil>now||u.fortifyUntil>now){
    const kind=u.shieldUntil>now&&u.shield>0?'aegis':u.bulwarkUntil>now?'bulwark':'fortify';
@@ -19,20 +21,24 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
    ctx.globalAlpha=.09;ctx.fillStyle=color(kind,'frost');ctx.beginPath();ctx.ellipse(bounds.x,bounds.y,bounds.rx,bounds.ry,bounds.angle,0,TAU);ctx.fill();
    ctx.globalAlpha=.65;ctx.strokeStyle=color(kind,'frost');ctx.lineWidth=1.6;ctx.stroke();
   }
-  const brackets=(kind,base,wide,low,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.5:1.8;ctx.beginPath();
-   for(const sign of [-1,1]){const points=[[sign*(wide-.20),low-.32],[sign*wide,low-.20],[sign*wide,low+.20],[sign*(wide-.20),low+.32]];for(let i=0;i<points.length;i++){const p=bodyPoint(b,...points[i]);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}}if(base==='stability'){const p=effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette);outlinedStability(ctx,p,standeeActive?3:2,alpha);}else ctx.stroke();};
   if(u.anchorUntil>now)drawAnchor(ctx,b,u.anchorUntil-now,animate,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette));
-  if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
-  if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);ctx.stroke();}
-  if(u.focusUntil>now){ctx.fillStyle=color('focus','ivory');ctx.globalAlpha=.88;for(let i=0;i<3;i++){const a=i*TAU/3+(animate?now*4:0),p=bodyPoint(b,Math.cos(a)*.74,-.23+Math.sin(a)*.39);ctx.beginPath();ctx.arc(p.x,p.y,standeeActive?3.4:2.1,0,TAU);ctx.fill();}}
-  if(u.disengageUntil>now){const dx=u.intent?.x||0,dy=u.intent?.y||0,len=Math.hypot(dx,dy);if(len>.1){ctx.strokeStyle=color('disengage','agility');ctx.globalAlpha=.78;ctx.lineWidth=standeeActive?3.3:2;ctx.beginPath();for(const s of [-1,1]){const x=b.x-dx/len*b.rx*.35-dy/len*s*b.rx*.38,y=b.y-dy/len*b.rx*.35+dx/len*s*b.rx*.38;ctx.moveTo(x,y);ctx.lineTo(x-dx/len*b.rx*.95,y-dy/len*b.rx*.95);}ctx.stroke();}}
-  if((battle.units||[]).some(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis?.passives?.includes('inspiration')&&Math.hypot(a.x-u.x,a.y-u.y)<=220)){ctx.globalAlpha=.65;ctx.strokeStyle=color('inspiration','frost');ctx.lineWidth=2;for(const sign of [-1,1]){const p=bodyPoint(b,sign*.62,.45),size=standeeActive?5:3;ctx.beginPath();ctx.moveTo(p.x-size,p.y+size*.5);ctx.lineTo(p.x,p.y-size);ctx.lineTo(p.x+size,p.y+size*.5);ctx.stroke();}}
-  if(fx.expose?.until>now)mark('expose','arcane',r+6,-r-7);
-  if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark('taunt','ember',-r-6,-r-7);
-  if(u.ricochetStunUntil>now){ctx.fillStyle=color('stun','ivory');ctx.globalAlpha=.85;for(let i=0;i<3;i++){const a=i*TAU/3+(reducedMotion?0:now*3);ctx.beginPath();ctx.arc((standeeActive?b.x:x)+Math.cos(a)*(standeeActive?b.rx*.7:r+5),(standeeActive?b.headY+5:y-r*1.65)+Math.sin(a)*4,standeeActive?3:2,0,TAU);ctx.fill();}}
-  if(u.rallyUntil>now)ring('rally','agility',r+7,r*.75,.68);
-  if(u.chassis?.mods?.coordinated&&u.livingAllies>0)brackets('coordinated','arcane',1.02,-.23,.55);
-  if(u.chassis?.mods?.resolve&&fx.slowUntil>now)ring('resolve','stability',r+6,r*.8,.85);
+  if(u.steadfastUntil>now){const p=effectPalette('steadfast',cosmetics(u.owner,u.id,'steadfast')?.palette);for(const sign of [-1,1]){const q=bodyPoint(b,sign*.83,.54),s=standeeActive?7*b.scale:5;drawGlyph(ctx,SHAPE.plate,q.x,q.y,s+1.5,p.highlight,0,.98);drawGlyph(ctx,SHAPE.plate,q.x,q.y,s,p.secondary,0,.98);}}
+  if(u.retaliationReady>now)glyph(SHAPE.returnArrow,'retaliation',bodyPoint(b,-.72,-.26),standeeActive?9*b.scale:6,0,.93);
+  if(u.focusUntil>now){ctx.fillStyle=color('focus','ivory');ctx.globalAlpha=.88;for(let i=0;i<3;i++){const a=i*TAU/3+(animate?now*4:0),p=bodyPoint(b,Math.cos(a)*.74,-.23+Math.sin(a)*.39);glyph(SHAPE.glint,'focus',p,standeeActive?4.5*b.scale:3,0,.93);}}
+  // Mobility follows the ground plane, not the taller portrait center.
+  const haste=u.hasteUntil>now,rally=u.rallyUntil>now,retreat=u.disengageUntil>now;
+  if(haste||rally||retreat){const dx=u.intent?.x||0,dy=u.intent?.y||0,len=Math.hypot(dx,dy),kind=retreat?'disengage':haste?'haste':'rally';
+   if(len>.1){const vx=dx/len,vy=dy/len,reach=feet.rx*(retreat?1.3:1),width=feet.rx*.48;ctx.strokeStyle=color(kind);ctx.globalAlpha=.80;ctx.lineWidth=standeeActive?3:2;ctx.beginPath();for(const sign of [-1,1]){const px=feet.x-vx*feet.rx*.25-vy*sign*width,py=feet.y-vy*feet.ry*.25+vx*sign*width*.55;ctx.moveTo(px,py);ctx.lineTo(px-vx*reach,py-vy*reach);}ctx.stroke();
+    if(!reducedMotion)glyph(rally?SHAPE.doubleChevron:SHAPE.chevron,kind,{x:feet.x-vx*feet.rx*.75,y:feet.y-vy*feet.ry*.5},standeeActive?5.8*feet.scale:4.5,Math.atan2(vy,vx),.94);
+   }
+   if(rally)glyph(SHAPE.doubleChevron,'rally',{x:feet.x+feet.rx*.7,y:feet.y},standeeActive?6*feet.scale:4.5,-Math.PI/2,.94);
+  }
+  if((battle.units||[]).some(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis?.passives?.includes('inspiration')&&Math.hypot(a.x-u.x,a.y-u.y)<=220)){glyph(SHAPE.clock,'inspiration',bodyPoint(b,.77,.22),standeeActive?7*b.scale:5,0,.94);}
+  if(fx.expose?.until>now)mark(SHAPE.target,'expose',1);
+  if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark(SHAPE.alert,'taunt',-1);
+  if(u.ricochetStunUntil>now){ctx.fillStyle=color('stun','ivory');ctx.globalAlpha=.85;for(let i=0;i<3;i++){const a=i*TAU/3+(reducedMotion?0:now*3);glyph(SHAPE.star,'stun',{x:(standeeActive?b.x:x)+Math.cos(a)*(standeeActive?b.rx*.7:r+5),y:(standeeActive?b.headY+5:y-r*1.65)+Math.sin(a)*4},standeeActive?4.4*b.scale:3,0,.95);}}
+  if(u.chassis?.mods?.coordinated&&u.livingAllies>0)glyph(SHAPE.linked,'coordinated',bodyPoint(b,.84,-.23),standeeActive?8*b.scale:6,0,.90);
+  if(u.chassis?.mods?.resolve&&fx.slowUntil>now){const p=effectPalette('resolve',cosmetics(u.owner,u.id,'resolve')?.palette),q=bodyPoint(b,-.86,.24),s=standeeActive?8*b.scale:6;drawGlyph(ctx,SHAPE.shield,q.x,q.y,s+1.5,p.highlight,0,.98);drawGlyph(ctx,SHAPE.shield,q.x,q.y,s,p.secondary,0,.98);}
   ctx.restore();
  }
 }
