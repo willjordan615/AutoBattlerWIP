@@ -2,7 +2,8 @@
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
-import {eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-11-30-effect-colors-528';
+import {eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
@@ -43,6 +44,10 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];
  const at=(x,y,filter)=>eventBody(units,x,y,now,standeeActive,animate,filter);
+ if(!standeeActive)for(const u of units){
+  if(u.hp<=0||!(u.chassis?.mods?.burning||u.chassis?.mods?.chain))continue;
+  drawWeaponGlow(ctx,[weaponPoint(u,now,false)],u.chassis.mods,now,animate,.85);
+ }
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
@@ -106,6 +111,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
   const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
   const pos=projectilePoint(shot,standeeActive,skin,animate);
+  drawWeaponGlow(ctx,[pos],shot.source?.chassis?.mods,now,animate,orb?.90:.75);
   ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));
   if(orb){
    ctx.globalAlpha=.32;ctx.fillStyle=pal.primary;ctx.beginPath();ctx.ellipse(-5,0,11,5,0,0,Math.PI*2);ctx.fill();

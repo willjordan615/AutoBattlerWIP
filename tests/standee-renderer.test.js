@@ -198,3 +198,17 @@ test('ranged art and afterimages are 20 percent larger while the base stays fixe
  assert.equal(renderer.ghost(ctx,{...p,toX:120,toY:200},.5),true);assert.ok(Math.abs(width()-128*old*1.2)<1e-9);
  assert.equal(renderer.label(ctx,p),200-artScale(r,200,2,'ranged')*91-10);
 });
+
+test('equipped standee weapon glows render continuously above the artwork with soft edges',()=>{
+ for(const type of STANDEE_TYPES)for(const animate of [false,true]){
+  const {renderer,ctx,calls}=harness(),gradients=[];
+  ctx.createRadialGradient=(...args)=>{const stops=[];gradients.push({args,stops});return {addColorStop:(...v)=>stops.push(v)};};
+  const piece={id:2,type,x:150,y:230,r:11,hp:10,maxHp:10,color:'#64b3ff',facing:0,attackPhase:'recovery',attackElapsed:.05};
+  renderer.piece(ctx,piece,1,animate);const baseline=gradients.length;
+  renderer.piece(ctx,{...piece,enchantment:{burning:true,chain:true}},1,animate);
+  const glows=gradients.filter(g=>g.stops.some(v=>v[1]==='#e6532700'||v[1]==='#787cdb00'));
+  assert.ok(glows.length>=2,type);assert.ok(glows.every(g=>g.args[5]>=7&&g.args[5]<=17));
+  assert.ok(glows.some(g=>g.stops.at(-1)[1]==='#e6532700'));assert.ok(glows.some(g=>g.stops.at(-1)[1]==='#787cdb00'));
+  assert.ok(calls.some(c=>c[0]==='drawImage'));
+ }
+});

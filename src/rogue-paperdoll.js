@@ -18,10 +18,10 @@ const PARTS=[
 function pivot(g,x,y,angle,draw){
  g.save();g.translate(x,y);g.rotate(angle);g.translate(-x,-y);draw();g.restore();
 }
-export function rogueWeaponPoint(index=0){
- const pose=lightPaperdollPose('rogue',index),a=pose.lead;
- const dx=6+16*Math.cos(.8),dy=25+16*Math.sin(.8);
- const x=62+dx*Math.cos(a)-dy*Math.sin(a)-48,y=49+dx*Math.sin(a)+dy*Math.cos(a)-78;
+export function rogueWeaponPoint(index=0,distance=16,rear=false){
+ const pose=lightPaperdollPose('rogue',index),a=rear?pose.rear:pose.lead,angle=rear?2.1:.8;
+ const dx=(rear?-2:6)+distance*Math.cos(angle),dy=25+distance*Math.sin(angle);
+ const x=(rear?35:62)+dx*Math.cos(a)-dy*Math.sin(a)-48,y=49+dx*Math.sin(a)+dy*Math.cos(a)-78;
  return {x:x*Math.cos(pose.body)-y*Math.sin(pose.body),y:x*Math.sin(pose.body)+y*Math.cos(pose.body)+pose.lift-18};
 }
 // Small stylized decorative blades share the hand's transform; not separate spinning sprites.

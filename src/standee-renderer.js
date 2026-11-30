@@ -3,6 +3,7 @@ import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} fr
 import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-11-30-effect-colors-528';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -107,11 +108,21 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function piece(ctx,p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
-  const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant),appearanceFor(p));if(!art)return false;
+  const index=p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant),appearance=appearanceFor(p);
+  const art=sprite(p.type,p.color,index,appearance);if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
   drawArt(ctx,art,s);ctx.restore();
+  if(p.enchantment?.burning||p.enchantment?.chain){
+   // Use the very same frame and transforms as the weapon artwork, including
+   // the second dagger. Place diffuse light over the weapon, not the feet.
+   const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
+    p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
+   const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
+   const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4,y-pose.bob+s*(q.x*sin+q.y*c))}));
+   drawWeaponGlow(ctx,points,p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
+  }
   // Draw the near edge over the artwork so boots and equipment cannot hide affiliation.
   ctx.save();ctx.beginPath();ctx.ellipse(x,y+1,r+1.5,r*.69,0,.16,Math.PI-.16);ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();ctx.restore();
   return true;

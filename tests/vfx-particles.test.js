@@ -106,3 +106,11 @@ test('equipped elemental weapons and projectiles emit only their own cosmetic pa
   assert.equal(JSON.stringify(state),before);p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
  }
 });
+
+import {drawWeaponGlow} from '../src/browser/weapon-glow.js';
+test('persistent weapon glow is independent of particles and has no hard boundary',()=>{
+ const gradients=[],ctx={save(){},restore(){},beginPath(){},arc(){},fill(){},createRadialGradient(...args){const stops=[];gradients.push({args,stops});return {addColorStop:(...v)=>stops.push(v)};}};
+ drawWeaponGlow(ctx,[{x:20,y:30}],{},1,false);assert.equal(gradients.length,0);
+ drawWeaponGlow(ctx,[{x:20,y:30}],{burning:true,chain:true},1,false);
+ assert.equal(gradients.length,2);assert.ok(gradients.every(g=>g.stops[0][0]===0&&g.stops.at(-1)[0]===1&&g.stops.at(-1)[1].endsWith('00')));
+});
