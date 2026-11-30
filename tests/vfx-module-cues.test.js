@@ -54,9 +54,9 @@ test('stability rim and mobility colors have strong nominal contrast on the aren
  const L=hex=>{const v=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
  for(const bg of ['#484d49','#3e4543','#626760','#19263a'])for(const color of [PALETTES.stability.highlight,PALETTES.agility.primary])assert.ok((L(color)+.05)/(L(bg)+.05)>4.4);
 });
-test('literal anchor and chain use a dark core and wide pale outline in both motion modes',()=>{
+test('literal anchor and chain use a soft spectral outline without black keylines in both motion modes',()=>{
  const calls=[];const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>{calls.push([k,...args]);}),set:(o,k,v)=>{o[k]=v;calls.push([k,v]);return true;}});
- const b={x:200,y:180,rx:34,ry:43,scale:2};for(const animate of [false,true]){calls.length=0;drawAnchor(ctx,b,1.4,animate,PALETTES.stability);assert.ok(calls.some(v=>v[0]==='quadraticCurveTo'));assert.ok(calls.filter(v=>v[0]==='ellipse').length>=2);assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.highlight));assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.secondary));}
+ const b={x:200,y:180,rx:34,ry:43,scale:2};for(const animate of [false,true]){calls.length=0;drawAnchor(ctx,b,1.4,animate,PALETTES.stability);assert.ok(calls.some(v=>v[0]==='quadraticCurveTo'));assert.ok(calls.filter(v=>v[0]==='ellipse').length>=2);assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.highlight));assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.primary));assert.ok(!calls.some(v=>v[0]==='strokeStyle'&&v[1]==='#18232e'));assert.ok(calls.some(v=>v[0]==='shadowBlur'&&v[1]>0));}
 });
 test('actual particles use the semantic movement and stability families',()=>{
  for(const name of ['haste','rally','evade','anchor']){const p=createParticles();p.emit(name,100,100);assert.ok(p.active.length);assert.ok(p.active.every(v=>Object.values(effectPalette(name)).includes(v.color)));}

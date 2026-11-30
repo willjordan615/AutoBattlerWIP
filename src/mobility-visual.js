@@ -15,7 +15,9 @@ export function drawFadingTrail(ctx,x,y,toX,toY,color,alpha,width){
  if(gradient?.addColorStop){gradient.addColorStop(0,color+'00');gradient.addColorStop(.55,color+'80');gradient.addColorStop(1,color);ctx.strokeStyle=gradient;}
  else ctx.strokeStyle=color;
  ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(toX,toY);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(toX,toY);
+ // Use the existing directional gradient for both halo and soft core.
+ ctx.shadowColor=color;ctx.shadowBlur=Math.max(2,width*1.25);ctx.globalAlpha=alpha*.62;ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=alpha;
 }
 export function drawUtilityAfterimage(ctx,event,progress,colors,chassis,trailColor=null){
  if(!isUtilityAfterimage(event))return false;

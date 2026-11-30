@@ -1,7 +1,7 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
@@ -63,10 +63,10 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    }
    ctx.fill();ctx.restore();
   }else if(e.kind==='repulsion'){
-   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,6+(standeeActive?b.rx*.28*(1-t):0)+49*t,4+(standeeActive?b.ry*.28*(1-t):0)+28*t,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,6+(standeeActive?b.rx*.28*(1-t):0)+49*t,4+(standeeActive?b.ry*.28*(1-t):0)+28*t,0,0,Math.PI*2);softStroke(ctx,resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary,2.5*(1-t)+.5,(1-t)*.55);ctx.restore();
   }else if(e.kind==='chain'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight;ctx.lineWidth=2;
-   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);softStroke(ctx,effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight,2,(1-t)*.55);ctx.restore();
   }else if(e.kind==='wallImpact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#f8d991';ctx.lineWidth=1.5;
    ctx.beginPath();
@@ -75,11 +75,11 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
     ctx.moveTo(e.x+Math.cos(angle)*2,e.y+Math.sin(angle)*2);
     ctx.lineTo(e.x+Math.cos(angle)*(4+7*t),e.y+Math.sin(angle)*(4+7*t));
    }
-   ctx.stroke();ctx.restore();
+   softStroke(ctx,'#f8d991',1.5,1-t);ctx.restore();
   }else if(e.kind==='impact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=COLORS[e.owner];
    ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,3+t*9,0,Math.PI*2);
-   ctx.stroke();ctx.restore();
+   softStroke(ctx,COLORS[e.owner],2,1-t);ctx.restore();
   }else{
    ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.font='bold 16px system-ui';
    ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#142034';

@@ -20,10 +20,12 @@ varying vec4 v_color;
 varying float v_glow;
 void main(){
  float d=length(gl_PointCoord-vec2(0.5))*2.0;
- float core=1.0-smoothstep(0.12,0.53,d);
- float halo=(1.0-smoothstep(0.1,1.0,d))*v_glow*0.58;
- float a=clamp(core+halo,0.0,1.0)*v_color.a;
- vec3 color=mix(v_color.rgb,vec3(1.0,0.97,0.90),core*v_glow*0.48);
+ // Continuous Gaussian falloff, with a smooth transparent boundary.
+ float edge=1.0-smoothstep(0.65,1.0,d);
+ float core=exp(-9.0*d*d);
+ float halo=exp(-3.5*d*d);
+ float a=(core*0.55+halo*(0.20+0.20*v_glow))*edge*v_color.a;
+ vec3 color=mix(v_color.rgb,vec3(1.0,0.97,0.90),core*v_glow*0.30);
  gl_FragColor=vec4(color*a,a);
 }`;
 export function createParticleGPU({makeCanvas=()=>document.createElement('canvas'),capacity=480}={}){
@@ -62,7 +64,7 @@ export function createParticleGPU({makeCanvas=()=>document.createElement('canvas
    gl.uniform1f(scaleUniform,scale);gl.uniform1f(maxUniform,maxSize);
    const n=Math.min(capacity,particles.length);
    for(let i=0;i<n;i++){const p=particles[i],t=Math.max(0,p.age/p.life),k=i*8;
-    data[k]=p.x;data[k+1]=p.y;data[k+2]=p.size*(.7+.3*t);data[k+3]=p.rgb[0];data[k+4]=p.rgb[1];data[k+5]=p.rgb[2];data[k+6]=p.age<0?0:p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t);data[k+7]=p.glow;
+    data[k]=p.x;data[k+1]=p.y;data[k+2]=p.size*(.7+.3*t)*1.35;data[k+3]=p.rgb[0];data[k+4]=p.rgb[1];data[k+5]=p.rgb[2];data[k+6]=p.age<0?0:p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t);data[k+7]=p.glow;
    }
    gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,n*8));gl.drawArrays(gl.POINTS,0,n);
    ctx.drawImage(canvas,0,0,720,520);return true;

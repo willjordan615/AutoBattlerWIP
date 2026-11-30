@@ -28,7 +28,7 @@ export const EMITTERS=Object.freeze({
  magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'arcane'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
- guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(6,.3,36,8,0,.55,'stability'),
+ guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(6,.42,24,10,0,.8,'stability'),
  regen:def(3,.65,5,8,-12,.5,'emerald'),
  siphon:def(8,.48,0,11,0,.65,'crimson'),
  sunder:def(5,.36,27,7,24,.25,'ivory'),
@@ -120,12 +120,37 @@ export function createParticles(){
  }
  return {clear,sync,emit,advance,setBudget,active};
 }
+// Soft Canvas paths for decorative effects only; leave physical cues and
+// projectile silhouettes crisp. Round joins and a low-opacity blurred halo
+// replace opaque outlines. Save/restore prevents glow leaking into the UI.
+export function softStroke(ctx,color,width,alpha,halo=color){
+ if(!(alpha>0))return;
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.strokeStyle=halo;ctx.lineWidth=width*2.3;ctx.globalAlpha=alpha*.15;
+ ctx.shadowColor=halo;ctx.shadowBlur=Math.max(2,width*1.5);ctx.stroke();
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha*.60;
+ ctx.shadowColor=color;ctx.shadowBlur=Math.max(1.5,width*.8);ctx.stroke();
+ ctx.restore();
+}
+export function softFill(ctx,color,alpha,blur=3){
+ if(!(alpha>0))return;
+ ctx.save();ctx.fillStyle=color;ctx.globalAlpha=alpha*.65;ctx.shadowColor=color;ctx.shadowBlur=blur;ctx.fill();ctx.restore();
+}
 export function drawParticles2D(ctx,particles){
  ctx.save();
- for(const p of particles){if(p.age<0)continue;const t=p.age/p.life,a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=p.size*(.7+.3*t)*.5;
-  ctx.fillStyle=p.color;
-  if(p.glow>.4){ctx.globalAlpha=a*.2;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();}
-  ctx.globalAlpha=a*.9;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.8,r*(p.glow>.4?.4:.62)),0,Math.PI*2);ctx.fill();
+ for(const p of particles){
+  if(p.age<0)continue;
+  const t=Math.max(0,Math.min(1,p.age/p.life)),a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=Math.max(.8,p.size*(.7+.3*t)*.5*1.35);
+  if(a<=0)continue;
+  const g=ctx.createRadialGradient?.(p.x,p.y,0,p.x,p.y,r);
+  if(g?.addColorStop){
+   const stop=(at,alpha)=>g.addColorStop(at,p.color+Math.round(255*alpha).toString(16).padStart(2,'0'));
+   const glow=p.glow||0;
+   // Approximate the same continuous radial profile as the GPU shader.
+   stop(0,.75+.20*glow);stop(.25,.47+.16*glow);stop(.5,.14+.08*glow);stop(.75,.025+.025*glow);stop(1,0);
+   ctx.fillStyle=g;ctx.globalAlpha=a;
+  }else{ctx.fillStyle=p.color;ctx.globalAlpha=a*.35;}
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
  }
  ctx.restore();
 }

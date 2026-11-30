@@ -80,3 +80,14 @@ test('illustrated projectile particles follow the same weapon-height projection 
  }
  assert.equal(JSON.stringify(state),before);
 });
+
+test('Canvas fallback uses a continuous transparent radial gradient for every particle',()=>{
+ const p=createParticles();p.emit('anchor',50,60);const stops=[],radii=[],fills=[];
+ const ctx={save(){},restore(){},beginPath(){},arc(...args){radii.push(args[2]);},fill(){fills.push(this.globalAlpha);},createRadialGradient(){const row=[];stops.push(row);return {addColorStop:(...args)=>row.push(args)};}};
+ drawParticles2D(ctx,p.active);assert.equal(stops.length,p.active.length);assert.equal(fills.length,p.active.length);
+ for(let i=0;i<stops.length;i++){
+  assert.equal(stops[i][0][0],0);assert.equal(stops[i].at(-1)[0],1);assert.equal(stops[i].at(-1)[1].slice(-2),'00');
+  const alpha=stops[i].map(v=>parseInt(v[1].slice(-2),16));assert.ok(alpha.every((v,j)=>j===0||v<alpha[j-1]));
+  assert.ok(radii[i]>p.active[i].size*.35);
+ }
+});
