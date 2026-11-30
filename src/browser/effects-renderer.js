@@ -2,10 +2,12 @@
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-29-quick-reconnect-525';
+import {eventBody} from './vfx-anchor.js?v=2026-11-29-quick-reconnect-525';
 import {drawStatuses} from './vfx-status.js?v=2026-11-29-quick-reconnect-525';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
- const now=battle.time;
+ const now=battle.time,units=battle.units||[];
+ const at=(x,y,filter)=>eventBody(units,x,y,now,standeeActive,animate,filter);
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
@@ -48,10 +50,10 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    }
    ctx.fill();ctx.restore();
   }else if(e.kind==='repulsion'){
-   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();ctx.ellipse(e.x,e.y,6+49*t,4+28*t,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,(6+49*t)*b.scale,(4+28*t)*b.scale,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }else if(e.kind==='chain'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
-   ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.toX,e.toY);ctx.stroke();ctx.restore();
+   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
   }else if(e.kind==='wallImpact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#f8d991';ctx.lineWidth=1.5;
    ctx.beginPath();
@@ -68,7 +70,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }else{
    ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.font='bold 16px system-ui';
    ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#142034';
-   const x=e.x,y=e.y-26-t*26;
+   const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});const x=b.x,y=standeeActive?Math.max(8,b.headY-10-t*24):e.y-26-t*26;
    const label='-'+(e.dot||e.value<.5?(e.value<.1?e.value.toFixed(2):e.value.toFixed(1)):Math.round(e.value));
    ctx.strokeText(label,x,y);ctx.fillStyle='#fff0d1';
    ctx.fillText(label,x,y);ctx.restore();

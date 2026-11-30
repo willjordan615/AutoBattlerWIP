@@ -117,7 +117,7 @@ function renderStandings(){drawStandings({$,match,COLORS,online,updateOnlineCloc
 function collectEffects(){
  if(!battle)return;
  const now=battle.time;
- particles.sync(battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion});
+ particles.sync(battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.fps>20});
  if(!document.hidden&&!paused&&Number($('speed').value||1)===1&&(!online||Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000))-battle.tick<=3))audio.events(battle.visualEvents);
  for(const e of battle.visualEvents||[]){
   if(!profile.damageNumbers&&(e.kind==='dotDamage'||e.kind==='damage'))continue;
@@ -140,7 +140,7 @@ function collectEffects(){
  for(const [id,entry] of dotReadouts){
   if(now-entry.lastShown<.4)continue;
   if(entry.value>0){
-   effects.push({kind:'damage',dot:true,x:entry.x,y:entry.y,
+   effects.push({kind:'damage',dot:true,targetId:id,x:entry.x,y:entry.y,
     value:entry.value,owner:entry.owner,born:now,duration:1.1});
   }
   dotReadouts.delete(id);
