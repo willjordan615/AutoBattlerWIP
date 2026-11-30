@@ -1,5 +1,5 @@
 import {rng,CHASSIS} from './simulation.js?v=engine-360-r11';
-import {summarizeMatch} from './match-summary.js?v=2026-11-30-body-vfx-526';
+import {summarizeMatch} from './match-summary.js?v=2026-11-30-module-cues-527';
 const SAVE='ab-solo-checkpoint-v1',HISTORY='ab-solo-history-v1',OPT='ab-solo-history-opt-v1';
 const RULES='engine-360-r11';
 const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
