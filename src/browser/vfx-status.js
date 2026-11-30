@@ -10,7 +10,7 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
   const {x,y}=u,r=radiusOf(u),fx=u.effects||{};
   const color=(kind,base)=>resolvePalette(cosmetics(u.owner,u.id,kind)?.palette,base).primary;
   const b=bodyBounds(u,now,standeeActive,animate);
-  const ring=(kind,base,rx,ry,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.2:1.8;ctx.beginPath();ctx.ellipse(standeeActive?b.x:x,standeeActive?b.y:y,standeeActive?b.rx*rx/(r+5):rx,standeeActive?b.ry*ry/(r*.65):ry,standeeActive?b.angle:0,0,TAU);ctx.stroke();};
+  const ring=(kind,base,rx,ry,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.2:1.8;ctx.beginPath();ctx.ellipse(standeeActive?b.x:x,standeeActive?b.y+b.ry*.12:y,standeeActive?b.rx*.9*rx/(r+5):rx,standeeActive?b.ry*.58*ry/(r*.65):ry,standeeActive?b.angle:0,0,TAU);ctx.stroke();};
   const mark=(kind,base,dx,dy)=>{const p=standeeActive?bodyPoint(b,Math.sign(dx)*.85,-.42):{x:x+dx,y:y+dy},s=standeeActive?5.5:4;ctx.globalAlpha=.87;ctx.strokeStyle=color(kind,base);ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(p.x,p.y-s);ctx.lineTo(p.x+s,p.y);ctx.lineTo(p.x,p.y+s);ctx.lineTo(p.x-s,p.y);ctx.closePath();ctx.stroke();};
   ctx.save();
   if(u.shieldUntil>now&&u.shield>0||u.bulwarkUntil>now||u.fortifyUntil>now){

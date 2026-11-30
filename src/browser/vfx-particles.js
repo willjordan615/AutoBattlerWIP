@@ -96,7 +96,7 @@ export function createParticles(){
    const custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(appearance(shot.source),custom?.projectile)==='orb';
    if(state.tick%(orb?2:3)===0)emit(orb?'magicTrail':'arrowTrail',shot.x,shot.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
   }
-  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.8:1.08),scale:z.slow?1:1.35});
+  if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.8:.95),scale:z.slow?1:1.35});
  }
  return {clear,sync,emit,advance,setBudget,active};
 }

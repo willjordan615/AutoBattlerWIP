@@ -38,3 +38,32 @@ test('siphon bubbles follow the receiving fighter and only emit on healing',()=>
  const p=createParticles(),u={id:3,owner:0,x:120,y:60,hp:50,maxHp:100},state={tick:1,time:1/30,units:[u],projectiles:[],zones:[],visualEvents:[{kind:'siphon',owner:0,sourceId:3,x:20,y:60,toX:120,toY:60,value:3}]};
  p.sync(state,{fps:30});assert.ok(p.active.length>0);assert.ok(p.active.every(v=>v.transfer));const first=p.active[0],start=first.x;state.visualEvents=[];state.tick++;state.time+=.15;p.sync(state,{fps:30});assert.ok(first.x>start);u.x=180;state.tick++;state.time+=.1;p.sync(state,{fps:30});assert.ok(first.x>start+35);p.clear();state.tick++;state.visualEvents=[{kind:'siphon',owner:0,sourceId:3,x:20,y:60,toX:120,toY:60,value:0}];p.sync(state,{fps:30});assert.equal(p.active.length,0);
 });
+
+test('illustrated regen and burn emit above ground and spread with model size without increasing budgets',()=>{
+ const unit={id:0,type:'bruiser',owner:0,x:150,y:220,hp:80,maxHp:100,chassis:{mods:{},passives:['regen']},effects:{burn:{until:4}}};
+ const state={time:2,tick:60,units:[unit],projectiles:[],zones:[],visualEvents:[]};
+ const classic=createParticles(),art=createParticles(),grown=createParticles();
+ classic.sync(state,{fps:30});art.sync(state,{fps:30},{standeeActive:true,animate:false});
+ assert.equal(art.active.length,classic.active.length);
+ const avg=(a,key)=>a.reduce((v,p)=>v+p[key],0)/a.length;
+ assert.ok(avg(art.active,'y')<avg(classic.active,'y')-8);
+ assert.ok(avg(art.active,'size')>avg(classic.active,'size'));
+ unit.chassis.mods.growth=1;grown.sync(state,{fps:30},{standeeActive:true,animate:false});
+ assert.ok(avg(grown.active,'y')<avg(art.active,'y'));assert.ok(avg(grown.active,'size')>=avg(art.active,'size'));
+});
+test('mage projectiles keep exactly the same isolated particle treatment in both themes',()=>{
+ const state={time:2,tick:60,units:[],zones:[],visualEvents:[],projectiles:[{owner:0,source:{id:1},x:120,y:150,vx:.8,vy:.6}]};
+ const a=createParticles(),b=createParticles();a.sync(state,{fps:30},{appearance:()=>1});b.sync(state,{fps:30},{appearance:()=>1,standeeActive:true});
+ assert.deepEqual(a.active,b.active);
+});
+test('hazard emits larger particles over the existing ground radius and frost is unchanged',()=>{
+ const state={time:1,tick:30,units:[],projectiles:[],visualEvents:[],zones:[{owner:0,x:100,y:100,radius:25}]};
+ const p=createParticles(),base=createParticles();p.sync(state,{fps:30});base.setBudget(240);base.emit('hazard',100,100,undefined,{radius:20});
+ assert.equal(p.active.length,base.active.length);assert.ok(p.active.every((v,i)=>v.size>base.active[i].size));assert.ok(p.active.every(v=>Math.hypot(v.x-100,v.y-100)<=25));
+});
+test('illustrated siphon starts and arrives at the bodies rather than the bases',()=>{
+ const a={id:1,type:'rogue',owner:0,x:100,y:200,hp:50,maxHp:100,chassis:{mods:{}}},b={...a,id:2,owner:1,x:250};
+ const state={time:1,tick:30,units:[a,b],projectiles:[],zones:[],visualEvents:[{kind:'siphon',sourceId:1,targetId:2,owner:0,x:b.x,y:b.y,toX:a.x,toY:a.y,value:5}]};
+ const p=createParticles();p.sync(state,{fps:30},{standeeActive:true,animate:false});
+ assert.ok(p.active.length>0);assert.ok(p.active.every(v=>v.fromY<b.y-8&&v.toY<a.y-8&&v.bodyTransfer));
+});
