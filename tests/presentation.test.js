@@ -59,3 +59,9 @@ test('new drafts align to the standings without scrolling on each selection',()=
  assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
  assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
 });
+
+test('combat entry restores the top of the page rather than hiding standings above the arena',()=>{
+ const game=read('src/game.js');
+ assert.match(game,/const roundBattle=battle;requestAnimationFrame\(\(\)=>\{if\(view==='fight'&&battle===roundBattle\)\{window.scrollTo\(\{top:0,left:0,behavior:'instant'\}\)/);
+ assert.ok(!game.includes("$('arena').scrollIntoView"));
+});
