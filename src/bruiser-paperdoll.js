@@ -85,7 +85,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onRe
  if(!sources&&typeof Image==='function')BRUISER_ATLASES.forEach((name,i)=>{
   if(atlases[i])return;const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-11-29-quick-reconnect-525',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-11-30-body-vfx-526',import.meta.url).href;
  });
  function team(color,appearance){
   const atlas=atlases[appearance];if(!atlas)return null;
