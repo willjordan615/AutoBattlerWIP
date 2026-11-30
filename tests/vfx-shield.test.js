@@ -31,3 +31,28 @@ test('projectile projection follows weapon, mirrors heading, and stays stable af
  const flight=projectilePoint({...shot,x:180,distanceTraveled:80},true,1);
  assert.equal(flight.x,180);assert.ok(flight.y<200);
 });
+
+import {drawShieldShimmer,drawStatuses} from '../src/browser/vfx-status.js';
+import {PALETTES} from '../src/browser/vfx-particles.js';
+function shimmerRecorder(){
+ const gradients=[],ellipses=[],ops=[];
+ const ctx={save(){},restore(){},beginPath(){},ellipse(...a){ellipses.push(a);},fill(){ops.push(['fill',this.globalAlpha]);},stroke(){ops.push(['stroke',this.globalAlpha]);},createLinearGradient(...a){const stops=[];gradients.push({a,stops});return {addColorStop:(...s)=>stops.push(s)};}};
+ return {ctx,gradients,ellipses,ops};
+}
+test('shield shimmer sweeps a soft highlight over the unchanged ellipse, with static reduced-motion treatment',()=>{
+ const b={x:100,y:180,rx:34,ry:43,angle:.05},draw=(time,animate)=>{const r=shimmerRecorder();drawShieldShimmer(r.ctx,b,time,7,animate,PALETTES.frost);return r;};
+ const a=draw(0,true),c=draw(.4,true);
+ assert.notDeepEqual(a.gradients[0].a,c.gradients[0].a);
+ assert.deepEqual(a.ellipses[0].slice(0,5),[b.x,b.y,b.rx,b.ry,b.angle]);
+ assert.equal(a.gradients[0].stops[0][1].slice(-2),'00');
+ assert.equal(a.gradients[0].stops.at(-1)[1].slice(-2),'00');
+ assert.ok(a.ops.some(v=>v[0]==='stroke'&&v[1]>.8));
+ assert.deepEqual(draw(0,false).gradients,draw(3,false).gradients);
+});
+test('only active shield states get the shimmer',()=>{
+ const u={id:0,owner:0,type:'bruiser',x:120,y:180,hp:100,maxHp:100,chassis:{mods:{},passives:[]}};
+ for(const status of [{shield:4,shieldUntil:2},{bulwarkUntil:2},{fortifyUntil:2},{shield:0,shieldUntil:2},{shield:4,shieldUntil:1}]){
+  const r=shimmerRecorder();drawStatuses(r.ctx,{time:1,units:[{...u,...status}]},()=>null,false,true,true);
+  assert.equal(r.gradients.length,status.bulwarkUntil||status.fortifyUntil||status.shield>0&&status.shieldUntil>1?1:0);
+ }
+});

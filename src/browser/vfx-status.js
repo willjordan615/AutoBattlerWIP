@@ -24,6 +24,22 @@ export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=
   ctx.restore();
  }
 }
+// A diffuse specular band travels across the existing shield ellipse. One
+// gradient serves both the surface and rim, keeping cost independent of size.
+export function drawShieldShimmer(ctx,b,time,id,animate,pal){
+ const phase=animate?time*2.35+(Number(id)||0)*.87:.6;
+ const offset=Math.sin(phase)*.80,span=Math.max(b.rx,b.ry),dx=.82,dy=.57;
+ const cx=b.x+offset*span*dx,cy=b.y+offset*span*dy,w=span*.70;
+ const g=ctx.createLinearGradient?.(cx-dx*w,cy-dy*w,cx+dx*w,cy+dy*w);
+ if(!g?.addColorStop)return;
+ g.addColorStop(0,pal.primary+'00');g.addColorStop(.22,pal.primary+'12');
+ g.addColorStop(.43,pal.primary+'65');g.addColorStop(.50,pal.highlight+'d9');
+ g.addColorStop(.60,pal.primary+'65');g.addColorStop(.82,pal.primary+'12');g.addColorStop(1,pal.primary+'00');
+ ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,b.rx,b.ry,b.angle,0,TAU);
+ ctx.globalAlpha=.28;ctx.fillStyle=g;ctx.fill();
+ ctx.globalAlpha=.95;ctx.strokeStyle=g;ctx.lineWidth=3.2;ctx.shadowColor=pal.primary;ctx.shadowBlur=4;ctx.stroke();
+ ctx.restore();
+}
 export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
  const now=battle.time;
  for(const u of battle.units||[]){
@@ -39,6 +55,7 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
    const bounds=standeeActive?b:{x,y,rx:r+7,ry:r+7,angle:0};
    ctx.globalAlpha=.09;ctx.fillStyle=color(kind,'frost');ctx.beginPath();ctx.ellipse(bounds.x,bounds.y,bounds.rx,bounds.ry,bounds.angle,0,TAU);ctx.fill();
    ctx.globalAlpha=.65;ctx.strokeStyle=color(kind,'frost');ctx.lineWidth=1.6;ctx.stroke();
+   drawShieldShimmer(ctx,bounds,now,u.id,animate&&!reducedMotion,effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette,'frost'));
   }
   const brackets=(kind,base,wide,low,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.5:1.8;ctx.beginPath();
    for(const sign of [-1,1]){const points=[[sign*(wide-.20),low-.32],[sign*wide,low-.20],[sign*wide,low+.20],[sign*(wide-.20),low+.32]];for(let i=0;i<points.length;i++){const p=bodyPoint(b,...points[i]);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}}if(base==='stability'){const p=effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette);outlinedStability(ctx,p,standeeActive?3:2,alpha);}else softStroke(ctx,color(kind,base),standeeActive?2.5:1.8,alpha);};
