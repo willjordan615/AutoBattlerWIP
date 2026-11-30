@@ -163,13 +163,24 @@ function paintParticle(ctx,x,y,r,p,alpha){
  }else{ctx.fillStyle=p.color;ctx.globalAlpha=alpha*.35;}
  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
 }
+function particleSprite(p){return particleSprites.get(p.color+':'+(p.glow||0),48,(g,n)=>paintParticle(g,n/2,n/2,n/2,p,1));}
+export function* particleWarmTasks(){
+ const seen=new Set();
+ for(const [name,d] of Object.entries(EMITTERS)){
+  const pal=effectPalette(name,undefined,d.palette);
+  for(const color of Object.values(pal)){
+   const key=color+':'+d.glow;if(seen.has(key))continue;seen.add(key);
+   yield ()=>particleSprite({color,glow:d.glow});
+  }
+ }
+}
 export function drawParticles2D(ctx,particles){
  ctx.save();
  for(const p of particles){
   if(p.age<0)continue;
   const t=Math.max(0,Math.min(1,p.age/p.life)),a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=Math.max(.8,p.size*(.7+.3*t)*.5*1.35);
   if(a<=0)continue;
-  const sprite=particleSprites.get(p.color+':'+(p.glow||0),48,(g,n)=>paintParticle(g,n/2,n/2,n/2,p,1));
+  const sprite=particleSprite(p);
   if(sprite&&typeof ctx.drawImage==='function'){
    ctx.globalAlpha=a;ctx.drawImage(sprite,p.x-r,p.y-r,r*2,r*2);
   }else paintParticle(ctx,p.x,p.y,r,p,a);

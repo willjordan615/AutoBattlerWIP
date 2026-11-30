@@ -12,6 +12,8 @@ function paintGlow(ctx,x,y,radius,kind){
  g.addColorStop(0,core+'e6');g.addColorStop(.22,mid+'ba');g.addColorStop(.52,outer+'65');g.addColorStop(.78,outer+'20');g.addColorStop(1,outer+'00');
  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
 }
+function glowSprite(kind){return cache.get(kind,64,(g,n)=>paintGlow(g,n/2,n/2,n/2,kind));}
+export function* weaponWarmTasks(){for(const kind of Object.keys(PALETTES))yield ()=>glowSprite(kind);}
 export function drawWeaponGlow(ctx,points,mods,time=0,animate=true,scale=1){
  if(!mods?.burning&&!mods?.chain||!points.length)return;
  ctx.save();
@@ -22,7 +24,7 @@ export function drawWeaponGlow(ctx,points,mods,time=0,animate=true,scale=1){
   for(const kind of ['burning','chain']){
    if(!mods[kind])continue;
    const x=point.x+(both?(kind==='burning'?-2:2)*scale:0),y=point.y;
-   const sprite=cache.get(kind,64,(g,n)=>paintGlow(g,n/2,n/2,n/2,kind));
+   const sprite=glowSprite(kind);
    ctx.globalAlpha=both?.83:1;
    if(sprite&&typeof ctx.drawImage==='function')ctx.drawImage(sprite,x-radius,y-radius,2*radius,2*radius);
    else paintGlow(ctx,x,y,radius,kind);

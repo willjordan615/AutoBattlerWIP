@@ -226,3 +226,6 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight] .controls label{width:auto;display:flex;align-items:center;gap:4px}
  #layout[data-phase=fight] #fighterInfo{grid-area:inspector;width:100%;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:2px 4px;margin:0}
 }
+
+/* Non-blocking startup/draft graphics preparation, never displayed over combat. */
+.graphics-loading{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:0 0 6px;background:#262f32;border:1px solid #635840;border-radius:4px;color:#dfc896;font-size:12px}.graphics-loading[hidden]{display:none}.graphics-loading progress{flex:1;min-width:0;height:7px;accent-color:#bda574}

@@ -60,7 +60,7 @@ export function createAttackVariationCycle(){
  };
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
- const sprites=new Map();let stageKey=null,stage=null;
+ const sprites=new Map(),stages=new Map();
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
@@ -86,13 +86,19 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.drawImage(art,(-48-pad)*s,(-96-pad)*s,(96+2*pad)*s,(112+2*pad)*s);
  }
  function available(){return STANDEE_TYPES.every(t=>!!sprite(t));}
- function terrain(ctx,arena,grid,scale=1){
+ function prepareTerrain(arena,grid,scale=1){
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale]);
-  if(stageKey!==key){
-   try{const c=makeCanvas(Math.round(720*scale),Math.round(520*scale)),g=c.getContext('2d');if(!g)return false;g.setTransform(scale,0,0,scale,0,0);paintCourtyard(g,arena,grid);stage=c;stageKey=key;}
-   catch{return false;}
-  }
-  ctx.drawImage(stage,0,0,720,520);return true;
+  if(stages.has(key))return stages.get(key);
+  try{const c=makeCanvas(Math.round(720*scale),Math.round(520*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,0);paintCourtyard(g,arena,grid);
+   if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
+  }catch{return null;}
+ }
+ function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,0,720,520);return true;}
+ function* warmTasks(pieces,arena,grid,scale,animate=true){
+  if(arena)yield ()=>prepareTerrain(arena,grid,scale);
+  const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
+  // Prioritize a complete idle pose for every fighter before attack variations.
+  for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
  }
  function base(ctx,p,ghost=false){
   const {x,y,r,color}=p;
@@ -153,5 +159,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,piece,label,ghost,preview,setAppearanceSeed,weaponPoint};
+ return {available,terrain,piece,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

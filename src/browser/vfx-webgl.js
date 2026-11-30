@@ -72,5 +72,12 @@ export function createParticleGPU({makeCanvas=()=>document.createElement('canvas
    ctx.drawImage(canvas,0,0,720,520);return true;
   }catch{failed=true;return false;}
  }
- return {draw};
+ function prepare(scale=1){
+  if(failed||lost||(!program&&!init()))return false;
+  try{scale=Math.min(1,scale);const w=Math.round(720*scale),h=Math.round(520*scale);
+   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+   gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return true;
+  }catch{failed=true;return false;}
+ }
+ return {draw,prepare};
 }
