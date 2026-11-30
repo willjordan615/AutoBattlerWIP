@@ -126,3 +126,14 @@ test('VFX sprite cache rasterizes each key once and bounds memory',()=>{
  assert.notEqual(cache.get('a',72,paint),first);assert.equal(paints,4);assert.equal(cache.size,2);
  assert.equal(createVfxSpriteCache(2,()=>null).get('a',48,paint),null);
 });
+
+test('foot dust follows actual displacement, is subtle, and stops while stationary',()=>{
+ const p=createParticles(),u={id:1,owner:0,type:'rogue',x:100,y:100,hp:100,maxHp:100,chassis:{mods:{},passives:[]}},state={time:0,tick:0,units:[u],projectiles:[],zones:[],visualEvents:[]};
+ p.sync(state,{fps:30});assert.equal(p.active.length,0);
+ for(let i=1;i<=12;i++){state.tick=i;state.time=i/30;u.x+=4;p.sync(state,{fps:30});}
+ assert.ok(p.active.length>0&&p.active.length<=4);
+ assert.ok(p.active.every(v=>v.opacity===.45&&Object.values(PALETTES.dust).includes(v.color)&&v.x<u.x));
+ for(let i=13;i<=36;i++){state.tick=i;state.time=i/30;p.sync(state,{fps:30});}
+ assert.equal(p.active.length,0);
+ state.tick++;state.time+=1/30;u.x+=20;p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
+});

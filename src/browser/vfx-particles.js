@@ -26,7 +26,7 @@ export function effectPalette(kind,override,fallback='ivory'){return resolvePale
 const def=(count,life,speed,size,gravity,glow,palette)=>({count,life,speed,size,gravity,glow,palette});
 export const EMITTERS=Object.freeze({
  impact:def(9,.28,58,8,22,.8,'ivory'),contact:def(4,.22,35,6,12,.55,'ivory'),
- wall:def(7,.4,36,8,30,.18,'dust'),arrowTrail:def(2,.19,8,5,0,.35,'ivory'),
+ wall:def(7,.4,36,8,30,.18,'dust'),footDust:def(1,.36,5,8,-3,0,'dust'),arrowTrail:def(2,.19,8,5,0,.35,'ivory'),
  magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'lightning'),
  burningWeapon:def(1,.44,8,9,-22,.85,'ember'),burningProjectile:def(1,.35,8,8,-20,.85,'ember'),
  chainWeapon:def(1,.27,21,8,0,.95,'lightning'),chainProjectile:def(1,.20,18,7,0,.95,'lightning'),
@@ -56,11 +56,11 @@ export function resolvePalette(value,fallback='ivory'){
 }
 export function projectileStyle(appearance,override){return override==='orb'||override==='arrow'?override:appearance===1||appearance===3?'orb':'arrow';}
 export function createParticles(){
- const free=Array.from({length:MAX},()=>({})),active=[],seen=new Set(),dead=new Set(),status=new Map();
+ const free=Array.from({length:MAX},()=>({})),active=[],seen=new Set(),dead=new Set(),status=new Map(),footsteps=new Map();
  let battle=null,clock=0,lastTick=-1,seed=123456789,limit=240;
  const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
  function release(i){const p=active[i];active[i]=active[active.length-1];active.pop();free.push(p);}
- function clear(){while(active.length)free.push(active.pop());seen.clear();dead.clear();status.clear();battle=null;clock=0;lastTick=-1;seed=123456789;}
+ function clear(){while(active.length)free.push(active.pop());seen.clear();dead.clear();status.clear();footsteps.clear();battle=null;clock=0;lastTick=-1;seed=123456789;}
  function setBudget(n){limit=Math.max(0,Math.min(MAX,n|0));while(active.length>limit)release(active.length-1);}
  function advance(now){const dt=Math.max(0,Math.min(.25,now-clock));clock=now;
   for(let i=active.length-1;i>=0;i--){const p=active[i];p.age+=dt;if(p.age>=p.life){release(i);continue;}if(p.transfer){const t=p.age/p.life,travel=Math.max(0,Math.min(1,t));const dest=p.destination;const point=dest?.hp>0?(p.bodyTransfer?bodyBounds(dest,now,true,p.animate):dest):{x:p.toX,y:p.toY};const dx=point.x-p.fromX,dy=point.y-p.fromY;const length=Math.max(1,Math.hypot(dx,dy)),wave=Math.sin(travel*Math.PI)*Math.sin(travel*9+p.phase)*p.wobble;p.x=p.fromX+dx*travel-dy/length*wave;p.y=p.fromY+dy*travel+dx/length*wave-14*Math.sin(travel*Math.PI);}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;}}
@@ -73,7 +73,7 @@ export function createParticles(){
    p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
    const spread=options.spread,scale=options.scale||1;
    p.x=x+Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j);p.y=y+Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j);p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
-   p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
+   p.opacity=options.opacity??1;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
  function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20,resolveWeapon=null}={}){
@@ -133,6 +133,20 @@ export function createParticles(){
     }
   }
   if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.9:.98),scale:z.slow?1.18:1.55});
+  // Cosmetic dust comes last, leaving headroom for readable combat cues.
+  for(const u of units){
+   if(u.hp<=0){footsteps.delete(u.id);continue;}
+   const prev=footsteps.get(u.id),now=state.time;
+   if(!prev){footsteps.set(u.id,{x:u.x,y:u.y,distance:0,last:-Infinity});continue;}
+   const dx=u.x-prev.x,dy=u.y-prev.y,d=Math.hypot(dx,dy);prev.x=u.x;prev.y=u.y;
+   if(d<.08){prev.distance=0;continue;}
+   prev.distance=Math.min(18,prev.distance+d);
+   const saver=profile?.fps<=20,spacing=saver?18:12;
+   if(prev.distance<spacing||now-prev.last<(saver?.27:.16)||active.length>=limit*.75)continue;
+   prev.last=now;prev.distance=0;
+   const scale=u.type==='bruiser'?1.15:.9;
+   emit('footDust',u.x-dx/d*5*scale,u.y-dy/d*4*scale+3,null,{scale,opacity:.45,radius:2,vx:-dx/d*5,vy:-dy/d*3-2});
+  }
  }
  return {clear,sync,emit,advance,setBudget,active};
 }
@@ -178,7 +192,7 @@ export function drawParticles2D(ctx,particles){
  ctx.save();
  for(const p of particles){
   if(p.age<0)continue;
-  const t=Math.max(0,Math.min(1,p.age/p.life)),a=p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t),r=Math.max(.8,p.size*(.7+.3*t)*.5*1.35);
+  const t=Math.max(0,Math.min(1,p.age/p.life)),a=(p.transfer?Math.min(1,t*8,(1-t)*8):(1-t)*(1-t))*(p.opacity??1),r=Math.max(.8,p.size*(.7+.3*t)*.5*1.35);
   if(a<=0)continue;
   const sprite=particleSprite(p);
   if(sprite&&typeof ctx.drawImage==='function'){

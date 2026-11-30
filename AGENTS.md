@@ -75,3 +75,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Confirmed round finale: buffer at most 18 presentation snapshots per round; replay the last 0.6s (1s for match finale) at half speed, focus on the final exchange, then frame and celebrate the confirmed round winner for up to 950ms. Reduced-motion mode holds a static final frame. Fit Quick Play into the existing server result deadline, cancel on the next phase, and never modify simulation state.
 
 - Miniature defeat VFX: short standee topple, existing tinted costume/equipment tile scatter, then magical sparks. Burning and recent Chain contact color the dissolve; Chain event IDs are cosmetic metadata. Keep all defeat state in the browser, retain it in final replay snapshots, and avoid any gameplay or RNG changes.
+
+- Fighter health bars show exact HP with a short pale-gold trailing damage segment; reset on new rounds and healing, preserve snapshots for victory replays, omit animation in reduced motion. Foot dust uses measured displacement, a small budget-aware pooled emitter, muted ground-level opacity and no gameplay state.

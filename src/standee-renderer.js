@@ -1,3 +1,4 @@
+import {drawHealthFill} from './browser/health-trail.js?v=2026-11-30-effect-colors-528';
 import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-11-30-effect-colors-528';
 import {ARENA_HEADROOM} from './performance-settings.js?v=2026-11-30-effect-colors-528';
 import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-11-30-effect-colors-528';
@@ -160,7 +161,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function label(ctx,p){
   ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10-(p.jump||0),3-ARENA_HEADROOM,510),fraction=clamp(p.hp/p.maxHp,0,1);
   ctx.fillStyle='#171d1e';ctx.fillRect(p.x-width/2-2,y-2,width+4,8);
-  ctx.fillStyle=p.color;ctx.fillRect(p.x-width/2,y,width*fraction,4);
+  drawHealthFill(ctx,p.x-width/2,y,width,4,fraction,p.hpTrail,p.color);
   // Small class rune beneath the base, distinct from team color.
   ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3.5;ctx.strokeStyle='#171d1e';
   const text=p.type==='bruiser'?'B':p.type==='rogue'?'R':'A';ctx.strokeText(text,p.x,p.y+p.r*.77+6);ctx.fillStyle='#eee9d9';ctx.fillText(text,p.x,p.y+p.r*.77+6);ctx.restore();return y;

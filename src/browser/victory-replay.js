@@ -12,13 +12,13 @@ function unitSnapshot(u){
 export function createFinishBuffer(){
  let frames=[],enabled=false;
  function reset(match){frames=[];enabled=!!match;}
- function capture(battle,effects=[],particles=[],force=false){
+ function capture(battle,effects=[],particles=[],force=false,healthTrails=null){
   if(!enabled||(!force&&battle.tick%2!==0))return;
   const units=battle.units.map(unitSnapshot),byId=new Map(units.map(u=>[u.id,u]));
   const snapshot={battle:{time:battle.time,tick:battle.tick,arena:battle.arena,units,
    zones:(battle.zones||[]).map(z=>({...z})),
    projectiles:(battle.projectiles||[]).map(p=>({...p,source:byId.get(p.source?.id)||p.source,volley:p.volley?{...p.volley,origin:p.volley.origin?{...p.volley.origin}:null}:null}))},
-   effects:effects.map(e=>({...e})),particles:particles.map(p=>({...p}))};
+   effects:effects.map(e=>({...e})),particles:particles.map(p=>({...p})),healthTrails:new Map(healthTrails||[])};
   if(frames.at(-1)?.battle.tick===battle.tick)frames.pop();
   frames.push(snapshot);while(frames.length>18||frames[0].battle.time<battle.time-REPLAY_SECONDS-.067)frames.shift();
  }
