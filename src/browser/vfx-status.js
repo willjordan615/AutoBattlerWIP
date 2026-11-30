@@ -40,8 +40,8 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
  // Pale rim surrounding a dark steel core, backed by a dark keyline so the
  // motif remains readable over both light equipment and the slate floor.
 function outlinedStability(ctx,p,width,alpha=1){
- ctx.globalAlpha=alpha;ctx.strokeStyle='#18232e';ctx.lineWidth=width+3.8;ctx.stroke();
- ctx.strokeStyle=p.highlight;ctx.lineWidth=width+1.8;ctx.stroke();
+ ctx.globalAlpha=alpha;ctx.strokeStyle='#18232e';ctx.lineWidth=width+4.8;ctx.stroke();
+ ctx.strokeStyle=p.highlight;ctx.lineWidth=width+2.8;ctx.stroke();
  ctx.strokeStyle=p.secondary;ctx.lineWidth=width;ctx.stroke();
 }
 export function drawAnchor(ctx,b,remaining,animate,palette){
