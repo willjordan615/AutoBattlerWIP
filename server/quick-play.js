@@ -15,7 +15,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  const sessions=new Map(),games=new Map(),queue=[];
  let queueDeadline=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
- const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
+ const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{ref:s.connectionRef,gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
  function removeQueued(s){const i=queue.indexOf(s);if(i>=0)queue.splice(i,1);if(!queue.length)queueDeadline=null;}
  function authenticate(id,guestId){const s=sessions.get(id);if(!s||s.left||s.guestId!==guestId)fail(401,'Session expired');return s;}
  function activeSeat(g){return g.match.phase==='draft'?g.match.draft.order[g.match.draft.turn]:null;}
@@ -59,14 +59,14 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function pump(){
   const t=now();
-  for(const s of [...queue])if(s.left||t-s.lastSeen>=rules.queueLeaseMs){if(!s.left)report('queue_lease_expired');removeQueued(s);sessions.delete(s.id);}
+  for(const s of [...queue])if(s.left||t-s.lastSeen>=rules.queueLeaseMs){if(!s.left)report('queue_lease_expired',{ref:s.connectionRef});removeQueued(s);sessions.delete(s.id);}
   while(queue.length&&games.size<rules.maxMatches&&(queue.length>=4||t>=queueDeadline||queue.every(s=>s.ready))){
    const group=queue.splice(0,4);queueDeadline=queue.length?queue[0].joined+rules.queueMs:null;
    createGame(group,t);
   }
   for(const [id,g] of games){
    if(g.humans.every(s=>!s||s.left||t-s.lastSeen>=rules.abandonedMs)||(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs)){
-    report(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs?'finished_session_expired':'match_abandoned');games.delete(id);for(const s of g.humans)if(s)sessions.delete(s.id);continue;
+    for(const s of g.humans)if(s&&!s.left)report(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs?'finished_session_expired':'match_abandoned',{ref:s.connectionRef});games.delete(id);for(const s of g.humans)if(s)sessions.delete(s.id);continue;
    }
    if(g.phase==='draft')advanceDraft(g,t);
    else if(g.phase==='combat'&&t>=g.deadline){
@@ -80,11 +80,11 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function state(s,revision){
   const t=now();
-  if(!s.game)return {status:'queued',serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready};
+  if(!s.game)return {status:'queued',connectionRef:s.connectionRef,serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready};
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
-  const out={status:'matched',revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,humans:g.humans.map(x=>Boolean(x&&!x.left))};
+  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,humans:g.humans.map(x=>Boolean(x&&!x.left))};
   if(revision!==g.revision)Object.assign(out,{match:g.phase==='combat'?copy(g.replay):publicMatch(g.match),types:[...g.types],completedDraft:copy(g.completedDraft),result:copy(g.result)});
   return out;
  }
@@ -94,13 +94,13 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,type,guestId:guest?.id,guestName:guest?.name,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
   return {token:id,...state(s)};
  }
  function get(id,revision,guestId){const s=authenticate(id,guestId);touch(s);pump();if(!sessions.has(id))fail(401,'Session expired');return state(s,revision);}
- function recover(guestId){pump();if(!guestId)return {token:null};const s=[...sessions.values()].find(s=>s.guestId===guestId&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));if(!s)return {token:null};report('seat_recovered',{phase:s.game?'match':'queue'});return {token:s.id};}
- function connection(id,input,guestId){const s=authenticate(id,guestId);const reasons=['network','timeout','auth','server','client'];if(!input||Object.keys(input).length!==2||!reasons.includes(input.reason)||!Number.isSafeInteger(input.durationMs)||input.durationMs<0||input.durationMs>86400000)fail(400,'Invalid connection report');const t=now();if(s.lastDiagnostic===undefined||t-s.lastDiagnostic>=10000){s.lastDiagnostic=t;report('client_reconnected',{reason:input.reason,durationMs:input.durationMs});}return {ok:true};}
+ function recover(guestId){pump();if(!guestId)return {token:null};const s=[...sessions.values()].find(s=>s.guestId===guestId&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));if(!s)return {token:null};report('seat_recovered',{ref:s.connectionRef,phase:s.game?'match':'queue'});return {token:s.id};}
+ function connection(id,input,guestId){const s=authenticate(id,guestId);const reasons=['network','timeout','auth','server','client'];if(!input||Object.keys(input).length!==2||!reasons.includes(input.reason)||!Number.isSafeInteger(input.durationMs)||input.durationMs<0||input.durationMs>86400000)fail(400,'Invalid connection report');const t=now();if(s.lastDiagnostic===undefined||t-s.lastDiagnostic>=10000){s.lastDiagnostic=t;report('client_reconnected',{ref:s.connectionRef,reason:input.reason,durationMs:input.durationMs});}return {ok:true};}
  function ready(id,input,guestId){
   const s=authenticate(id,guestId);
   if(!input||typeof input.ready!=='boolean'||Object.keys(input).length!==1)fail(400,'Expected a ready vote');

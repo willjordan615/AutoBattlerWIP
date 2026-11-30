@@ -182,3 +182,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .round-stat[data-art]{position:relative;padding-left:56px;min-height:67px}
 .round-stat[data-art]::before{content:"";position:absolute;top:6px;left:1px;width:47px;height:55px;background:var(--portrait) center/contain no-repeat;border:1px solid #70634d;border-radius:3px}
 @media(max-width:360px){#choices>.chassis-choice{padding-left:85px;min-height:101px}#choices>.chassis-choice::before{width:63px;height:80px}}
+
+/* Keep connection failures visible without blocking play or draft controls. */
+#connectionNotice{position:sticky;top:0;z-index:30;margin:0 0 .5rem;padding:.55rem .75rem;background:#302820;color:#f4d16f;border:1px solid #806944;border-radius:5px;font-size:.85rem;text-align:center;overflow-wrap:anywhere}
+#connectionNotice[hidden]{display:none}
