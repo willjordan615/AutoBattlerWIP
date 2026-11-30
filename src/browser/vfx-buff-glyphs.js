@@ -1,0 +1,38 @@
+// Small deterministic buff glyph streams. No per-unit emitter allocations,
+// simulation RNG, or dependency on pooled combat particle capacity.
+import {softStroke} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
+const TAU=Math.PI*2;
+export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
+ if(alpha<=0)return;
+ ctx.save();ctx.beginPath();
+ if(kind==='anchor'){
+  // Small ring, shank, crossbar and curved flukes. No enclosing shield.
+  ctx.arc(x,y-4.4*s,1.25*s,0,TAU);
+  ctx.moveTo(x,y-3.15*s);ctx.lineTo(x,y+3.6*s);
+  ctx.moveTo(x-2.65*s,y-1.65*s);ctx.lineTo(x+2.65*s,y-1.65*s);
+  ctx.moveTo(x-4.4*s,y+.5*s);ctx.quadraticCurveTo(x-4*s,y+3.9*s,x,y+3.6*s);ctx.quadraticCurveTo(x+4*s,y+3.9*s,x+4.4*s,y+.5*s);
+  ctx.moveTo(x-2.8*s,y+1.45*s);ctx.lineTo(x-4.4*s,y+.5*s);ctx.lineTo(x-4.8*s,y+2.2*s);
+  ctx.moveTo(x+2.8*s,y+1.45*s);ctx.lineTo(x+4.4*s,y+.5*s);ctx.lineTo(x+4.8*s,y+2.2*s);
+ }else{
+  ctx.moveTo(x,y-4.1*s);ctx.lineTo(x,y+4.1*s);
+  ctx.moveTo(x-3.7*s,y);ctx.lineTo(x+3.7*s,y);
+ }
+ softStroke(ctx,pal.highlight,(kind==='anchor'?1.65:2.2)*s,alpha,pal.primary);
+ ctx.restore();
+}
+export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity){
+ if(remaining<=0)return;
+ const count=animate?5:3,fade=Math.min(1,remaining/.20);
+ const size=Math.max(.85,Math.min(1.55,b.scale||1));
+ const width=Math.max(11,b.rx*.78),height=Math.max(17,b.ry*.95);
+ const seed=(Number(id)||0)*.173+(kind==='anchor'?.37:0);
+ for(let i=0;i<count;i++){
+  const phase=animate?((time/.95+i/count+seed)%1+1)%1:(i+.5)/count;
+  const side=(i%2?1:-1),jitter=.66+.30*Math.sin(i*2.4+seed);
+  // Begin near the lower body, spread gently outward, and dissolve near the shoulders.
+  const x=b.x+side*width*(jitter+.32*phase)+(animate?Math.sin(phase*Math.PI*2+i)*2*size:0);
+  const y=Math.max(6,b.y+b.ry*.58-phase*height*1.48);
+  const opacity=animate?Math.min(1,phase/.12,(1-phase)/.28):.92;
+  drawBuffGlyph(ctx,kind,x,y,size*(.89+.12*(i%3)),fade*opacity,pal);
+ }
+}

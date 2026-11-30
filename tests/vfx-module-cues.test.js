@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawChainArc} from '../src/browser/effects-renderer.js';
 import {drawModuleCue} from '../src/browser/vfx-module-cues.js';
-import {drawStatuses,drawAnchor,drawDisengageTrails} from '../src/browser/vfx-status.js';
+import {drawBuffGlyphs} from '../src/browser/vfx-buff-glyphs.js';
+import {drawStatuses,drawDisengageTrails} from '../src/browser/vfx-status.js';
 import {createParticles,BUDGETS,PALETTES,effectPalette,EFFECT_FAMILIES} from '../src/browser/vfx-particles.js';
 import {ARENAS,STEP,tick} from '../src/simulation.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
@@ -55,9 +56,30 @@ test('stability rim and mobility colors have strong nominal contrast on the aren
  const L=hex=>{const v=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
  for(const bg of ['#484d49','#3e4543','#626760','#19263a'])for(const color of [PALETTES.stability.highlight,PALETTES.agility.primary])assert.ok((L(color)+.05)/(L(bg)+.05)>4.4);
 });
-test('literal anchor and chain use a soft spectral outline without black keylines in both motion modes',()=>{
- const calls=[];const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>{calls.push([k,...args]);}),set:(o,k,v)=>{o[k]=v;calls.push([k,v]);return true;}});
- const b={x:200,y:180,rx:34,ry:43,scale:2};for(const animate of [false,true]){calls.length=0;drawAnchor(ctx,b,1.4,animate,PALETTES.stability);assert.ok(calls.some(v=>v[0]==='quadraticCurveTo'));assert.ok(calls.filter(v=>v[0]==='ellipse').length>=2);assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.highlight));assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.primary));assert.ok(!calls.some(v=>v[0]==='strokeStyle'&&v[1]==='#18232e'));assert.ok(calls.some(v=>v[0]==='shadowBlur'&&v[1]>0));}
+test('regen and anchor share a rising soft glyph stream with recognizable distinct shapes',()=>{
+ const b={x:200,y:180,rx:34,ry:43,scale:1.3};
+ for(const animate of [false,true])for(const kind of ['regen','anchor']){
+  const {ctx,calls}=recorder();drawBuffGlyphs(ctx,kind,b,.52,0,animate,effectPalette(kind),1);
+  const count=calls.filter(v=>v[0]==='beginPath').length;
+  assert.ok(count>1&&count<=(animate?5:3));
+  assert.equal(calls.some(v=>v[0]==='quadraticCurveTo'),kind==='anchor');
+  assert.equal(calls.some(v=>v[0]==='arc'),kind==='anchor');
+  assert.ok(calls.filter(v=>v[0]==='moveTo').every(v=>Math.abs(v[1]-b.x)<b.rx*1.5));
+  assert.ok(calls.some(v=>v[0]==='stroke'));
+ }
+ const first=recorder(),later=recorder();
+ drawBuffGlyphs(first.ctx,'regen',b,.25,0,true,PALETTES.emerald);
+ drawBuffGlyphs(later.ctx,'regen',b,.30,0,true,PALETTES.emerald);
+ assert.ok(later.calls.find(v=>v[0]==='moveTo')[2]<first.calls.find(v=>v[0]==='moveTo')[2]);
+ const expired=recorder();drawBuffGlyphs(expired.ctx,'anchor',b,1,0,true,PALETTES.stability,0);assert.equal(expired.calls.length,0);
+});
+test('active anchor and injured regen render glyphs even with reduced motion',()=>{
+ const u=unit(0,0);u.chassis.passives=['regen'];u.anchorUntil=2;const battle={time:1,units:[u]},active=recorder();
+ drawStatuses(active.ctx,battle,()=>null,true,true,false);
+ assert.ok(active.calls.some(v=>v[0]==='quadraticCurveTo'));
+ assert.ok(active.calls.filter(v=>v[0]==='beginPath').length>=6);
+ u.hp=u.maxHp;u.anchorUntil=1;const inactive=recorder();drawStatuses(inactive.ctx,battle,()=>null,true,true,false);
+ assert.equal(inactive.calls.filter(v=>v[0]==='beginPath').length,0);
 });
 test('actual particles use the semantic movement and stability families',()=>{
  for(const name of ['haste','rally','evade','anchor']){const p=createParticles();p.emit(name,100,100);assert.ok(p.active.length);assert.ok(p.active.every(v=>Object.values(effectPalette(name)).includes(v.color)));}

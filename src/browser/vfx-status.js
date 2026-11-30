@@ -2,6 +2,7 @@
 import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
 import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-11-30-effect-colors-528';
 import {drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 const TAU=Math.PI*2;
 export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
@@ -41,7 +42,11 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
   }
   const brackets=(kind,base,wide,low,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.5:1.8;ctx.beginPath();
    for(const sign of [-1,1]){const points=[[sign*(wide-.20),low-.32],[sign*wide,low-.20],[sign*wide,low+.20],[sign*(wide-.20),low+.32]];for(let i=0;i<points.length;i++){const p=bodyPoint(b,...points[i]);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}}if(base==='stability'){const p=effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette);outlinedStability(ctx,p,standeeActive?3:2,alpha);}else softStroke(ctx,color(kind,base),standeeActive?2.5:1.8,alpha);};
-  if(u.anchorUntil>now)drawAnchor(ctx,b,u.anchorUntil-now,animate,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette));
+  // Beneficial buffs share the rising glyph language; independent of optional particles.
+  if(u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
+   drawBuffGlyphs(ctx,'regen',b,now,u.id,!reducedMotion,effectPalette('regen',cosmetics(u.owner,u.id,'regen')?.palette));
+  if(u.anchorUntil>now)
+   drawBuffGlyphs(ctx,'anchor',b,now,u.id,!reducedMotion,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette),u.anchorUntil-now);
   if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
   if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);softStroke(ctx,color('retaliation','ember'),standeeActive?2.6:1.8,.62);}
   if(u.focusUntil>now){ctx.fillStyle=color('focus','ivory');ctx.globalAlpha=.88;for(let i=0;i<3;i++){const a=i*TAU/3+(animate?now*4:0),p=bodyPoint(b,Math.cos(a)*.74,-.23+Math.sin(a)*.39);ctx.beginPath();ctx.arc(p.x,p.y,standeeActive?3.4:2.1,0,TAU);softFill(ctx,color('focus','ivory'),.88,3);}}
@@ -59,23 +64,4 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
  // A spectral steel-blue shape with a pale luminous center, not a black keyline.
 function outlinedStability(ctx,p,width,alpha=1){
  softStroke(ctx,p.highlight,width,alpha,p.primary);
-}
-export function drawAnchor(ctx,b,remaining,animate,palette){
- const age=Math.max(0,1.5-remaining),drop=animate?Math.max(0,1-age/.18):0;
- const s=Math.max(.72,Math.min(2.6,b.rx/18,b.ry/18));
- const x=b.x+b.rx*.25,y=Math.min(503-10*s,b.y+b.ry*.56)-drop*14*s;
- ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- // Ring, crossbar, shank, curved flukes, and upward arrow tips.
- ctx.beginPath();ctx.arc(x,y-13*s,3.2*s,0,TAU);
- ctx.moveTo(x,y-9.8*s);ctx.lineTo(x,y+9*s);
- ctx.moveTo(x-7*s,y-5*s);ctx.lineTo(x+7*s,y-5*s);
- ctx.moveTo(x-12*s,y+2*s);ctx.quadraticCurveTo(x-10*s,y+10*s,x,y+9*s);ctx.quadraticCurveTo(x+10*s,y+10*s,x+12*s,y+2*s);
- ctx.moveTo(x-7*s,y+4*s);ctx.lineTo(x-12*s,y+2*s);ctx.lineTo(x-13*s,y+7*s);
- ctx.moveTo(x+7*s,y+4*s);ctx.lineTo(x+12*s,y+2*s);ctx.lineTo(x+13*s,y+7*s);
- const fade=Math.min(1,Math.max(0,remaining/.22));
- outlinedStability(ctx,palette,2.4*s,.90*fade);
- // Short linked chain from anchor toward the character body.
- for(let i=0;i<2;i++){ctx.beginPath();ctx.ellipse(x,y-(20+i*5)*s,2.2*s,3.5*s,i%2?.65:-.65,0,TAU);outlinedStability(ctx,palette,1.35*s,.78*fade);}
- if(age<.28&&animate&&age>=.18){const t=(age-.18)/.10;ctx.beginPath();ctx.ellipse(x,y+10*s,(12+11*t)*s,(3+3*t)*s,0,0,TAU);outlinedStability(ctx,palette,1.7*s,(1-t)*.75*fade);}
- ctx.restore();
 }

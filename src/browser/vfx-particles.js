@@ -31,8 +31,8 @@ export const EMITTERS=Object.freeze({
  chainWeapon:def(1,.27,21,8,0,.95,'lightning'),chainProjectile:def(1,.20,18,7,0,.95,'lightning'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
- guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(6,.42,24,10,0,.8,'stability'),
- regen:def(3,.65,5,8,-12,.5,'emerald'),
+ guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(3,.42,8,8,-15,.65,'stability'),
+ regen:def(3,.65,5,9,-12,.7,'emerald'),
  siphon:def(8,.48,0,11,0,.65,'crimson'),
  sunder:def(5,.36,27,7,24,.25,'ivory'),
  slow:def(2,.42,8,8,-6,.35,'frost'),
@@ -98,7 +98,7 @@ export function createParticles(){
    else if(e.kind==='wallImpact')emit('wall',e.x,e.y,pal);
    else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));
     const dx=b.x-a.x,dy=b.y-a.y;for(let i=1;i<=3;i++){const t=i/4;emit('chainProjectile',a.x+dx*t,a.y+dy*t,pal,{radius:3});}}
-   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit(e.ability==='anchor'?'anchor':'guard',b.x,b.y,palette(e.owner,e.sourceId??e.id,e.ability)??pal,around(b,.5));}
+   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit(e.ability==='anchor'?'anchor':'guard',b.x,b.y,palette(e.owner,e.sourceId??e.id,e.ability)??pal,{...around(b,.5),vy:e.ability==='anchor'?-16:0});}
    else if(e.kind==='reaction'&&e.ability==='focus'){const b=at(e.x,e.y,{owner:e.owner});emit('focus',b.x,b.y-(standeeActive?0:12),pal,around(b,.35));}
    else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
   }
