@@ -1,5 +1,6 @@
 // A bounded presentation-only replay of actual final combat snapshots. Never
 // advance, clone, or restore the simulation RNG or authoritative match state.
+import {replayRenderBattle} from './render-interpolation.js?v=2026-11-30-effect-colors-528';
 export const REPLAY_SECONDS=1.0,ROUND_REPLAY_SECONDS=.6,REPLAY_RATE=.5,CELEBRATION_MS=950;
 function focusOf(subjects){
  if(!subjects.length)return {x:360,y:260,spreadX:720,spreadY:520};
@@ -56,5 +57,7 @@ export function victoryHop(id,elapsed){
 }
 export function replayFrame(sequence,elapsed){
  const start=sequence.frames[0].battle.time,until=start+elapsed*REPLAY_RATE/1000;
- return sequence.frames.findLast(f=>f.battle.time<=until)||sequence.frames[0];
+ const frames=sequence.frames,index=frames.findLastIndex(f=>f.battle.time<=until),before=frames[Math.max(0,index)],after=frames[index+1];
+ if(!after||index<0||until<=before.battle.time||sequence.reducedMotion)return before;
+ return {...before,battle:replayRenderBattle(before.battle,after.battle,until)};
 }

@@ -106,7 +106,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function base(ctx,p,ghost=false){
   const {x,y,r,color}=p;
   ctx.save();
-  if(!ghost){ellipse(ctx,x+2,y+4,r+5,r*.78+4,'rgba(0,0,0,.33)');ellipse(ctx,x,y,r+2,r+2,null,'rgba(225,229,219,.30)',1);}
+  if(!ghost){ellipse(ctx,x+1,y+3,r+3,r*.76+2,'rgba(0,0,0,.22)');ellipse(ctx,x,y,r+2,r+2,null,'rgba(225,229,219,.30)',1);}
   ellipse(ctx,x,y+3,r+3,r*.77,'#171d22',null);
   ellipse(ctx,x,y+1,r+3,r*.77,color,p.selected?'#ffffff':p.local?'#eef0e7':'#20252a',p.selected||p.local?2:1.5);
   ellipse(ctx,x,y,r*.64,r*.36,'#373d40',null);
