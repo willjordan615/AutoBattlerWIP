@@ -50,3 +50,12 @@ test('compact draft keeps all offers and controls available in both orientations
  assert.match(draft,/for\(const card of draft.originalPool\)/);assert.match(draft,/showDetails\(card.name,cardDetail\(card\)\)/);
  assert.match(draft,/selection.append\(slot\)/);assert.match(draft,/selection.append\(passive\)/);
 });
+
+test('new drafts align to the standings without scrolling on each selection',()=>{
+ const game=read('src/game.js');
+ assert.match(game,/if\(key===draftScrollKey\)return/);
+ assert.match(game,/view==='draft'&&match\?String\(match.seed\)\+':'\+match.round:null/);
+ assert.match(game,/if\(view!=='draft'\|\|draftScrollKey!==key\)return/);
+ assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
+ assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
+});
