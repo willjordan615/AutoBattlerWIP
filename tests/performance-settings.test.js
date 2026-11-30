@@ -16,3 +16,9 @@ test('advisor recommends only after sustained poor rendering',()=>{
  result=a.observe({elapsed:70,work:30,fps:30,preset:'balanced'});assert.equal(result,'saver');a.reset();
  for(let i=0;i<240;i++)assert.equal(a.observe({elapsed:16.7,work:2,fps:30,preset:'balanced'}),null);
 });
+
+test('decorative rear wall keeps logical arena tap coordinates aligned',()=>{
+ const bounds={left:10,top:20,width:360,height:308};
+ assert.deepEqual(arenaPoint(bounds,190,68,96),{x:360,y:0});
+ assert.deepEqual(arenaPoint(bounds,190,198,96),{x:360,y:260});
+});

@@ -19,7 +19,7 @@ test('three distinct modular pieces cached per pose and team',()=>{
 });
 test('stage is cached and rebuilt only for changed geometry or raster scale',()=>{
  const {renderer,canvases,ctx}=harness(),arena=Object.freeze({obstacles:Object.freeze([Object.freeze({x:100,y:120,w:40,h:80})])});
- assert.equal(renderer.terrain(ctx,arena,true,.75),true);assert.equal(canvases.length,1);assert.equal(canvases[0].width,540);assert.equal(canvases[0].height,390);
+ assert.equal(renderer.terrain(ctx,arena,true,.75),true);assert.equal(canvases.length,1);assert.equal(canvases[0].width,540);assert.equal(canvases[0].height,462);
  renderer.terrain(ctx,structuredClone(arena),true,.75);assert.equal(canvases.length,1);
  renderer.terrain(ctx,arena,true,1);assert.equal(canvases.length,2);
 });
@@ -177,10 +177,10 @@ test('alternate pose frames render and are cached for light chassis',()=>{
  }
 });
 
-test('rogue art scale increases by 20 percent without changing base or top-edge protection',()=>{
+test('rogue art scale increases by 20 percent without changing base or shrinking near rear wall',()=>{
  const r=11,old=r*STANDEE_SCALE*LIGHT_ART_MULTIPLIER/96;
  assert.ok(Math.abs(artScale(r,200,0,'rogue')/old-1.2)<1e-9);
- assert.equal(artScale(r,30,0,'rogue'),artScale(r,30,0,'ranged'));
+ assert.equal(artScale(r,30,0,'rogue'),artScale(r,200,0,'rogue'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'rogue',x:100,y:200,r,hp:10,maxHp:10,color:'#64b3ff'});
  renderer.piece(ctx,p,0,false);const image=calls.filter(c=>c[0]==='drawImage').at(-1);
  assert.ok(Math.abs(image[4]-128*old*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
@@ -190,7 +190,7 @@ test('rogue art scale increases by 20 percent without changing base or top-edge 
 test('ranged art and afterimages are 20 percent larger while the base stays fixed',()=>{
  const r=11,old=r*STANDEE_SCALE*LIGHT_ART_MULTIPLIER/96;
  assert.ok(Math.abs(artScale(r,200,0,'ranged')/old-1.2)<1e-9);
- assert.equal(artScale(r,30,0,'ranged'),artScale(r,30,0,'bruiser'));
+ assert.equal(artScale(r,30,0,'ranged'),artScale(r,200,0,'ranged'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'ranged',x:100,y:200,r,hp:10,maxHp:10,color:'#64b3ff'});
  assert.equal(renderer.piece(ctx,p,0,false),true);
  const width=()=>calls.filter(c=>c[0]==='drawImage').at(-1)[4];
@@ -210,5 +210,12 @@ test('equipped standee weapon glows render continuously above the artwork with s
   assert.ok(glows.length>=2,type);assert.ok(glows.every(g=>g.args[5]>=7&&g.args[5]<=17));
   assert.ok(glows.some(g=>g.stops.at(-1)[1]==='#e6532700'));assert.ok(glows.some(g=>g.stops.at(-1)[1]==='#787cdb00'));
   assert.ok(calls.some(c=>c[0]==='drawImage'));
+ }
+});
+
+test('full-size standees fit rear wall headroom even at maximum growth',()=>{
+ for(const [type,r] of [['bruiser',16.8],['rogue',12.32],['ranged',12.32]]){
+  const y=20+r,s=artScale(r,y,2,type);assert.equal(s,artScale(r,250,0,type));
+  assert.ok(y-112*s-2>=-96);assert.ok(y-91*s-28>=-96);
  }
 });

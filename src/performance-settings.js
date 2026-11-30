@@ -1,4 +1,5 @@
 // Client-only rendering preferences; never read by engine or server.
+export const ARENA_HEADROOM=96;
 const KEY='ab-performance-v1';
 export const PRESETS=Object.freeze({
  saver:Object.freeze({fps:20,scale:.75,afterimages:false,damageNumbers:false,effectLimit:60,grid:false}),
@@ -13,7 +14,7 @@ export function normalizeSettings(v){
 export function loadSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{return normalizeSettings(null);}}
 export function saveSettings(v){const clean=normalizeSettings(v);try{localStorage.setItem(KEY,JSON.stringify(clean));}catch{}return clean;}
 export function renderProfile(v){const s=normalizeSettings(v),p=PRESETS[s.preset];return {...p,afterimages:p.afterimages&&!s.reducedMotion,damageNumbers:p.damageNumbers&&!s.reducedMotion};}
-export function arenaPoint(bounds,clientX,clientY){return {x:(clientX-bounds.left)*720/bounds.width,y:(clientY-bounds.top)*520/bounds.height};}
+export function arenaPoint(bounds,clientX,clientY,headroom=0){return {x:(clientX-bounds.left)*720/bounds.width,y:(clientY-bounds.top)*(520+headroom)/bounds.height-headroom};}
 export function createFrameGate(){let next=null;return {reset(){next=null;},due(now,fps){const interval=1000/fps;if(next===null||now>=next-1){next=next===null||now-next>interval?now+interval:next+interval;return true;}return false;}};}
 export function createPerformanceAdvisor(){
  let count=0,slow=0,cost=0,windows=0;

@@ -8,7 +8,7 @@ import {loadGuest} from './guest-client.js?v=2026-11-30-effect-colors-528';
 import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-11-30-effect-colors-528';
 import {setupHistory} from './history-client.js?v=2026-11-30-effect-colors-528';
 import {setupAccounts} from './account-client.js?v=2026-11-30-effect-colors-528';
-import {loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-11-30-effect-colors-528';
+import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-11-30-effect-colors-528';
 import {createSettingsUI} from './settings-ui.js?v=2026-11-30-effect-colors-528';
 import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-11-30-effect-colors-528';
 import {createStandeeRenderer} from './standee-renderer.js?v=2026-11-30-effect-colors-528';
@@ -51,7 +51,7 @@ function prepareGraphics(force=false){
  if(!force&&key===warmKey)return;warmKey=key;
  standees.setAppearanceSeed(match?.seed);
  const tasks=[...buffWarmTasks(),...weaponWarmTasks()];
- if(!settings.reducedMotion){tasks.push(()=>particleGPU.prepare(profile.scale),...particleWarmTasks());}
+ if(!settings.reducedMotion){tasks.push(()=>particleGPU.prepare(profile.scale,standeeActive?ARENA_HEADROOM:0),...particleWarmTasks());}
  if(standeeActive&&drafting)tasks.push(...standees.warmTasks(pieces,arena,profile.grid,profile.scale,!settings.reducedMotion&&profile.fps>20));
  prewarmer.start(tasks);
 }
@@ -70,7 +70,7 @@ function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings
 document.addEventListener?.('pointerdown',()=>syncWake(true));
 globalThis.addEventListener?.('pagehide',()=>wakeLock.update(false));
 globalThis.addEventListener?.('pageshow',()=>syncWake());
-function applyGraphics(value){const changed=settings.preset!==value.preset||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);standeeActive=settings.theme==='standees'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round(520*profile.scale);effects=[];particles.clear();dotReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
+function applyGraphics(value){const changed=settings.preset!==value.preset||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);standeeActive=settings.theme==='standees'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
 function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
 function scheduleFrame(){
  if(view!=='fight'||paused||replayDone||document.hidden)return;
@@ -126,7 +126,7 @@ function selectFighter(owner,slot){$('fighterInfo').open=true;inspected={owner,s
 function renderInspector(){renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen:value=>{advancedOpen=value;},selectFighter,COLORS});}
 canvas.addEventListener('click',event=>{
  if(!battle||!match)return;
- const {x,y}=arenaPoint(canvas.getBoundingClientRect(),event.clientX,event.clientY);
+ const {x,y}=arenaPoint(canvas.getBoundingClientRect(),event.clientX,event.clientY,standeeActive?ARENA_HEADROOM:0);
  let closest=null,d=Infinity;
  for(const u of battle.units){const r=radiusOf(u)+13,dist=Math.hypot(u.x-x,u.y-y);if(dist<=r&&dist<d){closest=u;d=dist}}
  if(closest)selectFighter(closest.owner,closest.id%100);
@@ -173,7 +173,7 @@ function collectEffects(){
  }
  if(effects.length>profile.effectLimit)effects=effects.slice(-profile.effectLimit);
 }
-function drawEffects(){if(battle&&view==='fight'&&particles.active.length){if(!particleGPU.draw(ctx,particles.active,profile.scale))drawParticles2D(ctx,particles.active);}effects=drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.fps>20});}
+function drawEffects(){if(battle&&view==='fight'&&particles.active.length){if(!particleGPU.draw(ctx,particles.active,profile.scale,standeeActive?ARENA_HEADROOM:0))drawParticles2D(ctx,particles.active);}effects=drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.fps>20});}
 function drawMovement(){drawMovementEffects({battle,ctx,effects,standeeActive,standees,COLORS,cosmetics:cosmeticFor,animate:!settings.reducedMotion&&profile.fps>20});}
 function draw(){standees.setAppearanceSeed(match?.seed);drawArena({ctx,profile,standeeActive,standees,battle,COLORS,localSeat,inspected,settings,drawEffects,drawMovementEffects:drawMovement});}
 function step(){if(view!=='fight'||replayDone)return;const result=tick(battle,STEP);collectEffects();for(const event of battle.events.splice(0))log(event);if(result!==null){$('timer').textContent=battle.time.toFixed(1)+'s';}if(result!==null){if(online)replayDone=true;else endCombat();}else if($('fighterInfo').open&&inspected&&battle.tick%6===0)renderInspector()}

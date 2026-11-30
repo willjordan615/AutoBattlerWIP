@@ -1,3 +1,4 @@
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-11-30-effect-colors-528';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
@@ -109,7 +110,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }else{
    ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.font='bold 16px system-ui';
    ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#142034';
-   const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});const x=b.x,y=standeeActive&&b.rx>0?Math.max(8,b.headY-10-t*24):e.y-26-t*26;
+   const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});const x=b.x,y=standeeActive&&b.rx>0?Math.max(8-ARENA_HEADROOM,b.headY-10-t*24):e.y-26-t*26;
    const label='-'+(e.dot||e.value<.5?(e.value<.1?e.value.toFixed(2):e.value.toFixed(1)):Math.round(e.value));
    ctx.strokeText(label,x,y);ctx.fillStyle='#fff0d1';
    ctx.fillText(label,x,y);ctx.restore();

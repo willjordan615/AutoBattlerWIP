@@ -1,3 +1,4 @@
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-11-30-effect-colors-528';
 // Small deterministic buff glyph streams. No per-unit emitter allocations,
 // simulation RNG, or dependency on pooled combat particle capacity.
 import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-11-30-effect-colors-528';
@@ -53,7 +54,7 @@ export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity
   const side=(i%2?1:-1),jitter=.66+.30*Math.sin(i*2.4+seed);
   // Begin near the lower body, spread gently outward, and dissolve near the shoulders.
   const x=b.x+side*width*(jitter+.32*phase)+(animate?Math.sin(phase*Math.PI*2+i)*2*size:0);
-  const y=Math.max(6,b.y+b.ry*.58-phase*height*1.48);
+  const y=Math.max(6-ARENA_HEADROOM,b.y+b.ry*.58-phase*height*1.48);
   const opacity=animate?Math.min(1,phase/.12,(1-phase)/.28):.92;
   drawBuffGlyph(ctx,kind,x,y,size*(.89+.12*(i%3)),fade*opacity,pal);
  }

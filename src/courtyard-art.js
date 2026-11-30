@@ -24,3 +24,21 @@ export function paintCourtyard(c,arena,detail=true){
   c.strokeStyle='#929487';c.lineWidth=1;c.strokeRect(o.x+.5,o.y+.5,Math.max(0,o.w-1),Math.max(0,o.h-1));c.restore();
  }
 }
+
+// Decorative rear wall above the logical arena; painted only into cached terrain.
+export function paintRearWall(c,height=96,detail=true){
+ const top=-height;
+ const g=c.createLinearGradient(0,top,0,0);g.addColorStop(0,'#272c2c');g.addColorStop(1,'#41453e');
+ c.fillStyle=g;c.fillRect(0,top,720,height);
+ c.strokeStyle='#303632';c.lineWidth=1;
+ if(detail){c.beginPath();for(let j=0;j<4;j++){const y=top+j*24;c.moveTo(0,y);c.lineTo(720,y);for(let x=-(j%2)*36;x<720;x+=72){c.moveTo(x,y);c.lineTo(x,y+24);}}c.stroke();}
+ for(const x of [116,360,604]){
+  c.fillStyle='#202626';c.fillRect(x-33,top+8,66,height-22);
+  c.fillStyle='#4d4840';c.fillRect(x-35,top+5,70,5);
+  const cloth=c.createLinearGradient(x-29,0,x+29,0);cloth.addColorStop(0,'#454b48');cloth.addColorStop(.5,'#5a5c50');cloth.addColorStop(1,'#414643');
+  c.beginPath();c.moveTo(x-29,top+10);c.lineTo(x+29,top+10);c.lineTo(x+29,-19);c.lineTo(x,-7);c.lineTo(x-29,-19);c.closePath();c.fillStyle=cloth;c.fill();
+  c.strokeStyle='#82765b';c.lineWidth=1.4;c.stroke();
+  if(detail){c.beginPath();c.moveTo(x,top+26);c.lineTo(x+10,top+41);c.lineTo(x,top+56);c.lineTo(x-10,top+41);c.closePath();c.strokeStyle='#77715a';c.stroke();}
+ }
+ c.fillStyle='#252b29';c.fillRect(0,-5,720,5);c.fillStyle='#81765d';c.fillRect(0,-5,720,1.5);
+}

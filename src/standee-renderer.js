@@ -1,4 +1,5 @@
-import {paintCourtyard} from './courtyard-art.js?v=2026-11-30-effect-colors-528';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-11-30-effect-colors-528';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-11-30-effect-colors-528';
 import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-30-effect-colors-528';
 import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-11-30-effect-colors-528';
@@ -14,7 +15,7 @@ export const BRUISER_ART_MULTIPLIER=1.20;
 export const LIGHT_ART_MULTIPLIER=1.20;
 export const ROGUE_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;
 export const RANGED_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;
-export const artScale=(r,y,bob=0,type=null)=>Math.min(r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'?ROGUE_ART_MULTIPLIER:type==='ranged'?RANGED_ART_MULTIPLIER:1)/96,Math.max(.2,(y-bob-2)/91));
+export const artScale=(r,_y,_bob=0,type=null)=>r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'?ROGUE_ART_MULTIPLIER:type==='ranged'?RANGED_ART_MULTIPLIER:1)/96;
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);
@@ -42,7 +43,7 @@ export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
  const index=piece.type==='bruiser'?paperdollFrame(piece,time,animate,variant):lightPaperdollFrame(piece,time,animate,variant);
  const socket=piece.type==='bruiser'?bruiserWeaponPoint(index):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
- return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
+ return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
 export function createAttackVariationCycle(){
  const actors=new Map();let lastTime=-Infinity;
@@ -89,11 +90,11 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function prepareTerrain(arena,grid,scale=1){
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale]);
   if(stages.has(key))return stages.get(key);
-  try{const c=makeCanvas(Math.round(720*scale),Math.round(520*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,0);paintCourtyard(g,arena,grid);
+  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);paintRearWall(g,ARENA_HEADROOM,grid);paintCourtyard(g,arena,grid);
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}
  }
- function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,0,720,520);return true;}
+ function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,-ARENA_HEADROOM,720,520+ARENA_HEADROOM);return true;}
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena)yield ()=>prepareTerrain(arena,grid,scale);
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
@@ -126,7 +127,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
     p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
-   const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4,y-pose.bob+s*(q.x*sin+q.y*c))}));
+   const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
    drawWeaponGlow(ctx,points,p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
   }
   // Draw the near edge over the artwork so boots and equipment cannot hide affiliation.
@@ -134,7 +135,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   return true;
  }
  function label(ctx,p){
-  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10,3,510),fraction=clamp(p.hp/p.maxHp,0,1);
+  ctx.save();const width=Math.max(30,p.r*2.65),y=clamp(p.y-artScale(p.r,p.y,2,p.type)*91-10,3-ARENA_HEADROOM,510),fraction=clamp(p.hp/p.maxHp,0,1);
   ctx.fillStyle='#171d1e';ctx.fillRect(p.x-width/2-2,y-2,width+4,8);
   ctx.fillStyle=p.color;ctx.fillRect(p.x-width/2,y,width*fraction,4);
   // Small class rune beneath the base, distinct from team color.

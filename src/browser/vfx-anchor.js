@@ -1,3 +1,4 @@
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-11-30-effect-colors-528';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
 import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
@@ -12,7 +13,7 @@ export function projectilePoint(shot,standee,appearance=0,animate=true){
  const t=Math.min(1,Math.max(0,(shot.distanceTraveled||0)/65)),blend=t*t*(3-2*t);
  // Ease sideways from the grip/crystal onto the elevated flight path.
  const height=socket.y+(Math.max(socket.y,-36)-socket.y)*blend;
- return {x:shot.x+socket.x*scale*flip*(1-blend),y:Math.max(4,shot.y+height*scale)};
+ return {x:shot.x+socket.x*scale*flip*(1-blend),y:Math.max(4-ARENA_HEADROOM,shot.y+height*scale)};
 }
 export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resolve=null){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
@@ -27,7 +28,7 @@ export function bodyBounds(u,time,standee=false,animate=true){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
  if(!standee)return {x:u.x,y:u.y,rx:r,ry:r,angle:0,scale:1,headY:u.y-r};
  const b=standeeShieldBounds({id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase},time,animate);
- return {...b,scale:Math.max(1,Math.min(2.4,b.ry/31)),headY:Math.max(5,b.y-b.ry*.83)};
+ return {...b,scale:Math.max(1,Math.min(2.4,b.ry/31)),headY:Math.max(5-ARENA_HEADROOM,b.y-b.ry*.83)};
 }
 export function bodyPoint(b,horizontal=0,vertical=0){
  const dx=horizontal*b.rx,dy=vertical*b.ry,c=Math.cos(b.angle),s=Math.sin(b.angle);
@@ -45,5 +46,5 @@ export function eventBody(units,x,y,time,standee,animate,{id,owner,enemyOf}={}){
  }}
  if(!u)return {x,y,rx:0,ry:0,scale:1,headY:y};
  const b=bodyBounds(u,time,true,animate),dx=x-u.x,dy=y-u.y;
- return {...b,x:b.x+dx,y:b.y+dy,headY:Math.max(5,b.headY+dy)};
+ return {...b,x:b.x+dx,y:b.y+dy,headY:Math.max(5-ARENA_HEADROOM,b.headY+dy)};
 }
