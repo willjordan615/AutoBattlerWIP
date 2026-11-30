@@ -1,11 +1,11 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
-import {eventBody} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
-import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-effect-colors-528';
-import {drawStatuses} from './vfx-status.js?v=2026-11-30-effect-colors-528';
+import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-shape-language-529';
+import {eventBody} from './vfx-anchor.js?v=2026-11-30-shape-language-529';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-shape-language-529';
+import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-shape-language-529';
+import {drawStatuses} from './vfx-status.js?v=2026-11-30-shape-language-529';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];

@@ -1,6 +1,6 @@
 // WebGL point sprites, one buffer upload and draw per nonempty frame.
 // The transparent layer is composited onto the existing Canvas 2D arena.
-import {makeGlyphAtlas,ATLAS_COLS,ATLAS_ROWS} from './vfx-shapes.js?v=2026-11-30-effect-colors-528';
+import {makeGlyphAtlas,ATLAS_COLS,ATLAS_ROWS} from './vfx-shapes.js?v=2026-11-30-shape-language-529';
 const VERTEX=`
 attribute vec2 a_position;
 attribute float a_size;
