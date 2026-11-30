@@ -1,5 +1,7 @@
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
-const KEY='autobattler-quick-session';
+const KEY='autobattler-quick-session',LEAVE='autobattler-quick-pending-leave';
+const pendingLeave=()=>{try{return sessionStorage.getItem(LEAVE);}catch{return null;}};
+const saveLeave=id=>{try{if(id)sessionStorage.setItem(LEAVE,id);else sessionStorage.removeItem(LEAVE);}catch{}};
 const save=id=>{try{if(id)sessionStorage.setItem(KEY,id);else sessionStorage.removeItem(KEY);}catch{}};
 export function savedSession(){try{return sessionStorage.getItem(KEY);}catch{return null;}}
 const reason=e=>e?.status===401?'auth':e?.status>=500?'server':e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e instanceof TypeError?'network':'client';
@@ -16,7 +18,8 @@ export class QuickClient{
   if(!res.headers.get('content-type')?.includes('application/json')){const e=Error(res.status===404?'Quick Play requires the hosted multiplayer server.':'Quick Play temporarily unavailable');e.status=res.status;throw e;}
   const json=await res.json();if(!res.ok){const e=Error(json.error||'Quick Play unavailable');e.status=res.status;throw e;}return json;
  }
- async lookup(){return (await this.request('recover','GET',undefined,null)).token||null;}
+ async leavePending(){const id=pendingLeave();if(!id)return;try{await this.request('leave','POST',undefined,id);}catch(e){if(e.status!==401)throw e;}if(pendingLeave()===id)saveLeave(null);}
+ async lookup(){await this.leavePending();return (await this.request('recover','GET',undefined,null)).token||null;}
  adopt(token){this.token=token;this.revision=null;save(token);}
  accept(s){
   if(this.closed)return;
@@ -36,7 +39,7 @@ export class QuickClient{
   if(this.closed||this.joining)return;this.joining=true;this.joinType=type;
   const generation=this.generation;
   try{
-   await this.prepare();if(this.closed||generation!==this.generation)return;
+   await this.prepare();await this.leavePending();if(this.closed||generation!==this.generation)return;
    if(this.retryJoin){const existing=await this.lookup();if(this.closed||generation!==this.generation)return;if(existing){this.retryJoin=false;this.adopt(existing);return;}}
    const s=await this.request('join','POST',{type},null);
    if(this.closed||generation!==this.generation){this.request('leave','POST',undefined,s.token).catch(()=>{});return;}
@@ -89,5 +92,5 @@ export class QuickClient{
   catch(e){if(!this.closed){if(e.status===401||e.status>=500||e instanceof TypeError||e.name==='TimeoutError'||e.name==='AbortError')this.interrupted(e);else this.onError?.(e,false);}return false;}
   finally{this.busy=false;this.pendingPick=false;this.schedule();}
  }
- stop(notify=true){const id=this.token;this.closed=true;this.generation++;clearTimeout(this.timer);this.token=null;this.retryJoin=false;save(null);if(notify&&id)this.request('leave','POST',undefined,id).catch(()=>{});}
+ stop(notify=true){const id=this.token;this.closed=true;this.generation++;clearTimeout(this.timer);this.token=null;this.retryJoin=false;save(null);if(notify&&id){saveLeave(id);this.request('leave','POST',undefined,id).then(()=>{if(pendingLeave()===id)saveLeave(null);}).catch(e=>{if(e.status===401&&pendingLeave()===id)saveLeave(null);});}}
 }

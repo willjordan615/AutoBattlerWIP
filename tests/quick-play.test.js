@@ -178,3 +178,27 @@ test('ready vote HTTP path rejects invalid data and another guest token',async()
   const matched=await (await post('ready',cookies[1],b.token,{ready:true})).json();assert.deepEqual(matched.humans,[true,true,false,false]);
  }finally{await new Promise(r=>server.close(r));}
 });
+
+test('authenticated recovery keeps same seat through a long interruption without changing other clocks',()=>{
+ const {q,advance}=setup({queueLeaseMs:RULES.queueLeaseMs,abandonedMs:RULES.abandonedMs});const a={id:'a'},b={id:'b'};
+ const one=q.join('rogue',a),two=q.join('ranged',b);q.ready(one.token,{ready:true},a.id);q.ready(two.token,{ready:true},b.id);
+ const before=q.get(two.token,undefined,b.id);assert.equal(q.recover('unrelated').token,null);advance(25000);const other=q.get(two.token,undefined,b.id);
+ assert.equal(q.recover(a.id).token,one.token);const resumed=q.get(one.token,undefined,a.id);assert.equal(resumed.seat,0);assert.equal(resumed.match.seed,before.match.seed);assert.equal(resumed.revision,other.revision);assert.equal(q.counts().matches,1);assert.throws(()=>q.get(one.token,undefined,b.id),/expired/);
+ q.leave(one.token,a.id);assert.equal(q.recover(a.id).token,null);
+});
+test('default queue tolerates 45 seconds and abandoned match tolerates two minutes',()=>{
+ const {q,advance}=setup({queueLeaseMs:RULES.queueLeaseMs,abandonedMs:RULES.abandonedMs});const a={id:'a'};const queued=q.join('rogue',a);advance(45000);assert.equal(q.recover(a.id).token,queued.token);q.ready(queued.token,{ready:true},a.id);advance(120001);assert.equal(q.recover(a.id).token,queued.token);advance(RULES.abandonedMs);assert.equal(q.recover(a.id).token,null);
+});
+test('recovery HTTP endpoint requires authenticated identity, never returns another seat',async()=>{
+ const {q}=setup();const server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ try{
+  const cookie=async()=>{const r=await fetch(base+'/api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return r.headers.get('set-cookie').split(';')[0];};
+  const a=await cookie(),b=await cookie();const joined=await (await fetch(base+'/api/quick/join',{method:'POST',headers:{Cookie:a,'Content-Type':'application/json'},body:JSON.stringify({type:'rogue'})})).json();
+  assert.equal((await fetch(base+'/api/quick/recover')).status,401);
+  assert.deepEqual(await (await fetch(base+'/api/quick/recover',{headers:{Cookie:b}})).json(),{token:null});
+  assert.deepEqual(await (await fetch(base+'/api/quick/recover',{headers:{Cookie:a}})).json(),{token:joined.token});
+  assert.equal((await fetch(base+'/api/quick/recover',{headers:{Cookie:a,'Sec-Fetch-Site':'cross-site'}})).status,403);
+  const report=(cookie,body)=>fetch(base+'/api/quick/connection',{method:'POST',headers:{Cookie:cookie,Authorization:'Bearer '+joined.token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await report(b,{reason:'network',durationMs:1000})).status,401);assert.equal((await report(a,{reason:'arbitrary',durationMs:1000})).status,400);assert.equal((await report(a,{reason:'network',durationMs:1000})).status,200);
+ }finally{await new Promise(r=>server.close(r));}
+});
