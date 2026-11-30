@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawModuleCue} from '../src/browser/vfx-module-cues.js';
-import {drawStatuses} from '../src/browser/vfx-status.js';
-import {createParticles,BUDGETS} from '../src/browser/vfx-particles.js';
+import {drawStatuses,drawAnchor} from '../src/browser/vfx-status.js';
+import {createParticles,BUDGETS,PALETTES,effectPalette,EFFECT_FAMILIES} from '../src/browser/vfx-particles.js';
 import {ARENAS,STEP,tick} from '../src/simulation.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
 const unit=(id,owner,x=160)=>({id,owner,type:'bruiser',x,y:220,hp:80,maxHp:100,chassis:{mods:{},passives:[]},intent:{x:1,y:0}});
@@ -41,4 +41,23 @@ test('precision is credited only for a qualifying landed hit; evasion suppresses
 test('shield absorbs or breaks according to actual remaining shield and suppresses fully absorbed damage cues',()=>{
  const guarded=impact({shield:100});assert.ok(guarded.cues.some(e=>e.cue==='shieldAbsorb'&&e.value>0));assert.ok(!guarded.cues.some(e=>e.cue==='enhancedHit'));assert.equal(guarded.b.hp,guarded.b.maxHp);
  const broken=impact({shield:1});assert.ok(broken.cues.some(e=>e.cue==='shieldBreak'&&e.value===1));assert.equal(broken.b.shield,0);
+});
+
+test('semantic palettes distinguish stability, movement, healing, protection and offense',()=>{
+ const groups=[['anchor','steadfast','resolve'],['haste','rally','dash','dodge','backstep','flank','intercept','evade','disengage','followthrough'],['precision','momentum','rear','focus'],['aegis','bulwark','fortify'],['regen'],['siphon'],['hazard','burning'],['resonance','coordinated']];
+ const hues=groups.map(group=>{const p=effectPalette(group[0]);for(const key of group)assert.equal(effectPalette(key),p,key);return p.primary;});
+ assert.equal(new Set(hues).size,groups.length);
+ assert.equal(effectPalette('anchor','arcane'),PALETTES.arcane);
+ assert.equal(effectPalette('anchor',{primary:'#123456'}).highlight,PALETTES.stability.highlight);
+});
+test('stability rim and mobility colors have strong nominal contrast on the arena palette',()=>{
+ const L=hex=>{const v=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
+ for(const bg of ['#484d49','#3e4543','#626760','#19263a'])for(const color of [PALETTES.stability.highlight,PALETTES.agility.primary])assert.ok((L(color)+.05)/(L(bg)+.05)>4.4);
+});
+test('literal anchor and chain use a dark core and wide pale outline in both motion modes',()=>{
+ const calls=[];const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>{calls.push([k,...args]);}),set:(o,k,v)=>{o[k]=v;calls.push([k,v]);return true;}});
+ const b={x:200,y:180,rx:34,ry:43,scale:2};for(const animate of [false,true]){calls.length=0;drawAnchor(ctx,b,1.4,animate,PALETTES.stability);assert.ok(calls.some(v=>v[0]==='quadraticCurveTo'));assert.ok(calls.filter(v=>v[0]==='ellipse').length>=2);assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.highlight));assert.ok(calls.some(v=>v[0]==='strokeStyle'&&v[1]===PALETTES.stability.secondary));}
+});
+test('actual particles use the semantic movement and stability families',()=>{
+ for(const name of ['haste','rally','evade','anchor']){const p=createParticles();p.emit(name,100,100);assert.ok(p.active.length);assert.ok(p.active.every(v=>Object.values(effectPalette(name)).includes(v.color)));}
 });

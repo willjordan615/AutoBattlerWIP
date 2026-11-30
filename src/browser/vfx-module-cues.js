@@ -1,11 +1,11 @@
 // Short, bounded Canvas cues for actual resolved module activations. No engine mutation.
-import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-11-30-module-cues-527';
-import {resolvePalette} from './vfx-particles.js?v=2026-11-30-module-cues-527';
+import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {effectPalette} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
 const TAU=Math.PI*2;
 export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosmetics=()=>null){
  const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,animate,{id});
  const b=at(e.x,e.y,e.targetId),s=standee?Math.max(1,b.scale):1,fade=1-t;
- const color=(key,base)=>resolvePalette(cosmetics(e.owner,e.sourceId??e.targetId,key)?.palette,base);
+ const color=(key,base)=>effectPalette(key,cosmetics(e.owner,e.sourceId??e.targetId,key)?.palette,base);
  const ring=(x,y,rx,ry,angle,stroke,alpha,width=2)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.beginPath();ctx.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),angle,0,TAU);ctx.stroke();};
  const star=(x,y,r,pal,angle=0)=>{ctx.globalAlpha=fade*.88;ctx.fillStyle=pal.highlight;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+angle,d=r*(i%2?.25:1);const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();ctx.fill();};
  const angle=Number.isFinite(e.angle)?e.angle:0;
@@ -24,7 +24,7 @@ export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosme
   ring(q.x,q.y,(4+10*t)*s,(4+8*t)*s,0,p.highlight,fade*.9,2);
   if(e.cue==='shieldBreak'){for(let i=0;i<6;i++){const a=i*TAU/6,p=bodyPoint({...b,rx,ry,angle:b.angle||0},Math.cos(a)*(1+t*.18),Math.sin(a)*(1+t*.18));star(p.x,p.y,4*s,color('shieldBreak','frost'),a);}}
  }else if(e.cue==='evade'){
-  ring(b.x,b.y,(b.rx||14)*.85,(b.ry||14)*.78,b.angle||0,color('evade','frost').highlight,fade*.73,2.2);
+  ring(b.x,b.y,(b.rx||14)*.85,(b.ry||14)*.78,b.angle||0,color('evade','agility').primary,fade*.73,2.2);
  }else if(e.cue==='bounce'){
   star(e.x,e.y,13,color('bounce','ivory'),angle);ring(e.x,e.y,5+8*t,5+8*t,0,color('bounce','ivory').primary,fade*.7,2);
  }else if(e.cue==='aegisTransfer'){

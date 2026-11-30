@@ -54,3 +54,9 @@ test('team token interiors use darker matching colors',()=>{
  const {ctx,ops}=mockCanvas();drawUtilityAfterimage(ctx,{kind:'mobility',ability:'dash',type:'bruiser',owner:0,x:1,y:2,toX:3,toY:4},0,colors,chassis);
  assert.ok(ops.some(o=>Array.isArray(o)&&o[0]==='fillStyle'&&o[1]==='#4e8cc7'));
 });
+
+test('semantic movement trail preserves team ownership of the ghost',()=>{
+ const {ctx,ops}=mockCanvas();drawUtilityAfterimage(ctx,{kind:'mobility',ability:'dash',type:'bruiser',owner:0,x:10,y:20,toX:30,toY:40},0,colors,chassis,'#b9f39a');
+ assert.ok(ops.some(o=>Array.isArray(o)&&o[0]==='strokeStyle'&&o[1]==='#b9f39a'));
+ assert.ok(ops.some(o=>Array.isArray(o)&&o[0]==='fillStyle'&&o[1]===colors[0]));
+});
