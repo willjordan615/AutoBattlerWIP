@@ -65,3 +65,11 @@ test('combat entry restores the top of the page rather than hiding standings abo
  assert.match(game,/const roundBattle=battle;requestAnimationFrame\(\(\)=>\{if\(view==='fight'&&battle===roundBattle\)\{window.scrollTo\(\{top:0,left:0,behavior:'instant'\}\)/);
  assert.ok(!game.includes("$('arena').scrollIntoView"));
 });
+
+test('game has no persistent header; guest identity and version live in options',()=>{
+ const html=read('index.html');
+ assert.doesNotMatch(html,/<main><header>/);
+ assert.match(html,/<section id="settingsPanel"[^>]*><div class="options-identity"><span id="guestName"/);
+ assert.match(html,/<strong id="status" hidden>/);
+ assert.equal((html.match(/id="guestName"/g)||[]).length,1);
+});
