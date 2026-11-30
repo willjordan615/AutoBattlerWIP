@@ -69,6 +69,13 @@ export function slashPose(index){
 export function swordPose(index){const p=slashPose(index);return p.blade-p.arm;}
 export const SWORD_ART_MULTIPLIER=1.20;
 export const PAPERDOLL_PADDING=16;
+// Cosmetic socket in the same local art space as paintSword.
+export function bruiserWeaponPoint(index=0){
+ const {lift,arm,body,blade}=slashPose(index);
+ const x=27.75-9.75*Math.cos(arm)-27*Math.sin(arm)+22*SWORD_ART_MULTIPLIER*Math.cos(blade);
+ const y=58+lift-9.75*Math.sin(arm)+27*Math.cos(arm)+22*SWORD_ART_MULTIPLIER*Math.sin(blade);
+ return {x:(x-48)*Math.cos(body)-(y-86)*Math.sin(body),y:(x-48)*Math.sin(body)+(y-86)*Math.cos(body)-10};
+}
 function paintSword(g,index,lift,arm){
  g.save();g.translate(27.75,58+lift);g.rotate(arm);g.translate(18-27.75,85-58);g.rotate(swordPose(index));g.scale(SWORD_ART_MULTIPLIER,SWORD_ART_MULTIPLIER);
  const poly=(pts,fill,stroke=null,width=1)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.lineJoin='round';g.stroke();}};

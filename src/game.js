@@ -117,7 +117,7 @@ function renderStandings(){drawStandings({$,match,COLORS,online,updateOnlineCloc
 function collectEffects(){
  if(!battle)return;
  const now=battle.time;
- particles.sync(battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.fps>20});
+ standees.setAppearanceSeed(match?.seed);particles.sync(battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.fps>20,resolveWeapon:standees.weaponPoint});
  if(!document.hidden&&!paused&&Number($('speed').value||1)===1&&(!online||Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000))-battle.tick<=3))audio.events(battle.visualEvents);
  for(const e of battle.visualEvents||[]){
   if(!profile.damageNumbers&&(e.kind==='dotDamage'||e.kind==='damage'))continue;

@@ -1,8 +1,8 @@
 import {paintCourtyard} from './courtyard-art.js?v=2026-11-30-effect-colors-528';
 import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-11-30-effect-colors-528';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-11-30-effect-colors-528';
-import {createRoguePaperdolls,rogueAppearance} from './rogue-paperdoll.js?v=2026-11-30-effect-colors-528';
-import {createRangedPaperdolls,rangedAppearance} from './ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -35,6 +35,13 @@ export function standeeShieldBounds(piece,time,animate=true){
  const center=-40*s;
  return {x:x-pose.flip*Math.sin(pose.lean)*center,y:y-pose.bob+Math.cos(pose.lean)*center,
   rx:Math.max(r+5,62*s+4),ry:Math.max(r+5,64*s+4),angle:pose.flip*pose.lean};
+}
+// Transform a weapon socket with exactly the same outer pose as the model.
+export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=0){
+ const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
+ const index=piece.type==='bruiser'?paperdollFrame(piece,time,animate,variant):lightPaperdollFrame(piece,time,animate,variant);
+ const socket=piece.type==='bruiser'?bruiserWeaponPoint(index):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
+ return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
 export function createAttackVariationCycle(){
  const actors=new Map();let lastTime=-Infinity;
@@ -95,6 +102,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ellipse(ctx,x,y,r*.64,r*.36,'#373d40',null);
   ctx.restore();
  }
+ function weaponPoint(p,time,animate=true){
+  return standeeWeaponPoint(p,time,animate,appearanceFor(p),animate?attackVariant(p,time):0);
+ }
  function piece(ctx,p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
   const art=sprite(p.type,p.color,p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant),appearanceFor(p));if(!art)return false;
@@ -132,5 +142,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,piece,label,ghost,preview,setAppearanceSeed};
+ return {available,terrain,piece,label,ghost,preview,setAppearanceSeed,weaponPoint};
 }

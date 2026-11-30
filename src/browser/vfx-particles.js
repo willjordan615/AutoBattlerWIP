@@ -1,5 +1,5 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -9,7 +9,8 @@ export const PALETTES=Object.freeze({
  crimson:{primary:'#dd495d',secondary:'#9a2947',highlight:'#ff9ba3'},
  dust:{primary:'#b5a18c',secondary:'#796b60',highlight:'#e4d3bd'},
  stability:{primary:'#829bc2',secondary:'#465b7c',highlight:'#c5e6ff'},
- agility:{primary:'#b9f39a',secondary:'#6cbd78',highlight:'#eaffce'}
+ agility:{primary:'#b9f39a',secondary:'#6cbd78',highlight:'#eaffce'},
+ lightning:{primary:'#a4c2ff',secondary:'#787cdb',highlight:'#f3f6ff'}
 });
 // Default semantic families, shared by particles and Canvas status cues.
 export const EFFECT_FAMILIES=Object.freeze({
@@ -17,7 +18,7 @@ export const EFFECT_FAMILIES=Object.freeze({
  haste:'agility',rally:'agility',dash:'agility',dodge:'agility',backstep:'agility',flank:'agility',intercept:'agility',evade:'agility',disengage:'agility',followthrough:'agility',
  precision:'ivory',momentum:'ivory',rear:'ivory',area:'ivory',focus:'ivory',bounce:'ivory',sunder:'ivory',retaliation:'ember',
  aegis:'frost',bulwark:'frost',fortify:'frost',shieldAbsorb:'frost',shieldBreak:'frost',inspiration:'frost',disruption:'frost',wake:'frost',
- resonance:'arcane',expose:'arcane',coordinated:'arcane',chain:'arcane',repulsion:'arcane',
+ resonance:'arcane',expose:'arcane',coordinated:'arcane',chain:'lightning',chainWeapon:'lightning',chainProjectile:'lightning',burningWeapon:'ember',burningProjectile:'ember',repulsion:'arcane',
  regen:'emerald',siphon:'crimson',burning:'ember',hazard:'ember',taunt:'ember',stun:'ivory'
 });
 export function effectPalette(kind,override,fallback='ivory'){return resolvePalette(override,Object.hasOwn(EFFECT_FAMILIES,kind)?EFFECT_FAMILIES[kind]:fallback);}
@@ -25,7 +26,9 @@ const def=(count,life,speed,size,gravity,glow,palette)=>({count,life,speed,size,
 export const EMITTERS=Object.freeze({
  impact:def(9,.28,58,8,22,.8,'ivory'),contact:def(4,.22,35,6,12,.55,'ivory'),
  wall:def(7,.4,36,8,30,.18,'dust'),arrowTrail:def(2,.19,8,5,0,.35,'ivory'),
- magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'arcane'),
+ magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'lightning'),
+ burningWeapon:def(1,.32,8,7,-22,.7,'ember'),burningProjectile:def(1,.28,8,7,-20,.8,'ember'),
+ chainWeapon:def(1,.18,21,6,0,.95,'lightning'),chainProjectile:def(1,.20,18,7,0,.95,'lightning'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
  guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(6,.42,24,10,0,.8,'stability'),
@@ -72,7 +75,7 @@ export function createParticles(){
    p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
- function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20}={}){
+ function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20,resolveWeapon=null}={}){
   if(state!==battle||state&&state.time<clock){clear();battle=state;clock=state?.time||0;}
   setBudget(reducedMotion?0:(BUDGETS[profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
   lastTick=state.tick;advance(state.time);
@@ -93,7 +96,8 @@ export function createParticles(){
    else if(e.kind==='impact')emit('impact',e.x,e.y,pal);
    else if(e.kind==='damage'){const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});emit('contact',b.x,b.y,pal,around(b,.28));}
    else if(e.kind==='wallImpact')emit('wall',e.x,e.y,pal);
-   else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));}
+   else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));
+    const dx=b.x-a.x,dy=b.y-a.y;for(let i=1;i<=3;i++){const t=i/4;emit('chainProjectile',a.x+dx*t,a.y+dy*t,pal,{radius:3});}}
    else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit(e.ability==='anchor'?'anchor':'guard',b.x,b.y,palette(e.owner,e.sourceId??e.id,e.ability)??pal,around(b,.5));}
    else if(e.kind==='reaction'&&e.ability==='focus'){const b=at(e.x,e.y,{owner:e.owner});emit('focus',b.x,b.y-(standeeActive?0:12),pal,around(b,.35));}
    else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
@@ -107,6 +111,13 @@ export function createParticles(){
    if((state.tick+u.id)%7===0&&fx.slowUntil>now)unitEmit('slow',u,palette(u.owner,u.id,'disruption'),.2,.62,0,{radius:7});
    if((state.tick+u.id)%5===0&&u.hasteUntil>now&&Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1)unitEmit('haste',u,palette(u.owner,u.id,'haste'),.1,.55,0,{vx:-(u.intent?.x||0)*25,vy:-(u.intent?.y||0)*25});
    if((state.tick+u.id)%18===0&&u.chassis?.passives?.includes('inspiration')&&(state.units||[]).some(a=>a!==u&&a.owner===u.owner&&a.hp>0&&Math.hypot(a.x-u.x,a.y-u.y)<=220))unitEmit('inspiration',u,palette(u.owner,u.id,'inspiration'),0,.6,-9,{radius:6});
+   // Equipped elemental effects are subtle cosmetic enchantments, not activation cues.
+   const mods=u.chassis?.mods||{};
+   if((mods.burning||mods.chain)&&(state.tick+u.id)%6===0){
+    const point=weaponPoint(u,now,standeeActive,appearance(u),animate,resolveWeapon);
+    if(mods.burning)emit('burningWeapon',point.x,point.y,palette(u.owner,u.id,'burning'),{radius:3,scale:point.scale,vy:-9});
+    if(mods.chain)emit('chainWeapon',point.x,point.y,palette(u.owner,u.id,'chain'),{radius:4,scale:point.scale});
+   }
    // Only injured living Regen holders emit; stagger the gentle upward pulses.
    if((state.tick+u.id)%15===0&&u.hp<u.maxHp-1e-6&&u.chassis?.passives?.includes('regen'))
     unitEmit('regen',u,palette(u.owner,u.id,'regen'),.28,.65,-8,{radius:7,vy:-17});
@@ -114,7 +125,11 @@ export function createParticles(){
   }
   for(const shot of state.projectiles||[]){
    const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
-   if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});}
+   if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
+     const mods=shot.source?.chassis?.mods||{},opts={radius:orb?3:2,vx:-shot.vx*22,vy:-shot.vy*22};
+     if(mods.burning)emit('burningProjectile',pos.x,pos.y,palette(shot.owner,shot.source.id,'burning'),opts);
+     if(mods.chain)emit('chainProjectile',pos.x,pos.y,palette(shot.owner,shot.source.id,'chain'),opts);
+    }
   }
   if(state.tick%5===0)for(const z of state.zones||[])emit(z.slow?'frost':'hazard',z.x,z.y,palette(z.owner,z.source?.id,'zone'),{radius:z.radius*(z.slow?.9:.98),scale:z.slow?1.18:1.55});
  }

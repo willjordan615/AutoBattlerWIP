@@ -91,3 +91,18 @@ test('Canvas fallback uses a continuous transparent radial gradient for every pa
   assert.ok(radii[i]>p.active[i].size*.35);
  }
 });
+
+test('equipped elemental weapons and projectiles emit only their own cosmetic particles',()=>{
+ const u={id:0,type:'ranged',owner:0,x:120,y:200,hp:100,maxHp:100,chassis:{mods:{},passives:[]}};
+ const shot={source:u,owner:0,x:180,y:200,vx:1,vy:0,volley:{origin:{x:120,y:200},direction:0},distanceTraveled:60};
+ const state={time:1,tick:30,units:[u],visualEvents:[],projectiles:[shot],zones:[]};
+ for(const skin of [0,1,2,3])for(const mod of ['burning','chain']){
+  u.chassis.mods={};const base=createParticles();base.sync(state,{fps:30},{standeeActive:true,appearance:()=>skin,animate:false});
+  u.chassis.mods={[mod]:1};const before=JSON.stringify(state),p=createParticles();
+  p.sync(state,{fps:30},{standeeActive:true,appearance:()=>skin,animate:false});
+  const colors=Object.values(PALETTES[mod==='burning'?'ember':'lightning']);
+  const extra=p.active.filter(v=>colors.includes(v.color));
+  assert.equal(extra.length,2);assert.ok(extra.every(v=>v.y<u.y-5));assert.ok(p.active.length>base.active.length);
+  assert.equal(JSON.stringify(state),before);p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
+ }
+});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {drawChainArc} from '../src/browser/effects-renderer.js';
 import {drawModuleCue} from '../src/browser/vfx-module-cues.js';
 import {drawStatuses,drawAnchor,drawDisengageTrails} from '../src/browser/vfx-status.js';
 import {createParticles,BUDGETS,PALETTES,effectPalette,EFFECT_FAMILIES} from '../src/browser/vfx-particles.js';
@@ -71,4 +72,12 @@ test('disengage streaks trail actual movement direction, fade before expiry and 
  battle.time=1.45;assert.ok(render().alpha<first.alpha);
  battle.time=1.5;assert.equal(render().calls.length,0);
  battle.time=1;u.intent={x:0,y:0};assert.equal(render().calls.length,0);
+});
+
+test('chain arc is angular, connects the two resolved endpoints and uses the lightning family',()=>{
+ const {ctx,calls}=recorder();drawChainArc(ctx,{x:20,y:40},{x:100,y:40},.2,PALETTES.lightning);
+ assert.ok(calls.some(v=>v[0]==='moveTo'&&v[1]===20&&v[2]===40));
+ assert.ok(calls.some(v=>v[0]==='lineTo'&&v[1]===100&&v[2]===40));
+ assert.ok(calls.some(v=>v[0]==='lineTo'&&v[2]!==40));
+ assert.equal(effectPalette('chain'),PALETTES.lightning);
 });

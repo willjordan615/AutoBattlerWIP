@@ -1,6 +1,6 @@
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds,artScale} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
+import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
 import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
@@ -13,6 +13,15 @@ export function projectilePoint(shot,standee,appearance=0,animate=true){
  // Ease sideways from the grip/crystal onto the elevated flight path.
  const height=socket.y+(Math.max(socket.y,-36)-socket.y)*blend;
  return {x:shot.x+socket.x*scale*flip*(1-blend),y:Math.max(4,shot.y+height*scale)};
+}
+export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resolve=null){
+ const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
+ if(!standee||!CHASSIS[u.type]){
+  const a=Number.isFinite(u.facing)?u.facing:0;
+  return {x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,scale:1};
+ }
+ const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed};
+ return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,appearance);
 }
 export function bodyBounds(u,time,standee=false,animate=true){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;

@@ -5,6 +5,20 @@ import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-par
 import {eventBody,projectilePoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-effect-colors-528';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-11-30-effect-colors-528';
+// A soft, angular arc distinguishes an actual Chain hit from other transfers.
+export function drawChainArc(ctx,a,b,t,pal){
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
+ const steps=Math.max(3,Math.min(8,Math.ceil(len/15))),amplitude=Math.min(8,len*.12),fade=(1-t)*(1-t);
+ ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);
+ for(let i=1;i<steps;i++){
+  const f=i/steps,j=(i%2?1:-1)*amplitude*(.72+.28*Math.sin(i*2.1+t*10));
+  ctx.lineTo(a.x+dx*f-dy/len*j,a.y+dy*f+dx/len*j);
+ }
+ ctx.lineTo(b.x,b.y);softStroke(ctx,pal.highlight,2.2,fade*.95,pal.primary);
+ // One short branch, kept faint so the target-to-target link remains legible.
+ ctx.beginPath();ctx.moveTo(a.x+dx*.45,a.y+dy*.45);ctx.lineTo(a.x+dx*.55-dy/len*amplitude,a.y+dy*.55+dx/len*amplitude);ctx.lineTo(a.x+dx*.64-dy/len*amplitude*1.7,a.y+dy*.64+dx/len*amplitude*1.7);
+ softStroke(ctx,pal.primary,1.1,fade*.6,pal.secondary);ctx.restore();
+}
 export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,COLORS,cosmetics=()=>null,animate=true}){
  if(!battle)return;
  const now=battle.time;
@@ -65,8 +79,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }else if(e.kind==='repulsion'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,6+(standeeActive?b.rx*.28*(1-t):0)+49*t,4+(standeeActive?b.ry*.28*(1-t):0)+28*t,0,0,Math.PI*2);softStroke(ctx,resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary,2.5*(1-t)+.5,(1-t)*.55);ctx.restore();
   }else if(e.kind==='chain'){
-   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight;ctx.lineWidth=2;
-   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);softStroke(ctx,effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight,2,(1-t)*.55);ctx.restore();
+   const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});drawChainArc(ctx,a,b,t,effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette));
   }else if(e.kind==='wallImpact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#f8d991';ctx.lineWidth=1.5;
    ctx.beginPath();
