@@ -17,7 +17,7 @@ function render(standeeActive,scale=.75,localSeat=2){
  try{
   drawArena({ctx,profile:{scale,grid:false,fps:20},standeeActive,standees:{terrain:()=>true,piece:()=>calls.push(['piece']),label:(_ctx,p)=>p.y-60},battle:{units,time:0},COLORS,localSeat,settings:{reducedMotion:true},drawMovementEffects:()=>calls.push(['movement']),drawEffects:()=>calls.push(['effects'])});
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
- return {calls,overlay:calls.slice(calls.findIndex(c=>c[0]==='effects')+1),target};
+ return {calls,overlay:calls.slice(calls.findIndex(c=>c[0]==='effects')+1).filter(c=>c[0]!=='setTransform'),target};
 }
 for(const standeeActive of [true,false]){
  test('only living local fighters receive fixed size foreground markers: '+(standeeActive?'standee':'classic'),()=>{

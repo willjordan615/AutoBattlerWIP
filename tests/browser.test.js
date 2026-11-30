@@ -1,27 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 class FakeNode{
- constructor(id=''){this.id=id;this.children=[];this.style={};this.value='0';this.textContent='';this.disabled=false;this.className='';this.classList={add:(name)=>{this.className+=' '+name}}}
+ constructor(id=''){this.id=id;this.children=[];this.style={};this.dataset={};this.value='0';this.textContent='';this.disabled=false;this.className='';this.classList={add:(name)=>{this.className+=' '+name}}}
  setAttribute(name,value){this[name]=value}
- append(...children){this.children.push(...children)}
- replaceChildren(...children){this.children=children}
- prepend(child){this.children.unshift(child)}
- remove(){this.children=[]}
+ append(...children){for(const c of children)c.parent=this;this.children.push(...children)}
+ replaceChildren(...children){this.children=[];this.append(...children)}
+ prepend(child){child.parent=this;this.children.unshift(child)}
+ remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);else this.children=[]}
  get lastChild(){return this.children.at(-1)}
  addEventListener(){}
  scrollIntoView(options){this.scrollOptions=options}
+ getBoundingClientRect(){return {top:0,bottom:400,width:400,height:400,left:0}}
+ showModal(){this.open=true}
+ close(){this.open=false}
  getContext(){return new Proxy({},{get:()=>()=>{}})}
 }
 test('browser adapter shares headless draft and combat lifecycle',async()=>{
  const nodes=new Map();
  const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
  globalThis.document={getElementById(id){for(const node of nodes.values()){const found=find(node,id);if(found)return found}if(!nodes.has(id))nodes.set(id,new FakeNode(id));return nodes.get(id)},createElement:tag=>new FakeNode(tag)};
- const callbacks=[];globalThis.requestAnimationFrame=fn=>{callbacks.push(fn);return callbacks.length};
- globalThis.cancelAnimationFrame=()=>{};
- globalThis.performance={now:()=>1000};
+ const callbacks=new Map();let nextId=0,now=1000,scrollOptions;
+ globalThis.requestAnimationFrame=fn=>{callbacks.set(++nextId,fn);return nextId};
+ globalThis.cancelAnimationFrame=id=>callbacks.delete(id);
+ globalThis.performance={now:()=>now};
+ const frame=()=>{now+=50;const queued=[...callbacks.keys()];for(const id of queued){const fn=callbacks.get(id);callbacks.delete(id);fn?.(now);}};
  Object.defineProperty(globalThis,'crypto',{configurable:true,value:{getRandomValues(values){values[0]=20261121;return values}}});
  await import('../src/game.js');
- const $=id=>document.getElementById(id);
+ globalThis.window={innerHeight:800,scrollTo(options){scrollOptions=options}};
+ const $=id=>document.getElementById(id);$('speed').value='1';
  assert.equal($('phaseTitle').textContent,'Play');
  assert.equal($('layout')['data-phase'],'mode');
  const menu=$('choices').children;assert.deepEqual(menu.map(b=>b.children[0].textContent),['Solo','Quick Play','Ranked','Options']);assert.deepEqual(menu.map(b=>b.disabled),[false,false,true,false]);assert.equal(menu[2].onclick,null);menu[3].onclick();assert.equal($('layout')['data-phase'],'options');assert.equal($('phaseTitle').textContent,'Options');assert.equal($('restart').textContent,'Back');$('restart').onclick();assert.equal($('layout')['data-phase'],'mode');
@@ -31,23 +37,23 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('layout')['data-phase'],'start');
  $('choices').children[0].onclick();
  assert.match($('phaseTitle').textContent,/draft/);
- const fighter=$('squad').children[1];const slots=fighter.children.find(x=>x.className==='fighter-slots');assert.equal(slots.children.length,3);assert.equal(slots.children[1].textContent,'Empty');assert.equal(slots.children[2].textContent,'Empty');
+ const fighter=$('squad').children.find(x=>x.className==='fighter');const slots=fighter.children.find(x=>x.className==='fighter-slots');assert.equal(slots.children.length,3);assert.equal(slots.children[1].textContent,'Empty');assert.equal(slots.children[2].textContent,'Empty');
  assert.equal($('choices').children.length>=4,true);
- const choice=$('choices').children.find(x=>x.onclick);
+ const choice=$('choices').children.find(x=>x.onclick&&!x.disabled);
  choice.onclick();
- assert.ok($('choices').children.some(x=>x.className==='draft-detail'));
+ assert.equal($('draftSelection').hidden,false);assert.ok($('draftSelection').children.some(x=>x.className==='draft-selection-head'));
  $('advance').onclick();
  assert.equal($('phaseTitle').textContent,'Combat in progress');
  assert.equal($('layout')['data-phase'],'fight');
  assert.equal($('fighterInfo').open,false);
- callbacks.at(-1)();
- assert.equal($('arena').scrollOptions.block,'start');
+ frame();
+ assert.equal(scrollOptions.top,0);
  assert.equal($('exportMatch').disabled,false);
  const during=$('choices').children.filter(x=>x.className.includes('draft-card'));
  assert.equal(during.length,6);
  assert.equal(during.filter(x=>x.className.includes('claimed')).length,4);
  for(const card of during.filter(x=>x.className.includes('claimed'))){assert.equal(card.disabled,true);assert.ok(card.children.some(x=>x.className==='draft-owner'&&x.style.color));}
- for(let i=0;i<901&&$('phaseTitle').textContent==='Combat in progress';i++)$('step').onclick();
+ for(let i=0;i<900&&$('phaseTitle').textContent==='Combat in progress';i++)frame();
  assert.match($('phaseTitle').textContent,/complete/);
  assert.match($('results').children[0].children[0].textContent,/#1/);
  assert.equal($('layout')['data-phase'],'results');
@@ -61,4 +67,5 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal(claimed.length,cards.filter(x=>x['data-owner']!==undefined).length);
  for(const card of claimed){assert.equal(card.disabled,true);assert.ok(card.children.some(child=>child.className==='draft-owner'&&/^Bot [123]$/.test(child.textContent)),'Claimed card has a bot superscript')}
  $('skipDraft').onclick();assert.equal($('advance').textContent,'Confirm skip');$('advance').onclick();assert.equal($('layout')['data-phase'],'fight');assert.ok($('draftHistoryItems').children.some(row=>row.children[0].textContent==='Skipped draft'));assert.equal($('skipDraft').style.display,'none');
+ $('restart').onclick();delete globalThis.window;
 });

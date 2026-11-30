@@ -77,3 +77,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Miniature defeat VFX: short standee topple, existing tinted costume/equipment tile scatter, then magical sparks. Burning and recent Chain contact color the dissolve; Chain event IDs are cosmetic metadata. Keep all defeat state in the browser, retain it in final replay snapshots, and avoid any gameplay or RNG changes.
 
 - Fighter health bars show exact HP with a short pale-gold trailing damage segment; reset on new rounds and healing, preserve snapshots for victory replays, omit animation in reduced motion. Foot dust uses measured displacement, a small budget-aware pooled emitter, muted ground-level opacity and no gameplay state.
+
+- Phase transitions are nonblocking, short entrance fades (arena opacity only; small menu/results motion). Animate only on phase/round changes, not draft choices or polling; preserve immediate inputs, scroll anchors and simulation deadlines. Skip when reduced motion is enabled or the document is hidden.
