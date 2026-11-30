@@ -49,7 +49,7 @@ export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,s
    drawBuffGlyphs(ctx,'anchor',b,now,u.id,!reducedMotion,effectPalette('anchor',cosmetics(u.owner,u.id,'anchor')?.palette),u.anchorUntil-now);
   if(u.steadfastUntil>now)brackets('steadfast','stability',.90,.47,.92);
   if(u.retaliationReady>now){ctx.globalAlpha=.62;ctx.strokeStyle=color('retaliation','ember');ctx.lineWidth=standeeActive?2.6:1.8;ctx.beginPath();ctx.ellipse(b.x,b.y-b.ry*.22,b.rx*.65,b.ry*.38,b.angle,Math.PI,TAU);softStroke(ctx,color('retaliation','ember'),standeeActive?2.6:1.8,.62);}
-  if(u.focusUntil>now){ctx.fillStyle=color('focus','ivory');ctx.globalAlpha=.88;for(let i=0;i<3;i++){const a=i*TAU/3+(animate?now*4:0),p=bodyPoint(b,Math.cos(a)*.74,-.23+Math.sin(a)*.39);ctx.beginPath();ctx.arc(p.x,p.y,standeeActive?3.4:2.1,0,TAU);softFill(ctx,color('focus','ivory'),.88,3);}}
+  if(u.focusUntil>now)drawBuffGlyphs(ctx,'focus',b,now,u.id,!reducedMotion,effectPalette('focus',cosmetics(u.owner,u.id,'focus')?.palette),u.focusUntil-now);
   if((battle.units||[]).some(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis?.passives?.includes('inspiration')&&Math.hypot(a.x-u.x,a.y-u.y)<=220)){ctx.globalAlpha=.65;ctx.strokeStyle=color('inspiration','frost');ctx.lineWidth=2;for(const sign of [-1,1]){const p=bodyPoint(b,sign*.62,.45),size=standeeActive?5:3;ctx.beginPath();ctx.moveTo(p.x-size,p.y+size*.5);ctx.lineTo(p.x,p.y-size);ctx.lineTo(p.x+size,p.y+size*.5);softStroke(ctx,color('inspiration','frost'),2,.65);}}
   if(fx.expose?.until>now)mark('expose','arcane',r+6,-r-7);
   if(u.tauntedUntil>now&&battle.units.some(a=>a.id===u.tauntedBy&&a.hp>0))mark('taunt','ember',-r-6,-r-7);

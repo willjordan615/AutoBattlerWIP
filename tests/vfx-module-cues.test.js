@@ -56,14 +56,15 @@ test('stability rim and mobility colors have strong nominal contrast on the aren
  const L=hex=>{const v=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
  for(const bg of ['#484d49','#3e4543','#626760','#19263a'])for(const color of [PALETTES.stability.highlight,PALETTES.agility.primary])assert.ok((L(color)+.05)/(L(bg)+.05)>4.4);
 });
-test('regen and anchor share a rising soft glyph stream with recognizable distinct shapes',()=>{
+test('regen, anchor and focus share a rising soft glyph stream with recognizable distinct shapes',()=>{
  const b={x:200,y:180,rx:34,ry:43,scale:1.3};
- for(const animate of [false,true])for(const kind of ['regen','anchor']){
+ for(const animate of [false,true])for(const kind of ['regen','anchor','focus']){
   const {ctx,calls}=recorder();drawBuffGlyphs(ctx,kind,b,.52,0,animate,effectPalette(kind),1);
   const count=calls.filter(v=>v[0]==='beginPath').length;
   assert.ok(count>1&&count<=(animate?5:3));
   assert.equal(calls.some(v=>v[0]==='quadraticCurveTo'),kind==='anchor');
   assert.equal(calls.some(v=>v[0]==='arc'),kind==='anchor');
+  assert.equal(calls.some(v=>v[0]==='closePath'),kind==='focus');
   assert.ok(calls.filter(v=>v[0]==='moveTo').every(v=>Math.abs(v[1]-b.x)<b.rx*1.5));
   assert.ok(calls.some(v=>v[0]==='stroke'));
  }
@@ -102,4 +103,13 @@ test('chain arc is angular, connects the two resolved endpoints and uses the lig
  assert.ok(calls.some(v=>v[0]==='lineTo'&&v[1]===100&&v[2]===40));
  assert.ok(calls.some(v=>v[0]==='lineTo'&&v[2]!==40));
  assert.equal(effectPalette('chain'),PALETTES.lightning);
+});
+
+test('Focus swords are visible only while the resolved buff is active, even with reduced motion',()=>{
+ const u=unit(0,0);u.focusUntil=2;const battle={time:1,units:[u]},active=recorder();
+ drawStatuses(active.ctx,battle,()=>null,true,true,false);
+ assert.equal(active.calls.filter(v=>v[0]==='closePath').length,3);
+ assert.equal(active.calls.filter(v=>v[0]==='arc').length,0);
+ u.focusUntil=1;const expired=recorder();drawStatuses(expired.ctx,battle,()=>null,true,true,false);
+ assert.equal(expired.calls.filter(v=>v[0]==='beginPath').length,0);
 });

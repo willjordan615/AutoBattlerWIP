@@ -13,11 +13,18 @@ export function drawBuffGlyph(ctx,kind,x,y,s,alpha,pal){
   ctx.moveTo(x-4.4*s,y+.5*s);ctx.quadraticCurveTo(x-4*s,y+3.9*s,x,y+3.6*s);ctx.quadraticCurveTo(x+4*s,y+3.9*s,x+4.4*s,y+.5*s);
   ctx.moveTo(x-2.8*s,y+1.45*s);ctx.lineTo(x-4.4*s,y+.5*s);ctx.lineTo(x-4.8*s,y+2.2*s);
   ctx.moveTo(x+2.8*s,y+1.45*s);ctx.lineTo(x+4.4*s,y+.5*s);ctx.lineTo(x+4.8*s,y+2.2*s);
+ }else if(kind==='focus'){
+  // Upright miniature sword: tapered blade, crossguard, grip and pommel.
+  ctx.moveTo(x,y-5.6*s);ctx.lineTo(x-1.25*s,y-3.1*s);ctx.lineTo(x-1.25*s,y+1.4*s);
+  ctx.lineTo(x+1.25*s,y+1.4*s);ctx.lineTo(x+1.25*s,y-3.1*s);ctx.closePath();
+  ctx.moveTo(x-3*s,y+1.4*s);ctx.lineTo(x+3*s,y+1.4*s);
+  ctx.moveTo(x,y+1.4*s);ctx.lineTo(x,y+4.8*s);
+  ctx.moveTo(x-.9*s,y+4.8*s);ctx.lineTo(x+.9*s,y+4.8*s);
  }else{
   ctx.moveTo(x,y-4.1*s);ctx.lineTo(x,y+4.1*s);
   ctx.moveTo(x-3.7*s,y);ctx.lineTo(x+3.7*s,y);
  }
- softStroke(ctx,pal.highlight,(kind==='anchor'?1.65:2.2)*s,alpha,pal.primary);
+ softStroke(ctx,pal.highlight,(kind==='anchor'?1.65:kind==='focus'?1.4:2.2)*s,alpha,pal.primary);
  ctx.restore();
 }
 export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity){
@@ -25,7 +32,7 @@ export function drawBuffGlyphs(ctx,kind,b,time,id,animate,pal,remaining=Infinity
  const count=animate?5:3,fade=Math.min(1,remaining/.20);
  const size=Math.max(.85,Math.min(1.55,b.scale||1));
  const width=Math.max(11,b.rx*.78),height=Math.max(17,b.ry*.95);
- const seed=(Number(id)||0)*.173+(kind==='anchor'?.37:0);
+ const seed=(Number(id)||0)*.173+(kind==='anchor'?.37:kind==='focus'?.71:0);
  for(let i=0;i<count;i++){
   const phase=animate?((time/.95+i/count+seed)%1+1)%1:(i+.5)/count;
   const side=(i%2?1:-1),jitter=.66+.30*Math.sin(i*2.4+seed);
