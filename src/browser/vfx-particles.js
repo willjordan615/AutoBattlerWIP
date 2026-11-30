@@ -1,6 +1,6 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {bodyBounds,bodyPoint,eventBody,feetBounds} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
-import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-effect-colors-528';
+import {bodyBounds,bodyPoint,eventBody,feetBounds} from './vfx-anchor.js?v=2026-11-30-shape-language-529';
+import {SHAPE,drawGlyph} from './vfx-shapes.js?v=2026-11-30-shape-language-529';
 export const PARTICLE_SHAPES=Object.freeze({regen:SHAPE.cross,haste:SHAPE.chevron,rally:SHAPE.doubleChevron,slow:SHAPE.down,frost:SHAPE.snowflake,focus:SHAPE.glint,enhanced:SHAPE.glint,shieldBreak:SHAPE.shard,sunder:SHAPE.broken,inspiration:SHAPE.clock,ember:SHAPE.flame,bounce:SHAPE.star,retaliation:SHAPE.returnArrow,resonance:SHAPE.ring});
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
