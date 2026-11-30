@@ -3,6 +3,7 @@ import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
 import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-30-body-vfx-526';
 import {eventBody} from './vfx-anchor.js?v=2026-11-30-body-vfx-526';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-body-vfx-526';
 import {drawStatuses} from './vfx-status.js?v=2026-11-30-body-vfx-526';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
@@ -12,7 +13,8 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
-  if(e.kind==='mobility'){
+  if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
+  else if(e.kind==='mobility'){
    if(isUtilityAfterimage(e)){
     // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
     const candidates=(battle.units||[]).filter(u=>u.owner===e.owner&&u.type===e.type);
@@ -29,6 +31,8 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    // Compact, fading white attack cue; cosmetic only, with no stroke or particles.
    ctx.save();ctx.globalAlpha=(1-t)*.5;ctx.fillStyle='#ffffff';
    ctx.beginPath();
+   const area=Math.min(4,Math.max(0,e.area||0)),b=at(e.x,e.y,{id:e.sourceId,owner:e.owner});
+   const scale=area&&standeeActive?Math.max(1,b.scale*.75):1;
    const forward=(distance,side=0)=>{
     const angle=e.angle+Math.PI/2;
     return [e.x+Math.cos(e.angle)*distance+Math.cos(angle)*side,
@@ -36,15 +40,16 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    };
    if(e.type==='bruiser'){
     // Short curved sweep centered on the committed facing direction.
-    const half=Math.min(e.arc*Math.PI/360,.48);
-    ctx.arc(e.x,e.y,35,e.angle-half,e.angle+half);
-    ctx.arc(e.x,e.y,26,e.angle+half,e.angle-half,true);
+    const half=Math.min(e.arc*Math.PI/360,.48)+area*Math.PI/30;
+    const outer=35*scale+area*9,inner=26*scale+area*4;
+    ctx.arc(e.x,e.y,outer,e.angle-half,e.angle+half);
+    ctx.arc(e.x,e.y,inner,e.angle+half,e.angle-half,true);
     ctx.closePath();
    }else{
     // Small tapered thrust/aim glint extending forward from the fighter.
-    const start=e.type==='rogue'?24:19;
-    const end=e.type==='rogue'?45:39;
-    const width=e.type==='rogue'?5:3.5;
+    const start=(e.type==='rogue'?24:19)*scale;
+    const end=(e.type==='rogue'?45:39)*scale+(e.type==='rogue'?area*9:0);
+    const width=(e.type==='rogue'?5:3.5)+(e.type==='rogue'?area*3:0);
     const a=forward(start,-width),b=forward(end),c=forward(start,width);
     ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.closePath();
    }

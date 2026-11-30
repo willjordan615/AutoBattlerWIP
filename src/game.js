@@ -129,7 +129,8 @@ function collectEffects(){
    const entry=previous||{value:0,x:e.x,y:e.y,owner:e.owner,lastShown:now};
    entry.value+=e.value;entry.x=e.x;entry.y=e.y;
    dotReadouts.set(e.targetId,entry);
-  }else if(e.kind==='damage')effects.push({...e,born:now,duration:1.1});
+  }else if(e.kind==='moduleCue')effects.push({...e,born:now,duration:e.cue==='aegisTransfer'?.48:e.cue==='shieldBreak'?.4:.30});
+  else if(e.kind==='damage')effects.push({...e,born:now,duration:1.1});
   else if(e.kind==='mobility')effects.push({...e,born:now,duration:isUtilityAfterimage(e)?AFTERIMAGE_DURATION:.3});
   else if(e.kind==='impact')effects.push({...e,born:now,duration:.18});
   else if(e.kind==='wallImpact')effects.push({...e,born:now,duration:.16});
