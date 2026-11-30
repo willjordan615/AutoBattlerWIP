@@ -8,7 +8,7 @@ export function teamFill(color){return TEAM_FILLS[color]||color;}
 export function isUtilityAfterimage(event){
  return event?.kind==='mobility'&&AFTERIMAGE_ABILITIES.includes(event.ability);
 }
-export function drawUtilityAfterimage(ctx,event,progress,colors,chassis){
+export function drawUtilityAfterimage(ctx,event,progress,colors,chassis,trailColor=null){
  if(!isUtilityAfterimage(event))return false;
  const archetype=chassis[event.type];
  if(!archetype)return false;
@@ -17,8 +17,8 @@ export function drawUtilityAfterimage(ctx,event,progress,colors,chassis){
  const r=event.radius??archetype.radius,teamColor=colors[event.owner]||'#ffffff';
  ctx.save();
  // Small motion cue connects the afterimage to its new position.
- ctx.globalAlpha=fade*.19;
- ctx.strokeStyle=teamColor;
+ ctx.globalAlpha=fade*(trailColor?.76:.19);
+ ctx.strokeStyle=trailColor||teamColor;
  ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(event.x,event.y);ctx.lineTo(event.toX,event.toY);ctx.stroke();
  // A ghost of the actual fighter token marks the origin. Keep this recognizable

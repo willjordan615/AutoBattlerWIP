@@ -7,8 +7,20 @@ export const PALETTES=Object.freeze({
  emerald:{primary:'#78cc9a',secondary:'#458e70',highlight:'#edfff0'},
  ember:{primary:'#f7a35e',secondary:'#b95a41',highlight:'#fff2bb'},
  crimson:{primary:'#dd495d',secondary:'#9a2947',highlight:'#ff9ba3'},
- dust:{primary:'#b5a18c',secondary:'#796b60',highlight:'#e4d3bd'}
+ dust:{primary:'#b5a18c',secondary:'#796b60',highlight:'#e4d3bd'},
+ stability:{primary:'#829bc2',secondary:'#465b7c',highlight:'#c5e6ff'},
+ agility:{primary:'#b9f39a',secondary:'#6cbd78',highlight:'#eaffce'}
 });
+// Default semantic families, shared by particles and Canvas status cues.
+export const EFFECT_FAMILIES=Object.freeze({
+ anchor:'stability',steadfast:'stability',resolve:'stability',
+ haste:'agility',rally:'agility',dash:'agility',dodge:'agility',backstep:'agility',flank:'agility',intercept:'agility',evade:'agility',disengage:'agility',followthrough:'agility',
+ precision:'ivory',momentum:'ivory',rear:'ivory',area:'ivory',focus:'ivory',bounce:'ivory',sunder:'ivory',retaliation:'ember',
+ aegis:'frost',bulwark:'frost',fortify:'frost',shieldAbsorb:'frost',shieldBreak:'frost',inspiration:'frost',disruption:'frost',wake:'frost',
+ resonance:'arcane',expose:'arcane',coordinated:'arcane',chain:'arcane',repulsion:'arcane',
+ regen:'emerald',siphon:'crimson',burning:'ember',hazard:'ember',taunt:'ember',stun:'ivory'
+});
+export function effectPalette(kind,override,fallback='ivory'){return resolvePalette(override,Object.hasOwn(EFFECT_FAMILIES,kind)?EFFECT_FAMILIES[kind]:fallback);}
 const def=(count,life,speed,size,gravity,glow,palette)=>({count,life,speed,size,gravity,glow,palette});
 export const EMITTERS=Object.freeze({
  impact:def(9,.28,58,8,22,.8,'ivory'),contact:def(4,.22,35,6,12,.55,'ivory'),
@@ -16,18 +28,18 @@ export const EMITTERS=Object.freeze({
  magicTrail:def(3,.34,18,13,-6,1,'arcane'),chain:def(4,.27,28,10,0,.9,'arcane'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
- guard:def(6,.3,36,8,0,.55,'frost'),
+ guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(6,.3,36,8,0,.55,'stability'),
  regen:def(3,.65,5,8,-12,.5,'emerald'),
  siphon:def(8,.48,0,11,0,.65,'crimson'),
  sunder:def(5,.36,27,7,24,.25,'ivory'),
  slow:def(2,.42,8,8,-6,.35,'frost'),
- haste:def(2,.26,8,6,0,.35,'ivory'),
+ haste:def(2,.26,8,6,0,.35,'agility'),
  focus:def(5,.3,20,8,-8,.7,'ivory'),
- rally:def(5,.35,28,7,-8,.5,'ivory'),
+ rally:def(5,.35,28,7,-8,.5,'agility'),
  inspiration:def(2,.55,6,7,-12,.45,'frost'),
  shieldBreak:def(8,.36,33,9,14,.7,'frost'),bounce:def(5,.25,40,8,0,.8,'ivory'),
  enhanced:def(4,.24,32,8,0,.7,'ivory'),retaliation:def(5,.28,30,9,-8,.8,'ember'),
- resonance:def(4,.28,26,9,0,.8,'arcane'),evade:def(3,.22,15,8,0,.5,'frost')
+ resonance:def(4,.28,26,9,0,.8,'arcane'),evade:def(3,.22,15,8,0,.5,'agility')
 });
 export const BUDGETS=Object.freeze({20:80,30:240,60:480});
 const MAX=480,hex=/^#[0-9a-f]{6}$/i,cache=new Map();
@@ -51,7 +63,7 @@ export function createParticles(){
  }
  function emit(name,x,y,cosmetic,options={}){
   const d=EMITTERS[name];if(!d||!Number.isFinite(x)||!Number.isFinite(y)||!limit)return;
-  const pal=resolvePalette(cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=80?.48:limit<=240?.8:1)));
+  const pal=effectPalette(name,cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=80?.48:limit<=240?.8:1)));
   for(let i=0;i<count&&active.length<limit;i++){
    const p=free.pop(),a=random()*Math.PI*2,s=d.speed*(.35+random()*.85),j=options.radius?Math.sqrt(random())*options.radius:0;
    p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
@@ -82,7 +94,7 @@ export function createParticles(){
    else if(e.kind==='damage'){const b=at(e.x,e.y,{id:e.targetId,owner:e.owner});emit('contact',b.x,b.y,pal,around(b,.28));}
    else if(e.kind==='wallImpact')emit('wall',e.x,e.y,pal);
    else if(e.kind==='chain'){const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});emit('chain',a.x,a.y,pal,around(a,.3));emit('chain',b.x,b.y,pal,around(b,.3));}
-   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit('guard',b.x,b.y,pal,around(b,.5));}
+   else if(e.kind==='reaction'&&['bulwark','aegis','anchor'].includes(e.ability)){const b=at(e.x,e.y,{owner:e.owner});emit(e.ability==='anchor'?'anchor':'guard',b.x,b.y,palette(e.owner,e.sourceId??e.id,e.ability)??pal,around(b,.5));}
    else if(e.kind==='reaction'&&e.ability==='focus'){const b=at(e.x,e.y,{owner:e.owner});emit('focus',b.x,b.y-(standeeActive?0:12),pal,around(b,.35));}
    else if(e.kind==='attackRelease'&&units.some(u=>u.id===e.sourceId&&u.chassis?.mods?.rally)){const b=at(e.x,e.y,{id:e.sourceId});emit('rally',b.x,b.y,pal,around(b,.55));}
   }

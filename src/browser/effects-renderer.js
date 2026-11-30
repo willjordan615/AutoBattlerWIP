@@ -1,7 +1,7 @@
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette} from './vfx-particles.js?v=2026-11-30-module-cues-527';
+import {projectileStyle,resolvePalette,effectPalette} from './vfx-particles.js?v=2026-11-30-module-cues-527';
 import {eventBody} from './vfx-anchor.js?v=2026-11-30-module-cues-527';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-11-30-module-cues-527';
 import {drawStatuses} from './vfx-status.js?v=2026-11-30-module-cues-527';
@@ -15,15 +15,16 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
   if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);}
   else if(e.kind==='mobility'){
+   const trail=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory').primary;
    if(isUtilityAfterimage(e)){
     // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
     const candidates=(battle.units||[]).filter(u=>u.owner===e.owner&&u.type===e.type);
     const id=e.id??(candidates.length===1?candidates[0].id:undefined);
-    if(!standeeActive||!standees.ghost(ctx,{...e,id,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner]},t))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS);
+    if(!standeeActive||!standees.ghost(ctx,{...e,id,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
    }
    else{
     // Follow Through retains its own continuous movement trace.
-    ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle=COLORS[e.owner];
+    ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle=e.ability==='followthrough'?trail:COLORS[e.owner];
     ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(e.x,e.y);
     ctx.lineTo(e.toX,e.toY);ctx.stroke();ctx.restore();
    }
@@ -57,7 +58,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }else if(e.kind==='repulsion'){
    ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=resolvePalette(cosmetics(e.owner,e.sourceId,'repulsion')?.palette,'arcane').primary;ctx.lineWidth=2.5*(1-t)+.5;ctx.beginPath();const b=at(e.x,e.y,{owner:e.owner});ctx.ellipse(b.x,b.y,6+(standeeActive?b.rx*.28*(1-t):0)+49*t,4+(standeeActive?b.ry*.28*(1-t):0)+28*t,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }else if(e.kind==='chain'){
-   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+   ctx.save();ctx.globalAlpha=(1-t)*.55;ctx.strokeStyle=effectPalette('chain',cosmetics(e.owner,e.sourceId,'chain')?.palette).highlight;ctx.lineWidth=2;
    const a=at(e.x,e.y,{enemyOf:e.owner}),b=at(e.toX,e.toY,{enemyOf:e.owner});ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
   }else if(e.kind==='wallImpact'){
    ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#f8d991';ctx.lineWidth=1.5;

@@ -117,8 +117,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   if(!Number.isInteger(p.id))return false;
   const art=sprite(p.type,p.color,0,appearanceFor(p));if(!art)return false;
   ctx.save();ctx.globalAlpha=(1-t)*.36;const s=artScale(p.r,p.y,0,p.type);
-  ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
-  ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
+  ctx.strokeStyle=p.trailColor||p.color;ctx.globalAlpha=(1-t)*(p.trailColor?.78:.36);ctx.lineWidth=p.trailColor?3:2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.toX,p.toY);ctx.stroke();
+  ctx.globalAlpha=(1-t)*.36;ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
  }
  function preview(canvas){
   if(!canvas||!available())return false;
