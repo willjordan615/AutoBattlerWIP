@@ -3,7 +3,7 @@ const KEY='ab-performance-v1';
 export const PRESETS=Object.freeze({
  saver:Object.freeze({fps:20,scale:.75,afterimages:false,damageNumbers:false,effectLimit:60,grid:false}),
  balanced:Object.freeze({fps:30,scale:1,afterimages:true,damageNumbers:true,effectLimit:120,grid:true}),
- high:Object.freeze({fps:60,scale:1,afterimages:true,damageNumbers:true,effectLimit:220,grid:true})
+ high:Object.freeze({fps:60,scale:1.5,afterimages:true,damageNumbers:true,effectLimit:220,grid:true})
 });
 const volume=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(100,Math.max(0,Math.round(v))):fallback;
 export function normalizeSettings(v){

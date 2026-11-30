@@ -5,6 +5,7 @@ test('presets validate, preserve logical geometry and honor reduced motion',()=>
  assert.equal(normalizeSettings({preset:'__proto__'}).preset,'balanced');
  const saver=renderProfile({preset:'saver',reducedMotion:false});assert.equal(saver.fps,20);assert.equal(saver.scale,.75);assert.equal(saver.afterimages,false);
  assert.equal(renderProfile({preset:'high',reducedMotion:true}).damageNumbers,false);
+ assert.equal(renderProfile({preset:'balanced'}).scale,1);assert.equal(renderProfile({preset:'high'}).scale,1.5);
  assert.deepEqual(arenaPoint({left:10,top:20,width:360,height:260},190,150),{x:360,y:260});
 });
 test('frame gating is independent of simulation and keeps target cadence',()=>{

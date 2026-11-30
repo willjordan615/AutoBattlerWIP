@@ -35,7 +35,7 @@ test('classic is a persistent choice and unsupported vector backend is harmless'
 test('10 percent larger art and foreground team rim keep the simulation radius untouched',()=>{
  const {renderer,calls,ctx}=harness();
  const p=Object.freeze({id:1,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:20,color:'#64b3ff',facing:0});
- assert.ok(Math.abs(STANDEE_SCALE-4.05*1.10)<1e-9);renderer.piece(ctx,p,0,false);
+ assert.ok(Math.abs(STANDEE_SCALE-4.05*1.10*1.08)<1e-9);renderer.piece(ctx,p,0,false);
  const draw=calls.find(c=>c[0]==='drawImage');assert.ok(Math.abs(draw[4]-(96+2*16)/96*11*STANDEE_SCALE*ROGUE_ART_MULTIPLIER)<1e-9);
  const front=calls.filter(c=>c[0]==='ellipse').at(-1);assert.equal(front[3],12.5);assert.equal(p.r,11);
  assert.equal(ctx.strokeStyle,p.color);

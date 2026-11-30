@@ -30,3 +30,13 @@ test('all three optimized local WebP assets have the expected dimensions and alp
  const css=read('presentation.css'),server=read('server/index.js');assert.ok(server.includes("'image/webp'"));
  for(const type of ['bruiser','rogue','ranged']){const path='assets/art/'+type+'-painted.webp',b=readFileSync(new URL('../'+path,import.meta.url));assert.ok(b.length<4096);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,112);assert.ok(css.includes(path));}
 });
+
+test('phone landscape dedicates a full-height proportional arena to combat only',()=>{
+ const css=read('presentation.css');
+ assert.match(css,/orientation:landscape\) and \(max-height:600px\)/);
+ assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena controls" "arena inspector"/);
+ assert.match(css,/width:min\(100%,calc\(100cqh\*18\/13\)\)/);
+ assert.match(css,/#layout\[data-phase=fight\]>#battlePanel\{display:contents\}/);
+ assert.match(css,/orientation:portrait/);
+ assert.match(read('index.html'),/viewport-fit=cover/);
+});

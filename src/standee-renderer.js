@@ -8,7 +8,7 @@ import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 // Uniform cosmetic scale; coin bases and simulation geometry are unchanged.
-export const STANDEE_SCALE=4.05*1.10;
+export const STANDEE_SCALE=4.05*1.10*1.08;
 export const BRUISER_ART_MULTIPLIER=1.20;
 export const LIGHT_ART_MULTIPLIER=1.20;
 export const ROGUE_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;

@@ -186,3 +186,43 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 /* Keep connection failures visible without blocking play or draft controls. */
 #connectionNotice{position:sticky;top:0;z-index:30;margin:0 0 .5rem;padding:.55rem .75rem;background:#302820;color:#f4d16f;border:1px solid #806944;border-radius:5px;font-size:.85rem;text-align:center;overflow-wrap:anywhere}
 #connectionNotice[hidden]{display:none}
+
+/* Phone combat: use physical rotation, not a transformed/cropped arena.
+   Preserve the exact 720:520 aspect ratio and the existing tap coordinates. */
+@media (orientation:portrait) and (max-width:700px){
+ .layout[data-phase=fight] .battle-head h2::after{content:" · Rotate for larger view";font-size:10px;font-weight:400;color:var(--brass)}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ main:has(>#layout[data-phase=fight]){
+  max-width:none;height:100vh;height:100dvh;
+  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden
+ }
+ main:has(>#layout[data-phase=fight])>header{display:none}
+ main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:1;margin-bottom:4px;max-height:20vh;overflow:auto}
+ #layout[data-phase=fight]{
+  grid-row:2;display:grid;min-height:0;height:100%;width:100%;
+  container-type:size;grid-template-columns:minmax(0,1fr) minmax(124px,24%);
+  grid-template-rows:auto auto auto minmax(0,1fr);
+  grid-template-areas:"arena head" "arena standings" "arena controls" "arena inspector";
+  align-items:start;gap:4px;overflow:hidden
+ }
+ #layout[data-phase=fight]>#battlePanel{display:contents}
+ #layout[data-phase=fight]>#decision,#layout[data-phase=fight]>#resultsPanel,#layout[data-phase=fight]>#advancedPanel{display:none}
+ #layout[data-phase=fight] #arena{
+  grid-area:arena;align-self:center;justify-self:center;
+  width:min(100%,calc((100dvh - 12px)*18/13));width:min(100%,calc(100cqh*18/13));
+  height:auto;aspect-ratio:720/520;min-width:0;max-width:100%;scroll-margin:0
+ }
+ #layout[data-phase=fight] .battle-head{grid-area:head;display:block;padding:2px 4px;text-align:center;font-size:12px}
+ #layout[data-phase=fight] .battle-head h2{display:none}
+ #layout[data-phase=fight] .standings-panel{grid-area:standings;width:100%;padding:3px}
+ #layout[data-phase=fight] .standings-panel h2{display:none}
+ #layout[data-phase=fight] #standings{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #layout[data-phase=fight] #standings .stand{padding:3px 2px;gap:2px;font-size:10px;min-width:0}
+ #layout[data-phase=fight] #standings .stand>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #layout[data-phase=fight] .controls{grid-area:controls;padding:2px;gap:4px;justify-content:center}
+ #layout[data-phase=fight] .controls button,#layout[data-phase=fight] .controls select{min-height:36px;padding:5px 8px;font-size:12px}
+ #layout[data-phase=fight] .controls label{width:auto;display:flex;align-items:center;gap:4px}
+ #layout[data-phase=fight] #fighterInfo{grid-area:inspector;width:100%;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:2px 4px;margin:0}
+}
