@@ -11,7 +11,7 @@ test('phase animations are short, nonblocking and do not restart for repeated re
  assert.equal(controller.sync('fight',1),true);
  assert.deepEqual(cancels,['decision']);
  assert.deepEqual(calls.map(c=>c.id),['decision','arena','round']);
- assert.ok(calls.every(c=>c.options.duration<=220&&c.options.fill==='none'));
+ assert.ok(calls.every(c=>c.options.duration<=420&&c.options.fill==='none'));
  assert.ok(calls.find(c=>c.id==='arena').frames.every(f=>f.transform===undefined));
  assert.equal(controller.sync('results',1),true);
  assert.equal(controller.sync('draft',2),true);
@@ -25,4 +25,14 @@ test('motion preference, background tabs and unavailable animation API stay inst
  assert.equal(c.sync('results',1,{hidden:true}),false);
  assert.equal(animations,0);
  const old=createPhaseTransitions(()=>({}));old.sync('draft',1);assert.equal(old.sync('fight',1),false);
+});
+
+test('viewport veil restarts only on phase changes even without Web Animations',()=>{
+ const attrs={},veil={setAttribute(name,value){attrs[name]=value}},c=createPhaseTransitions(id=>id==='phaseVeil'?veil:{});
+ assert.equal(c.sync('draft',1),false);
+ assert.equal(c.sync('fight',1),true);assert.equal(attrs['data-reveal'],'a');assert.equal(attrs['data-pace'],'match');
+ assert.equal(c.sync('fight',1),false);assert.equal(attrs['data-reveal'],'a');
+ assert.equal(c.sync('results',1),true);assert.equal(attrs['data-reveal'],'b');
+ assert.equal(c.sync('draft',2,{reducedMotion:true}),false);assert.equal(attrs['data-reveal'],'');
+ c.sync('options');assert.equal(attrs['data-pace'],'menu');c.cancel();assert.equal(attrs['data-reveal'],'');
 });

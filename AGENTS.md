@@ -78,4 +78,4 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 
 - Fighter health bars show exact HP with a short pale-gold trailing damage segment; reset on new rounds and healing, preserve snapshots for victory replays, omit animation in reduced motion. Foot dust uses measured displacement, a small budget-aware pooled emitter, muted ground-level opacity and no gameplay state.
 
-- Phase transitions are nonblocking, short entrance fades (arena opacity only; small menu/results motion). Animate only on phase/round changes, not draft choices or polling; preserve immediate inputs, scroll anchors and simulation deadlines. Skip when reduced motion is enabled or the document is hidden.
+- Phase transitions are nonblocking viewport dark reveals (420ms for matches, 300ms for menus) with modest incoming panel motion; the CSS veil has pointer-events disabled and works without Web Animations. Arena geometry never shifts. Animate only on phase/round changes, not draft choices or polling; preserve immediate inputs, scroll anchors and simulation deadlines. Skip when reduced motion is enabled or the document is hidden.

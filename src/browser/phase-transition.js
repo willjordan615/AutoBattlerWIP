@@ -1,27 +1,37 @@
-// Small, nonblocking entrance transitions. Never delay a phase, scroll,
-// input, render, network update, or fixed-timestep playback.
+// Nonblocking screen reveals: a lightweight viewport veil plus incoming panel motion.
+// No timers, simulation delays, input locks, or captured canvas surfaces.
 const SPECS={
- mode:[['decision',160,4,.82]],start:[['decision',160,4,.82]],options:[['decision',150,3,.85]],queue:[['decision',150,3,.85]],
- draft:[['decision',170,4,.78]],fight:[['arena',180,0,.60],['round',140,0,.78]],
- results:[['resultsPanel',190,5,.78]],over:[['resultsPanel',220,5,.76]]
+ mode:[['decision',290,8,.48]],start:[['decision',290,8,.48]],options:[['decision',260,6,.55]],queue:[['decision',260,6,.55]],
+ draft:[['decision',350,10,.40]],fight:[['arena',360,0,.65],['round',280,0,.50]],
+ results:[['resultsPanel',360,10,.40]],over:[['resultsPanel',420,12,.35]]
 };
 export function createPhaseTransitions(getNode){
- let lastKey=null,active=[];
- function cancel(){for(const animation of active)animation?.cancel?.();active=[];}
+ let lastKey=null,active=[],token=0;
+ function cancel(){
+  for(const animation of active)animation?.cancel?.();active=[];
+  getNode('phaseVeil')?.setAttribute?.('data-reveal','');
+ }
  function sync(phase,round,{reducedMotion=false,hidden=false}={}){
   const key=phase+':'+(round??'');
   if(reducedMotion||hidden){cancel();lastKey=key;return false;}
   if(lastKey===key)return false;
   const previous=lastKey;lastKey=key;cancel();
   if(previous===null)return false;
+  // Alternate animation names so even consecutive rapid phase changes restart
+  // the CSS reveal, including WebViews without Element.animate().
+  const veil=getNode('phaseVeil'),reveal=typeof veil?.setAttribute==='function';
+  if(reveal){
+   veil.setAttribute('data-pace',/^(draft|fight|results|over)$/.test(phase)?'match':'menu');
+   veil.setAttribute('data-reveal',++token%2?'a':'b');
+  }
   for(const [id,duration,dy,opacity] of SPECS[phase]||[]){
    const node=getNode(id);if(typeof node?.animate!=='function')continue;
    try{
     const frames=dy?[{opacity,transform:'translateY('+dy+'px)'},{opacity:1,transform:'translateY(0px)'}]:[{opacity},{opacity:1}];
-    active.push(node.animate(frames,{duration,easing:'cubic-bezier(.2,.7,.2,1)',fill:'none'}));
-   }catch{} // Older WebViews retain the instant phase change.
+    active.push(node.animate(frames,{duration,easing:'cubic-bezier(.25,.55,.25,1)',fill:'none'}));
+   }catch{}
   }
-  return active.length>0;
+  return reveal||active.length>0;
  }
  return {sync,cancel};
 }

@@ -366,3 +366,13 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 
 /* Winner text replaces the round label only during the brief finish sequence. */
 .round-playback #round{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Clear phase change across the whole viewport, independent of scroll and layout.
+   The new phase is immediately visible and interactive beneath the veil. */
+#phaseVeil{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;background:#171c20;--reveal-duration:420ms}
+#phaseVeil[data-pace=menu]{--reveal-duration:300ms}
+#phaseVeil[data-reveal=a]{animation:phase-reveal-a var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
+#phaseVeil[data-reveal=b]{animation:phase-reveal-b var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
+@keyframes phase-reveal-a{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
+@keyframes phase-reveal-b{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#phaseVeil{display:none!important;animation:none!important}}
