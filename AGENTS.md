@@ -91,3 +91,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Living courtyard: retain cached static stonework and bake directional obstacle shadows into it. Draw three restrained swaying banners, two warm decorative sconces with cached wall/floor glow, and at most 8 (High 14) analytic rear-wall dust motes below the combat layer. Saver and reduced motion keep static cloth and torchlight; Classic is unchanged. Never place ambient motes on the playable floor or obscure combat cues.
 
 - Cloth polish: lighten banner fold shading from 18% to 7.5%; scale each banner's sway by smooth proximity to living units within 110 arena units of its lower edge. Idle banners are still. Torch animation and lighting remain unchanged.
+
+- Round summoning: only the first 0.35 simulation seconds of live combat, no scheduling delay or engine edits. Fade the illustrated model/Classic inner token while maintaining solid team bases, health bars and markers; cached low-opacity team floor glow and three deterministic motes per living fighter. Saver omits motes; reduced motion uses only a 0.12s fade. Never replay summoning in the round finale.

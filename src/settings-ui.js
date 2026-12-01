@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-banner-rustle-531';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-summoning-532';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

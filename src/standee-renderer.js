@@ -1,14 +1,14 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-banner-rustle-531';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-banner-rustle-531';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-banner-rustle-531';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-banner-rustle-531';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-banner-rustle-531';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-banner-rustle-531';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-banner-rustle-531';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-banner-rustle-531';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-banner-rustle-531';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-banner-rustle-531';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-banner-rustle-531';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-summoning-532';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-summoning-532';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-summoning-532';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-summoning-532';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-summoning-532';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-summoning-532';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-summoning-532';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-summoning-532';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-summoning-532';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-summoning-532';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-summoning-532';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -130,7 +130,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const art=sprite(p.type,p.color,index,appearance);if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
-  ctx.save();ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
+  ctx.save();if(Number.isFinite(p.summonOpacity))ctx.globalAlpha=p.summonOpacity;ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
   drawArt(ctx,art,s);ctx.restore();
   if(p.enchantment?.burning||p.enchantment?.chain){
    // Use the very same frame and transforms as the weapon artwork, including
