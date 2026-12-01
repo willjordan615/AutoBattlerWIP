@@ -1,13 +1,14 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-render-polish-529';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-render-polish-529';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-render-polish-529';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-render-polish-529';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-render-polish-529';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-render-polish-529';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-render-polish-529';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-render-polish-529';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-render-polish-529';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-render-polish-529';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-living-courtyard-530';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-living-courtyard-530';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-living-courtyard-530';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-living-courtyard-530';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-living-courtyard-530';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-living-courtyard-530';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-living-courtyard-530';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-living-courtyard-530';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-living-courtyard-530';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-living-courtyard-530';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-living-courtyard-530';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -99,7 +100,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function prepareTerrain(arena,grid,scale=1){
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale]);
   if(stages.has(key))return stages.get(key);
-  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);paintRearWall(g,ARENA_HEADROOM,grid);paintCourtyard(g,arena,grid);
+  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);paintRearWall(g,ARENA_HEADROOM,grid,false);paintCourtyard(g,arena,grid);
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}
  }
@@ -193,5 +194,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {available,terrain,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

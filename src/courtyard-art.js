@@ -10,6 +10,11 @@ export function paintCourtyard(c,arena,detail=true){
   c.stroke();
   c.strokeStyle='rgba(192,176,132,.09)';c.lineWidth=1.5;for(const r of [79,86]){c.beginPath();c.arc(360,260,r,0,Math.PI*2);c.stroke()}
  }
+ // Static directional obstacle shadows share the miniatures' lower-right light direction.
+ for(const o of arena?.obstacles||[]){
+  const depth=Math.min(30,Math.max(15,o.h*.24)),dx=depth*.8,dy=depth*.45;
+  for(let k=3;k>=1;k--){const spread=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}
+ }
  c.restore();
  // Decorative frame is outside the playable area.
  c.fillStyle='#393d38';c.fillRect(0,0,720,18);c.fillRect(0,502,720,18);c.fillRect(0,18,18,484);c.fillRect(702,18,18,484);
@@ -26,7 +31,7 @@ export function paintCourtyard(c,arena,detail=true){
 }
 
 // Decorative rear wall above the logical arena; painted only into cached terrain.
-export function paintRearWall(c,height=96,detail=true){
+export function paintRearWall(c,height=96,detail=true,drawCloth=true){
  const top=-height;
  const g=c.createLinearGradient(0,top,0,0);g.addColorStop(0,'#272c2c');g.addColorStop(1,'#41453e');
  c.fillStyle=g;c.fillRect(0,top,720,height);
@@ -35,10 +40,26 @@ export function paintRearWall(c,height=96,detail=true){
  for(const x of [116,360,604]){
   c.fillStyle='#202626';c.fillRect(x-33,top+8,66,height-22);
   c.fillStyle='#4d4840';c.fillRect(x-35,top+5,70,5);
-  const cloth=c.createLinearGradient(x-29,0,x+29,0);cloth.addColorStop(0,'#454b48');cloth.addColorStop(.5,'#5a5c50');cloth.addColorStop(1,'#414643');
-  c.beginPath();c.moveTo(x-29,top+10);c.lineTo(x+29,top+10);c.lineTo(x+29,-19);c.lineTo(x,-7);c.lineTo(x-29,-19);c.closePath();c.fillStyle=cloth;c.fill();
-  c.strokeStyle='#82765b';c.lineWidth=1.4;c.stroke();
-  if(detail){c.beginPath();c.moveTo(x,top+26);c.lineTo(x+10,top+41);c.lineTo(x,top+56);c.lineTo(x-10,top+41);c.closePath();c.strokeStyle='#77715a';c.stroke();}
+  if(drawCloth)paintBanner(c,x,top,detail,0);
  }
  c.fillStyle='#252b29';c.fillRect(0,-5,720,5);c.fillStyle='#81765d';c.fillRect(0,-5,720,1.5);
+}
+
+// Banner geometry is shared by the cached still and the animated cloth layer.
+// The top remains fixed on its rail, the free lower edge moves only a few pixels.
+export function paintBanner(c,x,top=-96,detail=true,sway=0){
+ const y=top+10,s=sway;
+ c.save();c.beginPath();c.moveTo(x-29,y);c.lineTo(x+29,y);
+ c.quadraticCurveTo(x+29+s*.24,y+31,x+29+s,-19);
+ c.quadraticCurveTo(x+14+s,-15,x+s,-7);
+ c.quadraticCurveTo(x-14+s,-15,x-29+s,-19);
+ c.quadraticCurveTo(x-29+s*.24,y+31,x-29,y);c.closePath();
+ c.fillStyle='#4e5148';c.fill();c.strokeStyle='#82765b';c.lineWidth=1.4;c.stroke();
+ if(detail){
+  c.save();c.clip();c.fillStyle='rgba(22,26,24,.18)';
+  for(const dx of [-23,13]){c.beginPath();c.moveTo(x+dx,y);c.quadraticCurveTo(x+dx+s*.4,y+35,x+dx+s,-10);c.lineTo(x+dx+6+s,-10);c.quadraticCurveTo(x+dx+5+s*.2,y+30,x+dx+6,y);c.closePath();c.fill();}
+  c.restore();
+  const off=s*.44;c.beginPath();c.moveTo(x+off,top+26);c.lineTo(x+10+off,top+41);c.lineTo(x+off,top+56);c.lineTo(x-10+off,top+41);c.closePath();c.strokeStyle='#77715a';c.stroke();
+ }
+ c.restore();
 }
