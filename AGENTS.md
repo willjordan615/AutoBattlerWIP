@@ -93,3 +93,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Cloth polish: lighten banner fold shading from 18% to 7.5%; scale each banner's sway by smooth proximity to living units within 110 arena units of its lower edge. Idle banners are still. Torch animation and lighting remain unchanged.
 
 - Round summoning: only the first 0.35 simulation seconds of live combat, no scheduling delay or engine edits. Fade the illustrated model/Classic inner token while maintaining solid team bases, health bars and markers; cached low-opacity team floor glow and three deterministic motes per living fighter. Saver omits motes; reduced motion uses only a 0.12s fade. Never replay summoning in the round finale.
+
+- Shared module glyph library covers the full draft catalog. Preserve directional glyph shapes where already useful; use dark linework on subdued category tints (red Attack, gold Utility/Passive, blue Targeting, green Morphology, muted violet Recruit). Combat cues retain semantic effect colors; Regen, Anchor and Focus share the same recognizable shapes. Preserve compact draft layout and text labels.

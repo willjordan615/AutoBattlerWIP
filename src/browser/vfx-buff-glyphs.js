@@ -1,11 +1,18 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-summoning-532';
+import {modulePath} from './module-glyphs.js?v=2026-12-01-module-glyphs-533';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-module-glyphs-533';
 // Small deterministic buff glyph streams. No per-unit emitter allocations,
 // simulation RNG, or dependency on pooled combat particle capacity.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-summoning-532';
-import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-01-summoning-532';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-module-glyphs-533';
+import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-01-module-glyphs-533';
 const TAU=Math.PI*2,cache=createVfxSpriteCache(24);
 function paintBuffGlyph(ctx,kind,x,y,s,alpha,pal){
  if(alpha<=0)return;
+ const shared=modulePath(kind);
+ if(shared){
+  ctx.save();ctx.translate(x,y);ctx.scale(s*.46,s*.46);ctx.translate(-12,-12);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=pal.primary;ctx.globalAlpha=alpha*(kind==='anchor'?.085:.22);ctx.lineWidth=kind==='anchor'?5:5.5;ctx.stroke(shared);
+  ctx.strokeStyle=pal.highlight;ctx.globalAlpha=alpha*(kind==='anchor'?.34:1);ctx.lineWidth=kind==='anchor'?2.7:kind==='focus'?3:4;ctx.stroke(shared);ctx.restore();return;
+ }
  ctx.save();ctx.beginPath();
  if(kind==='anchor'){
   // Small ring, shank, crossbar and curved flukes. No enclosing shield.

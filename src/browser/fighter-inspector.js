@@ -1,4 +1,5 @@
 // Read-only fighter inspection and diagnostics.
+import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-01-module-glyphs-533';
 import {CHASSIS,stats,METRICS,positionScore,targetScoreDetails,morphologyTier} from '../simulation.js?v=engine-360-r11';
 const LABELS={kill:'Kill Opportunity',damage:'Damage Opportunity',threat:'Threat',distance:'Target Distance',allyProximity:'Ally Proximity',safety:'Safety',protection:'Protection',ability:'Ability Readiness',isolation:'Isolation',preferredRange:'Preferred Range',coordinated:'Coordinated',independent:'Independent',opportunist:'Opportunist',pursuer:'Pursuer',challenger:'Challenger',matchElimination:'Match Elimination',roundElimination:'Round Elimination',underdog:'Underdog'};
 const UTILITY_COOLDOWNS={dash:5,dodge:5,backstep:4.5,flank:4,intercept:5};
@@ -29,9 +30,13 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
  line('Attack modules',Object.entries(ch.mods).filter(([key,v])=>v>0&&!UTILITY_COOLDOWNS[key]&&['range','sunder','precision','expose','disruption','momentum','chain','burning','hazardous','restless','area','projectiles','piercing','knockback','taunt','velocity','rally','resonance','fortify','siphon','steadfast','patience','resolve','ricochet'].includes(key)).map(([key,v])=>key+' ×'+v).join(', ')||'None');
  line('Area / knockback / taunt',st.area+' / '+st.knockback+' / '+st.taunt);
  section('Draft upgrades');
- const mods=Object.entries(ch.mods).filter(([,v])=>v>0).map(([k,v])=>k+' ×'+v);
- line('Modules',mods.join(', ')||'None');
- line('Utility slots',ch.passives.join(', ')||'None');
+ const moduleRows=document.createElement('div');moduleRows.className='inspector-module-list';
+ const all=new Map();
+ for(const m of ch.modules||[]){const name=m.name?.replace(/^(Attack|Targeting|Utility|Morphology): /,'').replace(/ ×\d+$/,'')||m.key;const key=m.key||name?.toLowerCase();if(!key||!moduleKind(key))continue;const prior=all.get(key),count=ch.mods[key]>0?ch.mods[key]:(prior?.count||0)+1;all.set(key,{key,kind:m.kind,name:name||key,count});}
+ for(const [key,count] of Object.entries(ch.mods))if(count>0&&!all.has(key)&&moduleKind(key))all.set(key,{key,kind:moduleKind(key),name:key,count});
+ for(const key of ch.passives||[])if(!all.has(key))all.set(key,{key,kind:moduleKind(key),name:key,count:1});
+ for(const m of all.values())moduleRows.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
+ if(!all.size)moduleRows.textContent='None';destination.append(moduleRows);
  const preferences=METRICS.filter(k=>ch.weights[k]>0).sort((a,b)=>ch.weights[b]-ch.weights[a]);line('Tactical preferences',preferences.slice(0,3).map(k=>LABELS[k]||k).join(' · ')||'Default');
  const advanced=document.createElement('details');advanced.open=advancedOpen;advanced.ontoggle=()=>{onAdvancedOpen(advanced.open)};const summary=document.createElement('summary');summary.textContent='Advanced simulation data';advanced.append(summary);root.append(advanced);destination=advanced;
  section('AI weights · exact values');for(const key of METRICS)line(LABELS[key]||key,format(ch.weights[key]||0));

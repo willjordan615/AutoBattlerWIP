@@ -376,3 +376,19 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 @keyframes phase-reveal-a{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
 @keyframes phase-reveal-b{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#phaseVeil{display:none!important;animation:none!important}}
+
+/* Module glyphs: one compact category palette, dark ink over tinted ground.
+   Preserve existing card geometry and text labels. */
+[data-glyph-kind="attack"]{--glyph-tint:#b77870;--glyph-ink:#35201f;--glyph-card-a:#503735;--glyph-card-b:#332728}
+[data-glyph-kind="utility"],[data-glyph-kind="passive"]{--glyph-tint:#bba36a;--glyph-ink:#38301f;--glyph-card-a:#484132;--glyph-card-b:#302c25}
+[data-glyph-kind="target"]{--glyph-tint:#829fbd;--glyph-ink:#263441;--glyph-card-a:#354653;--glyph-card-b:#29323b}
+[data-glyph-kind="morphology"]{--glyph-tint:#9baa86;--glyph-ink:#293723;--glyph-card-a:#3e4838;--glyph-card-b:#2c332b}
+[data-glyph-kind="unit"]{--glyph-tint:#b6a1bd;--glyph-ink:#352b3d;--glyph-card-a:#473b4b;--glyph-card-b:#302b37}
+#layout[data-phase=draft] #choices>.draft-card[data-glyph-kind]:not(.claimed):not(.unavailable){background-image:var(--menu-grain),linear-gradient(150deg,var(--glyph-card-a),var(--glyph-card-b))}
+#choices>.draft-card[data-glyph-kind]::before,.has-module-glyph::before{content:"";display:inline-block;flex:none;box-sizing:border-box;width:17px;height:17px;background:var(--glyph-tint);border:1px solid #ffffff18;border-radius:3px;-webkit-mask:none;mask:none;background-image:var(--glyph);background-size:14px 14px;background-position:center;background-repeat:no-repeat}
+/* Dark ink is rendered into the SVG, preserving the category tint. */
+#choices>.draft-card[data-glyph-kind]::before,.has-module-glyph::before{background-blend-mode:multiply}
+.has-module-glyph{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.module-chip{border:1px solid #5b584d;border-radius:3px;padding:2px 5px;font-size:11px;line-height:1.3;color:#ddd5c3;background:#252d30;max-width:100%;overflow-wrap:anywhere}
+.inspector-module-list{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+#layout[data-phase=draft] #choices>.draft-card[data-glyph-kind]::before{width:17px;height:17px}
