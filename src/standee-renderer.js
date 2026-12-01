@@ -1,15 +1,15 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-portrait-preload-536';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-portrait-preload-536';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-portrait-preload-536';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-portrait-preload-536';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-portrait-preload-536';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-portrait-preload-536';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-portrait-preload-536';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-portrait-preload-536';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-portrait-preload-536';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-portrait-preload-536';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-portrait-preload-536';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-portrait-preload-536';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-real-portraits-537';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-real-portraits-537';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-real-portraits-537';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-real-portraits-537';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-real-portraits-537';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-real-portraits-537';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-real-portraits-537';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-real-portraits-537';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-real-portraits-537';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-real-portraits-537';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-real-portraits-537';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-real-portraits-537';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -92,6 +92,14 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    catch{return null;}
   }
   return sprites.get(type);
+ }
+ // UI portraits use the very same assembled idle frame as the illustrated
+ // characters, never a raw atlas or the older painted placeholders.
+ function portrait(type,color='#64b3ff'){
+  if(type==='bruiser')return doll.frame(color,0,0);
+  if(type==='rogue')return rogues.frame(0,color,0);
+  if(type==='ranged')return ranged.frame(0,color,0);
+  return null;
  }
  function drawArt(ctx,art,s){
   const pad=art.width===96+2*PAPERDOLL_PADDING&&art.height===112+2*PAPERDOLL_PADDING?PAPERDOLL_PADDING:0;
@@ -209,5 +217,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }
