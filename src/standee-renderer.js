@@ -1,14 +1,15 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-glyph-presentation-534';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-glyph-presentation-534';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-glyph-presentation-534';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-glyph-presentation-534';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-glyph-presentation-534';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-glyph-presentation-534';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-glyph-presentation-534';
-import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-glyph-presentation-534';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-glyph-presentation-534';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-glyph-presentation-534';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-glyph-presentation-534';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-raised-barriers-535';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-raised-barriers-535';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-raised-barriers-535';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-raised-barriers-535';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-raised-barriers-535';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-raised-barriers-535';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-raised-barriers-535';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-raised-barriers-535';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-raised-barriers-535';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-raised-barriers-535';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-raised-barriers-535';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-raised-barriers-535';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -71,7 +72,7 @@ export function createAttackVariationCycle(){
  };
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
- const sprites=new Map(),stages=new Map();
+ const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
@@ -105,8 +106,22 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   }catch{return null;}
  }
  function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,-ARENA_HEADROOM,720,520+ARENA_HEADROOM);return true;}
+ function prepareObstacle(o,grid,scale=1){
+  const style=obstacleStyle(o,appearanceSeed),p=obstacleProjection(o),key=JSON.stringify([o.x,o.y,o.w,o.h,style,!!grid,scale]);
+  if(obstacleSprites.has(key))return obstacleSprites.get(key);
+  try{const c=makeCanvas(Math.ceil(p.w*scale),Math.ceil(p.h*scale)),g=c.getContext('2d');if(!g)return null;
+   g.setTransform(scale,0,0,scale,-p.x*scale,-p.y*scale);paintObstacle(g,o,style,grid);
+   if(obstacleSprites.size>=12)obstacleSprites.delete(obstacleSprites.keys().next().value);
+   const entry={c,...p};obstacleSprites.set(key,entry);return entry;
+  }catch{return null;}
+ }
+ function obstacle(ctx,o,grid,scale=1){
+  const p=prepareObstacle(o,grid,scale);
+  if(p)ctx.drawImage(p.c,p.x,p.y,p.c.width/scale,p.c.height/scale);
+  else paintObstacle(ctx,o,obstacleStyle(o,appearanceSeed),grid);
+ }
  function* warmTasks(pieces,arena,grid,scale,animate=true){
-  if(arena)yield ()=>prepareTerrain(arena,grid,scale);
+  if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
@@ -194,5 +209,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,terrain,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {available,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

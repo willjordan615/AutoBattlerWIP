@@ -20,14 +20,7 @@ export function paintCourtyard(c,arena,detail=true){
  c.fillStyle='#393d38';c.fillRect(0,0,720,18);c.fillRect(0,502,720,18);c.fillRect(0,18,18,484);c.fillRect(702,18,18,484);
  c.strokeStyle='#92866c';c.lineWidth=1.5;c.strokeRect(19.5,19.5,681,481);
  c.strokeStyle='#52564d';c.lineWidth=1;c.strokeRect(6.5,6.5,707,507);
- for(const o of arena?.obstacles||[]){
-  c.save();c.beginPath();c.rect(o.x,o.y,o.w,o.h);c.clip();
-  c.fillStyle='#252e2d';c.fillRect(o.x,o.y,o.w,o.h);
-  c.fillStyle='#626760';c.fillRect(o.x+2,o.y+2,Math.max(0,o.w-4),Math.max(0,o.h-7));
-  c.fillStyle='#82877b';c.fillRect(o.x+2,o.y+2,Math.max(0,o.w-4),3);
-  if(detail){c.strokeStyle='rgba(40,47,42,.3)';c.lineWidth=1;c.beginPath();for(let y=o.y+24;y<o.y+o.h-6;y+=24){c.moveTo(o.x+3,y);c.lineTo(o.x+o.w-3,y)}c.stroke()}
-  c.strokeStyle='#929487';c.lineWidth=1;c.strokeRect(o.x+.5,o.y+.5,Math.max(0,o.w-1),Math.max(0,o.h-1));c.restore();
- }
+
 }
 
 // Decorative rear wall above the logical arena; painted only into cached terrain.
