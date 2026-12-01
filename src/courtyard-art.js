@@ -56,7 +56,7 @@ export function paintBanner(c,x,top=-96,detail=true,sway=0){
  c.quadraticCurveTo(x-29+s*.24,y+31,x-29,y);c.closePath();
  c.fillStyle='#4e5148';c.fill();c.strokeStyle='#82765b';c.lineWidth=1.4;c.stroke();
  if(detail){
-  c.save();c.clip();c.fillStyle='rgba(22,26,24,.18)';
+  c.save();c.clip();c.fillStyle='rgba(22,26,24,.075)';
   for(const dx of [-23,13]){c.beginPath();c.moveTo(x+dx,y);c.quadraticCurveTo(x+dx+s*.4,y+35,x+dx+s,-10);c.lineTo(x+dx+6+s,-10);c.quadraticCurveTo(x+dx+5+s*.2,y+30,x+dx+6,y);c.closePath();c.fill();}
   c.restore();
   const off=s*.44;c.beginPath();c.moveTo(x+off,top+26);c.lineTo(x+10+off,top+41);c.lineTo(x+off,top+56);c.lineTo(x-10+off,top+41);c.closePath();c.strokeStyle='#77715a';c.stroke();

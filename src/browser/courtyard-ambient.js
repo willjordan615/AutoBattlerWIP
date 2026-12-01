@@ -1,7 +1,7 @@
 // Decoration only: independent of combat RNG, unit effects and particle budgets.
 // Low contrast, behind characters, with static alternatives on Saver/reduced motion.
-import {paintBanner} from '../courtyard-art.js?v=2026-12-01-living-courtyard-530';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-living-courtyard-530';
+import {paintBanner} from '../courtyard-art.js?v=2026-12-01-banner-rustle-531';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-banner-rustle-531';
 export const BANNERS=Object.freeze([116,360,604]);
 export const TORCHES=Object.freeze([238,482]);
 const cache=createVfxSpriteCache(2);
@@ -19,6 +19,19 @@ export function ambientPose(time,index,animate=true){
   flicker:animate?1+.095*Math.sin(t*8.3+phase)+.045*Math.sin(t*13.7+phase*.7):1,
   bend:animate?2.3*Math.sin(t*5.1+phase):0};
 }
+// Distance to the lower edge of each hanging banner, in arena coordinates.
+// Smooth falloff to zero prevents popping when a fighter crosses the boundary.
+export function bannerProximity(x,units=[]){
+ let weight=0;
+ for(const u of units){
+  if(!(u.hp>0))continue;
+  const dx=Math.max(0,Math.abs(u.x-x)-29),dy=Math.max(0,u.y+7);
+  const t=Math.max(0,Math.min(1,(110-Math.hypot(dx,dy))/70));
+  weight=Math.max(weight,t*t*(3-2*t));
+  if(weight>=1)break;
+ }
+ return weight;
+}
 function drawGlow(c,kind,x,y,rx,ry,alpha){
  const img=glow(kind);if(!img)return;
  c.globalAlpha=alpha;c.drawImage(img,x-rx,y-ry,rx*2,ry*2);
@@ -34,7 +47,7 @@ function torch(c,x,y,p){
  c.fillStyle='#f2c887';c.beginPath();c.moveTo(x-2,y+5);c.quadraticCurveTo(x-5,y,x+b*.65,y-h*.69);c.quadraticCurveTo(x+4,y,x+2,y+5);c.closePath();c.fill();
  c.restore();
 }
-export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high=false}={}){
+export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high=false,units=[]}={}){
  c.save();
  // Keep wall illumination off the arena, then add a restrained floor spill.
  c.save();c.beginPath();c.rect(0,-96,720,96);c.clip();
@@ -46,7 +59,7 @@ export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high
  for(let i=0;i<TORCHES.length;i++){const p=ambientPose(time,i,animate);drawGlow(c,'floor',TORCHES[i],23,100*p.flicker,58,.19*p.flicker);}
  c.restore();
  c.globalAlpha=1;
- for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-96,detail,ambientPose(time,i+2,animate).sway);
+ for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-96,detail,animate?ambientPose(time,i+2,true).sway*bannerProximity(BANNERS[i],units):0);
  for(let i=0;i<TORCHES.length;i++)torch(c,TORCHES[i],-43,ambientPose(time,i,animate));
  if(animate){
   // Fixed small count, analytic drift; confined to the rear wall and margin.

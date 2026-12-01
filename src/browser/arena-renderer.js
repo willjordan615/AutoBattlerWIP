@@ -1,10 +1,10 @@
-import {animationFields} from './animation-motion.js?v=2026-12-01-living-courtyard-530';
+import {animationFields} from './animation-motion.js?v=2026-12-01-banner-rustle-531';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-01-living-courtyard-530';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-01-living-courtyard-530';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-01-living-courtyard-530';
-import {victoryHop} from './victory-replay.js?v=2026-12-01-living-courtyard-530';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-living-courtyard-530';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-01-banner-rustle-531';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-01-banner-rustle-531';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-01-banner-rustle-531';
+import {victoryHop} from './victory-replay.js?v=2026-12-01-banner-rustle-531';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-banner-rustle-531';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r11';
 import {teamFill} from '../mobility-visual.js?v=engine-360-r11';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
@@ -15,7 +15,7 @@ function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  ctx.save();ctx.fillStyle=color;ctx.strokeStyle='#111917';ctx.lineWidth=2;ctx.lineJoin='round';
  ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
-export function drawArena({ctx,profile,standeeActive,standees,battle,COLORS,localSeat,inspected,settings,drawEffects,drawMovementEffects=()=>{},camera=null,celebration=null,appearance=()=>0,healthTrails=null,defeats=[],defeatTime=battle?.time||0}){if(document.hidden)return;const localMarkers=[];const headroom=standeeActive?ARENA_HEADROOM:0;const zoom=camera?.zoom||1,s=profile.scale*zoom;ctx.setTransform(s,0,0,s,-(camera?.left||0)*s,-(camera?.top??-headroom)*s);const illustrated=standeeActive&&standees.terrain(ctx,battle?.arena,profile.grid,profile.scale);if(!illustrated){ctx.fillStyle='#19263a';ctx.fillRect(0,-headroom,720,520+headroom);ctx.strokeStyle='#31415a';ctx.lineWidth=1;if(profile.grid){ctx.beginPath();for(let x=20;x<720;x+=40){ctx.moveTo(x,20);ctx.lineTo(x,500)}for(let y=20;y<520;y+=40){ctx.moveTo(20,y);ctx.lineTo(700,y)}ctx.stroke()}ctx.strokeStyle='#71829a';ctx.lineWidth=5;ctx.strokeRect(20,20,680,480);for(const o of battle?.arena?.obstacles||[]){ctx.fillStyle='#52617a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#8b9bb2';ctx.strokeRect(o.x,o.y,o.w,o.h)}}if(illustrated){const quality=profile.qualityFps??profile.fps;standees.environment?.(ctx,battle?.arena,(battle?.time||0)+(celebration?.elapsed||0)/1000,{detail:profile.grid,animate:!!battle&&!settings.reducedMotion&&quality>20,high:quality>=60});}for(const z of battle?.zones||[]){
+export function drawArena({ctx,profile,standeeActive,standees,battle,COLORS,localSeat,inspected,settings,drawEffects,drawMovementEffects=()=>{},camera=null,celebration=null,appearance=()=>0,healthTrails=null,defeats=[],defeatTime=battle?.time||0}){if(document.hidden)return;const localMarkers=[];const headroom=standeeActive?ARENA_HEADROOM:0;const zoom=camera?.zoom||1,s=profile.scale*zoom;ctx.setTransform(s,0,0,s,-(camera?.left||0)*s,-(camera?.top??-headroom)*s);const illustrated=standeeActive&&standees.terrain(ctx,battle?.arena,profile.grid,profile.scale);if(!illustrated){ctx.fillStyle='#19263a';ctx.fillRect(0,-headroom,720,520+headroom);ctx.strokeStyle='#31415a';ctx.lineWidth=1;if(profile.grid){ctx.beginPath();for(let x=20;x<720;x+=40){ctx.moveTo(x,20);ctx.lineTo(x,500)}for(let y=20;y<520;y+=40){ctx.moveTo(20,y);ctx.lineTo(700,y)}ctx.stroke()}ctx.strokeStyle='#71829a';ctx.lineWidth=5;ctx.strokeRect(20,20,680,480);for(const o of battle?.arena?.obstacles||[]){ctx.fillStyle='#52617a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#8b9bb2';ctx.strokeRect(o.x,o.y,o.w,o.h)}}if(illustrated){const quality=profile.qualityFps??profile.fps;standees.environment?.(ctx,battle?.arena,(battle?.time||0)+(celebration?.elapsed||0)/1000,{detail:profile.grid,animate:!!battle&&!settings.reducedMotion&&quality>20,high:quality>=60,units:battle?.units||[]});}for(const z of battle?.zones||[]){
  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(.18,(z.until-battle.time)*.08));
  ctx.fillStyle=z.slow?'#8cdceb':'#f5a85d';ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);ctx.fill();
  if(z.slow){ctx.globalAlpha=Math.max(0,Math.min(.55,(z.until-battle.time)*.65));ctx.strokeStyle='#a8e9f4';ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;ctx.moveTo(z.x-Math.cos(a)*z.radius*.53,z.y-Math.sin(a)*z.radius*.53);ctx.lineTo(z.x+Math.cos(a)*z.radius*.53,z.y+Math.sin(a)*z.radius*.53);}ctx.stroke();}
