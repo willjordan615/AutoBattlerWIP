@@ -1,8 +1,8 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-11-30-effect-colors-528';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-render-polish-529';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
-import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-11-30-effect-colors-528';
+import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-01-render-polish-529';
+import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-01-render-polish-529';
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
 export function projectilePoint(shot,standee,appearance=0,animate=true){

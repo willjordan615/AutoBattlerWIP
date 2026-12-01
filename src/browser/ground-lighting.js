@@ -1,11 +1,11 @@
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-11-30-effect-colors-528';
-import {poseFor} from '../standee-renderer.js?v=2026-11-30-effect-colors-528';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-render-polish-529';
+import {poseFor} from '../standee-renderer.js?v=2026-12-01-render-polish-529';
 import {radiusOf,CHASSIS} from '../simulation.js?v=engine-360-r11';
-import {defeatPose} from './defeat-visual.js?v=2026-11-30-effect-colors-528';
-import {victoryHop} from './victory-replay.js?v=2026-11-30-effect-colors-528';
-import {projectileStyle} from './vfx-particles.js?v=2026-11-30-effect-colors-528';
+import {defeatPose} from './defeat-visual.js?v=2026-12-01-render-polish-529';
+import {victoryHop} from './victory-replay.js?v=2026-12-01-render-polish-529';
+import {projectileStyle} from './vfx-particles.js?v=2026-12-01-render-polish-529';
 const COLORS={shadow:'28,25,24',ember:'255,151,72',frost:'127,219,255',arcane:'173,133,255',lightning:'147,180,255'};
 const cache=createVfxSpriteCache(5);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -26,7 +26,7 @@ function pool(ctx,kind,x,y,rx,ry,alpha){
 export function groundShadow(u,time,{animate=true,jump=0,fall=0,alpha=1}={}){
  const r=radius(u),heavy=u.type==='bruiser',bob=poseFor({id:u.id,type:u.type,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,jump},time,animate).bob;
  const height=Math.max(0,bob),stretch=1+height*.025+Math.abs(fall)*.22;
- return {x:u.x+3+height*.22+fall*3,y:u.y+5+height*.12,rx:(r+7)*1.28*stretch,ry:(r+5)*.80*stretch,alpha:alpha*(heavy?.64:.54)/(1+height*.055)};
+ return {x:u.x+r*.48+7+height*.45+fall*3,y:u.y+r*.30+5+height*.24,rx:(r+9)*1.75*stretch,ry:(r+6)*.92*stretch,alpha:alpha*(heavy?.76:.66)/(1+height*.055)};
 }
 export function groundLights(battle,appearance=()=>0,limit=24){
  const lights=[],now=battle.time;
@@ -34,25 +34,25 @@ export function groundLights(battle,appearance=()=>0,limit=24){
  // Prioritize moving spell lights and active effects over persistent enchantments.
  for(const p of battle.projectiles||[]){
   const mods=p.source?.chassis?.mods||{},kind=mods.burning?'ember':mods.chain?'lightning':projectileStyle(appearance(p.source))==='orb'?'arcane':null;
-  if(kind)add(kind,p.x,p.y,26,.43);
+  if(kind)add(kind,p.x,p.y,38,.58);
  }
  for(const u of battle.units||[]){
   if(u.hp<=0)continue;
   const r=radius(u);
-  if(u.effects?.burn?.until>now)add('ember',u.x,u.y,r*2.45+8,.38);
-  if((u.shieldUntil>now&&u.shield>0)||u.bulwarkUntil>now||u.fortifyUntil>now)add('frost',u.x,u.y,r*2.6+8,.27);
+  if(u.effects?.burn?.until>now)add('ember',u.x,u.y,r*2.9+16,.52);
+  if((u.shieldUntil>now&&u.shield>0)||u.bulwarkUntil>now||u.fortifyUntil>now)add('frost',u.x,u.y,r*3+14,.42);
  }
- for(const z of battle.zones||[])if(z.until>now)add(z.slow?'frost':'ember',z.x,z.y,clamp(z.radius*1.25,24,110),.19);
+ for(const z of battle.zones||[])if(z.until>now)add(z.slow?'frost':'ember',z.x,z.y,clamp(z.radius*1.40,32,125),.27);
  for(const u of battle.units||[]){
   if(u.hp<=0)continue;
   const mods=u.chassis?.mods||{},kind=mods.burning?'ember':mods.chain?'lightning':null;
-  if(kind)add(kind,u.x,u.y,radius(u)*2+8,.22);
+  if(kind)add(kind,u.x,u.y,radius(u)*2.5+13,.30);
  }
  return lights;
 }
 export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats=[],defeatTime=battle?.time,appearance=()=>0}={}){
  if(!battle)return;
- const animate=!settings?.reducedMotion&&profile?.fps>20;
+ const quality=profile?.qualityFps??profile?.fps,animate=!settings?.reducedMotion&&quality>20;
  // Clip to playable stone, excluding obstacles; never tint the back wall.
  ctx.save();ctx.beginPath();ctx.rect(20,20,680,480);
  for(const o of battle.arena?.obstacles||[])ctx.rect(o.x,o.y,o.w,o.h);
@@ -71,7 +71,7 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
  }
  // Standard alpha compositing keeps lights subtle and cheaper than a full
  // additive offscreen lighting pass; the pools lie beneath all miniatures.
- const limit=profile?.fps<=20?10:profile?.fps>=60?32:24;
+ const limit=quality<=20?10:quality>=60?32:24;
  for(const light of groundLights(battle,appearance,limit))pool(ctx,light.kind,light.x,light.y,light.r,light.r*.72,light.alpha);
  ctx.restore();
 }

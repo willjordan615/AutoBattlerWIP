@@ -9,11 +9,11 @@ export const PRESETS=Object.freeze({
 const volume=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(100,Math.max(0,Math.round(v))):fallback;
 export function normalizeSettings(v){
  const preset=Object.hasOwn(PRESETS,v?.preset)?v.preset:'balanced';
- return {preset,soundEnabled:typeof v?.soundEnabled==='boolean'?v.soundEnabled:true,musicEnabled:typeof v?.musicEnabled==='boolean'?v.musicEnabled:true,musicVolume:volume(v?.musicVolume,6),combatVolume:volume(v?.combatVolume,30),interfaceVolume:volume(v?.interfaceVolume,25),theme:v?.theme==='classic'?'classic':'standees',keepAwake:typeof v?.keepAwake==='boolean'?v.keepAwake:true,reducedMotion:typeof v?.reducedMotion==='boolean'?v.reducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches};
+ return {preset,frameRate:[30,60].includes(v?.frameRate)?v.frameRate:null,soundEnabled:typeof v?.soundEnabled==='boolean'?v.soundEnabled:true,musicEnabled:typeof v?.musicEnabled==='boolean'?v.musicEnabled:true,musicVolume:volume(v?.musicVolume,6),combatVolume:volume(v?.combatVolume,30),interfaceVolume:volume(v?.interfaceVolume,25),theme:v?.theme==='classic'?'classic':'standees',keepAwake:typeof v?.keepAwake==='boolean'?v.keepAwake:true,reducedMotion:typeof v?.reducedMotion==='boolean'?v.reducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches};
 }
 export function loadSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{return normalizeSettings(null);}}
 export function saveSettings(v){const clean=normalizeSettings(v);try{localStorage.setItem(KEY,JSON.stringify(clean));}catch{}return clean;}
-export function renderProfile(v){const s=normalizeSettings(v),p=PRESETS[s.preset];return {...p,afterimages:p.afterimages&&!s.reducedMotion,damageNumbers:p.damageNumbers&&!s.reducedMotion};}
+export function renderProfile(v){const s=normalizeSettings(v),p=PRESETS[s.preset];return {...p,qualityFps:p.fps,fps:s.frameRate??p.fps,afterimages:p.afterimages&&!s.reducedMotion,damageNumbers:p.damageNumbers&&!s.reducedMotion};}
 export function arenaPoint(bounds,clientX,clientY,headroom=0){return {x:(clientX-bounds.left)*720/bounds.width,y:(clientY-bounds.top)*(520+headroom)/bounds.height-headroom};}
 export function createFrameGate(){let next=null;return {reset(){next=null;},due(now,fps){const interval=1000/fps;if(next===null||now>=next-1){next=next===null||now-next>interval?now+interval:next+interval;return true;}return false;}};}
 export function createPerformanceAdvisor(){

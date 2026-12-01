@@ -1,6 +1,6 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-11-30-effect-colors-528';
-import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-11-30-effect-colors-528';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-render-polish-529';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-01-render-polish-529';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -76,9 +76,9 @@ export function createParticles(){
    p.opacity=options.opacity??1;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
- function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&profile?.fps>20,resolveWeapon=null}={}){
+ function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&(profile?.qualityFps??profile?.fps)>20,resolveWeapon=null}={}){
   if(state!==battle||state&&state.time<clock){clear();battle=state;clock=state?.time||0;}
-  setBudget(reducedMotion?0:(BUDGETS[profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
+  setBudget(reducedMotion?0:(BUDGETS[profile?.qualityFps??profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
   lastTick=state.tick;advance(state.time);
   const palette=(owner,id,kind)=>cosmetics(owner,id,kind)?.palette;
   const units=state.units||[],body=(u)=>bodyBounds(u,state.time,standeeActive,animate);
@@ -141,7 +141,7 @@ export function createParticles(){
    const dx=u.x-prev.x,dy=u.y-prev.y,d=Math.hypot(dx,dy);prev.x=u.x;prev.y=u.y;
    if(d<.08){prev.distance=0;continue;}
    prev.distance=Math.min(18,prev.distance+d);
-   const saver=profile?.fps<=20,spacing=saver?18:12;
+   const saver=(profile?.qualityFps??profile?.fps)<=20,spacing=saver?18:12;
    if(prev.distance<spacing||now-prev.last<(saver?.27:.16)||active.length>=limit*.75)continue;
    prev.last=now;prev.distance=0;
    const scale=u.type==='bruiser'?1.15:.9;

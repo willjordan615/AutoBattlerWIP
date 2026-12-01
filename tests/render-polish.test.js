@@ -20,3 +20,8 @@ test('ground pools prioritize actual magical effects, ignore ordinary arrows and
  const light=groundLights(b,()=>0);assert.deepEqual(light.map(p=>p.kind),['lightning','ember','frost']);assert.equal(groundLights(b,()=>0,1).length,1);
  const normal=groundShadow(u,1,{animate:false}),jump=groundShadow(u,1,{jump:10,animate:false});assert.ok(jump.rx>normal.rx&&jump.alpha<normal.alpha);
 });
+
+test('ground shadows extend beyond the miniature base and visible light spills past it',()=>{
+ const u={...unit(0,100),chassis:{mods:{},passives:[]},effects:{burn:{until:2}}};const s=groundShadow(u,1,{animate:false});assert.ok(s.x-u.x>8);assert.ok(s.rx>25);
+ const lights=groundLights({time:1,units:[u],projectiles:[],zones:[]});assert.ok(lights[0].r>40);assert.ok(lights[0].alpha>=.5);
+});

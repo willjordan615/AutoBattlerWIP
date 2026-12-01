@@ -22,3 +22,12 @@ test('decorative rear wall keeps logical arena tap coordinates aligned',()=>{
  assert.deepEqual(arenaPoint(bounds,190,68,96),{x:360,y:0});
  assert.deepEqual(arenaPoint(bounds,190,198,96),{x:360,y:260});
 });
+
+test('frame rate is independent of visual quality and defaults preserve old preferences',()=>{
+ assert.equal(normalizeSettings({frameRate:120}).frameRate,null);
+ assert.equal(normalizeSettings({frameRate:60}).frameRate,60);
+ assert.equal(renderProfile({preset:'saver'}).fps,20);
+ const p=renderProfile({preset:'balanced',frameRate:60});assert.equal(p.fps,60);assert.equal(p.qualityFps,30);assert.equal(p.scale,1);assert.equal(p.effectLimit,120);
+ const q=renderProfile({preset:'high',frameRate:30});assert.equal(q.fps,30);assert.equal(q.qualityFps,60);assert.equal(q.scale,1.5);
+ const s=renderProfile({preset:'saver',frameRate:60});assert.equal(s.fps,60);assert.equal(s.qualityFps,20);assert.equal(s.afterimages,false);
+});
