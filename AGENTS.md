@@ -99,3 +99,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Keep all 58 module glyphs, but restore the exact pre-5.3.3 draft card styling and original unboxed mask presentation. No new icon tiles, card category gradients or inspection chip borders. The original selection header is unchanged.
 
 - Raised barriers: keep exact obstacle base rectangles and collision geometry; project top slabs upward and slightly left, with front and right faces ending at the real base. Wall vs masonry uses a deterministic match appearance seed and obstacle aspect ratio, with no simulation RNG. Cache up to 12 obstacle sprites and prewarm during draft; sort obstacle bases with living/defeated standees while labels stay foreground. Existing floor shadows remain cached; Classic mode stays unchanged.
+
+- Preload only the three lightweight starting-chassis WebP portraits from index.html (low priority), matching the exact presentation.css URLs; asynchronously decode and retain them in the client. Do not block menu navigation or preload every cosmetic skin.

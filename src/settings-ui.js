@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-raised-barriers-535';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-portrait-preload-536';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
