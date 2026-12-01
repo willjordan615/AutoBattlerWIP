@@ -1,3 +1,4 @@
+import {animationFields} from './animation-motion.js?v=2026-12-01-render-polish-529';
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
 import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-render-polish-529';
@@ -24,7 +25,7 @@ function pool(ctx,kind,x,y,rx,ry,alpha){
  ctx.globalAlpha=alpha;ctx.drawImage(art,x-rx,y-ry,rx*2,ry*2);
 }
 export function groundShadow(u,time,{animate=true,jump=0,fall=0,alpha=1}={}){
- const r=radius(u),heavy=u.type==='bruiser',bob=poseFor({id:u.id,type:u.type,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,jump},time,animate).bob;
+ const r=radius(u),heavy=u.type==='bruiser',bob=poseFor({id:u.id,type:u.type,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u),jump},time,animate).bob;
  const height=Math.max(0,bob),stretch=1+height*.025+Math.abs(fall)*.22;
  return {x:u.x+r*.48+7+height*.45+fall*3,y:u.y+r*.30+5+height*.24,rx:(r+9)*1.75*stretch,ry:(r+6)*.92*stretch,alpha:alpha*(heavy?.76:.66)/(1+height*.055)};
 }

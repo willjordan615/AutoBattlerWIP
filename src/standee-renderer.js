@@ -1,3 +1,4 @@
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-render-polish-529';
 import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-render-polish-529';
 import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-render-polish-529';
 import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-render-polish-529';
@@ -27,6 +28,7 @@ export function poseFor(piece,time,animate=true){
  const facing=Number.isFinite(piece.facing)?piece.facing:0;
  const flip=Math.cos(facing)<-.1?-1:1;
  if(!animate)return {flip,bob:piece.jump||0,lean:0};
+ if(Number.isFinite(piece.motionBlend))return {flip,...weightedPose(piece,time)};
  const move=piece.moving?1:0,phase=piece.attackPhase;
  const bob=piece.jump>0?piece.jump:move?Math.abs(Math.sin(time*13+piece.id*.7))*1.7:Math.sin(time*3+piece.id)*.45;
  const lean=STANDEE_TYPES.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
@@ -41,9 +43,14 @@ export function standeeShieldBounds(piece,time,animate=true){
   rx:Math.max(r+5,62*s+4),ry:Math.max(r+5,64*s+4),angle:pose.flip*pose.lean};
 }
 // Transform a weapon socket with exactly the same outer pose as the model.
+function selectedFrame(piece,time,animate,variant){
+ if(!animate)return 0;
+ if(Number.isFinite(piece.motionBlend))return animationFrame(piece,time,variant);
+ return piece.type==='bruiser'?paperdollFrame(piece,time,animate,variant):lightPaperdollFrame(piece,time,animate,variant);
+}
 export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=0){
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
- const index=piece.type==='bruiser'?paperdollFrame(piece,time,animate,variant):lightPaperdollFrame(piece,time,animate,variant);
+ const index=selectedFrame(piece,time,animate,variant);
  const socket=piece.type==='bruiser'?bruiserWeaponPoint(index):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
  return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
@@ -102,6 +109,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
+  if(animate)for(const p of unique.values())for(const frame of warmAnimationFrames(p.type).slice(25))yield ()=>sprite(p.type,p.color,frame,p.skin);
  }
  function base(ctx,p,ghost=false){
   const {x,y,r,color}=p;
@@ -117,7 +125,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function piece(ctx,p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
-  const index=p.type==='bruiser'?paperdollFrame(p,time,animate,variant):lightPaperdollFrame(p,time,animate,variant),appearance=appearanceFor(p);
+  const index=selectedFrame(p,time,animate,variant),appearance=appearanceFor(p);
   const art=sprite(p.type,p.color,index,appearance);if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);

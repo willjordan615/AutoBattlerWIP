@@ -1,3 +1,4 @@
+import {animationFields} from './animation-motion.js?v=2026-12-01-render-polish-529';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-render-polish-529';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
@@ -21,13 +22,13 @@ export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resol
   const a=Number.isFinite(u.facing)?u.facing:0;
   return {x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,scale:1};
  }
- const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed};
+ const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
  return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,appearance);
 }
 export function bodyBounds(u,time,standee=false,animate=true){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
  if(!standee)return {x:u.x,y:u.y,rx:r,ry:r,angle:0,scale:1,headY:u.y-r};
- const b=standeeShieldBounds({id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase},time,animate);
+ const b=standeeShieldBounds({id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)},time,animate);
  return {...b,scale:Math.max(1,Math.min(2.4,b.ry/31)),headY:Math.max(5-ARENA_HEADROOM,b.y-b.ry*.83)};
 }
 export function bodyPoint(b,horizontal=0,vertical=0){

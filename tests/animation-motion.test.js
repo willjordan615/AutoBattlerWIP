@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {animationFrame,frameParts,midpoint,blendedPose,warmAnimationFrames,weightedPose,createAnimationMotion,rangedFrameState} from '../src/browser/animation-motion.js';
+import {slashPose,bruiserWeaponPoint} from '../src/bruiser-paperdoll.js';
+import {lightPaperdollPose} from '../src/standee-art.js';
+import {rangedWeaponPoint} from '../src/ranged-paperdoll.js';
+test('articulated midpoint blends joints without rotating through the long arc',()=>{
+ const k=midpoint(11,12),p=slashPose(k),a=slashPose(11),b=slashPose(12);
+ assert.deepEqual(frameParts(k),[11,12]);assert.equal(p.arm,(a.arm+b.arm)/2);
+ assert.ok(Math.abs(Math.abs(blendedPose([[3],[-3]],midpoint(0,1),[0])[0])-Math.PI)<1e-8);
+ assert.ok(Number.isFinite(bruiserWeaponPoint(k).x));assert.equal(lightPaperdollPose('rogue',midpoint(7,8)).rear,(lightPaperdollPose('rogue',7).rear+lightPaperdollPose('rogue',8).rear)/2);
+ assert.ok(rangedFrameState(midpoint(7,8)).charge>.33);assert.ok(Number.isFinite(rangedWeaponPoint(1,midpoint(7,8)).y));
+});
+test('actual phase duration drives windup and recovery, with a release pose on the real transition',()=>{
+ for(const type of ['bruiser','rogue','ranged'])for(let variant=0;variant<3;variant++){
+  const p={id:1,type,motionBlend:0,attackPhase:'windup',attackDuration:.5,attackElapsed:0};
+  assert.equal(animationFrame(p,0,variant),2);
+  const held=animationFrame({...p,attackElapsed:.49},0,variant);
+  assert.equal(held,(type==='bruiser'?7:9)+variant*6);
+  const release=animationFrame({...p,attackPhase:'recovery',attackElapsed:0},0,variant);
+  assert.equal(release,(type==='bruiser'?8:10)+variant*6);
+  assert.equal(animationFrame({...p,attackPhase:'recovery',attackElapsed:.5},0,variant),2);
+  for(let i=0;i<=50;i++)assert.ok(warmAnimationFrames(type).includes(animationFrame({...p,attackElapsed:i/100},0,variant)));
+  assert.ok(warmAnimationFrames(type).length<=50);
+ }
+});
+test('measured movement eases in and out without touching the engine state',()=>{
+ const m=createAnimationMotion(),u={id:1,type:'bruiser',x:0,y:0,hp:100},battle={time:0,units:[u]};
+ assert.equal(m.decorate(battle).units[0].motionBlend,0);battle.time=.05;u.x=3;
+ const first=m.decorate(battle).units[0].motionBlend;assert.ok(first>0&&first<1);
+ battle.time=.1;u.x=6;const moving=m.decorate(battle).units[0].motionBlend;assert.ok(moving>first);
+ battle.time=.15;const settling=m.decorate(battle).units[0].motionBlend;assert.ok(settling>0&&settling<moving);assert.equal(u.motionBlend,undefined);
+ m.reset();assert.equal(m.decorate(battle).units[0].motionBlend,0);
+ assert.notDeepEqual(weightedPose({type:'rogue',id:1,motionBlend:1},.2),weightedPose({type:'bruiser',id:1,motionBlend:1},.2));
+});

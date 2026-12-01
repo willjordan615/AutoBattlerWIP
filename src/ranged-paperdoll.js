@@ -1,3 +1,4 @@
+import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-render-polish-529';
 // Illustrated Ranged cosmetics. No gameplay state or random draws.
 import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-01-render-polish-529';
 import {lightPaperdollPose} from './standee-art.js?v=2026-12-01-render-polish-529';
@@ -49,8 +50,8 @@ function turn(x,y,px,py,a){
 }
 // Shared release socket in the same local coordinates as the cached illustrated pose.
 export function rangedWeaponPoint(appearance,index=10){
- const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3,phase=index>=7?(index-7)%6:-1;
- const charge=phase>=0&&phase<3?(phase+1)/3:phase===3?1:phase===4?.4:0;
+ const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3;
+ const {charge}=rangedFrameState(index);
  const angle=mage?-.2-charge*.26:-.72+pose.bowY*.04-pose.lead*.025;
  const [hx,hy]=turn(72,69,...PIVOTS[4],angle);
  const staffAngle=-.12+pose.bowY*.035;
@@ -107,8 +108,8 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    if(t.frames.has(index))return t.frames.get(index);
    const pad=PAPERDOLL_PADDING,c=makeCanvas(96+2*pad,112+2*pad),g=c.getContext('2d');if(!g)return null;
    g.translate(pad,pad);
-   const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3,phase=index>=7?(index-7)%6:-1,aim=phase>=0&&phase<3;
-   const charge=aim?(phase+1)/3:phase===3?1:phase===4?.4:0;
+   const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3;
+   const {charge,aim}=rangedFrameState(index);
    const part=i=>{
     const src=SOURCE[appearance][i],dest=DEST[appearance][i];
     if(appearance!==2&&appearance!==3){g.drawImage(t.atlas,...src,...dest);return;}

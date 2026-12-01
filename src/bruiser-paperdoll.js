@@ -1,3 +1,4 @@
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-render-polish-529';
 // Original illustrated Bruiser components. Source and destination rectangles in pixels.
 export const PAPERDOLL_PARTS=[
  ['cape',0,0,32,34,24,41,43,46],['far',32,0,24,22,56,37,27,25],
@@ -62,7 +63,7 @@ const POSES=[
  [0,.07,-.30,.04,.05,1.72],[0,-.06,.47,-.08,-.06,-2.35],[-1,-.12,1.05,-.14,-.11,-1.94]
 ];
 export function slashPose(index){
- const [lift,plume,arm,shield,body,blade]=POSES[index]||POSES[0];
+ const [lift,plume,arm,shield,body,blade]=blendedPose(POSES,index,[5]);
  return {lift,plume,arm,shield,body,blade};
 }
 // Compensate for shoulder rotation so the sprite's sword is never a free-spinning prop.

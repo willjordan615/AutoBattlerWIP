@@ -1,3 +1,4 @@
+import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-render-polish-529';
 // Battlefield-only, original stylized miniature drawings derived from the approved
 // chassis concept illustrations. Exaggerated proportions and broad color masses are
 // designed to survive a ~20–32 CSS pixel display, not reproduce portrait detail.
@@ -152,7 +153,7 @@ const RANGED_POSES=[
  [1,.085,.14,-20,4,0,3],[0,.045,.09,-10,2,0,2],[0,.01,.03,-3,1,0,0]
 ];
 export function lightPaperdollPose(type,index){
- const [lift,body,cape,rear,lead,stride,bowY]=(type==='rogue'?ROGUE_POSES:RANGED_POSES)[index]||(type==='rogue'?ROGUE_POSES:RANGED_POSES)[0];
+ const [lift,body,cape,rear,lead,stride,bowY]=blendedPose(type==='rogue'?ROGUE_POSES:RANGED_POSES,index);
  return {lift,body,cape,rear,lead,stride,bowY};
 }
 export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
@@ -190,7 +191,7 @@ export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
    const pivot=(x,y,a,fn)=>{g.save();g.translate(x,y);g.rotate(a);g.translate(-x,-y);fn();g.restore();};
    const shift=(x,y,fn)=>{g.save();g.translate(x,y);fn();g.restore();};
    const rogue=type==='rogue';
-   const windup=index>=7&&(index-7)%6<3;
+   const windup=rangedFrameState(index).aim;
    pivot(42,35,pose.cape,()=>group([0,1]));
    // Keep feet near the shared anchor; alternating small steps are cosmetic.
    pivot(36,73,pose.stride*.09,()=>group(rogue?[2,4]:[4,6]));
