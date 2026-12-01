@@ -1,4 +1,4 @@
-// Shared small-scale glyph geometry. UI uses muted category tints, combat uses
+// Shared small-scale glyph geometry. UI uses the original masked glyphs and card tints, combat uses
 // its existing effect-specific palette. No raster or network assets.
 import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r11';
 export const MODULE_GLYPHS=Object.freeze({
@@ -67,7 +67,7 @@ export function moduleGlyph(key){return Object.hasOwn(MODULE_GLYPHS,key)?MODULE_
 const masks=new Map();
 export function moduleMask(key){
  const d=moduleGlyph(key);if(!d)return null;
- if(!masks.has(key))masks.set(key,'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#302b29" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>')+'")');
+ if(!masks.has(key))masks.set(key,'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>')+'")');
  return masks.get(key);
 }
 export function applyModuleGlyph(node,key,kind=moduleKind(key)){

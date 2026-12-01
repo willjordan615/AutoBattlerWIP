@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph,moduleChip} from './module-glyphs.js?v=2026-12-01-module-glyphs-533';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-01-glyph-presentation-534';
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {legal,canEquip} from '../headless.js?v=engine-360-r11';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r11';
@@ -35,7 +35,7 @@ if(view==='draft'){
  selection.hidden=false;
  const detail=document.createElement('div');detail.className='draft-selection-head';
  const heading=document.createElement('strong');heading.textContent=card?card.name:chosen==='skip'?'Skip selected':'Choose an upgrade';
- if(card){const chip=moduleChip(card.key,card.name,card.kind);heading.textContent='';heading.append(chip);}detail.append(heading);
+ detail.append(heading);
  if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=()=>showDetails(card.name,cardDetail(card));detail.append(more);}
  selection.append(detail);
 }
