@@ -1,4 +1,4 @@
-// Authored equipment placements retained; identity landmarks measured for regenerated atlas.
+// Author-exported placement metadata. Pins outside the sprite are valid.
 export const BRUISER_PLACEMENTS={
   "schema": "autobattler.paperdoll.attachments.v1",
   "setId": "bruiser-illustrated",
@@ -39,8 +39,8 @@ export const BRUISER_PLACEMENTS={
       "id": "chest",
       "asset": "chest",
       "joint": "torso",
-      "x": -5.233,
-      "y": 1.812,
+      "x": -3.503,
+      "y": -4.331,
       "pinX": 0.513,
       "pinY": 0.757,
       "rotation": 0,
@@ -175,8 +175,8 @@ export const BRUISER_PLACEMENTS={
       "id": "farBracer",
       "asset": "farBracer",
       "joint": "farFore",
-      "x": 4.278,
-      "y": 0.259,
+      "x": -2.642,
+      "y": -4.781,
       "pinX": 0.611,
       "pinY": 0.2,
       "rotation": -15,
@@ -209,8 +209,8 @@ export const BRUISER_PLACEMENTS={
       "id": "farGlove",
       "asset": "farGlove",
       "joint": "farHand",
-      "x": 8.226,
-      "y": -8.161,
+      "x": 6.024,
+      "y": -7.373,
       "pinX": 0.625,
       "pinY": 0.235,
       "rotation": -25,
@@ -345,16 +345,16 @@ export const BRUISER_PLACEMENTS={
       "id": "shield",
       "asset": "shield",
       "joint": "farHand",
-      "x": 5.257,
-      "y": -5.161,
+      "x": 3.212,
+      "y": -9.571,
       "pinX": 0.276,
       "pinY": 0.583,
-      "rotation": 0,
+      "rotation": -7,
       "scaleX": 1,
-      "scaleY": 1,
+      "scaleY": 1.3,
       "mirrorX": false,
       "mirrorY": false,
-      "layer": 24,
+      "layer": 61,
       "opacity": 1,
       "visible": true
     },
@@ -479,3 +479,5 @@ export const BRUISER_PLACEMENTS={
     }
   ]
 };
+// Each held appearance has its own measured transform; keep sword unchanged.
+export const BRUISER_EQUIPMENT_PLACEMENTS=Object.freeze({mace:Object.freeze({"id":"mace","asset":"mace","joint":"nearHand","x":39.841,"y":-7.553,"pinX":0.458,"pinY":-0.033,"rotation":55,"scaleX":1.3,"scaleY":1.3,"mirrorX":false,"mirrorY":false,"layer":81.5,"opacity":1,"visible":true})});

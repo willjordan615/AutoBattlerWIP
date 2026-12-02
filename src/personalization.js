@@ -1,6 +1,6 @@
 // Device-local appearance data. No engine, network or gameplay dependency.
-import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-identity-5329';
-import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-identity-5329';
+import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-mace-5330';
+import {BRUISER_PLACEMENTS,BRUISER_EQUIPMENT_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-mace-5330';
 export const PERSONALIZATION_KEY='autobattler.personalization.v1';
 export const IDENTITY_PALETTES=Object.freeze({hairColor:['natural','black','brown','auburn','blond','silver'],beardColor:['natural','match','black','brown','auburn','blond','silver'],skinColor:['natural','fair','warm','tan','deep'],accessoryColor:['natural','crimson','forest','violet','ivory']});
 export const DEFAULT_BRUISER=Object.freeze({hairColor:'natural',beardColor:'natural',skinColor:'natural',accessoryColor:'natural',accessory:'none',model:'original',hair:0,eyes:0,brows:0,mouth:0,beard:-1,mustache:-1,headwear:'none',cape:true,shield:'shield',implement:'sword'});
@@ -22,13 +22,13 @@ export function resolveBruiserParts(input){
   if(p.id==='helmet'){p.visible=closed;}
   else if(p.id==='cape'){p.visible=b.cape;}
   else if(p.id==='shield'){p.visible=b.shield!=='none';if(p.visible)p.asset=b.shield;}
-  else if(p.id==='sword'){p.asset=b.implement;}
+  else if(p.id==='sword'&&b.implement==='mace'){Object.assign(p,BRUISER_EQUIPMENT_PLACEMENTS.mace);}
   else if(p.id.startsWith('hair-')){p.visible=!closed&&b.hair>=0;if(p.visible)p.asset=p.id.replace('hair-0','hair-'+b.hair);}
   else if(p.id.startsWith('eyes-')){p.visible=!closed;p.asset=p.id.replace('eyes-0','eyes-'+b.eyes);}
   else if(p.id.startsWith('brows-')){p.visible=!closed;p.asset=p.id.replace('brows-0','brows-'+b.brows);}
   else if(p.id.startsWith('mouth-')){p.visible=!closed;p.asset='mouth-'+b.mouth;}
   // Same physical pin in local sprite units when variants have different dimensions.
-  if(p.visible&&p.asset!==original.asset){const a=catalog[original.asset].dest,n=catalog[p.asset].dest;if(catalog[p.asset].atlas==='illustrated-identity'){const j=BASE_RIG.parts[p.joint].pivot;p.pinX=(j[0]-n[0])/n[2];p.pinY=(j[1]-n[1])/n[3];}else{p.pinX*=a[2]/n[2];p.pinY*=a[3]/n[3];}}
+  if(p.visible&&p.asset!==original.asset&&p.id!=='mace'){const a=catalog[original.asset].dest,n=catalog[p.asset].dest;if(catalog[p.asset].atlas==='illustrated-identity'){const j=BASE_RIG.parts[p.joint].pivot;p.pinX=(j[0]-n[0])/n[2];p.pinY=(j[1]-n[1])/n[3];}else{p.pinX*=a[2]/n[2];p.pinY*=a[3]/n[3];}}
   if(p.visible)out.push(p);
  }
  function add(asset){const a=catalog[asset],j=BASE_RIG.parts[a.joint].pivot,[x,y,w,h]=a.dest;

@@ -1,10 +1,10 @@
 // Presentation only; all placements are independent illustrated tiles.
-import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-identity-5329';
-import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-identity-5329';
-import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-identity-5329';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-identity-5329';
-import {identityAtlases} from './identity-tint.js?v=2026-12-02-identity-5329';
-import {resolveBruiserParts,bruiserLookKey,identityColorKey} from './personalization.js?v=2026-12-02-identity-5329';
+import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-mace-5330';
+import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-mace-5330';
+import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-mace-5330';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-mace-5330';
+import {identityAtlases} from './identity-tint.js?v=2026-12-02-mace-5330';
+import {resolveBruiserParts,bruiserLookKey,identityColorKey} from './personalization.js?v=2026-12-02-mace-5330';
 export const MODULAR_ATLASES=Object.keys(MODULAR_ATLAS_SIZES).map(n=>n+'.webp');
 export const MODULAR_PADDING=24;
 const parents={pelvis:null,torso:'pelvis',head:'torso',nearUpper:'torso',nearFore:'nearUpper',nearHand:'nearFore',farUpper:'torso',farFore:'farUpper',farHand:'farFore',nearThigh:'pelvis',nearShin:'nearThigh',nearFoot:'nearShin',farThigh:'pelvis',farShin:'farThigh',farFoot:'farShin'};
@@ -23,12 +23,12 @@ function localPartPoint(p,x,y,t){
  return point(t[p.joint],jx+p.x+dx*Math.cos(a)-dy*Math.sin(a),jy+p.y+dx*Math.sin(a)+dy*Math.cos(a));
 }
 export function modularBruiserWeaponPoint(index=0,distance=22,look=null){
- const sword=(look?resolveBruiserParts(look):parts).find(p=>p.id==='sword'),t=modularBruiserTransforms(index),d=Math.max(0,Math.min(1,distance/22)),p=localPartPoint(sword,sword.asset==='mace'?12:16-14*d,7+21*d,t);
+ const sword=(look?resolveBruiserParts(look):parts).find(p=>p.id==='sword'||p.id==='mace'),t=modularBruiserTransforms(index),d=Math.max(0,Math.min(1,distance/22)),p=localPartPoint(sword,sword.asset==='mace'?12:16-14*d,7+21*d,t);
  return{x:p.x-48,y:p.y-96};
 }
-export function modularBounds(index=0){
+export function modularBounds(index=0,look=null){
  const t=modularBruiserTransforms(index),coords=[];
- for(const p of parts){const [w,h]=lookup[p.asset].dest.slice(2);for(const x of [0,w])for(const y of [0,h])coords.push(localPartPoint(p,x,y,t));}
+ for(const p of (look?resolveBruiserParts(look):parts)){const [w,h]=lookup[p.asset].dest.slice(2);for(const x of [0,w])for(const y of [0,h])coords.push(localPartPoint(p,x,y,t));}
  return{left:Math.min(...coords.map(p=>p.x)),right:Math.max(...coords.map(p=>p.x)),top:Math.min(...coords.map(p=>p.y)),bottom:Math.max(...coords.map(p=>p.y))};
 }
 export function paintModularBruiser(ctx,atlases,index=0,look=null){
@@ -48,7 +48,7 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
  if(pending&&typeof Image==='function'){
   Promise.all(Object.entries(MODULAR_ATLAS_SIZES).map(([name,[w,h]])=>new Promise((resolve,reject)=>{
    const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([name,im]):reject(Error(name+' dimensions'));im.onerror=()=>reject(Error(name+' load'));
-   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-identity-5329',import.meta.url).href;
+   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-mace-5330',import.meta.url).href;
   }))).then(images=>{atlases=Object.fromEntries(images);pending=false;onReady();}).catch(error=>{pending=false;failed=true;console.warn('Modular Bruiser fallback:',error.message);onReady();});
  }else if(pending){pending=false;failed=true;}
  function team(color){
