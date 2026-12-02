@@ -4,9 +4,9 @@ const browser=await chromium.launch({headless:true});try{
  page.on('pageerror',e=>console.error(e));
  await page.goto('http://127.0.0.1:8765/');
  const result=await page.evaluate(async()=>{
- const {paintModularRanged,modularRangedWeaponPoint,modularRangedTransforms,createModularRanged}=await import('/src/modular-ranged.js?v=2026-12-02-rogue-default-5332');
- const {RANGED_MODULAR_NAMES,RANGED_MODULAR_CATALOG,resolveRangedParts}=await import('/src/modular-ranged-data.js?v=2026-12-02-rogue-default-5332');
- const {createRangedPaperdolls}=await import('/src/ranged-paperdoll.js?v=2026-12-02-rogue-default-5332');
+ const {paintModularRanged,modularRangedWeaponPoint,modularRangedTransforms,createModularRanged}=await import('/src/modular-ranged.js?v=2026-12-02-ranged-modular-5333');
+ const {RANGED_MODULAR_NAMES,RANGED_MODULAR_CATALOG,resolveRangedParts}=await import('/src/modular-ranged-data.js?v=2026-12-02-ranged-modular-5333');
+ const {createRangedPaperdolls}=await import('/src/ranged-paperdoll.js?v=2026-12-02-ranged-modular-5333');
  const makeCanvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const names=['universal-base','illustrated-identity',...RANGED_MODULAR_NAMES];
  const load=async n=>{const im=new Image();im.src='/assets/art/'+n+'.webp';await im.decode();return im;};
@@ -14,7 +14,7 @@ const browser=await chromium.launch({headless:true});try{
  const old=await Promise.all(['ranged-archer','ranged-mage','ranged-hooded','ranged-dark-mage'].map(load));
  const legacy=createRangedPaperdolls({makeCanvas,sources:old});
  const dolls=createModularRanged({makeCanvas,enabled:true,sources:atlases});
- const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-02-rogue-default-5332');
+ const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-02-ranged-modular-5333');
  const live=createStandeeRenderer({makeCanvas,personalization:{ranged:0}});
  for(let i=0;i<100&&!live.portrait('ranged');i++)await new Promise(r=>setTimeout(r,50));
  if(live.portrait('ranged')?.width!==144)throw Error('normal URL default not modular');

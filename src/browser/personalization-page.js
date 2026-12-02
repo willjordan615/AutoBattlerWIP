@@ -1,5 +1,5 @@
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-rogue-default-5332';
-import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-rogue-default-5332';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-ranged-modular-5333';
+import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-ranged-modular-5333';
 const $=id=>document.getElementById(id),color='#64b3ff',draft=loadPersonalization();
 let type='bruiser',mode='portrait',pose=0,renderer;
 try{if(!localStorage.getItem(PERSONALIZATION_KEY))draft.bruiser.model='modular';}catch{}
