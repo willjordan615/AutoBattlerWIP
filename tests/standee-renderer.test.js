@@ -179,15 +179,15 @@ test('rogue art scale is ten percent smaller than the prior size without changin
  assert.equal(renderer.label(ctx,p),200-artScale(r,200,2,'rogue')*91-10);
 });
 
-test('ranged art and afterimages are 20 percent larger while the base stays fixed',()=>{
+test('ranged art and afterimages are 32 percent larger while the base stays fixed',()=>{
  const r=11,old=r*STANDEE_SCALE*LIGHT_ART_MULTIPLIER/96;
- assert.ok(Math.abs(artScale(r,200,0,'ranged')/old-1.2)<1e-9);
+ assert.ok(Math.abs(artScale(r,200,0,'ranged')/old-1.32)<1e-9);
  assert.equal(artScale(r,30,0,'ranged'),artScale(r,200,0,'ranged'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'ranged',x:100,y:200,r,hp:10,maxHp:10,color:'#64b3ff'});
  assert.equal(renderer.piece(ctx,p,0,false),true);
  const width=()=>calls.filter(c=>c[0]==='drawImage').at(-1)[4];
- assert.ok(Math.abs(width()-128*old*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
- assert.equal(renderer.ghost(ctx,{...p,toX:120,toY:200},.5),true);assert.ok(Math.abs(width()-128*old*1.2)<1e-9);
+ assert.ok(Math.abs(width()-128*old*1.32)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
+ assert.equal(renderer.ghost(ctx,{...p,toX:120,toY:200},.5),true);assert.ok(Math.abs(width()-128*old*1.32)<1e-9);
  assert.equal(renderer.label(ctx,p),200-artScale(r,200,2,'ranged')*91-10);
 });
 

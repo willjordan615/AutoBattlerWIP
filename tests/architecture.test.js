@@ -68,7 +68,7 @@ test('editor data comes from live game metadata and actual public atlas bytes',a
  assert.deepEqual(d.catalogs.bruiser,ASSET_CATALOG);
  assert.deepEqual(d.presets['bruiser-sword'].parts,BRUISER_PLACEMENTS.parts);
  assert.deepEqual(d.presets['bruiser-mace'].parts.find(p=>p.id==='mace'),BRUISER_EQUIPMENT_PLACEMENTS.mace);
- assert.equal(Object.keys(d.presets).length,8);
+ assert.equal(Object.keys(d.presets).length,10);
  const template=readFileSync(new URL('../tools/paperdoll/editor.html',import.meta.url),'utf8');
  assert.ok(template.length<26000);assert.ok(!template.includes('data:image/'));
  const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));

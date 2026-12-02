@@ -1,9 +1,9 @@
 // Shared-rig cosmetic Rogue renderer. No changes to simulation or RNG.
-import {BASE_RIG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-mace-5330';
-import {ROGUE_MODULAR_CATALOG,ROGUE_MODULAR_NAMES,ROGUE_MODULAR_SIZES,resolveRogueParts} from './modular-rogue-data.js?v=2026-12-02-mace-5330';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-mace-5330';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-mace-5330';
-import {identityAtlases} from './identity-tint.js?v=2026-12-02-mace-5330';
+import {BASE_RIG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-rogue-5331';
+import {ROGUE_MODULAR_CATALOG,ROGUE_MODULAR_NAMES,ROGUE_MODULAR_SIZES,resolveRogueParts} from './modular-rogue-data.js?v=2026-12-02-rogue-5331';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-rogue-5331';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-rogue-5331';
+import {identityAtlases} from './identity-tint.js?v=2026-12-02-rogue-5331';
 export const ROGUE_MODULAR_PADDING=24;
 const sizes={'universal-base':MODULAR_ATLAS_SIZES['universal-base'],'illustrated-identity':MODULAR_ATLAS_SIZES['illustrated-identity'],...ROGUE_MODULAR_SIZES};
 const lookup=ROGUE_MODULAR_CATALOG.items;
@@ -39,7 +39,7 @@ export function paintModularRogue(g,atlases,appearance,index=0,look=null,options
 }
 export function createModularRogues({makeCanvas,onReady=()=>{},enabled=false,sources=null}){
  let images=sources,failed=false,pending=enabled&&!sources;const cache=new Map();
- if(pending&&typeof Image==='function')Promise.all(Object.entries(sizes).map(([n,[w,h]])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([n,im]):reject(Error(n+' dimensions'));im.onerror=()=>reject(Error(n+' load'));im.src=new URL('../assets/art/'+n+'.webp?v=2026-12-02-mace-5330',import.meta.url).href;}))).then(xs=>{images=Object.fromEntries(xs);pending=false;onReady();}).catch(e=>{pending=false;failed=true;console.warn('Modular Rogue fallback:',e.message);onReady();});
+ if(pending&&typeof Image==='function')Promise.all(Object.entries(sizes).map(([n,[w,h]])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([n,im]):reject(Error(n+' dimensions'));im.onerror=()=>reject(Error(n+' load'));im.src=new URL('../assets/art/'+n+'.webp?v=2026-12-02-rogue-5331',import.meta.url).href;}))).then(xs=>{images=Object.fromEntries(xs);pending=false;onReady();}).catch(e=>{pending=false;failed=true;console.warn('Modular Rogue fallback:',e.message);onReady();});
  else if(pending){pending=false;failed=true;}
  function team(appearance,color,look){
   if(!enabled||!images||failed)return null;
