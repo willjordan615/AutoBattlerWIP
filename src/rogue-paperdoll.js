@@ -1,6 +1,6 @@
 // Illustrated rogue appearances; cosmetic only. Source cells are 32 × 40.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-personalization-5327';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-personalization-5327';
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-armory-5328';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-armory-5328';
 export const ROGUE_ATLASES=['rogue-duelist.webp','rogue-hooded.webp'];
 // Match seed and fighter ID provide stable independent-looking 50/50 choices without RNG draws.
 export function rogueAppearance(id=0,seed=0){
@@ -43,7 +43,7 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
  if(!sources&&typeof Image==='function')ROGUE_ATLASES.forEach((name,i)=>{
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===120){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-personalization-5327',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-armory-5328',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;
