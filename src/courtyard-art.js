@@ -1,4 +1,4 @@
-import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-01-bruiser-final-5314';
+import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-01-bruiser-scale-5315';
 // Original, low-contrast tactical surface. Cached by standee-renderer, no simulation RNG.
 // Keep all visual boundaries aligned to their existing logical footprints.
 export function paintCourtyard(c,arena,detail=true){
@@ -30,7 +30,7 @@ export function paintRearWall(c,height=96,detail=true,drawCloth=true){
  const g=c.createLinearGradient(0,top,0,0);g.addColorStop(0,'#272c2c');g.addColorStop(1,'#41453e');
  c.fillStyle=g;c.fillRect(0,top,720,height);
  c.strokeStyle='#303632';c.lineWidth=1;
- if(detail){c.beginPath();for(let j=0;j<4;j++){const y=top+j*24;c.moveTo(0,y);c.lineTo(720,y);for(let x=-(j%2)*36;x<720;x+=72){c.moveTo(x,y);c.lineTo(x,y+24);}}c.stroke();}
+ if(detail){c.beginPath();for(let j=0;j<4;j++){const y=top+j*height/4;c.moveTo(0,y);c.lineTo(720,y);for(let x=-(j%2)*36;x<720;x+=72){c.moveTo(x,y);c.lineTo(x,y+height/4);}}c.stroke();}
  for(const x of [116,360,604]){
   const shadow=c.createRadialGradient(x,top+height*.51,8,x,top+height*.51,49);
   shadow.addColorStop(0,'rgba(16,22,20,.25)');shadow.addColorStop(.60,'rgba(16,22,20,.14)');shadow.addColorStop(1,'rgba(16,22,20,0)');

@@ -21,7 +21,7 @@ test('the sole illustrated Bruiser uses the same art for all seeds, portraits an
   assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],p.r+1.5);
   assert.equal(r.ghost(ctx,{...p,toX:110,toY:200},.5),true);assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],portrait);
  }
- assert.equal(BRUISER_ART_MULTIPLIER,1.38);assert.equal(p.r,14);
+ assert.equal(BRUISER_ART_MULTIPLIER,1.656);assert.equal(p.r,14);
  assert.equal(r.label(ctx,p),p.y-artScale(p.r,p.y,0,p.type)*91-10);
  assert.ok(standeeShieldBounds(p,0,false).ry>=64*artScale(p.r,p.y,0,p.type)+4);
 });

@@ -230,9 +230,9 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 /* Non-blocking startup/draft graphics preparation, never displayed over combat. */
 .graphics-loading{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:0 0 6px;background:#262f32;border:1px solid #635840;border-radius:4px;color:#dfc896;font-size:12px}.graphics-loading[hidden]{display:none}.graphics-loading progress{flex:1;min-width:0;height:7px;accent-color:#bda574}
 
-/* Illustrated rear wall adds 96 world pixels of decorative headroom. */
-#arena[data-wall=true]{aspect-ratio:720/616}
-@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){#layout[data-phase=fight] #arena[data-wall=true]{width:min(100%,calc((100dvh - 12px)*720/616));width:min(100%,calc(100cqh*720/616));aspect-ratio:720/616}}
+/* Illustrated rear wall adds 112 world pixels of decorative headroom. */
+#arena[data-wall=true]{aspect-ratio:720/632}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){#layout[data-phase=fight] #arena[data-wall=true]{width:min(100%,calc((100dvh - 12px)*720/632));width:min(100%,calc(100cqh*720/632));aspect-ratio:720/632}}
 
 /* Compact draft board: summaries stay on the board, full descriptions on demand. */
 #draftSelection[hidden]{display:none}

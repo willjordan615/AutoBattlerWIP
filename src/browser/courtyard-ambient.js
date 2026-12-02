@@ -1,7 +1,8 @@
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-bruiser-scale-5315';
 // Decoration only: independent of combat RNG, unit effects and particle budgets.
 // Low contrast, behind characters, with static alternatives on Saver/reduced motion.
-import {paintBanner} from '../courtyard-art.js?v=2026-12-01-bruiser-final-5314';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-bruiser-final-5314';
+import {paintBanner} from '../courtyard-art.js?v=2026-12-01-bruiser-scale-5315';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-bruiser-scale-5315';
 export const BANNERS=Object.freeze([116,360,604]);
 export const TORCHES=Object.freeze([238,482]);
 const cache=createVfxSpriteCache(2);
@@ -50,7 +51,7 @@ function torch(c,x,y,p){
 export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high=false,units=[]}={}){
  c.save();
  // Keep wall illumination off the arena, then add a restrained floor spill.
- c.save();c.beginPath();c.rect(0,-96,720,96);c.clip();
+ c.save();c.beginPath();c.rect(0,-ARENA_HEADROOM,720,ARENA_HEADROOM);c.clip();
  for(let i=0;i<TORCHES.length;i++){const p=ambientPose(time,i,animate),x=TORCHES[i];drawGlow(c,'wall',x,-45,86*p.flicker,72,.30*p.flicker);}
  c.restore();
  c.save();c.beginPath();c.rect(20,20,680,480);
@@ -59,7 +60,7 @@ export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high
  for(let i=0;i<TORCHES.length;i++){const p=ambientPose(time,i,animate);drawGlow(c,'floor',TORCHES[i],23,100*p.flicker,58,.19*p.flicker);}
  c.restore();
  c.globalAlpha=1;
- for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-96,detail,{strength:animate?bannerProximity(BANNERS[i],units):0,phase:time*2.1+(i+2)*2.37});
+ for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-ARENA_HEADROOM,detail,{strength:animate?bannerProximity(BANNERS[i],units):0,phase:time*2.1+(i+2)*2.37});
  for(let i=0;i<TORCHES.length;i++)torch(c,TORCHES[i],-43,ambientPose(time,i,animate));
  if(animate){
   // Fixed small count, analytic drift; confined to the rear wall and margin.

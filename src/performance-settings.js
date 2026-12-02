@@ -1,5 +1,5 @@
 // Client-only rendering preferences; never read by engine or server.
-export const ARENA_HEADROOM=96;
+export const ARENA_HEADROOM=112;
 const KEY='ab-performance-v1';
 export const PRESETS=Object.freeze({
  saver:Object.freeze({fps:20,scale:.75,afterimages:false,damageNumbers:false,effectLimit:60,grid:false}),

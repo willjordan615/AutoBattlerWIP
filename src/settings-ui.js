@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-bruiser-final-5314';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-bruiser-scale-5315';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
