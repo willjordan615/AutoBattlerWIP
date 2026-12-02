@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-modular-bruiser-5326';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-personalization-5327';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

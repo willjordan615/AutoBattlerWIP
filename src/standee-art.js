@@ -1,4 +1,4 @@
-import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-modular-bruiser-5326';
+import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-personalization-5327';
 // Battlefield-only, original stylized miniature drawings derived from the approved
 // chassis concept illustrations. Exaggerated proportions and broad color masses are
 // designed to survive a ~20–32 CSS pixel display, not reproduce portrait detail.
