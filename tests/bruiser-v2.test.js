@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {BRUISER_V2_PARTS,bruiserV2Transforms,bruiserV2WeaponPoint,paintBruiserV2} from '../src/bruiser-v2-rig.js';
+import {BRUISER_ATTACK_STYLES,BRUISER_V2_PARTS,bruiserV2Transforms,bruiserV2WeaponPoint,paintBruiserV2} from '../src/bruiser-v2-rig.js';
 import {bruiserWeaponPoint,createBruiserPaperdoll} from '../src/bruiser-paperdoll.js';
 import {warmAnimationFrames} from '../src/browser/animation-motion.js';
 test('v2 atlas has twenty nonoverlapping transparent component regions',()=>{
@@ -21,4 +21,25 @@ test('independent limbs and equipment share one deterministic cached rig',()=>{
  for(const name of ['sword','shield']){const [,x,y,w,h]=BRUISER_V2_PARTS.find(p=>p[0]===name);assert.ok(draw.some(c=>c[1]===atlas&&c[2]===x&&c[3]===y&&c[4]===w&&c[5]===h));}
  const doll=createBruiserPaperdoll({makeCanvas:(width,height)=>({width,height,getContext:()=>ctx}),source:atlas});
  for(const frame of warmAnimationFrames('bruiser')){const t=bruiserV2Transforms(frame);for(const v of Object.values(t))assert.ok(Object.values(v).every(Number.isFinite));assert.deepEqual(bruiserWeaponPoint(frame,22),bruiserV2WeaponPoint(frame));const art=doll.frame('#64b3ff',frame);assert.ok(art);assert.equal(doll.frame('#64b3ff',frame),art);}
+});
+
+test('three readable cosmetic styles keep their own silhouettes and shared grip',()=>{
+ assert.deepEqual(BRUISER_ATTACK_STYLES,['lateral sweep','overhead sweep','thrust']);
+ const held=BRUISER_ATTACK_STYLES.map((_,i)=>bruiserV2Transforms(7+i*6)),release=BRUISER_ATTACK_STYLES.map((_,i)=>bruiserV2Transforms(8+i*6));
+ const follow=bruiserV2Transforms(15);
+ const point=(t,x,y)=>({x:t.x+x*Math.cos(t.a)-y*Math.sin(t.a),y:t.y+x*Math.sin(t.a)+y*Math.cos(t.a)});
+ const grip=t=>point(t.sword,25,72);
+ assert.ok(grip(held[1]).y<grip(held[0]).y-20);
+ assert.ok(follow.sword.a>release[1].sword.a+.8);
+ assert.ok(release[0].sword.a-held[0].sword.a>1.4);
+ assert.ok(Math.abs(held[2].sword.a-release[2].sword.a)<.01);
+ assert.ok(grip(release[2]).x-grip(held[2]).x>20);
+ for(const frame of warmAnimationFrames('bruiser')){
+  const t=bruiserV2Transforms(frame),a=grip(t),b=point(t.nearFore,25,72);
+  assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-8,'grip '+frame);
+  for(const [name,,,,,x,y,w,h] of BRUISER_V2_PARTS)for(const xx of [x,x+w])for(const yy of [y,y+h]){
+   const p=point(t[name],xx,yy);
+   assert.ok(p.x>=-16&&p.x<=112&&p.y>=-16&&p.y<=128,'frame bounds '+frame+' '+name);
+  }
+ }
 });
