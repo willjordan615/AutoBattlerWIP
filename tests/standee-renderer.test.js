@@ -75,9 +75,9 @@ test('paperdoll caches frames by color and pose',()=>{
  assert.notEqual(doll.frame('#f58086',0),a);assert.equal(made,5);
 });
 
-test('Bruiser and Rogue artwork are reduced ten percent without changing bases or ranged scale',()=>{
+test('Chassis artwork scales independently of ground bases',()=>{
  assert.equal(BRUISER_ART_MULTIPLIER,1.4904);
- assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.5552);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.5552/1.4904)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'ranged')-1.08)<1e-9);
+ assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.5552);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.5552/1.4904)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.584);assert.ok(Math.abs(RANGED_ART_MULTIPLIER/1.44-1.10)<1e-9);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'ranged')-1.5552/1.584)<1e-9);
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
  assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*STANDEE_SCALE*1.4904)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });

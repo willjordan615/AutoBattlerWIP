@@ -1,15 +1,15 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-02-melee-scale-5324';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-02-melee-scale-5324';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-02-melee-scale-5324';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-02-melee-scale-5324';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-02-melee-scale-5324';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-02-melee-scale-5324';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-02-melee-scale-5324';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-02-melee-scale-5324';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-02-melee-scale-5324';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-02-melee-scale-5324';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-02-melee-scale-5324';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-02-melee-scale-5324';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-02-ranged-scale-5325';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-02-ranged-scale-5325';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-02-ranged-scale-5325';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-02-ranged-scale-5325';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-02-ranged-scale-5325';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-02-ranged-scale-5325';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-02-ranged-scale-5325';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-02-ranged-scale-5325';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-02-ranged-scale-5325';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-02-ranged-scale-5325';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-02-ranged-scale-5325';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-02-ranged-scale-5325';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -19,7 +19,7 @@ export const STANDEE_SCALE=4.05*1.10;
 export const BRUISER_ART_MULTIPLIER=1.4904; // Articulated Bruiser scaled down 10%; ground base unchanged.
 export const LIGHT_ART_MULTIPLIER=1.20;
 export const ROGUE_ART_MULTIPLIER=1.5552; // Rogue artwork scaled down 10%; ground base unchanged.
-export const RANGED_ART_MULTIPLIER=LIGHT_ART_MULTIPLIER*1.20;
+export const RANGED_ART_MULTIPLIER=1.584; // All ranged artwork enlarged 10%; ground base unchanged.
 export const artScale=(r,_y,_bob=0,type=null)=>r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'?ROGUE_ART_MULTIPLIER:type==='ranged'?RANGED_ART_MULTIPLIER:1)/96;
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{

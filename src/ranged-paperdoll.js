@@ -1,7 +1,7 @@
-import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-melee-scale-5324';
+import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-ranged-scale-5325';
 // Illustrated Ranged cosmetics. No gameplay state or random draws.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-melee-scale-5324';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-melee-scale-5324';
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-ranged-scale-5325';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-ranged-scale-5325';
 export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp','ranged-hooded.webp','ranged-dark-mage.webp'];
 export function rangedAppearance(id=0,seed=0){
  let n=(Number(seed)^0x72e319ab^Math.imul(Number(id)+1,0x9e3779b1))|0;
@@ -86,7 +86,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
  const atlasHeight=i=>i===2?160:120;
  if(!sources&&typeof Image==='function')RANGED_ATLASES.forEach((name,i)=>{
   const im=new Image();im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===atlasHeight(i)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-melee-scale-5324',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-ranged-scale-5325',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;
