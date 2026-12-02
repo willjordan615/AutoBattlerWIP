@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-02-personalization-5327';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-02-armory-5328';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-02-personalization-5327';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-02-personalization-5327';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-02-personalization-5327';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-02-personalization-5327';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-02-personalization-5327';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-02-personalization-5327';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-02-armory-5328';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-02-armory-5328';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-02-armory-5328';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-02-armory-5328';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-02-armory-5328';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-02-armory-5328';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -43,7 +43,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-02-personalization-5327';
+import {healingLabel} from './healing-readouts.js?v=2026-12-02-armory-5328';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];
