@@ -53,7 +53,7 @@ function selectedFrame(piece,time,animate,variant){
 export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=0){
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
  const index=selectedFrame(piece,time,animate,variant);
- const socket=piece.type==='bruiser'?bruiserWeaponPoint(index):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
+ const socket=piece.type==='bruiser'?bruiserWeaponPoint(index,22,appearance):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
  return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
 export function createAttackVariationCycle(){
@@ -79,7 +79,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='bruiser'?bruiserAppearance(p.id,appearanceSeed):p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogueAppearance(p.id,appearanceSeed);
+ const appearanceFor=p=>p.type==='bruiser'?doll.resolveAppearance(bruiserAppearance(p.id,appearanceSeed)):p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogueAppearance(p.id,appearanceSeed);
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
   if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
@@ -96,7 +96,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // UI portraits use the very same assembled idle frame as the illustrated
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
-  if(type==='bruiser')return doll.frame(color,0,0);
+  if(type==='bruiser')return doll.frame(color,0,2);
   if(type==='rogue')return rogues.frame(0,color,0);
   if(type==='ranged')return ranged.frame(0,color,0);
   return null;
@@ -158,7 +158,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   if(p.enchantment?.burning||p.enchantment?.chain){
    // Use the very same frame and transforms as the weapon artwork, including
    // the second dagger. Place diffuse light over the weapon, not the feet.
-   const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
+   const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10,appearance),bruiserWeaponPoint(index,22,appearance)]:
     p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
    const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
