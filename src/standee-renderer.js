@@ -1,15 +1,15 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-bruiser-attacks-5316';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-bruiser-attacks-5316';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-bruiser-attacks-5316';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-bruiser-attacks-5316';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-bruiser-attacks-5316';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-bruiser-attacks-5316';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-bruiser-attacks-5316';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-bruiser-attacks-5316';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-bruiser-attacks-5316';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-bruiser-attacks-5316';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-bruiser-attacks-5316';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-bruiser-attacks-5316';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-rogue-v2-5317';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-rogue-v2-5317';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-rogue-v2-5317';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-rogue-v2-5317';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-rogue-v2-5317';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-rogue-v2-5317';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-rogue-v2-5317';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-rogue-v2-5317';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-rogue-v2-5317';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-rogue-v2-5317';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-rogue-v2-5317';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-rogue-v2-5317';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -53,7 +53,7 @@ function selectedFrame(piece,time,animate,variant){
 export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=0){
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
  const index=selectedFrame(piece,time,animate,variant);
- const socket=piece.type==='bruiser'?bruiserWeaponPoint(index,22):piece.type==='rogue'?rogueWeaponPoint(index):rangedWeaponPoint(appearance,index);
+ const socket=piece.type==='bruiser'?bruiserWeaponPoint(index,22):piece.type==='rogue'?rogueWeaponPoint(index,16,false,appearance):rangedWeaponPoint(appearance,index);
  return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
 export function createAttackVariationCycle(){
@@ -79,7 +79,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogueAppearance(p.id,appearanceSeed);
+ const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogues.resolveAppearance(rogueAppearance(p.id,appearanceSeed));
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
   if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
@@ -97,7 +97,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
   if(type==='bruiser')return doll.frame(color,0);
-  if(type==='rogue')return rogues.frame(0,color,0);
+  if(type==='rogue')return rogues.frame(2,color,0);
   if(type==='ranged')return ranged.frame(0,color,0);
   return null;
  }
@@ -159,7 +159,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    // Use the very same frame and transforms as the weapon artwork, including
    // the second dagger. Place diffuse light over the weapon, not the feet.
    const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
-    p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
+    p.type==='rogue'?[rogueWeaponPoint(index,12,false,appearance),rogueWeaponPoint(index,12,true,appearance)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
    const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
    drawWeaponGlow(ctx,points,p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));

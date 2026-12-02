@@ -1,6 +1,6 @@
 // Second-generation illustrated Bruiser. Local art space 96 × 112; feet at (48,96).
 // Every component has its own atlas tile and neutral destination rectangle.
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-bruiser-attacks-5316';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-rogue-v2-5317';
 export const BRUISER_V2_PARTS=[
  ['cape',1,1,50,62,23,36,40,50],
  ['sword',53,1,21,61,18,32,17,49],
