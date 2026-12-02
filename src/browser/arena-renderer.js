@@ -1,11 +1,11 @@
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-01-obstacle-face-5310';
-import {animationFields} from './animation-motion.js?v=2026-12-01-obstacle-face-5310';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-01-draft-feedback-5311';
+import {animationFields} from './animation-motion.js?v=2026-12-01-draft-feedback-5311';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-01-obstacle-face-5310';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-01-obstacle-face-5310';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-01-obstacle-face-5310';
-import {victoryHop} from './victory-replay.js?v=2026-12-01-obstacle-face-5310';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-obstacle-face-5310';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-01-draft-feedback-5311';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-01-draft-feedback-5311';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-01-draft-feedback-5311';
+import {victoryHop} from './victory-replay.js?v=2026-12-01-draft-feedback-5311';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-draft-feedback-5311';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r11';
 import {teamFill} from '../mobility-visual.js?v=engine-360-r11';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.

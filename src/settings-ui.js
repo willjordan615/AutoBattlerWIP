@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-obstacle-face-5310';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-draft-feedback-5311';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

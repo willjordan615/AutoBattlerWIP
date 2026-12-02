@@ -1,4 +1,4 @@
-import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-obstacle-face-5310';
+import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-draft-feedback-5311';
 // Battlefield-only, original stylized miniature drawings derived from the approved
 // chassis concept illustrations. Exaggerated proportions and broad color masses are
 // designed to survive a ~20–32 CSS pixel display, not reproduce portrait detail.
