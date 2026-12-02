@@ -52,7 +52,7 @@ export function createModularRogues({makeCanvas,onReady=()=>{},enabled=false,sou
  }
  function frame(appearance,color,index=0,look=null,portrait=false){try{const t=team(appearance,color,look);if(!t)return null;const key=index+':'+portrait;if(t.frames.has(key))return t.frames.get(key);
   const p=ROGUE_MODULAR_PADDING,c=makeCanvas(96+2*p,112+2*p),g=c.getContext('2d');g.translate(p,p);paintModularRogue(g,t.images,appearance,index,look,{portrait});if(t.frames.size>=50)t.frames.delete(t.frames.keys().next().value);t.frames.set(key,c);return c;
- }catch(e){console.warn('Modular Rogue draw fallback:',e.message);return null;}}
+ }catch(e){if(!failed)console.warn('Modular Rogue draw fallback:',e.message);failed=true;return null;}}
  function fragments(appearance,color,look=null){try{const t=team(appearance,color,look);if(!t)return [];return resolveRogueParts(appearance,look).filter(p=>/-(cape|waist|shoulder)$/.test(p.id)).map(p=>{const a=lookup[p.asset];return{atlas:t.images[a.atlas],src:a.source,dest:a.dest};});}catch{return [];}}
  return{frame,fragments,get ready(){return enabled&&!!images&&!failed;},get pending(){return pending;}};
 }

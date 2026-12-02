@@ -10,6 +10,7 @@ import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoi
 import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-02-mace-5330';
 import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-02-mace-5330';
 import {createModularBruiser,modularBruiserWeaponPoint} from './modular-bruiser.js?v=2026-12-02-mace-5330';
+import {createModularRogues,modularRogueWeaponPoint} from './modular-rogue.js?v=2026-12-02-mace-5330';
 import {loadPersonalization,normalizePersonalization} from './personalization.js?v=2026-12-02-mace-5330';
 import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-02-mace-5330';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
@@ -73,7 +74,7 @@ export function createAttackVariationCycle(){
   s.phase=phase||null;s.elapsed=elapsed;return s.variant;
  };
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rangedSources=null,modularSources=null,personalization=null,editor=false,modular=typeof location!=='undefined'&&new URLSearchParams(location.search).get('modular')==='1'}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rangedSources=null,modularSources=null,modularRogueSources=null,personalization=null,editor=false,modular=typeof location!=='undefined'&&new URLSearchParams(location.search).get('modular')==='1'}={}){
  const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const attackVariant=createAttackVariationCycle();
  const classicDoll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
@@ -88,12 +89,17 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const bruiserSocket=(index,distance,color)=>useModular(color)&&modularDoll.ready?modularBruiserWeaponPoint(index,distance,lookFor(color)):bruiserWeaponPoint(index,distance);
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
  const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
+ const modularRogues=createModularRogues({makeCanvas,onReady,enabled:editor||modular||looks.rogueLook.model==='modular',sources:modularRogueSources});
+ const useRogue=color=>modular||(color===localColor&&looks.rogueLook.model==='modular');
+ const rogueLookFor=color=>color===localColor&&looks.rogueLook.model==='modular'?looks.rogueLook:null;
+ const rogueArt=(appearance,color,frame)=>(useRogue(color)?modularRogues.frame(appearance,color,frame,rogueLookFor(color)):null)||rogues.frame(rogues.resolveAppearance(appearance),color,frame);
+ const rogueSocket=(appearance,index,color,rear=false)=>useRogue(color)&&modularRogues.ready?modularRogueWeaponPoint(appearance,index,rear,rogueLookFor(color)):rogueWeaponPoint(index,12,rear);
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?(isLocal(p)&&looks.ranged>=0?looks.ranged:rangedAppearance(p.id,appearanceSeed)):rogues.resolveAppearance(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed));
+ const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?(isLocal(p)&&looks.ranged>=0?looks.ranged:rangedAppearance(p.id,appearanceSeed)):(useRogue(p.color)&&modularRogues.ready?(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed)):rogues.resolveAppearance(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed)));
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
-  if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
+  if(type==='rogue'){const art=rogueArt(appearance,color,frame);if(art)return art;}
   if(type==='ranged'){const art=ranged.frame(appearance,color,frame);if(art)return art;}
   if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
   if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
@@ -108,14 +114,14 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
   if(type==='bruiser')return useModular(localColor)&&modularDoll.pending?null:(useModular(localColor)?modularDoll.frame(color,0,lookFor(localColor)):null)||classicDoll.frame(color,0);
-  if(type==='rogue')return rogues.frame(looks.rogue>=0?looks.rogue:rogues.resolveAppearance(0),color,0);
+  if(type==='rogue')return rogueArt(looks.rogue>=0?looks.rogue:0,color,0);
   if(type==='ranged')return ranged.frame(looks.ranged>=0?looks.ranged:0,color,0);
   return null;
  }
  function previewFrame(type,selection,index=0,color='#64b3ff'){
   const config=normalizePersonalization(selection);
   if(type==='bruiser')return config.bruiser.model==='modular'?modularDoll.frame(color,index,config.bruiser):classicDoll.frame(color,index);
-  if(type==='rogue')return rogues.frame(Math.max(0,config.rogue),color,index);
+  if(type==='rogue')return config.rogueLook.model==='modular'?modularRogues.frame(Math.max(0,config.rogue),color,index,config.rogueLook):rogues.frame(Math.max(0,config.rogue),color,index);
   if(type==='ranged')return ranged.frame(Math.max(0,config.ranged),color,index);
   return null;
  }
@@ -165,8 +171,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function weaponPoint(p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
   const color=p.color??(isLocal(p)?localColor:null);
-  if(p.type!=='bruiser'||!modularDoll.ready||!useModular(color))return standeeWeaponPoint(p,time,animate,appearanceFor(p),variant);
-  const pose=poseFor(p,time,animate),s=artScale(p.r,p.y,pose.bob,p.type),q=bruiserSocket(selectedFrame(p,time,animate,variant),22,color);
+  const modularBruiser=p.type==='bruiser'&&modularDoll.ready&&useModular(color),modularRogue=p.type==='rogue'&&modularRogues.ready&&useRogue(color);
+  if(!modularBruiser&&!modularRogue)return standeeWeaponPoint(p,time,animate,appearanceFor(p),variant);
+  const pose=poseFor(p,time,animate),s=artScale(p.r,p.y,pose.bob,p.type),index=selectedFrame(p,time,animate,variant),q=modularRogue?rogueSocket(appearanceFor(p),index,color):bruiserSocket(index,22,color);
   return {x:p.x+pose.flip*s*(q.x*Math.cos(pose.lean)-q.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,p.y-pose.bob+s*(q.x*Math.sin(pose.lean)+q.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
  }
  function piece(ctx,p,time,animate=true){
@@ -181,7 +188,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    // Use the very same frame and transforms as the weapon artwork, including
    // the second dagger. Place diffuse light over the weapon, not the feet.
    const sockets=p.type==='bruiser'?[bruiserSocket(index,10,p.color),bruiserSocket(index,22,p.color)]:
-    p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
+    p.type==='rogue'?[rogueSocket(appearance,index,p.color),rogueSocket(appearance,index,p.color,true)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
    const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
    drawWeaponGlow(ctx,points,p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
@@ -200,7 +207,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.save();ctx.globalAlpha=pose.alpha*.8;base(ctx,p);ctx.restore();
    ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3);ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
    if(!reducedMotion&&pose.scatter>0){
-    const fragments=type==='bruiser'?doll.fragments(color):type==='rogue'?rogues.fragments(skin,color):ranged.fragments(skin,color);
+    const fragments=type==='bruiser'?doll.fragments(color):type==='rogue'?(useRogue(color)&&modularRogues.ready?modularRogues.fragments(skin,color,rogueLookFor(color)):rogues.fragments(skin,color)):ranged.fragments(skin,color);
     for(let i=0;i<fragments.length;i++){
      const part=fragments[i],[px,py,w,h]=part.dest,dir=i%2?-1:1;
      const t=pose.scatter,dx=(px+w/2-48)*scale*flip*(1-t*.75)+dir*(13+i*5)*t*scale;

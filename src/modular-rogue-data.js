@@ -1,7 +1,7 @@
 // Measured production sprites from the approved Adventurer and Assassin sheets.
 // Common neutral geometry uses the universal rig; source bounds are independent per atlas.
 import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-mace-5330';
-import {resolveBruiserParts,normalizePersonalization} from './personalization.js?v=2026-12-02-mace-5330';
+import {resolveBruiserParts,DEFAULT_ROGUE_LOOK,normalizeRogueLook} from './personalization.js?v=2026-12-02-mace-5330';
 export const ROGUE_MODULAR_NAMES=['rogue-adventurer-modular','rogue-assassin-modular'];
 export const ROGUE_MODULAR_SIZES=Object.freeze(Object.fromEntries(ROGUE_MODULAR_NAMES.map(n=>[n,[128,160]])));
 export const ROGUE_MODULAR_HASHES=Object.freeze({
@@ -40,9 +40,9 @@ for(let i=0;i<2;i++){
 }
 export const ROGUE_MODULAR_CATALOG=Object.freeze({items,armor:Object.keys(items).filter(k=>!identity[k]&&!k.endsWith('Dagger')),equipment:Object.keys(items).filter(k=>k.endsWith('Dagger')),identity:Object.keys(identity)});
 export const ROGUE_MODULAR_PLACEMENTS=Object.freeze(groups);
-export const DEFAULT_ROGUE_LOOK=Object.freeze({...normalizePersonalization(null).bruiser,model:'original',headwear:'default',mask:true,pouch:false,daggers:true});
+export {DEFAULT_ROGUE_LOOK};
 export function resolveRogueParts(appearance=0,look=null,{portrait=false}={}){
- const i=appearance===1?1:0,b=look||DEFAULT_ROGUE_LOOK,closed=i===1&&!portrait&&b.headwear!=='none';
+ const i=appearance===1?1:0,b=look?normalizeRogueLook(look):DEFAULT_ROGUE_LOOK,closed=i===1&&!portrait&&b.headwear!=='none';
  const parts=groups[i].map(p=>({...p})).filter(p=>{
   const n=p.id.split('-')[1];
   if(n==='hat'||n==='hood')return !portrait&&(!look||b.headwear!=='none');
