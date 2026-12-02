@@ -10,7 +10,7 @@ export function rogueAppearance(id=0,seed=0){
  return (n^(n>>>16))&1;
 }
 // Destination bounds and pivots: head, torso, cape, rear arm, lead arm, sash, legs, shoulder.
-const PARTS=[
+export const ROGUE_PARTS=[
  [25,8,47,43,48,43],[32,43,32,30,48,57],[11,39,42,25,49,44],
  [23,47,18,31,35,49],[57,46,18,32,62,49],[33,65,32,24,48,69],
  [31,71,19,27,40,74],[48,71,19,27,55,74],[22,44,22,18,34,49]
@@ -70,8 +70,8 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
    if(!g)return null;
    g.translate(pad,pad);
    const pose=lightPaperdollPose('rogue',index);
-   const part=i=>{const [x,y,w,h]=PARTS[i];g.drawImage(t.atlas,i%3*32,Math.floor(i/3)*40,32,40,x,y,w,h);};
-   const joint=(i,angle,draw=()=>part(i))=>pivot(g,PARTS[i][4],PARTS[i][5],angle,draw);
+   const part=i=>{const [x,y,w,h]=ROGUE_PARTS[i];g.drawImage(t.atlas,i%3*32,Math.floor(i/3)*40,32,40,x,y,w,h);};
+   const joint=(i,angle,draw=()=>part(i))=>pivot(g,ROGUE_PARTS[i][4],ROGUE_PARTS[i][5],angle,draw);
    joint(2,pose.cape);
    joint(6,pose.stride*.09);joint(7,-pose.stride*.09);
    g.save();g.translate(0,pose.lift);
@@ -87,7 +87,7 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
  }
  function fragments(appearance,color){
   const t=team(appearance,color);if(!t)return [];
-  return [2,5,8].map(i=>({atlas:t.atlas,src:[i%3*32,Math.floor(i/3)*40,32,40],dest:PARTS[i].slice(0,4)}));
+  return [2,5,8].map(i=>({atlas:t.atlas,src:[i%3*32,Math.floor(i/3)*40,32,40],dest:ROGUE_PARTS[i].slice(0,4)}));
  }
  function resolveAppearance(requested){return atlases[requested]?requested:atlases[0]?0:atlases[1]?1:0;}
  return {frame,fragments,resolveAppearance};
