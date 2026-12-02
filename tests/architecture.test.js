@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {BRUISER_ATLASES} from '../src/bruiser-paperdoll.js';
 import {ROGUE_ATLASES} from '../src/rogue-paperdoll.js';
 import {RANGED_ATLASES} from '../src/ranged-paperdoll.js';
+import {MODULAR_ATLASES} from '../src/modular-bruiser.js';
 import {createApp} from '../server/index.js';
 test('production import graph and browser module identities are valid',()=>{
  assert.match(execFileSync(process.execPath,['scripts/audit-architecture.js'],{encoding:'utf8',cwd:new URL('../',import.meta.url)}),/Architecture:/);
@@ -34,7 +35,7 @@ test('all illustrated battlefield atlases are served as WebP, including versione
  const url='http://127.0.0.1:'+server.address().port;
  const version=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).version;
  try{
-  for(const name of [...BRUISER_ATLASES,...ROGUE_ATLASES,...RANGED_ATLASES]){
+  for(const name of [...BRUISER_ATLASES,...ROGUE_ATLASES,...RANGED_ATLASES,...MODULAR_ATLASES]){
    const path='/assets/art/'+name+'?v='+version;
    const res=await fetch(url+path);
    assert.equal(res.status,200,name);

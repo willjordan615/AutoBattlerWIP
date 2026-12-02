@@ -21,3 +21,6 @@ Hooded archer contour: original runtime ink treatment adds a thin neutral dark e
 ## Articulated Bruiser v2
 `bruiser-v2.webp`: approved original OpenAI-generated production parts sheet, extracted and packed to a transparent 128 × 224 WebP (13,346 bytes). Twenty separate layers including upper/lower limbs, boots, head, plume, torso, waist, cape, tabard, shoulder plates, sword and shield. Team tint preserves neutral metal and brass. Sole illustrated Bruiser model, replacing the retired original and dark atlases; current art multiplier 1.4904 with unchanged gameplay geometry. No external textures or runtime dependencies.
 
+
+## Experimental modular Bruiser
+`universal-base.webp` (5,720 bytes), `illustrated-identity.webp` (9,450 bytes), `bruiser-armor.webp` (13,532 bytes), `bruiser-equipment.webp` (3,696 bytes): original OpenAI-generated illustrated component art packed offline; exact original binary checksums verified against the author export. The 27 authored placements and separate catalog are checked in as generated data. No flattened artwork, vector armor placeholders or third-party textures. Opt-in experimental renderer; original art remains default and fallback.

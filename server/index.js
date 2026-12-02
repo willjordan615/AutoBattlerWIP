@@ -116,7 +116,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
    if(path==='/health'&&req.method==='GET')return json(res,200,{ok:true});
    if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
    const p=decodeURIComponent(path==='/'?'/index.html':path);
-   if(!/^\/(?:index\.html|style\.css|presentation\.css|assets\/art\/(?:(?:keep|grain|bruiser|rogue|ranged)\.svg|(?:bruiser|rogue|ranged)-painted\.webp|(?:bruiser-v2|rogue-duelist|rogue-hooded|ranged-archer|ranged-mage|ranged-hooded|ranged-dark-mage)\.webp)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
+   if(!/^\/(?:index\.html|style\.css|presentation\.css|assets\/art\/(?:(?:keep|grain|bruiser|rogue|ranged)\.svg|(?:bruiser|rogue|ranged)-painted\.webp|(?:bruiser-v2|universal-base|illustrated-identity|bruiser-armor|bruiser-equipment|rogue-duelist|rogue-hooded|ranged-archer|ranged-mage|ranged-hooded|ranged-dark-mage)\.webp)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
    const file=resolve(root,'.'+p);if(!file.startsWith(root.endsWith(sep)?root:root+sep))return json(res,404,{error:'Not found'});
    let data;try{data=await readFile(file);}catch{return json(res,404,{error:'Not found'});}
    const ext=extname(file),compressible=['.js','.css','.svg','.html','.json'].includes(ext);

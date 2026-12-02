@@ -9,7 +9,7 @@ Use alongside [Illustrated Paperdoll Pipeline](../illustrated-paperdoll/SKILL.md
 
 ## 1. Reference the actual rig
 
-Use the approved assembled base, its isolated component atlas and rig JSON as the visual and geometric references. The current experimental base was produced outside the repository in modular-paperdoll-prototype.zip; recover those actual assets before generating a production set, and retain their verified versions in the integration. Do not use a rejected concept or the provisional SVG armor as the style reference. Do not claim the experimental base is already integrated.
+Use the approved assembled base, its isolated component atlas and rig JSON as the visual and geometric references. The verified base and catalog are now checked in at assets/art/universal-base.webp and src/modular-bruiser-data.js. Use the author's placements in src/modular-bruiser-placements.js as a reference. Default to the same mirrored far bracer and glove, unmirrored near bracer and glove; verify actual handedness before flipping newly drawn pieces. Do not use a rejected concept or the provisional SVG armor as the style reference. The experimental Bruiser is selectable via ?modular=1; do not claim visual acceptance or default promotion until observed.
 
 The current prototype has a 96 × 112 local canvas, foot anchor (48,96), 96 × 144 base atlas and 15 joints. These are the measured neutral destination rectangles and pivots from its universal-base.rig.json, not source crops for new equipment. Recheck against the actual rig before use.
 
