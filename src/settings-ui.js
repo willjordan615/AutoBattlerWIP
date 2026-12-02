@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-bruiser-head-5323';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-melee-scale-5324';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
