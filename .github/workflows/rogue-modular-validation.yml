@@ -25,7 +25,8 @@ jobs:
           import {modularRogueTransforms} from './src/modular-rogue.js';
           const frames=[0,4,5,6,7,9,10,12,15,16,21,22,24,28,40];
           const poses=frames.map(i=>({i,t:modularRogueTransforms(i)}));
-          console.log(JSON.stringify({rig:BASE_RIG,catalog:ROGUE_MODULAR_CATALOG.items,parts:[resolveRogueParts(0),resolveRogueParts(1)],hashes:ROGUE_MODULAR_HASHES,poses}));
+          const checks=Object.keys(BASE_RIG.parts).map(k=>({k,t:modularRogueTransforms(0,{[k]:k==='head'?.22:k==='pelvis'?.12:k.includes('Hand')?.55:k.includes('Foot')?.3:.45})}));
+          console.log(JSON.stringify({rig:BASE_RIG,catalog:ROGUE_MODULAR_CATALOG.items,parts:[resolveRogueParts(0),resolveRogueParts(1)],hashes:ROGUE_MODULAR_HASHES,poses,checks}));
           JS
       - name: Render actual packed sprites using shared identity and inherited joints
         run: |
@@ -71,4 +72,13 @@ jobs:
               b=io.BytesIO();sheet.convert('RGB').save(b,'WEBP',quality=85)
               print('ROGUE_POSES '+str(i)+' '+base64.b64encode(b.getvalue()).decode())
               print('Validated atlas and pose render',i)
+              check=Image.new('RGBA',(144*5,160*3),'#555a5c')
+              for j,p in enumerate(d['checks']):
+                  im=render(parts,p['t']);check.alpha_composite(im,((j%5)*144,(j//5)*160))
+              b=io.BytesIO();check.convert('RGB').save(b,'WEBP',quality=85)
+              print('ROGUE_JOINTS '+str(i)+' '+base64.b64encode(b.getvalue()).decode())
+              idle=render(parts,d['poses'][0]['t'])
+              compare=Image.new('RGBA',(288,160),'#555a5c');compare.alpha_composite(idle,(0,0));compare.alpha_composite(ImageOps.mirror(idle),(144,0))
+              b=io.BytesIO();compare.resize((576,320),Image.Resampling.NEAREST).convert('RGB').save(b,'WEBP',quality=90)
+              print('ROGUE_IDLE '+str(i)+' '+base64.b64encode(b.getvalue()).decode())
           PY

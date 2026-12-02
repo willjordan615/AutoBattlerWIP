@@ -40,18 +40,18 @@ for(let i=0;i<2;i++){
 }
 export const ROGUE_MODULAR_CATALOG=Object.freeze({items,armor:Object.keys(items).filter(k=>!identity[k]&&!k.endsWith('Dagger')),equipment:Object.keys(items).filter(k=>k.endsWith('Dagger')),identity:Object.keys(identity)});
 export const ROGUE_MODULAR_PLACEMENTS=Object.freeze(groups);
-export const DEFAULT_ROGUE_LOOK=Object.freeze({...normalizePersonalization(null).bruiser,model:'original',headwear:'none',mask:false,pouch:false,daggers:true});
+export const DEFAULT_ROGUE_LOOK=Object.freeze({...normalizePersonalization(null).bruiser,model:'original',headwear:'default',mask:true,pouch:false,daggers:true});
 export function resolveRogueParts(appearance=0,look=null,{portrait=false}={}){
  const i=appearance===1?1:0,b=look||DEFAULT_ROGUE_LOOK,closed=i===1&&!portrait&&b.headwear!=='none';
  const parts=groups[i].map(p=>({...p})).filter(p=>{
   const n=p.id.split('-')[1];
   if(n==='hat'||n==='hood')return !portrait&&(!look||b.headwear!=='none');
-  if(n==='mask')return !portrait&&b.mask===true;
+  if(n==='mask')return !portrait&&b.mask!==false;
   if(n==='pouch')return b.pouch===true;
   if(n==='cape')return b.cape!==false;
   if(n.endsWith('Dagger'))return b.daggers!==false;
   return p.visible;
  });
- const face=resolveBruiserParts({...b,model:'modular',headwear:'none'}).filter(p=>identity[p.asset]&&(!closed||!p.id.startsWith('hair-')));
+ const face=resolveBruiserParts({...b,model:'modular',headwear:'none'}).filter(p=>identity[p.asset]&&(!closed||!p.id.startsWith('hair-'))&&(!(!portrait&&i===1&&b.mask!==false)||!(/^(beard|mustache|mouth)/.test(p.id))));
  return [...parts,...face].sort((a,b)=>a.layer-b.layer);
 }
