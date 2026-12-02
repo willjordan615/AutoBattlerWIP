@@ -6,7 +6,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export const MOTION_STYLE=Object.freeze({
  bruiser:{stride:8.6,stepLength:32,bob:1.25,lean:.065,settle:.17,anticipation:.065,release:.105,weightShift:.045,recoil:.035,idle:.24},
- rogue:{stride:15,stepLength:22,bob:.85,lean:0,settle:.085,anticipation:0,release:0,weightShift:0,recoil:0,idle:.15},
+ rogue:{stride:12,stepLength:30,bob:0,lean:0,settle:.085,anticipation:0,release:0,weightShift:0,recoil:0,idle:.15},
  ranged:{stride:10.5,stepLength:28,bob:1.05,lean:.06,settle:.13,anticipation:.045,release:.065,weightShift:.03,recoil:.045,idle:.27}
 });
 const style=type=>MOTION_STYLE[type]||MOTION_STYLE.ranged;
@@ -37,6 +37,18 @@ function track(keys,t){
  const q=clamp(t)*(keys.length-1),i=Math.min(keys.length-2,Math.floor(q));
  return between(keys[i],keys[i+1],q-i);
 }
+// Rogue walking uses a cyclic contact/passing sequence, not a mirrored sine track.
+// Reuse base movement IDs 4–6; nine extra IDs cover the remaining full and half steps.
+const ROGUE_WALK_FULL=[4,700,701,702,6,703,704,5],ROGUE_WALK_HALF=[705,706,707,708];
+export function rogueGaitState(index){
+ const full=ROGUE_WALK_FULL.indexOf(index);if(full>=0)return {phase:full/8,weight:1};
+ const half=ROGUE_WALK_HALF.indexOf(index);return half>=0?{phase:half/4,weight:.5}:null;
+}
+export function rogueGaitFrame(phase,weight=1){
+ const frames=weight>=.75?ROGUE_WALK_FULL:ROGUE_WALK_HALF;
+ const cycles=((phase/(2*Math.PI))%1+1)%1;
+ return frames[Math.round(cycles*frames.length)%frames.length];
+}
 const gaitPhase=(piece,time,st)=>Number.isFinite(piece.gaitPhase)?piece.gaitPhase:time*st.stride+(piece.id||0)*.7;
 export function animationFrame(piece,time,variant=0){
  const clock=piece.poseTime??time,phase=piece.attackPhase,elapsed=piece.poseElapsed??piece.attackElapsed??0;
@@ -51,12 +63,14 @@ export function animationFrame(piece,time,variant=0){
  const gait=(Math.sin(gaitPhase(piece,clock,st))+1)/2;
  const idle=(Math.sin(clock*2.8+(piece.id||0)*.7)+1)/2;
  if(w<.25)return track([1,2,3],idle);
+ if(piece.type==='rogue')return rogueGaitFrame(gaitPhase(piece,clock,st),w);
  if(w<.75){const i=Math.round(gait*2);return midpoint(1+i,4+i);}
  return track([4,5,6],gait);
 }
 export function warmAnimationFrames(type){
  const keys=new Set(Array.from({length:25},(_,i)=>i));
- for(const [a,b] of [[1,2],[2,3],[4,5],[5,6],[1,4],[2,5],[3,6]])keys.add(midpoint(a,b));
+ for(const [a,b] of (type==='rogue'?[[1,2],[2,3]]:[[1,2],[2,3],[4,5],[5,6],[1,4],[2,5],[3,6]]))keys.add(midpoint(a,b));
+ if(type==='rogue')for(const id of [...ROGUE_WALK_FULL,...ROGUE_WALK_HALF])keys.add(id);
  for(let variant=0;variant<3;variant++)for(const phase of ['windup','recovery']){
   const frames=sequence(type,phase,variant);
   for(let i=1;i<frames.length;i++)keys.add(midpoint(frames[i-1],frames[i]));

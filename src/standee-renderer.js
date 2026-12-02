@@ -1,15 +1,15 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-rogue-attacks-5320';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-rogue-attacks-5320';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-rogue-attacks-5320';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-rogue-attacks-5320';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-rogue-attacks-5320';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-rogue-attacks-5320';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-rogue-attacks-5320';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-rogue-attacks-5320';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-rogue-attacks-5320';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-rogue-attacks-5320';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-rogue-attacks-5320';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-rogue-attacks-5320';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-01-rogue-gait-5321';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-01-rogue-gait-5321';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-01-rogue-gait-5321';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-01-rogue-gait-5321';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-01-rogue-gait-5321';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-01-rogue-gait-5321';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-01-rogue-gait-5321';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-01-rogue-gait-5321';
+import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-01-rogue-gait-5321';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-01-rogue-gait-5321';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-01-rogue-gait-5321';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-01-rogue-gait-5321';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -32,7 +32,7 @@ export function poseFor(piece,time,animate=true){
  if(!animate)return {flip,bob:piece.jump||0,lean:0};
  if(Number.isFinite(piece.motionBlend))return {flip,...weightedPose(piece,time)};
  const move=piece.moving?1:0,phase=piece.attackPhase;
- const bob=piece.jump>0?piece.jump:move?Math.abs(Math.sin(time*13+piece.id*.7))*(piece.type==='rogue'?.85:1.7):Math.sin(time*3+piece.id)*(piece.type==='rogue'?.15:.45);
+ const bob=piece.jump>0?piece.jump:move?Math.abs(Math.sin(time*13+piece.id*.7))*(piece.type==='rogue'?0:1.7):Math.sin(time*3+piece.id)*(piece.type==='rogue'?.15:.45);
  const lean=piece.type==='rogue'?0:STANDEE_TYPES.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }

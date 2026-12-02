@@ -1,6 +1,6 @@
 // The default illustrated chassis portraits are assembled from the gameplay
 // atlases by the existing renderer, once per chassis. No extra artwork files.
-export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/bruiser-v2.webp?v=2026-12-01-rogue-attacks-5320","./assets/art/rogue-v2.webp?v=2026-12-01-rogue-attacks-5320","./assets/art/ranged-archer.webp?v=2026-12-01-rogue-attacks-5320"]);
+export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/bruiser-v2.webp?v=2026-12-01-rogue-gait-5321","./assets/art/rogue-v2.webp?v=2026-12-01-rogue-gait-5321","./assets/art/ranged-archer.webp?v=2026-12-01-rogue-gait-5321"]);
 export const PORTRAIT_TYPES=Object.freeze(['bruiser','rogue','ranged']);
 export function createChassisPortraits({root=globalThis.document?.documentElement,color='#64b3ff'}={}){
  const ready=new Set();

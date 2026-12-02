@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ROGUE_V2_DAGGER_SCALE,ROGUE_V2_PARTS,ROGUE_V2_STYLES,rogueV2Transforms,rogueV2WeaponPoint,paintRogueV2} from '../src/rogue-v2-rig.js';
 import {createRoguePaperdolls,rogueWeaponPoint} from '../src/rogue-paperdoll.js';
-import {warmAnimationFrames} from '../src/browser/animation-motion.js';
+import {warmAnimationFrames,rogueGaitState} from '../src/browser/animation-motion.js';
 test('v2 Rogue contains the verified independent art components',()=>{
  const b=readFileSync(new URL('../assets/art/rogue-v2.webp',import.meta.url));assert.equal(b.length,11422);assert.equal(createHash('sha256').update(b).digest('hex'),'fa12f8025d4ac2274c06c4db2460ff8caae5efdc3253385d8e02bb5e20963c98');
  assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,124);assert.equal(b.readUIntLE(27,3)+1,174);
@@ -60,4 +60,22 @@ test('Rogue v2 gestures are distinct and all cached sprite components fit the pa
  assert.ok(delta(far(9),far(10))>20&&delta(near(9),near(10))<10);
  assert.ok(delta(near(15),near(16))>40&&delta(far(15),far(16))<10);
  assert.ok(delta(near(21),near(22))>30&&delta(far(21),far(22))>25);
+});
+
+test('Rogue gait alternates grounded feet, visibly lifts swing feet and preserves leg connections',()=>{
+ const point=(t,x,y)=>({x:t.x+x*Math.cos(t.a)-y*Math.sin(t.a),y:t.y+x*Math.sin(t.a)+y*Math.cos(t.a)}),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const frames=warmAnimationFrames('rogue').filter(i=>rogueGaitState(i)?.weight===1).sort((a,b)=>rogueGaitState(a).phase-rogueGaitState(b).phase);
+ assert.equal(frames.length,8);
+ for(const i of warmAnimationFrames('rogue')){const g=rogueGaitState(i);if(!g)continue;const t=rogueV2Transforms(i);
+  for(const [side,kx,ax] of [['near',35,31],['far',60,64]]){
+   assert.ok(d(point(t[side+'Thigh'],kx,78),point(t[side+'Shin'],kx,78))<1e-8);
+   assert.ok(d(point(t[side+'Shin'],ax,91),point(t[side+'Boot'],ax,91))<1e-8);
+  }
+  const n=point(t.nearBoot,31,91),f=point(t.farBoot,64,91);
+  assert.ok(Math.abs(Math.max(n.y,f.y)-91)<1e-8);
+  if(g.phase===.25)assert.ok(f.y<n.y-4*g.weight);
+  if(g.phase===.75)assert.ok(n.y<f.y-4*g.weight);
+ }
+ const waist=ROGUE_V2_PARTS.find(p=>p[0]==='waist');assert.ok(waist[6]+waist[8]<=81);
+ const a=rogueV2Transforms(frames[0]),b=rogueV2Transforms(frames[4]);assert.ok(d(point(a.nearBoot,31,91),point(b.nearBoot,31,91))>15);
 });
