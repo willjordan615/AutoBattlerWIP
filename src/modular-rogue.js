@@ -1,8 +1,8 @@
 // Shared-rig cosmetic Rogue renderer. No changes to simulation or RNG.
-import {BASE_RIG} from './modular-bruiser-data.js?v=2026-12-02-rogue-default-5332';
-import {ROGUE_MODULAR_CATALOG,ROGUE_MODULAR_NAMES,ROGUE_MODULAR_SIZES,resolveRogueParts} from './modular-rogue-data.js?v=2026-12-02-rogue-default-5332';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-rogue-default-5332';
-import {MODULAR_CHARACTER_PADDING,rigTransforms,rigPoint,attachmentPoint,paintModularCharacter,createModularCharacters} from './modular-paperdoll.js?v=2026-12-02-rogue-default-5332';
+import {BASE_RIG} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
+import {ROGUE_MODULAR_CATALOG,ROGUE_MODULAR_NAMES,ROGUE_MODULAR_SIZES,resolveRogueParts} from './modular-rogue-data.js?v=2026-12-02-ranged-modular-5333';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-ranged-modular-5333';
+import {MODULAR_CHARACTER_PADDING,rigTransforms,rigPoint,attachmentPoint,paintModularCharacter,createModularCharacters} from './modular-paperdoll.js?v=2026-12-02-ranged-modular-5333';
 export const ROGUE_MODULAR_PADDING=MODULAR_CHARACTER_PADDING;
 export function modularRogueTransforms(index=0,override=null){
  const p=lightPaperdollPose('rogue',index),s=p.stride;
