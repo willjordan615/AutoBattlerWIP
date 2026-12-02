@@ -1,3 +1,5 @@
 # Universal paperdoll placement editor
 
 Open `/tools/paperdoll/editor.html` on the running game server (local or deployed). The server constructs the editor catalog from current game rig/placement modules and the editor loads actual public game WebP files. No checked-in atlas or catalog snapshot. The sandbox remains isolated; only public editor atlas images permit anonymous CORS for pixel hit-testing. Switching presets preserves unsaved changes in memory; export one placement JSON per appearance with identities computed from the actual source files. Old matching JSON may be imported; legacy Rogue/Ranged studies use whole-limb game geometry and approximate poses, not production modular assets. Procedurally drawn legacy held props are not editable atlas pieces. A directly downloaded HTML file is no longer supported.
+
+For fine placement, lock the selected component to prevent accidental reselection on the canvas; drag the locked component or use the directional buttons with a selectable fractional step. The rotation dial supports drag, arrow keys and ± buttons with selectable angular precision. These controls do not change the placement JSON schema.
