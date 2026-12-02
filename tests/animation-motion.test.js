@@ -45,3 +45,12 @@ test('stride tracks distance, settles at rest, and ignores large displacements; 
 test('cloth follows body release rather than peaking on the same frame',()=>{
  for(const type of ['rogue','ranged'])assert.ok(Math.abs(lightPaperdollPose(type,11).cape)>Math.abs(lightPaperdollPose(type,10).cape));
 });
+
+test('Rogue stays upright through movement, attack and recoil without changing other styles',()=>{
+ for(const phase of [null,'windup','recovery'])for(const motionBlend of [0,.5,1])for(const attackElapsed of [0,.1,.2]){
+  const p={type:'rogue',id:1,motionBlend,attackPhase:phase,attackDuration:.2,attackElapsed,motionInertia:1,visualRecoil:1};
+  const pose=weightedPose(p,.2);assert.equal(pose.lean,0);assert.ok(Math.abs(pose.bob)<=.85);
+ }
+ assert.notEqual(weightedPose({type:'bruiser',motionBlend:1},.2).lean,0);
+ assert.notEqual(weightedPose({type:'ranged',motionBlend:1},.2).lean,0);
+});

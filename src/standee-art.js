@@ -1,4 +1,4 @@
-import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-rogue-scale-5318';
+import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-01-rogue-motion-5319';
 // Battlefield-only, original stylized miniature drawings derived from the approved
 // chassis concept illustrations. Exaggerated proportions and broad color masses are
 // designed to survive a ~20–32 CSS pixel display, not reproduce portrait detail.
@@ -154,7 +154,7 @@ const RANGED_POSES=[
 ];
 export function lightPaperdollPose(type,index){
  const [lift,body,cape,rear,lead,stride,bowY]=blendedPose(type==='rogue'?ROGUE_POSES:RANGED_POSES,index);
- return {lift,body,cape,rear,lead,stride,bowY};
+ return type==='rogue'?{lift:lift*.45,body:body*.22,cape,rear,lead,stride,bowY}:{lift,body,cape,rear,lead,stride,bowY};
 }
 export function createLightPaperdolls({makeCanvas,makePath,padding=16}){
  const teams=new Map(),paths=new Map();

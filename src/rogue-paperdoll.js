@@ -1,7 +1,7 @@
-import {ROGUE_V2_PARTS,paintRogueV2,rogueV2WeaponPoint} from './rogue-v2-rig.js?v=2026-12-01-rogue-scale-5318';
+import {ROGUE_V2_PARTS,paintRogueV2,rogueV2WeaponPoint} from './rogue-v2-rig.js?v=2026-12-01-rogue-motion-5319';
 // Illustrated rogue appearances; cosmetic only. Source cells are 32 × 40.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-01-rogue-scale-5318';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-01-rogue-scale-5318';
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-01-rogue-motion-5319';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-01-rogue-motion-5319';
 export const ROGUE_ATLASES=['rogue-duelist.webp','rogue-hooded.webp','rogue-v2.webp'];
 // Match seed and fighter ID provide stable independent-looking cosmetic choices (half v2, quarter each legacy) without RNG draws.
 export function rogueAppearance(id=0,seed=0){
@@ -45,7 +45,7 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
  if(!sources&&typeof Image==='function')ROGUE_ATLASES.forEach((name,i)=>{
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===(i===2?124:96)&&im.naturalHeight===(i===2?174:120)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-01-rogue-scale-5318',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-01-rogue-motion-5319',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;

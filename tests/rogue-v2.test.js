@@ -39,3 +39,10 @@ test('shorter v2 decorative daggers scale around their original grip and sockets
   assert.ok(Math.abs(Math.hypot(tip.x-origin.x,tip.y-origin.y)-16*.65*Math.hypot(.42,.88))<1e-8);
  }
 });
+
+test('Rogue animation keeps torso and hood stable while limbs and cloth remain distinct',()=>{
+ for(const i of warmAnimationFrames('rogue')){const t=rogueV2Transforms(i);assert.ok(Math.abs(t.body.a)<.043);assert.ok(Math.abs(t.head.a)<.007);}
+ const a=rogueV2Transforms(9),b=rogueV2Transforms(10),c=rogueV2Transforms(11);
+ assert.ok(Math.abs(a.farUpper.a-b.farUpper.a)>.8);
+ assert.ok(Math.abs(c.cape.a-c.body.a)>Math.abs(b.cape.a-b.body.a));
+});

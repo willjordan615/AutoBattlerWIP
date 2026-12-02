@@ -6,7 +6,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export const MOTION_STYLE=Object.freeze({
  bruiser:{stride:8.6,stepLength:32,bob:1.25,lean:.065,settle:.17,anticipation:.065,release:.105,weightShift:.045,recoil:.035,idle:.24},
- rogue:{stride:15,stepLength:22,bob:2.0,lean:.15,settle:.085,anticipation:.065,release:.105,weightShift:.065,recoil:.055,idle:.32},
+ rogue:{stride:15,stepLength:22,bob:.85,lean:0,settle:.085,anticipation:0,release:0,weightShift:0,recoil:0,idle:.15},
  ranged:{stride:10.5,stepLength:28,bob:1.05,lean:.06,settle:.13,anticipation:.045,release:.065,weightShift:.03,recoil:.045,idle:.27}
 });
 const style=type=>MOTION_STYLE[type]||MOTION_STYLE.ranged;

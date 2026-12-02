@@ -1,5 +1,5 @@
 // Art-only Rogue v2. Local canvas 96 × 112, shared ground anchor (48,96).
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-rogue-scale-5318';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-rogue-motion-5319';
 export const ROGUE_V2_PARTS=[
  ['cape',1,1,51,49,17,31,46,44],
  ['scarf',56,2,31,20,19,23,28,18],
@@ -62,7 +62,9 @@ function joint(parent,x,y,a=0,dy=0){
 }
 export function rogueV2Transforms(index=0){
  const [lift,lean,cape,scarf,na,ne,fa,fe,nd,fd,nh,nk,fh,fk]=blendedPose(POSES,index,[8,9]);
- const body=joint(ID,48,68,lean,lift),head=joint(body,48,33,-lean*.30);
+ // Keep the upper silhouette steady; the limbs and fabric carry the gesture.
+ const torsoAngle=lean*.22;
+ const body=joint(ID,48,68,torsoAngle,lift*.45),head=joint(body,48,33,-torsoAngle*.85);
  const nu=joint(body,34,43,na),nf=joint(nu,33,55,ne),fu=joint(body,63,43,fa),ff=joint(fu,66,55,fe);
  const nt=joint(ID,40,72,nh),ns=joint(nt,36,81,nk),ft=joint(ID,57,72,fh),fs=joint(ft,61,81,fk);
  return {
