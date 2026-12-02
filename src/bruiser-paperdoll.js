@@ -1,5 +1,5 @@
-import {BRUISER_V2_PARTS,paintBruiserV2,bruiserV2WeaponPoint} from './bruiser-v2-rig.js?v=2026-12-01-character-motion-5312';
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-character-motion-5312';
+import {BRUISER_V2_PARTS,paintBruiserV2,bruiserV2WeaponPoint} from './bruiser-v2-rig.js?v=2026-12-01-bruiser-v2-5313';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-bruiser-v2-5313';
 // Original illustrated Bruiser components. Source and destination rectangles in pixels.
 export const PAPERDOLL_PARTS=[
  ['cape',0,0,32,34,24,41,43,46],['far',32,0,24,22,56,37,27,25],
@@ -95,7 +95,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onRe
  if(!sources&&typeof Image==='function')BRUISER_ATLASES.forEach((name,i)=>{
   if(atlases[i])return;const im=new Image();
   im.onload=()=>{if(im.naturalWidth===(i===2?128:96)&&im.naturalHeight===(i===2?224:160)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-01-character-motion-5312',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-01-bruiser-v2-5313',import.meta.url).href;
  });
  function team(color,appearance){
   const atlas=atlases[appearance];if(!atlas)return null;

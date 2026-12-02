@@ -1,9 +1,9 @@
-import {animationFields} from './animation-motion.js?v=2026-12-01-character-motion-5312';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-character-motion-5312';
+import {animationFields} from './animation-motion.js?v=2026-12-01-bruiser-v2-5313';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-bruiser-v2-5313';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-01-character-motion-5312';
-import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-01-character-motion-5312';
+import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-01-bruiser-v2-5313';
+import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-01-bruiser-v2-5313';
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
 export function projectilePoint(shot,standee,appearance=0,animate=true){
