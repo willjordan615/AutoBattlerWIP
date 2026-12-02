@@ -1,4 +1,4 @@
-import {blendedPose,rangedFrameState,rogueGaitState,rogueGaitFrame} from './browser/animation-motion.js?v=2026-12-01-rogue-gait-5321';
+import {blendedPose,rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-rogue-restore-5322';
 // Battlefield-only, original stylized miniature drawings derived from the approved
 // chassis concept illustrations. Exaggerated proportions and broad color masses are
 // designed to survive a ~20–32 CSS pixel display, not reproduce portrait detail.
@@ -124,7 +124,6 @@ export function lightPaperdollFrame(p,time,animate=true,variant=0){
   const cuts=p.type==='rogue'?[.045,.085]:[.06,.12];
   return offset+(t<cuts[0]?10:t<cuts[1]?11:12);
  }
- if(p.type==='rogue'&&p.moving)return rogueGaitFrame(time*12+(p.id||0)*.7);
  const step=Math.round(Math.sin(time*(p.moving?13:3)+(p.id||0)*.7))+1;
  return (p.moving?4:1)+step;
 }
@@ -154,8 +153,6 @@ const RANGED_POSES=[
  [1,.085,.14,-20,4,0,3],[0,.045,.09,-10,2,0,2],[0,.01,.03,-3,1,0,0]
 ];
 export function lightPaperdollPose(type,index){
- const gait=type==='rogue'?rogueGaitState(index):null;
- if(gait){const c=Math.cos(gait.phase*Math.PI*2)*gait.weight;return {lift:0,body:0,cape:-.10*gait.weight,rear:.25*c,lead:-.25*c,stride:3.1*c,bowY:0};}
  const [lift,body,cape,rear,lead,stride,bowY]=blendedPose(type==='rogue'?ROGUE_POSES:RANGED_POSES,index);
  return type==='rogue'?{lift:lift*.45,body:body*.22,cape,rear,lead,stride,bowY}:{lift,body,cape,rear,lead,stride,bowY};
 }

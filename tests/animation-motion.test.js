@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rogueGaitState,animationFrame,frameParts,midpoint,blendedPose,warmAnimationFrames,weightedPose,createAnimationMotion,rangedFrameState} from '../src/browser/animation-motion.js';
+import {animationFrame,frameParts,midpoint,blendedPose,warmAnimationFrames,weightedPose,createAnimationMotion,rangedFrameState} from '../src/browser/animation-motion.js';
 import {bruiserWeaponPoint} from '../src/bruiser-paperdoll.js';
 import {bruiserV2Transforms} from '../src/bruiser-v2-rig.js';
 import {lightPaperdollPose} from '../src/standee-art.js';
@@ -22,7 +22,7 @@ test('actual phase duration drives windup and recovery, with a release pose on t
   assert.equal(release,(type==='bruiser'?8:10)+variant*6);
   assert.equal(animationFrame({...p,attackPhase:'recovery',attackElapsed:.5},0,variant),2);
   for(let i=0;i<=50;i++)assert.ok(warmAnimationFrames(type).includes(animationFrame({...p,attackElapsed:i/100},0,variant)));
-  assert.ok(warmAnimationFrames(type).length<=(type==='rogue'?54:50));
+  assert.ok(warmAnimationFrames(type).length<=50);
  }
 });
 test('measured movement eases in and out without touching the engine state',()=>{
@@ -55,11 +55,3 @@ test('Rogue stays upright through movement, attack and recoil without changing o
  assert.notEqual(weightedPose({type:'ranged',motionBlend:1},.2).lean,0);
 });
 
-test('Rogue uses eight ordered cyclic walk phases and four settling phases',()=>{
- for(const w of [1,.5]){const n=w===1?8:4,ids=[];for(let i=0;i<n;i++){
-  const id=animationFrame({id:1,type:'rogue',motionBlend:w,gaitPhase:Math.PI*2*i/n},0);
-  ids.push(id);assert.deepEqual(rogueGaitState(id),{phase:i/n,weight:w});assert.ok(warmAnimationFrames('rogue').includes(id));
- }assert.equal(new Set(ids).size,n);}
- assert.equal(warmAnimationFrames('rogue').length,54);
- assert.equal(weightedPose({type:'rogue',motionBlend:1},.2).bob,0);
-});
