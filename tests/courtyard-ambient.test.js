@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ambientPose,drawCourtyardAmbient,courtyardWarmTasks,BANNERS,TORCHES,bannerProximity} from '../src/browser/courtyard-ambient.js';
-import {paintCourtyard,paintRearWall} from '../src/courtyard-art.js';
+import {paintCourtyard,paintRearWall,clothPoint} from '../src/courtyard-art.js';
 function context(){const calls=[],ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??((...a)=>calls.push([k,...a]))});return {ctx,calls};}
 test('ambient animation is deterministic, restrained and static when disabled',()=>{
  assert.deepEqual(ambientPose(0,1,false),ambientPose(50,1,false));
@@ -21,4 +21,14 @@ test('only nearby living fighters rustle their banner with smooth falloff',()=>{
  const near=bannerProximity(116,[{...close,y:65}]);assert.ok(near>0&&near<1);assert.equal(bannerProximity(116,[{...close,y:103}]),0);assert.equal(bannerProximity(116,[{...close,hp:0}]),0);
  const still=context(),active=context(),disabled=context();drawCourtyardAmbient(still.ctx,null,2,{units:[]});drawCourtyardAmbient(active.ctx,null,2,{units:[close]});drawCourtyardAmbient(disabled.ctx,null,2,{units:[close],animate:false});
  const first=ctx=>ctx.calls.filter(c=>c[0]==='quadraticCurveTo').slice(0,4);assert.notDeepEqual(first(still),first(active));assert.deepEqual(first(still),first(disabled));
+});
+
+test('cloth top is pinned, ripple grows towards the hem and vanishes without nearby fighters',()=>{
+ for(const u of [-1,-.5,0,.5,1]){
+  assert.deepEqual(clothPoint(u,0,{strength:1,phase:1}),clothPoint(u,0,{strength:1,phase:4}));
+  assert.deepEqual(clothPoint(u,.8,{strength:0,phase:1}),clothPoint(u,.8,{strength:0,phase:4}));
+  const a=clothPoint(u,1,{strength:1,phase:1}),b=clothPoint(u,1,{strength:1,phase:4});
+  assert.notDeepEqual(a,b);
+  for(let i=0;i<100;i++){const p=clothPoint(u,1,{strength:1,phase:i*.13}),q=clothPoint(u,1);assert.ok(Math.abs(p.x-q.x)<=4.71&&Math.abs(p.y-q.y)<=2.81);}
+ }
 });

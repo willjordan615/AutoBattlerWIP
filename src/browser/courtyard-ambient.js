@@ -1,7 +1,7 @@
 // Decoration only: independent of combat RNG, unit effects and particle budgets.
 // Low contrast, behind characters, with static alternatives on Saver/reduced motion.
-import {paintBanner} from '../courtyard-art.js?v=2026-12-01-real-portraits-537';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-real-portraits-537';
+import {paintBanner} from '../courtyard-art.js?v=2026-12-01-cloth-ripple-538';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-cloth-ripple-538';
 export const BANNERS=Object.freeze([116,360,604]);
 export const TORCHES=Object.freeze([238,482]);
 const cache=createVfxSpriteCache(2);
@@ -59,7 +59,7 @@ export function drawCourtyardAmbient(c,arena,time,{detail=true,animate=true,high
  for(let i=0;i<TORCHES.length;i++){const p=ambientPose(time,i,animate);drawGlow(c,'floor',TORCHES[i],23,100*p.flicker,58,.19*p.flicker);}
  c.restore();
  c.globalAlpha=1;
- for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-96,detail,animate?ambientPose(time,i+2,true).sway*bannerProximity(BANNERS[i],units):0);
+ for(let i=0;i<BANNERS.length;i++)paintBanner(c,BANNERS[i],-96,detail,{strength:animate?bannerProximity(BANNERS[i],units):0,phase:time*2.1+(i+2)*2.37});
  for(let i=0;i<TORCHES.length;i++)torch(c,TORCHES[i],-43,ambientPose(time,i,animate));
  if(animate){
   // Fixed small count, analytic drift; confined to the rear wall and margin.

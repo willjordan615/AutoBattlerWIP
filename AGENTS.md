@@ -101,3 +101,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Raised barriers: keep exact obstacle base rectangles and collision geometry; project top slabs upward and slightly left, with front and right faces ending at the real base. Wall vs masonry uses a deterministic match appearance seed and obstacle aspect ratio, with no simulation RNG. Cache up to 12 obstacle sprites and prewarm during draft; sort obstacle bases with living/defeated standees while labels stay foreground. Existing floor shadows remain cached; Classic mode stays unchanged.
 
 - Preload the three default illustrated chassis atlases from index.html using the exact paperdoll loader URLs. Assemble and cache the actual gameplay idle frames for chassis portraits, using vector fallback while loading. Do not block navigation or preload every cosmetic skin.
+
+- Tapestries: pinned upper edge, phase-delayed ripple growing toward the hem, nearby living fighter proximity only; soft layered fold strokes and cached rear-wall radial shadow replace hard angular shapes. Static in Saver/reduced motion; unchanged torch animation.

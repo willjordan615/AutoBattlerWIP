@@ -31,28 +31,58 @@ export function paintRearWall(c,height=96,detail=true,drawCloth=true){
  c.strokeStyle='#303632';c.lineWidth=1;
  if(detail){c.beginPath();for(let j=0;j<4;j++){const y=top+j*24;c.moveTo(0,y);c.lineTo(720,y);for(let x=-(j%2)*36;x<720;x+=72){c.moveTo(x,y);c.lineTo(x,y+24);}}c.stroke();}
  for(const x of [116,360,604]){
-  c.fillStyle='#202626';c.fillRect(x-33,top+8,66,height-22);
+  const shadow=c.createRadialGradient(x,top+height*.51,8,x,top+height*.51,49);
+  shadow.addColorStop(0,'rgba(16,22,20,.25)');shadow.addColorStop(.60,'rgba(16,22,20,.14)');shadow.addColorStop(1,'rgba(16,22,20,0)');
+  c.fillStyle=shadow;c.fillRect(x-49,top+3,98,height-6);
   c.fillStyle='#4d4840';c.fillRect(x-35,top+5,70,5);
   if(drawCloth)paintBanner(c,x,top,detail,0);
  }
  c.fillStyle='#252b29';c.fillRect(0,-5,720,5);c.fillStyle='#81765d';c.fillRect(0,-5,720,1.5);
 }
 
-// Banner geometry is shared by the cached still and the animated cloth layer.
-// The top remains fixed on its rail, the free lower edge moves only a few pixels.
-export function paintBanner(c,x,top=-96,detail=true,sway=0){
- const y=top+10,s=sway;
- c.save();c.beginPath();c.moveTo(x-29,y);c.lineTo(x+29,y);
- c.quadraticCurveTo(x+29+s*.24,y+31,x+29+s,-19);
- c.quadraticCurveTo(x+14+s,-15,x+s,-7);
- c.quadraticCurveTo(x-14+s,-15,x-29+s,-19);
- c.quadraticCurveTo(x-29+s*.24,y+31,x-29,y);c.closePath();
- c.fillStyle='#4e5148';c.fill();c.strokeStyle='#82765b';c.lineWidth=1.4;c.stroke();
+// Hanging cloth is pinned across its entire top edge. A slow travelling wave
+// gains amplitude towards the free hem; horizontal positions move out of phase.
+export function clothPoint(u,v,pose={}){
+ const strength=Number.isFinite(pose.strength)?Math.max(0,Math.min(1,pose.strength)):0;
+ const phase=Number.isFinite(pose.phase)?pose.phase:0;
+ const weight=v*v,phaseAt=phase-v*4.3+u*1.6;
+ return {x:29*u+strength*weight*(3.3*Math.sin(phaseAt)+1.4*Math.sin(phase*1.61-v*6.2-u*1.9)),
+  y:v*72+v*v*(7*(1-u*u))+strength*weight*(2.1*Math.sin(phaseAt+.8)+.7*u*Math.cos(phase-v*3))};
+}
+export function paintBanner(c,x,top=-96,detail=true,pose={}){
+ const y=top+10,point=(u,v)=>{const p=clothPoint(u,v,pose);return [x+p.x,y+p.y];};
+ // Quadratic interpolation keeps the silhouette and fold lines smooth without
+ // simulating cloth physics or allocating a mesh every frame.
+ const move=(u,v)=>c.moveTo(...point(u,v));
+ const curve=(u,v0,v1)=>{const a=point(u,v0),m=point(u,(v0+v1)/2),b=point(u,v1);c.quadraticCurveTo(2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2,...b);};
+ const hem=(u0,u1)=>{const a=point(u0,1),m=point((u0+u1)/2,1),b=point(u1,1);c.quadraticCurveTo(2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2,...b);};
+ const fold=u=>{c.beginPath();move(u,0);for(let j=0;j<4;j++)curve(u,j/4,(j+1)/4);};
+ c.save();c.beginPath();move(-1,0);c.lineTo(...point(1,0));
+ for(let j=0;j<4;j++)curve(1,j/4,(j+1)/4);
+ hem(1,0);hem(0,-1);
+ for(let j=4;j>0;j--)curve(-1,j/4,(j-1)/4);
+ c.closePath();
+ const cloth=c.createLinearGradient(x,y,x,y+79);
+ cloth.addColorStop(0,'#55584d');cloth.addColorStop(.48,'#51544a');cloth.addColorStop(1,'#4a4e45');
+ c.fillStyle=cloth;c.fill();
  if(detail){
-  c.save();c.clip();c.fillStyle='rgba(22,26,24,.075)';
-  for(const dx of [-23,13]){c.beginPath();c.moveTo(x+dx,y);c.quadraticCurveTo(x+dx+s*.4,y+35,x+dx+s,-10);c.lineTo(x+dx+6+s,-10);c.quadraticCurveTo(x+dx+5+s*.2,y+30,x+dx+6,y);c.closePath();c.fill();}
+  c.save();c.clip();c.lineCap='round';c.lineJoin='round';
+  // Broad, feathered low-opacity strokes rather than hard-edged polygons.
+  for(const u of [-.71,.15,.72]){
+   fold(u);for(const [width,alpha] of [[15,.018],[11,.018],[7,.022],[3,.022]]){
+    c.strokeStyle='rgba(18,24,21,'+alpha+')';c.lineWidth=width;c.stroke();
+   }
+   fold(u+.13);for(const [width,alpha] of [[8,.016],[4,.024]]){
+    c.strokeStyle='rgba(200,190,150,'+alpha+')';c.lineWidth=width;c.stroke();
+   }
+  }
+  // The woven emblem follows the surface rather than sliding rigidly.
+  c.beginPath();move(0,.23);c.lineTo(...point(.32,.43));c.lineTo(...point(0,.63));c.lineTo(...point(-.32,.43));c.closePath();c.strokeStyle='#77715a';c.lineWidth=1.15;c.stroke();
   c.restore();
-  const off=s*.44;c.beginPath();c.moveTo(x+off,top+26);c.lineTo(x+10+off,top+41);c.lineTo(x+off,top+56);c.lineTo(x-10+off,top+41);c.closePath();c.strokeStyle='#77715a';c.stroke();
  }
+ // Rebuild the hem and outline after clipping/fold strokes replaced the path.
+ c.beginPath();move(-1,0);c.lineTo(...point(1,0));for(let j=0;j<4;j++)curve(1,j/4,(j+1)/4);
+ hem(1,0);hem(0,-1);for(let j=4;j>0;j--)curve(-1,j/4,(j-1)/4);
+ c.closePath();c.strokeStyle='#82765b';c.lineWidth=1.25;c.stroke();
  c.restore();
 }
