@@ -45,13 +45,14 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  $('advance').onclick();
  assert.equal($('phaseTitle').textContent,'Combat in progress');
  assert.equal($('layout')['data-phase'],'fight');
+ assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);
  frame();
  assert.equal(scrollOptions.top,0);
  assert.equal($('exportMatch').disabled,false);
  const during=$('choices').children.filter(x=>x.className.includes('draft-card'));
  assert.equal(during.length,6);
- assert.equal(during.filter(x=>x.className.includes('claimed')).length,4);
+ assert.equal(during.filter(x=>x.className.includes('claimed')).length,4);assert.equal(during.filter(x=>x.className.includes('own-claim')).length,1);
  for(const card of during.filter(x=>x.className.includes('claimed'))){assert.equal(card.disabled,true);assert.ok(card.children.some(x=>x.className==='draft-owner'&&x.style.color));}
  for(let i=0;i<900&&$('phaseTitle').textContent==='Combat in progress';i++)frame();
  assert.match($('phaseTitle').textContent,/complete/);
@@ -66,6 +67,6 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  // The winner drafts last; a last-place human can legitimately have zero prior claims.
  assert.equal(claimed.length,cards.filter(x=>x['data-owner']!==undefined).length);
  for(const card of claimed){assert.equal(card.disabled,true);assert.ok(card.children.some(child=>child.className==='draft-owner'&&/^Bot [123]$/.test(child.textContent)),'Claimed card has a bot superscript')}
- $('skipDraft').onclick();assert.equal($('advance').textContent,'Confirm skip');$('advance').onclick();assert.equal($('layout')['data-phase'],'fight');assert.ok($('draftHistoryItems').children.some(row=>row.children[0].textContent==='Skipped draft'));assert.equal($('skipDraft').style.display,'none');
- $('restart').onclick();delete globalThis.window;
+ $('skipDraft').onclick();assert.equal($('advance').textContent,'Confirm skip');$('advance').onclick();assert.equal($('layout')['data-phase'],'fight');assert.ok($('draftHistoryItems').children.some(row=>row.children[0].textContent==='Skipped draft'));assert.equal($('skipDraft').style.display,'none');assert.equal($('draftFeedback').textContent,'Draft skipped');
+ $('restart').onclick();assert.equal($('draftFeedback').hidden,true);delete globalThis.window;
 });

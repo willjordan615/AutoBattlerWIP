@@ -103,3 +103,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Preload the three default illustrated chassis atlases from index.html using the exact paperdoll loader URLs. Assemble and cache the actual gameplay idle frames for chassis portraits, using vector fallback while loading. Do not block navigation or preload every cosmetic skin.
 
 - Tapestries: pinned upper edge, phase-delayed ripple growing toward the hem, nearby living fighter proximity only; soft layered fold strokes and cached rear-wall radial shadow replace hard angular shapes. Static in Saver/reduced motion; unchanged torch animation.
+
+- Draft feedback: retain the existing compact card grid and manual fighter/slot selection; no module/fighter recommendations. Strengthen selected and locally claimed cards, use a short nonblocking confirmation acknowledgment only after local assignment or successful server response, disable duplicate submissions while pending, and honor reduced motion. Never delay combat or change the draft clock.
