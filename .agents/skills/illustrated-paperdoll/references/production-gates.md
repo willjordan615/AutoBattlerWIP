@@ -2,6 +2,19 @@
 
 This is the shared normative validation standard for both illustrated art skills. Read it in full before generating or integrating modular equipment.
 
+### Approved Rogue reference artwork (required source files)
+
+The approved previous-edition Rogue illustrations are already checked into this repository. Use these exact files as direct visual image references when generating the **new** individually articulated modular equipment sheets:
+
+| Appearance | Approved previous-edition atlas | Existing neutral assembly / placement reference |
+| --- | --- | --- |
+| Adventurer | `assets/art/rogue-duelist.webp` | `tools/paperdoll/rogue-placements.json` |
+| Assassin | `assets/art/rogue-hooded.webp` | `tools/paperdoll/rogue-hooded-placements.json` |
+
+Both legacy atlases are 96 × 120 WebP with nine parts; their source rectangles, neutral destinations and draw order are implemented in `src/rogue-paperdoll.js`. Retrieve the actual images directly from the repository (GitHub connector `fetch_file` with `encoding: "base64"` when necessary), inspect their pixels, and assemble the neutral references using the existing renderer or measured placement data. Do not ask the owner to supply these images again. Use each corresponding atlas and assembled reference as image inputs alongside the shared `assets/art/universal-base.webp` and approved `assets/art/bruiser-armor.webp`, with the rig in `src/modular-bruiser-data.js` and placements in `src/modular-bruiser-placements.js`.
+
+These legacy Rogue atlases are **design references, not missing deliverables and not final modular equipment**. Their nine-part construction is expected. Generate new fitted, independently articulated equipment from them, preserving the Adventurer's and Assassin's distinct approved designs; use the existing shared body and `assets/art/illustrated-identity.webp` for customizable facial features. Do not stop merely because the references are whole-limb legacy art, do not retrofit them as finished modular pieces, and do not invent replacement outfits from text alone. The full production and verification gates still apply.
+
 ### Production and pre-integration validation gate (mandatory)
 
 - Generate the actual production composite, articulatable asset sheet for direct extraction, packing and runtime use, using the approved previous-edition in-game art as a visual reference. Skip showcase boards, beauty renders, promotional mockups and redundant concept generations when design is established. Do not impose a smallest-batch constraint: choose the sheet size, component count and generation strategy that yield the best coherent art and fit with the least avoidable rework. Diagnostic assembled previews and animation checks are required, not redundant presentation.

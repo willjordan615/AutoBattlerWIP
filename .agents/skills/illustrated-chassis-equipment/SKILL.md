@@ -1,6 +1,6 @@
 ---
 name: illustrated-chassis-equipment
-description: Generate and validate production-quality illustrated armor and cosmetic fantasy equipment atlases for the universal modular paperdoll. Use for new chassis outfits, armor variants, gloves, headwear, shields and held game-art props.
+description: Generate and validate production-quality illustrated armor and cosmetic fantasy equipment atlases for the universal modular paperdoll. Use for new chassis outfits, armor variants, gloves, headwear, shields and held game-art props. Approved Rogue generation references: assets/art/rogue-duelist.webp (Adventurer) and assets/art/rogue-hooded.webp (Assassin); see the shared production gates for required reference assembly.
 ---
 
 # Illustrated chassis equipment

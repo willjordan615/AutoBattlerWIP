@@ -1,6 +1,6 @@
 ---
 name: illustrated-paperdoll
-description: Convert approved illustrated character concepts into compact, transparent, layered WebP paperdoll atlases for real-time 2D game animation. Use for new character classes, alternate cosmetic appearances, team-tinted miniatures, sprite rigs, and mobile-friendly Canvas game integration. Not for GIF-only or full-frame video requests.
+description: Convert approved illustrated character concepts into compact, transparent, layered WebP paperdoll atlases for real-time 2D game animation. Use for new character classes, alternate cosmetic appearances, team-tinted miniatures, sprite rigs, and mobile-friendly Canvas game integration. Not for GIF-only or full-frame video requests. Approved Rogue generation references: assets/art/rogue-duelist.webp (Adventurer) and assets/art/rogue-hooded.webp (Assassin); see the shared production gates for required reference assembly.
 compatibility: Requires image generation or existing separated component art for new characters; Python 3 and Pillow for the optional offline atlas tool; repository access for integration.
 ---
 # Illustrated Paperdoll Pipeline
