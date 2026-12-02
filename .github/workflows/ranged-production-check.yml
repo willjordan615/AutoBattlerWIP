@@ -1,0 +1,17 @@
+name: One-time Ranged production verification
+on:
+  push:
+    branches: [ranged-production-check-5333]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node scripts/ranged-production-check.mjs
