@@ -1,3 +1,3 @@
-# Paperdoll editor
+# Paperdoll placement editors
 
-Development-only placement tool. Download `bruiser-editor.html` and open it locally in a browser. Import matching JSON, edit pins and layers, then export JSON. The standalone editor embeds the original atlas snapshot. Keep future chassis editors and placement configurations here, not in production routes. Use the illustrated-paperdoll skill for new artwork and verify atlas hashes before applying placements.
+Download the standalone `bruiser-editor.html` or `rogue-editor.html` and open locally in a browser. Import matching JSON, drag parts, change pins and layers, and export JSON. These tools embed the existing real atlas snapshots; no server is required. The Rogue editor is a provisional placement study using the existing outfit cells and shared illustrated head. Whole limbs are not yet independently segmented; its pose preview is approximate and does not match the runtime exactly. Rogue exports are not yet consumed by the game. Keep tools outside production routes; use the illustrated-paperdoll skill for new art and verify asset identities before applying placement exports.
