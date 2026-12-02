@@ -105,3 +105,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Tapestries: pinned upper edge, phase-delayed ripple growing toward the hem, nearby living fighter proximity only; soft layered fold strokes and cached rear-wall radial shadow replace hard angular shapes. Static in Saver/reduced motion; unchanged torch animation.
 
 - Draft feedback: retain the existing compact card grid and manual fighter/slot selection; no module/fighter recommendations. Strengthen selected and locally claimed cards, use a short nonblocking confirmation acknowledgment only after local assignment or successful server response, disable duplicate submissions while pending, and honor reduced motion. Never delay combat or change the draft clock.
+
+- Character presence: advance gait by measured displacement, use chassis-specific stride length, weight transfer and settling, and small cosmetic recoil for substantial observed HP loss. Keep cloth/armor lag in existing cached poses and use the shared interpolated pose fields for the model and effect anchors. No additional cached frame indices, assets, gameplay timing, or simulation changes.

@@ -4,7 +4,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 function positions(items,projectiles=false){
- return new Map((items||[]).map(u=>[u.id,{x:u.x,y:u.y,hp:u.hp,facing:u.facing,vx:u.vx,vy:u.vy,distanceTraveled:u.distanceTraveled,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,motionBlend:u.motionBlend,projectiles}]));
+ return new Map((items||[]).map(u=>[u.id,{x:u.x,y:u.y,hp:u.hp,facing:u.facing,vx:u.vx,vy:u.vy,distanceTraveled:u.distanceTraveled,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,projectiles}]));
 }
 export function motionSnapshot(battle){
  return battle?{time:battle.time,tick:battle.tick,units:positions(battle.units),shots:positions(battle.projectiles,true)}:null;
@@ -16,7 +16,7 @@ function sample(from,to,base,t,shot=false,span=1){
  if(Math.hypot(to.x-from.x,to.y-from.y)>(shot?48:24)*span)return base;
  if(shot&&(from.vx!==to.vx||from.vy!==to.vy))return base;
  const p={...base,x:lerp(from.x,to.x,t),y:lerp(from.y,to.y,t)};
- if(!shot&&Number.isFinite(from.motionBlend)&&Number.isFinite(to.motionBlend))p.motionBlend=lerp(from.motionBlend,to.motionBlend,t);
+ if(!shot)for(const key of ['motionBlend','gaitPhase','motionInertia','visualRecoil'])if(Number.isFinite(from[key])&&Number.isFinite(to[key]))p[key]=lerp(from[key],to[key],t);
  if(!shot){const ap=from.attackPhase??from.attack?.phase,bp=to.attackPhase??to.attack?.phase,ae=from.attackElapsed??from.attack?.elapsed,be=to.attackElapsed??to.attack?.elapsed;if(ap===bp&&Number.isFinite(ae)&&Number.isFinite(be)&&be>=ae)p.poseElapsed=lerp(ae,be,t);}
  if(!shot&&Number.isFinite(from.facing)&&Number.isFinite(to.facing))p.facing=angle(from.facing,to.facing,t);
  if(shot&&Number.isFinite(from.distanceTraveled)&&Number.isFinite(to.distanceTraveled))p.distanceTraveled=lerp(from.distanceTraveled,to.distanceTraveled,t);

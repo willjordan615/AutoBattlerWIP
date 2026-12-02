@@ -48,7 +48,7 @@ export function paperdollFrame(p,time,animate=true,variant=0){
 // Arm movement drives the grip position; the blade stays fixed to the illustrated hand.
 const POSES=[
  [0,0,0,0,0,1.94],[0,-.03,0,0,0,1.94],[0,0,0,0,0,1.94],[0,.03,0,0,0,1.94],
- [-1,-.10,-.04,-.05,0,1.94],[0,0,0,0,0,1.94],[-1,.10,.04,.05,0,1.94],
+ [-1,-.16,-.07,-.08,-.035,1.94],[0,-.07,0,0,.025,1.94],[-1,.13,.07,.08,-.035,1.94],
  [0,-.18,1.88,-.13,-.10,-1.12], // held anticipation
  [-1,.20,-1.38,.14,.16,.06], // release: arm across the chest
  [0,.12,-1.62,.10,.12,.65], // follow-through
@@ -128,8 +128,8 @@ export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onRe
     const dx=dark?w/sw:0,dy=dark?h/sh:0;
     const draw=(px,py)=>g.drawImage(t.atlas,sx-(dark?1:0),sy-(dark?1:0),sw+(dark?2:0),sh+(dark?2:0),x-px-dx,y-py-dy,w+2*dx,h+2*dy);
     const offset=name==='skirt'?0:lift;
-    const angle=name==='plume'?plume:name==='arm'?arm:name==='shield'?shield:dark&&name==='head'?plume*.25:dark&&name==='cape'?plume*.65:0;
-    if(angle){const px=name==='plume'?x+w*.85:name==='arm'?x+w*.75:x+w*.48;const py=name==='plume'?y+h*.83:name==='arm'?y+4:y+h*.4;
+    const angle=name==='plume'?plume:name==='arm'?arm:name==='shield'?shield:dark&&name==='head'?plume*.25:name==='cape'?plume*.85:dark&&name==='rear-leg'?body*.9:dark&&name==='lead-leg'?-body*.9:0;
+    if(angle){const px=name==='plume'?x+w*.85:name==='arm'?x+w*.75:x+w*.48;const py=name==='plume'?y+h*.83:name==='arm'?y+4:name==='cape'?y+h*.12:name.endsWith('-leg')?y+h*.15:y+h*.4;
      g.save();g.translate(px,py+offset);g.rotate(angle);draw(px,py);g.restore();
     }else draw(0,-offset);
    };

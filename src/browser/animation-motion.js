@@ -5,9 +5,9 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export const MOTION_STYLE=Object.freeze({
- bruiser:{stride:8.6,bob:1.5,lean:.075,settle:.15,anticipation:.045,release:.085},
- rogue:{stride:15,bob:2.5,lean:.115,settle:.085,anticipation:.055,release:.095},
- ranged:{stride:10.5,bob:1.45,lean:.055,settle:.12,anticipation:.035,release:.055}
+ bruiser:{stride:8.6,stepLength:32,bob:1.25,lean:.065,settle:.17,anticipation:.065,release:.105,weightShift:.045,recoil:.035,idle:.24},
+ rogue:{stride:15,stepLength:22,bob:2.0,lean:.15,settle:.085,anticipation:.065,release:.105,weightShift:.065,recoil:.055,idle:.32},
+ ranged:{stride:10.5,stepLength:28,bob:1.05,lean:.06,settle:.13,anticipation:.045,release:.065,weightShift:.03,recoil:.045,idle:.27}
 });
 const style=type=>MOTION_STYLE[type]||MOTION_STYLE.ranged;
 export function midpoint(a,b){return a===b?a:25+Math.min(a,b)*25+Math.max(a,b);}
@@ -37,6 +37,7 @@ function track(keys,t){
  const q=clamp(t)*(keys.length-1),i=Math.min(keys.length-2,Math.floor(q));
  return between(keys[i],keys[i+1],q-i);
 }
+const gaitPhase=(piece,time,st)=>Number.isFinite(piece.gaitPhase)?piece.gaitPhase:time*st.stride+(piece.id||0)*.7;
 export function animationFrame(piece,time,variant=0){
  const clock=piece.poseTime??time,phase=piece.attackPhase,elapsed=piece.poseElapsed??piece.attackElapsed??0;
  if(phase==='windup'||phase==='recovery'){
@@ -47,7 +48,7 @@ export function animationFrame(piece,time,variant=0){
   return track(sequence(piece.type,phase,variant),progress);
  }
  const w=clamp(piece.motionBlend??(piece.moving?1:0)),st=style(piece.type);
- const gait=(Math.sin(clock*st.stride+(piece.id||0)*.7)+1)/2;
+ const gait=(Math.sin(gaitPhase(piece,clock,st))+1)/2;
  const idle=(Math.sin(clock*2.8+(piece.id||0)*.7)+1)/2;
  if(w<.25)return track([1,2,3],idle);
  if(w<.75){const i=Math.round(gait*2);return midpoint(1+i,4+i);}
@@ -66,12 +67,14 @@ export function weightedPose(piece,time){
  const clock=piece.poseTime??time,st=style(piece.type),id=piece.id||0,w=clamp(piece.motionBlend??(piece.moving?1:0));
  const phase=piece.attackPhase,duration=piece.attackDuration||ATTACK_TIMING[piece.type]?.[phase]||.2;
  const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,duration));
- const idle=Math.sin(clock*2.8+id)*.42;
- const step=Math.abs(Math.sin(clock*st.stride+id*.7))*st.bob;
+ const idle=Math.sin(clock*2.8+id)*st.idle;
+ const stride=gaitPhase(piece,clock,st),step=Math.pow(Math.abs(Math.cos(stride)),1.6)*st.bob;
  const gaitWeight=phase? w*(phase==='windup'?1-smooth(t):smooth(t))*.4:w;
  const bob=piece.jump>0?piece.jump:mix(idle,step,gaitWeight);
  const lean=phase==='windup'?-st.anticipation*smooth(t):phase==='recovery'?st.release*(1-smooth(t)):0;
- return {bob,lean:lean+st.lean*gaitWeight};
+ const inertia=Number.isFinite(piece.motionInertia)?piece.motionInertia:0;
+ const recoil=clamp(piece.visualRecoil||0);
+ return {bob,lean:lean+st.lean*gaitWeight+st.weightShift*inertia*(phase ? .5 : 1)-st.recoil*recoil};
 }
 export function createAnimationMotion(){
  const actors=new Map();let lastTime=null;
@@ -84,14 +87,20 @@ export function createAnimationMotion(){
    const distance=previous?Math.hypot(u.x-previous.x,u.y-previous.y):0;
    const target=u.hp>0&&dt>0?clamp(distance/(dt*35)):0;
    const w=previous?mix(previous.weight,target,1-Math.exp(-dt/st.settle)):0;
-   actors.set(u.id,{x:u.x,y:u.y,weight:w});
+   // Distance-driven stride freezes at rest and never races through a teleport.
+   const gait=(previous?.gait??(u.id||0)*.7)+(dt>0&&distance<=24&&u.hp>0?distance/st.stepLength*Math.PI*2:0);
+   const inertia=previous?mix(previous.inertia,Math.max(-1,Math.min(1,(target-w)*1.6)),1-Math.exp(-dt/.07)):0;
+   const loss=previous&&dt>0&&u.hp>0?Math.max(0,previous.hp-u.hp):0;
+   const impulse=loss>=Math.max(4,(u.maxHp||previous?.hp||100)*.045)?Math.min(1,loss/Math.max(8,(u.maxHp||100)*.14)):0;
+   const recoil=Math.max(impulse,(previous?.recoil||0)*Math.exp(-dt/.085));
+   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,attackDuration:duration};
+   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}

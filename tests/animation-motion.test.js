@@ -33,3 +33,14 @@ test('measured movement eases in and out without touching the engine state',()=>
  m.reset();assert.equal(m.decorate(battle).units[0].motionBlend,0);
  assert.notDeepEqual(weightedPose({type:'rogue',id:1,motionBlend:1},.2),weightedPose({type:'bruiser',id:1,motionBlend:1},.2));
 });
+
+test('stride tracks distance, settles at rest, and ignores large displacements; recoil is cosmetic',()=>{
+ const m=createAnimationMotion(),u={id:2,type:'rogue',x:0,y:0,hp:100,maxHp:100},battle={time:0,units:[u]};
+ const initial=m.decorate(battle).units[0];battle.time=.05;u.x=4;const moving=m.decorate(battle).units[0];assert.ok(moving.gaitPhase>initial.gaitPhase);assert.ok(moving.motionInertia>0);
+ battle.time=.1;u.hp=80;const hit=m.decorate(battle).units[0];assert.equal(hit.gaitPhase,moving.gaitPhase);assert.ok(hit.visualRecoil>.5);
+ battle.time=.15;u.x=100;const displaced=m.decorate(battle).units[0];assert.equal(displaced.gaitPhase,hit.gaitPhase);assert.ok(displaced.visualRecoil<hit.visualRecoil);assert.equal(u.visualRecoil,undefined);
+ m.reset();assert.equal(m.decorate(battle).units[0].visualRecoil,0);
+});
+test('cloth follows body release rather than peaking on the same frame',()=>{
+ for(const type of ['rogue','ranged'])assert.ok(Math.abs(lightPaperdollPose(type,11).cape)>Math.abs(lightPaperdollPose(type,10).cape));
+});
