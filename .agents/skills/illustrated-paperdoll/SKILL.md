@@ -72,3 +72,7 @@ For alternate cosmetics, use the match seed and persistent actor identity in a p
 ## Definition of done
 
 A distinct approved character appears in-game using the new art, not the fallback; team tint is correct, attachments move naturally, poses remain readable at target screen size, and the actual deployed texture URLs load. Runtime and simulation behavior remain unchanged except for intended presentation changes.
+
+## Manual attachment placement editor
+
+Use the single standalone `tools/paperdoll/editor.html` for all chassis/appearance presets. It embeds the approved atlas snapshots; download and open locally. Choose a preset, adjust pins/layers, export its JSON, and return it for integration. Keep one editor rather than separate HTML copies. Bruiser placements are production-format; Rogue/Ranged use existing whole-limb artwork as provisional studies until fully segmented sets and runtime loaders are authored. Preserve independent presets and verify image identities before integrating exports.
