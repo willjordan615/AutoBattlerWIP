@@ -17,6 +17,10 @@ export function modularRangedWeaponPoint(appearance,index=0,look=null){
  return {x:q.x-48,y:q.y-96};
 }
 export function paintModularRanged(g,atlases,appearance,index=0,look=null,options={}){
- const i=rangedIndex(appearance);paintModularCharacter(g,atlases,RANGED_MODULAR_CATALOG.items,resolveRangedParts(i,look,options),modularRangedTransforms(i,index,options.angles));
+ const i=rangedIndex(appearance),parts=resolveRangedParts(i,look,options),t=modularRangedTransforms(i,index,options.angles);
+ const bow=parts.find(p=>p.id.endsWith('-bow'));
+ if(bow){const [w,h]=RANGED_MODULAR_CATALOG.items[bow.asset].dest.slice(2),a=rangedAttachmentPoint(bow,w*.34,h*.09,t),b=rangedAttachmentPoint(bow,w*.15,h*.91,t),charge=rangedFrameState(index).charge;
+  g.save();g.beginPath();g.moveTo(a.x,a.y);g.lineTo((a.x+b.x)*.5-charge*8,(a.y+b.y)*.5);g.lineTo(b.x,b.y);g.strokeStyle='#d8c8a7';g.lineWidth=.85;g.lineCap='round';g.stroke();g.restore();}
+ paintModularCharacter(g,atlases,RANGED_MODULAR_CATALOG.items,parts,t);
 }
 export function createModularRanged(options){return createModularCharacters({...options,names:RANGED_MODULAR_NAMES,atlasSizes:RANGED_MODULAR_SIZES,catalog:RANGED_MODULAR_CATALOG.items,resolve:resolveRangedParts,paint:paintModularRanged,lookFor:rangedIdentity,cacheLimit:12});}
