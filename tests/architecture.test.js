@@ -53,3 +53,6 @@ test('all illustrated battlefield atlases are served as WebP, including versione
   await missing.text();
  }finally{await new Promise(r=>server.close(r));}
 });
+
+
+test('standalone placement editor is served as isolated HTML, not a source download',async()=>{const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;try{const r=await fetch(url+'/tools/paperdoll/editor.html');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^text\/html/);assert.match(r.headers.get('content-security-policy'),/sandbox allow-scripts allow-downloads/);assert.match(r.headers.get('content-security-policy'),/script-src 'sha256-/);assert.ok(!r.headers.get('content-security-policy').includes('allow-same-origin'));assert.equal(await r.text(),readFileSync(new URL('../tools/paperdoll/editor.html',import.meta.url),'utf8'));const no=await fetch(url+'/tools/paperdoll/README.md');assert.equal(no.status,404);await no.text();}finally{await new Promise(r=>server.close(r));}});
