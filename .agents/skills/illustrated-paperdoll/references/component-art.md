@@ -7,3 +7,7 @@ Use the approved concept as the visual reference. Example brief to adapt:
 Change the part list for the character. A helmet plume, shield, bow, cape, or other purely decorative prop may be separate if needed for the rig. Avoid overly fine details that disappear at phone scale. For multiple appearances, use the same sheet grid and neutral facing but preserve each silhouette. Do not treat generated cell positions as exact; inspect and crop each component after generation. If a source is flattened, request a component sheet instead of pretending occluded body parts can be extracted faithfully.
 
 After generation: visually verify anatomy, missing components, alpha and boundaries. Retain the approved art separately if needed for menu portraits. Record actual source/provenance; do not claim generated art is third-party CC0.
+
+## Universal modular equipment generation
+
+For the current modular rig, the whole-limb example above is legacy only. Use the actual assembled base and isolated silhouettes plus approved Bruiser atlas as visual references, and follow the [mandatory fitted-equipment rejection gates](../SKILL.md#reject-inventory-icon-sheets-and-require-fitted-usable-equipment). Do not use an inventory icon grid or tall boots, sideways gloves, baked masks, or opaque/checkerboard backgrounds. Generate each joint covering separately, then assemble and inspect it before providing the editor.
