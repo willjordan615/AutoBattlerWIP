@@ -1,5 +1,5 @@
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-armory-5328';
-import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-armory-5328';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-identity-5329';
+import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-identity-5329';
 const $=id=>document.getElementById(id),color='#64b3ff',draft=loadPersonalization();
 let type='bruiser',mode='portrait',pose=0,renderer;
 try{if(!localStorage.getItem(PERSONALIZATION_KEY))draft.bruiser.model='modular';}catch{}
@@ -36,10 +36,10 @@ function controls(){
   const b=draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(mode==='portrait')b.model='modular';});
   if(mode==='portrait'){
    title('Face & hair');note('Face edits select the modular Bruiser. Your saved helmet and equipment are kept for Full Body.');
-   fieldB('Skin color','skinColor',palette('skinColor'));fieldB('Hair','hair',optional(['Style 1','Style 2','Style 3','Style 4']));fieldB('Hair & brow color','hairColor',palette('hairColor'));
-   fieldB('Eyes','eyes',four(['Brown','Green','Blue','Violet']));fieldB('Eyebrows','brows',four(['Style 1','Style 2','Style 3','Style 4']));fieldB('Mouth','mouth',four(['Style 1','Style 2','Style 3','Style 4']));
-   title('Facial hair');fieldB('Beard','beard',optional(['Short','Full','Goatee']));fieldB('Mustache','mustache',optional(['Style 1','Style 2','Style 3']));fieldB('Facial hair color','beardColor',palette('beardColor'));
-   title('Accessories');fieldB('Head accessory','accessory',[['none','None'],['headband-0','Headband'],['circlet-0','Circlet']]);if(b.accessory==='headband-0')fieldB('Headband color','accessoryColor',palette('accessoryColor'));
+   fieldB('Skin color','skinColor',palette('skinColor'));fieldB('Hair','hair',optional(['Swept','Cropped curls','Long layered','Tied back','Tousled','Undercut']));fieldB('Hair & brow color','hairColor',palette('hairColor'));
+   fieldB('Eyes','eyes',four(['Neutral','Focused','Stern','Wide','Relaxed','Intense']));fieldB('Eyebrows','brows',four(['Straight','Heavy','Arched','Angled','Soft','Strong']));fieldB('Mouth','mouth',four(['Neutral','Smile','Grimace','Grin','Frown']));
+   title('Facial hair');fieldB('Beard','beard',optional(['Short','Full','Trimmed','Goatee']));fieldB('Mustache','mustache',optional(['Classic','Curled','Heavy','Fine']));fieldB('Facial hair color','beardColor',palette('beardColor'));
+   title('Accessories');fieldB('Head accessory','accessory',[['none','None'],['headband-0','Headband'],['circlet-0','Circlet'],['laurel-0','Laurel']]);if(b.accessory==='headband-0')fieldB('Headband color','accessoryColor',palette('accessoryColor'));
   }else{
    title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Modular · experimental']]);
    if(b.model==='modular'){title('Equipment');fieldB('Helmet','headwear',[['none','None'],['helmet','Plumed helmet']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);fieldB('Held prop','implement',[['sword','Sword'],['mace','Mace']]);fieldB('Shield','shield',[['shield','Heraldic'],['roundShield','Round'],['none','None']]);note('The current plated armor set is retained. More interchangeable sets will appear here as they become available.');}

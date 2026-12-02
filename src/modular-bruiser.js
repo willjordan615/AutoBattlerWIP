@@ -1,10 +1,10 @@
 // Presentation only; all placements are independent illustrated tiles.
-import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-armory-5328';
-import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-armory-5328';
-import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-armory-5328';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-armory-5328';
-import {identityAtlases} from './identity-tint.js?v=2026-12-02-armory-5328';
-import {resolveBruiserParts,bruiserLookKey,identityColorKey} from './personalization.js?v=2026-12-02-armory-5328';
+import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-identity-5329';
+import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-identity-5329';
+import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-identity-5329';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-identity-5329';
+import {identityAtlases} from './identity-tint.js?v=2026-12-02-identity-5329';
+import {resolveBruiserParts,bruiserLookKey,identityColorKey} from './personalization.js?v=2026-12-02-identity-5329';
 export const MODULAR_ATLASES=Object.keys(MODULAR_ATLAS_SIZES).map(n=>n+'.webp');
 export const MODULAR_PADDING=24;
 const parents={pelvis:null,torso:'pelvis',head:'torso',nearUpper:'torso',nearFore:'nearUpper',nearHand:'nearFore',farUpper:'torso',farFore:'farUpper',farHand:'farFore',nearThigh:'pelvis',nearShin:'nearThigh',nearFoot:'nearShin',farThigh:'pelvis',farShin:'farThigh',farFoot:'farShin'};
@@ -48,7 +48,7 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
  if(pending&&typeof Image==='function'){
   Promise.all(Object.entries(MODULAR_ATLAS_SIZES).map(([name,[w,h]])=>new Promise((resolve,reject)=>{
    const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([name,im]):reject(Error(name+' dimensions'));im.onerror=()=>reject(Error(name+' load'));
-   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-armory-5328',import.meta.url).href;
+   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-identity-5329',import.meta.url).href;
   }))).then(images=>{atlases=Object.fromEntries(images);pending=false;onReady();}).catch(error=>{pending=false;failed=true;console.warn('Modular Bruiser fallback:',error.message);onReady();});
  }else if(pending){pending=false;failed=true;}
  function team(color){

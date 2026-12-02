@@ -1,6 +1,6 @@
 // Cosmetic palette transform; applied only to isolated identity tiles, never team armor.
-import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-armory-5328';
-import {normalizePersonalization} from './personalization.js?v=2026-12-02-armory-5328';
+import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-identity-5329';
+import {normalizePersonalization} from './personalization.js?v=2026-12-02-identity-5329';
 const colors={black:[43,41,46],brown:[106,67,44],auburn:[150,66,43],blond:[208,168,97],silver:[177,178,190],fair:[235,188,155],warm:[200,141,99],tan:[160,105,69],deep:[105,65,48],crimson:[146,46,63],forest:[69,117,79],violet:[108,75,151],ivory:[213,202,177]};
 const clamp=x=>Math.max(0,Math.min(255,Math.round(x)));
 export function tintIdentityPixel(r,g,b,target,channel){
