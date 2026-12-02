@@ -1,0 +1,60 @@
+---
+name: illustrated-chassis-equipment
+description: Generate and validate production-quality illustrated armor and cosmetic fantasy equipment atlases for the universal modular paperdoll. Use for new chassis outfits, armor variants, gloves, headwear, shields and held game-art props.
+---
+
+# Illustrated chassis equipment
+
+Use alongside [Illustrated Paperdoll Pipeline](../illustrated-paperdoll/SKILL.md). This skill specializes its component-generation and fit checks for interchangeable gear. Do not redesign the base body, facial features or animation rig to accommodate an outfit. All equipment is cosmetic; no simulation changes.
+
+## 1. Reference the actual rig
+
+Use the approved assembled base, its isolated component atlas and rig JSON as the visual and geometric references. The current experimental base was produced outside the repository in modular-paperdoll-prototype.zip; recover those actual assets before generating a production set, and retain their verified versions in the integration. Do not use a rejected concept or the provisional SVG armor as the style reference. Do not claim the experimental base is already integrated.
+
+The current prototype has a 96 × 112 local canvas, foot anchor (48,96), 96 × 144 base atlas and 15 joints. These are the measured neutral destination rectangles and pivots from its universal-base.rig.json, not source crops for new equipment. Recheck against the actual rig before use.
+
+| Joint | Destination x,y,w,h | Pivot x,y |
+| --- | --- | --- |
+| head | 32,9,28,35 | 46,39 |
+| torso | 32,34,33,33 | 48,60 |
+| pelvis | 35,57,28,19 | 48,64 |
+| nearUpper | 23,37,17,23 | 36,40 |
+| farUpper | 54,37,16,23 | 61,40 |
+| nearFore | 18,53,17,22 | 29,55 |
+| farFore | 53,52,16,22 | 63,55 |
+| nearHand | 18,66,13,15 | 24,69 |
+| farHand | 54,66,14,15 | 63,69 |
+| nearThigh | 31,64,17,22 | 40,67 |
+| farThigh | 48,64,17,22 | 57,67 |
+| nearShin | 32,80,13,15 | 39,82 |
+| farShin | 49,80,13,15 | 56,82 |
+| nearFoot | 31,86,19,10 | 38,90 |
+| farFoot | 48,86,19,10 | 55,90 |
+
+Match existing three-quarter right-facing view, natural adult proportions with restrained exaggeration, dark contours, painterly material shading and broad readable details. The prototype geometry is an experimental starting point, not permission to assume future rigs have identical coordinates.
+
+## 2. Generate production sheets directly
+
+Skip reference posters, text, labels, decorative frames, assembled examples and redundant concept boards when the style is established. Generate transparent isolated painted components in small, well-spaced batches. Each region contains exactly one fully visible component with sufficient space for clean cropping and overlapping joint coverage. No flat SVG substitutes, unrelated head anatomy, baked facial features or fused limbs.
+
+Author a cohesive set of separate chest, waist/cloth, headwear, shoulder plates, upper arm coverings, forearm coverings, gloves, thigh coverings, shin coverings, footwear, optional cape/back and accents. Every covering follows its own joint. The first complete painted Bruiser set is the quality gate before additional sets. Maintain two coordinated sets per Bruiser, Rogue, Archer and Mage visual family; Archer and Mage are both Ranged gameplay appearances. Reuse visually compatible pieces instead of duplicating them. Keep the shared identity atlas separate from all chassis equipment. Color variants use masked tinting, not duplicate sprites.
+
+### Handedness is a mandatory gate
+
+- Near hand: back of closed gripping fist visible (knuckles/dorsal surface).
+- Far hand: front/palm side of closed gripping fist visible (curled fingers and thumb). It is the opposite hand, not a horizontally mirrored copy of the near hand.
+- Alternate near/back and far/front in each matched glove pair, with both wrists oriented toward their corresponding forearms in the neutral downward holding pose. Use the actual base hand silhouettes as references. Match glove cuff overlap and scale to each wrist; keep fingers and gauntlet silhouettes consistent with the existing grip.
+- Inspect both hands together on the rig before accepting any sheet. Reject two identical backs, two identical palms, backwards thumbs, sideways wrists, open palms, disconnected cuffs or hands fused with props.
+- The prototype grip helper projects each hand pivot plus local (0,5); use it as an initial measurement, then confirm on actual artwork. Preserve the exact same transform for art and visual effect sockets. Held fantasy props and shields are separate cosmetic sprites; align their visual grips with the corresponding fist, use appropriate foreground/background layering, and verify the visible grip in assembled poses. Two-handed items declare both slot occupancies. Do not bake weapons into hands.
+
+## 3. Extract, pack, fit
+
+Use the existing offline atlas tool and manifest contract; inspect actual transparency, crop bounds and component edges before packing. Each piece records stable ID, atlas/source rectangle, neutral destination, joint, draw layer, tint channel, visibility and compatibility. Record actual destination and grip registration; do not guess from the generated grid. Adjust the attachment to fit the measured body, not the body to fit the attachment. Use replacement/hide rules to avoid visible duplicate skin, gloves or boots and to preserve fully dressed playable presets. Keep optional overlays independent. Retain painterly edge shading; do not erase metal or dark cloth as background.
+
+Pack independent armor groups and shared equipment into transparent WebP with lossless alpha. Verify decoded dimensions, alpha, nonoverlapping source bounds and exact byte identity. Use explicit mask channels for cloth/material/accent and team ownership; avoid indiscriminate recoloring. Keep atlas and frame caches bounded. Follow [verified binary transfer](../github-binary-asset-transfer/SKILL.md) before committing binaries.
+
+## 4. Acceptance checks
+
+Assemble each complete set with the actual shared body and separate illustrated identity atlas. Inspect enlarged and at actual battlefield size on the current stone arena. Compare against the existing illustrated renderer, not the SVG prototype. Check torso/waist and shoulder/elbow/knee/ankle coverage, near/far glove orientation and grip visibility, cape/headwear/facial hair overlap, shield silhouette, team indicators, idle/locomotion and existing attack pose sequences. Check reduced motion and fallback, portrait, afterimage, defeat and visual effect anchors. Test mixed compatible equipment, empty optional slots and two-handed occupancy. Correct or regenerate only the failed component rather than regenerate entire concept sheets. Reject visual regressions even if technical tests pass.
+
+Return packed atlases, measured descriptors, assembled previews, provenance and sizes. Keep the existing live art until experimental integration, HTTP asset checks, real browser verification and user visual acceptance pass. Report what actually passed and what remains incomplete.
