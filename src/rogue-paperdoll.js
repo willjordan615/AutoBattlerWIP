@@ -1,6 +1,8 @@
 // Illustrated rogue appearances; cosmetic only. Source cells are 32 × 40.
 import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-mace-5330';
 import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-mace-5330';
+import {createRogueIdentity} from './rogue-identity.js?v=2026-12-02-mace-5330';
+import {normalizeRogueAvatar} from './personalization.js?v=2026-12-02-mace-5330';
 export const ROGUE_ATLASES=['rogue-duelist.webp','rogue-hooded.webp'];
 // Match seed and fighter ID provide stable independent-looking 50/50 choices without RNG draws.
 export function rogueAppearance(id=0,seed=0){
@@ -38,7 +40,8 @@ function blade(g,x,y,angle){
  poly([[6,-2],[17,-1.5],[20,0],[6,0]],'#f1e9d8',false);
  g.restore();
 }
-export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
+export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{},identityEnabled=false,identitySources=null}){
+ const identity=createRogueIdentity({makeCanvas,enabled:identityEnabled,sources:identitySources,onReady});
  const atlases=sources?[...sources]:[null,null],teams=new Map();
  if(!sources&&typeof Image==='function')ROGUE_ATLASES.forEach((name,i)=>{
   const im=new Image();
@@ -61,33 +64,36 @@ export function createRoguePaperdolls({makeCanvas,sources=null,onReady=()=>{}}){
   if(teams.size>=8)teams.delete(teams.keys().next().value);
   const entry={atlas:c,frames:new Map()};teams.set(key,entry);return entry;
  }
- function frame(appearance,color,index=0){
+ function frame(appearance,color,index=0,input=null){
   if(!atlases[appearance])return null;
   try{
    const t=team(appearance,color);if(!t)return null;
-   if(t.frames.has(index))return t.frames.get(index);
+   const look=input?normalizeRogueAvatar(input):null,head=look?identity.frame(look):null;
+   if(look&&!head)return null;
+   const key=look?JSON.stringify(look)+':'+index:index;
+   if(t.frames.has(key))return t.frames.get(key);
    const pad=PAPERDOLL_PADDING,c=makeCanvas(96+2*pad,112+2*pad),g=c.getContext('2d');
    if(!g)return null;
    g.translate(pad,pad);
    const pose=lightPaperdollPose('rogue',index);
    const part=i=>{const [x,y,w,h]=PARTS[i];g.drawImage(t.atlas,i%3*32,Math.floor(i/3)*40,32,40,x,y,w,h);};
    const joint=(i,angle,draw=()=>part(i))=>pivot(g,PARTS[i][4],PARTS[i][5],angle,draw);
-   joint(2,pose.cape);
+   if(!look||look.cape)joint(2,pose.cape);
    joint(6,pose.stride*.09);joint(7,-pose.stride*.09);
    g.save();g.translate(0,pose.lift);
    pivot(g,48,78,pose.body,()=>{
     joint(3,pose.rear,()=>{blade(g,33,74,2.1);part(3);});
-    part(1);part(5);part(0);
+    part(1);part(5);if(head)g.drawImage(head,2,2);else part(0);
     joint(4,pose.lead,()=>{blade(g,68,74,.8);part(4);});
     joint(8,pose.rear);
    });
    g.restore();
-   t.frames.set(index,c);return c;
+   if(t.frames.size>=50)t.frames.delete(t.frames.keys().next().value);t.frames.set(key,c);return c;
   }catch{return null;}
  }
- function fragments(appearance,color){
+ function fragments(appearance,color,look=null){
   const t=team(appearance,color);if(!t)return [];
-  return [2,5,8].map(i=>({atlas:t.atlas,src:[i%3*32,Math.floor(i/3)*40,32,40],dest:PARTS[i].slice(0,4)}));
+  return (look?.cape===false?[5,8]:[2,5,8]).map(i=>({atlas:t.atlas,src:[i%3*32,Math.floor(i/3)*40,32,40],dest:PARTS[i].slice(0,4)}));
  }
  function resolveAppearance(requested){return atlases[requested]?requested:atlases[0]?0:atlases[1]?1:0;}
  return {frame,fragments,resolveAppearance};

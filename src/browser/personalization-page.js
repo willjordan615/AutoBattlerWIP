@@ -7,7 +7,7 @@ const four=names=>names.map((label,i)=>[i,label]),optional=names=>[[-1,'None'],.
 const palette=key=>IDENTITY_PALETTES[key].map(x=>[x,x==='natural'?'Original paint':x==='match'?'Match hair':x[0].toUpperCase()+x.slice(1)]);
 function draw(){
  if(!renderer)return;
- const c=$('characterPreview'),g=c.getContext('2d'),portrait=mode==='portrait',selection=portrait&&type==='bruiser'?portraitSelection(draft):draft;
+ const c=$('characterPreview'),g=c.getContext('2d'),portrait=mode==='portrait',selection=portrait&&type!=='ranged'?portraitSelection(draft,type):draft;
  const art=renderer.previewFrame(type,selection,portrait?0:pose,color);
  g.clearRect(0,0,c.width,c.height);
  if(!art){$('previewStatus').textContent='Artwork loading or unavailable. Try another appearance.';return;}
@@ -17,7 +17,7 @@ function draw(){
   const crop=type==='bruiser'?[19,-5,58,60]:[20,-4,56,58];
   const [x,y,w,h]=crop;
   g.drawImage(art,x+pad,y+pad,w,h,0,0,c.width,c.height);
-  $('previewStatus').textContent=type==='bruiser'?'Helmet removed for facial editing':'Illustrated portrait preview';
+  $('previewStatus').textContent=type==='bruiser'?'Helmet removed for facial editing':type==='rogue'?'Shared illustrated face · experimental':'Illustrated portrait preview';
  }else{
   const s=2.25,x=c.width/2,y=244;
   g.fillStyle='#101719';g.beginPath();g.ellipse(x,y+5,49,15,0,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.ellipse(x,y,45,13,0,0,Math.PI*2);g.fill();g.fillStyle='#333b3e';g.beginPath();g.ellipse(x,y-1,33,8,0,0,Math.PI*2);g.fill();
@@ -32,14 +32,18 @@ function controls(){
  function field(label,key,value,options,update){const row=document.createElement('div');row.className='field';const lab=document.createElement('label');lab.htmlFor='look-'+key;lab.textContent=label;const select=document.createElement('select');select.id=lab.htmlFor;
  for(const [v,t] of options){const option=document.createElement('option');option.value=String(v);option.textContent=t;select.append(option);}select.value=String(value);
  select.addEventListener('change',()=>{const pair=options.find(([v])=>String(v)===select.value);if(pair){update(pair[0]);if(key==='model'||key==='accessory')controls();draw();}});row.append(lab,select);root.append(row);}
- if(type==='bruiser'){
-  const b=draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(mode==='portrait')b.model='modular';});
+ if(type==='bruiser'||type==='rogue'){
+  const b=type==='bruiser'?draft.bruiser:draft.rogueAvatar,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(mode==='portrait')b.model='modular';});
   if(mode==='portrait'){
-   title('Face & hair');note('Face edits select the modular Bruiser. Your saved helmet and equipment are kept for Full Body.');
+   title('Face & hair');note(type==='bruiser'?'Face edits select the modular Bruiser. Your saved helmet and equipment are kept for Full Body.':'Face edits select the experimental Rogue. The illustrated outfit stays separate.');
    fieldB('Skin color','skinColor',palette('skinColor'));fieldB('Hair','hair',optional(['Swept','Cropped curls','Long layered','Tied back','Tousled','Undercut']));fieldB('Hair & brow color','hairColor',palette('hairColor'));
    fieldB('Eyes','eyes',four(['Neutral','Focused','Stern','Wide','Relaxed','Intense']));fieldB('Eyebrows','brows',four(['Straight','Heavy','Arched','Angled','Soft','Strong']));fieldB('Mouth','mouth',four(['Neutral','Smile','Grimace','Grin','Frown']));
    title('Facial hair');fieldB('Beard','beard',optional(['Short','Full','Trimmed','Goatee']));fieldB('Mustache','mustache',optional(['Classic','Curled','Heavy','Fine']));fieldB('Facial hair color','beardColor',palette('beardColor'));
    title('Accessories');fieldB('Head accessory','accessory',[['none','None'],['headband-0','Headband'],['circlet-0','Circlet'],['laurel-0','Laurel']]);if(b.accessory==='headband-0')fieldB('Headband color','accessoryColor',palette('accessoryColor'));
+  }else if(type==='rogue'){
+   title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Custom avatar · experimental']]);
+   if(b.model==='modular'){title('Equipment');fieldB('Outfit','armor',[[0,'Duelist'],[1,'Hooded rogue outfit']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);note('Existing painted outfits are retained; individual armor and headwear are not yet available.');}
+   else field('Style','rogue',draft.rogue,[[-1,'Automatic'],[0,'Duelist'],[1,'Hooded']],v=>draft.rogue=v);
   }else{
    title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Modular · experimental']]);
    if(b.model==='modular'){title('Equipment');fieldB('Helmet','headwear',[['none','None'],['helmet','Plumed helmet']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);fieldB('Held prop','implement',[['sword','Sword'],['mace','Mace']]);fieldB('Shield','shield',[['shield','Heraldic'],['roundShield','Round'],['none','None']]);note('The current plated armor set is retained. More interchangeable sets will appear here as they become available.');}
@@ -57,6 +61,6 @@ function update(){ $('previewTitle').textContent=type[0].toUpperCase()+type.slic
 for(const b of $('chassisTabs').children)b.onclick=()=>{type=b.dataset.type;pose=0;update();};
 for(const b of $('viewTabs').children)b.onclick=()=>{mode=b.dataset.view;pose=0;update();};
 for(const b of $('poses').children)b.onclick=()=>{pose=Number(b.dataset.pose);update();};
-$('resetLook').onclick=()=>{draft[type]=type==='bruiser'?{...DEFAULT_PERSONALIZATION.bruiser}:DEFAULT_PERSONALIZATION[type];update();};
+$('resetLook').onclick=()=>{if(type==='rogue'){draft.rogueAvatar={...DEFAULT_PERSONALIZATION.rogueAvatar};draft.rogue=DEFAULT_PERSONALIZATION.rogue;}else draft[type]=type==='bruiser'?{...DEFAULT_PERSONALIZATION.bruiser}:DEFAULT_PERSONALIZATION[type];update();};
 $('saveLook').onclick=()=>{if(savePersonalization(draft))location.href='./';else $('saveStatus').textContent='This browser did not allow saving. Your existing appearance was not changed.';};
 renderer=createStandeeRenderer({editor:true,personalization:normalizePersonalization(draft),onReady:draw});update();

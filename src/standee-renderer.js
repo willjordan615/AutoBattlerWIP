@@ -73,7 +73,7 @@ export function createAttackVariationCycle(){
   s.phase=phase||null;s.elapsed=elapsed;return s.variant;
  };
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rangedSources=null,modularSources=null,personalization=null,editor=false,modular=typeof location!=='undefined'&&new URLSearchParams(location.search).get('modular')==='1'}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rogueIdentitySources=null,rangedSources=null,modularSources=null,personalization=null,editor=false,modular=typeof location!=='undefined'&&new URLSearchParams(location.search).get('modular')==='1'}={}){
  const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const attackVariant=createAttackVariationCycle();
  const classicDoll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
@@ -87,13 +87,14 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const doll={frame:(color,index)=>(useModular(color)?modularDoll.frame(color,index,lookFor(color)):null)||classicDoll.frame(color,index),fragments:color=>useModular(color)&&modularDoll.ready?modularDoll.fragments(color,lookFor(color)):classicDoll.fragments(color)};
  const bruiserSocket=(index,distance,color)=>useModular(color)&&modularDoll.ready?modularBruiserWeaponPoint(index,distance,lookFor(color)):bruiserWeaponPoint(index,distance);
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
- const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
+ const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady,identityEnabled:editor||looks.rogueAvatar.model==='modular',identitySources:rogueIdentitySources});
+ const rogueLook=color=>color===localColor&&looks.rogueAvatar.model==='modular'?looks.rogueAvatar:null;
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?(isLocal(p)&&looks.ranged>=0?looks.ranged:rangedAppearance(p.id,appearanceSeed)):rogues.resolveAppearance(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed));
+ const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?(isLocal(p)&&looks.ranged>=0?looks.ranged:rangedAppearance(p.id,appearanceSeed)):rogues.resolveAppearance(isLocal(p)&&looks.rogueAvatar.model==='modular'?looks.rogueAvatar.armor:isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed));
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
-  if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
+  if(type==='rogue'){const look=rogueLook(color),art=(look?rogues.frame(appearance,color,frame,look):null)||rogues.frame(appearance,color,frame);if(art)return art;}
   if(type==='ranged'){const art=ranged.frame(appearance,color,frame);if(art)return art;}
   if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
   if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
@@ -108,14 +109,14 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
   if(type==='bruiser')return useModular(localColor)&&modularDoll.pending?null:(useModular(localColor)?modularDoll.frame(color,0,lookFor(localColor)):null)||classicDoll.frame(color,0);
-  if(type==='rogue')return rogues.frame(looks.rogue>=0?looks.rogue:rogues.resolveAppearance(0),color,0);
+  if(type==='rogue'){const look=rogueLook(localColor),appearance=rogues.resolveAppearance(look?look.armor:looks.rogue>=0?looks.rogue:0);return (look?rogues.frame(appearance,color,0,look):null)||rogues.frame(appearance,color,0);}
   if(type==='ranged')return ranged.frame(looks.ranged>=0?looks.ranged:0,color,0);
   return null;
  }
  function previewFrame(type,selection,index=0,color='#64b3ff'){
   const config=normalizePersonalization(selection);
   if(type==='bruiser')return config.bruiser.model==='modular'?modularDoll.frame(color,index,config.bruiser):classicDoll.frame(color,index);
-  if(type==='rogue')return rogues.frame(Math.max(0,config.rogue),color,index);
+  if(type==='rogue')return config.rogueAvatar.model==='modular'?rogues.frame(config.rogueAvatar.armor,color,index,config.rogueAvatar):rogues.frame(Math.max(0,config.rogue),color,index);
   if(type==='ranged')return ranged.frame(Math.max(0,config.ranged),color,index);
   return null;
  }
@@ -200,7 +201,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.save();ctx.globalAlpha=pose.alpha*.8;base(ctx,p);ctx.restore();
    ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3);ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
    if(!reducedMotion&&pose.scatter>0){
-    const fragments=type==='bruiser'?doll.fragments(color):type==='rogue'?rogues.fragments(skin,color):ranged.fragments(skin,color);
+    const fragments=type==='bruiser'?doll.fragments(color):type==='rogue'?rogues.fragments(skin,color,rogueLook(color)):ranged.fragments(skin,color);
     for(let i=0;i<fragments.length;i++){
      const part=fragments[i],[px,py,w,h]=part.dest,dir=i%2?-1:1;
      const t=pose.scatter,dx=(px+w/2-48)*scale*flip*(1-t*.75)+dir*(13+i*5)*t*scale;
