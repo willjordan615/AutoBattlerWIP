@@ -1,3 +1,4 @@
+import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-01-obstacle-perspective-539';
 // Original, low-contrast tactical surface. Cached by standee-renderer, no simulation RNG.
 // Keep all visual boundaries aligned to their existing logical footprints.
 export function paintCourtyard(c,arena,detail=true){
@@ -12,7 +13,7 @@ export function paintCourtyard(c,arena,detail=true){
  }
  // Static directional obstacle shadows share the miniatures' lower-right light direction.
  for(const o of arena?.obstacles||[]){
-  const depth=Math.min(30,Math.max(15,o.h*.24)),dx=depth*.8,dy=depth*.45;
+  const depth=obstacleProjection(o).height,dx=depth*.85,dy=depth*.50;
   for(let k=3;k>=1;k--){const spread=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}
  }
  c.restore();
