@@ -5,11 +5,19 @@ import {drawArena} from '../src/browser/arena-renderer.js';
 const o=Object.freeze({x:278,y:172,w:40,h:85});
 function context(){const calls=[],ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>t[k]??((...args)=>calls.push([k,...args]))});return {ctx,calls};}
 test('both stone styles are deterministic, raised above the exact base and bounded',()=>{
- const before=JSON.stringify(o),p=obstacleProjection(o);assert.equal(p.depth,o.y+o.h);assert.ok(p.y<o.y&&p.height>=8&&p.height<=14);assert.equal(p.side,0);assert.ok(p.height<o.w*.35);
+ const before=JSON.stringify(o),p=obstacleProjection(o);assert.equal(p.depth,o.y+o.h);assert.ok(p.y<o.y&&p.rise>=8&&p.rise<=14);assert.equal(p.side,0);assert.ok(p.height>2*p.capDepth);assert.equal(p.h,o.h+p.rise+4);
  const styles=new Set(Array.from({length:80},(_,i)=>obstacleStyle(o,i)));assert.deepEqual(styles,new Set(['wall','masonry']));assert.equal(obstacleStyle(o,9),obstacleStyle(o,9));
  const a=context(),b=context();paintObstacle(a.ctx,o,'wall',true);paintObstacle(b.ctx,o,'masonry',true);
  assert.notDeepEqual(a.calls,b.calls);for(const q of [a,b]){assert.ok(q.calls.some(c=>c[0]==='fillRect'&&c.slice(1).join(',')===[o.x,o.y,o.w,o.h].join(',')));assert.ok(q.calls.some(c=>c[0]==='lineTo'&&c[1]===o.x+o.w&&c[2]===o.y+o.h));}
  assert.equal(JSON.stringify(o),before);
+});
+test('front face dominates the cap for horizontal, vertical and square barriers',()=>{
+ for(const [w,h] of [[85,40],[40,85],[50,50],[120,18]]){
+  const rect=Object.freeze({x:100,y:100,w,h}),p=obstacleProjection(rect);
+  assert.ok(Math.abs(p.height/(p.height+p.capDepth)-.72)<1e-9);
+  assert.equal(p.depth,rect.y+h);assert.equal(p.w,w+4);assert.equal(p.y,rect.y-p.rise-2);assert.equal(p.h,h+p.rise+4);
+  for(const style of ['wall','masonry']){const {ctx,calls}=context();paintObstacle(ctx,rect,style,true);const seam=rect.y-p.rise+p.capDepth;assert.ok(calls.some(c=>c[0]==='lineTo'&&c[1]===rect.x+w&&Math.abs(c[2]-seam)<1e-9));assert.ok(calls.some(c=>c[0]==='lineTo'&&c[1]===rect.x+w&&c[2]===rect.y+h));}
+ }
 });
 test('raised barrier draws after rear fighter and before foreground fighter, labels remain readable',()=>{
  const {ctx,calls}=context(),units=[{id:1,x:260,y:150},{id:2,x:260,y:280}].map(u=>({...u,owner:0,type:'bruiser',hp:10,maxHp:10,chassis:{mods:{}}}));

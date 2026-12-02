@@ -7,15 +7,16 @@ export function obstacleStyle(o,seed=0){
  return t<(ratio>=1.65?.78:.25)?'wall':'masonry';
 }
 export function obstacleProjection(o){
- // Steep, front-on tabletop camera: show the broad top and a shallow front lip.
- const height=clamp(Math.min(o.w,o.h)*.27,8,14),side=0;
- return {height,side,depth:o.y+o.h,x:o.x-side-2,y:o.y-height-2,w:o.w+side+4,h:o.h+height+4};
+ // Compress the visible cap without expanding the painted silhouette or ground footprint.
+ const rise=clamp(Math.min(o.w,o.h)*.27,8,14),side=0;
+ const height=(o.h+rise)*.72,capDepth=o.h+rise-height;
+ return {height,capDepth,rise,side,depth:o.y+o.h,x:o.x-side-2,y:o.y-rise-2,w:o.w+side+4,h:o.h+rise+4};
 }
 function face(c,points,fill,stroke='#353b37'){
  c.beginPath();for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=1.1;c.stroke();
 }
 export function paintObstacle(c,o,style='wall',detail=true){
- const {height:H,side:S}=obstacleProjection(o),{x,y,w,h}=o,b=y+h,X=x+w,tx=x-S,ty=y-H,TX=X-S,TB=b-H;
+ const {height:H,capDepth:D,rise:R,side:S}=obstacleProjection(o),{x,y,w,h}=o,b=y+h,X=x+w,tx=x-S,ty=y-R,TX=X-S,TB=ty+D;
  c.save();
  // A narrow contact edge marks the true base, not an expanded collision area.
  c.fillStyle='#292f2c';c.fillRect(x,y,w,h);
@@ -27,8 +28,8 @@ export function paintObstacle(c,o,style='wall',detail=true){
  c.strokeStyle='#353d36';c.lineWidth=1.2;c.beginPath();c.moveTo(tx+1,TB);c.lineTo(TX,TB);c.stroke();
  if(detail){
   // Broad fitted courses for walls; staggered individual blocks for masonry.
-  const course=style==='wall'?Math.max(26,Math.round(h/3)):19;
-  c.save();c.beginPath();c.rect(tx+1,ty+1,w-2,h-2);c.clip();
+  const course=style==='wall'?Math.max(12,Math.round(D/2)):12;
+  c.save();c.beginPath();c.rect(tx+1,ty+1,w-2,Math.max(0,D-2));c.clip();
   for(let row=0,yy=ty+course;yy<TB;row++,yy+=course){
    c.strokeStyle='rgba(39,45,38,.44)';c.lineWidth=1.1;c.beginPath();c.moveTo(tx,yy);c.lineTo(TX,yy);c.stroke();
    c.strokeStyle='rgba(215,217,187,.15)';c.beginPath();c.moveTo(tx,yy+1.5);c.lineTo(TX,yy+1.5);c.stroke();
@@ -36,7 +37,7 @@ export function paintObstacle(c,o,style='wall',detail=true){
   if(style==='masonry'){for(let row=0,yy=ty;yy<TB;row++,yy+=course){for(let xx=tx+((row%2)*13)+13;xx<TX;xx+=26){c.strokeStyle='rgba(40,47,39,.37)';c.beginPath();c.moveTo(xx,yy);c.lineTo(xx,Math.min(TB,yy+course));c.stroke();}}}
   c.restore();
   c.save();c.beginPath();c.moveTo(tx,TB);c.lineTo(TX,TB);c.lineTo(X,b);c.lineTo(x,b);c.closePath();c.clip();
-  const rows=style==='wall'?1:2;
+  const rows=Math.max(1,Math.min(6,Math.ceil(H/(style==='wall'?24:15))));
   for(let j=1;j<rows;j++){const t=j/rows,yy=TB+H*t;c.strokeStyle='rgba(25,33,27,.52)';c.beginPath();c.moveTo(tx+S*t,yy);c.lineTo(TX+S*t,yy);c.stroke();}
   if(style==='masonry')for(let j=0;j<rows;j++){const lo=j/rows,hi=(j+1)/rows;for(let dx=12+(j%2)*9;dx<w;dx+=19){c.strokeStyle='rgba(30,36,30,.48)';c.beginPath();c.moveTo(tx+dx+S*lo,TB+H*lo);c.lineTo(tx+dx+S*hi,TB+H*hi);c.stroke();}}
   c.restore();

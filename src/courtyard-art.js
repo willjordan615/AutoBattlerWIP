@@ -13,7 +13,7 @@ export function paintCourtyard(c,arena,detail=true){
  }
  // Static directional obstacle shadows share the miniatures' lower-right light direction.
  for(const o of arena?.obstacles||[]){
-  const depth=obstacleProjection(o).height,dx=depth*.85,dy=depth*.50;
+  const {height,rise}=obstacleProjection(o),depth=Math.max(rise,Math.min(24,height*.42)),dx=depth*.85,dy=depth*.50;
   for(let k=3;k>=1;k--){const spread=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}
  }
  c.restore();
