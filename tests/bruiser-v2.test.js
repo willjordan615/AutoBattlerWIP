@@ -43,3 +43,10 @@ test('three readable cosmetic styles keep their own silhouettes and shared grip'
   }
  }
 });
+
+test('Bruiser helmet and plume are enlarged together with unchanged torso',()=>{
+ const part=name=>BRUISER_V2_PARTS.find(p=>p[0]===name).slice(1);
+ assert.deepEqual(part('head'),[70,65,28,31,35,11,25,28]);
+ assert.deepEqual(part('plume'),[67,107,34,24,20,0,30,22]);
+ assert.deepEqual(part('torso'),[27,65,41,39,31,32,33,31]);
+});

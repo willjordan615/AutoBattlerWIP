@@ -1,18 +1,18 @@
 // Second-generation illustrated Bruiser. Local art space 96 × 112; feet at (48,96).
 // Every component has its own atlas tile and neutral destination rectangle.
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-02-rogue-restore-5322';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-02-bruiser-head-5323';
 export const BRUISER_V2_PARTS=[
  ['cape',1,1,50,62,23,36,40,50],
  ['sword',53,1,21,61,18,32,17,49],
  ['shield',76,1,35,58,57,42,28,46],
  ['tabard',1,65,24,40,39,64,19,32],
  ['torso',27,65,41,39,31,32,33,31],
- ['head',70,65,28,31,36,14,22,25],
+ ['head',70,65,28,31,35,11,25,28],
  ['nearFore',100,65,24,31,17,51,19,25],
  ['nearShin',1,107,21,30,28,75,17,24],
  ['farFore',24,107,20,29,60,50,16,23],
  ['farShin',46,107,19,29,51,75,15,23],
- ['plume',67,107,34,24,22,3,27,19],
+ ['plume',67,107,34,24,20,0,30,22],
  ['nearShoulder',1,139,31,24,19,30,25,19],
  ['farShoulder',34,139,29,22,53,32,23,18],
  ['waist',65,139,41,22,31,58,33,18],
@@ -72,7 +72,7 @@ export function bruiserV2Transforms(index=0){
   cape:joint(torso,48,38,cape),farThigh:ft,farShin:fs,farBoot:joint(fs,61,90,-fh-fk),
   nearThigh:nt,nearShin:ns,nearBoot:joint(ns,34,90,-nh-nk),
   waist:identity,tabard:joint(identity,48,67,tabard),
-  farUpper:fu,farFore:ff,torso,head,plume:joint(head,45,16,plume),
+  farUpper:fu,farFore:ff,torso,head,plume:joint(head,45,13,plume),
   farShoulder:joint(torso,61,42,farArm*.35),shield:joint(ff,68,65,shield),
   nearUpper:nu,sword:joint(nf,25,72,blade-nf.a),nearFore:nf,nearShoulder:joint(torso,28,42,nearArm*.35)
  };

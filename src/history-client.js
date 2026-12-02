@@ -1,5 +1,5 @@
-import {loadGuest} from './guest-client.js?v=2026-12-02-rogue-restore-5322';
-import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-02-rogue-restore-5322';
+import {loadGuest} from './guest-client.js?v=2026-12-02-bruiser-head-5323';
+import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-02-bruiser-head-5323';
 async function request(enabled){
  await loadGuest();
  const res=await fetch('./api/history',{method:enabled===undefined?'GET':'POST',...(enabled===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})}),cache:'no-store',signal:AbortSignal.timeout(10000)});
