@@ -1,38 +1,62 @@
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-personalization-5327';
-import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY} from '../personalization.js?v=2026-12-02-personalization-5327';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-armory-5328';
+import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-armory-5328';
 const $=id=>document.getElementById(id),color='#64b3ff',draft=loadPersonalization();
-let type='bruiser',pose=0,renderer;
+let type='bruiser',mode='portrait',pose=0,renderer;
 try{if(!localStorage.getItem(PERSONALIZATION_KEY))draft.bruiser.model='modular';}catch{}
 const four=names=>names.map((label,i)=>[i,label]),optional=names=>[[-1,'None'],...four(names)];
+const palette=key=>IDENTITY_PALETTES[key].map(x=>[x,x==='natural'?'Original paint':x==='match'?'Match hair':x[0].toUpperCase()+x.slice(1)]);
 function draw(){
  if(!renderer)return;
- const c=$('characterPreview'),g=c.getContext('2d'),art=renderer.previewFrame(type,draft,pose,color);
+ const c=$('characterPreview'),g=c.getContext('2d'),portrait=mode==='portrait',selection=portrait&&type==='bruiser'?portraitSelection(draft):draft;
+ const art=renderer.previewFrame(type,selection,portrait?0:pose,color);
  g.clearRect(0,0,c.width,c.height);
- const s=2.25,x=c.width/2,y=244;
- g.fillStyle='#101719';g.beginPath();g.ellipse(x,y+5,49,15,0,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.ellipse(x,y,45,13,0,0,Math.PI*2);g.fill();g.fillStyle='#333b3e';g.beginPath();g.ellipse(x,y-1,33,8,0,0,Math.PI*2);g.fill();
- if(art){const pad=(art.width-96)/2;g.drawImage(art,x-(48+pad)*s,y-(96+pad)*s,art.width*s,art.height*s);$('previewStatus').textContent='Actual game artwork · cosmetic preview';}
- else $('previewStatus').textContent='Artwork loading or unavailable. Try another appearance.';
+ if(!art){$('previewStatus').textContent='Artwork loading or unavailable. Try another appearance.';return;}
+ const pad=(art.width-96)/2;
+ if(portrait){
+  // Actual rendered head and shoulders; use a stable crop in neutral rig space.
+  const crop=type==='bruiser'?[19,-5,58,60]:[20,-4,56,58];
+  const [x,y,w,h]=crop;
+  g.drawImage(art,x+pad,y+pad,w,h,0,0,c.width,c.height);
+  $('previewStatus').textContent=type==='bruiser'?'Helmet removed for facial editing':'Illustrated portrait preview';
+ }else{
+  const s=2.25,x=c.width/2,y=244;
+  g.fillStyle='#101719';g.beginPath();g.ellipse(x,y+5,49,15,0,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.ellipse(x,y,45,13,0,0,Math.PI*2);g.fill();g.fillStyle='#333b3e';g.beginPath();g.ellipse(x,y-1,33,8,0,0,Math.PI*2);g.fill();
+  g.drawImage(art,x-(48+pad)*s,y-(96+pad)*s,art.width*s,art.height*s);
+  $('previewStatus').textContent='Actual game artwork · cosmetic preview';
+ }
 }
 function controls(){
  const root=$('controls');root.replaceChildren();
  function title(label){const h=document.createElement('h2');h.className='group-title';h.textContent=label;root.append(h);}
+ function note(label){const p=document.createElement('p');p.className='field-note';p.textContent=label;root.append(p);}
  function field(label,key,value,options,update){const row=document.createElement('div');row.className='field';const lab=document.createElement('label');lab.htmlFor='look-'+key;lab.textContent=label;const select=document.createElement('select');select.id=lab.htmlFor;
  for(const [v,t] of options){const option=document.createElement('option');option.value=String(v);option.textContent=t;select.append(option);}select.value=String(value);
- select.addEventListener('change',()=>{const pair=options.find(([v])=>String(v)===select.value);if(pair){update(pair[0]);if(key==='model'||key==='headwear')controls();draw();}});row.append(lab,select);root.append(row);}
+ select.addEventListener('change',()=>{const pair=options.find(([v])=>String(v)===select.value);if(pair){update(pair[0]);if(key==='model'||key==='accessory')controls();draw();}});row.append(lab,select);root.append(row);}
  if(type==='bruiser'){
- const b=draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;});
- title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Modular · experimental']]);
- if(b.model==='modular'){
- fieldB('Headwear','headwear',[['none','None'],['helmet','Plumed helmet'],['headband-0','Headband'],['circlet-0','Circlet']]);
- if(b.headwear!=='helmet'){
- title('Face & hair');fieldB('Hair','hair',optional(['Swept brown','Blond','Auburn','Dark']));fieldB('Eyes','eyes',four(['Brown','Green','Blue','Violet']));fieldB('Brows','brows',four(['Style 1','Style 2','Style 3','Style 4']));fieldB('Mouth','mouth',four(['Style 1','Style 2','Style 3','Style 4']));fieldB('Beard','beard',optional(['Short','Full','Goatee']));fieldB('Mustache','mustache',optional(['Style 1','Style 2','Style 3']));}
- title('Equipment');fieldB('Armor','cape',[[true,'Plated · cape'],[false,'Plated · no cape']]);fieldB('Held prop','implement',[['sword','Sword'],['mace','Mace']]);fieldB('Shield','shield',[['shield','Heraldic'],['roundShield','Round'],['none','None']]);
+  const b=draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(mode==='portrait')b.model='modular';});
+  if(mode==='portrait'){
+   title('Face & hair');note('Face edits select the modular Bruiser. Your saved helmet and equipment are kept for Full Body.');
+   fieldB('Skin color','skinColor',palette('skinColor'));fieldB('Hair','hair',optional(['Style 1','Style 2','Style 3','Style 4']));fieldB('Hair & brow color','hairColor',palette('hairColor'));
+   fieldB('Eyes','eyes',four(['Brown','Green','Blue','Violet']));fieldB('Eyebrows','brows',four(['Style 1','Style 2','Style 3','Style 4']));fieldB('Mouth','mouth',four(['Style 1','Style 2','Style 3','Style 4']));
+   title('Facial hair');fieldB('Beard','beard',optional(['Short','Full','Goatee']));fieldB('Mustache','mustache',optional(['Style 1','Style 2','Style 3']));fieldB('Facial hair color','beardColor',palette('beardColor'));
+   title('Accessories');fieldB('Head accessory','accessory',[['none','None'],['headband-0','Headband'],['circlet-0','Circlet']]);if(b.accessory==='headband-0')fieldB('Headband color','accessoryColor',palette('accessoryColor'));
+  }else{
+   title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Modular · experimental']]);
+   if(b.model==='modular'){title('Equipment');fieldB('Helmet','headwear',[['none','None'],['helmet','Plumed helmet']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);fieldB('Held prop','implement',[['sword','Sword'],['mace','Mace']]);fieldB('Shield','shield',[['shield','Heraldic'],['roundShield','Round'],['none','None']]);note('The current plated armor set is retained. More interchangeable sets will appear here as they become available.');}
+   else note('Choose Modular to change individual equipment. The original illustrated model remains available.');
+  }
+ }else{
+  title('Illustrated appearance');field('Style',type,draft[type],type==='rogue'?[[-1,'Automatic'],[0,'Duelist'],[1,'Hooded']]:[[-1,'Automatic'],[0,'Archer'],[1,'Mage'],[2,'Hooded archer'],[3,'Dark mage']],v=>draft[type]=v);
+  note('This chassis uses existing illustrated models. Separate face and equipment layers will appear when its modular set is ready.');
  }
- }else{title('Illustrated appearance');field('Style',type,draft[type],type==='rogue'?[[-1,'Automatic'],[0,'Duelist'],[1,'Hooded']]:[[-1,'Automatic'],[0,'Archer'],[1,'Mage'],[2,'Hooded archer'],[3,'Dark mage']],v=>draft[type]=v);const p=document.createElement('p');p.className='note';p.textContent='More modular parts will be added when the new illustrated sets are ready.';root.append(p);}
 }
-function switchType(next){type=next;pose=0;$('previewTitle').textContent=type[0].toUpperCase()+type.slice(1);for(const b of $('chassisTabs').children)b.setAttribute('aria-pressed',String(b.dataset.type===type));for(const b of $('poses').children)b.setAttribute('aria-pressed',String(b.dataset.pose==='0'));controls();draw();}
-for(const b of $('chassisTabs').children)b.onclick=()=>switchType(b.dataset.type);
-for(const b of $('poses').children)b.onclick=()=>{pose=Number(b.dataset.pose);for(const q of $('poses').children)q.setAttribute('aria-pressed',String(q===b));draw();};
-$('resetLook').onclick=()=>{draft[type]=type==='bruiser'?{...DEFAULT_PERSONALIZATION.bruiser}:DEFAULT_PERSONALIZATION[type];controls();draw();};
+function update(){ $('previewTitle').textContent=type[0].toUpperCase()+type.slice(1)+' · '+(mode==='portrait'?'Portrait':'Full Body');$('poses').hidden=mode==='portrait';
+ for(const b of $('chassisTabs').children)b.setAttribute('aria-pressed',String(b.dataset.type===type));
+ for(const b of $('viewTabs').children)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
+ for(const b of $('poses').children)b.setAttribute('aria-pressed',String(Number(b.dataset.pose)===pose));controls();draw();}
+for(const b of $('chassisTabs').children)b.onclick=()=>{type=b.dataset.type;pose=0;update();};
+for(const b of $('viewTabs').children)b.onclick=()=>{mode=b.dataset.view;pose=0;update();};
+for(const b of $('poses').children)b.onclick=()=>{pose=Number(b.dataset.pose);update();};
+$('resetLook').onclick=()=>{draft[type]=type==='bruiser'?{...DEFAULT_PERSONALIZATION.bruiser}:DEFAULT_PERSONALIZATION[type];update();};
 $('saveLook').onclick=()=>{if(savePersonalization(draft))location.href='./';else $('saveStatus').textContent='This browser did not allow saving. Your existing appearance was not changed.';};
-renderer=createStandeeRenderer({editor:true,personalization:normalizePersonalization(draft),onReady:draw});switchType(type);
+renderer=createStandeeRenderer({editor:true,personalization:normalizePersonalization(draft),onReady:draw});update();

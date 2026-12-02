@@ -1,9 +1,10 @@
 // Presentation only; all placements are independent illustrated tiles.
-import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-personalization-5327';
-import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-personalization-5327';
-import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-personalization-5327';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-personalization-5327';
-import {resolveBruiserParts,bruiserLookKey} from './personalization.js?v=2026-12-02-personalization-5327';
+import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-armory-5328';
+import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-armory-5328';
+import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-armory-5328';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-armory-5328';
+import {identityAtlases} from './identity-tint.js?v=2026-12-02-armory-5328';
+import {resolveBruiserParts,bruiserLookKey,identityColorKey} from './personalization.js?v=2026-12-02-armory-5328';
 export const MODULAR_ATLASES=Object.keys(MODULAR_ATLAS_SIZES).map(n=>n+'.webp');
 export const MODULAR_PADDING=24;
 const parents={pelvis:null,torso:'pelvis',head:'torso',nearUpper:'torso',nearFore:'nearUpper',nearHand:'nearFore',farUpper:'torso',farFore:'farUpper',farHand:'farFore',nearThigh:'pelvis',nearShin:'nearThigh',nearFoot:'nearShin',farThigh:'pelvis',farShin:'farThigh',farFoot:'farShin'};
@@ -47,7 +48,7 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
  if(pending&&typeof Image==='function'){
   Promise.all(Object.entries(MODULAR_ATLAS_SIZES).map(([name,[w,h]])=>new Promise((resolve,reject)=>{
    const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([name,im]):reject(Error(name+' dimensions'));im.onerror=()=>reject(Error(name+' load'));
-   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-personalization-5327',import.meta.url).href;
+   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-armory-5328',import.meta.url).href;
   }))).then(images=>{atlases=Object.fromEntries(images);pending=false;onReady();}).catch(error=>{pending=false;failed=true;console.warn('Modular Bruiser fallback:',error.message);onReady();});
  }else if(pending){pending=false;failed=true;}
  function team(color){
@@ -58,10 +59,13 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
    for(const asset of Object.values(lookup))if(asset.atlas===name){const [x,y,a,b]=asset.source,im=g.getImageData(x,y,a,b),d=im.data;for(let i=0;i<d.length;i+=4)if(d[i+3]){const v=tintAccent(d[i],d[i+1],d[i+2],rgb);d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];}g.putImageData(im,x,y);}
    images[name]=c;
   }
-  const result={images,frames:new Map()};if(teams.size>=4)teams.delete(teams.keys().next().value);teams.set(hex,result);return result;
+  const result={images,frames:new Map(),identities:new Map()};if(teams.size>=4)teams.delete(teams.keys().next().value);teams.set(hex,result);return result;
  }
  function frame(color,index=0,look=null){try{const t=team(color);if(!t)return null;const key=look?bruiserLookKey(look)+':'+index:index;if(t.frames.has(key))return t.frames.get(key);
-  const c=makeCanvas(96+2*MODULAR_PADDING,112+2*MODULAR_PADDING),g=c.getContext('2d');if(!g)return null;g.translate(MODULAR_PADDING,MODULAR_PADDING);paintModularBruiser(g,t.images,index,look);
+  const c=makeCanvas(96+2*MODULAR_PADDING,112+2*MODULAR_PADDING),g=c.getContext('2d');if(!g)return null;g.translate(MODULAR_PADDING,MODULAR_PADDING);
+  let images=t.images;
+  if(look){const id=identityColorKey(look);if(!t.identities.has(id)){if(t.identities.size>=6)t.identities.delete(t.identities.keys().next().value);t.identities.set(id,identityAtlases(t.images,look,makeCanvas));}images=t.identities.get(id);}
+  paintModularBruiser(g,images,index,look);
   if(t.frames.size>=50)t.frames.delete(t.frames.keys().next().value);t.frames.set(key,c);return c;
  }catch(error){if(!failed)console.warn('Modular Bruiser drawing fallback:',error.message);failed=true;return null;}}
  function fragments(color,look=null){try{const t=team(color);if(!t)return [];const selected=look?resolveBruiserParts(look):parts;return selected.filter(p=>['cape','shield','nearShoulder'].includes(p.id)).map(p=>{const a=lookup[p.asset],[w,h]=a.dest.slice(2),q=localPartPoint(p,0,0,modularBruiserTransforms(0));return{atlas:t.images[a.atlas],src:a.source,dest:[q.x,q.y,w*p.scaleX,h*p.scaleY]};});}catch{return [];}}
