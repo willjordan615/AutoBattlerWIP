@@ -1,6 +1,6 @@
 // Persistent cosmetic enchantment glow. Radial gradients have no hard edge;
 // never depend on the pooled particle budget, frame cadence, or simulation RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-bruiser-v2-5313';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-01-bruiser-final-5314';
 const cache=createVfxSpriteCache(2);
 const PALETTES={
  burning:['#fff2bb','#ffab52','#e65327'],

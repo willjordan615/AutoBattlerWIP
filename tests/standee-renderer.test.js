@@ -52,14 +52,9 @@ test('battlefield pieces are separately drawn and never load portrait images',()
  assert.equal(canvases.length,3);
 });
 
-import {PAPERDOLL_PARTS,tintAccent,paperdollFrame,createBruiserPaperdoll,swordPose,slashPose,SWORD_ART_MULTIPLIER,PAPERDOLL_PADDING} from '../src/bruiser-paperdoll.js';
-import {readFileSync} from 'node:fs';
-test('paperdoll atlas matches layer bounds and preserves neutral and gold pixels',()=>{
- const b=readFileSync(new URL('../assets/art/bruiser-paperdoll.webp',import.meta.url));
- assert.ok(b.length<8192);assert.equal(b.toString('ascii',0,4),'RIFF');
- assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,160);
- assert.equal(PAPERDOLL_PARTS.length,10);
- for(const [,x,y,w,h] of PAPERDOLL_PARTS)assert.ok(x>=0&&y>=0&&x+w<=96&&y+h<=160);
+import {tintAccent,paperdollFrame,createBruiserPaperdoll,PAPERDOLL_PADDING} from '../src/bruiser-paperdoll.js';
+import {bruiserV2Transforms} from '../src/bruiser-v2-rig.js';
+test('paperdoll tint preserves neutral and gold pixels',()=>{
  assert.deepEqual(tintAccent(190,145,55,[245,128,134]),[190,145,55]);
  assert.deepEqual(tintAccent(70,70,70,[245,128,134]),[70,70,70]);
  const red=tintAccent(35,65,170,[245,128,134]);assert.ok(red[0]>red[2]&&red[0]>red[1]);
@@ -80,11 +75,11 @@ test('paperdoll caches frames by color and pose',()=>{
  assert.notEqual(doll.frame('#f58086',0),a);assert.equal(made,5);
 });
 
-test('All chassis artwork is 20 percent larger without changing the bases',()=>{
- assert.equal(BRUISER_ART_MULTIPLIER,1.2);
- assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.2)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.equal(artScale(11,200,0,'ranged'),artScale(11,200,0,'rogue'));
+test('Bruiser artwork is 15 percent larger without changing the bases or light chassis',()=>{
+ assert.equal(BRUISER_ART_MULTIPLIER,1.38);
+ assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.44/1.38)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.equal(artScale(11,200,0,'ranged'),artScale(11,200,0,'rogue'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
- assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*STANDEE_SCALE*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
+ assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*STANDEE_SCALE*1.38)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
 test('sword poses follow windup and recovery without affecting reduced motion',()=>{
  assert.equal(paperdollFrame({attackPhase:'windup'},0),11);
@@ -93,22 +88,19 @@ test('sword poses follow windup and recovery without affecting reduced motion',(
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.1},0),9);
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0),10);
  assert.equal(paperdollFrame({attackPhase:'recovery',attackElapsed:.2},0,false),0);
- assert.notEqual(swordPose(7),swordPose(8));assert.notEqual(swordPose(8),swordPose(10));
+ assert.notDeepEqual(bruiserV2Transforms(7).sword,bruiserV2Transforms(8).sword);assert.notDeepEqual(bruiserV2Transforms(8).sword,bruiserV2Transforms(10).sword);
 });
 
-test('illustrated slash changes the arm and torso rather than spinning only the blade',()=>{
- const anticipation=slashPose(7),release=slashPose(8),follow=slashPose(9),rest=slashPose(0);
- assert.ok(anticipation.arm>1&&release.arm< -1);assert.ok(anticipation.body<0&&release.body>0);
- assert.ok(follow.arm< -1&&rest.arm===0);
- for(const i of [7,8,9,10,11,12])assert.ok(Math.abs(swordPose(i)+slashPose(i).arm-slashPose(i).blade)<1e-9);
+test('articulated gesture changes torso, arm and equipment with independent joints',()=>{
+ const anticipation=bruiserV2Transforms(7),release=bruiserV2Transforms(8),rest=bruiserV2Transforms(0);
+ assert.ok(anticipation.nearUpper.a>rest.nearUpper.a&&release.nearUpper.a<rest.nearUpper.a);
+ assert.ok(anticipation.torso.a<0&&release.torso.a>0);
+ assert.notDeepEqual(anticipation.nearFore,anticipation.nearUpper);
 });
-
-test('larger cosmetic sword uses padded frames without changing the body anchor',()=>{
- assert.equal(SWORD_ART_MULTIPLIER,1.2);
- const scales=[];const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},scale(...v){scales.push(v)},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}};
+test('articulated Bruiser retains padded frame dimensions and stable body anchor',()=>{
+ const ctx={drawImage(){},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},save(){},translate(){},rotate(){},restore(){}};
  const doll=createBruiserPaperdoll({source:{},makeCanvas:(width,height)=>({width,height,getContext:()=>ctx})});
  for(const i of [0,7,8,9,10,11,12]){const a=doll.frame('#64b3ff',i);assert.equal(a.width,96+2*PAPERDOLL_PADDING);assert.equal(a.height,112+2*PAPERDOLL_PADDING);}
- assert.equal(scales.length,7);assert.ok(scales.every(v=>v[0]===1.2&&v[1]===1.2));
 });
 
 test('light chassis have distinct cached poses keyed to their own attack phases',()=>{
@@ -152,7 +144,7 @@ test('visual attack variation cycles independently, holds through phases, and re
 test('each chassis has three distinct attack sequences and shared idle poses',()=>{
  for(const type of STANDEE_TYPES){
   const frame=type==='bruiser'?paperdollFrame:lightPaperdollFrame;
-  const pose=type==='bruiser'?slashPose:i=>lightPaperdollPose(type,i);
+  const pose=type==='bruiser'?bruiserV2Transforms:i=>lightPaperdollPose(type,i);
   for(const phase of ['windup','recovery']){
    const p={type,attackPhase:phase,attackElapsed:0};
    const frames=[0,1,2].map(v=>frame(p,0,true,v));

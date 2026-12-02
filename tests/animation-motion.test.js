@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {animationFrame,frameParts,midpoint,blendedPose,warmAnimationFrames,weightedPose,createAnimationMotion,rangedFrameState} from '../src/browser/animation-motion.js';
-import {slashPose,bruiserWeaponPoint} from '../src/bruiser-paperdoll.js';
+import {bruiserWeaponPoint} from '../src/bruiser-paperdoll.js';
+import {bruiserV2Transforms} from '../src/bruiser-v2-rig.js';
 import {lightPaperdollPose} from '../src/standee-art.js';
 import {rangedWeaponPoint} from '../src/ranged-paperdoll.js';
 test('articulated midpoint blends joints without rotating through the long arc',()=>{
- const k=midpoint(11,12),p=slashPose(k),a=slashPose(11),b=slashPose(12);
- assert.deepEqual(frameParts(k),[11,12]);assert.equal(p.arm,(a.arm+b.arm)/2);
+ const k=midpoint(11,12),p=bruiserV2Transforms(k),a=bruiserV2Transforms(11),b=bruiserV2Transforms(12);
+ assert.deepEqual(frameParts(k),[11,12]);assert.equal(p.torso.a,(a.torso.a+b.torso.a)/2);
  assert.ok(Math.abs(Math.abs(blendedPose([[3],[-3]],midpoint(0,1),[0])[0])-Math.PI)<1e-8);
  assert.ok(Number.isFinite(bruiserWeaponPoint(k).x));assert.equal(lightPaperdollPose('rogue',midpoint(7,8)).rear,(lightPaperdollPose('rogue',7).rear+lightPaperdollPose('rogue',8).rear)/2);
  assert.ok(rangedFrameState(midpoint(7,8)).charge>.33);assert.ok(Number.isFinite(rangedWeaponPoint(1,midpoint(7,8)).y));

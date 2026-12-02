@@ -19,6 +19,6 @@ test('independent limbs and equipment share one deterministic cached rig',()=>{
  const atlas={};paintBruiserV2(ctx,atlas,0);
  const draw=calls.filter(c=>c[0]==='drawImage');assert.equal(draw.length,20);
  for(const name of ['sword','shield']){const [,x,y,w,h]=BRUISER_V2_PARTS.find(p=>p[0]===name);assert.ok(draw.some(c=>c[1]===atlas&&c[2]===x&&c[3]===y&&c[4]===w&&c[5]===h));}
- const doll=createBruiserPaperdoll({makeCanvas:(width,height)=>({width,height,getContext:()=>ctx}),sources:[{},{},atlas]});
- for(const frame of warmAnimationFrames('bruiser')){const t=bruiserV2Transforms(frame);for(const v of Object.values(t))assert.ok(Object.values(v).every(Number.isFinite));assert.deepEqual(bruiserWeaponPoint(frame,22,2),bruiserV2WeaponPoint(frame));const art=doll.frame('#64b3ff',frame,2);assert.ok(art);assert.equal(doll.frame('#64b3ff',frame,2),art);}
+ const doll=createBruiserPaperdoll({makeCanvas:(width,height)=>({width,height,getContext:()=>ctx}),source:atlas});
+ for(const frame of warmAnimationFrames('bruiser')){const t=bruiserV2Transforms(frame);for(const v of Object.values(t))assert.ok(Object.values(v).every(Number.isFinite));assert.deepEqual(bruiserWeaponPoint(frame,22),bruiserV2WeaponPoint(frame));const art=doll.frame('#64b3ff',frame);assert.ok(art);assert.equal(doll.frame('#64b3ff',frame),art);}
 });
