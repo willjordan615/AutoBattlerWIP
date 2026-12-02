@@ -10,7 +10,8 @@ test('rogue appearance is stable across rounds, roughly balanced over matches an
   const choices=Array.from({length:1000},(_,seed)=>rogueAppearance(101,seed));
   assert.ok(choices.filter(x=>x===2).length>440&&choices.filter(x=>x===2).length<560);
   for(let seed=0;seed<10;seed++)assert.equal(rogueAppearance(101,seed),rogueAppearance(101,seed));
-  assert.ok(new Set(Array.from({length:12},(_,i)=>rogueAppearance(i,19))).size===3);
+  assert.equal(new Set(Array.from({length:1000},(_,i)=>rogueAppearance(i,19))).size,3);
+  for(const skin of [0,1])assert.ok(choices.filter(x=>x===skin).length>190&&choices.filter(x=>x===skin).length<310);
  }finally{Math.random=original;}
 });
 test('all source atlases are small valid WebP containers with the expected geometry',()=>{

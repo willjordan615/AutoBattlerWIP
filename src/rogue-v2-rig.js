@@ -1,5 +1,5 @@
 // Art-only Rogue v2. Local canvas 96 × 112, shared ground anchor (48,96).
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-rogue-v2-5317';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-01-rogue-scale-5318';
 export const ROGUE_V2_PARTS=[
  ['cape',1,1,51,49,17,31,46,44],
  ['scarf',56,2,31,20,19,23,28,18],
@@ -21,6 +21,7 @@ export const ROGUE_V2_PARTS=[
  ['nearDagger',68,134,23,37,17,43,20,32],
  ['farDagger',95,134,19,37,61,44,17,33]
 ];
+export const ROGUE_V2_DAGGER_SCALE=.65;
 const PARTS=new Map(ROGUE_V2_PARTS.map(p=>[p[0],p.slice(1)]));
 // Sprite parameters: lift, lean, cape, scarf, near arm/elbow, far arm/elbow,
 // near/far decorative prop orientation, near hip/knee, far hip/knee.
@@ -74,13 +75,19 @@ export function rogueV2Transforms(index=0){
 }
 export function rogueV2WeaponPoint(index=0,distance=16,rear=false){
  const t=rogueV2Transforms(index),x=rear?24:67,y=rear?71:72;
- const p=point(rear?t.nearDagger:t.farDagger,x+distance*.42,y-distance*.88);
+ const d=distance*ROGUE_V2_DAGGER_SCALE;
+ const p=point(rear?t.nearDagger:t.farDagger,x+d*.42,y-d*.88);
  return {x:p.x-48,y:p.y-96};
 }
 const ORDER=['cape','farThigh','farShin','farBoot','nearThigh','nearShin','nearBoot','waist','farUpper','farDagger','farFore','body','head','scarf','farShoulder','nearUpper','nearDagger','nearFore','nearShoulder'];
 export function paintRogueV2(ctx,atlas,index=0){
  const ts=rogueV2Transforms(index);
  for(const name of ORDER){const [sx,sy,sw,sh,x,y,w,h]=PARTS.get(name),t=ts[name];
-  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);ctx.drawImage(atlas,sx,sy,sw,sh,x,y,w,h);ctx.restore();
+  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);
+  if(name==='nearDagger'||name==='farDagger'){
+   const [gx,gy]=name==='nearDagger'?[24,71]:[67,72],k=ROGUE_V2_DAGGER_SCALE;
+   ctx.drawImage(atlas,sx,sy,sw,sh,gx+(x-gx)*k,gy+(y-gy)*k,w*k,h*k);
+  }else ctx.drawImage(atlas,sx,sy,sw,sh,x,y,w,h);
+  ctx.restore();
  }
 }

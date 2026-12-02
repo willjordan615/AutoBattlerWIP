@@ -77,7 +77,7 @@ test('paperdoll caches frames by color and pose',()=>{
 
 test('Bruiser artwork is 20 percent larger without changing the bases or light chassis',()=>{
  assert.equal(BRUISER_ART_MULTIPLIER,1.656);
- assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.44/1.656)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.equal(artScale(11,200,0,'ranged'),artScale(11,200,0,'rogue'));
+ assert.equal(LIGHT_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.728);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'bruiser')-1.728/1.656)<1e-9);assert.equal(RANGED_ART_MULTIPLIER,1.44);assert.ok(Math.abs(artScale(11,200,0,'rogue')/artScale(11,200,0,'ranged')-1.2)<1e-9);
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'bruiser',x:100,y:200,r:11,hp:10,maxHp:20,color:'#64b3ff'});renderer.piece(ctx,p,0,false);
  assert.ok(Math.abs(calls.find(c=>c[0]==='drawImage')[4]-11*STANDEE_SCALE*1.656)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);assert.equal(p.r,11);
 });
@@ -169,13 +169,13 @@ test('alternate pose frames render and are cached for light chassis',()=>{
  }
 });
 
-test('rogue art scale increases by 20 percent without changing base or shrinking near rear wall',()=>{
+test('rogue art scale increases another 20 percent without changing base or shrinking near rear wall',()=>{
  const r=11,old=r*STANDEE_SCALE*LIGHT_ART_MULTIPLIER/96;
- assert.ok(Math.abs(artScale(r,200,0,'rogue')/old-1.2)<1e-9);
+ assert.ok(Math.abs(artScale(r,200,0,'rogue')/old-1.44)<1e-9);
  assert.equal(artScale(r,30,0,'rogue'),artScale(r,200,0,'rogue'));
  const {renderer,calls,ctx}=harness();const p=Object.freeze({id:1,type:'rogue',x:100,y:200,r,hp:10,maxHp:10,color:'#64b3ff'});
  renderer.piece(ctx,p,0,false);const image=calls.filter(c=>c[0]==='drawImage').at(-1);
- assert.ok(Math.abs(image[4]-128*old*1.2)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
+ assert.ok(Math.abs(image[4]-128*old*1.44)<1e-9);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],r+1.5);
  assert.equal(renderer.label(ctx,p),200-artScale(r,200,2,'rogue')*91-10);
 });
 

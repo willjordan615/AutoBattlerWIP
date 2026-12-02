@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-rogue-v2-5317';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-01-rogue-scale-5318';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

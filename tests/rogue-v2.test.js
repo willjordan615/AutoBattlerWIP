@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {ROGUE_V2_PARTS,ROGUE_V2_STYLES,rogueV2Transforms,rogueV2WeaponPoint,paintRogueV2} from '../src/rogue-v2-rig.js';
+import {ROGUE_V2_DAGGER_SCALE,ROGUE_V2_PARTS,ROGUE_V2_STYLES,rogueV2Transforms,rogueV2WeaponPoint,paintRogueV2} from '../src/rogue-v2-rig.js';
 import {createRoguePaperdolls,rogueWeaponPoint} from '../src/rogue-paperdoll.js';
 import {warmAnimationFrames} from '../src/browser/animation-motion.js';
 test('v2 Rogue contains the verified independent art components',()=>{
@@ -25,5 +25,17 @@ test('articulated poses have independent attached props and retain cache identit
   for(const [prop,hand,x,y] of [['nearDagger','nearFore',24,71],['farDagger','farFore',67,72]]){const a=point(t[prop],x,y),b=point(t[hand],x,y);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-8);}
   for(const rear of [true,false])assert.deepEqual(rogueWeaponPoint(i,16,rear,2),rogueV2WeaponPoint(i,16,rear));
   const frame=doll.frame(2,'#64b3ff',i);assert.ok(frame);assert.equal(doll.frame(2,'#64b3ff',i),frame);
+ }
+});
+
+test('shorter v2 decorative daggers scale around their original grip and sockets',()=>{
+ assert.equal(ROGUE_V2_DAGGER_SCALE,.65);
+ const draw=[],ctx={save(){},restore(){},translate(){},rotate(){},drawImage(...args){draw.push(args)}};
+ paintRogueV2(ctx,{},0);
+ for(const [name,gx,gy,rear] of [['nearDagger',24,71,true],['farDagger',67,72,false]]){
+  const [,sx,sy,sw,sh,x,y,w,h]=ROGUE_V2_PARTS.find(p=>p[0]===name),a=draw.find(v=>v[1]===sx&&v[2]===sy&&v[3]===sw&&v[4]===sh);
+  assert.ok(a);assert.deepEqual(a.slice(5),[gx+(x-gx)*.65,gy+(y-gy)*.65,w*.65,h*.65]);
+  const origin=rogueV2WeaponPoint(0,0,rear),tip=rogueV2WeaponPoint(0,16,rear);
+  assert.ok(Math.abs(Math.hypot(tip.x-origin.x,tip.y-origin.y)-16*.65*Math.hypot(.42,.88))<1e-8);
  }
 });
