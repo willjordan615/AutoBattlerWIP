@@ -15,5 +15,8 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
-          python3 -m http.server 8765 > /tmp/ranged-http.log 2>&1 &
+          PORT=8765 node server/index.js > /tmp/ranged-http.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/build.json && break; sleep 1; done
+          npm run audit:architecture
+          node --test tests/modular-ranged.test.js tests/modular-rogue.test.js tests/personalization.test.js tests/chassis-portraits.test.js tests/presentation.test.js
           node scripts/ranged-visual-check.mjs
