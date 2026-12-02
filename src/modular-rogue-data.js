@@ -1,7 +1,7 @@
 // Measured production sprites from the approved Adventurer and Assassin sheets.
 // Common neutral geometry uses the universal rig; source bounds are independent per atlas.
-import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-rogue-5331';
-import {resolveBruiserParts,DEFAULT_ROGUE_LOOK,normalizeRogueLook} from './personalization.js?v=2026-12-02-rogue-5331';
+import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-rogue-default-5332';
+import {resolveBruiserParts,DEFAULT_ROGUE_LOOK,normalizeRogueLook} from './personalization.js?v=2026-12-02-rogue-default-5332';
 export const ROGUE_MODULAR_NAMES=['rogue-adventurer-modular','rogue-assassin-modular'];
 export const ROGUE_MODULAR_SIZES=Object.freeze(Object.fromEntries(ROGUE_MODULAR_NAMES.map(n=>[n,[128,160]])));
 export const ROGUE_MODULAR_HASHES=Object.freeze({

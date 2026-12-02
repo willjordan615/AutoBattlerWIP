@@ -1,5 +1,5 @@
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-rogue-5331';
-import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-rogue-5331';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-02-rogue-default-5332';
+import {DEFAULT_PERSONALIZATION,normalizePersonalization,loadPersonalization,savePersonalization,PERSONALIZATION_KEY,IDENTITY_PALETTES,portraitSelection} from '../personalization.js?v=2026-12-02-rogue-default-5332';
 const $=id=>document.getElementById(id),color='#64b3ff',draft=loadPersonalization();
 let type='bruiser',mode='portrait',pose=0,renderer;
 try{if(!localStorage.getItem(PERSONALIZATION_KEY))draft.bruiser.model='modular';}catch{}
@@ -33,7 +33,7 @@ function controls(){
  for(const [v,t] of options){const option=document.createElement('option');option.value=String(v);option.textContent=t;select.append(option);}select.value=String(value);
  select.addEventListener('change',()=>{const pair=options.find(([v])=>String(v)===select.value);if(pair){update(pair[0]);if(key==='model'||key==='accessory')controls();draw();}});row.append(lab,select);root.append(row);}
  if(type==='bruiser'||type==='rogue'){
-  const isRogue=type==='rogue',b=isRogue?draft.rogueLook:draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(mode==='portrait')b.model='modular';});
+  const isRogue=type==='rogue',b=isRogue?draft.rogueLook:draft.bruiser,fieldB=(label,key,options)=>field(label,key,b[key],options,value=>{b[key]=value;if(isRogue&&key==='model')b.modelExplicit=true;if(mode==='portrait'){b.model='modular';if(isRogue)b.modelExplicit=true;}});
   if(mode==='portrait'){
    title('Face & hair');note('Face edits select the modular '+(isRogue?'Rogue':'Bruiser')+'. Your saved headwear and equipment are kept for Full Body.');
    fieldB('Skin color','skinColor',palette('skinColor'));fieldB('Hair','hair',optional(['Swept','Cropped curls','Long layered','Tied back','Tousled','Undercut']));fieldB('Hair & brow color','hairColor',palette('hairColor'));
@@ -41,7 +41,7 @@ function controls(){
    title('Facial hair');fieldB('Beard','beard',optional(['Short','Full','Trimmed','Goatee']));fieldB('Mustache','mustache',optional(['Classic','Curled','Heavy','Fine']));fieldB('Facial hair color','beardColor',palette('beardColor'));
    title('Accessories');fieldB('Head accessory','accessory',[['none','None'],['headband-0','Headband'],['circlet-0','Circlet'],['laurel-0','Laurel']]);if(b.accessory==='headband-0')fieldB('Headband color','accessoryColor',palette('accessoryColor'));
   }else{
-   title('Appearance');fieldB('Model','model',[['original','Original illustrated'],['modular','Modular · experimental']]);
+   title('Appearance');fieldB('Model','model',isRogue?[['modular','Modular (default)'],['original','Original illustrated']]:[['original','Original illustrated'],['modular','Modular · experimental']]);
    if(isRogue){field('Style','rogue',draft.rogue,[[-1,'Automatic'],[0,'Adventurer'],[1,'Assassin']],v=>{draft.rogue=v;controls();});if(b.model==='modular'){title('Equipment');fieldB('Headwear','headwear',[['default','Appearance headwear'],['none','None']]);if(draft.rogue!==0)fieldB('Assassin mask','mask',[[true,'Equipped'],[false,'None']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);fieldB('Belt pouch','pouch',[[true,'Equipped'],[false,'None']]);fieldB('Paired daggers','daggers',[[true,'Equipped'],[false,'None']]);note('The Adventurer and Assassin use independently articulated painted outfits and the shared customizable face.');}}
    else if(b.model==='modular'){title('Equipment');fieldB('Helmet','headwear',[['none','None'],['helmet','Plumed helmet']]);fieldB('Cape','cape',[[true,'Equipped'],[false,'None']]);fieldB('Held prop','implement',[['sword','Sword'],['mace','Mace']]);fieldB('Shield','shield',[['shield','Heraldic'],['roundShield','Round'],['none','None']]);note('The current plated armor set is retained. More interchangeable sets will appear here as they become available.');}
    else note('Choose Modular to change individual equipment. The original illustrated model remains available.');
