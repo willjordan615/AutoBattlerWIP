@@ -1,8 +1,9 @@
 // Presentation only; all placements are independent illustrated tiles.
-import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-modular-bruiser-5326';
-import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-modular-bruiser-5326';
-import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-modular-bruiser-5326';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-modular-bruiser-5326';
+import {BASE_RIG,ASSET_CATALOG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-personalization-5327';
+import {BRUISER_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-personalization-5327';
+import {bruiserV2Transforms} from './bruiser-v2-rig.js?v=2026-12-02-personalization-5327';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-personalization-5327';
+import {resolveBruiserParts,bruiserLookKey} from './personalization.js?v=2026-12-02-personalization-5327';
 export const MODULAR_ATLASES=Object.keys(MODULAR_ATLAS_SIZES).map(n=>n+'.webp');
 export const MODULAR_PADDING=24;
 const parents={pelvis:null,torso:'pelvis',head:'torso',nearUpper:'torso',nearFore:'nearUpper',nearHand:'nearFore',farUpper:'torso',farFore:'farUpper',farHand:'farFore',nearThigh:'pelvis',nearShin:'nearThigh',nearFoot:'nearShin',farThigh:'pelvis',farShin:'farThigh',farFoot:'farShin'};
@@ -20,8 +21,8 @@ function localPartPoint(p,x,y,t){
  const dx=(x-p.pinX*w)*p.scaleX*(p.mirrorX?-1:1),dy=(y-p.pinY*h)*p.scaleY*(p.mirrorY?-1:1);
  return point(t[p.joint],jx+p.x+dx*Math.cos(a)-dy*Math.sin(a),jy+p.y+dx*Math.sin(a)+dy*Math.cos(a));
 }
-export function modularBruiserWeaponPoint(index=0,distance=22){
- const sword=parts.find(p=>p.id==='sword'),t=modularBruiserTransforms(index),d=Math.max(0,Math.min(1,distance/22)),p=localPartPoint(sword,16-14*d,7+21*d,t);
+export function modularBruiserWeaponPoint(index=0,distance=22,look=null){
+ const sword=(look?resolveBruiserParts(look):parts).find(p=>p.id==='sword'),t=modularBruiserTransforms(index),d=Math.max(0,Math.min(1,distance/22)),p=localPartPoint(sword,sword.asset==='mace'?12:16-14*d,7+21*d,t);
  return{x:p.x-48,y:p.y-96};
 }
 export function modularBounds(index=0){
@@ -29,10 +30,10 @@ export function modularBounds(index=0){
  for(const p of parts){const [w,h]=lookup[p.asset].dest.slice(2);for(const x of [0,w])for(const y of [0,h])coords.push(localPartPoint(p,x,y,t));}
  return{left:Math.min(...coords.map(p=>p.x)),right:Math.max(...coords.map(p=>p.x)),top:Math.min(...coords.map(p=>p.y)),bottom:Math.max(...coords.map(p=>p.y))};
 }
-export function paintModularBruiser(ctx,atlases,index=0){
+export function paintModularBruiser(ctx,atlases,index=0,look=null){
  const t=modularBruiserTransforms(index);let headDrawn=false;
  function head(){const b=BASE_RIG.parts.head,q=t.head;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.drawImage(atlases['universal-base'],...b.source,...b.dest);ctx.restore();headDrawn=true;}
- for(const p of parts){
+ for(const p of (look?resolveBruiserParts(look):parts)){
   if(!headDrawn&&p.layer>=65)head();
   const asset=lookup[p.asset],q=t[p.joint],[jx,jy]=BASE_RIG.parts[p.joint].pivot,[w,h]=asset.dest.slice(2);
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.translate(jx+p.x,jy+p.y);ctx.rotate(p.rotation*Math.PI/180);
@@ -46,7 +47,7 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
  if(pending&&typeof Image==='function'){
   Promise.all(Object.entries(MODULAR_ATLAS_SIZES).map(([name,[w,h]])=>new Promise((resolve,reject)=>{
    const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?resolve([name,im]):reject(Error(name+' dimensions'));im.onerror=()=>reject(Error(name+' load'));
-   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-modular-bruiser-5326',import.meta.url).href;
+   im.src=new URL('../assets/art/'+name+'.webp?v=2026-12-02-personalization-5327',import.meta.url).href;
   }))).then(images=>{atlases=Object.fromEntries(images);pending=false;onReady();}).catch(error=>{pending=false;failed=true;console.warn('Modular Bruiser fallback:',error.message);onReady();});
  }else if(pending){pending=false;failed=true;}
  function team(color){
@@ -59,10 +60,10 @@ export function createModularBruiser({makeCanvas,onReady=()=>{},enabled=false,so
   }
   const result={images,frames:new Map()};if(teams.size>=4)teams.delete(teams.keys().next().value);teams.set(hex,result);return result;
  }
- function frame(color,index=0){try{const t=team(color);if(!t)return null;if(t.frames.has(index))return t.frames.get(index);
-  const c=makeCanvas(96+2*MODULAR_PADDING,112+2*MODULAR_PADDING),g=c.getContext('2d');if(!g)return null;g.translate(MODULAR_PADDING,MODULAR_PADDING);paintModularBruiser(g,t.images,index);
-  if(t.frames.size>=50)t.frames.delete(t.frames.keys().next().value);t.frames.set(index,c);return c;
+ function frame(color,index=0,look=null){try{const t=team(color);if(!t)return null;const key=look?bruiserLookKey(look)+':'+index:index;if(t.frames.has(key))return t.frames.get(key);
+  const c=makeCanvas(96+2*MODULAR_PADDING,112+2*MODULAR_PADDING),g=c.getContext('2d');if(!g)return null;g.translate(MODULAR_PADDING,MODULAR_PADDING);paintModularBruiser(g,t.images,index,look);
+  if(t.frames.size>=50)t.frames.delete(t.frames.keys().next().value);t.frames.set(key,c);return c;
  }catch(error){if(!failed)console.warn('Modular Bruiser drawing fallback:',error.message);failed=true;return null;}}
- function fragments(color){try{const t=team(color);if(!t)return [];return ['cape','shield','nearShoulder'].map(id=>{const p=parts.find(x=>x.id===id),a=lookup[p.asset],[w,h]=a.dest.slice(2),q=localPartPoint(p,0,0,modularBruiserTransforms(0));return{atlas:t.images[a.atlas],src:a.source,dest:[q.x,q.y,w*p.scaleX,h*p.scaleY]};});}catch{return [];}}
+ function fragments(color,look=null){try{const t=team(color);if(!t)return [];const selected=look?resolveBruiserParts(look):parts;return selected.filter(p=>['cape','shield','nearShoulder'].includes(p.id)).map(p=>{const a=lookup[p.asset],[w,h]=a.dest.slice(2),q=localPartPoint(p,0,0,modularBruiserTransforms(0));return{atlas:t.images[a.atlas],src:a.source,dest:[q.x,q.y,w*p.scaleX,h*p.scaleY]};});}catch{return [];}}
  return {frame,fragments,get pending(){return pending;},get ready(){return enabled&&!!atlases&&!failed;}};
 }

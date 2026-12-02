@@ -47,6 +47,7 @@ test('all illustrated battlefield atlases are served as WebP, including versione
    assert.equal(head.headers.get('content-type'),'image/webp',name);
    assert.equal(await head.text(),'');
   }
+  for(const path of ['/personalization.html','/personalization.css','/src/browser/personalization-page.js']){const r=await fetch(url+path+'?v='+version);assert.equal(r.status,200,path);assert.ok((await r.text()).length>100);}
   const missing=await fetch(url+'/assets/art/not-approved.webp');
   assert.equal(missing.status,404);
   await missing.text();
