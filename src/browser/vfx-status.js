@@ -1,9 +1,9 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-02-modular-bruiser-5326';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-02-personalization-5327';
 import {radiusOf} from '../simulation.js?v=engine-360-r11';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-02-modular-bruiser-5326';
-import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-02-modular-bruiser-5326';
-import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-02-modular-bruiser-5326';
+import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-02-personalization-5327';
+import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-02-personalization-5327';
+import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-02-personalization-5327';
 import {drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
 const TAU=Math.PI*2;
 export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
