@@ -1,0 +1,74 @@
+name: Rogue modular visual validation
+on:
+  push:
+    branches: [rogue-modular-art-validation]
+    paths: ['src/modular-rogue*.js','assets/art/rogue-*-modular.webp','.github/workflows/rogue-modular-validation.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - name: Read actual game descriptors and transforms
+        run: |
+          node --input-type=module <<'JS' > /tmp/rogue-poses.json
+          import {BASE_RIG,ASSET_CATALOG} from './src/modular-bruiser-data.js';
+          import {ROGUE_MODULAR_CATALOG,resolveRogueParts,ROGUE_MODULAR_HASHES} from './src/modular-rogue-data.js';
+          import {modularRogueTransforms} from './src/modular-rogue.js';
+          const frames=[0,4,5,6,7,9,10,12,15,16,21,22,24,28,40];
+          const poses=frames.map(i=>({i,t:modularRogueTransforms(i)}));
+          console.log(JSON.stringify({rig:BASE_RIG,catalog:ROGUE_MODULAR_CATALOG.items,parts:[resolveRogueParts(0),resolveRogueParts(1)],hashes:ROGUE_MODULAR_HASHES,poses}));
+          JS
+      - name: Render actual packed sprites using shared identity and inherited joints
+        run: |
+          python - <<'PY'
+          import json, math, hashlib, base64, io
+          from PIL import Image, ImageOps
+          from pathlib import Path
+          d=json.load(open('/tmp/rogue-poses.json'))
+          rig=d['rig'];cat=d['catalog'];atlases={}
+          for n in ['universal-base','illustrated-identity',*d['hashes']]:
+              p=Path('assets/art/'+n+'.webp');raw=p.read_bytes()
+              if n in d['hashes']:assert hashlib.sha256(raw).hexdigest()==d['hashes'][n]
+              atlases[n]=Image.open(p).convert('RGBA')
+          for k,a in cat.items():
+              x,y,w,h=a['source'];im=atlases[a['atlas']]
+              assert 0<=x<x+w<=im.width and 0<=y<y+h<=im.height,k
+          def render(parts,t):
+              out=Image.new('RGBA',(144,160))
+              def draw(a,p):
+                  x,y,w,h=a['source'];tile=atlases[a['atlas']].crop((x,y,x+w,y+h));w,h=a['dest'][2:]
+                  tile=tile.resize((w,h),Image.Resampling.BICUBIC)
+                  jx,jy=rig['parts'][p['joint']]['pivot'];q=t[p['joint']]
+                  theta=q['a']+p['rotation']*math.pi/180;c,s=math.cos(theta),math.sin(theta)
+                  ca,sa=math.cos(q['a']),math.sin(q['a'])
+                  ox=24+q['x']+ca*(jx+p['x'])-sa*(jy+p['y']);oy=24+q['y']+sa*(jx+p['x'])+ca*(jy+p['y'])
+                  sx=p['scaleX']*(-1 if p['mirrorX'] else 1);sy=p['scaleY']*(-1 if p['mirrorY'] else 1)
+                  mat=(c/sx,s/sx,p['pinX']*w-(c*ox+s*oy)/sx,-s/sy,c/sy,p['pinY']*h+(s*ox-c*oy)/sy)
+                  out.alpha_composite(tile.transform(out.size,Image.Transform.AFFINE,mat,Image.Resampling.BICUBIC))
+              def head():
+                  a=rig['parts']['head'];x,y,w,h=a['dest'];jx,jy=a['pivot']
+                  draw({**a,'atlas':'universal-base'},{'joint':'head','x':0,'y':0,'pinX':(jx-x)/w,'pinY':(jy-y)/h,'rotation':0,'scaleX':1,'scaleY':1,'mirrorX':False,'mirrorY':False})
+              done=False
+              for p in parts:
+                  if not done and p['layer']>=65:head();done=True
+                  draw(cat[p['asset']],p)
+              if not done:head()
+              return out
+          for i,parts in enumerate(d['parts']):
+              sheet=Image.new('RGBA',(144*5,160*3),'#555a5c')
+              for j,p in enumerate(d['poses']):
+                  im=render(parts,p['t']);sheet.alpha_composite(im,((j%5)*144,(j//5)*160))
+              # Compact visual evidence, encoded in logs for connector inspection.
+              b=io.BytesIO();sheet.convert('RGB').save(b,'WEBP',quality=85)
+              print('ROGUE_POSES '+str(i)+' '+base64.b64encode(b.getvalue()).decode())
+              print('Validated atlas and pose render',i)
+          PY
