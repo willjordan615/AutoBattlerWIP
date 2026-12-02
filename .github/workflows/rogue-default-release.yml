@@ -1,0 +1,107 @@
+name: Promote modular Rogue default
+on:
+  push:
+    branches: [rogue-default-5332]
+    paths: ['.github/workflows/rogue-default-release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rogue-default-5332
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Promote modular artwork and migrate preferences
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def edit(f,a,b):
+              p=Path(f);s=p.read_text();assert a in s,(f,a);p.write_text(s.replace(a,b))
+          edit('src/personalization.js',"...DEFAULT_BRUISER,headwear:'default'","...DEFAULT_BRUISER,model:'modular',headwear:'default'")
+          edit('src/personalization.js',"return {...normalizeBruiser(b),headwear:","return {...normalizeBruiser(b),model:choose(b.model,['original','modular'],'modular'),headwear:")
+          # Old saved 'original' was the automatic default. Only preserve an explicit choice made in the new release.
+          edit('src/personalization.js',"rogueLook:normalizeRogueLook(input?.rogueLook)","rogueLook:normalizeRogueLook(input?.rogueLook?.modelExplicit?input.rogueLook:{...input?.rogueLook,model:'modular'}),rogueModelVersion:2")
+          edit('src/personalization.js',"model:choose(b.model,['original','modular'],'modular'),headwear:","model:choose(b.model,['original','modular'],'modular'),modelExplicit:b.modelExplicit===true,headwear:")
+          edit('src/personalization.js',"model:'modular',headwear:'default',mask:","model:'modular',modelExplicit:false,headwear:'default',mask:")
+          edit('src/standee-renderer.js',"enabled:editor||modular||looks.rogueLook.model==='modular',sources:modularRogueSources","enabled:true,sources:modularRogueSources")
+          edit('src/standee-renderer.js',"const useRogue=color=>modular||(color===localColor&&looks.rogueLook.model==='modular');","const useRogue=color=>modular||color!==localColor||looks.rogueLook.model!=='original';")
+          edit('src/browser/personalization-page.js',"b[key]=value;if(mode==='portrait')b.model='modular';","b[key]=value;if(isRogue&&key==='model')b.modelExplicit=true;if(mode==='portrait'){b.model='modular';if(isRogue)b.modelExplicit=true;}")
+          edit('src/browser/personalization-page.js',"[['original','Original illustrated'],['modular','Modular · experimental']]","isRogue?[['modular','Modular (default)'],['original','Original illustrated']]:[['original','Original illustrated'],['modular','Modular · experimental']]")
+          edit('tests/modular-rogue.test.js',"normalizePersonalization({rogue:1}).rogueLook.model,'original'","normalizePersonalization({rogue:1}).rogueLook.model,'modular'")
+          p=Path('tests/modular-rogue.test.js')
+          p.write_text(p.read_text()+"""
+          import {createStandeeRenderer} from '../src/standee-renderer.js';
+          test('default modular Rogue renders local and opposing teams without URL opt-in; explicit legacy and failed-load fallback remain',()=>{
+           assert.equal(normalizePersonalization(null).rogueLook.model,'modular');
+           assert.equal(normalizePersonalization({rogueLook:{model:'original'}}).rogueLook.model,'modular');
+           assert.equal(normalizePersonalization({rogueLook:{model:'original',modelExplicit:true}}).rogueLook.model,'original');
+           const calls=[],ctx=new Proxy({getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]??((...a)=>{if(k==='drawImage')calls.push(a);})});
+           const makeCanvas=(width,height)=>({width,height,getContext:()=>ctx});
+           const sources=Object.fromEntries(['universal-base','illustrated-identity',...ROGUE_MODULAR_NAMES].map(n=>[n,{name:n}]));
+           const legacy=[{name:'legacy0'},{name:'legacy1'}];
+           const make=(personalization,modularRogueSources=sources)=>createStandeeRenderer({makeCanvas,makePath:d=>({d}),modular:false,personalization,modularRogueSources,rogueSources:legacy});
+           const r=make({rogue:0});
+           assert.equal(r.portrait('rogue').width,144);
+           assert.equal(r.appearanceFor({id:1,type:'rogue',color:'#64b3ff'}),0);
+           const p={id:2,type:'rogue',x:100,y:100,r:11,hp:10,maxHp:10,color:'#f58086',facing:0};
+           assert.equal(r.piece(ctx,p,0,false),true);assert.ok(calls.some(a=>a[0]===sources['universal-base']));
+           assert.equal(make({rogueLook:{model:'original',modelExplicit:true}}).portrait('rogue').width,128);
+           assert.equal(make({},null).portrait('rogue').width,128);
+          });
+          """)
+          edit('docs/agent-guides/character-art.md','Rogue uses the two original approved illustrated appearances, selected equally with deterministic cosmetic identity','Rogue uses the two modular illustrated appearances by default, selected equally with deterministic cosmetic identity, with the original approved appearances as selectable alternatives and fallback')
+          edit('docs/agent-guides/character-art.md','Rogue retains the two original illustrated appearances by default, with optional modular Adventurer and Assassin sharing the existing body and identity layers.','Rogue defaults to modular Adventurer and Assassin for every team, sharing the existing body and identity layers; the local player may explicitly select original artwork.')
+          edit('docs/agent-guides/character-art.md','Experimental modular Rogue uses the same opt-in query or independently saved Rogue preference; retain legacy fallback','Modular Rogue is enabled by default without a query parameter; retain legacy fallback')
+          edit('index.html','href="./assets/art/rogue-duelist.webp?v=2026-12-02-rogue-5331"','href="./assets/art/rogue-adventurer-modular.webp?v=2026-12-02-rogue-5331"')
+          for f in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              p=Path(f)
+              if not f or p.suffix not in {'.js','.html','.css','.json','.md'}:continue
+              s=p.read_text();t=s.replace('2026-12-02-rogue-5331','2026-12-02-rogue-default-5332').replace('v5.3.31','v5.3.32')
+              if t!=s:p.write_text(t)
+          PY
+      - run: npm run audit:architecture
+      - run: node --test tests/modular-rogue.test.js tests/standee-renderer.test.js tests/architecture.test.js
+      - name: Verify default in real browser
+        run: |
+          npm install --prefix /tmp/rogue-default-browser playwright
+          /tmp/rogue-default-browser/node_modules/.bin/playwright install chromium
+          node server/index.js >/tmp/rogue-server.log 2>&1 &
+          cat >/tmp/rogue-default-browser/check.mjs <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          const base='http://localhost:3000';
+          for(let i=0;i<30;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,500))}
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          const page=await browser.newPage({viewport:{width:390,height:844}});
+          await page.goto(base+'/');
+          const result=await page.evaluate(async()=>{
+           const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-02-rogue-default-5332');
+           const r=createStandeeRenderer({personalization:{rogueLook:{model:'original'}}});
+           let a;for(let i=0;i<100;i++){a=r.portrait('rogue');if(a?.width===144)break;await new Promise(x=>setTimeout(x,50))}
+           const canvas=document.createElement('canvas');canvas.width=400;canvas.height=400;
+           const c=canvas.getContext('2d');
+           const p={id:1,type:'rogue',x:100,y:200,r:11,hp:10,maxHp:10,color:'#f58086',facing:0};
+           return {width:a?.width,enemy:r.piece(c,p,0,false),assets:performance.getEntriesByType('resource').filter(x=>x.name.includes('rogue-')&&x.name.includes('modular.webp')).map(x=>x.name)};
+          });
+          assert.equal(result.width,144);assert.ok(result.enemy);assert.ok(result.assets.some(u=>u.includes('adventurer'))&&result.assets.some(u=>u.includes('assassin')));
+          for(const n of ['rogue-adventurer-modular','rogue-assassin-modular']){const res=await fetch(base+'/assets/art/'+n+'.webp?v=2026-12-02-rogue-default-5332');assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),await readFile(process.cwd()+'/assets/art/'+n+'.webp'))}
+          await browser.close();console.log('Default without opt-in, old preference migration, opponent render and exact atlas HTTP bytes verified',result);
+          JS
+          node /tmp/rogue-default-browser/check.mjs
+      - name: Commit and fast-forward verified release
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm .github/workflows/rogue-default-release.yml
+          git add -u
+          git commit -m 'Default to both modular Rogue appearances for all teams (5.3.32)'
+          git push origin HEAD:rogue-default-5332
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = '707225ca37d57e57e50d4b8bb6450507b6d7ac29'
+          git push origin HEAD:main
