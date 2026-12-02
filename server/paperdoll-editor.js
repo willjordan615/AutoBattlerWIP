@@ -8,6 +8,8 @@ import {ROGUE_MODULAR_NAMES,ROGUE_MODULAR_CATALOG,ROGUE_MODULAR_PLACEMENTS,resol
 import {modularRogueTransforms} from '../src/modular-rogue.js';
 import {midpoint} from '../src/browser/animation-motion.js';
 import {RANGED_ATLASES,RANGED_SOURCE,RANGED_DEST} from '../src/ranged-paperdoll.js';
+import {RANGED_MODULAR_NAMES,RANGED_MODULAR_CATALOG,RANGED_MODULAR_PLACEMENTS,resolveRangedParts} from '../src/modular-ranged-data.js';
+import {modularRangedTransforms} from '../src/modular-ranged.js';
 
 const names=['head','torso','cape','rear-arm','lead-arm','sash','left-leg','right-leg','shoulder','quiver'];
 const joints=['head','torso','torso','nearUpper','farUpper','pelvis','nearThigh','farThigh','nearUpper','torso'];
@@ -15,7 +17,7 @@ const layers=[65,60,1,20,80,61,11,5,83,0];
 const stem=name=>name.replace(/\.webp$/,'');
 const rogueNames=ROGUE_ATLASES.map(stem),rangedNames=RANGED_ATLASES.map(stem);
 const modularNames=Object.keys(MODULAR_ATLAS_SIZES);
-export const EDITOR_ATLASES=[...modularNames,...ROGUE_MODULAR_NAMES,...rogueNames,...rangedNames];
+export const EDITOR_ATLASES=[...modularNames,...ROGUE_MODULAR_NAMES,...RANGED_MODULAR_NAMES,...rogueNames,...rangedNames];
 function placement(id,a){
  const [x,y,w,h]=a.dest,[jx,jy]=BASE_RIG.parts[a.joint].pivot;
  return {id,asset:id,joint:a.joint,x:0,y:0,pinX:(jx-x)/w,pinY:(jy-y)/h,rotation:0,scaleX:1,scaleY:1,mirrorX:false,mirrorY:false,layer:a.layer,opacity:1,visible:true};
@@ -43,7 +45,7 @@ export async function editorData(){
  const urls=Object.fromEntries(EDITOR_ATLASES.map(name=>[name,'/assets/art/'+name+'.webp?v='+identities[name].hash]));
  const hashes=keys=>Object.fromEntries(keys.map(k=>[k,identities[k].hash]));
  const blobs=keys=>Object.fromEntries(keys.map(k=>[k,identities[k].blob]));
- const catalogs={bruiser:ASSET_CATALOG,rogue:rogue.catalog,rogueModular:ROGUE_MODULAR_CATALOG,ranged:ranged.catalog};
+ const catalogs={bruiser:ASSET_CATALOG,rogue:rogue.catalog,rogueModular:ROGUE_MODULAR_CATALOG,ranged:ranged.catalog,rangedModular:RANGED_MODULAR_CATALOG};
  const presets={};
  for(const weapon of ['sword','mace']){
   const parts=BRUISER_PLACEMENTS.parts.map(p=>weapon==='mace'&&p.id==='sword'?{...p,...BRUISER_EQUIPMENT_PLACEMENTS.mace}:{...p});
@@ -60,9 +62,14 @@ export async function editorData(){
   const hidden=ROGUE_MODULAR_PLACEMENTS[i].filter(p=>!shown.has(p.id)).map(p=>({...p,visible:false}));
   presets[atlas]={label:'Rogue · '+(i?'Assassin':'Adventurer')+' (modular)',setId:'rogue-modular',type:'rogueModular',parts:[...parts,...hidden],hashes:hashes(['universal-base','illustrated-identity',...ROGUE_MODULAR_NAMES]),blobIds:blobs(ROGUE_MODULAR_NAMES),fullHead:false};
  }
+ for(const [i,atlas] of RANGED_MODULAR_NAMES.entries()){
+  const parts=resolveRangedParts(i),shown=new Set(parts.map(p=>p.id)),hidden=RANGED_MODULAR_PLACEMENTS[i].filter(p=>!shown.has(p.id)).map(p=>({...p,visible:false}));
+  presets[atlas]={label:'Ranged · '+['Archer','Mage','Hooded Archer','Dark Mage'][i]+' (modular)',setId:'ranged-modular',type:'rangedModular',parts:[...parts,...hidden],hashes:hashes(['universal-base','illustrated-identity',...RANGED_MODULAR_NAMES]),blobIds:blobs(RANGED_MODULAR_NAMES),fullHead:false};
+ }
  const tracks={idle:[0,1,2,3,2,1],walk:[4,midpoint(4,5),5,midpoint(5,6),6,midpoint(5,6),5,midpoint(4,5)],attack:[2,7,midpoint(7,8),8,midpoint(8,9),9,10,midpoint(10,11),11,midpoint(11,12),12,2]};
  const roguePoseTracks=Object.fromEntries(Object.entries(tracks).map(([key,frames])=>[key,frames.map(i=>modularRogueTransforms(i))]));
- return {rig:BASE_RIG,urls,catalogs,presets,roguePoseTracks};
+ const rangedPoseTracks=Object.fromEntries(RANGED_MODULAR_NAMES.map((name,i)=>[name,Object.fromEntries(Object.entries(tracks).map(([key,frames])=>[key,frames.map(f=>modularRangedTransforms(i,f))]))]));
+ return {rig:BASE_RIG,urls,catalogs,presets,roguePoseTracks,rangedPoseTracks};
 }
 export async function populateEditor(template){
  const marker='/* LIVE_GAME_DATA */';
