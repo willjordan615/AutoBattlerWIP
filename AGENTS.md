@@ -1,5 +1,7 @@
 # Agent guide — AutoBattlerWIP
 
+**Repository access reminder (read at the start of every session):** AutoBattlerWIP has authorized GitHub read/write access and connected Railway access to the AutoBattler project. Discover and use both connectors directly; do not ask the owner to reconnect or remind you merely because the local sandbox lacks network access or a tool is not immediately visible. Attempt the relevant connector operations and available execution/transfer routes before declaring a blocker. Distinguish repository/project access from specific tool, sandbox, or deployment limitations, and report only limitations actually observed.
+
 Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependencies. Repository: https://github.com/willjordan615/AutoBattlerWIP. Playable: https://quick-play-production-4fff294f.up.railway.app/.
 
 ## Workflow
@@ -114,3 +116,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Draft feedback: retain the existing compact card grid and manual fighter/slot selection; no module/fighter recommendations. Strengthen selected and locally claimed cards, use a short nonblocking confirmation acknowledgment only after local assignment or successful server response, disable duplicate submissions while pending, and honor reduced motion. Never delay combat or change the draft clock.
 
 - Character presence: advance gait by measured displacement, use chassis-specific stride length, weight transfer and settling, and small cosmetic recoil for substantial observed HP loss. Keep cloth/armor lag in existing cached poses and use the shared interpolated pose fields for the model and effect anchors. Keep cached frame indices bounded at 50 per chassis, with no additional assets, gameplay timing, or simulation changes. Bruiser uses three distinct cosmetic attack silhouettes: lateral sweep, overhead sweep and thrust, with shared attachment transforms and fixed existing pose slots.
+
+**Final access reminder:** You have authorized GitHub read/write and connected Railway access for AutoBattlerWIP. Use them to carry out implementation and verification without requiring another reminder. A local sandbox limitation is not evidence that either connection is unavailable.
