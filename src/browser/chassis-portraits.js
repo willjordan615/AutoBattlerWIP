@@ -1,6 +1,6 @@
 // The default illustrated chassis portraits are assembled from the gameplay
 // atlases by the existing renderer, once per chassis. No extra artwork files.
-export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/bruiser-paperdoll.webp?v=2026-12-01-obstacle-perspective-539","./assets/art/rogue-duelist.webp?v=2026-12-01-obstacle-perspective-539","./assets/art/ranged-archer.webp?v=2026-12-01-obstacle-perspective-539"]);
+export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/bruiser-paperdoll.webp?v=2026-12-01-obstacle-face-5310","./assets/art/rogue-duelist.webp?v=2026-12-01-obstacle-face-5310","./assets/art/ranged-archer.webp?v=2026-12-01-obstacle-face-5310"]);
 export const PORTRAIT_TYPES=Object.freeze(['bruiser','rogue','ranged']);
 export function createChassisPortraits({root=globalThis.document?.documentElement,color='#64b3ff'}={}){
  const ready=new Set();

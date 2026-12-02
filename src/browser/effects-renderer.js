@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-obstacle-perspective-539';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-01-obstacle-face-5310';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-01-obstacle-perspective-539';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-01-obstacle-perspective-539';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-01-obstacle-perspective-539';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-01-obstacle-perspective-539';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-01-obstacle-perspective-539';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-01-obstacle-perspective-539';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-01-obstacle-face-5310';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-01-obstacle-face-5310';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-01-obstacle-face-5310';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-01-obstacle-face-5310';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-01-obstacle-face-5310';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-01-obstacle-face-5310';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -43,7 +43,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-01-obstacle-perspective-539';
+import {healingLabel} from './healing-readouts.js?v=2026-12-01-obstacle-face-5310';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];
