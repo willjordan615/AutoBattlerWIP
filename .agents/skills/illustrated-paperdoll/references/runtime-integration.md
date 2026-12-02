@@ -26,6 +26,17 @@ function drawPart(ctx, atlas, part, angle = 0) {
 
 Group attached decorative equipment inside its limb transform. Whole-body bob/lean and facing flips are presentation only. Test idle/reduced motion, steps, and the existing timing of anticipation/release/recovery. Use a bounded per-team/per-appearance frame cache rather than full frame PNG sequences. The previous project used 25 pose indices including three cosmetic attack variations; adapt rather than requiring exactly 25 in other games.
 
+## Second-generation articulated rigs
+
+For a substantial redesign, use an independently segmented rig rather than moving a flattened illustration. The existing `src/bruiser-v2-rig.js` is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
+
+- Record actual source rectangles, neutral destinations, pivot coordinates and draw order after inspecting the extracted atlas. Never guess atlas coordinates from an unrelated design.
+- Define parent relationships (torso → upper arm → forearm → equipment; hip → thigh → shin → boot). Overlap adjacent armor pieces enough to conceal joints throughout the intended motion. Draw nearer shoulder armor over the connection.
+- Keep pose tables finite and interpolate joint parameters, not whole sprite images. Preserve existing animation timing and the common ground anchor; use separate secondary cloth motion and distinct silhouettes. Reuse reduced-motion, prewarming and cache contracts.
+- Evaluate every frame for clipped limbs, disconnected joints and grip alignment; inspect both the enlarged assembled preview and actual mobile rendering. The v2 architecture alone does not establish that visual quality improved.
+- Keep the previous skin available when comparing a redesign, with stable cosmetic-only weighting if appropriate. Use the resolved loaded appearance for both art and effect sockets, and preload the default portrait atlas.
+- Test source rectangle bounds and overlap, independent equipment draw calls, finite transforms, socket alignment, stable cache identity and exact served bytes.
+
 ## Ownership and cosmetic identity
 
 Use a presentation-only stable hash, for example:

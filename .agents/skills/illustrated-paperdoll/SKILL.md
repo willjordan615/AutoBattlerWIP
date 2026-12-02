@@ -23,11 +23,11 @@ Use `scripts/pack_atlas.py` for transparent input art. See [manifest format](ref
 python scripts/pack_atlas.py components.png manifest.json output/character.webp
 ```
 
-The script writes a compressed WebP with lossless alpha, a rig JSON and an assembled idle preview. Inspect the preview enlarged and at real in-game scale. Fix disconnected joints, distorted proportions, cropped art, halos and incorrect layer order before integrating. Prefer roughly 96–160 pixels per atlas dimension for compact tabletop pieces; use larger only if needed. Aim for single-digit KB per cosmetic variant, not a rigid cap.
+The script writes a compressed WebP with lossless alpha, a rig JSON and an assembled idle preview. Inspect the preview enlarged and at real in-game scale. Fix disconnected joints, distorted proportions, cropped art, halos and incorrect layer order before integrating. Prefer roughly 96–160 pixels per atlas dimension for compact tabletop pieces; use larger only if needed. Aim for single-digit KB per cosmetic variant, not a rigid cap. The approved second-generation Bruiser uses 20 parts in a 128 × 224 atlas (13,346 bytes); prioritize visible articulation over an arbitrary size limit.
 
 ## 3. Rig and animate
 
-Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Reuse existing pose schedules and animation variants wherever possible. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes.
+Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Reuse existing pose schedules and animation variants wherever possible. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes. For a full redraw, plan overlapping upper/lower limbs, separate hands or gauntlets, boots, torso/waist, shoulder plates, head and cloth. Draw held equipment separately from the body. Use hierarchical joint transforms so a child follows its parent and weapon/effect sockets are calculated from the exact same transforms. See `src/bruiser-v2-rig.js` as the existing implementation, not as a universal atlas map.
 
 ## 4. Tint and cache
 
@@ -37,6 +37,7 @@ For alternate cosmetics, use the match seed and persistent actor identity in a p
 
 ## 5. Integrate and verify
 
+- If the generated binary lives in a separate execution environment from the GitHub connector, follow [verified binary asset transfer](../github-binary-asset-transfer/SKILL.md). Transfer the actual bytes and verify the complete Git blob hash before making a release commit.
 - Inspect repository instructions, current branch, asset license notes and renderer contracts before edits. Keep the working engine and classic/vector fallback intact.
 - Update both sprite and ghost/afterimage paths, health-label anchors, ownership indicators, options preview and any asset manifests. Enlarge artwork only, not hitboxes or coin bases, if requested.
 - Check the production server's static-file allowlist, content type, asset paths and cache/version identifiers. For each actual asset, add an HTTP regression test using its exact browser URL and compare response bytes with the checked-in file. Keep access restrictions for unrelated paths.
