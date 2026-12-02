@@ -46,3 +46,18 @@ test('Rogue animation keeps torso and hood stable while limbs and cloth remain d
  assert.ok(Math.abs(a.farUpper.a-b.farUpper.a)>.8);
  assert.ok(Math.abs(c.cape.a-c.body.a)>Math.abs(b.cape.a-b.body.a));
 });
+
+test('Rogue v2 gestures are distinct and all cached sprite components fit the padded frame',()=>{
+ const point=(t,x,y)=>({x:t.x+x*Math.cos(t.a)-y*Math.sin(t.a),y:t.y+x*Math.sin(t.a)+y*Math.cos(t.a)});
+ for(const i of warmAnimationFrames('rogue')){
+  const t=rogueV2Transforms(i);
+  for(const [name,,,,,x,y,w,h] of ROGUE_V2_PARTS){
+   const k=name.endsWith('Dagger')?ROGUE_V2_DAGGER_SCALE:1,gx=name==='nearDagger'?24:67,gy=name==='nearDagger'?71:72;
+   for(const xx of [x,x+w])for(const yy of [y,y+h]){const q=point(t[name],gx+(xx-gx)*k,gy+(yy-gy)*k);assert.ok(q.x>=-16&&q.x<=112&&q.y>=-16&&q.y<=128,'clipped '+name+' frame '+i);}
+  }
+ }
+ const far=i=>rogueV2WeaponPoint(i,0,false),near=i=>rogueV2WeaponPoint(i,0,true),delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ assert.ok(delta(far(9),far(10))>20&&delta(near(9),near(10))<10);
+ assert.ok(delta(near(15),near(16))>40&&delta(far(15),far(16))<10);
+ assert.ok(delta(near(21),near(22))>30&&delta(far(21),far(22))>25);
+});
