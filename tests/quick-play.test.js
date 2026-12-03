@@ -227,3 +227,13 @@ test('Quick Play retains independent chassis outfits without changing match simu
  const s=q.get(a.token);assert.deepEqual(s.outfits[0],profile);assert.deepEqual(s.match,plain.get(b.token).match);
  profile.rogue.armor='armor-03';assert.equal(q.get(a.token,s.revision).outfits[0].rogue.armor,'armor-02');
 });
+
+test('bounded fit adjustments survive the seat snapshot without entering match state',()=>{
+ const {q}=setup(),plain=setup().q;
+ const fit={head:'head-01',armor:'armor-01',outer:'',offsets:{head:[-3,4],armor:[2,-1]}};
+ const bad={...fit,offsets:{head:[200,0]}};
+ assert.throws(()=>q.join('bruiser',undefined,bad),/Invalid cosmetic outfit/);
+ const a=q.join('bruiser',undefined,fit),b=plain.join('bruiser');
+ for(const type of ['rogue','ranged','bruiser']){q.join(type);plain.join(type);}
+ const s=q.get(a.token);assert.deepEqual(s.outfits[0],fit);assert.deepEqual(s.match,plain.get(b.token).match);
+});

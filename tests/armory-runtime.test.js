@@ -72,3 +72,27 @@ test('three chassis profiles preserve legacy outfits and independent choices',as
  assert.equal(validateArmoryProfile({...migrated,extra:1}),null);assert.equal(validateSeatOutfits({...migrated,ranged:{...old,hp:99}}),null);
  assert.ok(validateArmoryProfile(defaultArmoryProfile()));assert.ok(m.has(ARMORY_PROFILE_KEY));
 });
+
+test('nudges are bounded, isolated per slot, and applied to every segment in every pose',async()=>{
+ const {nudgeOutfit,equipArmoryItem,outfitOffset,validateWireOutfit,defaultArmoryProfile,validateArmoryProfile}=await import('../src/armory-outfit.js');
+ const original={head:'head-01',armor:'armor-01',outer:'outer-04'};
+ const adjusted=nudgeOutfit(nudgeOutfit(original,'armor',6,-4),'outer',-3,5);
+ assert.deepEqual(outfitOffset(adjusted,'armor'),[6,-4]);assert.deepEqual(outfitOffset(original,'armor'),[0,0]);
+ for(const pose of Object.keys(ARMORY.base.poseExamples)){
+  const before=armoryDrawList(original,pose),after=armoryDrawList(adjusted,pose);
+  assert.equal(before.length,after.length);
+  for(let i=0;i<before.length;i++){const a=before[i],b=after[i];if(!a.dest)continue;const [x,y]=a.kind==='armor'?[6,-4]:a.kind==='outer'?[-3,5]:[0,0];assert.deepEqual(b.dest,[a.dest[0]+x,a.dest[1]+y,a.dest[2],a.dest[3]]);assert.deepEqual(b.pivot,a.pivot);}
+ }
+ assert.notEqual(outfitKey(original),outfitKey(adjusted));
+ assert.deepEqual(outfitOffset(nudgeOutfit(adjusted,'armor',999,-999),'armor'),[24,-24]);
+ assert.deepEqual(outfitOffset(equipArmoryItem(adjusted,'armor','armor-02'),'armor'),[0,0]);
+ assert.deepEqual(outfitOffset(equipArmoryItem(adjusted,'armor','armor-02'),'outer'),[-3,5]);
+ assert.deepEqual(outfitOffset(nudgeOutfit(adjusted,'armor',0,0,{reset:true}),'armor'),[0,0]);
+ assert.equal(validateWireOutfit({...original,offsets:{armor:[25,0]}}),null);
+ assert.equal(validateWireOutfit({...original,offsets:{armor:[1.5,0]}}),null);
+ assert.equal(validateWireOutfit({...original,offsets:{hp:[1,2]}}),null);
+ assert.deepEqual(validateWireOutfit(adjusted),adjusted);
+ const profile=defaultArmoryProfile();profile.rogue=adjusted;assert.deepEqual(validateArmoryProfile(profile),profile);assert.deepEqual(outfitOffset(profile.bruiser,'armor'),[0,0]);
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const {saveArmoryProfile,readArmoryProfile}=await import('../src/armory-outfit.js');assert.ok(saveArmoryProfile(storage,profile));assert.deepEqual(readArmoryProfile(storage),profile);
+});

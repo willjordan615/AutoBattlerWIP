@@ -4,6 +4,25 @@ const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
 export const ARMORY_STORAGE_KEY='ab.armory.preview.v1';
 export const armoryItem=id=>byId.get(id);
+export const ARMORY_NUDGE_LIMIT=24;
+const bounded=n=>Number.isFinite(n)?Math.max(-ARMORY_NUDGE_LIMIT,Math.min(ARMORY_NUDGE_LIMIT,Math.round(n))):0;
+export function outfitOffset(value,slot){
+ const offset=value?.offsets?.[slot];
+ return Array.isArray(offset)&&offset.length===2?[bounded(offset[0]),bounded(offset[1])]:[0,0];
+}
+export function nudgeOutfit(value,slot,dx=0,dy=0,{reset=false}={}){
+ const next=normalizeOutfit(value);
+ if(!ARMORY_GROUPS.includes(slot)||!next[slot])return next;
+ const [x,y]=outfitOffset(next,slot);
+ return normalizeOutfit({...next,offsets:{...next.offsets,[slot]:reset?[0,0]:[bounded(x+dx),bounded(y+dy)]}});
+}
+export function equipArmoryItem(value,slot,id){
+ const next=normalizeOutfit(value);
+ if(!ARMORY_GROUPS.includes(slot))return next;
+ if(next[slot]!==id){next[slot]=id;if(next.offsets)delete next.offsets[slot];}
+ if(slot==='head'&&id&&armoryItem(next.outer)?.occupies.includes('head')){next.outer='';if(next.offsets)delete next.offsets.outer;}
+ return normalizeOutfit(next);
+}
 export function normalizeOutfit(value={}){
  const result={};
  for(const slot of ARMORY_GROUPS){
@@ -11,18 +30,24 @@ export function normalizeOutfit(value={}){
   result[slot]=typeof id==='string'&&byId.get(id)?.slot===slot?id:slot==='armor'?DEFAULT_OUTFIT.armor:'';
  }
  if(byId.get(result.outer)?.occupies.includes('head'))result.head='';
+ const offsets={};for(const slot of ARMORY_GROUPS){if(!result[slot])continue;const p=outfitOffset(value,slot);if(p[0]||p[1])offsets[slot]=p;}
+ if(Object.keys(offsets).length)result.offsets=offsets;
  return result;
 }
-export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]).join(':');}
+export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':');}
 export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE_KEY);return raw?normalizeOutfit(JSON.parse(raw)):null;}catch{return null;}}
 export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
-// Wire input is intentionally tiny and contains only catalog IDs, never stats or user text.
+// Wire input permits only catalog IDs and bounded integer cosmetic offsets, never stats or user text.
 export function validateWireOutfit(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==ARMORY_GROUPS.length)return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'))return null;
  for(const slot of ARMORY_GROUPS){
   if(!Object.hasOwn(value,slot)||typeof value[slot]!=='string')return null;
   if(value[slot]===''&&slot!=='armor')continue;
   if(byId.get(value[slot])?.slot!==slot)return null;
+ }
+ if(Object.hasOwn(value,'offsets')){
+  const offsets=value.offsets;if(!offsets||typeof offsets!=='object'||Array.isArray(offsets))return null;
+  for(const [slot,p] of Object.entries(offsets))if(!ARMORY_GROUPS.includes(slot)||!value[slot]||!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isInteger(n)&&Math.abs(n)<=ARMORY_NUDGE_LIMIT))return null;
  }
  return normalizeOutfit(value);
 }

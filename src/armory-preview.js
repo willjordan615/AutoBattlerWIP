@@ -1,6 +1,6 @@
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-03-armory-5338';
@@ -19,16 +19,16 @@ export async function startArmory(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,'idle',type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
  function markGear(){for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===outfit()[slot]));}
+ const nudgeButtons=[...document.querySelectorAll('[data-nudge]')];
+ function updateNudge(){const id=outfit()[slot],p=outfitOffset(outfit(),slot);$('nudgeName').textContent=id?armoryItem(id).name:'No piece equipped';$('nudgeValue').textContent='X '+(p[0]>0?'+':'')+p[0]+' · Y '+(p[1]>0?'+':'')+p[1];for(const b of nudgeButtons){const [dx,dy]=b.dataset.nudge.split(',').map(Number);b.disabled=!id||dx<0&&p[0]<=-ARMORY_NUDGE_LIMIT||dx>0&&p[0]>=ARMORY_NUDGE_LIMIT||dy<0&&p[1]<=-ARMORY_NUDGE_LIMIT||dy>0&&p[1]>=ARMORY_NUDGE_LIMIT;}$('nudgeReset').disabled=!id||!(p[0]||p[1]);}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();
+  render($('pose').value);portraits();markGear();updateNudge();
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
  }
  function choose(id){
-  stop();const next={...outfit(),[slot]:id};
-  if(slot==='head'&&id&&armoryItem(next.outer)?.occupies.includes('head'))next.outer='';
-  profile[role]=normalizeOutfit(next);draw(true);
+  stop();profile[role]=equipArmoryItem(outfit(),slot,id);draw(true);
  }
  function gear(){
   $('gear').replaceChildren();
@@ -39,7 +39,7 @@ export async function startArmory(){
    const art=renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
    const title=document.createElement('span');title.textContent=item.name;b.append(title);b.onclick=()=>choose(item.id);$('gear').append(b);
   }
-  for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();
+  for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();updateNudge();
  }
  function clips(){
   $('clip').replaceChildren();for(const [key,label] of [['idle','Idle'],['walk','Walk'],[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery']])$('clip').add(new Option(label,key));
@@ -48,6 +48,8 @@ export async function startArmory(){
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();draw();};}
  for(const b of tabs)b.onclick=()=>{slot=b.dataset.slot;gear();};
  for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
+ for(const b of nudgeButtons)b.onclick=()=>{stop();const step=Number($('nudgeStep').value)===4?4:1,[dx,dy]=b.dataset.nudge.split(',').map(Number);profile[role]=nudgeOutfit(outfit(),slot,dx*step,dy*step);draw(true);};
+ $('nudgeReset').onclick=()=>{stop();profile[role]=nudgeOutfit(outfit(),slot,0,0,{reset:true});draw(true);};
  $('pose').onchange=()=>{stop();draw();};
  function tick(now){if(!playing)return;const duration=$('clip').value==='walk'?950:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;

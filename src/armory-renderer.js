@@ -2,7 +2,7 @@ import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=2026-12-03-armory-5338';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-03-armory-5338';
 import {normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-03-armory-5338';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-03-armory-5338';
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
 export function tintPixels(data,mask,hex){
@@ -22,7 +22,7 @@ export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
  const result=[];
  const part=(id,dest,side)=>result.push({kind:'base',partId:id,source:ARMORY.base.parts[id],dest,...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
- const item=(id,extra={})=>{const e=armoryItem(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest,...extra});};
+ const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:[l+x,t+y,w,h],...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];
