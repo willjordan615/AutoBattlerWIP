@@ -18,3 +18,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Keep all 58 module glyphs, but restore the exact pre-5.3.3 draft card styling and original unboxed mask presentation. No new icon tiles, card category gradients or inspection chip borders. The original selection header is unchanged.
 
 - Draft feedback: retain the existing compact card grid and manual fighter/slot selection; no module/fighter recommendations. Strengthen selected and locally claimed cards, use a short nonblocking confirmation acknowledgment only after local assignment or successful server response, disable duplicate submissions while pending, and honor reduced motion. Never delay combat or change the draft clock.
+
+- Armory: always show the selected equipment category’s positioning D-pad next to the live miniature preview; do not hide fit controls inside a disclosure. Keep the equipped piece name, current offsets, step size and reset visible; disable movement only for an empty slot or a reached bound.
