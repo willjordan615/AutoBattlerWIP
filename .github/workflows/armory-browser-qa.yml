@@ -1,7 +1,5 @@
 name: Armory actual-art browser QA
 on:
-  push:
-    branches: [armory-runtime-integration]
   workflow_dispatch:
 jobs:
   browser:

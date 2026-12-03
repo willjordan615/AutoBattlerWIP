@@ -1,4 +1,4 @@
-import {ARMORY} from './armory-data.js?v=armory-1';
+import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

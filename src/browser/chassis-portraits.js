@@ -1,6 +1,6 @@
 // The default illustrated chassis portraits are assembled from the gameplay
 // atlases by the existing renderer, once per chassis. No extra artwork files.
-export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/miniature-frames.webp?v=2026-12-03-rogue-grip-5337","./assets/art/miniature-fabric.png?v=2026-12-03-rogue-grip-5337"]);
+export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/miniature-frames.webp?v=2026-12-03-armory-5338","./assets/art/miniature-fabric.png?v=2026-12-03-armory-5338"]);
 export const PORTRAIT_TYPES=Object.freeze(['bruiser','rogue','ranged']);
 export function createChassisPortraits({root=globalThis.document?.documentElement,color='#64b3ff'}={}){
  const ready=new Set();

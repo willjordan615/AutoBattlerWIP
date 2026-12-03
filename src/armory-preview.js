@@ -1,7 +1,8 @@
-import {ARMORY} from './armory-data.js?v=armory-1';
-import {ARMORY_GROUPS as groups,DEFAULT_OUTFIT,normalizeOutfit,armoryItem,readOutfit,saveOutfit,createArmoryRenderer} from './armory-renderer.js?v=armory-1';
-import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=armory-1';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=armory-1';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
+import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS as groups,DEFAULT_OUTFIT,normalizeOutfit,armoryItem,readOutfit,saveOutfit,createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
+import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-03-armory-5338';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
  let outfit={...DEFAULT_OUTFIT};try{outfit=readOutfit(localStorage)||outfit;}catch{}
@@ -23,6 +24,7 @@ export async function startArmory(){
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
  $('clip').onchange=()=>{stop();$('scrub').value='0';render(sampleArmoryClip($('clip').value,0));};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+ $('equip').disabled=false;$('equip').onclick=()=>{stop();try{saveOutfit(localStorage,outfit);saveSettings({...loadSettings(),theme:'armory'});}catch{}location.href='./';};
  $('random').disabled=$('reset').disabled=false;$('random').onclick=()=>{outfit=normalizeOutfit(Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})));draw();};$('reset').onclick=()=>{outfit={...DEFAULT_OUTFIT};draw();};draw();
 }
 if(typeof document!=='undefined')startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});

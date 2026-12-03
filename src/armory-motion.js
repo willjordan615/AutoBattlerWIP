@@ -1,5 +1,5 @@
 // Experimental authored pose blocking. Pose selections and timing are presentation only.
-import {ARMORY} from './armory-data.js?v=armory-1';
+import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0)=>Object.freeze({name,near,far});
 export const ARMORY_CLIPS=Object.freeze({

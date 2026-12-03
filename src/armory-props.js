@@ -1,5 +1,5 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {armoryGrip,normalizeArmoryPose} from './armory-motion.js?v=armory-1';
+import {armoryGrip,normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.

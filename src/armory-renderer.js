@@ -1,9 +1,9 @@
-import {ARMORY} from './armory-data.js?v=armory-1';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=armory-1';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=armory-1';
-import {normalizeArmoryPose} from './armory-motion.js?v=armory-1';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=armory-1';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=armory-1';
+import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=2026-12-03-armory-5338';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-03-armory-5338';
+import {normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=2026-12-03-armory-5338';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-03-armory-5338';
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
 export function tintPixels(data,mask,hex){
  const color=teamHex(hex),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),max=Math.max(1,...rgb);
@@ -15,7 +15,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=armory-1',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-03-armory-5338',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){

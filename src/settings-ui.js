@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-rogue-grip-5337';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

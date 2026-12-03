@@ -1,4 +1,4 @@
-import {readOutfit,validateWireOutfit} from './armory-outfit.js?v=armory-1';
+import {readOutfit,validateWireOutfit} from './armory-outfit.js?v=2026-12-03-armory-5338';
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
 const KEY='autobattler-quick-session',LEAVE='autobattler-quick-pending-leave';
 const pendingLeave=()=>{try{return sessionStorage.getItem(LEAVE);}catch{return null;}};
