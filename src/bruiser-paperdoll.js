@@ -1,4 +1,4 @@
-import {BRUISER_V2_PARTS,paintBruiserV2,bruiserV2WeaponPoint} from './bruiser-v2-rig.js?v=2026-12-02-ranged-modular-5333';
+import {BRUISER_V2_PARTS,paintBruiserV2,bruiserV2WeaponPoint} from './bruiser-v2-rig.js?v=2026-12-02-authored-placements-5334';
 // The approved articulated Bruiser is the only illustrated model.
 export const BRUISER_ATLASES=['bruiser-v2.webp'];
 export const PAPERDOLL_PADDING=16;
@@ -26,7 +26,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,onReady=()=>{}}){
  if(!atlas&&typeof Image==='function'){
   const im=new Image();
   im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===224){atlas=im;onReady();}};
-  im.src=new URL('../assets/art/bruiser-v2.webp?v=2026-12-02-ranged-modular-5333',import.meta.url).href;
+  im.src=new URL('../assets/art/bruiser-v2.webp?v=2026-12-02-authored-placements-5334',import.meta.url).href;
  }
  function team(color){
   if(!atlas)return null;
