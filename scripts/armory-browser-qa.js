@@ -1,0 +1,52 @@
+// Development-only actual-browser Armory QA, run in the isolated GitHub job.
+import { chromium } from 'playwright';
+import { createApp } from '../server/index.js';
+import assert from 'node:assert/strict';
+const server=createApp();
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+ const root='http://127.0.0.1:'+server.address().port;
+ await page.goto(root+'/armory.html');
+ await page.waitForFunction(()=>!document.querySelector('#play').disabled);
+ const result=await page.evaluate(async()=>{
+  const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=armory-1');
+  const {ARMORY}=await import('/src/armory-data.js?v=armory-1');
+  const {sampleArmoryClip}=await import('/src/armory-motion.js?v=armory-1');
+  const renderer=createArmoryRenderer();await renderer.prepare();
+  const outfits=[
+   {head:'head-01',armor:'armor-01',outer:'outer-04'},
+   {head:'head-03',armor:'armor-12',outer:'outer-09'},
+   {head:'head-13',armor:'armor-03',outer:'outer-01'},
+   {head:'head-11',armor:'armor-14',outer:''}
+  ],colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
+  const sheet=document.createElement('canvas');sheet.width=640;sheet.height=600;
+  const ctx=sheet.getContext('2d');ctx.fillStyle='#665446';ctx.fillRect(0,0,sheet.width,sheet.height);
+  let samples=0,transparent=0;
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+   const phase=['idle','walk','bruiserRecovery','rogueWindup'][col],pose=sampleArmoryClip(phase,col===0?0:col===1?.65:.25);
+   const frame=renderer.frame(outfits[row],colors[row],pose);
+   if(!frame)throw Error('Missing frame');
+   const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
+   for(let i=3;i<pixels.length;i+=4)if(pixels[i]===0)transparent++;
+   ctx.drawImage(frame,col*160+16,row*150);samples++;
+  }
+  const mobile=document.createElement('canvas');mobile.width=390;mobile.height=140;
+  const g=mobile.getContext('2d');g.fillStyle='#94806a';g.fillRect(0,0,390,140);
+  for(let i=0;i<4;i++){
+   const frame=renderer.frame(outfits[i],colors[i],sampleArmoryClip('walk',i/4));
+   g.drawImage(frame,i*92,15,82,92);
+  }
+  return {samples,transparent,cache:renderer.cacheSizes(),sheet:sheet.toDataURL('image/webp',.72).split(',')[1],mobile:mobile.toDataURL('image/webp',.82).split(',')[1]};
+ });
+ assert.equal(result.samples,16);assert.ok(result.transparent>0);assert.ok(result.cache.frames<=64);
+ await page.locator('#clip').selectOption('rogueRecovery');await page.locator('#play').click();await page.waitForTimeout(400);
+ assert.notEqual(await page.locator('#scrub').inputValue(),'0');await page.locator('#play').click();
+ assert.deepEqual(errors,[]);
+ console.log('ARMORY_CHECK '+JSON.stringify({samples:result.samples,transparent:result.transparent,cache:result.cache,errors}));
+ // Encode actual rendered output for inspection through the job-log connector.
+ console.log('ARMORY_SHEET '+result.sheet);console.log('ARMORY_MOBILE '+result.mobile);
+}finally{await browser?.close();await new Promise(r=>server.close(r));}
