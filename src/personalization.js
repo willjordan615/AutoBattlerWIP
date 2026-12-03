@@ -1,10 +1,10 @@
 // Device-local appearance data. No engine, network or gameplay dependency.
-import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
-import {BRUISER_PLACEMENTS,BRUISER_EQUIPMENT_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-ranged-modular-5333';
+import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-authored-placements-5334';
+import {BRUISER_PLACEMENTS,BRUISER_EQUIPMENT_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-authored-placements-5334';
 export const PERSONALIZATION_KEY='autobattler.personalization.v1';
 export const IDENTITY_PALETTES=Object.freeze({hairColor:['natural','black','brown','auburn','blond','silver'],beardColor:['natural','match','black','brown','auburn','blond','silver'],skinColor:['natural','fair','warm','tan','deep'],accessoryColor:['natural','crimson','forest','violet','ivory']});
 export const DEFAULT_BRUISER=Object.freeze({hairColor:'natural',beardColor:'natural',skinColor:'natural',accessoryColor:'natural',accessory:'none',model:'original',hair:0,eyes:0,brows:0,mouth:0,beard:-1,mustache:-1,headwear:'none',cape:true,shield:'shield',implement:'sword'});
-export const DEFAULT_ROGUE_LOOK=Object.freeze({...DEFAULT_BRUISER,model:'modular',modelExplicit:false,headwear:'default',mask:true,pouch:false,daggers:true});
+export const DEFAULT_ROGUE_LOOK=Object.freeze({...DEFAULT_BRUISER,model:'modular',modelExplicit:false,headwear:'default',mask:false,pouch:false,daggers:true});
 export const DEFAULT_RANGED_LOOK=Object.freeze({...DEFAULT_BRUISER,model:'modular',modelExplicit:false,headwear:'default',quiver:true,book:true,held:true});
 export const DEFAULT_PERSONALIZATION=Object.freeze({bruiser:DEFAULT_BRUISER,rogue:-1,ranged:-1,rogueLook:DEFAULT_ROGUE_LOOK,rangedLook:DEFAULT_RANGED_LOOK});
 const choose=(value,allowed,def)=>allowed.includes(value)?value:def;
@@ -13,7 +13,7 @@ function normalizeBruiser(b={}){
  const legacyAccessory=['headband-0','circlet-0'].includes(b.headwear)?b.headwear:null;
  return {model:choose(b.model,['original','modular'],'original'),hair:integer(b.hair,-1,5,0),eyes:integer(b.eyes,0,5,0),brows:integer(b.brows,0,5,0),mouth:integer(b.mouth,0,4,0),beard:integer(b.beard,-1,3,-1),mustache:integer(b.mustache,-1,3,-1),headwear:choose(b.headwear,['none','helmet'],'none'),accessory:legacyAccessory||choose(b.accessory,['none','headband-0','circlet-0','laurel-0'],'none'),hairColor:choose(b.hairColor,IDENTITY_PALETTES.hairColor,'natural'),beardColor:choose(b.beardColor,IDENTITY_PALETTES.beardColor,'natural'),skinColor:choose(b.skinColor,IDENTITY_PALETTES.skinColor,'natural'),accessoryColor:choose(b.accessoryColor,IDENTITY_PALETTES.accessoryColor,'natural'),cape:b.cape!==false,shield:choose(b.shield,['shield','roundShield','none'],'shield'),implement:choose(b.implement,['sword','mace'],'sword')};
 }
-export function normalizeRogueLook(input={}){const b=input||{};return {...normalizeBruiser(b),model:choose(b.model,['original','modular'],'modular'),modelExplicit:b.modelExplicit===true,headwear:choose(b.headwear,['default','none'],'default'),mask:b.mask!==false,pouch:b.pouch===true,daggers:b.daggers!==false};}
+export function normalizeRogueLook(input={}){const b=input||{};return {...normalizeBruiser(b),model:choose(b.model,['original','modular'],'modular'),modelExplicit:b.modelExplicit===true,headwear:choose(b.headwear,['default','none'],'default'),mask:b.mask===true,pouch:b.pouch===true,daggers:b.daggers!==false};}
 export function normalizeRangedLook(input={}){const b=input||{};return {...normalizeBruiser(b),model:choose(b.model,['original','modular'],'modular'),modelExplicit:b.modelExplicit===true,headwear:choose(b.headwear,['default','none'],'default'),quiver:b.quiver!==false,book:b.book!==false,held:b.held!==false};}
 export function normalizePersonalization(input){return {bruiser:normalizeBruiser(input?.bruiser||{}),rogue:integer(input?.rogue,-1,1,-1),ranged:integer(input?.ranged,-1,3,-1),rogueLook:normalizeRogueLook(input?.rogueLook?.modelExplicit?input.rogueLook:{...input?.rogueLook,model:'modular'}),rogueModelVersion:2,rangedLook:normalizeRangedLook(input?.rangedLook?.modelExplicit?input.rangedLook:{...input?.rangedLook,model:'modular'}),rangedModelVersion:1};}
 export function loadPersonalization(storage){try{return normalizePersonalization(JSON.parse((storage??globalThis.localStorage).getItem(PERSONALIZATION_KEY)));}catch{return normalizePersonalization(null);}}

@@ -1,9 +1,9 @@
 // Modular Ranged pose adapter. Uses the same shared rig and raster cache as Rogue.
-import {BASE_RIG} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
-import {RANGED_MODULAR_CATALOG,RANGED_MODULAR_NAMES,RANGED_MODULAR_SIZES,RANGED_PROP_SOCKETS,resolveRangedParts,rangedIdentity,rangedIndex,isMage} from './modular-ranged-data.js?v=2026-12-02-ranged-modular-5333';
-import {rigTransforms,rigPoint,attachmentPoint,paintModularCharacter,createModularCharacters} from './modular-paperdoll.js?v=2026-12-02-ranged-modular-5333';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-ranged-modular-5333';
-import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-ranged-modular-5333';
+import {BASE_RIG} from './modular-bruiser-data.js?v=2026-12-02-authored-placements-5334';
+import {RANGED_MODULAR_CATALOG,RANGED_MODULAR_NAMES,RANGED_MODULAR_SIZES,RANGED_PROP_SOCKETS,resolveRangedParts,rangedIdentity,rangedIndex,isMage} from './modular-ranged-data.js?v=2026-12-02-authored-placements-5334';
+import {rigTransforms,rigPoint,attachmentPoint,paintModularCharacter,createModularCharacters} from './modular-paperdoll.js?v=2026-12-02-authored-placements-5334';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-authored-placements-5334';
+import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-authored-placements-5334';
 export function modularRangedTransforms(appearance=0,index=0,override=null){
  const p=lightPaperdollPose('ranged',index),s=p.stride,{charge}=rangedFrameState(index),mage=isMage(appearance);
  const rear=mage?-.1-charge*.9:-.42+p.rear*.047,lead=mage?-.2-charge*.26:-.72+p.bowY*.04-p.lead*.025;

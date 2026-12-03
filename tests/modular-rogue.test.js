@@ -39,7 +39,7 @@ test('joint inheritance and grip pin rotate with the correct hand across actual 
 test('independent identity, headwear, mask and equipment visibility; legacy preferences preserved',()=>{
  assert.equal(normalizePersonalization({rogue:1}).rogue,1);assert.equal(normalizePersonalization({rogue:1}).rogueLook.model,'modular');
  assert.ok(resolveRogueParts(0).some(p=>p.id.endsWith('-hat')));
- assert.ok(resolveRogueParts(1).some(p=>p.id.endsWith('-hood')));assert.ok(resolveRogueParts(1).some(p=>p.id.endsWith('-mask')));
+ assert.ok(resolveRogueParts(1).some(p=>p.id.endsWith('-hood')));assert.ok(!resolveRogueParts(1).some(p=>p.id.endsWith('-mask')));assert.ok(resolveRogueParts(1,{mask:true}).some(p=>p.id.endsWith('-mask')));
  assert.ok(!resolveRogueParts(1).some(p=>p.id.startsWith('hair-')));
  const face=resolveRogueParts(1,normalizeRogueLook({hair:3,beard:2,eyes:4,mask:false,headwear:'none'}),{portrait:true});
  assert.ok(face.some(p=>p.asset==='hair-3-front'));assert.ok(face.some(p=>p.asset==='beard-2'));assert.ok(face.some(p=>p.asset==='eyes-4-near'));assert.ok(!face.some(p=>/-(hood|mask)$/.test(p.id)));

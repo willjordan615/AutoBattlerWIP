@@ -1,7 +1,7 @@
 // Shared illustrated modular rig, part drawing and bounded raster caches.
-import {BASE_RIG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
-import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-ranged-modular-5333';
-import {identityAtlases} from './identity-tint.js?v=2026-12-02-ranged-modular-5333';
+import {BASE_RIG,MODULAR_ATLAS_SIZES} from './modular-bruiser-data.js?v=2026-12-02-authored-placements-5334';
+import {tintAccent} from './bruiser-paperdoll.js?v=2026-12-02-authored-placements-5334';
+import {identityAtlases} from './identity-tint.js?v=2026-12-02-authored-placements-5334';
 export const MODULAR_CHARACTER_PADDING=24;
 const parents={pelvis:null,torso:'pelvis',head:'torso',nearUpper:'torso',nearFore:'nearUpper',nearHand:'nearFore',farUpper:'torso',farFore:'farUpper',farHand:'farFore',nearThigh:'pelvis',nearShin:'nearThigh',nearFoot:'nearShin',farThigh:'pelvis',farShin:'farThigh',farFoot:'farShin'};
 export const rigPoint=(t,x,y)=>({x:t.x+x*Math.cos(t.a)-y*Math.sin(t.a),y:t.y+x*Math.sin(t.a)+y*Math.cos(t.a)});
@@ -24,7 +24,7 @@ export function paintModularCharacter(g,atlases,catalog,parts,t){
 export function createModularCharacters({makeCanvas,onReady=()=>{},enabled=false,sources=null,names,atlasSizes,catalog,resolve,paint,lookFor=(_appearance,look)=>look,cacheLimit=8}){
  const sizes={'universal-base':MODULAR_ATLAS_SIZES['universal-base'],'illustrated-identity':MODULAR_ATLAS_SIZES['illustrated-identity'],...atlasSizes};
  let images=sources,failed=false,pending=enabled&&!sources;const cache=new Map();
- if(pending&&typeof Image==='function')Promise.all(Object.entries(sizes).map(([n,[w,h]])=>new Promise((ok,fail)=>{const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?ok([n,im]):fail(Error(n+' dimensions'));im.onerror=()=>fail(Error(n+' load'));im.src=new URL('../assets/art/'+n+'.webp?v=2026-12-02-ranged-modular-5333',import.meta.url).href;}))).then(xs=>{images=Object.fromEntries(xs);pending=false;onReady();}).catch(e=>{pending=false;failed=true;console.warn('Modular artwork fallback:',e.message);onReady();});
+ if(pending&&typeof Image==='function')Promise.all(Object.entries(sizes).map(([n,[w,h]])=>new Promise((ok,fail)=>{const im=new Image();im.onload=()=>im.naturalWidth===w&&im.naturalHeight===h?ok([n,im]):fail(Error(n+' dimensions'));im.onerror=()=>fail(Error(n+' load'));im.src=new URL('../assets/art/'+n+'.webp?v=2026-12-02-authored-placements-5334',import.meta.url).href;}))).then(xs=>{images=Object.fromEntries(xs);pending=false;onReady();}).catch(e=>{pending=false;failed=true;console.warn('Modular artwork fallback:',e.message);onReady();});
  else if(pending){pending=false;failed=true;}
  function team(appearance,color,look){
   if(!enabled||!images||failed)return null;const hex=/^#[0-9a-f]{6}$/i.test(color||'')?color.toLowerCase():'#64b3ff',identity=lookFor(appearance,look),key=JSON.stringify([appearance,hex,identity]);if(cache.has(key))return cache.get(key);
