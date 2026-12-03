@@ -7,14 +7,14 @@ export async function startArmory(){
  let outfit={...DEFAULT_OUTFIT};try{outfit=readOutfit(localStorage)||outfit;}catch{}
  const renderer=createArmoryRenderer();await renderer.prepare();
  let playing=false,start=0,raf=0;
- function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit,$('team').value,pose,{coin:true});}finally{ctx.restore();}}
+ function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit,$('team').value,pose,{coin:true,type:$('role').value});}finally{ctx.restore();}}
  function draw(){
   render($('pose').value);
   const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  for(const g of groups)$(g).value=outfit[g];status.textContent=combined?'Combined hood mantle occupies both head and outerwear slots.':'48 cosmetic pieces · outfit saved on this device';try{if(!saveOutfit(localStorage,outfit))status.textContent='Preview ready · local storage unavailable';}catch{status.textContent='Preview ready · local storage unavailable';}
  }
  for(const g of groups){const el=$(g);if(g!=='armor')el.add(new Option('None',''));for(const e of ARMORY.items.filter(x=>x.slot===g))el.add(new Option(e.name,e.id));el.disabled=false;el.addEventListener('change',()=>{outfit[g]=el.value;if(g==='head'&&outfit.head&&armoryItem(outfit.outer)?.occupies.includes('head'))outfit.outer='';outfit=normalizeOutfit(outfit);draw();});}
- for(const k of ['team','pose'])$(k).addEventListener('change',()=>{stop();draw();});
+ for(const k of ['team','pose','role'])$(k).addEventListener('change',()=>{stop();draw();});
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';}
  function tick(now){if(!playing)return;const duration=$('clip').value==='walk'?950:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
  for(const name of Object.keys(ARMORY_CLIPS))$('clip').add(new Option(name,name));

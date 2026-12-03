@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {ARMORY_PROPS,armoryPropNames,armoryPropPoint,armoryPropTransform} from '../src/armory-props.js';
 import {ARMORY_CLIPS,sampleArmoryClip,armoryMotionPose,armoryGrip} from '../src/armory-motion.js';
 import {ARMORY} from '../src/armory-data.js';
 import {armoryDrawList,normalizeOutfit,outfitKey,readOutfit,saveOutfit,tintPixels,createArmoryRenderer} from '../src/armory-renderer.js';
@@ -24,7 +25,7 @@ test('cosmetic normalization is bounded and rejects arbitrary input',()=>{
 });
 test('shared renderer has bounded caches, stable keys, and a missing-art fallback',async()=>{
  const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},fillRect(){}})});
- const load=async name=>({naturalWidth:name==='armory-base.webp'?512:384,naturalHeight:name==='armory-base.webp'?276:384});
+ const load=async name=>({naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384});
  const r=createArmoryRenderer({makeCanvas,load,teamLimit:2,frameLimit:3});
  assert.equal(r.frame({armor:'armor-01'},'#123456'),null);await r.prepare();assert.ok(r.ready());
  const first=r.frame({armor:'armor-01'},'#123456');assert.ok(first);assert.equal(first,r.frame({armor:'armor-01'},'#123456'));
@@ -49,4 +50,14 @@ test('authored motion is finite, distance-driven and uses one limb/grip transfor
  assert.deepEqual(armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},0),armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},100));
  assert.deepEqual(armoryMotionPose({type:'rogue',attackPhase:'recovery'},0,false),{name:'idle',near:0,far:0});
  assert.doesNotThrow(()=>armoryDrawList({},'constructor'));
+});
+test('illustrated prop transforms use the exact measured hand grip',()=>{
+ for(const type of ['bruiser','rogue','ranged'])for(const clip of Object.keys(ARMORY_CLIPS))for(let i=0;i<=20;i++){
+  const pose=sampleArmoryClip(clip,i/20);
+  for(const name of armoryPropNames(type)){
+   const {side}=ARMORY_PROPS[name],t=armoryPropTransform(name,pose),g=armoryGrip(pose,side);
+   assert.equal(t.x,g.x);assert.equal(t.y,g.y);assert.ok(Number.isFinite(t.rotation));
+  }
+  assert.ok(Object.values(armoryPropPoint(type,pose)).every(Number.isFinite));
+ }
 });

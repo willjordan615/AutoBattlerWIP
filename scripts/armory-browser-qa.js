@@ -28,7 +28,7 @@ try{
   let samples=0,transparent=0;
   for(let row=0;row<4;row++)for(let col=0;col<4;col++){
    const phase=['idle','walk','bruiserRecovery','rogueWindup'][col],pose=sampleArmoryClip(phase,col===0?0:col===1?.65:.25);
-   const frame=renderer.frame(outfits[row],colors[row],pose);
+   const frame=renderer.frame(outfits[row],colors[row],pose,['bruiser','ranged','rogue','bruiser'][row]);
    if(!frame)throw Error('Missing frame');
    const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
    for(let i=3;i<pixels.length;i+=4)if(pixels[i]===0)transparent++;
@@ -37,7 +37,7 @@ try{
   const mobile=document.createElement('canvas');mobile.width=390;mobile.height=140;
   const g=mobile.getContext('2d');g.fillStyle='#94806a';g.fillRect(0,0,390,140);
   for(let i=0;i<4;i++){
-   const frame=renderer.frame(outfits[i],colors[i],sampleArmoryClip('walk',i/4));
+   const frame=renderer.frame(outfits[i],colors[i],sampleArmoryClip('walk',i/4),['bruiser','ranged','rogue','bruiser'][i]);
    g.drawImage(frame,i*92,15,82,92);
   }
   const source=new Image();source.src='/assets/art/miniature-frames.webp';await source.decode();

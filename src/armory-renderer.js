@@ -1,4 +1,5 @@
 import {ARMORY} from './armory-data.js?v=armory-1';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=armory-1';
 import {normalizeArmoryPose} from './armory-motion.js?v=armory-1';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=armory-1';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=armory-1';
@@ -19,7 +20,7 @@ const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
  const result=[];
- const part=(id,dest,side)=>result.push({kind:'base',source:ARMORY.base.parts[id],dest,...(side?{pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
+ const part=(id,dest,side)=>result.push({kind:'base',partId:id,source:ARMORY.base.parts[id],dest,...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
  const item=id=>{const e=armoryItem(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
  item(outfit.armor);
@@ -32,15 +33,18 @@ export function armoryDrawList(value,pose='idle'){
 }
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
- let base=null,loaded=null,loading=null,error=null;
+ let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
  const teams=new Map(),frames=new Map(),masks=[];
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
-  if(!loading)loading=Promise.all([load('armory-base.webp'),...ARMORY_GROUPS.flatMap(g=>[load('armory-'+g+'.webp'),load('armory-'+g+'-mask.png')])]).then(([b,...images])=>{
+  if(!loading)loading=Promise.all([load('armory-base.webp'),...ARMORY_GROUPS.flatMap(g=>[load('armory-'+g+'.webp'),load('armory-'+g+'-mask.png')]),load(PROP_ATLAS),load(PROP_MASK)]).then(([b,...all])=>{
+   const images=all.slice(0,6),[pa,pm]=all.slice(6);
+   if([pa,pm].some(im=>im.naturalWidth!==576||im.naturalHeight!==240))throw Error('Unexpected prop atlas size');
    if(b.naturalWidth!==512||b.naturalHeight!==276||images.some(im=>im.naturalWidth!==384||im.naturalHeight!==384))throw Error('Unexpected atlas size');
    for(let i=0;i<ARMORY_GROUPS.length;i++){
     const c=makeCanvas(384,384),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(images[2*i+1],0,0);masks[i]=g.getImageData(0,0,384,384).data;
    }
+   const c=makeCanvas(576,240),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(pm,0,0);propMask=g.getImageData(0,0,576,240).data;propAtlas=pa;
    base=b;loaded=images;onReady();return true;
   }).catch(e=>{error=e;throw e;});
   return loading;
@@ -54,11 +58,12 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    const c=makeCanvas(384,384),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(loaded[2*i],0,0);
    const im=g.getImageData(0,0,384,384);tintPixels(im.data,masks[i],key);g.putImageData(im,0,0);result[ARMORY_GROUPS[i]]=c;
   }
+  const c=makeCanvas(576,240),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(propAtlas,0,0);const im=g.getImageData(0,0,576,240);tintPixels(im.data,propMask,key);g.putImageData(im,0,0);result.props=c;
   return remember(teams,key,result,teamLimit);
  }
- function draw(ctx,value,color,pose='idle',{coin=false}={}){
+ function draw(ctx,value,color,pose='idle',{coin=false,type=null}={}){
   if(!ready())return false;
-  const atlases=tinted(color);
+  const atlases=tinted(color),propNames=armoryPropNames(type);
   ctx.save();
   try{
    if(coin){
@@ -66,12 +71,17 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     ctx.fillStyle=teamHex(color);ctx.beginPath();ctx.ellipse(120,222,55,14,0,0,Math.PI*2);ctx.fill();
    }
    for(const part of armoryDrawList(value,pose)){
+    if(part.partId?.startsWith('hand-')){
+     if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
+     if(part.side==='far'&&propNames.includes('staff'))drawArmoryProp(ctx,atlases.props,'staff',pose);
+    }
     if(part.kind==='face'){
      ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
     }else{
      const image=part.kind==='base'?base:atlases[part.kind];
      if(part.angle){ctx.save();try{ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
      else ctx.drawImage(image,...part.source,...part.dest);
+     if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
    }
    return true;
@@ -79,14 +89,14 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  }
  // Transparent cached frame in the existing standee coordinate contract.
  // This remains experimental until moving apparel and held props are validated.
- function frame(value,color,pose='idle'){
+ function frame(value,color,pose='idle',type=null){
   if(!ready()||!value)return null;
-  const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far;
+  const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'');
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;
   g.translate(64-120*.42,112-225*.42);g.scale(.42,.42);
-  if(!draw(g,value,color,p))return null;
+  if(!draw(g,value,color,p,{type}))return null;
   return remember(frames,key,c,frameLimit);
  }
  return {ready,prepare,draw,frame,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
