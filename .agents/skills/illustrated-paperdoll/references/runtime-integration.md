@@ -30,7 +30,7 @@ Group attached decorative equipment inside its limb transform. Whole-body bob/le
 
 ## Second-generation articulated rigs
 
-For the stylized redraw, use the simplest independently segmented rig supporting intended poses and modular cosmetics; the old twenty-part rig is an implementation example, not a required joint count. Follow [character animation](../../character-animation/SKILL.md) for authored key poses and playback. The existing `src/bruiser-v2-rig.js` is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
+For the stylized redraw, use the simplest independently segmented rig supporting intended poses and modular cosmetics; the old twenty-part rig is an implementation example, not a required joint count. Follow [character animation](../../character-animation/SKILL.md) for authored key poses and playback. The retired `src/bruiser-v2-rig.js` in Git history is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
 
 - Record actual source rectangles, neutral destinations, pivot coordinates and draw order after inspecting the extracted atlas. Never guess atlas coordinates from an unrelated design.
 - Define parent relationships (torso → upper arm → forearm → equipment; hip → thigh → shin → boot). Overlap adjacent armor pieces enough to conceal joints throughout the intended motion. Draw nearer shoulder armor over the connection.

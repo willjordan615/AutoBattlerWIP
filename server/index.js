@@ -1,6 +1,5 @@
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
-import {populateEditor,EDITOR_ATLASES} from './paperdoll-editor.js';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
@@ -117,23 +116,14 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
    if(path==='/health'&&req.method==='GET')return json(res,200,{ok:true});
    if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
    const p=decodeURIComponent(path==='/'?'/index.html':path);
-   if(!/^\/(?:tools\/paperdoll\/editor\.html|index\.html|personalization\.html|personalization\.css|style\.css|presentation\.css|assets\/art\/(?:(?:keep|grain|bruiser|rogue|ranged)\.svg|(?:bruiser|rogue|ranged)-painted\.webp|(?:bruiser-v2|universal-base|illustrated-identity|bruiser-armor|bruiser-equipment|rogue-duelist|rogue-hooded|rogue-adventurer-modular|rogue-assassin-modular|ranged-archer|ranged-mage|ranged-hooded|ranged-dark-mage|ranged-archer-modular|ranged-mage-modular|ranged-hooded-modular|ranged-dark-mage-modular)\.webp)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
+   if(!/^\/(?:index\.html|style\.css|presentation\.css|assets\/art\/(?:(?:keep|grain|bruiser|rogue|ranged)\.svg|(?:bruiser|rogue|ranged)-painted\.webp|(?:bruiser-paperdoll|bruiser-dark|rogue-duelist|rogue-hooded|ranged-archer|ranged-mage|ranged-hooded|ranged-dark-mage)\.webp)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
    const file=resolve(root,'.'+p);if(!file.startsWith(root.endsWith(sep)?root:root+sep))return json(res,404,{error:'Not found'});
    let data;try{data=await readFile(file);}catch{return json(res,404,{error:'Not found'});}
-   if(p==='/tools/paperdoll/editor.html')data=Buffer.from(await populateEditor(data.toString('utf8')));
    const ext=extname(file),compressible=['.js','.css','.svg','.html','.json'].includes(ext);
    const acceptsGzip=String(req.headers['accept-encoding']||'').split(',').some(part=>/^\s*gzip\s*(?:;\s*q=(?:1(?:\.0*)?|0\.[0-9]*[1-9][0-9]*))?\s*$/i.test(part));
    const compressed=compressible&&data.length>=1024&&acceptsGzip;
    const etag='"'+createHash('sha256').update(data).digest('hex')+(compressed?'-gzip':'')+'"';
    const staticHeaders={...headers,'Cache-Control':'no-cache','Content-Type':MIME[ext],ETag:etag};
-   if(p==='/tools/paperdoll/editor.html'){
-    // Isolated development editor: hash-pinned script and public game atlas images only.
-    const code=data.toString('utf8').match(/<script>([\s\S]*?)<\/script>/)?.[1];
-    if(!code)return json(res,500,{error:'Editor unavailable'});
-    const hash=createHash('sha256').update(code).digest('base64');
-    staticHeaders['Content-Security-Policy']="sandbox allow-scripts allow-downloads; default-src 'none'; script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-   }
-   if(EDITOR_ATLASES.some(name=>p==='/assets/art/'+name+'.webp'))staticHeaders['Access-Control-Allow-Origin']='*';
    if(compressible)staticHeaders.Vary='Accept-Encoding';
    if(compressed)staticHeaders['Content-Encoding']='gzip';
    if(String(req.headers['if-none-match']||'').split(',').some(tag=>tag.trim().replace(/^W\//,'')===etag||tag.trim()==='*')){res.writeHead(304,staticHeaders);return res.end();}

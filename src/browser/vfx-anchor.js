@@ -1,9 +1,9 @@
-import {animationFields} from './animation-motion.js?v=2026-12-02-authored-placements-5334';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-02-authored-placements-5334';
+import {animationFields} from './animation-motion.js?v=2026-12-02-legacy-art-5335';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-02-legacy-art-5335';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-02-authored-placements-5334';
-import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-02-authored-placements-5334';
+import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-02-legacy-art-5335';
+import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-02-legacy-art-5335';
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
 export function projectilePoint(shot,standee,appearance=0,animate=true){
@@ -22,7 +22,7 @@ export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resol
   const a=Number.isFinite(u.facing)?u.facing:0;
   return {x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,scale:1};
  }
- const piece={id:u.id,owner:u.owner,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
+ const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
  return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,appearance);
 }
 export function bodyBounds(u,time,standee=false,animate=true){

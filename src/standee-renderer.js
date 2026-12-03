@@ -1,29 +1,25 @@
-import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-02-authored-placements-5334';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-02-authored-placements-5334';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-02-authored-placements-5334';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-02-authored-placements-5334';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-02-authored-placements-5334';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-02-authored-placements-5334';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-02-authored-placements-5334';
-import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-02-authored-placements-5334';
-import {createBruiserPaperdoll,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-02-authored-placements-5334';
-import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-02-authored-placements-5334';
-import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-02-authored-placements-5334';
-import {createModularBruiser,modularBruiserWeaponPoint} from './modular-bruiser.js?v=2026-12-02-authored-placements-5334';
-import {createModularRogues,modularRogueWeaponPoint} from './modular-rogue.js?v=2026-12-02-authored-placements-5334';
-import {createModularRanged,modularRangedWeaponPoint} from './modular-ranged.js?v=2026-12-02-authored-placements-5334';
-import {loadPersonalization,normalizePersonalization} from './personalization.js?v=2026-12-02-authored-placements-5334';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-02-authored-placements-5334';
+import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-02-legacy-art-5335';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-02-legacy-art-5335';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-02-legacy-art-5335';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-02-legacy-art-5335';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-02-legacy-art-5335';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-02-legacy-art-5335';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-02-legacy-art-5335';
+import {paintStandee,STANDEE_TYPES,createLightPaperdolls,lightPaperdollFrame} from './standee-art.js?v=2026-12-02-legacy-art-5335';
+import {createBruiserPaperdoll,bruiserAppearance,paperdollFrame,PAPERDOLL_PADDING,bruiserWeaponPoint} from './bruiser-paperdoll.js?v=2026-12-02-legacy-art-5335';
+import {createRoguePaperdolls,rogueAppearance,rogueWeaponPoint} from './rogue-paperdoll.js?v=2026-12-02-legacy-art-5335';
+import {createRangedPaperdolls,rangedAppearance,rangedWeaponPoint} from './ranged-paperdoll.js?v=2026-12-02-legacy-art-5335';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-02-legacy-art-5335';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 // Uniform cosmetic scale; coin bases and simulation geometry are unchanged.
 export const STANDEE_SCALE=4.05*1.10;
-export const BRUISER_ART_MULTIPLIER=1.4904; // Articulated Bruiser scaled down 10%; ground base unchanged.
+export const BRUISER_ART_MULTIPLIER=1.20;
 export const LIGHT_ART_MULTIPLIER=1.20;
-export const ROGUE_ART_MULTIPLIER=1.5552; // Rogue artwork scaled down 10%; ground base unchanged.
-export const RANGED_ART_MULTIPLIER=1.584; // All ranged artwork enlarged 10%; ground base unchanged.
+export const ROGUE_ART_MULTIPLIER=1.5552;
+export const RANGED_ART_MULTIPLIER=1.584;
 export const artScale=(r,_y,_bob=0,type=null)=>r*STANDEE_SCALE*(type==='bruiser'?BRUISER_ART_MULTIPLIER:type==='rogue'?ROGUE_ART_MULTIPLIER:type==='ranged'?RANGED_ART_MULTIPLIER:1)/96;
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
@@ -57,7 +53,7 @@ function selectedFrame(piece,time,animate,variant){
 export function standeeWeaponPoint(piece,time,animate=true,appearance=0,variant=0){
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type);
  const index=selectedFrame(piece,time,animate,variant);
- const socket=piece.type==='bruiser'?bruiserWeaponPoint(index,22):piece.type==='rogue'?rogueWeaponPoint(index,16):rangedWeaponPoint(appearance,index);
+ const socket=piece.type==='bruiser'?bruiserWeaponPoint(index):piece.type==='rogue'?rogueWeaponPoint(index,16):rangedWeaponPoint(appearance,index);
  return {x:piece.x+pose.flip*s*(socket.x*Math.cos(pose.lean)-socket.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*Math.sin(pose.lean)+socket.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
 }
 export function createAttackVariationCycle(){
@@ -75,39 +71,20 @@ export function createAttackVariationCycle(){
   s.phase=phase||null;s.elapsed=elapsed;return s.variant;
  };
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,rogueSources=null,rangedSources=null,modularSources=null,modularRogueSources=null,modularRangedSources=null,personalization=null,editor=false,modular=typeof location!=='undefined'&&new URLSearchParams(location.search).get('modular')==='1'}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
  const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const attackVariant=createAttackVariationCycle();
- const classicDoll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,onReady});
- const looks=personalization?normalizePersonalization(personalization):loadPersonalization();
- let localColor='#64b3ff',localSeat=0;
- function setLocalTeam(color,seat=0){localColor=color;localSeat=seat;}
- const isLocal=p=>p?.color!=null?p.color===localColor:p?.owner===localSeat;
- const useModular=color=>modular||(color===localColor&&looks.bruiser.model==='modular');
- const lookFor=color=>color===localColor&&looks.bruiser.model==='modular'?looks.bruiser:null;
- const modularDoll=createModularBruiser({makeCanvas,onReady,enabled:editor||modular||looks.bruiser.model==='modular',sources:modularSources});
- const doll={frame:(color,index)=>(useModular(color)?modularDoll.frame(color,index,lookFor(color)):null)||classicDoll.frame(color,index),fragments:color=>useModular(color)&&modularDoll.ready?modularDoll.fragments(color,lookFor(color)):classicDoll.fragments(color)};
- const bruiserSocket=(index,distance,color)=>useModular(color)&&modularDoll.ready?modularBruiserWeaponPoint(index,distance,lookFor(color)):bruiserWeaponPoint(index,distance);
+ const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
  const rogues=createRoguePaperdolls({makeCanvas,sources:rogueSources,onReady});
- const modularRogues=createModularRogues({makeCanvas,onReady,enabled:true,sources:modularRogueSources});
- const useRogue=color=>modular||color!==localColor||looks.rogueLook.model!=='original';
- const rogueLookFor=color=>color===localColor&&looks.rogueLook.model==='modular'?looks.rogueLook:null;
- const rogueArt=(appearance,color,frame)=>(useRogue(color)?modularRogues.frame(appearance,color,frame,rogueLookFor(color)):null)||rogues.frame(rogues.resolveAppearance(appearance),color,frame);
- const rogueSocket=(appearance,index,color,rear=false)=>useRogue(color)&&modularRogues.ready?modularRogueWeaponPoint(appearance,index,rear,rogueLookFor(color)):rogueWeaponPoint(index,12,rear);
  const ranged=createRangedPaperdolls({makeCanvas,sources:rangedSources,onReady});
- const modularRanged=createModularRanged({makeCanvas,onReady,enabled:true,sources:modularRangedSources});
- const useRanged=color=>modular||color!==localColor||looks.rangedLook.model!=='original';
- const rangedLookFor=color=>color===localColor&&looks.rangedLook.model==='modular'?looks.rangedLook:null;
- const rangedArt=(appearance,color,index)=>(useRanged(color)?modularRanged.frame(appearance,color,index,rangedLookFor(color)):null)||ranged.frame(appearance,color,index);
- const rangedSocket=(appearance,index,color)=>useRanged(color)&&modularRanged.ready?modularRangedWeaponPoint(appearance,index,rangedLookFor(color)):rangedWeaponPoint(appearance,index);
  let appearanceSeed=0;
- const appearanceFor=p=>p.type==='bruiser'?0:p.type==='ranged'?(isLocal(p)&&looks.ranged>=0?looks.ranged:rangedAppearance(p.id,appearanceSeed)):(useRogue(p.color)&&modularRogues.ready?(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed)):rogues.resolveAppearance(isLocal(p)&&looks.rogue>=0?looks.rogue:rogueAppearance(p.id,appearanceSeed)));
+ const appearanceFor=p=>p.type==='bruiser'?bruiserAppearance(p.id,appearanceSeed):p.type==='ranged'?rangedAppearance(p.id,appearanceSeed):rogues.resolveAppearance(rogueAppearance(p.id,appearanceSeed));
  function setAppearanceSeed(seed){appearanceSeed=Number(seed)||0;}
  function sprite(type,color,frame=0,appearance=0){
-  if(type==='rogue'){const art=rogueArt(appearance,color,frame);if(art)return art;}
-  if(type==='ranged'){const art=rangedArt(appearance,color,frame);if(art)return art;}
-  if(type==='bruiser'){const art=doll.frame(color,frame);if(art)return art;}
+  if(type==='rogue'){const art=rogues.frame(appearance,color,frame);if(art)return art;}
+  if(type==='ranged'){const art=ranged.frame(appearance,color,frame);if(art)return art;}
+  if(type==='bruiser'){const art=doll.frame(color,frame,appearance);if(art)return art;}
   if(type==='rogue'||type==='ranged'){const art=lightDolls.frame(type,color,frame);if(art)return art;}
   if(!makePath)return null;
   if(!sprites.has(type)){
@@ -119,20 +96,13 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // UI portraits use the very same assembled idle frame as the illustrated
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
-  if(type==='bruiser')return useModular(localColor)&&modularDoll.pending?null:(useModular(localColor)?modularDoll.frame(color,0,lookFor(localColor)):null)||classicDoll.frame(color,0);
-  if(type==='rogue')return useRogue(localColor)&&modularRogues.pending?null:rogueArt(looks.rogue>=0?looks.rogue:0,color,0);
-  if(type==='ranged')return useRanged(localColor)&&modularRanged.pending?null:rangedArt(looks.ranged>=0?looks.ranged:0,color,0);
-  return null;
- }
- function previewFrame(type,selection,index=0,color='#64b3ff'){
-  const config=normalizePersonalization(selection);
-  if(type==='bruiser')return config.bruiser.model==='modular'?modularDoll.frame(color,index,config.bruiser):classicDoll.frame(color,index);
-  if(type==='rogue')return config.rogueLook.model==='modular'?modularRogues.frame(Math.max(0,config.rogue),color,index,config.rogueLook):rogues.frame(Math.max(0,config.rogue),color,index);
-  if(type==='ranged')return config.rangedLook.model==='modular'?(modularRanged.frame(Math.max(0,config.ranged),color,index,config.rangedLook)||(!modularRanged.pending?ranged.frame(Math.max(0,config.ranged),color,index):null)):ranged.frame(Math.max(0,config.ranged),color,index);
+  if(type==='bruiser')return doll.frame(color,0,0);
+  if(type==='rogue')return rogues.frame(rogues.resolveAppearance(0),color,0);
+  if(type==='ranged')return ranged.frame(0,color,0);
   return null;
  }
  function drawArt(ctx,art,s){
-  const extra=(art.width-96)/2,pad=extra>=0&&art.height===112+2*extra?extra:0;
+  const pad=art.width===96+2*PAPERDOLL_PADDING&&art.height===112+2*PAPERDOLL_PADDING?PAPERDOLL_PADDING:0;
   ctx.drawImage(art,(-48-pad)*s,(-96-pad)*s,(96+2*pad)*s,(112+2*pad)*s);
  }
  function available(){return STANDEE_TYPES.every(t=>!!sprite(t));}
@@ -175,12 +145,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.restore();
  }
  function weaponPoint(p,time,animate=true){
-  const variant=animate?attackVariant(p,time):0;
-  const color=p.color??(isLocal(p)?localColor:null);
-  const modularBruiser=p.type==='bruiser'&&modularDoll.ready&&useModular(color),modularRogue=p.type==='rogue'&&modularRogues.ready&&useRogue(color),modularRange=p.type==='ranged'&&modularRanged.ready&&useRanged(color);
-  if(!modularBruiser&&!modularRogue&&!modularRange)return standeeWeaponPoint(p,time,animate,appearanceFor(p),variant);
-  const pose=poseFor(p,time,animate),s=artScale(p.r,p.y,pose.bob,p.type),index=selectedFrame(p,time,animate,variant),q=modularRogue?rogueSocket(appearanceFor(p),index,color):modularRange?rangedSocket(appearanceFor(p),index,color):bruiserSocket(index,22,color);
-  return {x:p.x+pose.flip*s*(q.x*Math.cos(pose.lean)-q.y*Math.sin(pose.lean)),y:Math.max(4-ARENA_HEADROOM,p.y-pose.bob+s*(q.x*Math.sin(pose.lean)+q.y*Math.cos(pose.lean))),scale:Math.max(.75,Math.min(1.45,s))};
+  return standeeWeaponPoint(p,time,animate,appearanceFor(p),animate?attackVariant(p,time):0);
  }
  function piece(ctx,p,time,animate=true){
   const variant=animate?attackVariant(p,time):0;
@@ -193,8 +158,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   if(p.enchantment?.burning||p.enchantment?.chain){
    // Use the very same frame and transforms as the weapon artwork, including
    // the second dagger. Place diffuse light over the weapon, not the feet.
-   const sockets=p.type==='bruiser'?[bruiserSocket(index,10,p.color),bruiserSocket(index,22,p.color)]:
-    p.type==='rogue'?[rogueSocket(appearance,index,p.color),rogueSocket(appearance,index,p.color,true)]:[rangedSocket(appearance,index,p.color)];
+   const sockets=p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
+    p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
    const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
    drawWeaponGlow(ctx,points,p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
@@ -213,7 +178,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.save();ctx.globalAlpha=pose.alpha*.8;base(ctx,p);ctx.restore();
    ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3);ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
    if(!reducedMotion&&pose.scatter>0){
-    const fragments=type==='bruiser'?doll.fragments(color):type==='rogue'?(useRogue(color)&&modularRogues.ready?modularRogues.fragments(skin,color,rogueLookFor(color)):rogues.fragments(skin,color)):(useRanged(color)&&modularRanged.ready?modularRanged.fragments(skin,color,rangedLookFor(color)):ranged.fragments(skin,color));
+    const fragments=type==='bruiser'?doll.fragments(color,skin):type==='rogue'?rogues.fragments(skin,color):ranged.fragments(skin,color);
     for(let i=0;i<fragments.length;i++){
      const part=fragments[i],[px,py,w,h]=part.dest,dir=i%2?-1:1;
      const t=pose.scatter,dx=(px+w/2-48)*scale*flip*(1-t*.75)+dir*(13+i*5)*t*scale;
@@ -252,5 +217,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {available,portrait,previewFrame,setLocalTeam,appearanceFor,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

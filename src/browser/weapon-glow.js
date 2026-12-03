@@ -1,6 +1,6 @@
 // Persistent cosmetic enchantment glow. Radial gradients have no hard edge;
 // never depend on the pooled particle budget, frame cadence, or simulation RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-02-authored-placements-5334';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-02-legacy-art-5335';
 const cache=createVfxSpriteCache(2);
 const PALETTES={
  burning:['#fff2bb','#ffab52','#e65327'],

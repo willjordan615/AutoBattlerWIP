@@ -1,7 +1,7 @@
-import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-authored-placements-5334';
+import {rangedFrameState} from './browser/animation-motion.js?v=2026-12-02-legacy-art-5335';
 // Illustrated Ranged cosmetics. No gameplay state or random draws.
-import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-authored-placements-5334';
-import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-authored-placements-5334';
+import {tintAccent,PAPERDOLL_PADDING} from './bruiser-paperdoll.js?v=2026-12-02-legacy-art-5335';
+import {lightPaperdollPose} from './standee-art.js?v=2026-12-02-legacy-art-5335';
 export const RANGED_ATLASES=['ranged-archer.webp','ranged-mage.webp','ranged-hooded.webp','ranged-dark-mage.webp'];
 export function rangedAppearance(id=0,seed=0){
  let n=(Number(seed)^0x72e319ab^Math.imul(Number(id)+1,0x9e3779b1))|0;
@@ -10,13 +10,13 @@ export function rangedAppearance(id=0,seed=0){
  return ((n^(n>>>16))>>>0)%RANGED_ATLASES.length;
 }
 // Source rectangles from the atlas packer; destination and pivot coordinates in local art space.
-export const RANGED_SOURCE=[
+const SOURCE=[
  [[1,6,30,28],[33,1,29,38],[65,7,30,26],[3,41,26,38],[34,41,27,38],[65,44,30,32],[6,81,20,38],[37,81,22,38],[65,87,30,25]],
  [[1,7,30,25],[33,1,30,38],[65,7,30,25],[2,41,28,38],[35,41,26,38],[65,46,30,28],[5,81,22,38],[37,81,22,38],[65,87,30,25]],
  [[1,5,30,29],[33,3,30,34],[65,3,30,34],[3,41,25,38],[37,41,21,38],[66,41,28,38],[4,81,24,38],[35,81,25,38],[65,87,30,26],[4,121,24,38]],
  [[1,3,30,34],[33,5,30,30],[65,1,30,37],[6,41,19,38],[40,41,16,38],[65,41,30,38],[5,81,22,38],[36,81,24,38],[65,82,30,36]]
 ];
-export const RANGED_DEST=[
+const DEST=[
  [[23,7,47,43],[32,43,32,32],[12,35,40,35],[24,43,20,30],[57,43,20,30],[31,65,34,24],[31,70,17,27],[49,70,17,27],[23,42,19,17]],
  [[20,4,54,44],[32,41,32,33],[10,35,43,34],[22,43,20,30],[57,43,20,30],[29,63,38,29],[31,72,17,25],[49,72,17,25],[23,42,19,17]],
  [[22,5,49,46],[32,43,32,31],[10,36,43,43],[24,43,20,30],[57,43,20,30],[30,65,36,28],[31,70,17,27],[49,70,17,27],[23,42,19,17],[19,26,19,40]],
@@ -86,7 +86,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
  const atlasHeight=i=>i===2?160:120;
  if(!sources&&typeof Image==='function')RANGED_ATLASES.forEach((name,i)=>{
   const im=new Image();im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===atlasHeight(i)){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-authored-placements-5334',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-02-legacy-art-5335',import.meta.url).href;
  });
  function team(appearance,color){
   const atlas=atlases[appearance];if(!atlas)return null;
@@ -111,7 +111,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    const pose=lightPaperdollPose('ranged',index),mage=appearance===1||appearance===3;
    const {charge,aim}=rangedFrameState(index);
    const part=i=>{
-    const src=RANGED_SOURCE[appearance][i],dest=RANGED_DEST[appearance][i];
+    const src=SOURCE[appearance][i],dest=DEST[appearance][i];
     if(appearance!==2&&appearance!==3){g.drawImage(t.atlas,...src,...dest);return;}
     // Include the one-pixel contour without shifting or enlarging the original art.
     const [sx,sy,sw,sh]=src,[x,y,w,h]=dest,dx=w/sw,dy=h/sh;
@@ -136,7 +136,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
  }
  function fragments(appearance,color){
   const t=team(appearance,color);if(!t)return [];
-  return [2,5,8].map(i=>({atlas:t.atlas,src:RANGED_SOURCE[appearance][i],dest:RANGED_DEST[appearance][i]}));
+  return [2,5,8].map(i=>({atlas:t.atlas,src:SOURCE[appearance][i],dest:DEST[appearance][i]}));
  }
  return {frame,fragments};
 }

@@ -8,8 +8,8 @@ test('initial requests preload the actual default gameplay atlases, not the pain
  assert.equal(CHASSIS_PORTRAITS.length,3);
  for(const [i,url] of CHASSIS_PORTRAITS.entries()){
   assert.ok(html.includes('rel="preload" as="image" type="image/webp" href="'+url+'"'));
-  const filename=url.split('/').at(-1).split('?')[0],type=PORTRAIT_TYPES[i],loader=type==='bruiser'?read('src/bruiser-paperdoll.js'):read('src/modular-'+type+'-data.js')+read('src/modular-paperdoll.js');
-  assert.ok(loader.includes(type==='bruiser'?filename:filename.replace('.webp','')));assert.ok(loader.includes(url.split('?')[1]));
+  const filename=url.split('/').at(-1).split('?')[0],loader=read('src/'+PORTRAIT_TYPES[i]+'-paperdoll.js');
+  assert.ok(loader.includes(filename));assert.ok(loader.includes(url.split('?')[1]));
   assert.ok(css.includes('--portrait-'+PORTRAIT_TYPES[i]));
  }
  assert.doesNotMatch(html,/-painted\.webp/);

@@ -1,27 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BRUISER_ATLASES,createBruiserPaperdoll} from '../src/bruiser-paperdoll.js';
-import {createStandeeRenderer,artScale,BRUISER_ART_MULTIPLIER,standeeShieldBounds} from '../src/standee-renderer.js';
+import {readFileSync} from 'node:fs';
+import {BRUISER_ATLASES,DARK_BRUISER_PARTS,bruiserAppearance,createBruiserPaperdoll} from '../src/bruiser-paperdoll.js';
+import {createStandeeRenderer} from '../src/standee-renderer.js';
 
-test('the sole illustrated Bruiser uses the same art for all seeds, portraits and afterimages',()=>{
- assert.deepEqual(BRUISER_ATLASES,['bruiser-v2.webp']);
+test('dark atlas has ten padded components and valid WebP geometry',()=>{
+ const b=readFileSync(new URL('../assets/art/'+BRUISER_ATLASES[1],import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+ assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,160);assert.ok(b.length<8192);
+ assert.equal(DARK_BRUISER_PARTS.length,10);
+ for(const [,x,y,w,h] of DARK_BRUISER_PARTS){assert.ok(x>=1&&y>=1&&x+w<96&&y+h<160);assert.equal(Math.floor((x-1)/32),Math.floor((x+w)/32));assert.equal(Math.floor((y-1)/40),Math.floor((y+h)/40));}
+});
+test('stable cosmetic split and pose cache are independent of simulation',()=>{
+ const a=Array.from({length:1000},(_,i)=>bruiserAppearance(101,i));
+ assert.ok(a.filter(Boolean).length>440&&a.filter(Boolean).length<560);
+ assert.deepEqual(a,Array.from({length:1000},(_,i)=>bruiserAppearance(101,i)));
  const calls=[],ctx=new Proxy({getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]??((...a)=>calls.push([k,...a]))});
  const makeCanvas=(width,height)=>({width,height,getContext:()=>ctx});
- const source={},d=createBruiserPaperdoll({makeCanvas,source});
- const idle=d.frame('#64b3ff',0);assert.ok(idle);assert.equal(d.frame('#64b3ff',0),idle);
- assert.notEqual(d.frame('#f58086',0),idle);
- const r=createStandeeRenderer({makeCanvas,makePath:null,paperdollSource:source});
- const p=Object.freeze({id:101,type:'bruiser',x:100,y:200,r:14,hp:10,maxHp:10,color:'#64b3ff'});
- const portrait=r.portrait('bruiser',p.color);
- assert.ok(portrait);
- for(const seed of [0,1,25,101,999]){
-  r.setAppearanceSeed(seed);assert.equal(r.piece(ctx,p,0,false),true);
-  const draw=calls.filter(c=>c[0]==='drawImage').at(-1);
-  assert.equal(draw[1],portrait);assert.ok(Math.abs(draw[4]-128*artScale(p.r,p.y,0,p.type))<1e-9);
-  assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],p.r+1.5);
-  assert.equal(r.ghost(ctx,{...p,toX:110,toY:200},.5),true);assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],portrait);
+ const sources=[{},{}],d=createBruiserPaperdoll({makeCanvas,sources});
+ const frames=sources.map((_,i)=>d.frame('#64b3ff',0,i));assert.ok(frames.every(Boolean));assert.notEqual(...frames);
+ for(let skin=0;skin<2;skin++){assert.equal(d.frame('#64b3ff',0,skin),frames[skin]);for(let i=0;i<25;i++)assert.ok(d.frame('#64b3ff',i,skin));}
+ const r=createStandeeRenderer({makeCanvas,makePath:null,bruiserSources:sources});
+ const p={id:101,type:'bruiser',x:100,y:200,r:14,color:'#64b3ff'};
+ for(const skin of [0,1]){
+  const seed=Array.from({length:100},(_,i)=>i).find(i=>bruiserAppearance(p.id,i)===skin);r.setAppearanceSeed(seed);
+  assert.equal(r.piece(ctx,p,0,false),true);
+  const frame=calls.filter(c=>c[0]==='drawImage').at(-1)[1];
+  assert.equal(r.ghost(ctx,{...p,toX:110,toY:200},.5),true);
+  assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],frame);
  }
- assert.equal(BRUISER_ART_MULTIPLIER,1.4904);assert.equal(p.r,14);
- assert.equal(r.label(ctx,p),p.y-artScale(p.r,p.y,0,p.type)*91-10);
- assert.ok(standeeShieldBounds(p,0,false).ry>=64*artScale(p.r,p.y,0,p.type)+4);
 });

@@ -28,9 +28,9 @@ test('combat removes interface grain; detailed surfaces stay in menus',()=>{
 
 test('all three default gameplay atlases have the expected dimensions and alpha',()=>{
  const html=read('index.html'),server=read('server/index.js');assert.ok(server.includes("'image/webp'"));
- for(const [name,width,height,maxBytes] of [['bruiser-v2',128,224,16384],['rogue-adventurer-modular',128,160,16384],['ranged-archer-modular',160,192,16384]]){
+ for(const [name,height] of [['bruiser-paperdoll',160],['rogue-duelist',120],['ranged-archer',120]]){
   const path='assets/art/'+name+'.webp',b=readFileSync(new URL('../'+path,import.meta.url));
-  assert.ok(b.length<maxBytes);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,width);assert.equal(b.readUIntLE(27,3)+1,height);assert.ok(html.includes(path));
+  assert.ok(b.length<8192);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,96);assert.equal(b.readUIntLE(27,3)+1,height);assert.ok(html.includes(path));
  }
 });
 
