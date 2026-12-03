@@ -1,6 +1,7 @@
 // Measured production sprites from the approved Adventurer and Assassin sheets.
 // Common neutral geometry uses the universal rig; source bounds are independent per atlas.
 import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
+import {applyAuthoredPlacement} from './modular-author-placements.js?v=2026-12-02-ranged-modular-5333';
 import {resolveBruiserParts,DEFAULT_ROGUE_LOOK,normalizeRogueLook} from './personalization.js?v=2026-12-02-ranged-modular-5333';
 export const ROGUE_MODULAR_NAMES=['rogue-adventurer-modular','rogue-assassin-modular'];
 export const ROGUE_MODULAR_SIZES=Object.freeze(Object.fromEntries(ROGUE_MODULAR_NAMES.map(n=>[n,[128,160]])));
@@ -34,7 +35,7 @@ for(let i=0;i<2;i++){
  for(const [name,xy] of Object.entries(sources[i])){
   const [joint,x,y,w,h,layer]=geometry[name],id=prefix+'-'+name,[jx,jy]=BASE_RIG.parts[joint].pivot,held=name.endsWith('Dagger');
   items[id]={atlas,source:[...xy,w,h],dest:[x,y,w,h],joint,layer};
-  parts.push({id,asset:id,joint,x:0,y:held?5:0,pinX:held?.17:(jx-x)/w,pinY:held?.5:(jy-y)/h,rotation:held?(name==='nearDagger'?64:48):0,scaleX:1,scaleY:1,mirrorX:false,mirrorY:false,layer,opacity:1,visible:name!=='pouch'&&name!=='mask'});
+  parts.push(applyAuthoredPlacement({id,asset:id,joint,x:0,y:held?5:0,pinX:held?.17:(jx-x)/w,pinY:held?.5:(jy-y)/h,rotation:held?(name==='nearDagger'?64:48):0,scaleX:1,scaleY:1,mirrorX:false,mirrorY:false,layer,opacity:1,visible:name!=='pouch'&&name!=='mask'},atlas));
  }
  groups.push(parts);
 }
