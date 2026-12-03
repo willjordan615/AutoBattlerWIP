@@ -96,3 +96,8 @@ test('nudges are bounded, isolated per slot, and applied to every segment in eve
  const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
  const {saveArmoryProfile,readArmoryProfile}=await import('../src/armory-outfit.js');assert.ok(saveArmoryProfile(storage,profile));assert.deepEqual(readArmoryProfile(storage),profile);
 });
+
+test('both illustrated themes display shared multiplayer profiles without requiring local customization',async()=>{
+ const {showArmoryOutfits,defaultArmoryProfile}=await import('../src/armory-outfit.js');const shared=[null,defaultArmoryProfile(),null,null];
+ assert.equal(showArmoryOutfits('standees','quick',shared),true);assert.equal(showArmoryOutfits('armory','quick',shared),true);assert.equal(showArmoryOutfits('classic','quick',shared),false);assert.equal(showArmoryOutfits('standees','solo',shared),false);assert.equal(showArmoryOutfits('standees','quick',[null,null,null,null]),false);assert.equal(showArmoryOutfits('standees','quick',[{hp:999}]),false);assert.equal(showArmoryOutfits('armory','solo',null),true);
+});

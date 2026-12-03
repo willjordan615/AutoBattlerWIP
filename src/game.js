@@ -1,4 +1,4 @@
-import {readArmoryProfile} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {readArmoryProfile,showArmoryOutfits} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-03-armory-5338';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r11';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
@@ -56,7 +56,13 @@ const chassisPortraits=createChassisPortraits();
 const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;
 chassisPortraits.refresh(standees);
 let localOutfit=null;try{localOutfit=readArmoryProfile(localStorage);}catch{}
-function syncArmory(){const values=mode==='quick'&&onlineState?.outfits?onlineState.outfits:[localOutfit,null,null,null];if(standees.setArmoryOutfits(values,mode==='quick'&&Number.isInteger(onlineState?.seat)?onlineState.seat:0))chassisPortraits.refresh(standees,{force:true});}
+function syncArmory(){
+ const shared=mode==='quick'&&Array.isArray(onlineState?.outfits)?onlineState.outfits:null;
+ const values=shared||[localOutfit,null,null,null],seat=shared&&Number.isInteger(onlineState?.seat)?onlineState.seat:0;
+ const changed=standees.setArmoryOutfits(values,seat);
+ const enabled=standees.setArmoryEnabled(showArmoryOutfits(settings.theme,mode,shared));
+ if(changed||enabled)chassisPortraits.refresh(standees,{force:true});
+}
 let warmKey='';
 const prewarmer=createGraphicsPrewarmer({onProgress:(done,total)=>{
  const el=$('graphicsLoading');if(!el)return;
@@ -90,7 +96,7 @@ function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings
 document.addEventListener?.('pointerdown',()=>syncWake(true));
 globalThis.addEventListener?.('pagehide',()=>wakeLock.update(false));
 globalThis.addEventListener?.('pageshow',()=>syncWake());
-function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);const armoryChanged=standees.setArmoryEnabled(settings.theme==='armory');syncArmory();if(armoryChanged)chassisPortraits.refresh(standees,{force:true});standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
+function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
 function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
 function scheduleFrame(){
  if(view!=='fight'||replayDone||document.hidden)return;
@@ -326,7 +332,7 @@ function updateOnlineClock(){
 }
 function connectQuick(type,resume=null){
  healthGeneration++;setHudConnection('checking',null,true);
- if(online)online.stop();onlineState=null;mode='quick';view='queue';connectionMessage='';setConnectionNotice('');render();
+ if(online)online.stop();onlineState=null;mode='quick';syncArmory();view='queue';connectionMessage='';setConnectionNotice('');render();
  const client=new QuickClient({prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
   if(online!==client)return;
   setHudConnection('online',client.lastLatencyMs);

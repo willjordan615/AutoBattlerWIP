@@ -87,3 +87,9 @@ export function saveArmoryProfile(storage,value){
  const clean=validateArmoryProfile(value);if(!clean)return false;
  try{storage.setItem(ARMORY_PROFILE_KEY,JSON.stringify(clean));return true;}catch{return false;}
 }
+
+// Online vanity is part of the illustrated presentation for every viewer.
+// Classic remains a deliberate accessibility/performance fallback.
+export function showArmoryOutfits(theme,mode,outfits){
+ return theme==='armory'||(theme==='standees'&&mode==='quick'&&Array.isArray(outfits)&&outfits.some(value=>!!validateSeatOutfits(value)));
+}
