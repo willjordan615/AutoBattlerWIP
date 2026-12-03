@@ -1,4 +1,6 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
+import {drawRangedBow} from './ranged-paperdoll.js?v=2026-12-03-armory-5338';
+import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {armoryGrip,normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
@@ -10,7 +12,7 @@ export const ARMORY_PROPS=Object.freeze({
  dagger:spec(1,5,[[51,46],[56,45],[64,45],[70,49],[67,53],[58,55],[52,54],[51,52]],[49,50],[67,49],'near',3.25,0),
  staff:spec(2,0,[[49,31],[52,25],[60,24],[65,28],[68,34],[66,40],[61,44],[58,46],[57,51],[53,55],[50,54],[51,49],[53,44],[50,40],[48,36]],[51,54],[58,34],'far',3.05,-1.23)
 });
-export function armoryPropNames(type){return type==='bruiser'?['sword','shield']:type==='rogue'?['dagger']:type==='ranged'?['staff']:[];}
+export function armoryPropNames(type,outfit){return type==='bruiser'?['sword','shield']:type==='rogue'?['dagger']:type==='ranged'?[armoryRangedWeapon(outfit)]:[];}
 function orientation(name,p){
  if(name==='shield')return p.far*.45;
  const base=name==='sword'?{idle:2.38,step:2.12,wide:.75,reach:-.2}:name==='dagger'?{idle:1.1,step:.85,wide:.45,reach:-.08}:{idle:-.92,step:-.92,wide:-.9,reach:-.65};
@@ -21,8 +23,9 @@ export function armoryPropTransform(name,pose){
  const p=normalizeArmoryPose(pose),grip=armoryGrip(p,spec.side);
  return {...grip,rotation:orientation(name,p)-spec.angle};
 }
-export function armoryPropPoint(type,pose){
- const name=armoryPropNames(type)[0],spec=ARMORY_PROPS[name],transform=armoryPropTransform(name,pose);
+export function armoryPropPoint(type,pose,outfit){
+ const name=armoryPropNames(type,outfit)[0];if(name==='bow'){const grip=armoryGrip(pose,'far');return {x:grip.x+3,y:grip.y};}
+ const spec=ARMORY_PROPS[name],transform=armoryPropTransform(name,pose);
  if(!spec||!transform)return null;
  const dx=(spec.tip[0]-spec.grip[0])*spec.scale,dy=(spec.tip[1]-spec.grip[1])*spec.scale,a=transform.rotation;
  return {x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)};
@@ -36,4 +39,11 @@ export function drawArmoryProp(ctx,atlas,name,pose){
   ctx.beginPath();spec.polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
   ctx.drawImage(atlas,spec.cell*72,spec.row*80,72,80,0,0,72,80);
  }finally{ctx.restore();}
+}
+
+// Reuse the existing illustrated archer's decorative bow silhouette.
+// The Armory attaches it to the shared hand pose; no new simulation behavior.
+export function drawArmoryBow(ctx,pose){
+ const p=normalizeArmoryPose(pose),grip=armoryGrip(p,'far'),other=armoryGrip(p,'near'),scale=1.55;
+ ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.name==='reach'&&p.far<-.2&&p.near<-.05);}finally{ctx.restore();}
 }

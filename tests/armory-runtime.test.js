@@ -101,3 +101,10 @@ test('both illustrated themes display shared multiplayer profiles without requir
  const {showArmoryOutfits,defaultArmoryProfile}=await import('../src/armory-outfit.js');const shared=[null,defaultArmoryProfile(),null,null];
  assert.equal(showArmoryOutfits('standees','quick',shared),true);assert.equal(showArmoryOutfits('armory','quick',shared),true);assert.equal(showArmoryOutfits('classic','quick',shared),false);assert.equal(showArmoryOutfits('standees','solo',shared),false);assert.equal(showArmoryOutfits('standees','quick',[null,null,null,null]),false);assert.equal(showArmoryOutfits('standees','quick',[{hp:999}]),false);assert.equal(showArmoryOutfits('armory','solo',null),true);
 });
+
+test('ranged cosmetic bow survives validation, persistence and cache identity',async()=>{
+ const {armoryRangedWeapon,setArmoryWeapon,validateArmoryProfile,defaultArmoryProfile,validateWireOutfit,saveArmoryProfile,readArmoryProfile}=await import('../src/armory-outfit.js');
+ const profile=defaultArmoryProfile(),staff=profile.ranged;profile.ranged=setArmoryWeapon(staff,'bow');assert.equal(armoryRangedWeapon(profile.ranged),'bow');assert.notEqual(outfitKey(staff),outfitKey(profile.ranged));assert.deepEqual(validateArmoryProfile(profile),profile);assert.equal(validateWireOutfit({...staff,weapon:'invalid'}),null);assert.equal(validateArmoryProfile({...profile,rogue:{...profile.rogue,weapon:'bow'}}),null);assert.deepEqual(setArmoryWeapon(profile.ranged,'staff'),staff);
+ assert.deepEqual(armoryPropNames('ranged',profile.ranged),['bow']);for(const phase of ['idle','walk','rangedWindup','rangedRecovery'])for(let i=0;i<=20;i++){const p=sampleArmoryClip(phase,i/20);assert.ok(Object.values(armoryPropPoint('ranged',p,profile.ranged)).every(Number.isFinite));}
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};assert.ok(saveArmoryProfile(storage,profile));assert.deepEqual(readArmoryProfile(storage),profile);
+});

@@ -1,7 +1,7 @@
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {armoryMotionPose, sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-03-armory-5338';
-import {validateSeatOutfits,outfitForChassis} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createMiniatureFrames,miniaturePose,miniatureFrame,miniatureWeaponPoint} from './miniature-frames.js?v=2026-12-03-armory-5338';
 import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-03-armory-5338';
 import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-03-armory-5338';
@@ -89,8 +89,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;return true;}
  const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?outfitForChassis(armorySeats[Math.floor(p.id/100)],p.type):null;
  function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
- function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle');return p?{x:(p.x-120)*.42,y:(p.y-225)*.42}:null;}
- function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate));return point?{x:(point.x-120)*.42,y:(point.y-225)*.42}:null;}
+ function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
+ function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle',armoryOutfit(source));return p?{x:(p.x-120)*.42,y:(p.y-225)*.42}:null;}
+ function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate),armoryOutfit(p));return point?{x:(point.x-120)*.42,y:(point.y-225)*.42}:null;}
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
@@ -245,5 +246,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {miniatureReady:miniature.ready,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {miniatureReady:miniature.ready,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

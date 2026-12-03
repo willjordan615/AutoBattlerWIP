@@ -64,7 +64,7 @@ function stroke(g,points,color,width){
  g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);
  g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();
 }
-function bow(g,hand,other,aim){
+export function drawRangedBow(g,hand,other,aim){
  const [x,y]=hand,shape=[[x-9,y-31],[x+1,y-24],[x+7,y-14],[x+2,y],[x+7,y+14],[x+1,y+24],[x-9,y+31]];
  stroke(g,shape,'#28222a',5);stroke(g,shape,'#ad8050',2.8);
  stroke(g,[shape[0],aim?other:[x-9,y],shape.at(-1)],'#eee2c9',1.1);
@@ -128,7 +128,7 @@ export function createRangedPaperdolls({makeCanvas,sources=null,onReady=()=>{}})
    pivot(g,48,78,pose.body,()=>{
     part(1);part(5);part(0);
     if(mage){staff(g,leadHand,-.12+pose.bowY*.035,t.color,charge);joint(3,rearAngle,()=>{if(appearance===3)part(8);part(3);});glint(g,rearHand,t.color,charge);}
-    else{bow(g,leadHand,rearHand,aim);joint(3,rearAngle);}
+    else{drawRangedBow(g,leadHand,rearHand,aim);joint(3,rearAngle);}
     joint(4,leadAngle);if(appearance!==3)joint(8,rearAngle*.3);
    });
    g.restore();t.frames.set(index,c);return c;

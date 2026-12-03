@@ -1,6 +1,6 @@
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-03-armory-5338';
@@ -21,8 +21,10 @@ export async function startArmory(){
  function markGear(){for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===outfit()[slot]));}
  const nudgeButtons=[...document.querySelectorAll('[data-nudge]')];
  function updateNudge(){const id=outfit()[slot],p=outfitOffset(outfit(),slot);$('nudgeName').textContent=id?armoryItem(id).name:'No piece equipped';$('nudgeValue').textContent='X '+(p[0]>0?'+':'')+p[0]+' · Y '+(p[1]>0?'+':'')+p[1];for(const b of nudgeButtons){const [dx,dy]=b.dataset.nudge.split(',').map(Number);b.disabled=!id||dx<0&&p[0]<=-ARMORY_NUDGE_LIMIT||dx>0&&p[0]>=ARMORY_NUDGE_LIMIT||dy<0&&p[1]<=-ARMORY_NUDGE_LIMIT||dy>0&&p[1]>=ARMORY_NUDGE_LIMIT;}$('nudgeReset').disabled=!id||!(p[0]||p[1]);}
+ const weapons=[...document.querySelectorAll('[data-weapon]')];
+ function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();updateNudge();
+  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
@@ -48,6 +50,7 @@ export async function startArmory(){
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();draw();};}
  for(const b of tabs)b.onclick=()=>{slot=b.dataset.slot;gear();};
  for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
+ for(const b of weapons)b.onclick=()=>{stop();profile[role]=setArmoryWeapon(outfit(),b.dataset.weapon);draw(true);};
  for(const b of nudgeButtons)b.onclick=()=>{stop();const step=Number($('nudgeStep').value)===4?4:1,[dx,dy]=b.dataset.nudge.split(',').map(Number);profile[role]=nudgeOutfit(outfit(),slot,dx*step,dy*step);draw(true);};
  $('nudgeReset').onclick=()=>{stop();profile[role]=nudgeOutfit(outfit(),slot,0,0,{reset:true});draw(true);};
  $('pose').onchange=()=>{stop();draw();};
@@ -59,7 +62,7 @@ export async function startArmory(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  $('equip').disabled=false;$('equip').onclick=()=>{stop();if(!persist()){status.textContent='Changes could not be saved on this device.';return;}saveSettings({...loadSettings(),theme:'armory'});location.href='./';};
  $('random').disabled=$('reset').disabled=false;
- $('random').onclick=()=>{stop();profile[role]=normalizeOutfit(Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})));draw(true);};
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon});draw(true);};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};draw(true);};
  clips();gear();draw(true);
 }

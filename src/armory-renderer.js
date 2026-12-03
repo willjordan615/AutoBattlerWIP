@@ -1,5 +1,5 @@
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=2026-12-03-armory-5338';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-03-armory-5338';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-03-armory-5338';
 import {normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-03-armory-5338';
@@ -67,7 +67,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  }
  function draw(ctx,value,color,pose='idle',{coin=false,type=null}={}){
   if(!ready())return false;
-  const atlases=tinted(color),propNames=armoryPropNames(type);
+  const atlases=tinted(color),propNames=armoryPropNames(type,value);
   ctx.save();
   try{
    if(coin){
@@ -88,7 +88,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
    }
-   if(propNames.includes('staff')){drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(base,...p.source,...p.dest);}finally{ctx.restore();}}}
+   if(propNames.includes('staff')||propNames.includes('bow')){if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(base,...p.source,...p.dest);}finally{ctx.restore();}}}
    return true;
   }finally{ctx.restore();}
  }

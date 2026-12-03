@@ -50,7 +50,7 @@ let historyUI=null,accountUI=null,settingsUI=null,settings=loadSettings(),profil
 const particles=createParticles(),particleGPU=createParticleGPU();
 // Future vanity loadout adapter: owner/fighter/effect lookup, independent of engine and team colors.
 const cosmeticFor=(_owner,_fighter,_effect)=>null;
-const appearanceFor=unit=>unit&&standeeActive?(standees.miniatureReady()?5:rangedAppearance(unit.id,match?.seed)):0;
+const appearanceFor=unit=>unit&&standeeActive?(standees.projectileAppearance(unit)??(standees.miniatureReady()?5:rangedAppearance(unit.id,match?.seed))):0;
 const frameGate=createFrameGate(),advisor=createPerformanceAdvisor();
 const chassisPortraits=createChassisPortraits();
 const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;

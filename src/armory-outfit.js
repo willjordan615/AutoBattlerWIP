@@ -5,6 +5,9 @@ export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer
 export const ARMORY_STORAGE_KEY='ab.armory.preview.v1';
 export const armoryItem=id=>byId.get(id);
 export const ARMORY_NUDGE_LIMIT=24;
+export const ARMORY_RANGED_WEAPONS=Object.freeze(['staff','bow']);
+export const armoryRangedWeapon=value=>value?.weapon==='bow'?'bow':'staff';
+export function setArmoryWeapon(value,weapon){return normalizeOutfit({...value,weapon});}
 const bounded=n=>Number.isFinite(n)?Math.max(-ARMORY_NUDGE_LIMIT,Math.min(ARMORY_NUDGE_LIMIT,Math.round(n))):0;
 export function outfitOffset(value,slot){
  const offset=value?.offsets?.[slot];
@@ -32,19 +35,21 @@ export function normalizeOutfit(value={}){
  if(byId.get(result.outer)?.occupies.includes('head'))result.head='';
  const offsets={};for(const slot of ARMORY_GROUPS){if(!result[slot])continue;const p=outfitOffset(value,slot);if(p[0]||p[1])offsets[slot]=p;}
  if(Object.keys(offsets).length)result.offsets=offsets;
+ if(value?.weapon==='bow')result.weapon='bow';
  return result;
 }
-export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':');}
+export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':')+'|'+armoryRangedWeapon(s);}
 export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE_KEY);return raw?normalizeOutfit(JSON.parse(raw)):null;}catch{return null;}}
 export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
 // Wire input permits only catalog IDs and bounded integer cosmetic offsets, never stats or user text.
 export function validateWireOutfit(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'))return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'&&k!=='weapon'))return null;
  for(const slot of ARMORY_GROUPS){
   if(!Object.hasOwn(value,slot)||typeof value[slot]!=='string')return null;
   if(value[slot]===''&&slot!=='armor')continue;
   if(byId.get(value[slot])?.slot!==slot)return null;
  }
+ if(Object.hasOwn(value,'weapon')&&!ARMORY_RANGED_WEAPONS.includes(value.weapon))return null;
  if(Object.hasOwn(value,'offsets')){
   const offsets=value.offsets;if(!offsets||typeof offsets!=='object'||Array.isArray(offsets))return null;
   for(const [slot,p] of Object.entries(offsets))if(!ARMORY_GROUPS.includes(slot)||!value[slot]||!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isInteger(n)&&Math.abs(n)<=ARMORY_NUDGE_LIMIT))return null;
@@ -64,7 +69,7 @@ export function validateArmoryProfile(value){
  const result={};
  for(const type of ARMORY_CHASSIS){
   if(!Object.hasOwn(value,type))return null;
-  const fit=validateWireOutfit(value[type]);if(!fit)return null;result[type]=fit;
+  const fit=validateWireOutfit(value[type]);if(!fit||type!=='ranged'&&Object.hasOwn(value[type],'weapon'))return null;result[type]=fit;
  }
  return result;
 }
