@@ -31,3 +31,21 @@ test('renderer caches poses per team and anchors atlas cells',()=>{
  const doll=createMiniatureFrames({source:{},maskSource:{},makeCanvas:(width,height)=>({width,height,getContext:()=>ctx})});assert.equal(doll.ready(),true);
  const a=doll.frame('ranged','#64b3ff',5);assert.equal(a.width,128);assert.equal(a.height,144);assert.equal(doll.frame('ranged','#64b3ff',5),a);assert.notEqual(doll.frame('ranged','#f58086',5),a);assert.ok(draws.some(x=>x[1]===360&&x[2]===160));
 });
+
+test('rogue maintains forward grip across gait, windup, release and recovery',()=>{
+ const p={type:'rogue',id:1,moving:true,attackDuration:1};
+ assert.equal(miniaturePose({...p,moving:false},0),2);
+ assert.equal(miniaturePose(p,0,false),2);
+ assert.deepEqual([0,1,2,3].map(i=>miniaturePose({...p,gaitPhase:(i+.1)*Math.PI/2},0)),[2,1,2,3]);
+ assert.deepEqual([0,.3].map(attackElapsed=>miniaturePose({...p,attackPhase:'windup',attackElapsed},0)),[2,4]);
+ assert.deepEqual([0,.4,.8,.98].map(attackElapsed=>miniaturePose({...p,attackPhase:'recovery',attackElapsed},0)),[5,6,2,2]);
+ for(let i=0;i<25;i++)assert.ok(![0,7].includes(miniatureFrame('rogue',i)));
+ assert.deepEqual(miniatureWeaponPoint('rogue',0),miniatureWeaponPoint('rogue',2));
+ assert.deepEqual(miniatureWeaponPoint('rogue',7),miniatureWeaponPoint('rogue',2));
+ const draws=[],ctx={drawImage(...a){draws.push(a);},getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){}};
+ const doll=createMiniatureFrames({source:{},maskSource:{},makeCanvas:(width,height)=>({width,height,getContext:()=>ctx})});
+ const idle=doll.frame('rogue','#64b3ff',0);
+ assert.ok(idle);assert.equal(doll.frame('rogue','#64b3ff',7),idle);assert.equal(doll.frame('rogue','#64b3ff',2),idle);
+ assert.ok(draws.some(x=>x[1]===144&&x[2]===80));
+ assert.ok(!draws.some(x=>x.length===9&&x[2]===80&&[0,504].includes(x[1])));
+});
