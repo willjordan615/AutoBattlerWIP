@@ -1,4 +1,5 @@
 import {ARMORY} from './armory-data.js?v=armory-1';
+import {normalizeArmoryPose} from './armory-motion.js?v=armory-1';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
@@ -31,15 +32,15 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){
- const outfit=normalizeOutfit(value),q=ARMORY.base.poseExamples[pose]||ARMORY.base.poseExamples.idle;
+ const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
  const result=[];
- const part=(id,dest)=>result.push({kind:'base',source:ARMORY.base.parts[id],dest});
+ const part=(id,dest,side)=>result.push({kind:'base',source:ARMORY.base.parts[id],dest,...(side?{pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
  const item=id=>{const e=byId.get(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
- part(q.far.arm,q.far.armDest);part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest);
+ part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
  item(outfit.armor);
  const combined=byId.get(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer);
- part(q.far.hand,q.far.handDest);part(q.near.hand,q.near.handDest);part('head-3q',ARMORY.base.slots.head.dest);
+ part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');part('head-3q',ARMORY.base.slots.head.dest);
  result.push({kind:'face'});
  if(combined)item(outfit.outer);else item(outfit.head);
  return result;
@@ -82,7 +83,11 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    for(const part of armoryDrawList(value,pose)){
     if(part.kind==='face'){
      ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
-    }else ctx.drawImage(part.kind==='base'?base:atlases[part.kind],...part.source,...part.dest);
+    }else{
+     const image=part.kind==='base'?base:atlases[part.kind];
+     if(part.angle){ctx.save();try{ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
+     else ctx.drawImage(image,...part.source,...part.dest);
+    }
    }
    return true;
   }finally{ctx.restore();}
@@ -91,7 +96,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  // This remains experimental until moving apparel and held props are validated.
  function frame(value,color,pose='idle'){
   if(!ready()||!value)return null;
-  const p=Object.hasOwn(ARMORY.base.poseExamples,pose)?pose:'idle',key=outfitKey(value)+'|'+teamHex(color)+'|'+p;
+  const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far;
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;

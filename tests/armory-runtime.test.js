@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {ARMORY_CLIPS,sampleArmoryClip,armoryMotionPose,armoryGrip} from '../src/armory-motion.js';
 import {ARMORY} from '../src/armory-data.js';
 import {armoryDrawList,normalizeOutfit,outfitKey,readOutfit,saveOutfit,tintPixels,createArmoryRenderer} from '../src/armory-renderer.js';
 test('shared assembly resolves every mixed outfit without mutating input',()=>{
@@ -33,4 +34,19 @@ test('shared renderer has bounded caches, stable keys, and a missing-art fallbac
 test('invalid tint color uses safe blue and preserves neutral pixels',()=>{
  const a=new Uint8ClampedArray([150,40,180,200,100,20,30,255]),b=new Uint8ClampedArray(a),m=new Uint8ClampedArray([255,0,0,255,0,0,0,255]);
  tintPixels(a,m,'invalid');tintPixels(b,m,'#64b3ff');assert.deepEqual(a,b);assert.deepEqual([...a.slice(4)],[100,20,30,255]);assert.equal(a[3],200);
+});
+test('authored motion is finite, distance-driven and uses one limb/grip transform',()=>{
+ for(const clip of Object.keys(ARMORY_CLIPS))for(let i=0;i<=100;i++){
+  const pose=sampleArmoryClip(clip,i/100),parts=armoryDrawList({armor:'armor-02'},pose);
+  assert.ok(Object.hasOwn(ARMORY.base.poseExamples,pose.name));
+  for(const side of ['near','far']){
+   const grip=armoryGrip(pose,side);assert.ok(Object.values(grip).every(Number.isFinite));
+   const joint=ARMORY.base.slots[side+'Arm'].pivot;
+   const limb=parts.filter(p=>p.pivot===joint);
+   assert.equal(limb.length,2);assert.ok(limb.every(p=>p.angle===grip.angle));
+  }
+ }
+ assert.deepEqual(armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},0),armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},100));
+ assert.deepEqual(armoryMotionPose({type:'rogue',attackPhase:'recovery'},0,false),{name:'idle',near:0,far:0});
+ assert.doesNotThrow(()=>armoryDrawList({},'constructor'));
 });
