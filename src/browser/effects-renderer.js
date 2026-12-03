@@ -122,7 +122,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  for(const shot of battle.projectiles||[]){
   const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
   const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
-  const pos=projectilePoint(shot,standeeActive,skin,animate);
+  const pos=projectilePoint(shot,standeeActive,skin,animate,standees?.projectileSocket);
   drawWeaponGlow(ctx,[pos],shot.source?.chassis?.mods,now,animate,orb?.90:.75);
   ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));
   if(orb){

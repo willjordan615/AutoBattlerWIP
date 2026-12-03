@@ -76,7 +76,7 @@ export function createParticles(){
    p.opacity=options.opacity??1;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=0;p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
- function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&(profile?.qualityFps??profile?.fps)>20,resolveWeapon=null}={}){
+ function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&(profile?.qualityFps??profile?.fps)>20,resolveWeapon=null,resolveProjectile=null}={}){
   if(state!==battle||state&&state.time<clock){clear();battle=state;clock=state?.time||0;}
   setBudget(reducedMotion?0:(BUDGETS[profile?.qualityFps??profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
   lastTick=state.tick;advance(state.time);
@@ -126,7 +126,7 @@ export function createParticles(){
   }
   for(const shot of state.projectiles||[]){
    const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
-   if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
+   if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate,resolveProjectile);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
      const mods=shot.source?.chassis?.mods||{},opts={radius:orb?3:2,vx:-shot.vx*22,vy:-shot.vy*22};
      if(mods.burning)emit('burningProjectile',pos.x,pos.y,palette(shot.owner,shot.source.id,'burning'),opts);
      if(mods.chain)emit('chainProjectile',pos.x,pos.y,palette(shot.owner,shot.source.id,'chain'),opts);

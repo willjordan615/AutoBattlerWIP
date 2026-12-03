@@ -83,7 +83,7 @@ document.addEventListener?.('keydown',()=>{audio.unlock();music.unlock();});
 document.addEventListener?.('click',()=>{audio.unlock();music.unlock();},true);
 document.addEventListener?.('visibilitychange',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);});
 globalThis.addEventListener?.('pagehide',()=>{audio.visibility(true);music.visibility(true);});
-globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);});
+globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);try{localOutfit=readOutfit(localStorage);}catch{}syncArmory();});
 document.addEventListener?.('click',e=>{const b=e.target?.closest?.('button');const draftAdvance=b?.id==='advance'&&view==='draft';if(b&&!b.disabled&&b.id!=='previewSound')audio.unlock().then(ok=>{if(ok)audio.play(b.id==='advance'&&!draftAdvance?'confirm':'click');});},true);
 const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
 function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false}),{retry});}
@@ -257,7 +257,7 @@ function collectEffects(flush=false){
  const now=battle.time;
  effects=effects.filter(e=>e.kind!=='defeat'||now-e.born<e.duration);
  const defeated=defeatTracker.sync(battle);effects.push(...defeated);
- standees.setAppearanceSeed(match?.seed);particles.sync(visualBattle||battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.qualityFps>20,resolveWeapon:standees.weaponPoint});
+ standees.setAppearanceSeed(match?.seed);particles.sync(visualBattle||battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.qualityFps>20,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  if(!document.hidden&&Number($('speed').value||1)===1&&(!online||Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000))-battle.tick<=3))audio.events(battle.visualEvents);
  for(const e of battle.visualEvents||[]){
   if(!profile.damageNumbers&&(e.kind==='dotDamage'||e.kind==='damage'))continue;

@@ -7,10 +7,10 @@ import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-render
 import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-03-rogue-grip-5337';
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
-export function projectilePoint(shot,standee,appearance=0,animate=true){
+export function projectilePoint(shot,standee,appearance=0,animate=true,resolveSocket=null){
  const source=shot.source,origin=shot.volley?.origin,direction=shot.volley?.direction;
  if(!standee||source?.type!=='ranged'||!source.chassis||!origin||!Number.isFinite(direction))return {x:shot.x,y:shot.y};
- const scale=artScale(radiusOf(source),origin.y,0,'ranged'),socket=appearance===5?miniatureWeaponPoint('ranged',animate?5:0):rangedWeaponPoint(appearance,animate?10:0);
+ const scale=artScale(radiusOf(source),origin.y,0,'ranged'),socket=resolveSocket?.(source,animate)||(appearance===5?miniatureWeaponPoint('ranged',animate?5:0):rangedWeaponPoint(appearance,animate?10:0));
  const flip=Math.cos(direction)<-.1?-1:1;
  const t=Math.min(1,Math.max(0,(shot.distanceTraveled||0)/65)),blend=t*t*(3-2*t);
  // Ease sideways from the grip/crystal onto the elevated flight path.
