@@ -1,6 +1,6 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-02-legacy-art-5335';
-import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-02-legacy-art-5335';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-03-miniature-5336';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-03-miniature-5336';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -54,7 +54,7 @@ export function resolvePalette(value,fallback='ivory'){
  if(!value||typeof value!=='object')return base;
  return Object.fromEntries(['primary','secondary','highlight'].map(k=>[k,typeof value[k]==='string'&&hex.test(value[k])?value[k]:base[k]]));
 }
-export function projectileStyle(appearance,override){return override==='orb'||override==='arrow'?override:appearance===1||appearance===3?'orb':'arrow';}
+export function projectileStyle(appearance,override){return override==='orb'||override==='arrow'?override:appearance===1||appearance===3||appearance===5?'orb':'arrow';}
 export function createParticles(){
  const free=Array.from({length:MAX},()=>({})),active=[],seen=new Set(),dead=new Set(),status=new Map(),footsteps=new Map();
  let battle=null,clock=0,lastTick=-1,seed=123456789,limit=240;

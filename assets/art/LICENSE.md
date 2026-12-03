@@ -25,3 +25,5 @@ Hooded archer contour: original runtime ink treatment adds a thin neutral dark e
 
 ## Dark Mage (5.1.9)
 `ranged-dark-mage.webp`: original OpenAI-generated alternate mage component sheet, packed with the Illustrated Paperdoll Pipeline as a transparent 96 × 120 WebP (4,052 bytes, nine parts including a spellbook). Red cloth accents converted to blue for team tint, one-pixel charcoal edge treatment baked into individual components, alpha quantized for compact delivery. Existing procedural staff and casting poses reused. Equal-probability Ranged cosmetic; no gameplay changes or third-party artwork.
+
+`miniature-frames.webp` and `miniature-fabric.png` (5.3.36): original owner-approved OpenAI miniature artwork, 24 registered transparent assembled poses in a 576 × 240 WebP atlas and same-size independent grayscale ownership mask. Cast shadows removed; fabric/crest/shield field recolored without altering neutral leather, skin, metal or gold accents. Presentation-only default with legacy illustrated fallback. These precomposed starter frames are separate from the future interchangeable paperdoll catalog. No third-party artwork.
