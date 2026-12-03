@@ -1,3 +1,4 @@
+import {readOutfit} from './armory-outfit.js?v=armory-1';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-03-rogue-grip-5337';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r11';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
@@ -52,8 +53,10 @@ const cosmeticFor=(_owner,_fighter,_effect)=>null;
 const appearanceFor=unit=>unit&&standeeActive?(standees.miniatureReady()?5:rangedAppearance(unit.id,match?.seed)):0;
 const frameGate=createFrameGate(),advisor=createPerformanceAdvisor();
 const chassisPortraits=createChassisPortraits();
-const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees);if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;
+const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;
 chassisPortraits.refresh(standees);
+let localOutfit=null;try{localOutfit=readOutfit(localStorage);}catch{}
+function syncArmory(){const values=mode==='quick'&&onlineState?.outfits?onlineState.outfits:[localOutfit,null,null,null];if(standees.setArmoryOutfits(values,mode==='quick'&&Number.isInteger(onlineState?.seat)?onlineState.seat:0))chassisPortraits.refresh(standees,{force:true});}
 let warmKey='';
 const prewarmer=createGraphicsPrewarmer({onProgress:(done,total)=>{
  const el=$('graphicsLoading');if(!el)return;
@@ -87,7 +90,7 @@ function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings
 document.addEventListener?.('pointerdown',()=>syncWake(true));
 globalThis.addEventListener?.('pagehide',()=>wakeLock.update(false));
 globalThis.addEventListener?.('pageshow',()=>syncWake());
-function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);standeeActive=settings.theme==='standees'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
+function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);const armoryChanged=standees.setArmoryEnabled(settings.theme==='armory');syncArmory();if(armoryChanged)chassisPortraits.refresh(standees,{force:true});standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
 function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
 function scheduleFrame(){
  if(view!=='fight'||replayDone||document.hidden)return;
@@ -133,7 +136,7 @@ async function checkServerHealth(){
  finally{healthPending=false;}
 }
 function setConnectionNotice(message){const notice=$('connectionNotice');if(notice){notice.textContent=message;notice.hidden=!message;}}
-function reset(){pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
+function reset(){pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';syncArmory();connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
 function playAgain(){if(view!=='over')return;const previousMode=mode,previousType=initialTypes[localSeat];reset();mode=previousMode;if(mode==='quick'&&Object.hasOwn(CHASSIS,previousType)){connectQuick(previousType);}else{view='start';render();}$('decision').scrollIntoView?.({block:'start',behavior:'instant'});}
 function freshSeed(){if(globalThis.crypto?.getRandomValues){const values=new Uint32Array(1);globalThis.crypto.getRandomValues(values);return values[0]}return (Date.now()^Math.floor(Math.random()*0x100000000))>>>0}
 function create(type){if(mode==='quick'){connectQuick(type);return;}$('roundSummary').replaceChildren();const seed=freshSeed(),random=rng(seed),bots=['bruiser','rogue','ranged'];for(let i=bots.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[bots[i],bots[j]]=[bots[j],bots[i]]}initialTypes=[type,...bots];match=attachRandom(createMatch(initialTypes,seed));match.localMatchId=String(Date.now())+'-'+seed;draftPool(match);view='draft';chosen=null;log('Match seed: '+seed+' · Bot chassis: '+bots.join(', '));log('Match created. First draft precedes combat.');processBots();render()}
@@ -327,7 +330,7 @@ function connectQuick(type,resume=null){
  const client=new QuickClient({prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
   if(online!==client)return;
   setHudConnection('online',client.lastLatencyMs);
-  const previous=onlineState,hadError=!!connectionMessage;onlineState=s;onlineObserved=performance.now();connectionMessage='';setConnectionNotice('');
+  const previous=onlineState,hadError=!!connectionMessage;onlineState=s;syncArmory();onlineObserved=performance.now();connectionMessage='';setConnectionNotice('');
   if(s.status==='queued'){if(view!=='queue'){view='queue';render();}updateOnlineClock();return;}
   if(!s.match){if(hadError&&view==='draft')$('phaseInfo').textContent=s.turn===localSeat?'Your turn · choose one upgrade.':'Waiting for '+(match.players[s.turn]?.name||'other players')+'.';updateOnlineClock();return;}
   localSeat=s.seat;initialTypes=s.types;const oldView=view;match=s.match;

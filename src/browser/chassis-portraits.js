@@ -4,7 +4,8 @@ export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/miniature-frames.web
 export const PORTRAIT_TYPES=Object.freeze(['bruiser','rogue','ranged']);
 export function createChassisPortraits({root=globalThis.document?.documentElement,color='#64b3ff'}={}){
  const ready=new Set();
- return {refresh(renderer){
+ return {refresh(renderer,{force=false}={}){
+  if(force)ready.clear();
   if(!root?.style?.setProperty||!renderer?.portrait)return 0;
   for(const type of PORTRAIT_TYPES){
    if(ready.has(type))continue;

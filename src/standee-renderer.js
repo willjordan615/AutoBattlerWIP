@@ -1,3 +1,7 @@
+import {createArmoryRenderer} from './armory-renderer.js?v=armory-1';
+import {armoryMotionPose, sampleArmoryClip} from './armory-motion.js?v=armory-1';
+import {armoryPropPoint} from './armory-props.js?v=armory-1';
+import {validateWireOutfit} from './armory-outfit.js?v=armory-1';
 import {createMiniatureFrames,miniaturePose,miniatureFrame,miniatureWeaponPoint} from './miniature-frames.js?v=2026-12-03-rogue-grip-5337';
 import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-03-rogue-grip-5337';
 import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-03-rogue-grip-5337';
@@ -80,6 +84,12 @@ export function createAttackVariationCycle(){
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
  const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const miniature=createMiniatureFrames({makeCanvas,onReady,enabled:!paperdollSource&&!bruiserSources&&!rogueSources&&!rangedSources});
+ const armory=createArmoryRenderer({makeCanvas,onReady});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
+ function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&typeof Image==='function')armory.prepare().catch(()=>{});return changed;}
+ function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateWireOutfit(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;return true;}
+ const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?armorySeats[Math.floor(p.id/100)]:null;
+ function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
+ function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate));return point?{x:(point.x-120)*.42,y:(point.y-225)*.42}:null;}
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
@@ -106,6 +116,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // UI portraits use the very same assembled idle frame as the illustrated
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
+  if(armoryEnabled&&armory.ready()&&armorySeats[portraitSeat]){const art=armory.frame(armorySeats[portraitSeat],color,'idle',type);if(art)return art;}
   if(miniature.pending())return null;
   const newArt=miniature.frame(type,color,0);if(newArt)return newArt;
   if(type==='bruiser')return doll.frame(color,0,0);
@@ -143,6 +154,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
+  if(armoryEnabled&&armory.ready())for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const phase of ['Windup','Recovery'])for(const progress of [0,.5,1])yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
   if(animate)for(const p of unique.values())for(const frame of warmAnimationFrames(p.type).slice(25))yield ()=>sprite(p.type,p.color,frame,p.skin);
@@ -157,6 +169,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.restore();
  }
  function weaponPoint(p,time,animate=true){
+  const socket=customSocket(p,time,animate);if(socket){const pose=poseFor(p,time,animate),s=artScale(p.r,p.y,pose.bob,p.type),c=Math.cos(pose.lean),sin=Math.sin(pose.lean);return {x:p.x+pose.flip*s*(socket.x*c-socket.y*sin),y:Math.max(4-ARENA_HEADROOM,p.y-pose.bob+s*(socket.x*sin+socket.y*c)),scale:Math.max(.75,Math.min(1.45,s))};}
   if(miniature.ready())return miniatureWorldSocket(p,time,animate,miniaturePose(p,time,animate));
   return standeeWeaponPoint(p,time,animate,appearanceFor(p),animate?attackVariant(p,time):0);
  }
@@ -164,7 +177,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   const variant=animate?attackVariant(p,time):0;
   const index=selectedFrame(p,time,animate,variant),appearance=appearanceFor(p);
   const miniIndex=miniaturePose(p,time,animate),newArt=miniature.frame(p.type,p.color,miniIndex);
-  const art=newArt||legacySprite(p.type,p.color,index,appearance);if(!art)return false;
+  const custom=customFrame(p,time,animate),art=custom||newArt||legacySprite(p.type,p.color,index,appearance);if(!art)return false;
   const {x,y,r}=p,pose=poseFor(p,time,animate),s=artScale(r,y,pose.bob,p.type);
   base(ctx,p);
   ctx.save();if(Number.isFinite(p.summonOpacity))ctx.globalAlpha=p.summonOpacity;ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
@@ -172,7 +185,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   if(p.enchantment?.burning||p.enchantment?.chain){
    // Use the very same frame and transforms as the weapon artwork, including
    // the second dagger. Place diffuse light over the weapon, not the feet.
-   const sockets=newArt?[miniatureWeaponPoint(p.type,miniIndex)]:p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
+   const sockets=custom?[customSocket(p,time,animate)]:newArt?[miniatureWeaponPoint(p.type,miniIndex)]:p.type==='bruiser'?[bruiserWeaponPoint(index,10),bruiserWeaponPoint(index,22)]:
     p.type==='rogue'?[rogueWeaponPoint(index,12),rogueWeaponPoint(index,12,true)]:[rangedWeaponPoint(appearance,index)];
    const c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
    const points=sockets.map(q=>({x:x+pose.flip*s*(q.x*c-q.y*sin),y:Math.max(4-ARENA_HEADROOM,y-pose.bob+s*(q.x*sin+q.y*c))}));
@@ -184,7 +197,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function defeat(ctx,p,age,reducedMotion=false){
   if(age<0||age>=.6)return;
-  const {x,y,r,type,color}=p,skin=appearanceFor(p),art=sprite(type,color,0,skin),scale=artScale(r,y,0,type);
+  const {x,y,r,type,color}=p,skin=appearanceFor(p),art=customFrame(p,0,false)||sprite(type,color,0,skin),scale=artScale(r,y,0,type);
   const pose=defeatPose(age,type,reducedMotion),flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
   // The miniature and its coin base topple/fade; detached costume/equipment
   // layers are existing tinted WebP tiles, not anatomical effects.
@@ -215,7 +228,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function ghost(ctx,p,t){
   if(!Number.isInteger(p.id))return false;
-  const art=sprite(p.type,p.color,0,appearanceFor(p));if(!art)return false;
+  const art=customFrame(p,0,false)||sprite(p.type,p.color,0,appearanceFor(p));if(!art)return false;
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);
@@ -227,9 +240,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
   ctx.fillStyle='#393f42';ctx.fillRect(0,0,canvas.width,canvas.height);
   STANDEE_TYPES.forEach((type,i)=>{
    const x=(i+.5)*canvas.width/3,y=canvas.height-31;
-   piece(ctx,{x,y,r:18,type,id:i,color:['#64b3ff','#f58086','#f4d16f'][i]},0,false);
+   piece(ctx,{x,y,r:18,type,id:portraitSeat*100+i,color:['#64b3ff','#f58086','#f4d16f'][i]},0,false);
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {miniatureReady:miniature.ready,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {miniatureReady:miniature.ready,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }
