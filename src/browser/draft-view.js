@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-02-ranged-modular-5333';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-02-authored-placements-5334';
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
 import {legal,canEquip} from '../headless.js?v=engine-360-r11';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r11';
