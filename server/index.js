@@ -104,7 +104,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     const guest=identity(req);
     if(!guest)throw new QuickError(401,'Guest profile required. Reload the game and allow first-party cookies.');
     const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
-    if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.join(v.type,guest));}
+    if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.join(v.type,guest,v.outfit??null));}
     if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
     if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));

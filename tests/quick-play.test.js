@@ -202,3 +202,18 @@ test('recovery HTTP endpoint requires authenticated identity, never returns anot
   assert.equal((await report(b,{reason:'network',durationMs:1000})).status,401);assert.equal((await report(a,{reason:'arbitrary',durationMs:1000})).status,400);assert.equal((await report(a,{reason:'network',durationMs:1000})).status,200);
  }finally{await new Promise(r=>server.close(r));}
 });
+
+test('cosmetic snapshots are validated, seat-bound and outside deterministic simulation',()=>{
+ const {q}=setup(),plain=setup().q;
+ const outfit={head:'head-03',armor:'armor-06',outer:'outer-01'};
+ assert.throws(()=>q.join('rogue',undefined,{...outfit,hp:999}),/Invalid cosmetic outfit/);
+ assert.throws(()=>q.join('rogue',undefined,{...outfit,armor:'head-01'}),/Invalid cosmetic outfit/);
+ const a=q.join('bruiser',undefined,outfit),b=plain.join('bruiser');
+ for(const type of ['rogue','ranged','bruiser']){q.join(type);plain.join(type);}
+ const state=q.get(a.token),baseline=plain.get(b.token);
+ assert.deepEqual(state.match,baseline.match);
+ assert.deepEqual(state.outfits,[{head:'',armor:'armor-06',outer:'outer-01'},null,null,null]);
+ outfit.armor='armor-01';state.outfits[0].armor='armor-02';
+ assert.equal(q.get(a.token,state.revision).outfits[0].armor,'armor-06');
+ assert.equal(q.get(a.token,state.revision).match,undefined);
+});

@@ -1,22 +1,7 @@
 import {ARMORY} from './armory-data.js?v=armory-1';
 import {normalizeArmoryPose} from './armory-motion.js?v=armory-1';
-export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
-const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
-export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
-export const ARMORY_STORAGE_KEY='ab.armory.preview.v1';
-export const armoryItem=id=>byId.get(id);
-export function normalizeOutfit(value={}){
- const result={};
- for(const slot of ARMORY_GROUPS){
-  const id=value?.[slot];
-  result[slot]=typeof id==='string'&&byId.get(id)?.slot===slot?id:slot==='armor'?DEFAULT_OUTFIT.armor:'';
- }
- if(byId.get(result.outer)?.occupies.includes('head'))result.head='';
- return result;
-}
-export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]).join(':');}
-export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE_KEY);return raw?normalizeOutfit(JSON.parse(raw)):null;}catch{return null;}}
-export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=armory-1';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=armory-1';
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
 export function tintPixels(data,mask,hex){
  const rgb=[1,3,5].map(i=>parseInt(teamHex(hex).slice(i,i+2),16)),max=Math.max(1,...rgb);
@@ -35,10 +20,10 @@ export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
  const result=[];
  const part=(id,dest,side)=>result.push({kind:'base',source:ARMORY.base.parts[id],dest,...(side?{pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
- const item=id=>{const e=byId.get(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
+ const item=id=>{const e=armoryItem(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
  item(outfit.armor);
- const combined=byId.get(outfit.outer)?.occupies.includes('head');
+ const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer);
  part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');part('head-3q',ARMORY.base.slots.head.dest);
  result.push({kind:'face'});
