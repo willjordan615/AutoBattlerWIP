@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-ranged-modular-5333';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-02-authored-placements-5334';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

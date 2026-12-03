@@ -1,6 +1,6 @@
 // Device-local appearance data. No engine, network or gameplay dependency.
-import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-ranged-modular-5333';
-import {BRUISER_PLACEMENTS,BRUISER_EQUIPMENT_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-ranged-modular-5333';
+import {BASE_RIG,ASSET_CATALOG} from './modular-bruiser-data.js?v=2026-12-02-authored-placements-5334';
+import {BRUISER_PLACEMENTS,BRUISER_EQUIPMENT_PLACEMENTS} from './modular-bruiser-placements.js?v=2026-12-02-authored-placements-5334';
 export const PERSONALIZATION_KEY='autobattler.personalization.v1';
 export const IDENTITY_PALETTES=Object.freeze({hairColor:['natural','black','brown','auburn','blond','silver'],beardColor:['natural','match','black','brown','auburn','blond','silver'],skinColor:['natural','fair','warm','tan','deep'],accessoryColor:['natural','crimson','forest','violet','ivory']});
 export const DEFAULT_BRUISER=Object.freeze({hairColor:'natural',beardColor:'natural',skinColor:'natural',accessoryColor:'natural',accessory:'none',model:'original',hair:0,eyes:0,brows:0,mouth:0,beard:-1,mustache:-1,headwear:'none',cape:true,shield:'shield',implement:'sword'});
