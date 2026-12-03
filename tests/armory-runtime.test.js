@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARMORY} from '../src/armory-data.js';
+import {armoryDrawList,normalizeOutfit,outfitKey,readOutfit,saveOutfit,tintPixels,createArmoryRenderer} from '../src/armory-renderer.js';
+test('shared assembly resolves every mixed outfit without mutating input',()=>{
+ for(const head of ['',...ARMORY.items.filter(x=>x.slot==='head').map(x=>x.id)])
+ for(const armor of ARMORY.items.filter(x=>x.slot==='armor').map(x=>x.id))
+ for(const outer of ['',...ARMORY.items.filter(x=>x.slot==='outer').map(x=>x.id)]){
+  const value=Object.freeze({head,armor,outer}),resolved=normalizeOutfit(value);
+  for(const pose of Object.keys(ARMORY.base.poseExamples)){
+   const parts=armoryDrawList(value,pose),gear=parts.filter(x=>x.id).map(x=>x.id);
+   assert.ok(gear.includes(armor));assert.equal(gear.includes(head),!!resolved.head);assert.equal(gear.includes(outer),!!outer);
+   assert.ok(parts.every(x=>x.kind==='face'||x.source.length===4&&x.dest.every(Number.isFinite)));
+  }
+ }
+});
+test('cosmetic normalization is bounded and rejects arbitrary input',()=>{
+ assert.deepEqual(normalizeOutfit({head:{id:'head-02'},armor:'__proto__',outer:'armor-01',extra:42}),{head:'',armor:'armor-02',outer:''});
+ assert.equal(outfitKey({armor:'armor-02'}),outfitKey({armor:'armor-02',extra:1}));
+ const storage=new Map(),adapter={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+ assert.equal(readOutfit(adapter),null);assert.ok(saveOutfit(adapter,{head:'head-03',armor:'armor-04',outer:'outer-01'}));assert.deepEqual(readOutfit(adapter),{head:'',armor:'armor-04',outer:'outer-01'});
+ assert.equal(readOutfit({getItem:()=>'{'}),null);
+});
+test('shared renderer has bounded caches, stable keys, and a missing-art fallback',async()=>{
+ const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},fillRect(){}})});
+ const load=async name=>({naturalWidth:name==='armory-base.webp'?512:384,naturalHeight:name==='armory-base.webp'?276:384});
+ const r=createArmoryRenderer({makeCanvas,load,teamLimit:2,frameLimit:3});
+ assert.equal(r.frame({armor:'armor-01'},'#123456'),null);await r.prepare();assert.ok(r.ready());
+ const first=r.frame({armor:'armor-01'},'#123456');assert.ok(first);assert.equal(first,r.frame({armor:'armor-01'},'#123456'));
+ for(const color of ['#123456','#abcdef','#fa0033'])for(const pose of ['idle','step','wide','reach'])r.frame({armor:'armor-02'},color,pose);
+ assert.deepEqual(r.cacheSizes(),{teams:2,frames:3});
+});
+test('invalid tint color uses safe blue and preserves neutral pixels',()=>{
+ const a=new Uint8ClampedArray([150,40,180,200,100,20,30,255]),b=new Uint8ClampedArray(a),m=new Uint8ClampedArray([255,0,0,255,0,0,0,255]);
+ tintPixels(a,m,'invalid');tintPixels(b,m,'#64b3ff');assert.deepEqual(a,b);assert.deepEqual([...a.slice(4)],[100,20,30,255]);assert.equal(a[3],200);
+});

@@ -1,0 +1,103 @@
+import {ARMORY} from './armory-data.js?v=armory-1';
+export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
+const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
+export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
+export const ARMORY_STORAGE_KEY='ab.armory.preview.v1';
+export const armoryItem=id=>byId.get(id);
+export function normalizeOutfit(value={}){
+ const result={};
+ for(const slot of ARMORY_GROUPS){
+  const id=value?.[slot];
+  result[slot]=typeof id==='string'&&byId.get(id)?.slot===slot?id:slot==='armor'?DEFAULT_OUTFIT.armor:'';
+ }
+ if(byId.get(result.outer)?.occupies.includes('head'))result.head='';
+ return result;
+}
+export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]).join(':');}
+export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE_KEY);return raw?normalizeOutfit(JSON.parse(raw)):null;}catch{return null;}}
+export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
+const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
+export function tintPixels(data,mask,hex){
+ const rgb=[1,3,5].map(i=>parseInt(teamHex(hex).slice(i,i+2),16)),max=Math.max(1,...rgb);
+ for(let i=0;i<data.length;i+=4){
+  const w=mask[i]/255;if(!w||!data[i+3])continue;
+  const peak=Math.max(data[i],data[i+1],data[i+2]),low=Math.min(data[i],data[i+1],data[i+2]),sat=(peak-low)/Math.max(1,peak);
+  for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-w)+peak*(1-sat+sat*rgb[k]/max)*w);
+ }
+}
+const loadImage=name=>new Promise((resolve,reject)=>{
+ const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
+ im.src=new URL('../assets/art/'+name+'?v=armory-1',import.meta.url).href;
+});
+const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+export function armoryDrawList(value,pose='idle'){
+ const outfit=normalizeOutfit(value),q=ARMORY.base.poseExamples[pose]||ARMORY.base.poseExamples.idle;
+ const result=[];
+ const part=(id,dest)=>result.push({kind:'base',source:ARMORY.base.parts[id],dest});
+ const item=id=>{const e=byId.get(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
+ part(q.far.arm,q.far.armDest);part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest);
+ item(outfit.armor);
+ const combined=byId.get(outfit.outer)?.occupies.includes('head');
+ if(!combined)item(outfit.outer);
+ part(q.far.hand,q.far.handDest);part(q.near.hand,q.near.handDest);part('head-3q',ARMORY.base.slots.head.dest);
+ result.push({kind:'face'});
+ if(combined)item(outfit.outer);else item(outfit.head);
+ return result;
+}
+// Lazy atlas loading; callers share one renderer instance. No simulation state.
+export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
+ let base=null,loaded=null,loading=null,error=null;
+ const teams=new Map(),frames=new Map(),masks=[];
+ const ready=()=>!!base&&!!loaded&&!error;
+ function prepare(){
+  if(!loading)loading=Promise.all([load('armory-base.webp'),...ARMORY_GROUPS.flatMap(g=>[load('armory-'+g+'.webp'),load('armory-'+g+'-mask.png')])]).then(([b,...images])=>{
+   if(b.naturalWidth!==512||b.naturalHeight!==276||images.some(im=>im.naturalWidth!==384||im.naturalHeight!==384))throw Error('Unexpected atlas size');
+   for(let i=0;i<ARMORY_GROUPS.length;i++){
+    const c=makeCanvas(384,384),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(images[2*i+1],0,0);masks[i]=g.getImageData(0,0,384,384).data;
+   }
+   base=b;loaded=images;onReady();return true;
+  }).catch(e=>{error=e;throw e;});
+  return loading;
+ }
+ function remember(map,key,value,limit){map.set(key,value);while(map.size>Math.max(1,limit))map.delete(map.keys().next().value);return value;}
+ function hit(map,key){const value=map.get(key);if(value){map.delete(key);map.set(key,value);}return value;}
+ function tinted(color){
+  const key=teamHex(color),cached=hit(teams,key);if(cached)return cached;
+  const result={};
+  for(let i=0;i<ARMORY_GROUPS.length;i++){
+   const c=makeCanvas(384,384),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(loaded[2*i],0,0);
+   const im=g.getImageData(0,0,384,384);tintPixels(im.data,masks[i],key);g.putImageData(im,0,0);result[ARMORY_GROUPS[i]]=c;
+  }
+  return remember(teams,key,result,teamLimit);
+ }
+ function draw(ctx,value,color,pose='idle',{coin=false}={}){
+  if(!ready())return false;
+  const atlases=tinted(color);
+  ctx.save();
+  try{
+   if(coin){
+    ctx.fillStyle='#29242b';ctx.beginPath();ctx.ellipse(120,225,57,17,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=teamHex(color);ctx.beginPath();ctx.ellipse(120,222,55,14,0,0,Math.PI*2);ctx.fill();
+   }
+   for(const part of armoryDrawList(value,pose)){
+    if(part.kind==='face'){
+     ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
+    }else ctx.drawImage(part.kind==='base'?base:atlases[part.kind],...part.source,...part.dest);
+   }
+   return true;
+  }finally{ctx.restore();}
+ }
+ // Transparent cached frame in the existing standee coordinate contract.
+ // This remains experimental until moving apparel and held props are validated.
+ function frame(value,color,pose='idle'){
+  if(!ready()||!value)return null;
+  const p=Object.hasOwn(ARMORY.base.poseExamples,pose)?pose:'idle',key=outfitKey(value)+'|'+teamHex(color)+'|'+p;
+  const existing=hit(frames,key);if(existing)return existing;
+  const c=makeCanvas(128,144),g=c.getContext('2d');
+  if(!g)return null;
+  g.translate(64-120*.42,112-225*.42);g.scale(.42,.42);
+  if(!draw(g,value,color,p))return null;
+  return remember(frames,key,c,frameLimit);
+ }
+ return {ready,prepare,draw,frame,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
+}
