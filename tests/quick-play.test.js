@@ -217,3 +217,13 @@ test('cosmetic snapshots are validated, seat-bound and outside deterministic sim
  assert.equal(q.get(a.token,state.revision).outfits[0].armor,'armor-06');
  assert.equal(q.get(a.token,state.revision).match,undefined);
 });
+
+test('Quick Play retains independent chassis outfits without changing match simulation',()=>{
+ const {q}=setup(),plain=setup().q;
+ const fit=(head,armor)=>({head,armor,outer:''});
+ const profile={bruiser:fit('head-01','armor-01'),rogue:fit('head-02','armor-02'),ranged:fit('head-03','armor-12')};
+ const a=q.join('bruiser',undefined,profile),b=plain.join('bruiser');
+ for(const type of ['rogue','ranged','bruiser']){q.join(type);plain.join(type);}
+ const s=q.get(a.token);assert.deepEqual(s.outfits[0],profile);assert.deepEqual(s.match,plain.get(b.token).match);
+ profile.rogue.armor='armor-03';assert.equal(q.get(a.token,s.revision).outfits[0].rogue.armor,'armor-02');
+});

@@ -61,3 +61,14 @@ test('illustrated prop transforms use the exact measured hand grip',()=>{
   assert.ok(Object.values(armoryPropPoint(type,pose)).every(Number.isFinite));
  }
 });
+
+test('three chassis profiles preserve legacy outfits and independent choices',async()=>{
+ const {defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,validateArmoryProfile,validateSeatOutfits,outfitForChassis,ARMORY_PROFILE_KEY}=await import('../src/armory-outfit.js');
+ const old={head:'head-03',armor:'armor-04',outer:''},m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ saveOutfit(storage,old);const migrated=readArmoryProfile(storage);assert.deepEqual(migrated,{bruiser:old,rogue:old,ranged:old});
+ migrated.rogue.armor='armor-08';assert.equal(migrated.bruiser.armor,'armor-04');
+ assert.ok(saveArmoryProfile(storage,migrated));assert.deepEqual(readArmoryProfile(storage),migrated);
+ assert.equal(outfitForChassis(migrated,'rogue').armor,'armor-08');assert.equal(outfitForChassis(old,'ranged').armor,'armor-04');
+ assert.equal(validateArmoryProfile({...migrated,extra:1}),null);assert.equal(validateSeatOutfits({...migrated,ranged:{...old,hp:99}}),null);
+ assert.ok(validateArmoryProfile(defaultArmoryProfile()));assert.ok(m.has(ARMORY_PROFILE_KEY));
+});

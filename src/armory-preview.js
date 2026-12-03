@@ -1,30 +1,64 @@
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
-import {ARMORY_GROUPS as groups,DEFAULT_OUTFIT,normalizeOutfit,armoryItem,readOutfit,saveOutfit,createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-03-armory-5338';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
- let outfit={...DEFAULT_OUTFIT};try{outfit=readOutfit(localStorage)||outfit;}catch{}
+ const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button')],swatches=[...document.querySelectorAll('.armory-swatches button')];
+ let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
+ try{profile=readArmoryProfile(localStorage)||profile;}catch{}
  const renderer=createArmoryRenderer();await renderer.prepare();
  let playing=false,start=0,raf=0;
- function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit,$('team').value,pose,{coin:true,type:$('role').value});}finally{ctx.restore();}}
- function draw(){
-  render($('pose').value);
-  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
- for(const g of groups)$(g).value=outfit[g];status.textContent=combined?'Combined hood mantle occupies both head and outerwear slots.':'48 cosmetic pieces · outfit saved on this device';try{if(!saveOutfit(localStorage,outfit))status.textContent='Preview ready · local storage unavailable';}catch{status.textContent='Preview ready · local storage unavailable';}
- }
- for(const g of groups){const el=$(g);if(g!=='armor')el.add(new Option('None',''));for(const e of ARMORY.items.filter(x=>x.slot===g))el.add(new Option(e.name,e.id));el.disabled=false;el.addEventListener('change',()=>{outfit[g]=el.value;if(g==='head'&&outfit.head&&armoryItem(outfit.outer)?.occupies.includes('head'))outfit.outer='';outfit=normalizeOutfit(outfit);draw();});}
- for(const k of ['team','pose','role'])$(k).addEventListener('change',()=>{stop();draw();});
+ const outfit=()=>profile[role];
+ function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
+ function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit(),color,pose,{coin:true,type:role});}finally{ctx.restore();}}
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';}
+ function portraits(){
+  for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,'idle',type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
+ }
+ function markGear(){for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===outfit()[slot]));}
+ function draw(save=false){
+  render($('pose').value);portraits();markGear();
+  const combined=armoryItem(outfit().outer)?.occupies.includes('head');
+  const saved=!save||persist();
+  status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
+ }
+ function choose(id){
+  stop();const next={...outfit(),[slot]:id};
+  if(slot==='head'&&id&&armoryItem(next.outer)?.occupies.includes('head'))next.outer='';
+  profile[role]=normalizeOutfit(next);draw(true);
+ }
+ function gear(){
+  $('gear').replaceChildren();
+  const items=ARMORY.items.filter(x=>x.slot===slot);
+  if(slot!=='armor')items.unshift({id:'',name:'None'});
+  for(const item of items){
+   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;
+   const art=renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
+   const title=document.createElement('span');title.textContent=item.name;b.append(title);b.onclick=()=>choose(item.id);$('gear').append(b);
+  }
+  for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();
+ }
+ function clips(){
+  $('clip').replaceChildren();for(const [key,label] of [['idle','Idle'],['walk','Walk'],[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery']])$('clip').add(new Option(label,key));
+  $('scrub').value='0';$('pose').value='idle';
+ }
+ for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();draw();};}
+ for(const b of tabs)b.onclick=()=>{slot=b.dataset.slot;gear();};
+ for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
+ $('pose').onchange=()=>{stop();draw();};
  function tick(now){if(!playing)return;const duration=$('clip').value==='walk'?950:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
- for(const name of Object.keys(ARMORY_CLIPS))$('clip').add(new Option(name,name));
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
  $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();$('play').textContent='Pause clip';raf=requestAnimationFrame(tick);};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
  $('clip').onchange=()=>{stop();$('scrub').value='0';render(sampleArmoryClip($('clip').value,0));};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
- $('equip').disabled=false;$('equip').onclick=()=>{stop();try{saveOutfit(localStorage,outfit);saveSettings({...loadSettings(),theme:'armory'});}catch{}location.href='./';};
- $('random').disabled=$('reset').disabled=false;$('random').onclick=()=>{outfit=normalizeOutfit(Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})));draw();};$('reset').onclick=()=>{outfit={...DEFAULT_OUTFIT};draw();};draw();
+ $('equip').disabled=false;$('equip').onclick=()=>{stop();if(!persist()){status.textContent='Changes could not be saved on this device.';return;}saveSettings({...loadSettings(),theme:'armory'});location.href='./';};
+ $('random').disabled=$('reset').disabled=false;
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit(Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})));draw(true);};
+ $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};draw(true);};
+ clips();gear();draw(true);
 }
 if(typeof document!=='undefined')startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});

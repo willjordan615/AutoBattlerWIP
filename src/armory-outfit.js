@@ -26,3 +26,39 @@ export function validateWireOutfit(value){
  }
  return normalizeOutfit(value);
 }
+
+export const ARMORY_CHASSIS=Object.freeze(['bruiser','rogue','ranged']);
+export const ARMORY_PROFILE_KEY='ab.armory.outfits.v2';
+export const STARTER_OUTFITS=Object.freeze({
+ bruiser:Object.freeze({head:'head-01',armor:'armor-01',outer:''}),
+ rogue:DEFAULT_OUTFIT,
+ ranged:Object.freeze({head:'head-03',armor:'armor-12',outer:''})
+});
+export function validateArmoryProfile(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==3)return null;
+ const result={};
+ for(const type of ARMORY_CHASSIS){
+  if(!Object.hasOwn(value,type))return null;
+  const fit=validateWireOutfit(value[type]);if(!fit)return null;result[type]=fit;
+ }
+ return result;
+}
+// Accept earlier clients and existing live matches as well as three-spec profiles.
+export function validateSeatOutfits(value){return validateArmoryProfile(value)||validateWireOutfit(value);}
+export function outfitForChassis(value,type){
+ if(!ARMORY_CHASSIS.includes(type)||!value)return null;
+ return Object.hasOwn(value,type)?value[type]:validateWireOutfit(value);
+}
+export function defaultArmoryProfile(){return Object.fromEntries(ARMORY_CHASSIS.map(type=>[type,{...STARTER_OUTFITS[type]}]));}
+export function readArmoryProfile(storage){
+ try{
+  const raw=storage.getItem(ARMORY_PROFILE_KEY);
+  if(raw){const profile=validateArmoryProfile(JSON.parse(raw));if(profile)return profile;}
+ }catch{}
+ const old=readOutfit(storage);
+ return old?Object.fromEntries(ARMORY_CHASSIS.map(type=>[type,{...old}])):null;
+}
+export function saveArmoryProfile(storage,value){
+ const clean=validateArmoryProfile(value);if(!clean)return false;
+ try{storage.setItem(ARMORY_PROFILE_KEY,JSON.stringify(clean));return true;}catch{return false;}
+}

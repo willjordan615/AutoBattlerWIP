@@ -395,3 +395,35 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 @media(prefers-reduced-motion:reduce){#draftFeedback{animation:none}}
 
 .layout[data-phase=mode] .mode-choice[data-art="armory"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204%204%206%202%2011l5%202v8h10v-8l5-2-2-5-4-2-4%204Z%20M8%204l4%204%204-4%22%2F%3E%3C%2Fsvg%3E")}
+
+/* Armory: shared menu surfaces, actual assembled chassis portraits and fitted gear. */
+.armory-page{max-width:520px;padding:12px}
+.armory-panel{padding:14px;border-color:#8b7958}
+.armory-header{margin:0 0 12px;align-items:center}
+.armory-header h1{font-family:var(--heading);font-size:29px;margin:0}
+.armory-header p{margin:3px 0 0}
+.armory-back{color:var(--brass);font-size:13px;text-decoration:none;padding:10px 0 10px 8px}
+#choices.armory-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+#choices.armory-roles>.chassis-choice{min-height:106px;align-items:center;justify-content:flex-end;text-align:center;padding:70px 4px 8px;margin:0;width:100%}
+#choices.armory-roles>.chassis-choice::before{top:5px;left:50%;transform:translateX(-50%);width:62px;height:62px;border:0;background-color:transparent}
+#choices.armory-roles>.chassis-choice strong{font-size:15px}
+#choices.armory-roles>.chassis-choice[aria-pressed=true],.armory-item[aria-pressed=true],.armory-tabs button[aria-pressed=true]{border-color:#dfc693;box-shadow:inset 0 0 0 1px #dfc693;background-color:#45433a}
+.armory-stage{position:relative;background:radial-gradient(ellipse at 50% 65%,#6b6554,#343c3c 72%);border:1px solid #716a56;border-radius:4px;overflow:hidden}
+.armory-stage #preview{width:min(100%,215px);height:auto;margin:auto;background:none;border:0;border-radius:0}
+.armory-team{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 8px 9px}
+.armory-swatches{display:flex;gap:8px}
+.armory-swatches button{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;background:var(--swatch,#64b3ff);border:2px solid #242a2d;margin:0}
+.armory-swatches button[aria-pressed=true]{outline:2px solid #f5dba3;outline-offset:1px}
+.armory-status{min-height:20px;margin:6px 0 8px;font-size:11px}
+.armory-tabs,.armory-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.armory-tabs button{padding:8px 2px;min-height:42px;color:var(--paper);font-size:13px;margin:0}
+.armory-gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.armory-gear .armory-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;padding:5px 2px;margin:0;background-color:#293236;background-image:var(--surface-grain);border:1px solid #6b6453;color:var(--paper);border-radius:4px;font-weight:400}
+.armory-item canvas,.armory-empty{display:grid;place-items:center;width:100%;max-width:58px;aspect-ratio:1;height:auto;background:transparent;border:0}
+.armory-item span:not(.armory-empty){font-size:10px;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+.armory-actions{grid-template-columns:1fr 1fr;margin:10px 0}
+.armory-actions button{margin:0}
+.armory-equip{width:100%;min-height:46px;margin:0 0 10px}
+.armory-motion{margin:0}
+.armory-motion input[type=range],.armory-motion select{width:100%}
+@media(max-width:350px){.armory-gear{grid-template-columns:repeat(3,minmax(0,1fr))}#choices.armory-roles>.chassis-choice strong{font-size:13px}}

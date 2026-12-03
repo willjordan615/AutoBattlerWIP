@@ -1,4 +1,4 @@
-import {validateWireOutfit} from '../src/armory-outfit.js';
+import {validateSeatOutfits} from '../src/armory-outfit.js';
 import {randomBytes} from 'node:crypto';
 import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
@@ -91,7 +91,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function hasActiveGuest(id){return [...sessions.values()].some(s=>s.guestId===id&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));}
  function join(type,guest,outfit=null){
-  const cosmetics=outfit===null?null:validateWireOutfit(outfit);
+  const cosmetics=outfit===null?null:validateSeatOutfits(outfit);
   if(outfit!==null&&!cosmetics)fail(400,'Invalid cosmetic outfit');
   if(!Object.hasOwn(CHASSIS,type))fail(400,'Unknown starting chassis');
   pump();

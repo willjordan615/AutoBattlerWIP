@@ -1,4 +1,4 @@
-import {readOutfit} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {readArmoryProfile} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-03-armory-5338';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r11';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
@@ -55,7 +55,7 @@ const frameGate=createFrameGate(),advisor=createPerformanceAdvisor();
 const chassisPortraits=createChassisPortraits();
 const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;
 chassisPortraits.refresh(standees);
-let localOutfit=null;try{localOutfit=readOutfit(localStorage);}catch{}
+let localOutfit=null;try{localOutfit=readArmoryProfile(localStorage);}catch{}
 function syncArmory(){const values=mode==='quick'&&onlineState?.outfits?onlineState.outfits:[localOutfit,null,null,null];if(standees.setArmoryOutfits(values,mode==='quick'&&Number.isInteger(onlineState?.seat)?onlineState.seat:0))chassisPortraits.refresh(standees,{force:true});}
 let warmKey='';
 const prewarmer=createGraphicsPrewarmer({onProgress:(done,total)=>{
@@ -83,7 +83,7 @@ document.addEventListener?.('keydown',()=>{audio.unlock();music.unlock();});
 document.addEventListener?.('click',()=>{audio.unlock();music.unlock();},true);
 document.addEventListener?.('visibilitychange',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);});
 globalThis.addEventListener?.('pagehide',()=>{audio.visibility(true);music.visibility(true);});
-globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);try{localOutfit=readOutfit(localStorage);}catch{}syncArmory();});
+globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();});
 document.addEventListener?.('click',e=>{const b=e.target?.closest?.('button');const draftAdvance=b?.id==='advance'&&view==='draft';if(b&&!b.disabled&&b.id!=='previewSound')audio.unlock().then(ok=>{if(ok)audio.play(b.id==='advance'&&!draftAdvance?'confirm':'click');});},true);
 const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
 function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false}),{retry});}
