@@ -1,5 +1,7 @@
 name: Armory actual-art browser QA
 on:
+  push:
+    branches: [body-mod-art-qa]
   workflow_dispatch:
 jobs:
   browser:
