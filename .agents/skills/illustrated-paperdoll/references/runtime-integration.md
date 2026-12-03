@@ -4,6 +4,8 @@ The technique is based on the autobattler's illustrated Bruiser and Rogue implem
 
 ## Rig contract
 
+See [binding art direction](../../../../docs/agent-guides/miniature-art-direction.md). Shared apparel is class-neutral; conspicuous ownership tint is independent of vanity colors.
+
 A part has a source rectangle `[sx,sy,sw,sh]` in the atlas, destination rectangle `[x,y,w,h]` in local coordinates, and pivot `[px,py]` in local coordinates. Draw back-to-front. Apply a joint transform around the pivot and draw the source region at the destination. Keep a shared base/foot anchor, e.g. (48,96) in a 96 × 112 local canvas. Add transparent padding to the rendered frame when animated parts would extend outside it. Fit all rotated components; avoid cropping.
 
 The included tool generates a neutral assembled preview and a JSON rig. Runtime animation is implemented by adapting that rig to the existing game; it is not automatically inferred from pixels.
@@ -28,11 +30,11 @@ Group attached decorative equipment inside its limb transform. Whole-body bob/le
 
 ## Second-generation articulated rigs
 
-For a substantial redesign, use an independently segmented rig rather than moving a flattened illustration. The existing `src/bruiser-v2-rig.js` is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
+For the stylized redraw, use the simplest independently segmented rig supporting intended poses and modular cosmetics; the old twenty-part rig is an implementation example, not a required joint count. Follow [character animation](../../character-animation/SKILL.md) for authored key poses and playback. The existing `src/bruiser-v2-rig.js` is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
 
 - Record actual source rectangles, neutral destinations, pivot coordinates and draw order after inspecting the extracted atlas. Never guess atlas coordinates from an unrelated design.
 - Define parent relationships (torso → upper arm → forearm → equipment; hip → thigh → shin → boot). Overlap adjacent armor pieces enough to conceal joints throughout the intended motion. Draw nearer shoulder armor over the connection.
-- Keep pose tables finite and interpolate joint parameters, not whole sprite images. Preserve existing animation timing and the common ground anchor; use separate secondary cloth motion and distinct silhouettes. Reuse reduced-motion, prewarming and cache contracts.
+- Keep authored pose tables finite and interpolate joint parameters with per-transition timing and easing, not whole sprite images. Preserve existing animation timing and the common ground anchor; use separate secondary cloth motion and distinct silhouettes. Reuse reduced-motion, prewarming and cache contracts.
 - Evaluate every frame for clipped limbs, disconnected joints and grip alignment; inspect both the enlarged assembled preview and actual mobile rendering. The v2 architecture alone does not establish that visual quality improved.
 - Keep the previous skin available when comparing a redesign, with stable cosmetic-only weighting if appropriate. Use the resolved loaded appearance for both art and effect sockets, and preload the default portrait atlas.
 - Test source rectangle bounds and overlap, independent equipment draw calls, finite transforms, socket alignment, stable cache identity and exact served bytes.

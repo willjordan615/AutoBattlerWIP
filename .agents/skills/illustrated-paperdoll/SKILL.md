@@ -1,6 +1,6 @@
 ---
 name: illustrated-paperdoll
-description: Convert approved illustrated character concepts into compact, transparent, layered WebP paperdoll atlases for real-time 2D game animation. Use for new character classes, alternate cosmetic appearances, team-tinted miniatures, sprite rigs, and mobile-friendly Canvas game integration. Not for GIF-only or full-frame video requests. Approved Rogue generation references: assets/art/rogue-duelist.webp (Adventurer) and assets/art/rogue-hooded.webp (Assassin); see the shared production gates for required reference assembly.
+description: Convert approved illustrated character concepts into compact, transparent, layered WebP paperdoll atlases for real-time 2D game animation. Use for new character classes, alternate cosmetic appearances, team-tinted miniatures, sprite rigs, and mobile-friendly Canvas game integration. Not for GIF-only or full-frame video requests.
 compatibility: Requires image generation or existing separated component art for new characters; Python 3 and Pillow for the optional offline atlas tool; repository access for integration.
 ---
 # Illustrated Paperdoll Pipeline
@@ -9,13 +9,13 @@ Produce an attractive, articulated character from approved concept art, with a s
 
 ## 1. Establish the design
 
-Inspect the approved image. Record class silhouette, costume, face/head, materials, accent colors, and proportions. If the image is only a concept, request or generate a second image of separate components. Preserve the approved identity and visual direction. Ask only if an essential design choice is unresolved. For multiple cosmetic designs, share rig geometry when practical.
+Read [binding miniature art direction](../../../docs/agent-guides/miniature-art-direction.md). Follow its written brief and approved reference. Prior art is optional motif inspiration. Establish a simple stylized rig and one expansive cross-chassis catalog with conspicuous ownership tint. Generate directly usable isolated parts.
 
 Use [the component-generation guide](references/component-art.md) for the image-generation brief. Do not merely resize the concept, flatten the character into a single sprite, or make an animated GIF in place of an articulated game asset.
 
 ## Universal modular paperdoll (active experiment)
 
-For all modular art, read the full [universal modular rig and illustrated attachment production requirements](references/universal-modular.md) and the [Illustrated Chassis Equipment skill](../illustrated-chassis-equipment/SKILL.md). For replacement appearances, retrieve the actual approved previous-edition atlas and assembled render before generation. Complete the mandatory checks below before editor handoff or integration.
+For all modular art, read the full [universal modular rig and illustrated attachment production requirements](references/universal-modular.md) and the [Illustrated Chassis Equipment skill](../illustrated-chassis-equipment/SKILL.md). Establish the new stylized base first; future fitted gear uses its actual neutral assembly and silhouettes. Complete the mandatory checks below before editor handoff or integration.
 
 ### Production and pre-integration validation gate (mandatory)
 
@@ -23,7 +23,7 @@ Read and apply the complete [shared production and pre-integration validation ga
 
 ### Reject inventory-icon sheets and require fitted, usable equipment
 
-The [shared fitted-equipment rejection checks](references/production-gates.md#reject-inventory-icon-sheets-and-require-fitted-usable-equipment) are mandatory, including direct previous-edition references, rig fit, handedness, transparency, art quality and assembled rotational validation.
+The [shared fitted-equipment rejection checks](references/production-gates.md#reject-inventory-icon-sheets-and-require-fitted-usable-equipment) are mandatory, including current stylized reference, rig fit, handedness, transparency, art quality and assembled rotational validation.
 
 ## 2. Extract and pack
 
@@ -39,7 +39,7 @@ The script writes a compressed WebP with lossless alpha, a rig JSON and an assem
 
 ## 3. Rig and animate
 
-Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Reuse existing pose schedules and animation variants wherever possible. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes. For a full redraw, plan overlapping upper/lower limbs, separate hands or gauntlets, boots, torso/waist, shoulder plates, head and cloth. Draw held equipment separately from the body. Use hierarchical joint transforms so a child follows its parent and weapon/effect sockets are calculated from the exact same transforms. See `src/bruiser-v2-rig.js` as the existing implementation, not as a universal atlas map.
+Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Preserve semantic timing; author better poses as needed. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes. Use simplest segmentation that permits expressive poses and independent cosmetics. Split joints only as needed. Follow [character animation](../character-animation/SKILL.md). Draw held equipment separately from the body. Use hierarchical joint transforms so a child follows its parent and weapon/effect sockets are calculated from the exact same transforms. See `src/bruiser-v2-rig.js` as the existing implementation, not as a universal atlas map.
 
 ## 4. Tint and cache
 
@@ -62,4 +62,4 @@ A distinct approved character appears in-game using the new art, not the fallbac
 
 ## Manual attachment placement editor
 
-Use the single standalone `tools/paperdoll/editor.html` for all chassis/appearance presets. Open it through the running game server (local or deployed). The editor uses current game rig/catalog/placement modules and actual game atlas URLs; never embed duplicate asset snapshots. Choose a preset, adjust pins/layers, export its JSON, and return it for integration. Keep one editor rather than separate HTML copies. Bruiser placements are production-format; Rogue/Ranged use existing whole-limb artwork as provisional studies until fully segmented sets and runtime loaders are authored. Preserve independent presets and verify image identities before integrating exports.
+Use the single standalone `tools/paperdoll/editor.html` for all chassis/appearance presets. Open it through the running game server (local or deployed). The editor uses current game rig/catalog/placement modules and actual game atlas URLs; never embed duplicate asset snapshots. Choose a preset, adjust pins/layers, export its JSON, and return it for integration. Keep one editor rather than separate HTML copies. Keep legacy presets separate from new stylized presets; read actual runtime data. Preserve independent presets and verify image identities before integrating exports.

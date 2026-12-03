@@ -24,7 +24,8 @@ Read the relevant guide(s) **before editing**; these are mandatory instructions,
 | Task | Required guide |
 | --- | --- |
 | Engine, simulation, AI, rules, balance | [Engine](docs/agent-guides/engine.md) |
-| Character art, modular equipment, poses, personalization, editor | [Character art](docs/agent-guides/character-art.md); follow its linked skills and mandatory production gates |
+| Character art, modular equipment, personalization, editor | [Character art](docs/agent-guides/character-art.md) and [binding miniature art direction](docs/agent-guides/miniature-art-direction.md); follow linked skills and gates |
+| Character motion, combat animation, keyframes, pose editor | [Character animation](.agents/skills/character-animation/SKILL.md); actual packed art, authored poses and timing |
 | Arena, effects, combat graphics, rendering | [Battlefield](docs/agent-guides/battlefield.md) |
 | Menus, draft, HUD, viewport, user interface | [Browser UI](docs/agent-guides/browser-ui.md) |
 | Online play, accounts, persistence, server | [Quick Play](docs/agent-guides/quick-play.md) |
