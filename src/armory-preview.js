@@ -1,6 +1,7 @@
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {ARMORY_CLIPS,sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-03-armory-5338';
@@ -10,6 +11,8 @@ export async function startArmory(){
  let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
  try{profile=readArmoryProfile(localStorage)||profile;}catch{}
  const renderer=createArmoryRenderer();await renderer.prepare();
+ await Promise.all(Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit))));
+ for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
  let playing=false,start=0,raf=0;
  const outfit=()=>profile[role];
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
@@ -24,7 +27,7 @@ export async function startArmory(){
  const weapons=[...document.querySelectorAll('[data-weapon]')];
  function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();
+  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();$('bodyMod').value=bodyModId(outfit());
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
@@ -50,6 +53,8 @@ export async function startArmory(){
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();draw();};}
  for(const b of tabs)b.onclick=()=>{slot=b.dataset.slot;gear();};
  for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
+ let bodyRequest=0;
+ $('bodyMod').onchange=async()=>{const id=$('bodyMod').value,chosenRole=role,request=++bodyRequest;stop();$('bodyMod').disabled=true;const ok=await renderer.prepareBody(id);$('bodyMod').disabled=false;if(request!==bodyRequest)return;if(ok){profile[chosenRole]=setArmoryBody(profile[chosenRole],id);draw(true);}else{$('bodyMod').value=bodyModId(outfit());status.textContent='Body artwork unavailable; existing outfit retained.';}};
  for(const b of weapons)b.onclick=()=>{stop();profile[role]=setArmoryWeapon(outfit(),b.dataset.weapon);draw(true);};
  for(const b of nudgeButtons)b.onclick=()=>{stop();const step=Number($('nudgeStep').value)===4?4:1,[dx,dy]=b.dataset.nudge.split(',').map(Number);profile[role]=nudgeOutfit(outfit(),slot,dx*step,dy*step);draw(true);};
  $('nudgeReset').onclick=()=>{stop();profile[role]=nudgeOutfit(outfit(),slot,0,0,{reset:true});draw(true);};
@@ -62,7 +67,7 @@ export async function startArmory(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  $('equip').disabled=false;$('equip').onclick=()=>{stop();if(!persist()){status.textContent='Changes could not be saved on this device.';return;}saveSettings({...loadSettings(),theme:'armory'});location.href='./';};
  $('random').disabled=$('reset').disabled=false;
- $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon});draw(true);};
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod});draw(true);};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};draw(true);};
  clips();gear();draw(true);
 }

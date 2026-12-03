@@ -61,7 +61,7 @@ test('two clients share one match and can resume without resetting a running clo
  const {q,advance}=setup(),server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
  const cookies=await Promise.all([0,1].map(async()=>{const res=await fetch(url+'api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return res.headers.get('set-cookie').split(';')[0];}));
  const fetchFor=i=>(path,opts)=>fetch(new URL(path,url),{...opts,headers:{...opts.headers,Cookie:cookies[i]}});
- const sharedProfile={bruiser:{head:'head-01',armor:'armor-01',outer:'',offsets:{head:[1,-4]}},rogue:{head:'head-10',armor:'armor-08',outer:''},ranged:{head:'head-03',armor:'armor-12',outer:'outer-09',offsets:{outer:[-2,3]},weapon:'bow'}};
+ const sharedProfile={bruiser:{head:'head-01',armor:'armor-01',outer:'',offsets:{head:[1,-4]}},rogue:{head:'head-10',armor:'armor-08',outer:'',bodyMod:'furry'},ranged:{head:'head-03',armor:'armor-12',outer:'outer-09',offsets:{outer:[-2,3]},weapon:'bow',bodyMod:'skeletal'}};
  const state=[null,null],clients=[0,1].map(i=>new QuickClient({onState:s=>state[i]=s,pollMs:1e9,fetcher:fetchFor(i),getOutfit:()=>i===0?sharedProfile:null}));
  try{
   await clients[0].start('rogue');advance(60000);await clients[1].start('ranged');advance(60000);

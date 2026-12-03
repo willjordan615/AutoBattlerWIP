@@ -108,3 +108,31 @@ test('ranged cosmetic bow survives validation, persistence and cache identity',a
  assert.deepEqual(armoryPropNames('ranged',profile.ranged),['bow']);for(const phase of ['idle','walk','rangedWindup','rangedRecovery'])for(let i=0;i<=20;i++){const p=sampleArmoryClip(phase,i/20);assert.ok(Object.values(armoryPropPoint('ranged',p,profile.ranged)).every(Number.isFinite));}
  const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};assert.ok(saveArmoryProfile(storage,profile));assert.deepEqual(readArmoryProfile(storage),profile);
 });
+
+test('body registry replaces parts, resolves attachment sockets and respects headwear',async()=>{
+ const {BODY_MODS,bodyModFor}=await import('../src/armory-body-mods.js');
+ const {setArmoryBody,defaultArmoryProfile,validateArmoryProfile,validateWireOutfit}=await import('../src/armory-outfit.js');
+ const {recolorBodyPixels,createBodyModRegistry}=await import('../src/paperdoll-body-mods.js');
+ assert.equal(BODY_MODS.ids.length,6);assert.equal(bodyModFor({bodyMod:'__proto__'}).id,'default');assert.throws(()=>createBodyModRegistry([]));
+ const base={head:'',armor:'armor-02',outer:''},furry=setArmoryBody(base,'furry'),skeletal=setArmoryBody(base,'skeletal');
+ assert.notEqual(outfitKey(base),outfitKey(furry));assert.notEqual(outfitKey(furry),outfitKey(skeletal));
+ for(const pose of Object.keys(ARMORY.base.poseExamples)){
+  const plain=armoryDrawList(base,pose),mod=armoryDrawList(skeletal,pose);
+  assert.ok(mod.filter(p=>p.kind==='base').every(p=>p.atlas==='overlay'));assert.ok(!mod.some(p=>p.kind==='face'));
+  assert.deepEqual(mod.filter(p=>p.kind==='base').map(p=>[p.dest,p.pivot,p.angle]),plain.filter(p=>p.kind==='base').map(p=>[p.dest,p.pivot,p.angle]));
+  const fur=armoryDrawList(furry,pose);assert.equal(fur[0].attachmentId,'tail');assert.ok(fur.some(p=>p.attachmentId==='ears'));
+  assert.ok(!armoryDrawList({...furry,head:'head-01'},pose).some(p=>p.attachmentId==='ears'));
+  assert.ok(!armoryDrawList({...furry,outer:'outer-01'},pose).some(p=>p.attachmentId==='ears'));
+ }
+ const profile=defaultArmoryProfile();profile.rogue=furry;profile.ranged=skeletal;assert.deepEqual(validateArmoryProfile(profile),profile);
+ assert.equal(validateWireOutfit({...base,bodyMod:'unknown'}),null);assert.equal(validateWireOutfit({...base,bodyMod:{id:'furry'}}),null);assert.deepEqual(setArmoryBody(furry,'default'),base);
+ const pixels=new Uint8ClampedArray([26,21,25,255,225,163,105,210,50,60,70,0]);recolorBodyPixels(pixels,bodyModFor(furry).palette);
+ assert.deepEqual([...pixels.slice(0,4)],[26,21,25,255]);assert.equal(pixels[7],210);assert.notEqual(pixels[4],225);assert.deepEqual([...pixels.slice(8)],[50,60,70,0]);
+});
+test('optional body artwork loads on demand and does not poison cached default frames',async()=>{
+ const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
+ const loads=[];const load=async name=>{loads.push(name);return {naturalWidth:name==='armory-base.webp'||name.endsWith('.svg')?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'||name.endsWith('.svg')?276:name.startsWith('miniature-')?240:384};};
+ const r=createArmoryRenderer({makeCanvas,load});await r.prepare();assert.equal(loads.filter(n=>n.endsWith('.svg')).length,0);
+ const base={head:'',armor:'armor-02',outer:''},fit={...base,bodyMod:'furry'},a=r.frame(base,'#123456');assert.equal(r.frame(fit,'#123456'),a);
+ await r.prepareBody('furry');assert.ok(r.bodyReady('furry'));assert.notEqual(r.frame(fit,'#123456'),a);assert.equal(loads.filter(n=>n.endsWith('.svg')).length,1);
+});

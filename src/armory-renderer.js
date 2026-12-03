@@ -1,3 +1,5 @@
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-03-armory-5338';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-03-armory-5338';
@@ -20,8 +22,9 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
- const result=[];
- const part=(id,dest,side)=>result.push({kind:'base',partId:id,source:ARMORY.base.parts[id],dest,...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
+ const mod=bodyModFor(outfit),occupied=[...(outfit.head||armoryItem(outfit.outer)?.occupies.includes('head')?['head']:[]),...(outfit.outer?['outer']:[])];
+ const result=bodyAttachments(mod,'back',occupied);
+ const part=(id,dest,side)=>result.push({kind:'base',partId:id,...resolveBodyPart(mod,id,ARMORY.base.parts[id],dest),...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
  const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:[l+x,t+y,w,h],...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
@@ -30,15 +33,15 @@ export function armoryDrawList(value,pose='idle'){
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');part('head-3q',ARMORY.base.slots.head.dest);
- result.push({kind:'face'});
+ part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(mod.face!=='baked')result.push({kind:'face'});
  if(combined)item(outfit.outer);else item(outfit.head);
  return result;
 }
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
  let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
- const teams=new Map(),frames=new Map(),masks=[];
+ const teams=new Map(),frames=new Map(),masks=[],bodyAssets=new Map(),bodyLoading=new Map();
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
   if(!loading)loading=Promise.all([load('armory-base.webp'),...ARMORY_GROUPS.flatMap(g=>[load('armory-'+g+'.webp'),load('armory-'+g+'-mask.png')]),load(PROP_ATLAS),load(PROP_MASK)]).then(([b,...all])=>{
@@ -53,6 +56,17 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   }).catch(e=>{error=e;throw e;});
   return loading;
  }
+ function prepareBody(id){
+  const mod=BODY_MODS.resolve(id);if(mod.id==='default')return prepare();
+  if(!bodyLoading.has(mod.id))bodyLoading.set(mod.id,prepare().then(()=>load(mod.asset)).then(im=>{
+   if(im.naturalWidth!==512||im.naturalHeight!==276)throw Error('Unexpected body mod atlas size');
+   let body=base;
+   if(mod.palette){body=makeCanvas(512,276);const g=body.getContext('2d',{willReadFrequently:true});g.drawImage(base,0,0);const image=g.getImageData(0,0,512,276);recolorBodyPixels(image.data,mod.palette);g.putImageData(image,0,0);}
+   bodyAssets.set(mod.id,{body,overlay:im});onReady();return true;
+  }).catch(()=>false));
+  return bodyLoading.get(mod.id);
+ }
+ function effectiveOutfit(value){const id=bodyModId(value);if(id==='default'||bodyAssets.has(id))return value;prepareBody(id);return {...value,bodyMod:'default'};}
  function remember(map,key,value,limit){map.set(key,value);while(map.size>Math.max(1,limit))map.delete(map.keys().next().value);return value;}
  function hit(map,key){const value=map.get(key);if(value){map.delete(key);map.set(key,value);}return value;}
  function tinted(color){
@@ -67,7 +81,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  }
  function draw(ctx,value,color,pose='idle',{coin=false,type=null}={}){
   if(!ready())return false;
-  const atlases=tinted(color),propNames=armoryPropNames(type,value);
+  value=effectiveOutfit(value);const bodyArt=bodyAssets.get(bodyModId(value))||{body:base},atlases=tinted(color),propNames=armoryPropNames(type,value);
   ctx.save();
   try{
    if(coin){
@@ -82,13 +96,13 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     if(part.kind==='face'){
      ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
     }else{
-     const image=part.kind==='base'?base:atlases[part.kind];
+     const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
      if(part.angle||part.clip||part.exclude){ctx.save();try{if(part.angle){ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
      else ctx.drawImage(image,...part.source,...part.dest);
      if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
    }
-   if(propNames.includes('staff')||propNames.includes('bow')){if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(base,...p.source,...p.dest);}finally{ctx.restore();}}}
+   if(propNames.includes('staff')||propNames.includes('bow')){if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}
    return true;
   }finally{ctx.restore();}
  }
@@ -96,7 +110,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  // This remains experimental until moving apparel and held props are validated.
  function frame(value,color,pose='idle',type=null){
   if(!ready()||!value)return null;
-  const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'');
+  value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'');
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;
@@ -105,5 +119,5 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   return remember(frames,key,c,frameLimit);
  }
  function thumbnail(id,color){if(!ready())return null;const item=armoryItem(id);if(!item)return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(tinted(color)[item.slot],x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;}
- return {ready,prepare,draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
+ return {ready,prepare,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
 }
