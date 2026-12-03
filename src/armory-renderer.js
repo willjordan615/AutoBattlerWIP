@@ -1,5 +1,6 @@
 import {ARMORY} from './armory-data.js?v=armory-1';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp} from './armory-props.js?v=armory-1';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=armory-1';
 import {normalizeArmoryPose} from './armory-motion.js?v=armory-1';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey} from './armory-outfit.js?v=armory-1';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=armory-1';
@@ -21,11 +22,14 @@ export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
  const result=[];
  const part=(id,dest,side)=>result.push({kind:'base',partId:id,source:ARMORY.base.parts[id],dest,...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
- const item=id=>{const e=armoryItem(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest});};
+ const item=(id,extra={})=>{const e=armoryItem(id);if(e)result.push({kind:e.slot,id,source:e.rect,dest:e.dest,...extra});};
+ const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
- item(outfit.armor);
+ const sleeves=ARMOR_SLEEVES[outfit.armor];
+ item(outfit.armor,sleeves?{exclude:sleeves,segment:'torso'}:{});
+ if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
- if(!combined)item(outfit.outer);
+ if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
  part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');part('head-3q',ARMORY.base.slots.head.dest);
  result.push({kind:'face'});
  if(combined)item(outfit.outer);else item(outfit.head);
@@ -73,17 +77,18 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    for(const part of armoryDrawList(value,pose)){
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
-     if(part.side==='far'&&propNames.includes('staff'))drawArmoryProp(ctx,atlases.props,'staff',pose);
+     
     }
     if(part.kind==='face'){
      ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
     }else{
      const image=part.kind==='base'?base:atlases[part.kind];
-     if(part.angle){ctx.save();try{ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
+     if(part.angle||part.clip||part.exclude){ctx.save();try{if(part.angle){ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
      else ctx.drawImage(image,...part.source,...part.dest);
      if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
    }
+   if(propNames.includes('staff')){drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(base,...p.source,...p.dest);}finally{ctx.restore();}}}
    return true;
   }finally{ctx.restore();}
  }

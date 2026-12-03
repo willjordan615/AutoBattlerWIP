@@ -27,7 +27,7 @@ try{
   const ctx=sheet.getContext('2d');ctx.fillStyle='#665446';ctx.fillRect(0,0,sheet.width,sheet.height);
   let samples=0,transparent=0;
   for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-   const phase=['idle','walk','bruiserRecovery','rogueWindup'][col],pose=sampleArmoryClip(phase,col===0?0:col===1?.65:.25);
+   const phase=['idle','walk','bruiserRecovery','rogueWindup'][col],pose=sampleArmoryClip(phase,col===0?0:col===1?.65:col===2?0:1);
    const frame=renderer.frame(outfits[row],colors[row],pose,['bruiser','ranged','rogue','bruiser'][row]);
    if(!frame)throw Error('Missing frame');
    const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;

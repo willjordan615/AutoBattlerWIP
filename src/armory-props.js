@@ -5,7 +5,7 @@ export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png'
 // exclude the neighboring body. The grip is in the same coordinate system.
 const spec=(row,cell,polygon,grip,tip,side,scale,angle)=>({row,cell,polygon,grip,tip,side,scale,angle});
 export const ARMORY_PROPS=Object.freeze({
- sword:spec(0,5,[[42,40],[47,39],[56,39],[66,36],[71,38],[70,42],[64,45],[51,50],[46,51],[45,55],[42,54],[43,48]], [41,47],[65,40],'near',3.15,-.28),
+ sword:spec(0,5,[[42,40],[47,39],[56,39],[66,36],[71,38],[70,42],[64,45],[51,50],[46,51],[45,55],[42,54],[43,48]], [41,47],[65,40],'near',2.8,-.28),
  shield:spec(0,0,[[45,44],[46,39],[55,35],[64,38],[67,43],[67,54],[64,62],[56,70],[50,65],[46,59],[44,51]],[55,53],[55,43],'far',2.85,0),
  dagger:spec(1,5,[[51,46],[56,45],[64,45],[70,49],[67,53],[58,55],[52,54],[51,52]],[49,50],[67,49],'near',3.25,0),
  staff:spec(2,0,[[49,31],[52,25],[60,24],[65,28],[68,34],[66,40],[61,44],[58,46],[57,51],[53,55],[50,54],[51,49],[53,44],[50,40],[48,36]],[51,54],[58,34],'far',3.05,-1.23)
@@ -13,7 +13,7 @@ export const ARMORY_PROPS=Object.freeze({
 export function armoryPropNames(type){return type==='bruiser'?['sword','shield']:type==='rogue'?['dagger']:type==='ranged'?['staff']:[];}
 function orientation(name,p){
  if(name==='shield')return p.far*.45;
- const base=name==='sword'?{idle:1.9,step:1.6,wide:.95,reach:-.2}:name==='dagger'?{idle:1.1,step:.85,wide:.45,reach:-.08}:{idle:-1.28,step:-1.25,wide:-1.25,reach:-.92};
+ const base=name==='sword'?{idle:2.38,step:2.12,wide:.75,reach:-.2}:name==='dagger'?{idle:1.1,step:.85,wide:.45,reach:-.08}:{idle:-.92,step:-.92,wide:-.9,reach:-.65};
  return base[p.name]+p[ARMORY_PROPS[name].side];
 }
 export function armoryPropTransform(name,pose){

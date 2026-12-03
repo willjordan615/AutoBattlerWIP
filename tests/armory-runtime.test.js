@@ -24,7 +24,7 @@ test('cosmetic normalization is bounded and rejects arbitrary input',()=>{
  assert.equal(readOutfit({getItem:()=>'{'}),null);
 });
 test('shared renderer has bounded caches, stable keys, and a missing-art fallback',async()=>{
- const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},fillRect(){}})});
+ const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
  const load=async name=>({naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384});
  const r=createArmoryRenderer({makeCanvas,load,teamLimit:2,frameLimit:3});
  assert.equal(r.frame({armor:'armor-01'},'#123456'),null);await r.prepare();assert.ok(r.ready());
@@ -43,7 +43,7 @@ test('authored motion is finite, distance-driven and uses one limb/grip transfor
   for(const side of ['near','far']){
    const grip=armoryGrip(pose,side);assert.ok(Object.values(grip).every(Number.isFinite));
    const joint=ARMORY.base.slots[side+'Arm'].pivot;
-   const limb=parts.filter(p=>p.pivot?.[0]===joint[0]&&p.pivot?.[1]===joint[1]);
+   const limb=parts.filter(p=>p.kind==='base'&&p.pivot?.[0]===joint[0]&&p.pivot?.[1]===joint[1]);
    assert.equal(limb.length,2);assert.ok(limb.every(p=>p.angle===grip.angle));
   }
  }
