@@ -14,7 +14,7 @@ test('first queue deadline does not reset; deadline fills remaining seats with b
 test('four queue players start immediately and clocks run only during their own turn',()=>{
  const {q,advance}=setup(),a=join4(q);let s=q.get(a[0].token);assert.equal(s.turn,0);advance(3000);s=q.get(a[0].token);assert.deepEqual(s.clocks,[17000,20000,20000,20000]);s=pick(q,a[0].token,s);assert.equal(s.clocks[0],20000);assert.equal(s.turn,1);assert.throws(()=>pick(q,a[0].token),/Not your draft turn/);
  for(let i=1;i<4;i++)pick(q,a[i].token);
- s=q.get(a[0].token);assert.equal(s.phase,'combat');assert.equal(s.match.phase,'combat');assert.equal(s.result,null);
+ s=q.get(a[0].token);assert.equal(s.phase,'combat');assert.equal(s.match.phase,'combat');assert.equal(s.result,null);assert.equal(s.startedAt-s.serverNow,1500);
  advance(s.deadline-s.serverNow);s=q.get(a[0].token);assert.ok(['results','finished'].includes(s.phase));assert.ok(s.result.ranking.length===4);assert.equal(s.clocks[0],20000);
 });
 test('timeout makes exactly one automatic pick and reduces next allowance; reconnect preserves missed streak',()=>{

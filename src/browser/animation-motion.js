@@ -1,6 +1,7 @@
 // Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
-import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../armory-motion.js?v=2026-12-04-cartoon-5351';
+import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../armory-motion.js?v=2026-12-04-emotes-5352';
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r11';
+import {EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-04-emotes-5352';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -35,13 +36,23 @@ export function mobilityActor(event,units,time){
  if(!candidates.length||candidates[0].d>24||candidates[1]&&candidates[1].d-candidates[0].d<2)return undefined;
  return candidates[0].id;
 }
-export function createAnimationMotion(){
+// Conservative threat gate: no nearby enemy (including ranged reach plus
+// closing distance), incoming enemy projectile, or hazardous ground zone.
+export function safeEmote(u,battle){
+ if(u.hp<=0||u.attack||u.disengageUntil>battle.time||u.followthroughCommit?.until>battle.time)return false;
+ const dist=v=>Math.hypot(v.x-u.x,v.y-u.y);
+ if((battle.units||[]).some(v=>v.hp>0&&v.owner!==u.owner&&dist(v)<=Math.max(120,(CHASSIS[v.type]?.range||160)+(v.chassis?.mods?.range||0)*8+65)))return false;
+ if((battle.projectiles||[]).some(v=>v.owner!==u.owner&&dist(v)<230))return false;
+ if((battle.zones||[]).some(v=>v.owner!==u.owner&&dist(v)<(v.radius||0)+35))return false;
+ return true;
+}
+export function createAnimationMotion({chooseEmote=()=>null}={}){
  const actors=new Map();let lastTime=null;
  function reset(){actors.clear();lastTime=null;}
  function decorate(battle){
   if(!battle)return battle;
   const dt=lastTime===null?0:Math.max(0,Math.min(.1,battle.time-lastTime));
-  const raw=battle.units||[],bursts=new Map();
+  const raw=battle.units||[],bursts=new Map(),credits=new Set((battle.visualEvents||[]).filter(e=>e.kind==='defeatCredit'&&raw.some(v=>v.id===e.targetId&&v.hp<=0)).map(e=>e.sourceId));
   for(const e of battle.visualEvents||[])if(e.kind==='mobility'&&e.ability!=='followthrough'&&Object.hasOwn(ARMORY_MOBILITY_DURATION,e.ability)){
    const id=mobilityActor(e,raw,battle.time);if(id!==undefined)bursts.set(id,e);
   }
@@ -80,14 +91,21 @@ export function createAnimationMotion(){
     visualAttackMobility=visualMobility.ability;consumed=visualMobility.born;
     visualAttackMobilityProgress=Math.min(1,.22+.78*Math.max(0,battle.time-visualMobility.born)/visualMobility.duration);
    }
-   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
+   let pending=credits.has(u.id)?battle.time:previous?.pending,emote=previous?.emote,emoteCount=previous?.emoteCount||0;
+   const idleDue=w<.12&&battle.time>2&&(battle.tick+(u.id||0)*37)%240===0;
+   const safe=(pending!==undefined||emote||idleDue)&&!visualMobility&&!loss&&safeEmote(u,battle);
+   if(!safe||emote&&battle.time-emote.born>=emote.duration)emote=undefined;
+   if(pending!==undefined&&battle.time-pending>.40)pending=undefined;
+   if(safe&&pending!==undefined){const id=chooseEmote(u,'taunt',++emoteCount);pending=undefined;if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.taunt};}
+   else if(safe&&!emote&&idleDue){const id=chooseEmote(u,'idle',++emoteCount);if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.idle};}
+   actors.set(u.id,{pending,emote,emoteCount,x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualAttackMobilityProgress,visualMobility,attackDuration:duration};
+   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualAttackMobilityProgress,visualMobility,visualEmote:emote,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualAttackMobilityProgress:u.visualAttackMobilityProgress,visualMobility:u.visualMobility,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualAttackMobilityProgress:u.visualAttackMobilityProgress,visualMobility:u.visualMobility,visualEmote:u.visualEmote,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}

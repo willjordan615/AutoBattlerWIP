@@ -187,6 +187,9 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   const prior=totals.get(a.target)||0;
   const dealt=Math.max(0,Math.min(a.damage,a.target.hp-prior));
   if(dealt>0){
+   // Cosmetic attribution only: the first actual lethal contribution in resolved order.
+   if(prior<a.target.hp&&prior+a.damage>=a.target.hp&&a.source.owner!==a.target.owner)
+    state.visualEvents.push({kind:'defeatCredit',sourceId:a.source.id,targetId:a.target.id});
    if(!a.indirect&&!a.secondary){
     // Presentation metadata is derived only from resolved outcomes, never from equipped modules alone.
     const cues=['precision','momentum','resonance','retaliation','expose'].filter(k=>a.moduleDamage?.[k]>0);
