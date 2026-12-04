@@ -1,4 +1,4 @@
-import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-04-animation-5342';
+import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-04-animation-5343';
 // Original, low-contrast tactical surface. Cached by standee-renderer, no simulation RNG.
 // Keep all visual boundaries aligned to their existing logical footprints.
 export function paintCourtyard(c,arena,detail=true){
