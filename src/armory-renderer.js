@@ -7,7 +7,7 @@ import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-bod
 import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5344';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-motion-5344';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-motion-5344';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose} from './armory-motion.js?v=2026-12-04-motion-5344';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-04-motion-5344';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-motion-5344';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-motion-5344';
 // Match the original miniature atlas nominal height (76px * 1.27).
@@ -122,6 +122,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     ctx.fillStyle=teamHex(color);ctx.beginPath();ctx.ellipse(120,222,55,14,0,0,Math.PI*2);ctx.fill();
    }
    const motion=normalizeArmoryPose(pose),a=motion.bodyAngle||0;
+   const roll=armoryRollTransform(motion);
+   if(roll.angle||roll.scale!==1){ctx.translate(roll.x,roll.y+roll.drop);ctx.rotate(roll.angle);ctx.scale(roll.scale,roll.scale);ctx.translate(-roll.x,-roll.y);}
    const upper=()=>ctx.translate(motion.upperX||0,motion.upperY||0);
    const head=()=>{if(motion.headAngle){ctx.translate(120,130);ctx.rotate(motion.headAngle);ctx.translate(-120,-130);}};
    if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}

@@ -65,7 +65,7 @@ export function createAnimationMotion(){
    const visualAttackVariant=armoryAttackVariant(u.type,Math.max(0,cycle)+(Math.abs(u.id||0)%3));
    let visualMobility=previous?.mobility;
    const active=u.followthroughCommit?.until>battle.time?'followthrough':u.disengageUntil>battle.time?'disengage':null;
-   if(burst)visualMobility={ability:burst.ability,born:battle.time,duration:ARMORY_MOBILITY_DURATION[burst.ability],active:false,toX:burst.toX,toY:burst.toY};
+   if(burst)visualMobility={ability:burst.ability,born:battle.time,duration:ARMORY_MOBILITY_DURATION[burst.ability],active:false,toX:burst.toX,toY:burst.toY,dx:burst.toX-burst.x};
    else if(active&&(!visualMobility||visualMobility.active||battle.time-visualMobility.born>=visualMobility.duration)){
     if(visualMobility?.ability!==active||!visualMobility.active)visualMobility={ability:active,born:battle.time,duration:ARMORY_MOBILITY_DURATION[active],active:true};
    }else if(visualMobility?.active&&!active)visualMobility={...visualMobility,born:battle.time,active:false,settling:true};

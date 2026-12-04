@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS,ARMORY_MOBILITY_LABELS,ARMORY_MOBILITY_DURATION,sampleArmoryMobility} from '../src/armory-motion.js';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS,ARMORY_MOBILITY_LABELS,ARMORY_MOBILITY_DURATION,sampleArmoryMobility,armoryRollPoint,armoryRollTransform} from '../src/armory-motion.js';
 import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
 import {armoryPropPoint} from '../src/armory-props.js';
 test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{
@@ -121,5 +121,20 @@ test('continuous movement retains alternating gait and settles without overridin
   const left=armoryMotionPose({...p,gaitPhase:Math.PI/2},.1),right=armoryMotionPose({...p,gaitPhase:Math.PI*1.5},.1);
   assert.ok(left.nearLegLift>0);assert.ok(right.farLegLift>0);
   assert.equal(left.farLegLift,undefined);assert.equal(right.nearLegLift,undefined);
+ }
+});
+
+test('dodge rolls a complete turn, tucks around its center, and returns to neutral',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const name=type+'Mobility:dodge',start=sampleArmoryClip(name,0),mid=sampleArmoryClip(name,.505),end=sampleArmoryClip(name,1);
+  assert.deepEqual(start,end);assert.equal(mid.rollAngle,Math.PI);assert.equal(mid.rollTuck,1);
+  assert.ok(Math.abs(armoryRollTransform(mid).scale-.66)<1e-9);
+  assert.ok(sampleArmoryClip(name,.69).rollAngle>Math.PI);
+  assert.ok(armoryRollPoint({x:120,y:50},mid).y>151);
+  const duration=ARMORY_MOBILITY_DURATION.dodge,now=1+(.505-.22)/.78*duration;
+  const piece={type,facing:0,visualMobility:{ability:'dodge',born:1,duration,dx:20}};
+  assert.ok(armoryMotionPose(piece,now).rollAngle>0);
+  assert.ok(armoryMotionPose({...piece,visualMobility:{...piece.visualMobility,dx:-20}},now).rollAngle<0);
+  assert.equal(armoryMotionPose(piece,now,false).rollAngle,undefined);
  }
 });

@@ -1,6 +1,6 @@
 import {bodyModId} from './armory-body-mods.js?v=2026-12-04-motion-5344';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-motion-5344';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS} from './armory-motion.js?v=2026-12-04-motion-5344';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryRollPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-motion-5344';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-04-motion-5344';
 import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-motion-5344';
 import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-motion-5344';
@@ -38,9 +38,11 @@ export function poseFor(piece,time,animate=true){
 }
 export function standeeShieldBounds(piece,time,animate=true){
  const {x,y,r,type}=piece,pose=poseFor(piece,time,animate),s=artScale(r,y,pose.bob,type);
- const center=-40*s;
- return {x:x-pose.flip*Math.sin(pose.lean)*center,y:y-pose.bob+Math.cos(pose.lean)*center,
-  rx:Math.max(r+5,62*s+4),ry:Math.max(r+5,64*s+4),angle:pose.flip*pose.lean};
+ const motion=armoryMotionPose(piece,time,animate),roll=armoryRollTransform(motion);
+ const center=armoryRollPoint({x:120,y:225-40/ARMORY_BATTLE_SCALE},motion);
+ const dx=(center.x-120)*ARMORY_BATTLE_SCALE*s,dy=(center.y-225)*ARMORY_BATTLE_SCALE*s,c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
+ return {x:x+pose.flip*(dx*c-dy*sin),y:y-pose.bob+dx*sin+dy*c,
+  rx:Math.max(r+5,62*s*roll.scale+4),ry:Math.max(r+5,64*s*roll.scale+4),angle:pose.flip*(pose.lean+roll.angle)};
 }
 // One local socket transform for the shared Armory art, including fallback
 // effects when an optional atlas is still loading.
