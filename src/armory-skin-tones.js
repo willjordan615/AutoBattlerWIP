@@ -1,7 +1,7 @@
 // Personal skin palette: all tones share the actual Classic body art, pivots and alpha.
 const entries=[
  ['porcelain','Porcelain','#f5d3c2'],['fair','Fair','#f1c0a6'],['peach','Peach','#e9b08c'],
- ['light','Light','#e4b393'],['honey','Honey','#d8a16f'],['original','Original','#e79763'],
+ ['light','Light','#e4b393'],['honey','Honey','#d8a16f'],['original','Warm peach','#e79763'],
  ['tan','Tan','#c68d60'],['olive','Olive','#b88d69'],['bronze','Bronze','#ab765c'],
  ['copper','Copper','#996344'],['deep','Deep brown','#805039'],['dark','Dark brown','#56382e']
 ];
