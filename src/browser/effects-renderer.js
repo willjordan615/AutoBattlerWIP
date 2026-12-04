@@ -32,7 +32,8 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
    if(isUtilityAfterimage(e)){
     // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
     const candidates=(battle.units||[]).filter(u=>u.owner===e.owner&&u.type===e.type);
-    const id=e.id??(candidates.length===1?candidates[0].id:undefined);
+    const matched=candidates.filter(u=>u.visualMobility?.ability===e.ability&&u.visualMobility?.toX===e.toX&&u.visualMobility?.toY===e.toY);
+    const id=e.id??(matched.length===1?matched[0].id:candidates.length===1?candidates[0].id:undefined);
     if(!standeeActive||!standees.ghost(ctx,{...e,id,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
    }
    else{

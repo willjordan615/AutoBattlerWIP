@@ -107,6 +107,26 @@ export const ARMORY_ATTACK_VARIANTS=Object.freeze({
  ])
 });
 export function armoryAttackVariant(type,value){const clips=ARMORY_ATTACK_VARIANTS[role(type)];return Number.isInteger(value)&&value>=0?value%clips.length:0;}
+// Authored fantasy miniature movement accents, independent of apparel.
+// Each clip has a burst silhouette and a landing/settle silhouette.
+// The actual world position is always supplied by the engine.
+export const ARMORY_MOBILITY_LABELS=Object.freeze({dash:'Dash',dodge:'Dodge',backstep:'Backstep',flank:'Flank',intercept:'Intercept',followthrough:'Follow-through',disengage:'Disengage'});
+export const ARMORY_MOBILITY_DURATION=Object.freeze({dash:.28,dodge:.32,backstep:.28,flank:.30,intercept:.32,followthrough:.30,disengage:.30});
+const MOBILITY_POSES=Object.freeze({
+ dash:[{legs:5,bodyAngle:.16,upperX:10,upperY:5,nearLegX:-5,farLegX:6,nearLegLift:12,nearLegAngle:-.22,headAngle:-.08,clothAngle:-.22,near:-.22,far:.12},{legs:4,bodyAngle:.07,upperX:5,upperY:7,headAngle:-.04,clothAngle:-.14}],
+ dodge:[{legs:3,bodyAngle:-.14,upperX:-8,upperY:12,nearLegX:6,farLegX:-4,farLegLift:10,farLegAngle:.22,headAngle:.10,clothAngle:.18,near:.20,far:-.25},{legs:4,bodyAngle:-.05,upperX:-4,upperY:9,clothAngle:-.08,headAngle:.04}],
+ backstep:[{legs:7,bodyAngle:-.13,upperX:-9,upperY:3,farLegLift:12,farLegX:-6,nearLegX:4,farLegAngle:.21,headAngle:.07,clothAngle:.22,near:.13,far:-.18},{legs:3,upperX:-4,upperY:7,bodyAngle:-.07,clothAngle:.11}],
+ flank:[{legs:6,bodyAngle:.10,upperX:6,upperY:-4,nearLegLift:14,nearLegX:7,farLegX:-5,nearLegAngle:-.23,headAngle:-.06,clothAngle:-.20,near:-.12,far:.14},{legs:5,bodyAngle:.04,upperX:3,upperY:5,clothAngle:.09}],
+ intercept:[{legs:4,bodyAngle:.13,upperX:8,upperY:4,nearLegLift:10,nearLegX:-6,farLegX:6,nearLegAngle:-.20,headAngle:-.07,clothAngle:-.20,near:-.08,far:-.40},{legs:3,bodyAngle:-.02,upperX:4,upperY:8,far:-.36,clothAngle:-.11}],
+ followthrough:[{legs:5,bodyAngle:.12,upperX:9,upperY:4,nearLegLift:13,nearLegX:6,farLegX:-5,nearLegAngle:-.23,headAngle:-.07,clothAngle:-.23,near:.12,far:.08},{legs:6,bodyAngle:.06,upperX:5,upperY:3,clothAngle:-.12}],
+ disengage:[{legs:7,bodyAngle:-.12,upperX:-7,upperY:4,farLegLift:13,farLegX:-6,nearLegX:4,farLegAngle:.23,headAngle:.06,clothAngle:.22,near:.10,far:-.15},{legs:3,bodyAngle:-.05,upperX:-4,upperY:6,clothAngle:.12}]
+});
+function mobilityKeys(type,ability){
+ const ready=readyPoseKey(type),spec=MOBILITY_POSES[ability];if(!spec)return [ready,ready,ready,ready];
+ // Retain the chassis grip and equipment: only body/limb pose tracks change.
+ const [burst,land]=spec.map(v=>({...ready,...v,near:ready.near+(v.near||0),far:ready.far+(v.far||0)}));
+ return [ready,burst,land,ready];
+}
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
  ...types.flatMap(type=>[
@@ -115,7 +135,8 @@ export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
   [type+'Attack',[readyPoseKey(type),...ARMORY_ACTION_POSES[type].slice(4)]],
   [type+'Windup',[ARMORY_ACTION_POSES[type][0],ARMORY_ACTION_POSES[type][4]]],
   [type+'Recovery',[...ARMORY_ACTION_POSES[type].slice(5),ARMORY_ACTION_POSES[type][0]]],
-  ...ARMORY_ATTACK_VARIANTS[type].slice(1).map((v,i)=>[type+'Attack'+(i+2),[readyPoseKey(type),...v,readyPoseKey(type)]])
+  ...ARMORY_ATTACK_VARIANTS[type].slice(1).map((v,i)=>[type+'Attack'+(i+2),[readyPoseKey(type),...v,readyPoseKey(type)]]),
+  ...Object.keys(ARMORY_MOBILITY_LABELS).map(ability=>[type+'Mobility:'+ability,mobilityKeys(type,ability)])
  ])
 ]));
 export function normalizeArmoryPose(value){
@@ -165,12 +186,18 @@ function segment(a,b,t,steps,ease=false){
  return blendPoses(a,b,ease?smooth(q):q);
 }
 const readyPose=readyPoseKey;
+export function sampleArmoryMobility(type,ability,progress,base=null){
+ type=role(type);const [ready,burst,land]=mobilityKeys(type,ability),end=base||ready,t=clamp(progress,0,1);
+ if(t<.22)return segment(ready,burst,t/.22,3,true);
+ if(t<.55)return segment(burst,land,(t-.22)/.33,3,true);
+ return segment(land,end,(t-.55)/.45,4,true);
+}
 function gaitPose(type,phase,weight){
  const frames=ARMORY_ACTION_POSES[type],q=((phase/TAU%1+1)%1)*4,i=Math.floor(q);
  const pose=segment(frames[i],frames[(i+1)%4],q-i,3);
  // Blend into the planted stance as motion settles. Quantize the blend
  // to avoid producing an unbounded number of unique appearance frames.
- const w=weight<.25?0:weight<.65?.5:1;
+ const w=weight<.12?0:weight<.37?.25:weight<.62?.5:weight<.85?.75:1;
  return w===1?pose:blendPoses(readyPose(type),pose,w);
 }
 export function armoryMotionPose(piece,time,animate=true){
@@ -193,8 +220,20 @@ export function armoryMotionPose(piece,time,animate=true){
   return segment(settle,ready,(t-.80)/.20,2,true);
  }
  const weight=clamp(piece.motionBlend??(piece.moving?1:0),0,1);
- const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0;
- return gaitPose(type,gait,weight);
+ const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0,base=gaitPose(type,gait,weight);
+ const mobility=piece.visualMobility;
+ if(mobility&&Object.hasOwn(ARMORY_MOBILITY_LABELS,mobility.ability)){
+  const clock=piece.poseTime??time,elapsed=Math.max(0,clock-mobility.born),duration=mobility.duration||ARMORY_MOBILITY_DURATION[mobility.ability];
+  // Discrete skills already moved the actor. Begin on the action pose;
+  // the launch silhouette is rendered separately by the existing ghost.
+  if(mobility.active){
+   const phase=((gait/TAU%1+1)%1);
+   return sampleArmoryMobility(type,mobility.ability,.22+.30*phase);
+  }
+  const progress=.22+.78*elapsed/duration;
+  if(progress<1)return sampleArmoryMobility(type,mobility.ability,progress,base);
+ }
+ return base;
 }
 // All finite full-speed clips for draft prewarming and visual review.
 // The transition-to-idle subframes are assembled only when needed.
@@ -209,6 +248,7 @@ export function sampleArmoryClip(name,progress){
  const t=clamp(Number.isFinite(progress)?progress:0,0,1);
  if(name==='idle'||!Object.hasOwn(ARMORY_CLIPS,name))return normalizeArmoryPose('idle');
  const type=role(types.find(x=>name.startsWith(x)));
+ if(name.includes('Mobility:'))return sampleArmoryMobility(type,name.split(':')[1],t);
  if(name.endsWith('Idle'))return armoryMotionPose({type},0,false);
  if(name==='walk'||name.endsWith('Walk'))return armoryMotionPose({type,motionBlend:1,gaitPhase:t*TAU},0);
  const match=name.match(/Attack(\d*)$/);

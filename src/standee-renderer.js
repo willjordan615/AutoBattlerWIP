@@ -1,6 +1,6 @@
 import {bodyModId} from './armory-body-mods.js?v=2026-12-04-animation-5343';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-animation-5343';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses} from './armory-motion.js?v=2026-12-04-animation-5343';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS} from './armory-motion.js?v=2026-12-04-animation-5343';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-04-animation-5343';
 import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-animation-5343';
 import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-animation-5343';
@@ -151,7 +151,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  }
  function ghost(ctx,p,t){
   if(!Number.isInteger(p.id))return false;
-  const art=customFrame(p,0,false);if(!art)return false;
+  const fit=armoryOutfit(p),pose=Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
+  const art=fit?armory.frame(fit,p.color,pose,p.type):null;if(!art)return false;
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);

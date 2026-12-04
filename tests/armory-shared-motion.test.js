@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS} from '../src/armory-motion.js';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS,ARMORY_MOBILITY_LABELS,ARMORY_MOBILITY_DURATION,sampleArmoryMobility} from '../src/armory-motion.js';
 import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
 import {armoryPropPoint} from '../src/armory-props.js';
 test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{
@@ -95,5 +95,22 @@ test('alternate clips are distinct, preserve semantic release and share cosmetic
    if(type==='ranged')assert.deepEqual(armoryPropPoint(type,hit),armoryPropPoint(type,sampleArmoryClip(type+'Attack',.45)));
    for(let j=0;j<=100;j++)assert.ok(Object.values(armoryPropPoint(type,sampleArmoryClip(clip,j/100))).every(Number.isFinite));
   }
+ }
+});
+
+test('every movement skill has a distinct reusable clip, shared sockets and an exact resting endpoint',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const idle=sampleArmoryClip(type+'Idle',0),keys=new Set();
+  for(const ability of Object.keys(ARMORY_MOBILITY_LABELS)){
+   const name=type+'Mobility:'+ability,burst=sampleArmoryClip(name,.22);
+   keys.add(JSON.stringify(burst));assert.deepEqual(sampleArmoryClip(name,0),idle);assert.deepEqual(sampleArmoryClip(name,1),idle);
+   assert.deepEqual(burst,sampleArmoryMobility(type,ability,.22));
+   assert.deepEqual(armoryMotionPose({type,visualMobility:{ability,born:1,duration:ARMORY_MOBILITY_DURATION[ability]}},1),burst);
+   const hit={type,attackPhase:'recovery',attackDuration:1,attackElapsed:0};
+   assert.deepEqual(armoryMotionPose({...hit,visualMobility:{ability,born:1}},1),armoryMotionPose(hit,1));
+   assert.deepEqual(armoryMotionPose({type,visualMobility:{ability,born:1}},1,false),idle);
+   for(let i=0;i<=24;i++)assert.ok(Object.values(armoryPropPoint(type,sampleArmoryClip(name,i/24))).every(Number.isFinite));
+  }
+  assert.equal(keys.size,7);
  }
 });

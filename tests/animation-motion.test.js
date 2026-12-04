@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weightedPose,createAnimationMotion} from '../src/browser/animation-motion.js';
+import {weightedPose,createAnimationMotion,mobilityActor,animationFields} from '../src/browser/animation-motion.js';
 test('measured movement eases in and out without touching the engine state',()=>{
  const m=createAnimationMotion(),u={id:1,type:'bruiser',x:0,y:0,hp:100},battle={time:0,units:[u]};
  assert.equal(m.decorate(battle).units[0].motionBlend,0);battle.time=.05;u.x=3;
@@ -33,4 +33,19 @@ test('cosmetic attack choices cycle once per attack and remain stable through re
  const sample=(phase,elapsed=0)=>{battle.time+=.04;u.attack=phase?{phase,elapsed}:null;return m.decorate(battle).units[0].visualAttackVariant;};
  for(let i=0;i<6;i++){assert.equal(sample('windup'),i%3);assert.equal(sample('windup',.08),i%3);assert.equal(sample('recovery'),i%3);assert.equal(sample('recovery',.12),i%3);sample(null);}
  assert.equal(u.visualAttackVariant,undefined);
+});
+
+test('movement events decorate only the moving actor, persist briefly, and do not advance the walk cycle',()=>{
+ const m=createAnimationMotion(),a={id:0,owner:0,type:'rogue',x:0,y:0,hp:100},b={id:1,owner:0,type:'rogue',x:60,y:60,hp:100},battle={time:0,units:[a,b],visualEvents:[]};
+ const before=m.decorate(battle).units[0];a.x=18;battle.time=.03;battle.visualEvents=[{kind:'mobility',ability:'dash',id:0,toX:18,toY:0}];
+ const [u,v]=m.decorate(battle).units;assert.equal(u.visualMobility.ability,'dash');assert.equal(v.visualMobility,undefined);assert.equal(u.gaitPhase,before.gaitPhase);assert.equal(a.visualMobility,undefined);assert.equal(animationFields(u).visualMobility,u.visualMobility);
+ battle.visualEvents=[];battle.time=.15;assert.equal(m.decorate(battle).units[0].visualMobility.ability,'dash');battle.time=.4;assert.equal(m.decorate(battle).units[0].visualMobility,undefined);
+ a.evadingUntil=.62;b.evadingUntil=.62;battle.time=.5;assert.equal(mobilityActor({ability:'dodge',owner:0,type:'rogue',toX:18,toY:0},[a,b],.5),0);
+ b.x=18;b.y=0;assert.equal(mobilityActor({ability:'dodge',owner:0,type:'rogue',toX:18,toY:0},[a,b],.5),undefined);
+});
+test('continuous movement windows remain visual only and settle when the window ends',()=>{
+ const m=createAnimationMotion(),u={id:1,type:'bruiser',x:0,y:0,hp:100,followthroughCommit:{until:.4}},b={time:0,units:[u]};
+ assert.equal(m.decorate(b).units[0].visualMobility.ability,'followthrough');b.time=.2;assert.equal(m.decorate(b).units[0].visualMobility.active,true);
+ b.time=.4;assert.equal(m.decorate(b).units[0].visualMobility.active,false);b.time=.8;assert.equal(m.decorate(b).units[0].visualMobility,undefined);
+ u.disengageUntil=1.5;b.time=1;assert.equal(m.decorate(b).units[0].visualMobility.ability,'disengage');
 });

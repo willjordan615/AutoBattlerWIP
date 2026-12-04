@@ -1,5 +1,5 @@
 // Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
-import {armoryAttackVariant} from '../armory-motion.js?v=2026-12-04-animation-5343';
+import {armoryAttackVariant,ARMORY_MOBILITY_DURATION} from '../armory-motion.js?v=2026-12-04-animation-5343';
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -24,19 +24,35 @@ export function weightedPose(piece,time){
  const recoil=clamp(piece.visualRecoil||0);
  return {bob,lean:lean+st.lean*gaitWeight+st.weightShift*inertia*(phase ? .5 : 1)-st.recoil*recoil};
 }
+// No engine changes: explicit movement IDs are authoritative. The older
+// Dodge event has no ID, so resolve by the active evade window and nearest
+// landing point only when the match is unambiguous.
+export function mobilityActor(event,units,time){
+ if(Number.isInteger(event?.id))return units.find(u=>u.id===event.id&&u.hp>0)?.id;
+ if(event?.ability!=='dodge')return undefined;
+ const candidates=units.filter(u=>u.hp>0&&u.owner===event.owner&&u.type===event.type&&u.evadingUntil>=time-1e-6)
+  .map(u=>({id:u.id,d:Math.hypot(u.x-event.toX,u.y-event.toY)})).sort((a,b)=>a.d-b.d);
+ if(!candidates.length||candidates[0].d>24||candidates[1]&&candidates[1].d-candidates[0].d<2)return undefined;
+ return candidates[0].id;
+}
 export function createAnimationMotion(){
  const actors=new Map();let lastTime=null;
  function reset(){actors.clear();lastTime=null;}
  function decorate(battle){
   if(!battle)return battle;
   const dt=lastTime===null?0:Math.max(0,Math.min(.1,battle.time-lastTime));
-  const units=(battle.units||[]).map(u=>{
+  const raw=battle.units||[],bursts=new Map();
+  for(const e of battle.visualEvents||[])if(e.kind==='mobility'&&e.ability!=='followthrough'&&Object.hasOwn(ARMORY_MOBILITY_DURATION,e.ability)){
+   const id=mobilityActor(e,raw,battle.time);if(id!==undefined)bursts.set(id,e);
+  }
+  const units=raw.map(u=>{
    const previous=actors.get(u.id),st=style(u.type);
    const distance=previous?Math.hypot(u.x-previous.x,u.y-previous.y):0;
-   const target=u.hp>0&&dt>0?clamp(distance/(dt*35)):0;
+   const burst=bursts.get(u.id);
+   const target=u.hp>0&&dt>0&&!burst?clamp(distance/(dt*35)):0;
    const w=previous?mix(previous.weight,target,1-Math.exp(-dt/st.settle)):0;
    // Distance-driven stride freezes at rest and never races through a teleport.
-   const gait=(previous?.gait??(u.id||0)*.7)+(dt>0&&distance<=24&&u.hp>0?distance/st.stepLength*Math.PI*2:0);
+   const gait=(previous?.gait??(u.id||0)*.7)+(dt>0&&!burst&&distance<=24&&u.hp>0?distance/st.stepLength*Math.PI*2:0);
    const inertia=previous?mix(previous.inertia,Math.max(-1,Math.min(1,(target-w)*1.6)),1-Math.exp(-dt/.07)):0;
    const loss=previous&&dt>0&&u.hp>0?Math.max(0,previous.hp-u.hp):0;
    const impulse=loss>=Math.max(4,(u.maxHp||previous?.hp||100)*.045)?Math.min(1,loss/Math.max(8,(u.maxHp||100)*.14)):0;
@@ -47,14 +63,21 @@ export function createAnimationMotion(){
    const started=!!phase&&(!previous?.phase||phase==='windup'&&(previous.phase!=='windup'||elapsed+1e-8<previous.elapsed));
    const cycle=(previous?.cycle??-1)+(started?1:0);
    const visualAttackVariant=armoryAttackVariant(u.type,Math.max(0,cycle)+(Math.abs(u.id||0)%3));
-   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle});
+   let visualMobility=previous?.mobility;
+   const active=u.followthroughCommit?.until>battle.time?'followthrough':u.disengageUntil>battle.time?'disengage':null;
+   if(burst)visualMobility={ability:burst.ability,born:battle.time,duration:ARMORY_MOBILITY_DURATION[burst.ability],active:false,toX:burst.toX,toY:burst.toY};
+   else if(active&&(!visualMobility||visualMobility.active||battle.time-visualMobility.born>=visualMobility.duration)){
+    if(visualMobility?.ability!==active||!visualMobility.active)visualMobility={ability:active,born:battle.time,duration:ARMORY_MOBILITY_DURATION[active],active:true};
+   }else if(visualMobility?.active&&!active)visualMobility={...visualMobility,born:battle.time,active:false};
+   if(u.hp<=0||visualMobility&&!visualMobility.active&&battle.time-visualMobility.born>=visualMobility.duration)visualMobility=undefined;
+   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,attackDuration:duration};
+   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualMobility,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualMobility:u.visualMobility,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
