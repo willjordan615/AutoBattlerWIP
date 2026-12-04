@@ -1,3 +1,4 @@
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-03-armory-5338';
 // Source-derived transparent personal cosmetics. Material tags are intentionally independent of team fabric.
 export const FACE_SLOTS=Object.freeze(['hair','eyes','mouth','beard']);
 export const FACE_COLORS=Object.freeze({hair:'#785237',eyes:'#765137',mouth:'#df858a',beard:'#785237'});
@@ -93,6 +94,6 @@ export function faceParts(value){
   if(slot==='beard'&&CLOSED_FACE.has(value.head))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;
-  return [{...item,dest:[x+dx,y+dy,w,h]}];
+  return [{...item,dest:scaledPieceDest([x,y,w,h],pieceScale(value,slot),[dx,dy])}];
  });
 }

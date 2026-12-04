@@ -1,3 +1,4 @@
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-03-armory-5338';
 import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-03-armory-5338';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-03-armory-5338';
@@ -26,7 +27,7 @@ export function armoryDrawList(value,pose='idle'){
  const mod=bodyModFor(outfit),occupied=[...(outfit.head||armoryItem(outfit.outer)?.occupies.includes('head')?['head']:[]),...(outfit.outer?['outer']:[])];
  const result=bodyAttachments(mod,'back',occupied);
  const part=(id,dest,side)=>result.push({kind:'base',partId:id,...resolveBodyPart(mod,id,ARMORY.base.parts[id],dest),...(side?{side,pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]}:{})});
- const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:[l+x,t+y,w,h],...extra});}};
+ const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
  part(q.far.arm,q.far.armDest,'far');part(q.legs,q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];

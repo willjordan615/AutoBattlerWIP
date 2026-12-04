@@ -68,3 +68,13 @@ test('natural hair and beard colors cycle and migrate old colors without affecti
  const wire=validateWireOutfit({...outfit,face:legacy});assert.deepEqual(wire.face,migrated);
  const changed=updateFace({face:migrated},'hair',{color:colors.at(-1)});assert.equal(faceColor({face:changed},'hair'),colors.at(-1));assert.equal(faceColor({face:changed},'beard'),faceColor({face:migrated},'beard'));
 });
+
+test('piece scaling persists per slot, changes draw geometry and rejects invalid wire input',async()=>{
+ const {setPieceScale}=await import('../src/armory-outfit.js');const {pieceScale,scaledPieceDest}=await import('../src/armory-piece-scale.js');const {armoryDrawList}=await import('../src/armory-renderer.js');
+ const fit={...outfit,face:{hair:'hair-01'},offsets:{armor:[3,-2]}};let changed=setPieceScale(fit,'hair',85);changed=setPieceScale(changed,'armor',110);assert.equal(pieceScale(changed,'hair'),85);assert.equal(pieceScale(changed,'armor'),110);assert.equal(pieceScale(changed,'head'),100);assert.deepEqual(validateWireOutfit(changed),changed);assert.notEqual(outfitKey(fit),outfitKey(changed));
+ const a=faceParts(fit)[0].dest,b=faceParts(changed)[0].dest;assert.deepEqual(b,scaledPieceDest(a,85));
+ for(const pose of ['idle','step','wide','reach']){const x=armoryDrawList(fit,pose).filter(p=>p.kind==='armor'),y=armoryDrawList(changed,pose).filter(p=>p.kind==='armor');assert.equal(x.length,y.length);for(let i=0;i<x.length;i++){assert.ok(Math.abs(y[i].dest[2]-x[i].dest[2]*1.1)<1e-8);assert.deepEqual(y[i].pivot,x[i].pivot);}}
+ assert.equal(validateWireOutfit({...changed,scales:{hair:999}}),null);assert.equal(validateWireOutfit({...changed,scales:{hair:83}}),null);assert.equal(validateWireOutfit({...changed,scales:{head:85}}),null);assert.equal(validateWireOutfit({...changed,scales:{hp:85}}),null);
+ assert.equal(pieceScale(setPieceScale(changed,'hair',-999),'hair'),70);assert.equal(pieceScale(setPieceScale(changed,'hair',999),'hair'),130);
+ const profile=defaultArmoryProfile();profile.rogue=changed;assert.deepEqual(validateArmoryProfile(profile),profile);
+});
