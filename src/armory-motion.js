@@ -1,7 +1,7 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-fx-5349';
+import {ARMORY} from './armory-data.js?v=2026-12-04-roll-5350';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -119,7 +119,7 @@ const MOBILITY_POSES=Object.freeze({
   {legs:4,bodyAngle:.52,upperX:10,upperY:12,bodyScaleX:1.10,bodyScaleY:.76,nearLegX:-18,farLegX:15,nearLegLift:8,nearLegAngle:-.34,headAngle:-.20,clothAngle:-.40,near:.30,far:-.05,nearShape:'backswing',farShape:'extended'},
   {legs:4,bodyAngle:.26,upperX:8,upperY:12,bodyScaleY:.86,nearLegX:12,farLegX:-12,headAngle:-.12,clothAngle:-.28},
   {legs:3,bodyAngle:.06,upperX:3,upperY:5,clothAngle:.18}],
- dodge:[{legs:1,bodyAngle:.04,upperX:0,upperY:12,nearLegLift:14,farLegLift:14,nearLegX:5,farLegX:-5,nearLegAngle:-.22,farLegAngle:.22,headAngle:-.10,clothAngle:.18,near:.25,far:-.25},{legs:4,bodyAngle:-.05,upperX:0,upperY:9,clothAngle:-.08,headAngle:.04}],
+ dodge:[{legs:1,bodyAngle:.04,upperX:0,upperY:13,nearLegLift:18,farLegLift:18,nearLegX:5,farLegX:-5,nearLegAngle:-.28,farLegAngle:.28,headAngle:-.10,clothAngle:.18,near:.25,far:-.25},{legs:4,bodyAngle:-.08,upperX:0,upperY:10,clothAngle:-.10,headAngle:.04}],
  backstep:[{legs:3,upperX:5,upperY:9,bodyAngle:.09,far:-.18,clothAngle:-.14},
   {legs:4,bodyAngle:-.44,upperX:-10,upperY:4,bodyLift:23,bodyScaleY:.82,nearLegLift:16,farLegLift:11,nearLegX:16,farLegX:-11,nearLegAngle:.32,farLegAngle:.28,headAngle:.22,clothAngle:.40,near:-.60,far:-.48,nearShape:'extended',farShape:'guard'},
   {legs:4,bodyAngle:-.20,upperX:-6,upperY:12,bodyScaleY:.86,bodyScaleX:1.08,nearLegX:12,farLegX:-13,clothAngle:.24,far:-.22},
@@ -271,10 +271,10 @@ export function sampleArmoryMobility(type,ability,progress,base=null){
  type=role(type);const keys=mobilityKeys(type,ability),[ready,burst,land]=keys,end=base||ready,t=clamp(progress,0,1);
  if(ability==='dodge'){
   // A full intentional turn, rather than shortest-angle interpolation.
-  // Compress the illustrated figure around its center; the coin stays fixed.
+  // Tuck the limbs, not the entire figure. Keep the head and equipment nearly full size; the coin stays fixed.
   if(t===0)return normalizeArmoryPose(ready);if(t===1)return normalizeArmoryPose(end);
   const tuck=t<.22?smooth(t/.22):t<.79?1:1-smooth((t-.79)/.21);
-  const spin=clamp((t-.22)/.57,0,1)*TAU;
+  const q=clamp((t-.22)/.57,0,1),spin=(q*.72+smooth(q)*.28)*TAU;
   const pose=t<.22?segment(ready,burst,t/.22,4,true):t<.79?normalizeArmoryPose(burst):t<.88?segment(burst,land,(t-.79)/.09,2,true):segment(land,end,(t-.88)/.12,3,true);
   return normalizeArmoryPose({...pose,rollAngle:spin,rollTuck:tuck});
  }
@@ -412,7 +412,7 @@ export function sampleArmoryClip(name,progress){
 // Local coordinates are retained for limb and prop drawing. Apply this
 // additional whole-character transform once for world-space effect sockets.
 // Shared roll transform, applied outside all modular layers and their sockets.
-export function armoryRollTransform(value){const p=normalizeArmoryPose(value),t=p.rollTuck||0;return {angle:p.rollAngle||0,scale:1-.34*t,x:120,y:125,drop:26*t};}
+export function armoryRollTransform(value){const p=normalizeArmoryPose(value),t=p.rollTuck||0;return {angle:p.rollAngle||0,scale:1-.06*t,x:120,y:125,drop:8*t};}
 export function armoryRollPoint(point,value){const r=armoryRollTransform(value),dx=(point.x-r.x)*r.scale,dy=(point.y-r.y)*r.scale,c=Math.cos(r.angle),s=Math.sin(r.angle);return {x:r.x+dx*c-dy*s,y:r.y+r.drop+dx*s+dy*c};}
 export function armoryBodyPoint(point,value){
  const p=normalizeArmoryPose(value),a=p.bodyAngle||0,[px,py]=ARMORY.base.anchor,dx=(point.x-px)*(p.bodyScaleX||1),dy=(point.y-py)*(p.bodyScaleY||1);
