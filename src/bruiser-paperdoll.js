@@ -1,4 +1,4 @@
-import {blendedPose} from './browser/animation-motion.js?v=2026-12-04-shared-5339';
+import {blendedPose} from './browser/animation-motion.js?v=2026-12-04-motion-5340';
 // Original illustrated Bruiser components. Source and destination rectangles in pixels.
 export const PAPERDOLL_PARTS=[
  ['cape',0,0,32,34,24,41,43,46],['far',32,0,24,22,56,37,27,25],
@@ -93,7 +93,7 @@ export function createBruiserPaperdoll({makeCanvas,source=null,sources=null,onRe
  if(!sources&&typeof Image==='function')BRUISER_ATLASES.forEach((name,i)=>{
   if(atlases[i])return;const im=new Image();
   im.onload=()=>{if(im.naturalWidth===96&&im.naturalHeight===160){atlases[i]=im;onReady();}};
-  im.src=new URL('../assets/art/'+name+'?v=2026-12-04-shared-5339',import.meta.url).href;
+  im.src=new URL('../assets/art/'+name+'?v=2026-12-04-motion-5340',import.meta.url).href;
  });
  function team(color,appearance){
   const atlas=atlases[appearance];if(!atlas)return null;

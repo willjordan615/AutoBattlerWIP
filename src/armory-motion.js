@@ -1,8 +1,8 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // The same semantic cell clock drives the original illustrations, the Armory,
 // and any fighter wearing a modular outfit. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-shared-5339';
-import {miniaturePose} from './miniature-frames.js?v=2026-12-04-shared-5339';
+import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5340';
+import {miniaturePose} from './miniature-frames.js?v=2026-12-04-motion-5340';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 // Independent side-specific arm drawings from the original production atlas.

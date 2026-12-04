@@ -1,7 +1,7 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {drawRangedBow} from './ranged-paperdoll.js?v=2026-12-04-shared-5339';
-import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-04-shared-5339';
-import {armoryGrip,normalizeArmoryPose,armoryBodyPoint} from './armory-motion.js?v=2026-12-04-shared-5339';
+import {drawRangedBow} from './ranged-paperdoll.js?v=2026-12-04-motion-5340';
+import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-04-motion-5340';
+import {armoryGrip,normalizeArmoryPose,armoryBodyPoint} from './armory-motion.js?v=2026-12-04-motion-5340';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.
