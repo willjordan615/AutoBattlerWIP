@@ -1,6 +1,6 @@
 // 24 original illustrated starter poses with independent fabric ownership mask.
-import {frameParts} from './browser/animation-motion.js?v=2026-12-03-armory-5338';
-export const MINIATURE_ATLAS='miniature-frames.webp',MINIATURE_MASK='miniature-fabric.png',MINIATURE_VERSION='2026-12-03-armory-5338';
+import {frameParts} from './browser/animation-motion.js?v=2026-12-04-shared-5339';
+export const MINIATURE_ATLAS='miniature-frames.webp',MINIATURE_MASK='miniature-fabric.png',MINIATURE_VERSION='2026-12-04-shared-5339';
 const WIDTH=576,HEIGHT=240,SCALE=1.27,PAD=16;
 const ROW=Object.freeze({bruiser:0,rogue:1,ranged:2});
 const FEET=[[36,38,35,36,34,28,31,34],[39,36,38,35,39,27,31,35],[34,34,36,33,29,25,30,34]];

@@ -2,7 +2,7 @@ name: Armory actual-art browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [armory-shared-motion]
+    branches: [main, armory-shared-motion]
 jobs:
   browser:
     runs-on: ubuntu-latest
