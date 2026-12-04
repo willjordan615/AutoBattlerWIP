@@ -169,3 +169,19 @@ test('dash, backstep and flank preserve unmistakable burst silhouettes after lan
   }
  }
 });
+
+test('movement attack openers and exact release share one semantic attack clock',()=>{
+ for(const type of ARMORY_CHASSIS)for(const ability of ['dash','flank','backstep']){
+  const clip=type+'MobilityAttack:'+ability;
+  const idle=sampleArmoryClip(type+'Idle',0);
+  assert.deepEqual(sampleArmoryClip(clip,0),idle);
+  assert.deepEqual(sampleArmoryClip(clip,1),idle);
+  const hit=armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'recovery',attackDuration:1,attackElapsed:0},0);
+  assert.deepEqual(sampleArmoryClip(clip,.55),hit);
+  if(type==='ranged')for(const fit of [{weapon:'bow'},{weapon:'staff'}])
+   assert.deepEqual(armoryPropPoint(type,hit,fit),armoryPropPoint(type,sampleArmoryClip(type+'Recovery',0),fit));
+  const opening=armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'windup',attackDuration:1,attackElapsed:0},0);
+  assert.deepEqual(opening,sampleArmoryClip(type+'Mobility:'+ability,.22));
+  assert.deepEqual(armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'recovery'},0,false),idle);
+ }
+});

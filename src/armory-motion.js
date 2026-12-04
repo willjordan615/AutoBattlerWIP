@@ -151,6 +151,36 @@ function mobilityKeys(type,ability){
  return [ready,...keys,ready];
 }
 
+// Cosmetic paired attacks: only a real attack beginning after the corresponding
+// movement event can select one. A release never advances the simulation clock.
+export const ARMORY_MOVEMENT_ATTACKS=Object.freeze(['dash','flank','backstep']);
+function movementAttackKeys(type,ability){
+ const ready=readyPoseKey(type),burst=mobilityKeys(type,ability)[2],landing=mobilityKeys(type,ability)[3];
+ const release=ARMORY_ACTION_POSES[type][5],follow=ARMORY_ACTION_POSES[type][6];
+ // Both ranged implements share the canonical release socket. Distinct
+ // openers and follow-through surround it, never offset the projectile.
+ if(type==='ranged')return [ready,burst,{...burst,nearShape:'bent',nearHand:5,farShape:'raised',bowDraw:true,weaponAngle:-1.55},release,{...landing,nearHand:2,farShape:'guard'},ready];
+ if(ability==='dash')return [ready,burst,{...burst,bodyAngle:.32,bodyScaleY:.84,nearShape:'backswing',near:1.28,weaponAngle:2.65,front:true},
+  {...release,bodyAngle:.28,upperX:14,upperY:8,legs:4,nearShape:'extended',near:-.27,weaponAngle:.24},
+  {...landing,nearShape:'bent',near:.26,weaponAngle:1.05,front:true},ready];
+ if(ability==='flank')return [ready,burst,{...burst,bodyLift:12,bodyAngle:-.13,nearShape:'backswing',near:1.65,weaponAngle:-1.32,front:true},
+  {...release,bodyAngle:.32,upperX:11,upperY:10,legs:4,near:-.42,weaponAngle:-.47},
+  {...follow,bodyAngle:.14,upperX:5,weaponAngle:.88,clothAngle:.31},ready];
+ return [ready,burst,{...burst,bodyLift:8,bodyAngle:-.23,nearShape:'extended',near:-.48,weaponAngle:-.58,front:true},
+  {...release,bodyAngle:-.13,upperX:-5,upperY:5,legs:4,near:-.50,weaponAngle:-.10},
+  {...landing,nearShape:'bent',near:.12,weaponAngle:.46,front:true},ready];
+}
+function movementAttackPose(type,ability,phase,t){
+ const [ready,burst,load,release,follow,end]=movementAttackKeys(type,ability);
+ if(phase==='windup'){
+  if(t<.28)return segment(burst,load,t/.28,3);
+  if(t<.78)return segment(load,load,(t-.28)/.50,2);
+  return segment(load,release,(t-.78)/.22,3);
+ }
+ if(t<.12)return normalizeArmoryPose(release);
+ if(t<.55)return segment(release,follow,(t-.12)/.43,4);
+ return segment(follow,end,(t-.55)/.45,4,true);
+}
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
  ...types.flatMap(type=>[
@@ -160,7 +190,8 @@ export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
   [type+'Windup',[ARMORY_ACTION_POSES[type][0],ARMORY_ACTION_POSES[type][4]]],
   [type+'Recovery',[...ARMORY_ACTION_POSES[type].slice(5),ARMORY_ACTION_POSES[type][0]]],
   ...ARMORY_ATTACK_VARIANTS[type].slice(1).map((v,i)=>[type+'Attack'+(i+2),[readyPoseKey(type),...v,readyPoseKey(type)]]),
-  ...Object.keys(ARMORY_MOBILITY_LABELS).map(ability=>[type+'Mobility:'+ability,mobilityKeys(type,ability)])
+  ...Object.keys(ARMORY_MOBILITY_LABELS).map(ability=>[type+'Mobility:'+ability,mobilityKeys(type,ability)]),
+  ...ARMORY_MOVEMENT_ATTACKS.map(ability=>[type+'MobilityAttack:'+ability,movementAttackKeys(type,ability)])
  ])
 ]));
 export function normalizeArmoryPose(value){
@@ -277,6 +308,7 @@ export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);
  const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,piece.attackDuration||.2),0,1);
+ if(ARMORY_MOVEMENT_ATTACKS.includes(piece.visualAttackMobility)&&(piece.attackPhase==='windup'||piece.attackPhase==='recovery'))return movementAttackPose(type,piece.visualAttackMobility,piece.attackPhase,t);
  const [anticipation,release,follow]=ARMORY_ATTACK_VARIANTS[type][armoryAttackVariant(type,piece.visualAttackVariant)];
  // Slow anticipation, a short readable hold, then a decisive release at
  // the engine phase change. Recovery spends longer settling than striking.
@@ -340,6 +372,12 @@ export function sampleArmoryClip(name,progress){
  const t=clamp(Number.isFinite(progress)?progress:0,0,1);
  if(name==='idle'||!Object.hasOwn(ARMORY_CLIPS,name))return normalizeArmoryPose('idle');
  const type=role(types.find(x=>name.startsWith(x)));
+ if(name.includes('MobilityAttack:')){
+  const ability=name.split(':')[1];
+  if(t<.20)return sampleArmoryMobility(type,ability,t/.20*.22);
+  const phase=t<.55?'windup':'recovery',elapsed=t<.55?(t-.20)/.35:(t-.55)/.45;
+  return movementAttackPose(type,ability,phase,clamp(elapsed,0,1));
+ }
  if(name.includes('Mobility:'))return sampleArmoryMobility(type,name.split(':')[1],t);
  if(name.endsWith('Idle'))return armoryMotionPose({type},0,false);
  if(name==='walk'||name.endsWith('Walk'))return armoryMotionPose({type,motionBlend:1,gaitPhase:t*TAU},0);
