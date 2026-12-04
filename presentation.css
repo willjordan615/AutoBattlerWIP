@@ -449,3 +449,5 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 @media(max-width:330px){.armory-fit{grid-template-columns:minmax(0,1fr) 132px;padding:5px;gap:3px}.armory-nudge{padding:6px 2px}.armory-nudge strong{font-size:11px}}
 
 .armory-body-picker{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--paper);font-size:13px}.armory-body-picker span{white-space:nowrap;font-family:var(--heading);font-size:15px}.armory-body-picker select{flex:1;min-width:0;min-height:44px;padding:8px 10px}
+
+.armory-tabs.armory-face-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.armory-personal{margin:8px 0;padding:8px;border:1px solid #716a56;border-radius:4px;background:#242d30}.armory-personal[hidden]{display:none}.armory-personal label{display:flex;align-items:center;justify-content:space-between;gap:8px}.armory-personal input[type=color]{width:56px;height:40px;padding:3px}.armory-personal p{margin:5px 0 0;font-size:12px}

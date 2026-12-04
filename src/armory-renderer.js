@@ -1,3 +1,4 @@
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-03-armory-5338';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
@@ -42,6 +43,7 @@ export function armoryDrawList(value,pose='idle'){
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
  let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
  const teams=new Map(),frames=new Map(),masks=[],bodyAssets=new Map(),bodyLoading=new Map();
+ const faces=createFaceRenderer({makeCanvas,load,onReady:()=>{frames.clear();onReady();}});
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
   if(!loading)loading=Promise.all([load('armory-base.webp'),...ARMORY_GROUPS.flatMap(g=>[load('armory-'+g+'.webp'),load('armory-'+g+'-mask.png')]),load(PROP_ATLAS),load(PROP_MASK)]).then(([b,...all])=>{
@@ -94,7 +96,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      
     }
     if(part.kind==='face'){
-     ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);
+     if(!value?.face?.eyes||!faces.ready()){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
+     faces.draw(ctx,value);
     }else{
      const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
      if(part.angle||part.clip||part.exclude){ctx.save();try{if(part.angle){ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
@@ -110,7 +113,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  // This remains experimental until moving apparel and held props are validated.
  function frame(value,color,pose='idle',type=null){
   if(!ready()||!value)return null;
-  value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'');
+  value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'')+'|'+(value?.face&&faces.ready()?'face-ready':'face-base');
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;
@@ -119,5 +122,5 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   return remember(frames,key,c,frameLimit);
  }
  function thumbnail(id,color){if(!ready())return null;const item=armoryItem(id);if(!item)return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(tinted(color)[item.slot],x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;}
- return {ready,prepare,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
+ return {ready,prepare,prepareFaces:faces.prepare,facesReady:faces.ready,faceThumbnail:faces.thumbnail,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
 }
