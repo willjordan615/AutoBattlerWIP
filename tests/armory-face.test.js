@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createApp} from '../server/index.js';
-import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOffset} from '../src/armory-face-data.js';
+import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOffset,NATURAL_HAIR_COLORS,naturalHairColor,cycleHairColor,normalizeFace} from '../src/armory-face-data.js';
 import {tintFacePixels,createFaceRenderer} from '../src/armory-face-renderer.js';
 import {normalizeOutfit,validateWireOutfit,validateArmoryProfile,outfitKey,defaultArmoryProfile,saveArmoryProfile,readArmoryProfile} from '../src/armory-outfit.js';
 const outfit={head:'',armor:'armor-02',outer:''};
@@ -16,7 +16,7 @@ test('source-derived facial catalog uses bounded source rectangles and correct c
 test('personal identity is bounded, validated and preserved in independent chassis profiles',()=>{
  let fit=outfit;
  for(const slot of FACE_SLOTS)fit=normalizeOutfit({...fit,face:updateFace(fit,slot,{id:slot+'-01',color:'#ab1234'})});
- assert.deepEqual(validateWireOutfit(fit),fit);assert.equal(faceColor(fit,'hair'),'#ab1234');
+ assert.deepEqual(validateWireOutfit(fit),fit);assert.equal(faceColor(fit,'hair'),naturalHairColor('#ab1234').color);
  fit=normalizeOutfit({...fit,face:updateFace(fit,'eyes',{offset:[30,-40]})});assert.deepEqual(faceOffset(fit,'eyes'),[24,-24]);
  assert.equal(validateWireOutfit({...fit,face:{...fit.face,colors:{eyes:'url(bad)'}}}),null);
  assert.equal(validateWireOutfit({...fit,face:{...fit.face,hp:99}}),null);
@@ -57,4 +57,14 @@ test('all personal atlases served as exact validated PNG bytes',async()=>{
  assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],FACE_ATLASES[g]);
  const res=await fetch('http://127.0.0.1:'+server.address().port+'/'+path);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await res.arrayBuffer()),b);
  }}finally{await new Promise(r=>server.close(r));}
+});
+
+test('natural hair and beard colors cycle and migrate old colors without affecting eyes or mouths',()=>{
+ const colors=NATURAL_HAIR_COLORS.map(x=>x.color);assert.equal(colors.length,13);assert.equal(new Set(colors).size,13);
+ assert.equal(cycleHairColor(colors[0],-1).color,colors.at(-1));assert.equal(cycleHairColor(colors.at(-1),1).color,colors[0]);
+ for(let i=0;i<colors.length;i++)assert.equal(cycleHairColor(colors[i],1).color,colors[(i+1)%colors.length]);
+ const legacy={hair:'hair-01',beard:'beard-01',colors:{hair:'#ff00ff',beard:'#00ff00',eyes:'#00ffff',mouth:'#ff00ff'}};
+ const migrated=normalizeFace(legacy);assert.ok(colors.includes(faceColor({face:migrated},'hair')));assert.ok(colors.includes(faceColor({face:migrated},'beard')));assert.equal(faceColor({face:migrated},'eyes'),'#00ffff');assert.equal(faceColor({face:migrated},'mouth'),'#ff00ff');
+ const wire=validateWireOutfit({...outfit,face:legacy});assert.deepEqual(wire.face,migrated);
+ const changed=updateFace({face:migrated},'hair',{color:colors.at(-1)});assert.equal(faceColor({face:changed},'hair'),colors.at(-1));assert.equal(faceColor({face:changed},'beard'),faceColor({face:migrated},'beard'));
 });

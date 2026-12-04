@@ -1,4 +1,4 @@
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace} from './armory-face-data.js?v=2026-12-03-armory-5338';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-03-armory-5338';
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-03-armory-5338';
 import {ARMORY} from './armory-data.js?v=2026-12-03-armory-5338';
@@ -22,7 +22,7 @@ export async function startArmory(){
  const offset=()=>facial()?faceOffset(outfit(),slot):outfitOffset(outfit(),slot);
  function setFace(patch){profile[role]=normalizeOutfit({...outfit(),face:updateFace(outfit(),slot,patch)});}
  function moveSelected(dx,dy,reset=false){if(facial()){const [x,y]=offset();setFace({offset:reset?[0,0]:[x+dx,y+dy]});}else profile[role]=nudgeOutfit(outfit(),slot,dx,dy,{reset});}
- function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];$('personalColor').value=faceColor(outfit(),slot);$('personalColor').disabled=!faceReady;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
+ function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
  function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit(),color,pose,{coin:true,type:role});}finally{ctx.restore();}}
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';}
@@ -60,7 +60,8 @@ export async function startArmory(){
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
  for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{slot=b.dataset.slot;gear();};}
- $('personalColor').oninput=()=>{stop();if(facial()){setFace({color:$('personalColor').value});draw(true);}};
+ for(const [id,step] of [['naturalColorPrev',-1],['naturalColorNext',1]])$(id).onclick=()=>{if(!isNaturalHairSlot(slot)||!faceReady)return;stop();setFace({color:cycleHairColor(faceColor(outfit(),slot),step).color});gear();draw(true);};
+ $('personalColor').oninput=()=>{stop();if(facial()&&!isNaturalHairSlot(slot)){setFace({color:$('personalColor').value});draw(true);}};
  $('personalColor').onchange=()=>{if(facial())gear();};
  for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
  let bodyRequest=0;

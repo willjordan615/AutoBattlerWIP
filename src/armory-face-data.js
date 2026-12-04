@@ -1,6 +1,13 @@
 // Source-derived transparent personal cosmetics. Material tags are intentionally independent of team fabric.
 export const FACE_SLOTS=Object.freeze(['hair','eyes','mouth','beard']);
 export const FACE_COLORS=Object.freeze({hair:'#785237',eyes:'#765137',mouth:'#df858a',beard:'#785237'});
+export const NATURAL_HAIR_COLORS=Object.freeze([
+ ['Black','#161616'],['Soft black','#2a211c'],['Dark brown','#4a2f1f'],
+ ['Brown','#785237'],['Light brown','#8a5a35'],['Dark blond','#a97a42'],
+ ['Blond','#d3ad63'],['Pale blond','#ead28b'],['Auburn','#8a3b24'],
+ ['Red','#b24a2a'],['Ginger','#c97a4a'],['Gray','#9c9892'],['White','#e9e6df']
+].map(([name,color])=>Object.freeze({name,color})));
+export const isNaturalHairSlot=slot=>slot==='hair'||slot==='beard';
 export const FACE_ATLASES=Object.freeze({hair:[224,224],eyes:[144,144],mouth:[96,96],beard:[192,192],crew:[64,43]});
 const RECTS={
 hair:[[1,4,54,48],[57,5,54,45],[113,5,54,45],[169,6,54,43],[1,59,54,50],[57,59,54,50],[113,60,54,47],[169,61,54,46],[4,113,48,54],[57,114,54,52],[113,117,54,46],[174,113,43,54],[1,170,54,51],[57,173,54,46],[113,169,54,53],[173,169,45,54]],
@@ -31,14 +38,29 @@ const isRecord=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const limit=24;
 const bound=v=>Number.isFinite(v)?Math.max(-limit,Math.min(limit,Math.round(v))):0;
-export function faceColor(value,slot){const c=value?.face?.colors?.[slot];return hex(c)?c.toLowerCase():FACE_COLORS[slot];}
+// Normalize legacy unrestricted colors to the nearest natural swatch instead of discarding saved outfits.
+export function naturalHairColor(value){
+ const c=hex(value)?value.toLowerCase():FACE_COLORS.hair;
+ const exact=NATURAL_HAIR_COLORS.find(p=>p.color===c);if(exact)return exact;
+ const rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)),target=rgb(c);
+ const distance=p=>rgb(p.color).reduce((sum,n,i)=>sum+(n-target[i])**2,0);
+ return NATURAL_HAIR_COLORS.reduce((a,b)=>distance(b)<distance(a)?b:a);
+}
+export function cycleHairColor(value,step){
+ const i=NATURAL_HAIR_COLORS.indexOf(naturalHairColor(value)),n=NATURAL_HAIR_COLORS.length;
+ return NATURAL_HAIR_COLORS[(i+(step<0?-1:1)+n)%n];
+}
+export function faceColor(value,slot){
+ const c=value?.face?.colors?.[slot];
+ return isNaturalHairSlot(slot)?naturalHairColor(c).color:hex(c)?c.toLowerCase():FACE_COLORS[slot];
+}
 export function faceOffset(value,slot){const p=value?.face?.offsets?.[slot];return Array.isArray(p)&&p.length===2?p.map(bound):[0,0];}
 export function normalizeFace(value){
  if(!isRecord(value))return null;
  const result={},colors={},offsets={};
  for(const slot of FACE_SLOTS){
   if(faceItem(value[slot])?.slot===slot)result[slot]=value[slot];
-  if(hex(value.colors?.[slot])&&value.colors[slot].toLowerCase()!==FACE_COLORS[slot])colors[slot]=value.colors[slot].toLowerCase();
+  if(hex(value.colors?.[slot])){const color=faceColor({face:value},slot);if(color!==FACE_COLORS[slot])colors[slot]=color;}
   if(result[slot]){const p=faceOffset({face:value},slot);if(p[0]||p[1])offsets[slot]=p;}
  }
  if(Object.keys(colors).length)result.colors=colors;

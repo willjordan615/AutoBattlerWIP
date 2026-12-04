@@ -16,7 +16,7 @@
 <div id="status" class="muted armory-status" role="status">Loading artwork…</div>
 
 
-<div id="personalColorPanel" class="armory-personal" hidden><label for="personalColor"><span id="personalColorLabel">Personal color</span><input type="color" id="personalColor" value="#785237" aria-label="Personal color"></label><p id="faceNote" class="muted"></p></div>
+<div id="personalColorPanel" class="armory-personal" hidden><div class="armory-personal-row"><span id="personalColorLabel">Personal color</span><input type="color" id="personalColor" value="#785237" aria-labelledby="personalColorLabel"><div id="naturalColorCycle" class="armory-color-cycle" role="group" aria-labelledby="personalColorLabel" hidden><button type="button" id="naturalColorPrev" class="secondary" aria-label="Previous natural color">‹</button><output aria-live="polite"><span id="naturalColorSwatch" aria-hidden="true"></span><span id="naturalColorName">Brown</span></output><button type="button" id="naturalColorNext" class="secondary" aria-label="Next natural color">›</button></div></div><p id="faceNote" class="muted"></p></div>
 <div id="gear" class="armory-gear" aria-label="Available equipment"></div>
 <div class="armory-actions"><button type="button" id="random" class="secondary" disabled>Mix outfit</button><button type="button" id="reset" class="secondary" disabled>Reset fighter</button></div>
 <button type="button" id="equip" class="armory-equip" disabled>Use outfits in game</button>
