@@ -1,0 +1,16 @@
+name: Isolated armory visual audit
+on:
+  push:
+    branches: [art-fit-audit]
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/art-fit-audit.js
