@@ -1,7 +1,7 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-mobility-5347';
+import {ARMORY} from './armory-data.js?v=2026-12-04-flow-5348';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -159,7 +159,12 @@ function movementAttackKeys(type,ability){
  const release=ARMORY_ACTION_POSES[type][5],follow=ARMORY_ACTION_POSES[type][6];
  // Both ranged implements share the canonical release socket. Distinct
  // openers and follow-through surround it, never offset the projectile.
- if(type==='ranged')return [ready,burst,{...burst,nearShape:'bent',nearHand:5,farShape:'raised',bowDraw:true,weaponAngle:-1.55},release,{...landing,nearHand:2,farShape:'guard'},ready];
+ if(type==='ranged'){
+  const aim={...burst,nearShape:'bent',nearHand:5,farShape:'raised',bowDraw:true,weaponAngle:-1.55};
+  if(ability==='dash')return [ready,burst,{...aim,bodyAngle:.23,upperX:9,upperY:5},release,{...landing,bodyAngle:.10,upperX:6,nearHand:6,nearShape:'extended',near:-.24,farShape:'raised'},ready];
+  if(ability==='flank')return [ready,burst,{...aim,bodyAngle:-.10,bodyLift:10,near:-.42,far:-.52},release,{...landing,bodyAngle:.14,upperX:4,nearHand:2,farShape:'extended',far:-.45,clothAngle:.25},ready];
+  return [ready,burst,{...aim,bodyAngle:-.24,bodyLift:6,upperX:-9,far:-.68},release,{...landing,bodyAngle:-.20,nearHand:2,farShape:'raised',far:-.50,clothAngle:.26},ready];
+ }
  if(ability==='dash')return [ready,burst,{...burst,bodyAngle:.32,bodyScaleY:.84,nearShape:'backswing',near:1.28,weaponAngle:2.65,front:true},
   {...release,bodyAngle:.28,upperX:14,upperY:8,legs:4,nearShape:'extended',near:-.27,weaponAngle:.24},
   {...landing,nearShape:'bent',near:.26,weaponAngle:1.05,front:true},ready];
@@ -170,19 +175,30 @@ function movementAttackKeys(type,ability){
   {...release,bodyAngle:-.13,upperX:-5,upperY:5,legs:4,near:-.50,weaponAngle:-.10},
   {...landing,nearShape:'bent',near:.12,weaponAngle:.46,front:true},ready];
 }
-function movementAttackPose(type,ability,phase,t){
+function movementAttackPose(type,ability,phase,t,entry=.22){
  const [ready,burst,load,release,follow,end]=movementAttackKeys(type,ability);
  if(phase==='windup'){
   // Finish the airborne opener early, then carry momentum into a planted
   // anticipation. The strike/release key is reserved for actual recovery.
   const planted={...load,bodyLift:0,bodyScaleY:Math.max(.90,load.bodyScaleY||1),upperY:6,nearLegLift:0,farLegLift:0,nearLegAngle:0,farLegAngle:0,legs:4,bodyAngle:(load.bodyAngle||0)*.65};
-  if(t<.24)return segment(burst,load,t/.24,3);
-  if(t<.58)return segment(load,planted,(t-.24)/.34,3,true);
-  return normalizeArmoryPose(planted);
+  const start=sampleArmoryMobility(type,ability,entry);
+  // An attack beginning late in the movement must not restart a jump.
+  // Blend from the observed mobility age and skip the airborne load when
+  // its landing is already underway.
+  const late=entry>.43,transition=late?.34:.24;
+  if(t<transition)return segment(start,late?planted:load,t/transition,4,true);
+  if(!late&&t<.58)return segment(load,planted,(t-.24)/.34,3,true);
+  // Subtle shoulder/cloth settling rather than a frozen held cel.
+  const poised={...planted,headAngle:(planted.headAngle||0)*.5,clothAngle:(planted.clothAngle||0)*.45,upperY:4};
+  return segment(planted,poised,(t-(late?.34:.58))/(late?.66:.42),3,true);
  }
- if(t<.12)return normalizeArmoryPose(release);
- if(t<.55)return segment(release,follow,(t-.12)/.43,4);
- return segment(follow,end,(t-.55)/.45,4,true);
+ if(t<.09)return normalizeArmoryPose(release);
+ // Fast follow-through, then a small counter-settle instead of a single
+ // mechanical return. Keep the canonical contact frame untouched.
+ const settle={...ready,bodyAngle:(follow.bodyAngle||0)*-.20,upperX:(follow.upperX||0)*.20,upperY:3,clothAngle:(follow.clothAngle||0)*-.40};
+ if(t<.40)return segment(release,follow,(t-.09)/.31,4);
+ if(t<.76)return segment(follow,settle,(t-.40)/.36,4,true);
+ return segment(settle,end,(t-.76)/.24,3,true);
 }
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
@@ -311,7 +327,8 @@ export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);
  const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,piece.attackDuration||.2),0,1);
- if(ARMORY_MOVEMENT_ATTACKS.includes(piece.visualAttackMobility)&&(piece.attackPhase==='windup'||piece.attackPhase==='recovery'))return movementAttackPose(type,piece.visualAttackMobility,piece.attackPhase,t);
+ const dodge=piece.visualMobility?.ability==='dodge'&&(piece.poseTime??time)-piece.visualMobility.born<(piece.visualMobility.duration||ARMORY_MOBILITY_DURATION.dodge);
+ if(ARMORY_MOVEMENT_ATTACKS.includes(piece.visualAttackMobility)&&(piece.attackPhase==='windup'||piece.attackPhase==='recovery')&&!(dodge&&piece.attackPhase==='recovery'&&t>=.12))return movementAttackPose(type,piece.visualAttackMobility,piece.attackPhase,t,piece.visualAttackMobilityProgress??.22);
  const [anticipation,release,follow]=ARMORY_ATTACK_VARIANTS[type][armoryAttackVariant(type,piece.visualAttackVariant)];
  // Slow anticipation, a short readable hold, then a decisive release at
  // the engine phase change. Recovery spends longer settling than striking.

@@ -1,5 +1,5 @@
 // Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
-import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../armory-motion.js?v=2026-12-04-mobility-5347';
+import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../armory-motion.js?v=2026-12-04-flow-5348';
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -75,17 +75,19 @@ export function createAnimationMotion(){
    // consume it once and retain the selected clip through actual recovery.
    let visualAttackMobility=phase&&!started?previous?.attackMobility:undefined;
    let consumed=previous?.consumed;
+   let visualAttackMobilityProgress=phase&&!started?previous?.attackMobilityProgress:undefined;
    if(started&&visualMobility&&!visualMobility.active&&ARMORY_MOVEMENT_ATTACKS.includes(visualMobility.ability)&&consumed!==visualMobility.born){
     visualAttackMobility=visualMobility.ability;consumed=visualMobility.born;
+    visualAttackMobilityProgress=Math.min(1,.22+.78*Math.max(0,battle.time-visualMobility.born)/visualMobility.duration);
    }
-   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,consumed});
+   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualMobility,attackDuration:duration};
+   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualAttackMobilityProgress,visualMobility,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualMobility:u.visualMobility,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualAttackMobilityProgress:u.visualAttackMobilityProgress,visualMobility:u.visualMobility,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
