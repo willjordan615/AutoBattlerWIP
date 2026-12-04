@@ -1,7 +1,7 @@
 // A bounded presentation-only replay of actual final combat snapshots. Never
 // advance, clone, or restore the simulation RNG or authoritative match state.
 import {replayRenderBattle} from './render-interpolation.js?v=2026-12-04-cartoon-5351';
-export const REPLAY_SECONDS=1.0,ROUND_REPLAY_SECONDS=.6,REPLAY_RATE=.5,CELEBRATION_MS=950;
+export const REPLAY_SECONDS=1.0,ROUND_REPLAY_SECONDS=.6,REPLAY_RATE=.5,CELEBRATION_MS=950,GRAND_CELEBRATION_MS=1500;
 function focusOf(subjects){
  if(!subjects.length)return {x:360,y:260,spreadX:720,spreadY:520};
  const xs=subjects.map(u=>u.x),ys=subjects.map(u=>u.y);
@@ -16,7 +16,7 @@ export function createFinishBuffer(){
  function capture(battle,effects=[],particles=[],force=false,healthTrails=null){
   if(!enabled||(!force&&battle.tick%2!==0))return;
   const units=battle.units.map(unitSnapshot),byId=new Map(units.map(u=>[u.id,u]));
-  const snapshot={battle:{time:battle.time,tick:battle.tick,arena:battle.arena,units,
+  const snapshot={battle:{round:battle.round,time:battle.time,tick:battle.tick,arena:battle.arena,units,
    zones:(battle.zones||[]).map(z=>({...z})),
    projectiles:(battle.projectiles||[]).map(p=>({...p,source:byId.get(p.source?.id)||p.source,volley:p.volley?{...p.volley,origin:p.volley.origin?{...p.volley.origin}:null}:null}))},
    effects:effects.map(e=>({...e})),particles:particles.map(p=>({...p})),healthTrails:new Map(healthTrails||[])};
@@ -28,7 +28,7 @@ export function createFinishBuffer(){
   if(!Number.isInteger(winner)||winner<0||!frames.length||budget<350)return null;
   if(Math.abs(frames.at(-1).battle.time-result.time)>.04)return null;
   const last=frames.at(-1);
-  const hold=Math.min(reducedMotion?650:CELEBRATION_MS,budget);
+  const hold=Math.min(reducedMotion?650:matchFinal?GRAND_CELEBRATION_MS:CELEBRATION_MS,budget);
   const seconds=reducedMotion?0:Math.min(matchFinal?REPLAY_SECONDS:ROUND_REPLAY_SECONDS,Math.max(0,budget-hold)*REPLAY_RATE/1000);
   const clip=frames.filter(f=>f.battle.time>=last.battle.time-seconds-1e-8);
   const first=clip[0]||last;
@@ -38,7 +38,7 @@ export function createFinishBuffer(){
   const target=fallen.at(-1)||last.battle.units.filter(u=>u.owner!==winner&&u.hp>0).sort((a,b)=>a.hp-b.hp)[0];
   let subjects=survivors;
   if(target){const nearest=[...survivors].sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))[0];subjects=nearest?[target,nearest]:[target];}
-  return {frames:clip.length?clip:[last],winner,focus:focusOf(subjects),winnerFocus:focusOf(survivors),duration:Math.max(0,(last.battle.time-first.battle.time)*1000/REPLAY_RATE),hold,celebrate:survivors.length>0,reducedMotion};
+  return {frames:clip.length?clip:[last],winner,matchFinal,focus:focusOf(subjects),winnerFocus:focusOf(survivors),duration:Math.max(0,(last.battle.time-first.battle.time)*1000/REPLAY_RATE),hold,celebrate:survivors.length>0,reducedMotion};
  }
  return {reset,capture,read};
 }

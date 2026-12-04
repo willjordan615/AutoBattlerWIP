@@ -1,3 +1,4 @@
+import {ENTRANCE_MS} from '../src/armory-emotes.js';
 import {validateSeatOutfits} from '../src/armory-outfit.js';
 import {randomBytes} from 'node:crypto';
 import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
@@ -35,7 +36,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   let done=null;
   for(let i=0;i<900;i++){done=tick(g.battle,STEP);if(done!==null)break;}
   if(done===null)throw Error('Round exceeded tick limit');
-  g.phase='combat';g.startedAt=now();g.deadline=g.startedAt+Math.round(g.battle.time*1000);
+  g.phase='combat';g.startedAt=now()+ENTRANCE_MS;g.deadline=g.startedAt+Math.round(g.battle.time*1000);
   g.turnStart=null;g.revision++;
  }
  function advanceDraft(g,t){
