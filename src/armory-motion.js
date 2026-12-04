@@ -214,14 +214,14 @@ function buildEmoteKeys(type){
  const wave={...raised,near:1.20,weaponAngle:ranged?-1.25:-2.0,bodyAngle:.09,headAngle:.12,clothAngle:.18};
  const proud={...ready,legs:4,bodyAngle:-.17,upperY:-8,headAngle:.16,farShape:'extended',far:-.12,clothAngle:-.16};
  const lean={...ready,legs:3,bodyAngle:.35,upperX:10,upperY:10,headAngle:-.12,clothAngle:.26};
- const hop={...raised,bodyLift:28,nearLegLift:17,farLegLift:15,nearLegX:15,farLegX:-12,bodyAngle:.12};
+ const hop={...raised,upperY:3,bodyLift:ranged?12:20,nearLegLift:17,farLegLift:15,nearLegX:15,farLegX:-12,bodyAngle:.12};
  const gesture={...ready,nearShape:'extended',nearHand:7,near:-.35,weaponAngle:ranged?-1.40:.42,farShape:'extended',farHand:2,far:.12,upperX:11,bodyAngle:.16,headAngle:-.10,clothAngle:-.24,front:true};
  return {
   strut:[proud,{...proud,nearShape:'step',near:-.30,nearLegLift:17,nearLegX:17,farLegX:-14,upperX:6,bodyAngle:.14},{...proud,farLegLift:17,farLegX:17,nearLegX:-14,upperX:-5,bodyAngle:-.14}],
-  arrival:[hop,crouch,proud],stretch:[crouch,{...raised,near:2.05,bodyAngle:-.22,upperY:-11},proud],
+  arrival:[hop,crouch,proud],stretch:[crouch,{...raised,near:2.05,bodyAngle:-.16,upperY:-3},proud],
   hello:[raised,wave,raised],beckon:[gesture,{...raised,near:1.2,bodyAngle:-.12},gesture],
   dismiss:[gesture,{...wave,bodyAngle:-.20,upperX:-8},{...ready,bodyAngle:.10,headAngle:-.16,clothAngle:.22}],yawn:[crouch,{...raised,nearShape:'bent',near:.65,weaponAngle:ranged?-1.25:1.72,headAngle:.22,bodyAngle:-.19,upperY:-5},crouch],
-  challenge:[proud,{...gesture,bodyAngle:.25,upperY:8},proud],pump:[crouch,{...raised,near:2.05,bodyLift:12},proud],
+  challenge:[proud,{...gesture,bodyAngle:.25,upperY:8},proud],pump:[crouch,{...raised,near:2.05,upperY:1,bodyLift:ranged?6:12},proud],
   hop:[crouch,hop,{...crouch,clothAngle:-.24}],bow:[proud,lean,{...lean,bodyAngle:.23,headAngle:-.07}],
   salute:[proud,{...raised,nearShape:'bent',near:1.35,weaponAngle:ranged?-1.55:-1.20,headAngle:.10},proud],
   dance:[{...raised,bodyAngle:-.25,nearLegLift:17,nearLegX:14,bodyLift:8},{...wave,bodyAngle:.25,farLegLift:17,farLegX:14,bodyLift:8},{...raised,bodyAngle:-.25,nearLegLift:17,nearLegX:14,bodyLift:8}],
