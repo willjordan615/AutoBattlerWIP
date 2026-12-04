@@ -158,7 +158,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);
-  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
+  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);
+  const travel=p.toX<p.x?-1:1,flip=p.ability==='backstep'?-travel:p.ability==='flank'&&Number.isFinite(p.facing)?Math.cos(p.facing)<-.1?-1:1:travel;
+  ctx.scale(flip,1);drawArt(ctx,art,s);ctx.restore();return true;
  }
  function preview(canvas){
   if(!canvas||!available())return false;

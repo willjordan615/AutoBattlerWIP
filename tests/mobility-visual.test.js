@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AFTERIMAGE_DURATION,isUtilityAfterimage,drawUtilityAfterimage,teamFill,drawFadingTrail} from '../src/mobility-visual.js';
+import {AFTERIMAGE_DURATION,isUtilityAfterimage,drawUtilityAfterimage,teamFill,drawFadingTrail,drawMovementAccent} from '../src/mobility-visual.js';
 
 const colors=['#64b3ff','#f58086'];
 const chassis={bruiser:{radius:15,fill:'#eeb878'},rogue:{radius:11,fill:'#c2a1fa'},ranged:{radius:11,fill:'#8ce7bd'}};
@@ -70,4 +70,11 @@ test('movement streak fades spatially toward the old position and temporally tow
  assert.ok(ops.some(o=>o[0]==='gradient'&&o[1]===10&&o[3]===30));
  assert.ok(ops.some(o=>o[0]==='globalAlpha'&&o[1]===.6));
  const count=ops.length;drawFadingTrail(ctx,10,20,30,40,'#b9f39a',0,3);assert.equal(ops.length,count);
+});
+
+test('movement accents distinguish speed lines, hop and push marks without changing travel',()=>{
+ const event={kind:'mobility',x:10,y:20,toX:70,toY:35,radius:10};
+ const render=ability=>{const {ctx,ops}=mockCanvas();ctx.quadraticCurveTo=(...args)=>ops.push(['curve',...args]);assert.ok(drawMovementAccent(ctx,{...event,ability},.2,'#b9f39a','#eaffce'));assert.equal(ops.filter(x=>x==='stroke').length,1);return ops;};
+ assert.notDeepEqual(render('dash'),render('backstep'));assert.ok(render('flank').some(x=>x[0]==='curve'));
+ const {ctx,ops}=mockCanvas();assert.equal(drawMovementAccent(ctx,{...event,ability:'dodge'},.2,'#fff'),false);assert.equal(drawMovementAccent(ctx,{...event,ability:'dash'},1,'#fff'),false);assert.equal(ops.length,0);
 });
