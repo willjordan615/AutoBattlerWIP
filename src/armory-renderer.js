@@ -7,7 +7,7 @@ import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-bod
 import {ARMORY} from './armory-data.js?v=2026-12-04-shared-5339';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-shared-5339';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-shared-5339';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES} from './armory-motion.js?v=2026-12-04-shared-5339';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose} from './armory-motion.js?v=2026-12-04-shared-5339';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-shared-5339';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-shared-5339';
 // Match the original miniature atlas nominal height (76px * 1.27).
@@ -27,7 +27,7 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){
- const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q=ARMORY.base.poseExamples[p.name];
+ const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q={...ARMORY.base.poseExamples[p.name],near:armoryLimbPose(p,'near'),far:armoryLimbPose(p,'far')};
  const mod=bodyModFor(outfit),occupied=[...(outfit.head||armoryItem(outfit.outer)?.occupies.includes('head')?['head']:[]),...(outfit.outer?['outer']:[])];
  const result=bodyAttachments(mod,'back',occupied);
  const part=(id,dest,side)=>{
@@ -37,13 +37,13 @@ export function armoryDrawList(value,pose='idle'){
  };
  const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
- part(q.far.arm,q.far.armDest,'far');part(p.legs?'legs-'+p.legs:q.legs,p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest);part('torso',ARMORY.base.slots.torso.dest);part(q.near.arm,q.near.armDest,'near');
+ part(q.far.arm,q.far.armDest,'far');part(p.legs?'legs-'+p.legs:q.legs,p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest);part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];
  item(outfit.armor,sleeves?{exclude:sleeves,segment:'torso'}:{});
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(p.front)part(q.near.arm,q.near.armDest,'near');part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
  if(combined)item(outfit.outer);else item(outfit.head);
  if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});

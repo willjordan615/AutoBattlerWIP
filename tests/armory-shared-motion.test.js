@@ -39,3 +39,16 @@ test('contact poses reproduce directional reach and held-prop travel',()=>{
  }
  assert.equal(sampleArmoryClip('rangedWindup',1).bowDraw,true);assert.equal(sampleArmoryClip('rangedRecovery',0).bowDraw,undefined);
 });
+
+test('active motion draws every preexisting arm and hand shape without extreme stretch',async()=>{
+ const {armoryDrawList}=await import('../src/armory-renderer.js');
+ const arms=new Set(),hands=new Set();
+ for(const type of ARMORY_CHASSIS)for(const pose of ARMORY_ACTION_POSES[type]){
+  for(const part of armoryDrawList({armor:'armor-01'},pose)){
+   if(part.partId?.startsWith('arm-'))arms.add(part.partId);
+   if(part.partId?.startsWith('hand-'))hands.add(part.partId);
+   if(part.reach)assert.ok(part.reach<=1.16);
+  }
+ }
+ assert.equal(arms.size,7);assert.equal(hands.size,8);
+});

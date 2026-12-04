@@ -5,6 +5,36 @@ import {ARMORY} from './armory-data.js?v=2026-12-04-shared-5339';
 import {miniaturePose} from './miniature-frames.js?v=2026-12-04-shared-5339';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
+// Independent side-specific arm drawings from the original production atlas.
+// Existing measured examples are the starting points; the spare bent arm
+// and horizontal arm get their own shoulder/wrist registration.
+const limb=(arm,armDest,hand,handDest,wrist,grip)=>({arm,armDest,hand,handDest,wrist,grip});
+export const ARMORY_LIMB_SHAPES=Object.freeze({
+ near:Object.freeze({
+  relaxed:poses.idle.near,step:poses.step.near,bent:poses.wide.near,
+  backswing:limb('arm-1',[59,130,43,55],'hand-7',[63,166,30,26],[78,173],[78,182]),
+  extended:limb('arm-6',[76,126,67,42],'hand-7',[117,137,31,27],[132,144],[132,153])
+ }),
+ far:Object.freeze({
+  relaxed:poses.idle.far,step:poses.step.far,guard:poses.wide.far,
+  raised:limb('arm-3',[143,128,43,41],'hand-3',[163,153,27,24],[176,159],[176,167]),
+  extended:limb('arm-6',[145,127,59,37],'hand-1',[176,139,27,24],[190,145],[190,153])
+ })
+});
+// Relative landmarks on each extracted hand drawing. The wrist is the
+// attachment; grip is used for props or the end of a gesture. Hand 2 is
+// an open palm, 5 a pinch, 6 a pointing gesture, 7 a closed grip.
+const HAND_LANDMARKS=Object.freeze([
+ [.51,.25,.51,.58],[.50,.25,.50,.59],[.52,.83,.53,.42],[.51,.25,.51,.58],
+ [.50,.24,.50,.58],[.50,.25,.55,.52],[.19,.55,.83,.45],[.50,.25,.50,.58]
+]);
+export function armoryLimbPose(value,side){
+ const p=normalizeArmoryPose(value),shape=p[side+'Shape'],q=ARMORY_LIMB_SHAPES[side]?.[shape]||poses[p.name][side];
+ const index=p[side+'Hand'];if(index===undefined)return q;
+ const id='hand-'+index,src=ARMORY.base.parts[id],base=q.handDest,scale=base[3]/ARMORY.base.parts[q.hand][3],w=src[2]*scale,h=src[3]*scale;
+ const [wx,wy,gx,gy]=HAND_LANDMARKS[index],x=q.wrist[0]-w*wx,y=q.wrist[1]-h*wy;
+ return {...q,hand:id,handDest:[x,y,w,h],grip:[x+w*gx,y+h*gy]};
+}
 export const ARMORY_LEG_STANCES=Object.freeze({1:[69,170,112,55],3:[58,169,128,55],4:[57,168,129,55],5:[57,170,132,55],6:[64,170,119,55],7:[62,170,117,55]});
 // Eight source-cell equivalents: ready, three gait cells, windup,
 // contact, follow-through, settle. Body tilt is anchored to the coin;
@@ -12,30 +42,30 @@ export const ARMORY_LEG_STANCES=Object.freeze({1:[69,170,112,55],3:[58,169,128,5
 export const ARMORY_ACTION_POSES=Object.freeze({
  bruiser:Object.freeze([
   key('idle',0,0,0,{weaponAngle:2.38}),
-  key('step',-.20,.10,.035,{legs:5,weaponAngle:2.1}),
-  key('idle',.13,-.05,-.025,{legs:1,weaponAngle:2.5}),
+  key('step',-.20,.10,.035,{legs:5,nearShape:'step',farShape:'step',weaponAngle:2.1}),
+  key('idle',.13,-.05,-.025,{legs:1,nearShape:'backswing',nearHand:0,weaponAngle:2.5}),
   key('wide',-.12,-.10,.045,{legs:7,weaponAngle:2.2}),
-  key('reach',-1.12,-.20,-.14,{legs:3,nearReach:1.2,weaponAngle:-2.35,front:true}),
-  key('reach',.12,-.12,.16,{legs:4,nearReach:1.6,weaponAngle:-.16,front:true}),
-  key('wide',-.30,.04,.08,{legs:6,nearReach:1.2,weaponAngle:.48,front:true}),
+  key('reach',2.05,-.20,-.14,{legs:3,nearShape:'backswing',nearHand:7,farShape:'guard',weaponAngle:-2.35,front:true}),
+  key('reach',.12,-.12,.16,{legs:4,nearShape:'extended',nearHand:7,nearReach:1.12,weaponAngle:-.16,front:true}),
+  key('wide',-.30,.04,.08,{legs:6,nearShape:'bent',nearHand:4,weaponAngle:.48,front:true}),
   key('step',.08,0,.02,{legs:1,weaponAngle:2.05})]),
  rogue:Object.freeze([
   key('step',-.12,-.04,.035,{legs:5,weaponAngle:-.28}),
-  key('wide',-.14,.12,.04,{legs:6,weaponAngle:-.32}),
+  key('wide',-.14,.12,.04,{legs:6,nearShape:'bent',farShape:'step',weaponAngle:-.32}),
   key('step',-.20,0,.015,{weaponAngle:-.45}),
   key('wide',.03,-.14,.055,{legs:7,weaponAngle:-.15}),
-  key('reach',-1.15,-.20,-.10,{legs:3,weaponAngle:-2.45,front:true}),
-  key('reach',.13,-.20,.16,{legs:5,nearReach:1.65,weaponAngle:-.08,front:true}),
-  key('reach',.28,-.05,.09,{legs:6,nearReach:1.28,weaponAngle:.28,front:true}),
+  key('reach',1.9,-.20,-.10,{legs:3,nearShape:'backswing',nearHand:7,farShape:'step',weaponAngle:-2.45,front:true}),
+  key('reach',.13,-.20,.16,{legs:5,nearShape:'extended',nearHand:7,nearReach:1.12,weaponAngle:-.08,front:true}),
+  key('reach',.28,-.05,.09,{legs:6,nearShape:'extended',nearHand:3,weaponAngle:.28,front:true}),
   key('step',-.20,0,.015,{weaponAngle:-.45})]),
  ranged:Object.freeze([
-  key('idle',0,-.35,0,{weaponAngle:-1.15}),
-  key('step',-.08,-.40,.03,{legs:5,weaponAngle:-1.12}),
+  key('idle',0,-.35,0,{nearHand:2,weaponAngle:-1.15}),
+  key('step',-.08,-.40,.03,{legs:5,nearShape:'step',nearHand:4,farShape:'guard',weaponAngle:-1.12}),
   key('idle',.08,-.32,-.025,{legs:1,weaponAngle:-1.18}),
   key('wide',.10,-.40,.03,{legs:7,weaponAngle:-1.1}),
-  key('reach',-.55,-.68,-.08,{legs:3,weaponAngle:-1.55,bowDraw:true}),
-  key('reach',-.22,-1.05,.12,{legs:4,weaponAngle:-.85,farReach:1.15}),
-  key('wide',.05,-.70,.06,{legs:6,weaponAngle:-1.02}),
+  key('reach',-.32,-.40,-.08,{legs:3,nearShape:'bent',nearHand:5,farShape:'raised',farHand:1,weaponAngle:-1.55,bowDraw:true}),
+  key('reach',-.15,-.22,.12,{legs:4,nearShape:'extended',nearHand:6,farShape:'extended',farHand:7,weaponAngle:-.64,front:true}),
+  key('wide',.05,-.42,.06,{legs:6,nearHand:2,farShape:'raised',weaponAngle:-1.02}),
   key('step',-.06,-.38,.02,{legs:1,weaponAngle:-1.12})])
 });
 const types=['bruiser','rogue','ranged'];
@@ -51,10 +81,10 @@ export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
 ]));
 export function normalizeArmoryPose(value){
  const name=typeof value==='string'?value:value?.name;
- const angle=x=>Number.isFinite(x)?Math.round(clamp(x,-1.2,1.2)*32)/32:0;
+ const angle=x=>Number.isFinite(x)?Math.round(clamp(x,-2.2,2.2)*32)/32:0;
  const bodyAngle=angle(clamp(Number.isFinite(value?.bodyAngle)?value.bodyAngle:0,-.16,.16));
  const extra={};
- for(const side of ['near','far']){const n=value?.[side+'Reach'];if(Number.isFinite(n)&&n!==1)extra[side+'Reach']=Math.round(clamp(n,1,1.7)*32)/32;}
+ for(const side of ['near','far']){const n=value?.[side+'Reach'];if(Number.isFinite(n)&&n!==1)extra[side+'Reach']=Math.round(clamp(n,1,1.15)*32)/32;const shape=value?.[side+'Shape'],hand=value?.[side+'Hand'];if(Object.hasOwn(ARMORY_LIMB_SHAPES[side],shape))extra[side+'Shape']=shape;if(Number.isInteger(hand)&&hand>=0&&hand<8)extra[side+'Hand']=hand;}
  if(Object.hasOwn(ARMORY_LEG_STANCES,value?.legs))extra.legs=Number(value.legs);
  if(Number.isFinite(value?.weaponAngle))extra.weaponAngle=Math.round(clamp(value.weaponAngle,-Math.PI,Math.PI)*32)/32;
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
@@ -86,7 +116,7 @@ export function armoryBodyPoint(point,value){
  return {x:px+dx*Math.cos(a)-dy*Math.sin(a),y:py+dx*Math.sin(a)+dy*Math.cos(a)};
 }
 export function armoryGrip(value,side='near'){
- const pose=normalizeArmoryPose(value),far=side==='far',q=poses[pose.name][far?'far':'near'];
+ const pose=normalizeArmoryPose(value),far=side==='far',q=armoryLimbPose(pose,side);
  const [px,py]=ARMORY.base.slots[far?'farArm':'nearArm'].pivot,[x,y]=q.grip;
  const a=pose[far?'far':'near'],dx=(x-px)*(pose[side+'Reach']||1),dy=y-py;
  return {x:px+dx*Math.cos(a)-dy*Math.sin(a),y:py+dx*Math.sin(a)+dy*Math.cos(a),angle:a};
