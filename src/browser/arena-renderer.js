@@ -1,14 +1,14 @@
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-04-emotes-5352';
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-emotes-5352';
-import {animationFields} from './animation-motion.js?v=2026-12-04-emotes-5352';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-04-celebrate-5353';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-celebrate-5353';
+import {animationFields} from './animation-motion.js?v=2026-12-04-celebrate-5353';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-emotes-5352';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-emotes-5352';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-emotes-5352';
-import {victoryHop} from './victory-replay.js?v=2026-12-04-emotes-5352';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-emotes-5352';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-celebrate-5353';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-celebrate-5353';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-celebrate-5353';
+import {victoryHop} from './victory-replay.js?v=2026-12-04-celebrate-5353';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-celebrate-5353';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r11';
-import {teamFill} from '../mobility-visual.js?v=2026-12-04-emotes-5352';
+import {teamFill} from '../mobility-visual.js?v=2026-12-04-celebrate-5353';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
