@@ -131,7 +131,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    for(const part of parts){
     ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
     if(part.partId?.startsWith('hand-')){
-     if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
+     if(part.side==='near'&&!motion.freeNearHand)for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      
     }
     if(part.kind==='face'){

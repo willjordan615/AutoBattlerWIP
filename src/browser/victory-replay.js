@@ -10,6 +10,25 @@ function focusOf(subjects){
 function unitSnapshot(u){
  return {...u,attack:u.attack?{...u.attack}:null,intent:u.intent?{...u.intent}:null,effects:{...u.effects},mobilityCd:{...u.mobilityCd},reactionCd:{...u.reactionCd}};
 }
+// Pair only actual nearby survivors whose rendered palms can meet. Stable
+// closest-first matching; no movement of the authoritative coin positions.
+export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
+ const live=units.filter(u=>u.hp>0&&u.owner===winner),candidates=[];
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+  const a=live[i],b=live[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d>48||Math.abs(dx)<16||Math.abs(dy)>12)continue;
+  if(obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w&&Math.max(a.x,b.x)>=o.x&&Math.min(a.y,b.y)<=o.y+o.h&&Math.max(a.y,b.y)>=o.y))continue;
+  const side=dx>0?1:-1,p=handPoint(a,side),q=handPoint(b,-side),gap=Math.hypot(p.x-q.x,p.y-q.y);
+  if(!Number.isFinite(gap)||gap>10)continue;
+  candidates.push({a,b,side,d,gap});
+ }
+ candidates.sort((a,b)=>a.d-b.d||a.gap-b.gap||Math.min(a.a.id,a.b.id)-Math.min(b.a.id,b.b.id)||Math.max(a.a.id,a.b.id)-Math.max(b.a.id,b.b.id));
+ const pairs=new Map();
+ for(const {a,b,side} of candidates)if(!pairs.has(a.id)&&!pairs.has(b.id)){
+  pairs.set(a.id,{partner:b.id,facing:side>0?0:Math.PI});pairs.set(b.id,{partner:a.id,facing:side>0?Math.PI:0});
+ }
+ return pairs;
+}
 export function createFinishBuffer(){
  let frames=[],enabled=false;
  function reset(match){frames=[];enabled=!!match;}

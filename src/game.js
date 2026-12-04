@@ -13,7 +13,7 @@ import {setupAccounts} from './account-client.js?v=2026-12-04-emotes-5352';
 import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-04-emotes-5352';
 import {createSettingsUI} from './settings-ui.js?v=2026-12-04-emotes-5352';
 import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-04-emotes-5352';
-import {createStandeeRenderer} from './standee-renderer.js?v=2026-12-04-emotes-5352';
+import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-04-emotes-5352';
 import {createAudioManager} from './audio-manager.js?v=2026-12-04-emotes-5352';
 import {createMusicManager} from './music-manager.js?v=2026-12-04-emotes-5352';
 import {renderRoundResults} from './browser/results-view.js?v=2026-12-04-emotes-5352';
@@ -33,7 +33,7 @@ import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-04
 import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-04-emotes-5352';
 import {createHealthTrails} from './browser/health-trail.js?v=2026-12-04-emotes-5352';
 import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-04-emotes-5352';
-import {createFinishBuffer,replayCamera,replayFrame} from './browser/victory-replay.js?v=2026-12-04-emotes-5352';
+import {createFinishBuffer,replayCamera,replayFrame,pairVictoryHighFives} from './browser/victory-replay.js?v=2026-12-04-emotes-5352';
 import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-04-emotes-5352';
 import {drawArena} from './browser/arena-renderer.js?v=2026-12-04-emotes-5352';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-04-emotes-5352';
@@ -160,6 +160,7 @@ function finishFinale(){
  if(!finale)return;const {result,draft}=finale;cancelFinale();presentResult(result,draft);
 }
 function startFinale(sequence,result,draft){
+ const lastBattle=sequence.frames.at(-1).battle,highFives=sequence.reducedMotion||profile.qualityFps<=20||sequence.hold<650?new Map():pairVictoryHighFives(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[]);
  stopFrame();replayDone=true;finale={sequence,result,draft,started:performance.now(),lastDraw:-Infinity};
  $('speed').disabled=true;$('round').textContent='Final moments';
  const renderFinale=now=>{
@@ -181,7 +182,7 @@ function startFinale(sequence,result,draft){
    if(celebration){const name=match.players[sequence.winner]?.name||'Winner';$('round').textContent=sequence.winner===localSeat?'You win the round':name+' wins';}
    standees.setAppearanceSeed(match?.seed);
    drawArena({ctx,profile,standeeActive,standees,battle:shot.battle,COLORS,localSeat,inspected:null,settings,camera,appearance:appearanceFor,healthTrails:shot.healthTrails,defeats:shot.effects,defeatTime:shot.battle.time+(celebration?(elapsed-sequence.duration)/1000:0),
-    celebration:celebration&&!sequence.reducedMotion?{winner:sequence.winner,elapsed:elapsed-sequence.duration,hold:sequence.hold,matchFinal:sequence.matchFinal,round:result.round}:null,
+    celebration:celebration&&!sequence.reducedMotion?{winner:sequence.winner,elapsed:elapsed-sequence.duration,hold:sequence.hold,matchFinal:sequence.matchFinal,round:result.round,highFives}:null,
     drawMovementEffects:()=>{if(!celebration)drawMovementEffects({battle:shot.battle,ctx,effects:shot.effects,standeeActive,standees,COLORS,cosmetics:cosmeticFor,animate:profile.qualityFps>20});},
     drawEffects:()=>{if(celebration)return;if(shot.particles.length&&!particleGPU.draw(ctx,shot.particles,profile.scale,headroom))drawParticles2D(ctx,shot.particles);drawCombatEffects({battle:shot.battle,ctx,effects:shot.effects,standeeActive,standees,COLORS,appearance:appearanceFor,cosmetics:cosmeticFor,animate:profile.qualityFps>20});}
    });

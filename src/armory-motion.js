@@ -230,7 +230,37 @@ function buildEmoteKeys(type){
   adjust:[ready,{...ready,nearShape:'bent',near:.45,weaponAngle:ranged?-1.2:1.70,farShape:'guard',far:-.60,headAngle:.15},{...ready,farShape:'raised',far:-.25}]
  };
 }
+// Contextual celebratory palm, with a short held contact and a recoil.
+export function sampleHighFive(type,t){
+ type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ const base={...ready,legs:4,freeNearHand:true,front:true,nearShape:'extended',nearHand:2,farShape:'guard',headAngle:-.08};
+ const prep={...base,near:-1.15,bodyAngle:-.08,upperY:4,clothAngle:.12};
+ const contact={...base,near:-.66,bodyAngle:.24,upperX:12,upperY:-2,clothAngle:-.18};
+ const recoil={...base,near:-1.10,bodyAngle:-.10,upperY:3,clothAngle:.19};
+ if(t===0||t===1)return normalizeArmoryPose(ready);
+ if(t<.24)return {...segment(ready,prep,t/.24,2),freeNearHand:true};
+ if(t<.40)return segment(prep,contact,(t-.24)/.16,2);
+ if(t<.57)return normalizeArmoryPose(contact);
+ if(t<.74)return segment(contact,recoil,(t-.57)/.17,2);
+ return {...segment(recoil,ready,(t-.74)/.26,2),...(t<.92?{freeNearHand:true}:{})};
+}
+// Non-graphic miniature exits use the same body/limb rig as the living art.
+export function sampleArmoryDefeat(type,variant,t){
+ type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ const crouch={...ready,legs:4,upperY:14,bodyAngle:.12,bodyScaleY:.94,bodyScaleX:1.04,headAngle:-.18,clothAngle:.16};
+ const poses={
+  topple:[{...ready,bodyAngle:-.12,headAngle:.16}, {...ready,legs:3,nearLegLift:10,farLegLift:7,headAngle:.18,clothAngle:.25}],
+  sideways:[{...ready,bodyAngle:.16,upperX:7,nearLegLift:10,headAngle:-.15}, {...ready,legs:4,nearLegLift:15,farLegLift:7,upperX:-5,clothAngle:-.24}],
+  kneel:[crouch,{...crouch,nearLegLift:15,nearLegAngle:-.32,upperY:18,headAngle:-.32,nearShape:'bent',near:.42}],
+  sit:[{...ready,legs:4,bodyAngle:-.14,upperY:9,headAngle:.15},{...crouch,legs:4,bodyAngle:-.18,nearLegX:17,farLegX:12,nearLegLift:12,farLegLift:10,upperY:18,headAngle:-.23}]
+ };
+ const [a,b]=poses[variant]||poses.topple;
+ if(t<.25)return segment(ready,a,t/.25,2);
+ if(t<.60)return segment(a,b,(t-.25)/.35,2);
+ return normalizeArmoryPose(b);
+}
 export function sampleArmoryEmote(type,id,t){
+ if(id==='highfive')return sampleHighFive(type,t);
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
  if(!emoteKeys.has(type))emoteKeys.set(type,buildEmoteKeys(type));
  const catalog=emoteKeys.get(type),keys=Object.hasOwn(catalog,id)?catalog[id]:null;
@@ -275,6 +305,7 @@ export function normalizeArmoryPose(value){
  if(Number.isFinite(value?.bowTension))extra.bowTension=Math.round(clamp(value.bowTension,0,1)*8)/8;
  if(Number.isFinite(value?.rollAngle)){const v=Math.round(clamp(value.rollAngle,-TAU,TAU)/TAU*16);if(v%16)extra.rollAngle=v*TAU/16;}
  if(Number.isFinite(value?.rollTuck)){const v=Math.round(clamp(value.rollTuck,0,1)*8)/8;if(v)extra.rollTuck=v;}
+ if(value?.freeNearHand===true)extra.freeNearHand=true;
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
  return {name:Object.hasOwn(poses,name)?name:'idle',near:angle(value?.near),far:angle(value?.far),...(bodyAngle?{bodyAngle}:{}),...extra};
 }
