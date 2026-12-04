@@ -85,18 +85,18 @@ export function updateFace(value,slot,patch){
 }
 export const faceKey=value=>JSON.stringify(normalizeFace(value?.face)||null);
 const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15']);
-const CLOSED_FACE=new Set(['head-01','head-07','head-08','head-13','head-16']);
 export function faceSlotVisible(value,slot){
  if(value?.bodyMod&&value.bodyMod!=='default')return false;
  const combined=['outer-01','outer-02'].includes(value?.outer);
  if(slot==='hair')return !combined&&(!value?.head||OPEN_HAIR.has(value.head));
- if(slot==='eyes')return value?.head!=='head-07';
- if(slot==='mouth'||slot==='beard')return !CLOSED_FACE.has(value?.head);
+ // Eyes and mouth sit underneath the actual alpha silhouette of headwear.
+ // Beards are deliberately worn in front of every headwear style.
  return true;
 }
-export function faceParts(value){
+export function faceParts(value,layer='all'){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
- return ['eyes','mouth','beard','hair'].flatMap(slot=>{
+ return ['eyes','mouth','hair','beard'].flatMap(slot=>{
+  if(layer==='under'&&slot==='beard'||layer==='over'&&slot!=='beard')return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;

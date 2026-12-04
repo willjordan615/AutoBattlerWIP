@@ -38,8 +38,9 @@ export function armoryDrawList(value,pose='idle'){
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
  part(q.far.hand,q.far.handDest,'far');part(q.near.hand,q.near.handDest,'near');result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
- if(mod.face!=='baked')result.push({kind:'face'});
+ if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
  if(combined)item(outfit.outer);else item(outfit.head);
+ if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
  return result;
 }
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
@@ -106,8 +107,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      
     }
     if(part.kind==='face'){
-     if(faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
-     faces.draw(ctx,value);
+     if(part.layer==='under'&&faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
+     faces.draw(ctx,value,part.layer);
     }else{
      const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
      if(part.angle||part.clip||part.exclude){ctx.save();try{if(part.angle){ctx.translate(...part.pivot);ctx.rotate(part.angle);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
