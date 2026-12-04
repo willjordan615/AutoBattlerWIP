@@ -1,7 +1,7 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-flow-5348';
+import {ARMORY} from './armory-data.js?v=2026-12-04-fx-5349';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -290,7 +290,7 @@ export function sampleArmoryMobility(type,ability,progress,base=null){
  keys[keys.length-1]=end;
  const i=Math.min(times.length-2,times.findIndex((v,j)=>j>0&&t<=v)-1);
  const index=Math.max(0,i);
- return segment(keys[index],keys[index+1],(t-times[index])/(times[index+1]-times[index]),index===1?2:3,index!==1);
+ return segment(keys[index],keys[index+1],(t-times[index])/(times[index+1]-times[index]),emphatic?4:index===1?2:3,index!==1);
 }
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
@@ -306,13 +306,13 @@ const GAIT=Object.freeze([
  {nearLegX:7,farLegX:-6,nearLegLift:8,nearLegAngle:-.13,upperX:2,upperY:-5,near:-.15,far:.12,clothAngle:-.06}
 ]);
 function gaitKey(type,i){
- const ready=readyPose(type),k=GAIT[i],factor=type==='rogue'?1.12:type==='bruiser'?1:.88;
+ const ready=readyPose(type),k=GAIT[i],factor=type==='rogue'?1.22:type==='bruiser'?1.10:.95;
  return {...ready,...k,legs:3,upperX:(k.upperX||0)*factor,upperY:(k.upperY-5)*factor,
   nearLegX:k.nearLegX*factor,farLegX:k.farLegX*factor,
   nearLegLift:(k.nearLegLift||0)*factor,farLegLift:(k.farLegLift||0)*factor,
   near:ready.near+k.near*factor*1.7,far:ready.far+k.far*factor*1.4,
-  bodyAngle:(type==='rogue'?.025:.055)+(i%4===1?.025:i%4===3?-.025:0),
-  headAngle:i%4===1?.07:i%4===3?-.07:0,
+  bodyAngle:(type==='rogue'?.025:.055)+(i%4===1?.035:i%4===3?-.035:0),
+  headAngle:i%4===1?.085:i%4===3?-.085:0,
   bodyScaleY:i%4===1?.96:i%4===3?1.03:1,bodyScaleX:i%4===1?1.03:1,
   weaponAngle:ready.weaponAngle+(type==='ranged'?.06:.16)*k.near/.17};
 }
@@ -335,9 +335,12 @@ export function armoryMotionPose(piece,time,animate=true){
  if(piece.attackPhase==='windup'){
   // First load the feet and shoulders, then move into the held key.
   const load={...ready,upperX:(anticipation.upperX||0)*.5,upperY:5,bodyAngle:(anticipation.bodyAngle||0)*.5,legs:3,clothAngle:.06};
-  if(t<.23)return segment(ready,load,t/.23,2,true);
-  if(t<.80)return segment(load,anticipation,(t-.23)/.57,4,true);
-  return normalizeArmoryPose(anticipation);
+  if(t<.20)return segment(ready,load,t/.20,2,true);
+  // Hold a readable silhouette but let the head and cloth finish settling
+  // into the authored anticipation instead of freezing the entire figure.
+  const poised={...anticipation,headAngle:(anticipation.headAngle||0)*.55,clothAngle:(anticipation.clothAngle||0)*.7,upperY:(anticipation.upperY||0)+2};
+  if(t<.73)return segment(load,poised,(t-.20)/.53,4,true);
+  return segment(poised,anticipation,(t-.73)/.27,2,true);
  }
  const event=piece.visualMobility,emphatic=event&&['dash','backstep','flank'].includes(event.ability);
  const eventFresh=event&&(piece.poseTime??time)-event.born<(event.duration||ARMORY_MOBILITY_DURATION[event.ability]);
@@ -346,7 +349,7 @@ export function armoryMotionPose(piece,time,animate=true){
  if(piece.attackPhase==='recovery'&&!(t>=.12&&eventFresh&&(event.ability==='dodge'||emphatic))){
   if(t<.10)return normalizeArmoryPose(release);
   if(t<.40)return segment(release,follow,(t-.10)/.30,3);
-  const settle=type==='rogue'?ready:p[7];
+  const rest=type==='rogue'?ready:p[7],settle={...rest,headAngle:(follow.headAngle||0)*-.35,clothAngle:(follow.clothAngle||0)*-.35,upperY:2};
   if(t<.76)return segment(follow,settle,(t-.40)/.36,3,true);
   return segment(settle,ready,(t-.76)/.24,2,true);
  }

@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-flow-5348';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-fx-5349';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r11';
-import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail} from '../mobility-visual.js?v=engine-360-r11';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-04-flow-5348';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-04-flow-5348';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-04-flow-5348';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-04-flow-5348';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-04-flow-5348';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-04-flow-5348';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-04-fx-5349';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-04-fx-5349';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-04-fx-5349';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-04-fx-5349';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-04-fx-5349';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-04-fx-5349';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-04-fx-5349';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -28,13 +28,15 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  for(const e of effects){
   if(e.kind!=='mobility'||now-e.born>=e.duration)continue;
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
-   const trail=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory').primary;
+   const pal=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory'),trail=pal.primary;
    if(isUtilityAfterimage(e)){
     // Legacy mobility events have no fighter ID; resolve only an unambiguous same-chassis match.
     const candidates=(battle.units||[]).filter(u=>u.owner===e.owner&&u.type===e.type);
     const matched=candidates.filter(u=>u.visualMobility?.ability===e.ability&&u.visualMobility?.toX===e.toX&&u.visualMobility?.toY===e.toY);
     const id=e.id??(matched.length===1?matched[0].id:candidates.length===1?candidates[0].id:undefined);
-    if(!standeeActive||!standees.ghost(ctx,{...e,id,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
+    const actor=candidates.find(u=>u.id===id);
+    if(!standeeActive||!standees.ghost(ctx,{...e,id,facing:actor?.facing,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
+    if(animate)drawMovementAccent(ctx,e,t,trail,pal.highlight);
    }
    else{
     // Follow Through retains its own continuous movement trace.
@@ -44,7 +46,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-04-flow-5348';
+import {healingLabel} from './healing-readouts.js?v=2026-12-04-fx-5349';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];

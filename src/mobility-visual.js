@@ -45,3 +45,27 @@ export function drawUtilityAfterimage(ctx,event,progress,colors,chassis,trailCol
  ctx.restore();
  return true;
 }
+
+export function drawMovementAccent(ctx,e,t,color,highlight){
+ if(!['dash','backstep','flank','intercept'].includes(e?.ability)||t>=1||t<0)return false;
+ const dx=e.toX-e.x,dy=e.toY-e.y,len=Math.hypot(dx,dy);if(!Number.isFinite(len)||len<2)return false;
+ const ux=dx/len,uy=dy/len,nx=-uy,ny=ux,r=Math.min(13,Math.max(6,e.radius||10)),fade=(1-t)*(1-t);
+ const point=(f,side=0,lift=0)=>[e.x+dx*f+nx*side,e.y+dy*f+ny*side-lift];
+ const line=(a,b)=>{ctx.moveTo(...a);ctx.lineTo(...b);};
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=highlight||color;ctx.lineWidth=1.7;ctx.globalAlpha=fade*.8;ctx.beginPath();
+ if(e.ability==='dash'){
+  // Parallel, staggered speed lines: straight displacement, not an attack.
+  for(const side of [-1,0,1])line(point(.10+Math.abs(side)*.12,side*r*.65,3),point(.88-Math.abs(side)*.17,side*r*.65,3));
+ }else if(e.ability==='backstep'){
+  // Short separated marks at the launch end, like a push against the floor.
+  for(const side of [-1,1]){line(point(.08,side*r*.35),point(.26,side*r*.95));line(point(.48,side*r*.28),point(.59,side*r*.63));}
+ }else if(e.ability==='flank'){
+  // An arch above the actual straight path conveys the vertical hop.
+  ctx.moveTo(...point(.06,0,2));ctx.quadraticCurveTo(...point(.5,0,Math.min(23,9+len*.24)),...point(.94,0,2));
+  line(point(.34,-r*.45,7),point(.52,-r*.45,13));
+ }else{
+  // Brief ground brace at the destination, not a shield or damage glyph.
+  for(const side of [-1,1])line(point(.84,side*r*.35),point(.99,side*r*.9));
+ }
+ ctx.stroke();ctx.restore();return true;
+}

@@ -137,3 +137,13 @@ test('foot dust follows actual displacement, is subtle, and stops while stationa
  assert.equal(p.active.length,0);
  state.tick++;state.time+=1/30;u.x+=20;p.sync(state,{fps:30},{reducedMotion:true});assert.equal(p.active.length,0);
 });
+
+test('movement particles persist through decorated snapshots, land on schedule and honor motion settings',()=>{
+ const p=createParticles(),identity={},event={kind:'mobility',ability:'flank',id:0,owner:0,x:30,y:80,toX:80,toY:80};
+ const sample=(time,tick,events=[],extra={})=>p.sync({time,tick,units:[],visualEvents:events},{qualityFps:30},{battleIdentity:identity,...extra});
+ sample(0,0,[event]);assert.ok(p.active.some(x=>x.age===0));const delayed=p.active.filter(x=>x.age<0);assert.ok(delayed.length>0);
+ const origin=delayed.map(x=>[x.x,x.y]);sample(.1,1);assert.deepEqual(delayed.map(x=>[x.x,x.y]),origin);assert.ok(delayed.every(x=>x.age<0));
+ sample(.24,2);assert.ok(delayed.every(x=>x.age>=0));sample(.50,3);sample(.75,4);assert.equal(p.active.length,0);
+ sample(.8,5,[event],{reducedMotion:true});assert.equal(p.active.length,0);
+ const saver=createParticles();saver.sync({time:0,tick:0,units:[],visualEvents:[event]},{qualityFps:20});assert.equal(saver.active.length,0);
+});

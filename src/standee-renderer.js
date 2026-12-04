@@ -1,17 +1,17 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-04-flow-5348';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-flow-5348';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-flow-5348';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-04-flow-5348';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-flow-5348';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-flow-5348';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-flow-5348';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-flow-5348';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-flow-5348';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-flow-5348';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-flow-5348';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-flow-5348';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-flow-5348';
-import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-04-fx-5349';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-fx-5349';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-fx-5349';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-04-fx-5349';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-fx-5349';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-fx-5349';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-fx-5349';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-fx-5349';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-fx-5349';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-fx-5349';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-fx-5349';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-fx-5349';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-fx-5349';
+import {drawFadingTrail} from './mobility-visual.js?v=2026-12-04-fx-5349';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -158,7 +158,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);
-  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);ctx.scale(p.toX<p.x?-1:1,1);drawArt(ctx,art,s);ctx.restore();return true;
+  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);
+  const travel=p.toX<p.x?-1:1,flip=p.ability==='backstep'?-travel:p.ability==='flank'&&Number.isFinite(p.facing)?Math.cos(p.facing)<-.1?-1:1:travel;
+  ctx.scale(flip,1);drawArt(ctx,art,s);ctx.restore();return true;
  }
  function preview(canvas){
   if(!canvas||!available())return false;
