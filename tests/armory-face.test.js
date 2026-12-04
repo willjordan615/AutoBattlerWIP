@@ -32,7 +32,9 @@ test('layering follows the face and headwear occupancy, preserving stored select
  const fit={...outfit,face:{hair:'hair-09',eyes:'eyes-01',mouth:'mouth-02',beard:'beard-04',offsets:{eyes:[1,-2]}}};
  assert.deepEqual(faceParts(fit).map(x=>x.slot),['eyes','mouth','beard','hair']);
  assert.deepEqual(faceParts(fit)[0].dest.slice(0,2),[133,70]);
- assert.deepEqual(faceParts({...fit,head:'head-01'}).map(x=>x.slot),['eyes','mouth']);
+ assert.deepEqual(faceParts({...fit,head:'head-01'}).map(x=>x.slot),['eyes']);
+ assert.deepEqual(faceParts({...fit,head:'head-07'}),[]);
+ for(const head of ['head-08','head-13','head-16'])assert.deepEqual(faceParts({...fit,head}).map(x=>x.slot),['eyes']);
  assert.ok(faceParts({...fit,head:'head-04'}).some(x=>x.slot==='hair'));
  assert.ok(!faceParts({...fit,outer:'outer-01'}).some(x=>x.slot==='hair'));
  assert.deepEqual(faceParts({...fit,bodyMod:'skeletal'}),[]);
@@ -41,7 +43,7 @@ test('material tags change only personal pigment, preserving opaque ink, white h
  const a=new Uint8ClampedArray([32,29,31,255,140,139,142,128,105,112,128,255,246,238,228,255,0,0,0,0]);
  tintFacePixels(a,'eyes',{face:{colors:{hair:'#ffffff',eyes:'#00aaff'}}});
  assert.deepEqual([...a.slice(0,4)],[32,29,31,255]);
- assert.equal(a[7],128);assert.ok(a[6]===a[4]);assert.ok(a[10]>a[8]);assert.deepEqual([...a.slice(12)],[246,238,228,255,0,0,0,0]);
+ assert.equal(a[7],128);assert.ok(a[4]>=a[5]&&a[5]>=a[6]&&a[6]>120);assert.ok(a[10]>a[8]);assert.deepEqual([...a.slice(12)],[246,238,228,255,0,0,0,0]);
  const mouth=new Uint8ClampedArray([185,88,95,255,246,238,228,255]);tintFacePixels(mouth,'mouth',{face:{colors:{mouth:'#bb33dd'}}});assert.ok(mouth[2]>mouth[0]);assert.deepEqual([...mouth.slice(4)],[246,238,228,255]);
 });
 test('face renderer loads on demand and draws selected real atlas rectangles',async()=>{
@@ -78,3 +80,5 @@ test('piece scaling persists per slot, changes draw geometry and rejects invalid
  assert.equal(pieceScale(setPieceScale(changed,'hair',-999),'hair'),70);assert.equal(pieceScale(setPieceScale(changed,'hair',999),'hair'),130);
  const profile=defaultArmoryProfile();profile.rogue=changed;assert.deepEqual(validateArmoryProfile(profile),profile);
 });
+
+test('black hair retains readable highlights without recoloring outline ink',()=>{const data=new Uint8ClampedArray([22,20,22,255,220,220,223,255]);tintFacePixels(data,'hair',{face:{colors:{hair:'#161616'}}});assert.deepEqual([...data.slice(0,4)],[22,20,22,255]);assert.ok(data[4]>=45);assert.equal(data[7],255);});

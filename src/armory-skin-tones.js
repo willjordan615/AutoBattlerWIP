@@ -24,7 +24,11 @@ export function recolorClassicSkin(data,width,parts,id){
    const i=(j*width+k)*4,r=data[i],g=data[i+1],b=data[i+2];
    if(!data[i+3]||r<65||r-g<12||g-b<8)continue;
    const weight=Math.min(1,(r-65)/65,(r-g-12)/20,(g-b-8)/18);
-   for(let c=0;c<3;c++){const source=data[i+c],v=source*target[c]/reference[c];data[i+c]=Math.round(Math.min(255,source+(v-source)*weight));}
+   for(let c=0;c<3;c++){const source=data[i+c],ref=reference[c];
+    // Match the reference midtone, compress highlights instead of clipping
+    // pale colors to white, and keep a visible separation from dark ink.
+    const v=source<=ref?target[c]*source/ref:target[c]+(255-target[c])*(source-ref)/(255-ref);
+    data[i+c]=Math.round(Math.min(255,source+(v-source)*weight));}
   }
  }
 }

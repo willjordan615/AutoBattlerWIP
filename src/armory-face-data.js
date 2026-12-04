@@ -11,7 +11,7 @@ export const NATURAL_HAIR_COLORS=Object.freeze([
 export const isNaturalHairSlot=slot=>slot==='hair'||slot==='beard';
 export const FACE_ATLASES=Object.freeze({hair:[224,224],eyes:[144,144],mouth:[96,96],beard:[192,192],crew:[64,43]});
 const RECTS={
-hair:[[1,4,54,48],[57,5,54,45],[113,5,54,45],[169,6,54,43],[1,59,54,50],[57,59,54,50],[113,60,54,47],[169,61,54,46],[4,113,48,54],[57,114,54,52],[113,117,54,46],[174,113,43,54],[1,170,54,51],[57,173,54,46],[113,169,54,53],[173,169,45,54]],
+hair:[[1,4,54,48],[57,5,54,45],[113,5,54,45],[169,6,54,43],[1,59,54,50],[57,59,54,50],[113,60,54,47],[169,61,54,46],[4,113,48,54],[57,114,54,52],[113,117,54,46],[174,113,43,54],[1,170,54,51],[57,173,54,46],[113,169,54,53],[173,173,45,50]],
 eyes:[[1,6,34,23],[37,7,34,21],[73,9,34,17],[109,8,34,20],[1,43,34,21],[37,41,34,26],[73,44,34,20],[109,42,34,24],[1,79,34,21],[37,79,34,21],[73,77,34,25],[109,79,34,22],[1,116,34,19],[37,114,34,23],[73,118,34,16],[109,114,34,24]],
 mouth:[[1,9,22,6],[25,7,22,9],[49,5,22,14],[73,5,22,13],[1,31,22,10],[25,32,22,8],[49,27,22,18],[73,28,22,15],[1,56,22,8],[25,57,22,6],[49,54,22,12],[75,49,18,22],[1,77,22,13],[25,77,22,14],[49,79,22,10],[73,80,22,8]],
 beard:[[1,7,46,33],[49,7,46,33],[97,6,46,36],[145,5,46,38],[3,49,41,46],[53,49,38,46],[97,54,46,35],[145,54,46,35],[1,101,46,38],[49,112,46,16],[97,110,46,19],[145,107,46,26],[1,152,46,32],[49,154,46,27],[97,150,46,36],[145,152,46,31]]};
@@ -20,7 +20,7 @@ hair:['Short textured','Side swept','Tousled','Straight fringe','Wild spikes','P
 eyes:['Bright','Determined','Calm','Fierce','Focused','Wide','Cheerful','Skeptical','Sleepy','Unimpressed','Surprised','Worried','Bold','Sparkle','Squeezed shut','Arcane'],
 mouth:['Neutral','Smile','Laugh','Toothy grin','Smirk','Confident','Shout','Open smile','Frown','Uneasy','Clenched','Surprise','Grimace','Fanged grin','Wry smile','Pout'],
 beard:['Stubble','Short full beard','Squared beard','Bushy beard','Long pointed beard','Braided beard','Chinstrap','Small goatee','Van Dyke','Classic mustache','Handlebar','Walrus','Full sideburns','Short sideburns','Imperial goatee','Rugged beard']};
-const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,6,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,0,177,151],[48,4,145,184],[26,-3,167,158],[38,4,155,133],[32,-6,161,159],[41,6,152,180]];
+const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,6,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,-3,181,154],[48,4,145,184],[26,-6,171,161],[38,4,155,133],[32,-6,161,159],[40,15,156,169]];
 const BEARD_WIDTH=[100,100,100,110,110,105,94,90,61,49,49,51,105,100,59,101];
 function dest(slot,i,rect){
  const [, ,sw,sh]=rect;
@@ -85,13 +85,19 @@ export function updateFace(value,slot,patch){
 }
 export const faceKey=value=>JSON.stringify(normalizeFace(value?.face)||null);
 const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15']);
-const CLOSED_FACE=new Set(['head-01','head-07','head-08','head-13']);
+const CLOSED_FACE=new Set(['head-01','head-07','head-08','head-13','head-16']);
+export function faceSlotVisible(value,slot){
+ if(value?.bodyMod&&value.bodyMod!=='default')return false;
+ const combined=['outer-01','outer-02'].includes(value?.outer);
+ if(slot==='hair')return !combined&&(!value?.head||OPEN_HAIR.has(value.head));
+ if(slot==='eyes')return value?.head!=='head-07';
+ if(slot==='mouth'||slot==='beard')return !CLOSED_FACE.has(value?.head);
+ return true;
+}
 export function faceParts(value){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
- const combined=['outer-01','outer-02'].includes(value.outer);
  return ['eyes','mouth','beard','hair'].flatMap(slot=>{
-  if(slot==='hair'&&(combined||value.head&&!OPEN_HAIR.has(value.head)))return [];
-  if(slot==='beard'&&CLOSED_FACE.has(value.head))return [];
+  if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;
   return [{...item,dest:scaledPieceDest([x,y,w,h],pieceScale(value,slot),[dx,dy])}];
