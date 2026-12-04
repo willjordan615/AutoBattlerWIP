@@ -17,17 +17,16 @@ export function cycleSkinTone(value,step){const i=SKIN_TONES.indexOf(skinToneFor
 export function recolorClassicSkin(data,width,parts,id){
  if(id==='original'||!isSkinTone(id))return;
  const color=byId.get(id).color,target=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
- const reference=[231,151,99];
+ const reference=231*.299+151*.587+99*.114;
  for(const [name,[x,y,w,h]] of Object.entries(parts)){
   if(!(name==='torso'||/^(head-|arm-|hand-)/.test(name)))continue;
   for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++){
    const i=(j*width+k)*4,r=data[i],g=data[i+1],b=data[i+2];
    if(!data[i+3]||r<65||r-g<12||g-b<8)continue;
    const weight=Math.min(1,(r-65)/65,(r-g-12)/20,(g-b-8)/18);
-   for(let c=0;c<3;c++){const source=data[i+c],ref=reference[c];
-    // Match the reference midtone, compress highlights instead of clipping
-    // pale colors to white, and keep a visible separation from dark ink.
-    const v=source<=ref?target[c]*source/ref:target[c]+(255-target[c])*(source-ref)/(255-ref);
+   for(let c=0;c<3;c++){const source=data[i+c],ratio=(r*.299+g*.587+b*.114)/reference;
+    // One shared luminance ratio for all channels avoids red-channel clipping.
+    const v=ratio<=1?target[c]*ratio:target[c]+(255-target[c])*Math.min(.4,(ratio-1)*.65);
     data[i+c]=Math.round(Math.min(255,source+(v-source)*weight));}
   }
  }
