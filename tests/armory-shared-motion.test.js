@@ -153,3 +153,19 @@ test('shared squash and lift preserve the base and move attachment sockets coher
   }
  }
 });
+
+test('dash, backstep and flank preserve unmistakable burst silhouettes after landing events',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const dash=sampleArmoryClip(type+'Mobility:dash',.22),back=sampleArmoryClip(type+'Mobility:backstep',.22),flank=sampleArmoryClip(type+'Mobility:flank',.22);
+  assert.ok(dash.bodyAngle>=.48&&dash.bodyScaleY<=.80&&!dash.bodyLift);
+  assert.ok(back.bodyAngle<=-.40&&back.bodyLift>=20);
+  assert.ok(flank.bodyLift>=30&&flank.nearLegLift>=15&&flank.farLegLift>=15);
+  for(const ability of ['dash','backstep','flank']){
+   const duration=ARMORY_MOBILITY_DURATION[ability],pose=sampleArmoryClip(type+'Mobility:'+ability,.22);
+   assert.deepEqual(sampleArmoryClip(type+'Mobility:'+ability,.40),pose);
+   const actor={type,attackPhase:'recovery',attackDuration:1,attackElapsed:.25,visualMobility:{ability,born:1,duration}};
+   assert.deepEqual(armoryMotionPose(actor,1.05),pose);
+   assert.deepEqual(armoryMotionPose({...actor,attackElapsed:0},1),sampleArmoryClip(type+'Recovery',0));
+  }
+ }
+});
