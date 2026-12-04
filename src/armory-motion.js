@@ -230,19 +230,24 @@ function buildEmoteKeys(type){
   adjust:[ready,{...ready,nearShape:'bent',near:.45,weaponAngle:ranged?-1.2:1.70,farShape:'guard',far:-.60,headAngle:.15},{...ready,farShape:'raised',far:-.25}]
  };
 }
-// Contextual celebratory palm, with a short held contact and a recoil.
+// Shared airborne high five: wind up, launch, touch palms at the apex,
+// then land before the presentation-only shuffle returns to the original spot.
 export function sampleHighFive(type,t){
- type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type),lift=type==='ranged'?12:20;
  const base={...ready,legs:4,freeFarHand:true,farShape:'extended',farHand:2,headAngle:-.08};
- const prep={...base,far:-1.05,bodyAngle:-.08,upperY:4,clothAngle:.12};
- const contact={...base,far:-.38,bodyAngle:.06,upperX:4,upperY:-2,clothAngle:-.18};
- const recoil={...base,far:-1.0,bodyAngle:-.10,upperY:3,clothAngle:.19};
+ const prep={...base,far:-1.05,bodyAngle:-.08,upperY:12,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:.12};
+ const launch={...base,far:-.82,bodyAngle:.04,upperY:2,bodyLift:lift*.55,nearLegLift:7,farLegLift:5,clothAngle:.18};
+ const contact={...base,far:-.38,bodyAngle:.06,upperX:4,upperY:3,bodyLift:lift,nearLegLift:12,farLegLift:9,nearLegX:7,farLegX:-5,clothAngle:-.18};
+ const fall={...base,far:-1.0,bodyAngle:-.10,upperY:3,bodyLift:lift*.5,nearLegLift:6,farLegLift:4,clothAngle:.19};
+ const land={...base,far:-.8,bodyAngle:.04,upperY:12,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:-.14};
  if(t===0||t===1)return normalizeArmoryPose(ready);
- if(t<.24)return {...segment(ready,prep,t/.24,2),freeFarHand:true};
- if(t<.40)return segment(prep,contact,(t-.24)/.16,2);
- if(t<.57)return normalizeArmoryPose(contact);
- if(t<.74)return segment(contact,recoil,(t-.57)/.17,2);
- return {...segment(recoil,ready,(t-.74)/.26,2),...(t<.92?{freeFarHand:true}:{})};
+ if(t<.19)return {...segment(ready,prep,t/.19,3),freeFarHand:true};
+ if(t<.31)return segment(prep,launch,(t-.19)/.12,3);
+ if(t<.42)return segment(launch,contact,(t-.31)/.11,3);
+ if(t<.54)return normalizeArmoryPose(contact);
+ if(t<.66)return segment(contact,fall,(t-.54)/.12,3);
+ if(t<.79)return segment(fall,land,(t-.66)/.13,3);
+ return {...segment(land,ready,(t-.79)/.21,3),...(t<.92?{freeFarHand:true}:{})};
 }
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
