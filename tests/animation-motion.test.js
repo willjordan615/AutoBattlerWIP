@@ -39,7 +39,7 @@ test('movement events decorate only the moving actor, persist briefly, and do no
  const m=createAnimationMotion(),a={id:0,owner:0,type:'rogue',x:0,y:0,hp:100},b={id:1,owner:0,type:'rogue',x:60,y:60,hp:100},battle={time:0,units:[a,b],visualEvents:[]};
  const before=m.decorate(battle).units[0];a.x=18;battle.time=.03;battle.visualEvents=[{kind:'mobility',ability:'dash',id:0,toX:18,toY:0}];
  const [u,v]=m.decorate(battle).units;assert.equal(u.visualMobility.ability,'dash');assert.equal(v.visualMobility,undefined);assert.equal(u.gaitPhase,before.gaitPhase);assert.equal(a.visualMobility,undefined);assert.equal(animationFields(u).visualMobility,u.visualMobility);
- battle.visualEvents=[];battle.time=.15;assert.equal(m.decorate(battle).units[0].visualMobility.ability,'dash');battle.time=.4;assert.equal(m.decorate(battle).units[0].visualMobility,undefined);
+ battle.visualEvents=[];battle.time=.15;assert.equal(m.decorate(battle).units[0].visualMobility.ability,'dash');battle.time=.48;assert.equal(m.decorate(battle).units[0].visualMobility,undefined);
  a.evadingUntil=.62;b.evadingUntil=.62;battle.time=.5;assert.equal(mobilityActor({ability:'dodge',owner:0,type:'rogue',toX:18,toY:0},[a,b],.5),0);
  b.x=18;b.y=0;assert.equal(mobilityActor({ability:'dodge',owner:0,type:'rogue',toX:18,toY:0},[a,b],.5),undefined);
 });
@@ -48,4 +48,16 @@ test('continuous movement windows remain visual only and settle when the window 
  assert.equal(m.decorate(b).units[0].visualMobility.ability,'followthrough');b.time=.2;assert.equal(m.decorate(b).units[0].visualMobility.active,true);
  b.time=.4;assert.equal(m.decorate(b).units[0].visualMobility.active,false);b.time=.8;assert.equal(m.decorate(b).units[0].visualMobility,undefined);
  u.disengageUntil=1.5;b.time=1;assert.equal(m.decorate(b).units[0].visualMobility.ability,'disengage');
+});
+
+test('movement-linked attack is selected once and survives expiration of the movement cue',()=>{
+ const m=createAnimationMotion(),u={id:1,type:'rogue',x:0,y:0,hp:100},b={time:0,units:[u],visualEvents:[]};
+ m.decorate(b);b.time=.03;b.visualEvents=[{kind:'mobility',ability:'dash',id:1,x:0,y:0,toX:18,toY:0}];u.x=18;
+ assert.equal(m.decorate(b).units[0].visualAttackMobility,undefined);
+ b.visualEvents=[];b.time=.08;u.attack={phase:'windup',elapsed:0};
+ assert.equal(m.decorate(b).units[0].visualAttackMobility,'dash');
+ b.time=.50;u.attack={phase:'recovery',elapsed:0};const hit=m.decorate(b).units[0];
+ assert.equal(hit.visualMobility,undefined);assert.equal(animationFields(hit).visualAttackMobility,'dash');
+ b.time=.55;u.attack=null;assert.equal(m.decorate(b).units[0].visualAttackMobility,undefined);
+ b.time=.58;u.attack={phase:'windup',elapsed:0};assert.equal(m.decorate(b).units[0].visualAttackMobility,undefined);
 });

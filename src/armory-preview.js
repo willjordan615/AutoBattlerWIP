@@ -1,13 +1,13 @@
-import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-04-motion-5346';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-04-motion-5346';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-04-motion-5346';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-motion-5346';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-04-motion-5346';
-import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5346';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-04-motion-5346';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-04-motion-5346';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS} from './armory-motion.js?v=2026-12-04-motion-5346';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-04-motion-5346';
+import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-04-mobility-5347';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-04-mobility-5347';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-04-mobility-5347';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-mobility-5347';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-04-mobility-5347';
+import {ARMORY} from './armory-data.js?v=2026-12-04-mobility-5347';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-04-mobility-5347';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-04-mobility-5347';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-04-mobility-5347';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-04-mobility-5347';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
  const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button')],swatches=[...document.querySelectorAll('.armory-swatches button')];
@@ -58,7 +58,7 @@ export async function startArmory(){
   for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();updateNudge();updatePersonal();
  }
  function clips(){
-  $('clip').replaceChildren();for(const [key,label] of [[role+'Idle','Idle'],[role+'Walk','Walk'],[role+'Attack','Full attack'],...Object.keys(ARMORY_CLIPS).filter(k=>k.startsWith(role+'Attack')&&/\d$/.test(k)).map(k=>[k,'Alternate '+k.slice(-1)]),[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery'],...Object.entries(ARMORY_MOBILITY_LABELS).map(([ability,label])=>[role+'Mobility:'+ability,label])])$('clip').add(new Option(label,key));
+  $('clip').replaceChildren();for(const [key,label] of [[role+'Idle','Idle'],[role+'Walk','Walk'],[role+'Attack','Full attack'],...Object.keys(ARMORY_CLIPS).filter(k=>k.startsWith(role+'Attack')&&/\d$/.test(k)).map(k=>[k,'Alternate '+k.slice(-1)]),...ARMORY_MOVEMENT_ATTACKS.map(ability=>[role+'MobilityAttack:'+ability,ARMORY_MOBILITY_LABELS[ability]+' → attack']),[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery'],...Object.entries(ARMORY_MOBILITY_LABELS).map(([ability,label])=>[role+'Mobility:'+ability,label])])$('clip').add(new Option(label,key));
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
@@ -75,7 +75,7 @@ export async function startArmory(){
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
  $('nudgeReset').onclick=()=>{stop();moveSelected(0,0,true);draw(true);};
  $('pose').onchange=()=>{stop();draw();};
- function tick(now){if(!playing)return;const duration=$('clip').value.endsWith('Walk')?950:/Attack\d*$/.test($('clip').value)?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
+ function tick(now){if(!playing)return;const duration=$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
  $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();$('play').textContent='Pause clip';raf=requestAnimationFrame(tick);};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
