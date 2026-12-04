@@ -10,24 +10,37 @@ function focusOf(subjects){
 function unitSnapshot(u){
  return {...u,attack:u.attack?{...u.attack}:null,intent:u.intent?{...u.intent}:null,effects:{...u.effects},mobilityCd:{...u.mobilityCd},reactionCd:{...u.reactionCd}};
 }
-// Pair only actual nearby survivors whose rendered palms can meet. Stable
-// closest-first matching; no movement of the authoritative coin positions.
+// Short presentation-only shuffle into a shared palm contact. The replay
+// snapshot remains immutable. Reject obstructed or crowded destinations.
 export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
  const live=units.filter(u=>u.hp>0&&u.owner===winner),candidates=[];
+ const radius=u=>u.r||({bruiser:15,rogue:11,ranged:11}[u.type]||11);
+ const blocked=(a,b,pad=0)=>obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w+pad&&Math.max(a.x,b.x)>=o.x-pad&&Math.min(a.y,b.y)<=o.y+o.h+pad&&Math.max(a.y,b.y)>=o.y-pad);
  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
-  const a=live[i],b=live[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d>52||Math.abs(dx)<34||Math.abs(dy)>10)continue;
-  if(obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w&&Math.max(a.x,b.x)>=o.x&&Math.min(a.y,b.y)<=o.y+o.h&&Math.max(a.y,b.y)>=o.y))continue;
-  const side=dx>0?1:-1,p=handPoint(a,side),q=handPoint(b,-side),gap=Math.hypot(p.x-q.x,p.y-q.y);
-  if(!Number.isFinite(gap)||gap>8)continue;
-  candidates.push({a,b,side,d,gap});
+  let a=live[i],b=live[j];if(a.x>b.x||a.x===b.x&&a.id>b.id)[a,b]=[b,a];
+  const d=Math.hypot(b.x-a.x,b.y-a.y);if(d>65||blocked(a,b))continue;
+  const p=handPoint(a,1),q=handPoint(b,-1);
+  const dx=(q.x-p.x)/2,dy=(q.y-p.y)/2,shift=Math.hypot(dx,dy);
+  if(!Number.isFinite(shift)||shift>22)continue;
+  const A={x:a.x+dx,y:a.y+dy},B={x:b.x-dx,y:b.y-dy};
+  if(B.x-A.x<Math.max(32,radius(a)+radius(b)+5)||B.x-A.x>56)continue;
+  if([ [a,A],[b,B] ].some(([u,v])=>v.x<20+radius(u)||v.x>700-radius(u)||v.y<20+radius(u)||v.y>500-radius(u)||blocked(u,v,radius(u)*.5)))continue;
+  if(units.some(u=>u.hp>0&&u.id!==a.id&&u.id!==b.id&&Math.min(Math.hypot(A.x-u.x,A.y-u.y),Math.hypot(B.x-u.x,B.y-u.y))<radius(u)+10))continue;
+  candidates.push({a,b,dx,dy,d,shift});
  }
- candidates.sort((a,b)=>a.d-b.d||a.gap-b.gap||Math.min(a.a.id,a.b.id)-Math.min(b.a.id,b.b.id)||Math.max(a.a.id,a.b.id)-Math.max(b.a.id,b.b.id));
+ candidates.sort((a,b)=>a.d-b.d||a.shift-b.shift||a.a.id-b.a.id||a.b.id-b.b.id);
  const pairs=new Map();
- for(const {a,b,side} of candidates)if(!pairs.has(a.id)&&!pairs.has(b.id)){
-  pairs.set(a.id,{partner:b.id,facing:side>0?0:Math.PI});pairs.set(b.id,{partner:a.id,facing:side>0?Math.PI:0});
+ for(const {a,b,dx,dy} of candidates)if(!pairs.has(a.id)&&!pairs.has(b.id)){
+  pairs.set(a.id,{partner:b.id,facing:0,dx,dy});pairs.set(b.id,{partner:a.id,facing:Math.PI,dx:-dx,dy:-dy});
  }
  return pairs;
+}
+// Stage the shuffle first, then hold the shared contact and step back.
+export function highFiveStage(pair,elapsed,hold=950){
+ const t=Math.max(0,Math.min(1,elapsed/Math.min(950,hold))),smooth=x=>x*x*(3-2*x);
+ const weight=t<.23?smooth(t/.23):t<.79?1:1-smooth((t-.79)/.21);
+ const stepping=t<.23||t>.79&&t<1;
+ return {dx:pair.dx*weight,dy:pair.dy*weight,facing:pair.facing,progress:Math.max(0,Math.min(1,(t-.23)/.56)),stepping,gaitPhase:t*24};
 }
 export function createFinishBuffer(){
  let frames=[],enabled=false;
