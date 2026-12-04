@@ -262,7 +262,7 @@ function collectEffects(flush=false){
  const now=battle.time;
  effects=effects.filter(e=>e.kind!=='defeat'||now-e.born<e.duration);
  const defeated=defeatTracker.sync(battle);effects.push(...defeated);
- standees.setAppearanceSeed(match?.seed);particles.sync(visualBattle||battle,profile,{appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.qualityFps>20,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
+ standees.setAppearanceSeed(match?.seed);particles.sync(visualBattle||battle,profile,{battleIdentity:battle,appearance:appearanceFor,cosmetics:cosmeticFor,reducedMotion:settings.reducedMotion,standeeActive,animate:!settings.reducedMotion&&profile.qualityFps>20,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  if(!document.hidden&&Number($('speed').value||1)===1&&(!online||Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000))-battle.tick<=3))audio.events(battle.visualEvents);
  for(const e of battle.visualEvents||[]){
   if(!profile.damageNumbers&&(e.kind==='dotDamage'||e.kind==='damage'))continue;
