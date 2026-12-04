@@ -2,7 +2,7 @@ name: Armory actual-art browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, armory-shared-motion]
+    branches: [main, armory-shared-motion, 'animation-quality-pass-*']
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -15,4 +15,5 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: npm run audit:architecture
+      - run: node --test tests/armory-shared-motion.test.js tests/standee-renderer.test.js tests/animation-motion.test.js
       - run: node scripts/armory-browser-qa.js

@@ -1,16 +1,16 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-04-roll-5345';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-roll-5345';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryRollPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-roll-5345';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-04-roll-5345';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-roll-5345';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-roll-5345';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-roll-5345';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-roll-5345';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-roll-5345';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-roll-5345';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-roll-5345';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-roll-5345';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-roll-5345';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-04-motion-5346';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-motion-5346';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-motion-5346';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-04-motion-5346';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-motion-5346';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-motion-5346';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-motion-5346';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-motion-5346';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-motion-5346';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-motion-5346';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-motion-5346';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-motion-5346';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-motion-5346';
 import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -39,10 +39,10 @@ export function poseFor(piece,time,animate=true){
 export function standeeShieldBounds(piece,time,animate=true){
  const {x,y,r,type}=piece,pose=poseFor(piece,time,animate),s=artScale(r,y,pose.bob,type);
  const motion=armoryMotionPose(piece,time,animate),roll=armoryRollTransform(motion);
- const center=armoryRollPoint({x:120,y:225-40/ARMORY_BATTLE_SCALE},motion);
+ const center=armoryUpperPoint({x:120,y:225-40/ARMORY_BATTLE_SCALE},motion);
  const dx=(center.x-120)*ARMORY_BATTLE_SCALE*s,dy=(center.y-225)*ARMORY_BATTLE_SCALE*s,c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
  return {x:x+pose.flip*(dx*c-dy*sin),y:y-pose.bob+dx*sin+dy*c,
-  rx:Math.max(r+5,62*s*roll.scale+4),ry:Math.max(r+5,64*s*roll.scale+4),angle:pose.flip*(pose.lean+roll.angle)};
+  rx:Math.max(r+5,62*s*roll.scale*(motion.bodyScaleX||1)+4),ry:Math.max(r+5,64*s*roll.scale*(motion.bodyScaleY||1)+4),angle:pose.flip*(pose.lean+roll.angle+(motion.bodyAngle||0))};
 }
 // One local socket transform for the shared Armory art, including fallback
 // effects when an optional atlas is still loading.

@@ -1,15 +1,15 @@
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-04-roll-5345';
-import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-04-roll-5345';
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-04-roll-5345';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-04-roll-5345';
-import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-04-roll-5345';
-import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-04-roll-5345';
-import {ARMORY} from './armory-data.js?v=2026-12-04-roll-5345';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-roll-5345';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-roll-5345';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-04-roll-5345';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-roll-5345';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-roll-5345';
+import {faceSlotVisible} from './armory-face-data.js?v=2026-12-04-motion-5346';
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-04-motion-5346';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-04-motion-5346';
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-04-motion-5346';
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-04-motion-5346';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-04-motion-5346';
+import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5346';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-motion-5346';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-motion-5346';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-04-motion-5346';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-motion-5346';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-motion-5346';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -23,7 +23,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-04-roll-5345',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-04-motion-5346',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){
@@ -126,7 +126,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(roll.angle||roll.scale!==1){ctx.translate(roll.x,roll.y+roll.drop);ctx.rotate(roll.angle);ctx.scale(roll.scale,roll.scale);ctx.translate(-roll.x,-roll.y);}
    const upper=()=>ctx.translate(motion.upperX||0,motion.upperY||0);
    const head=()=>{if(motion.headAngle){ctx.translate(120,130);ctx.rotate(motion.headAngle);ctx.translate(-120,-130);}};
-   if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
+   if(a||motion.bodyLift||motion.bodyScaleX||motion.bodyScaleY){const [x,y]=ARMORY.base.anchor;ctx.translate(x,y-(motion.bodyLift||0));ctx.rotate(a);ctx.scale(motion.bodyScaleX||1,motion.bodyScaleY||1);ctx.translate(-x,-y);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
     ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
