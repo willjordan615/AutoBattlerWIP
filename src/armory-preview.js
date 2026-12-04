@@ -7,6 +7,7 @@ import {ARMORY} from './armory-data.js?v=2026-12-04-cartoon-5351';
 import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-04-cartoon-5351';
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-04-cartoon-5351';
 import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-04-cartoon-5351';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-04-cartoon-5351';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-04-cartoon-5351';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
@@ -38,7 +39,7 @@ export async function startArmory(){
  function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function updateSkin(){const classic=bodyModId(outfit())==='default',tone=skinToneFor(outfit());$('skinTonePanel').hidden=!classic;$('skinToneName').textContent=tone.name;$('skinToneSwatch').style.backgroundColor=tone.color;for(const id of ['skinTonePrev','skinToneNext'])$(id).disabled=!classic;}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();$('bodyMod').value=bodyModId(outfit());
+  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();updateEmotes();$('bodyMod').value=bodyModId(outfit());
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
@@ -57,8 +58,21 @@ export async function startArmory(){
   }
   for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();updateNudge();updatePersonal();
  }
+ function updateEmotes(){
+  const root=$('emoteChoices'),group=$('emoteCategory').value;root.replaceChildren();
+  for(const id of EMOTE_GROUPS[group]){
+   const row=document.createElement('div');row.className='armory-personal-row';
+   const check=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=equippedEmotes(outfit(),group).includes(id);input.dataset.emote=id;
+   input.onchange=()=>{profile[role]=normalizeOutfit(toggleEmote(outfit(),group,id));persist();};
+   check.append(input,document.createTextNode(' '+EMOTE_NAMES[id]));
+   const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='Preview';preview.dataset.previewEmote=id;
+   preview.onclick=()=>{stop();$('clip').value=role+'Emote:'+id;document.querySelector('.armory-motion').open=true;$('play').click();$('preview').scrollIntoView({block:'center',behavior:'instant'});};
+   row.append(check,preview);root.append(row);
+  }
+ }
+ $('emoteCategory').onchange=updateEmotes;
  function clips(){
-  $('clip').replaceChildren();for(const [key,label] of [[role+'Idle','Idle'],[role+'Walk','Walk'],[role+'Attack','Full attack'],...Object.keys(ARMORY_CLIPS).filter(k=>k.startsWith(role+'Attack')&&/\d$/.test(k)).map(k=>[k,'Alternate '+k.slice(-1)]),...ARMORY_MOVEMENT_ATTACKS.map(ability=>[role+'MobilityAttack:'+ability,ARMORY_MOBILITY_LABELS[ability]+' → attack']),[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery'],...Object.entries(ARMORY_MOBILITY_LABELS).map(([ability,label])=>[role+'Mobility:'+ability,label])])$('clip').add(new Option(label,key));
+  $('clip').replaceChildren();for(const [key,label] of [[role+'Idle','Idle'],[role+'Walk','Walk'],[role+'Attack','Full attack'],...Object.keys(ARMORY_CLIPS).filter(k=>k.startsWith(role+'Attack')&&/\d$/.test(k)).map(k=>[k,'Alternate '+k.slice(-1)]),...ARMORY_MOVEMENT_ATTACKS.map(ability=>[role+'MobilityAttack:'+ability,ARMORY_MOBILITY_LABELS[ability]+' → attack']),[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery'],...Object.entries(ARMORY_MOBILITY_LABELS).map(([ability,label])=>[role+'Mobility:'+ability,label]),...Object.entries(EMOTE_NAMES).map(([id,label])=>[role+'Emote:'+id,label])])$('clip').add(new Option(label,key));
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
@@ -75,7 +89,7 @@ export async function startArmory(){
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
  $('nudgeReset').onclick=()=>{stop();moveSelected(0,0,true);draw(true);};
  $('pose').onchange=()=>{stop();draw();};
- function tick(now){if(!playing)return;const duration=$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
+ function tick(now){if(!playing)return;const emote=$('clip').value.split('Emote:')[1],group=Object.keys(EMOTE_GROUPS).find(g=>EMOTE_GROUPS[g].includes(emote));const duration=group?EMOTE_SECONDS[group]*1000:$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
  $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();$('play').textContent='Pause clip';raf=requestAnimationFrame(tick);};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
@@ -83,7 +97,7 @@ export async function startArmory(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  $('equip').disabled=false;$('equip').onclick=()=>{stop();if(!persist()){status.textContent='Changes could not be saved on this device.';return;}saveSettings({...loadSettings(),theme:'standees'});location.href='./';};
  $('random').disabled=$('reset').disabled=false;
- $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone});gear();draw(true);};
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw(true);};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw(true);};
  clips();gear();draw(true);
 }

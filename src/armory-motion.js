@@ -2,6 +2,7 @@
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
 import {ARMORY} from './armory-data.js?v=2026-12-04-cartoon-5351';
+import {EMOTE_GROUPS,EMOTE_NAMES} from './armory-emotes.js?v=2026-12-04-cartoon-5351';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -201,6 +202,39 @@ function movementAttackPose(type,ability,phase,t,entry=.22){
  if(t<.80)return segment(follow,settle,(t-.56)/.24,2);
  return segment(settle,end,(t-.80)/.20,2,true);
 }
+// Cartoon gesture keys: pose contrasts, a held expression, then accessory settle.
+// All prop and body transforms remain shared; no new sprites or renderer.
+export function sampleArmoryEmote(type,id,t){
+ type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ const crouch={...ready,legs:3,upperY:10,bodyAngle:.06,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:.12};
+ const raised={...ready,legs:4,farShape:'raised',farHand:2,far:-1.5,headAngle:-.08,upperY:-4,bodyAngle:-.06,clothAngle:-.17};
+ const wave={...raised,far:-.86,headAngle:.09,clothAngle:.13};
+ const proud={...ready,legs:4,bodyAngle:-.12,upperY:-7,headAngle:.12,farShape:'guard',far:-.35,clothAngle:-.13};
+ const lean={...ready,legs:3,bodyAngle:.26,upperX:8,upperY:7,headAngle:-.14,clothAngle:.22};
+ const hop={...raised,bodyLift:28,nearLegLift:14,farLegLift:13,nearLegX:10,farLegX:-9,bodyAngle:.08};
+ const gesture={...ready,farShape:'extended',farHand:2,far:-.45,upperX:7,headAngle:.10,clothAngle:-.14};
+ const keys={
+  strut:[proud,{...proud,nearLegLift:13,nearLegX:12,farLegX:-10,bodyAngle:.10},{...proud,farLegLift:13,farLegX:12,nearLegX:-10,bodyAngle:-.10}],
+  arrival:[hop,crouch,proud],stretch:[crouch,{...raised,far:-1.7,bodyAngle:-.14,upperY:-9},proud],
+  hello:[raised,wave,raised],beckon:[gesture,{...gesture,farShape:'raised',far:-1.05},gesture],
+  dismiss:[gesture,wave,{...ready,headAngle:-.10,clothAngle:.18}],yawn:[crouch,{...ready,farShape:'raised',far:-1.2,headAngle:.15,upperY:-3},crouch],
+  challenge:[proud,gesture,proud],pump:[crouch,{...raised,farHand:7,far:-1.65,bodyLift:9},proud],
+  hop:[crouch,hop,{...crouch,clothAngle:-.20}],bow:[proud,lean,{...lean,bodyAngle:.14,headAngle:-.07}],
+  salute:[proud,{...raised,farHand:7,far:-1.28,headAngle:.04},proud],
+  dance:[{...raised,bodyAngle:-.20,nearLegLift:12,nearLegX:10},{...wave,bodyAngle:.20,farLegLift:12,farLegX:10},{...raised,bodyAngle:-.20,nearLegLift:12,nearLegX:10}],
+  triumph:[crouch,{...raised,farHand:7,upperY:5,bodyAngle:-.08},proud],
+  glance:[ready,{...ready,headAngle:.22,upperX:-3},{...ready,headAngle:-.16,upperX:3}],
+  adjust:[ready,{...ready,farShape:'guard',far:-.60,headAngle:.12},{...ready,farShape:'raised',far:-.25}]
+ }[id];
+ if(!keys||t===0||t===1)return normalizeArmoryPose(ready);
+ const [a,b,c]=keys;
+ if(t<.16)return segment(ready,a,t/.16,2);
+ if(t<.30)return segment(a,b,(t-.16)/.14,2);
+ if(t<.56)return normalizeArmoryPose(b);
+ if(t<.72)return segment(b,c,(t-.56)/.16,2);
+ if(t<.83)return normalizeArmoryPose(c);
+ return segment(c,ready,(t-.83)/.17,2);
+}
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
  ...types.flatMap(type=>[
@@ -210,6 +244,7 @@ export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
   [type+'Windup',[ARMORY_ACTION_POSES[type][0],ARMORY_ACTION_POSES[type][4]]],
   [type+'Recovery',[...ARMORY_ACTION_POSES[type].slice(5),ARMORY_ACTION_POSES[type][0]]],
   ...ARMORY_ATTACK_VARIANTS[type].slice(1).map((v,i)=>[type+'Attack'+(i+2),[readyPoseKey(type),...v,readyPoseKey(type)]]),
+  ...Object.keys(EMOTE_NAMES).map(id=>[type+'Emote:'+id,[readyPoseKey(type)]]),
   ...Object.keys(ARMORY_MOBILITY_LABELS).map(ability=>[type+'Mobility:'+ability,mobilityKeys(type,ability)]),
   ...ARMORY_MOVEMENT_ATTACKS.map(ability=>[type+'MobilityAttack:'+ability,movementAttackKeys(type,ability)])
  ])
@@ -370,6 +405,14 @@ export function armoryMotionPose(piece,time,animate=true){
  const weight=clamp(piece.motionBlend??(piece.moving?1:0),0,1);
  const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0,base=gaitPose(type,gait,weight);
  const mobility=piece.visualMobility;
+ if(piece.visualEmote&&!mobility){
+  const em=piece.visualEmote,elapsed=em.progress??((piece.poseTime??time)-em.born)/em.duration;
+  if(elapsed>=0&&elapsed<1){
+   const pose=sampleArmoryEmote(type,em.id,elapsed);
+   if(weight>.12){for(const field of ['legs','nearLegLift','farLegLift','nearLegAngle','farLegAngle','nearLegX','farLegX'])pose[field]=base[field];delete pose.bodyLift;}
+   return normalizeArmoryPose(pose);
+  }
+ }
  if(mobility&&Object.hasOwn(ARMORY_MOBILITY_LABELS,mobility.ability)){
   const clock=piece.poseTime??time,elapsed=Math.max(0,clock-mobility.born),duration=mobility.duration||ARMORY_MOBILITY_DURATION[mobility.ability];
   // Discrete skills already moved the actor. Begin on the action pose;
@@ -409,6 +452,7 @@ export function sampleArmoryClip(name,progress){
  const t=clamp(Number.isFinite(progress)?progress:0,0,1);
  if(name==='idle'||!Object.hasOwn(ARMORY_CLIPS,name))return normalizeArmoryPose('idle');
  const type=role(types.find(x=>name.startsWith(x)));
+ if(name.includes('Emote:'))return sampleArmoryEmote(type,name.split(':')[1],t);
  if(name.includes('MobilityAttack:')){
   const ability=name.split(':')[1];
   if(t<.20)return sampleArmoryMobility(type,ability,t/.20*.22);

@@ -3,6 +3,7 @@ import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piec
 import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-04-cartoon-5351';
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-cartoon-5351';
 import {ARMORY} from './armory-data.js?v=2026-12-04-cartoon-5351';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-04-cartoon-5351';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
@@ -44,6 +45,7 @@ export function normalizeOutfit(value={}){
  const skin=skinToneId(value);if(skin!=='original')result.skinTone=skin;
  const face=normalizeFace(value?.face);if(face)result.face=face;
  const scales=normalizePieceScales(value,result);if(scales)result.scales=scales;
+ const emotes=normalizeEmotes(value?.emotes);if(emotes)result.emotes=emotes;
  return result;
 }
 export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':')+'|'+armoryRangedWeapon(s)+'|'+bodyModId(s)+'|'+faceKey(s)+'|'+JSON.stringify(s.scales||null)+'|'+(bodyModId(s)==='default'?skinToneId(s):'original');}
@@ -51,12 +53,13 @@ export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE
 export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
 // Wire input permits only catalog IDs and bounded integer cosmetic offsets, never stats or user text.
 export function validateWireOutfit(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'&&k!=='weapon'&&k!=='bodyMod'&&k!=='face'&&k!=='scales'&&k!=='skinTone'))return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'&&k!=='weapon'&&k!=='bodyMod'&&k!=='face'&&k!=='scales'&&k!=='skinTone'&&k!=='emotes'))return null;
  for(const slot of ARMORY_GROUPS){
   if(!Object.hasOwn(value,slot)||typeof value[slot]!=='string')return null;
   if(value[slot]===''&&slot!=='armor')continue;
   if(byId.get(value[slot])?.slot!==slot)return null;
  }
+ if(Object.hasOwn(value,'emotes')&&!validateEmotes(value.emotes))return null;
  if(Object.hasOwn(value,'face')&&!validateFace(value.face))return null;
  if(Object.hasOwn(value,'skinTone')&&!isSkinTone(value.skinTone))return null;
  if(Object.hasOwn(value,'scales')&&!validatePieceScales(value))return null;
