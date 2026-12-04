@@ -78,6 +78,27 @@ try{
    }
   }
   const sequenceArt=sequence.toDataURL('image/webp',.82).split(',')[1];
+  const block=document.createElement('canvas');block.width=960;block.height=1056;
+  const bg=block.getContext('2d');bg.fillStyle='#a18c75';bg.fillRect(0,0,960,1056);
+  const {ARMORY_ATTACK_VARIANTS,ARMORY_CLIPS}=await import('/src/armory-motion.js?v=2026-12-04-roll-5350');
+  const rows=['bruiser','rogue','ranged'];
+  for(const [r,type] of rows.entries()){
+   const fit=outfits[[0,2,1][r]];
+   const [prep,hit,follow]=ARMORY_ATTACK_VARIANTS[type][0],ready=ARMORY_CLIPS[type+'Idle'][0];
+   const keys=[ready,prep,hit,follow,ready];
+   for(let i=0;i<10;i++){
+    const x=i*96,y=r*352,t=i/9;
+    // Sparse authored blocking followed by actual continuous samples.
+    const k=i<2?0:i<4?1:i<6?2:i<8?3:4;
+    const f=renderer.frame(fit,colors[r],keys[k],type);
+    bg.drawImage(f,x,y,96,108);
+    const a=renderer.frame(fit,colors[r],sampleArmoryClip(type+'Attack',t),type);
+    bg.drawImage(a,x,y+112,96,108);
+    const sil=document.createElement('canvas');sil.width=128;sil.height=144;
+    const sg=sil.getContext('2d');sg.drawImage(a,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle='#211e20';sg.fillRect(0,0,128,144);bg.drawImage(sil,x,y+224,96,108);
+   }
+  }
+  const blockArt=block.toDataURL('image/webp',.82).split(',')[1];
   const variants=document.createElement('canvas');variants.width=1152;variants.height=864;
   const vg=variants.getContext('2d');vg.fillStyle='#665446';vg.fillRect(0,0,1152,864);
   for(const [row,type] of ['bruiser','rogue','ranged'].entries())for(let variant=0;variant<2;variant++){
@@ -174,7 +195,7 @@ try{
 
   const grid=document.createElement('canvas');grid.width=864;grid.height=480;const a=grid.getContext('2d');a.fillStyle='#665446';a.fillRect(0,0,864,480);a.imageSmoothingEnabled=false;
   for(let row=0;row<3;row++)for(let col=0;col<3;col++){const frame=[0,4,5][col],x=col*288,y=row*160;a.drawImage(source,frame*72,row*80,72,80,x,y,144,160);a.strokeStyle='rgba(255,255,255,.27)';a.font='9px monospace';a.fillStyle='#fff';for(let j=8;j<72;j+=8){a.beginPath();a.moveTo(x+j*2,y);a.lineTo(x+j*2,y+160);a.stroke();a.fillText(j,x+j*2,y+9);}for(let j=8;j<80;j+=8){a.beginPath();a.moveTo(x,y+j*2);a.lineTo(x+144,y+j*2);a.stroke();a.fillText(j,x+145,y+j*2);}}
-  return {samples,transparent,comparisonArt,sequenceArt,variantArt,movementArt,rollArt,mobilitySequenceArt,focusArt,comboArt,lateArt,fxArt,cache:renderer.cacheSizes(),sourceGrid:grid.toDataURL('image/webp',.8).split(',')[1],sheet:sheet.toDataURL('image/webp',.72).split(',')[1],mobile:mobile.toDataURL('image/webp',.82).split(',')[1]};
+  return {samples,transparent,comparisonArt,sequenceArt,blockArt,variantArt,movementArt,rollArt,mobilitySequenceArt,focusArt,comboArt,lateArt,fxArt,cache:renderer.cacheSizes(),sourceGrid:grid.toDataURL('image/webp',.8).split(',')[1],sheet:sheet.toDataURL('image/webp',.72).split(',')[1],mobile:mobile.toDataURL('image/webp',.82).split(',')[1]};
  });
  assert.equal(result.samples,16);assert.ok(result.transparent>0);assert.ok(result.cache.frames<=64);
  await page.locator('[data-art=ranged]').click();await page.locator('#bodyMod').selectOption('skeletal');await page.waitForFunction(()=>!document.querySelector('#bodyMod').disabled);assert.equal(await page.locator('#bodyMod').inputValue(),'skeletal');await page.locator('[data-weapon=bow]').click();assert.equal(await page.locator('[data-weapon=bow]').getAttribute('aria-pressed'),'true');await page.locator('[data-art=rogue]').click();await page.locator('#bodyMod').selectOption('furry');await page.waitForFunction(()=>!document.querySelector('#bodyMod').disabled);await page.locator('[data-item=head-10]').click();await page.locator('[data-art=bruiser]').click();assert.notEqual(await page.locator('[data-item=head-10]').getAttribute('aria-pressed'),'true');await page.locator('[data-art=rogue]').click();assert.equal(await page.locator('[data-item=head-10]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('[data-nudge="1,0"]').isVisible());await page.locator('[data-nudge="1,0"]').click();await page.locator('#nudgeStep').selectOption('4');await page.locator('[data-nudge="0,-1"]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X +1 · Y -4');await page.locator('[data-art=bruiser]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X 0 · Y 0');await page.locator('[data-art=rogue]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X +1 · Y -4');await page.locator('.armory-motion summary').click();await page.locator('#clip').selectOption('rogueMobility:dodge');await page.locator('#play').click();await page.waitForTimeout(400);
@@ -211,5 +232,5 @@ try{
  assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.reload();await page.waitForFunction(()=>!document.querySelector('#equip').disabled);await page.locator('[data-art=rogue]').click();assert.equal(await page.locator('[data-item=head-10]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#nudgeValue').textContent(),'X +1 · Y -4');assert.equal(await page.locator('#bodyMod').inputValue(),'furry');assert.ok(await page.locator('[data-nudge="1,0"]').isVisible());await page.locator('#nudgeReset').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X 0 · Y 0');await page.locator('.armory-motion').evaluate(el=>el.open=false);const screenshot=await page.screenshot({type:'jpeg',quality:72});console.log('ARMORY_UI '+screenshot.toString('base64'));
  console.log('ARMORY_CHECK '+JSON.stringify({samples:result.samples,transparent:result.transparent,cache:result.cache,errors}));
  // Encode actual rendered output for inspection through the job-log connector.
- console.log('ARMORY_FX '+result.fxArt);console.log('ARMORY_LATE_COMBO '+result.lateArt);console.log('ARMORY_COMBO '+result.comboArt);console.log('ARMORY_FOCUS '+result.focusArt);console.log('ARMORY_MOBILITY_SEQUENCE '+result.mobilitySequenceArt);console.log('ARMORY_ROLL '+result.rollArt);console.log('ARMORY_MOVEMENT '+result.movementArt);console.log('ARMORY_VARIANTS '+result.variantArt);console.log('ARMORY_SEQUENCE '+result.sequenceArt);console.log('ARMORY_COMPARISON '+result.comparisonArt);console.log('ARMORY_SHEET '+result.sheet);console.log('ARMORY_MOBILE '+result.mobile);console.log('ARMORY_SOURCE '+result.sourceGrid);
+ console.log('ARMORY_FX '+result.fxArt);console.log('ARMORY_LATE_COMBO '+result.lateArt);console.log('ARMORY_COMBO '+result.comboArt);console.log('ARMORY_FOCUS '+result.focusArt);console.log('ARMORY_MOBILITY_SEQUENCE '+result.mobilitySequenceArt);console.log('ARMORY_ROLL '+result.rollArt);console.log('ARMORY_MOVEMENT '+result.movementArt);console.log('ARMORY_VARIANTS '+result.variantArt);console.log('ARMORY_BLOCK '+result.blockArt);console.log('ARMORY_SEQUENCE '+result.sequenceArt);console.log('ARMORY_COMPARISON '+result.comparisonArt);console.log('ARMORY_SHEET '+result.sheet);console.log('ARMORY_MOBILE '+result.mobile);console.log('ARMORY_SOURCE '+result.sourceGrid);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
