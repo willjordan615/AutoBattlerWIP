@@ -48,7 +48,7 @@ test('authored motion is finite, distance-driven and uses one limb/grip transfor
   }
  }
  assert.deepEqual(armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},0),armoryMotionPose({type:'rogue',moving:true,gaitPhase:1},100));
- assert.deepEqual(armoryMotionPose({type:'rogue',attackPhase:'recovery'},0,false),{name:'idle',near:0,far:0});
+ assert.deepEqual(armoryMotionPose({type:'rogue',attackPhase:'recovery'},0,false),sampleArmoryClip('rogueIdle',0));
  assert.doesNotThrow(()=>armoryDrawList({},'constructor'));
 });
 test('illustrated prop transforms use the exact measured hand grip',()=>{

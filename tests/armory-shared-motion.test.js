@@ -26,5 +26,16 @@ test('Armory preview and combat share the illustrated semantic clock',()=>{
   assert.deepEqual(armoryMotionPose(piece,0),sampleArmoryClip(type+'Walk',t));
  }
  assert.deepEqual(armoryBodyPoint({x:120,y:225},{bodyAngle:.12}),{x:120,y:225});
- assert.deepEqual(armoryMotionPose({type:'bruiser',attackPhase:'windup',attackDuration:1,poseElapsed:.6},0,false),normalizeArmoryPose('idle'));
+ assert.deepEqual(armoryMotionPose({type:'bruiser',attackPhase:'windup',attackDuration:1,poseElapsed:.6},0,false),sampleArmoryClip('bruiserIdle',0));
+});
+
+test('contact poses reproduce directional reach and held-prop travel',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const idle=sampleArmoryClip(type+'Idle',0),windup=sampleArmoryClip(type+'Windup',1),hit=sampleArmoryClip(type+'Recovery',0);
+  const a=armoryPropPoint(type,idle),b=armoryPropPoint(type,windup),c=armoryPropPoint(type,hit);
+  assert.ok(c.x>b.x+18,type+' release should extend forward');assert.ok(c.x>a.x+12,type+' release should exceed ready reach');
+  if(type!=='ranged')assert.ok(b.y<a.y-24,type+' blade should lift during anticipation');
+  assert.equal(new Set([.05,.3,.55,.8].map(t=>JSON.stringify(sampleArmoryClip(type+'Walk',t)))).size,4);
+ }
+ assert.equal(sampleArmoryClip('rangedWindup',1).bowDraw,true);assert.equal(sampleArmoryClip('rangedRecovery',0).bowDraw,undefined);
 });

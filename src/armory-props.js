@@ -15,6 +15,7 @@ export const ARMORY_PROPS=Object.freeze({
 export function armoryPropNames(type,outfit){return type==='bruiser'?['sword','shield']:type==='rogue'?['dagger']:type==='ranged'?[armoryRangedWeapon(outfit)]:[];}
 function orientation(name,p){
  if(name==='shield')return p.far*.45;
+ if(Number.isFinite(p.weaponAngle))return p.weaponAngle;
  const base=name==='sword'?{idle:2.38,step:2.12,wide:.75,reach:-.2}:name==='dagger'?{idle:1.1,step:.85,wide:.45,reach:-.08}:{idle:-.92,step:-.92,wide:-.9,reach:-.65};
  return base[p.name]+p[ARMORY_PROPS[name].side];
 }
@@ -45,5 +46,5 @@ export function drawArmoryProp(ctx,atlas,name,pose){
 // The Armory attaches it to the shared hand pose; no new simulation behavior.
 export function drawArmoryBow(ctx,pose){
  const p=normalizeArmoryPose(pose),grip=armoryGrip(p,'far'),other=armoryGrip(p,'near'),scale=1.55;
- ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.name==='reach'&&p.far<-.2&&p.near<-.05);}finally{ctx.restore();}
+ ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.bowDraw===true);}finally{ctx.restore();}
 }

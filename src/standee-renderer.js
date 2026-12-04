@@ -92,7 +92,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type):null;
  function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
  function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
- function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle',armoryOutfit(source));return p?{x:(p.x-120)*ARMORY_BATTLE_SCALE,y:(p.y-225)*ARMORY_BATTLE_SCALE}:null;}
+ function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):sampleArmoryClip('rangedIdle',0),armoryOutfit(source));return p?{x:(p.x-120)*ARMORY_BATTLE_SCALE,y:(p.y-225)*ARMORY_BATTLE_SCALE}:null;}
  function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate),armoryOutfit(p));return point?{x:(point.x-120)*ARMORY_BATTLE_SCALE,y:(point.y-225)*ARMORY_BATTLE_SCALE}:null;}
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
@@ -120,7 +120,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // UI portraits use the very same assembled idle frame as the illustrated
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
-  if(armoryEnabled&&armory.ready()){const art=armory.frame(resolveArmoryOutfit(armorySeats,appearanceSeed,portraitSeat,type),color,'idle',type);if(art)return art;}
+  if(armoryEnabled&&armory.ready()){const art=armory.frame(resolveArmoryOutfit(armorySeats,appearanceSeed,portraitSeat,type),color,sampleArmoryClip(type+'Idle',0),type);if(art)return art;}
   if(miniature.pending())return null;
   const newArt=miniature.frame(type,color,0);if(newArt)return newArt;
   if(type==='bruiser')return doll.frame(color,0,0);
@@ -158,7 +158,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);const fit=armoryOutfit(p);unique.set(p.type+':'+p.color+':'+(fit?outfitKey(fit):skin),{...p,skin});}
-  if(armoryEnabled&&armory.ready()){for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}return;}
+  if(armoryEnabled&&armory.ready()){for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+'Idle',0),p.type);if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}return;}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
   if(animate)for(const p of unique.values())for(const frame of warmAnimationFrames(p.type).slice(25))yield ()=>sprite(p.type,p.color,frame,p.skin);
