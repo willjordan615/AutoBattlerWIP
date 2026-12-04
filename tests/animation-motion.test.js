@@ -61,3 +61,5 @@ test('movement-linked attack is selected once and survives expiration of the mov
  b.time=.55;u.attack=null;assert.equal(m.decorate(b).units[0].visualAttackMobility,undefined);
  b.time=.58;u.attack={phase:'windup',elapsed:0};assert.equal(m.decorate(b).units[0].visualAttackMobility,undefined);
 });
+
+test('movement attack remembers entry progress instead of restarting a completed jump',()=>{const m=createAnimationMotion(),u={id:1,type:'rogue',x:0,y:0,hp:100},b={time:0,units:[u],visualEvents:[]};m.decorate(b);b.time=.03;b.visualEvents=[{kind:'mobility',ability:'flank',id:1,x:0,y:0,toX:18,toY:0}];m.decorate(b);b.visualEvents=[];b.time=.33;u.attack={phase:'windup',elapsed:0};const first=m.decorate(b).units[0];assert.equal(first.visualAttackMobility,'flank');assert.ok(first.visualAttackMobilityProgress>.65);b.time=.45;u.attack.elapsed=.12;assert.equal(animationFields(m.decorate(b).units[0]).visualAttackMobilityProgress,first.visualAttackMobilityProgress);});

@@ -187,3 +187,5 @@ test('movement attack openers and exact release share one semantic attack clock'
 });
 
 test('movement attack anticipation lands before release',()=>{for(const type of ARMORY_CHASSIS)for(const ability of ['dash','flank','backstep']){const p=armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'windup',attackDuration:1,attackElapsed:.8},0);assert.equal(p.bodyLift,undefined);assert.equal(p.nearLegLift,undefined);assert.equal(p.farLegLift,undefined);}});
+
+test('late movement attacks blend from the actual landing rather than repeating the burst',()=>{for(const type of ARMORY_CHASSIS)for(const ability of ['dash','flank','backstep']){const actor={type,visualAttackMobility:ability,visualAttackMobilityProgress:.75,attackPhase:'windup',attackDuration:1,attackElapsed:0};assert.deepEqual(armoryMotionPose(actor,0),sampleArmoryClip(type+'Mobility:'+ability,.75));assert.equal(armoryMotionPose({...actor,attackElapsed:.2},0).bodyLift,undefined);const hit={...actor,attackPhase:'recovery',attackElapsed:.5,visualMobility:{ability:'dodge',born:0,duration:.38}};assert.ok(armoryMotionPose(hit,.14).rollAngle);}});
