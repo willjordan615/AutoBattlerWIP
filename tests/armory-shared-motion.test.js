@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses} from '../src/armory-motion.js';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS} from '../src/armory-motion.js';
 import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
 import {armoryPropPoint} from '../src/armory-props.js';
 test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{
@@ -79,5 +79,21 @@ test('passing strides alternate a lifted foot while the other remains planted',a
   }
   assert.deepEqual(sampleArmoryClip(type+'Attack',.45),sampleArmoryClip(type+'Recovery',0));
   assert.deepEqual(sampleArmoryClip(type+'Attack',1),sampleArmoryClip(type+'Idle',0));
+ }
+});
+
+test('alternate clips are distinct, preserve semantic release and share cosmetic assembly',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const variants=ARMORY_ATTACK_VARIANTS[type],ready=sampleArmoryClip(type+'Idle',0);
+  assert.equal(new Set(variants.map(v=>JSON.stringify(v[0]))).size,variants.length);
+  for(let i=0;i<variants.length;i++){
+   const clip=type+'Attack'+(i?i+1:'');
+   assert.deepEqual(sampleArmoryClip(clip,0),ready);assert.deepEqual(sampleArmoryClip(clip,1),ready);
+   const hit=sampleArmoryClip(clip,.45);
+   assert.deepEqual(hit,normalizeArmoryPose(variants[i][1]));
+   assert.deepEqual(hit,armoryMotionPose({type,visualAttackVariant:i,attackPhase:'recovery',attackDuration:1,poseElapsed:0},0));
+   if(type==='ranged')assert.deepEqual(armoryPropPoint(type,hit),armoryPropPoint(type,sampleArmoryClip(type+'Attack',.45)));
+   for(let j=0;j<=100;j++)assert.ok(Object.values(armoryPropPoint(type,sampleArmoryClip(clip,j/100))).every(Number.isFinite));
+  }
  }
 });

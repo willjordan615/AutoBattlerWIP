@@ -41,12 +41,12 @@ export function armoryDrawList(value,pose='idle'){
  const legId=p.legs?'legs-'+p.legs:q.legs,legDest=p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest;
  // The paired boot drawings share a waist seam. Split only for passing
  // strides, with overlapping upper edges hidden beneath the torso.
- if(p.nearLegLift||p.farLegLift||p.nearLegAngle||p.farLegAngle){
+ if(p.nearLegLift||p.farLegLift||p.nearLegAngle||p.farLegAngle||p.nearLegX||p.farLegX){
   const [x,y,w,h]=legDest;
   for(const side of ['far','near']){
    part(legId,legDest);const e=result.at(-1),near=side==='near';
    e.clip=[near?[[0,0],[.53,0],[.51,.32],[.5,1],[0,1]]:[[.47,0],[1,0],[1,1],[.5,1],[.49,.32]]];
-   e.pivot=[x+w*(near?.32:.68),y+h*.2];e.angle=p[side+'LegAngle']||0;e.lift=p[side+'LegLift']||0;
+   e.pivot=[x+w*(near?.32:.68),y+h*.2];e.angle=p[side+'LegAngle']||0;e.lift=p[side+'LegLift']||0;e.slide=p[side+'LegX']||0;
   }
  }else part(legId,legDest);
  part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
@@ -127,7 +127,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
-    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift)ctx.translate(0,-part.lift);
+    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      

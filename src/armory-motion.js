@@ -42,27 +42,27 @@ export const ARMORY_LEG_STANCES=Object.freeze({1:[69,170,112,55],3:[58,169,128,5
 export const ARMORY_ACTION_POSES=Object.freeze({
  bruiser:Object.freeze([
   key('idle',0,0,0,{weaponAngle:2.38}),
-  key('step',-.20,.10,.035,{upperX:3,upperY:1,headAngle:-.035,clothAngle:-.08,nearLegLift:8,nearLegAngle:-.20,legs:5,nearShape:'step',farShape:'step',weaponAngle:2.1}),
+  key('step',-.20,.10,.035,{upperX:3,upperY:1,headAngle:-.035,clothAngle:-.08,nearLegLift:12,nearLegAngle:-.23,nearLegX:5,farLegX:-3,legs:5,nearShape:'step',farShape:'step',weaponAngle:2.1}),
   key('idle',.13,-.05,-.025,{upperX:-1,upperY:3,headAngle:.025,clothAngle:.05,legs:3,nearShape:'backswing',nearHand:0,weaponAngle:2.5}),
-  key('wide',-.12,-.10,.045,{upperX:4,upperY:-3,headAngle:-.04,clothAngle:.08,farLegLift:8,farLegAngle:.20,legs:7,weaponAngle:2.2}),
+  key('wide',-.12,-.10,.045,{upperX:4,upperY:-3,headAngle:-.04,clothAngle:.08,farLegLift:12,farLegAngle:.23,farLegX:5,nearLegX:-3,legs:7,weaponAngle:2.2}),
   key('reach',2.05,-.20,-.14,{upperX:-8,upperY:5,headAngle:.10,clothAngle:.09,legs:3,nearShape:'backswing',nearHand:7,farShape:'guard',weaponAngle:-2.35,front:true}),
   key('reach',.12,-.12,.16,{upperX:8,upperY:3,headAngle:-.10,clothAngle:-.14,legs:4,nearShape:'extended',nearHand:7,nearReach:1.12,weaponAngle:-.16,front:true}),
   key('wide',-.30,.04,.08,{upperX:5,upperY:5,headAngle:-.04,clothAngle:-.18,legs:6,nearShape:'bent',nearHand:4,weaponAngle:.48,front:true}),
   key('step',.08,0,.02,{upperX:1,upperY:-2,clothAngle:.04,legs:1,weaponAngle:2.05})]),
  rogue:Object.freeze([
   key('step',-.12,-.04,.035,{upperX:4,upperY:3,headAngle:-.025,clothAngle:-.07,legs:5,weaponAngle:-.28}),
-  key('wide',-.14,.12,.04,{upperX:1,upperY:-5,headAngle:-.045,clothAngle:.08,nearLegLift:10,nearLegAngle:-.24,legs:6,nearShape:'bent',farShape:'step',weaponAngle:-.32}),
+  key('wide',-.14,.12,.04,{upperX:1,upperY:-5,headAngle:-.045,clothAngle:.08,nearLegLift:14,nearLegAngle:-.24,nearLegX:7,farLegX:-4,legs:6,nearShape:'bent',farShape:'step',weaponAngle:-.32}),
   key('step',-.20,0,.015,{weaponAngle:-.45}),
-  key('wide',.03,-.14,.055,{upperX:3,upperY:-3,headAngle:-.05,clothAngle:-.09,farLegLift:10,farLegAngle:.24,legs:7,weaponAngle:-.15}),
+  key('wide',.03,-.14,.055,{upperX:3,upperY:-3,headAngle:-.05,clothAngle:-.09,farLegLift:14,farLegAngle:.24,farLegX:7,nearLegX:-4,legs:7,weaponAngle:-.15}),
   key('reach',1.9,-.20,-.10,{upperX:-6,upperY:5,headAngle:.075,clothAngle:.10,legs:3,nearShape:'backswing',nearHand:7,farShape:'step',weaponAngle:-2.45,front:true}),
   key('reach',.13,-.20,.16,{upperX:9,upperY:3,headAngle:-.09,clothAngle:-.15,legs:5,nearShape:'extended',nearHand:7,nearReach:1.12,weaponAngle:-.08,front:true}),
   key('reach',.28,-.05,.09,{upperX:6,upperY:2,headAngle:-.06,clothAngle:-.19,legs:6,nearShape:'extended',nearHand:3,weaponAngle:.28,front:true}),
   key('step',-.20,0,.015,{weaponAngle:-.45})]),
  ranged:Object.freeze([
   key('idle',0,-.35,0,{nearHand:2,weaponAngle:-1.15}),
-  key('step',-.08,-.40,.03,{upperX:2,upperY:0,headAngle:-.025,clothAngle:-.08,nearLegLift:7,nearLegAngle:-.16,legs:5,nearShape:'step',nearHand:4,farShape:'guard',weaponAngle:-1.12}),
+  key('step',-.08,-.40,.03,{upperX:2,upperY:0,headAngle:-.025,clothAngle:-.08,nearLegLift:11,nearLegAngle:-.20,nearLegX:4,farLegX:-3,legs:5,nearShape:'step',nearHand:4,farShape:'guard',weaponAngle:-1.12}),
   key('idle',.08,-.32,-.025,{upperX:-1,upperY:3,headAngle:.025,clothAngle:.05,legs:3,weaponAngle:-1.18}),
-  key('wide',.10,-.40,.03,{upperX:3,upperY:-3,headAngle:-.035,clothAngle:.09,farLegLift:7,farLegAngle:.16,legs:7,weaponAngle:-1.1}),
+  key('wide',.10,-.40,.03,{upperX:3,upperY:-3,headAngle:-.035,clothAngle:.09,farLegLift:11,farLegAngle:.20,farLegX:4,nearLegX:-3,legs:7,weaponAngle:-1.1}),
   key('reach',-.32,-.40,-.08,{upperX:-5,upperY:3,headAngle:.06,clothAngle:.08,legs:3,nearShape:'bent',nearHand:5,farShape:'raised',farHand:1,weaponAngle:-1.55,bowDraw:true}),
   key('reach',-.15,-.22,.12,{upperX:7,upperY:1,headAngle:-.07,clothAngle:-.11,legs:4,nearShape:'extended',nearHand:6,farShape:'extended',farHand:7,weaponAngle:-.64,front:true}),
   key('wide',.05,-.42,.06,{upperX:3,upperY:3,headAngle:-.04,clothAngle:-.15,legs:6,nearHand:2,farShape:'raised',weaponAngle:-1.02}),
@@ -71,6 +71,42 @@ export const ARMORY_ACTION_POSES=Object.freeze({
 const types=['bruiser','rogue','ranged'];
 const role=t=>types.includes(t)?t:'bruiser';
 function readyPoseKey(type){return ARMORY_ACTION_POSES[type][type==='rogue'?2:0];}
+// Alternate visual accents share the same engine event boundaries. Each
+// entry is an authored anticipation / release / follow-through triplet;
+// settle and ready use the common chassis stance. No game state changes.
+const accent=(type,index,extra)=>Object.freeze({...ARMORY_ACTION_POSES[type][index],...extra});
+export const ARMORY_ATTACK_VARIANTS=Object.freeze({
+ bruiser:Object.freeze([
+  Object.freeze([ARMORY_ACTION_POSES.bruiser[4],ARMORY_ACTION_POSES.bruiser[5],ARMORY_ACTION_POSES.bruiser[6]]),
+  Object.freeze([
+   accent('bruiser',4,{near:2.15,weaponAngle:-1.52,upperX:-4,upperY:0,headAngle:.06,clothAngle:.08}),
+   accent('bruiser',5,{near:.28,weaponAngle:.38,upperX:9,upperY:5,headAngle:-.12,clothAngle:-.19}),
+   accent('bruiser',6,{near:-.15,weaponAngle:1.20,upperX:3,upperY:4,clothAngle:-.16})]),
+  Object.freeze([
+   accent('bruiser',4,{nearShape:'bent',near:-.35,weaponAngle:-.7,upperX:-5,upperY:6,headAngle:.04,bodyAngle:-.08}),
+   accent('bruiser',5,{near:.04,weaponAngle:-.32,upperX:10,upperY:1,bodyAngle:.14}),
+   accent('bruiser',6,{nearShape:'step',near:.12,weaponAngle:.78,upperX:3,upperY:3})])
+ ]),
+ rogue:Object.freeze([
+  Object.freeze([ARMORY_ACTION_POSES.rogue[4],ARMORY_ACTION_POSES.rogue[5],ARMORY_ACTION_POSES.rogue[6]]),
+  Object.freeze([
+   accent('rogue',4,{nearShape:'bent',near:-.42,weaponAngle:-.96,upperX:-4,upperY:6,bodyAngle:-.06}),
+   accent('rogue',5,{near:.08,weaponAngle:.28,upperX:10,upperY:1,clothAngle:-.20}),
+   accent('rogue',6,{nearShape:'bent',near:-.12,weaponAngle:.70,upperX:3,upperY:3})]),
+  Object.freeze([
+   accent('rogue',4,{near:2.05,weaponAngle:-1.45,upperX:-4,upperY:1,headAngle:.05}),
+   accent('rogue',5,{near:.35,weaponAngle:-.45,upperX:7,upperY:2,bodyAngle:.12}),
+   accent('rogue',6,{nearShape:'step',near:.12,weaponAngle:.05,upperX:4,upperY:3})])
+ ]),
+ ranged:Object.freeze([
+  Object.freeze([ARMORY_ACTION_POSES.ranged[4],ARMORY_ACTION_POSES.ranged[5],ARMORY_ACTION_POSES.ranged[6]]),
+  Object.freeze([
+   accent('ranged',4,{far:-.65,near:-.16,upperX:-3,upperY:0,headAngle:.05,weaponAngle:-1.75}),
+   ARMORY_ACTION_POSES.ranged[5],
+   accent('ranged',6,{nearHand:6,nearShape:'extended',near:.10,far:-.25,upperX:4,upperY:2,weaponAngle:-.95})])
+ ])
+});
+export function armoryAttackVariant(type,value){const clips=ARMORY_ATTACK_VARIANTS[role(type)];return Number.isInteger(value)&&value>=0?value%clips.length:0;}
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
  ...types.flatMap(type=>[
@@ -78,7 +114,8 @@ export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
   [type+'Walk',ARMORY_ACTION_POSES[type].slice(0,4)],
   [type+'Attack',[readyPoseKey(type),...ARMORY_ACTION_POSES[type].slice(4)]],
   [type+'Windup',[ARMORY_ACTION_POSES[type][0],ARMORY_ACTION_POSES[type][4]]],
-  [type+'Recovery',[...ARMORY_ACTION_POSES[type].slice(5),ARMORY_ACTION_POSES[type][0]]]
+  [type+'Recovery',[...ARMORY_ACTION_POSES[type].slice(5),ARMORY_ACTION_POSES[type][0]]],
+  ...ARMORY_ATTACK_VARIANTS[type].slice(1).map((v,i)=>[type+'Attack'+(i+2),[readyPoseKey(type),...v,readyPoseKey(type)]])
  ])
 ]));
 export function normalizeArmoryPose(value){
@@ -89,8 +126,8 @@ export function normalizeArmoryPose(value){
  for(const side of ['near','far']){const n=value?.[side+'Reach'];if(Number.isFinite(n)&&n!==1)extra[side+'Reach']=Math.round(clamp(n,1,1.15)*32)/32;const shape=value?.[side+'Shape'],hand=value?.[side+'Hand'];if(Object.hasOwn(ARMORY_LIMB_SHAPES[side],shape))extra[side+'Shape']=shape;if(Number.isInteger(hand)&&hand>=0&&hand<8)extra[side+'Hand']=hand;}
  if(Object.hasOwn(ARMORY_LEG_STANCES,value?.legs))extra.legs=Number(value.legs);
  if(Number.isFinite(value?.weaponAngle))extra.weaponAngle=Math.round(clamp(value.weaponAngle,-Math.PI,Math.PI)*32)/32;
- for(const field of ['upperX','upperY'])if(Number.isFinite(value?.[field])&&Math.round(value[field])!==0)extra[field]=Math.round(clamp(value[field],-12,12));
- for(const field of ['nearLegLift','farLegLift'])if(Number.isFinite(value?.[field])&&Math.round(value[field])>0)extra[field]=Math.round(clamp(value[field],0,10));
+ for(const field of ['upperX','upperY','nearLegX','farLegX'])if(Number.isFinite(value?.[field])&&Math.round(value[field])!==0)extra[field]=Math.round(clamp(value[field],-12,12));
+ for(const field of ['nearLegLift','farLegLift'])if(Number.isFinite(value?.[field])&&Math.round(value[field])>0)extra[field]=Math.round(clamp(value[field],0,14));
  for(const field of ['headAngle','clothAngle','nearLegAngle','farLegAngle'])if(Number.isFinite(value?.[field])){const v=angle(clamp(value[field],-.24,.24));if(v)extra[field]=v;}
  if(Number.isFinite(value?.bowTension))extra.bowTension=Math.round(clamp(value.bowTension,0,1)*8)/8;
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
@@ -104,7 +141,7 @@ function blendPoses(a,b,t){
  if(t<=0)return normalizeArmoryPose(a);if(t>=1)return normalizeArmoryPose(b);
  a=normalizeArmoryPose(a);b=normalizeArmoryPose(b);
  const p={...(t<.5?a:b)};
- for(const f of ['bodyAngle','upperX','upperY','headAngle','clothAngle','nearLegLift','farLegLift','nearLegAngle','farLegAngle'])p[f]=mix(a[f]||0,b[f]||0,t);
+ for(const f of ['bodyAngle','upperX','upperY','headAngle','clothAngle','nearLegLift','farLegLift','nearLegAngle','farLegAngle','nearLegX','farLegX'])p[f]=mix(a[f]||0,b[f]||0,t);
  if(Number.isFinite(a.weaponAngle)&&Number.isFinite(b.weaponAngle)){
   let angle=a.weaponAngle+angleDelta(a.weaponAngle,b.weaponAngle)*t;
   p.weaponAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -140,18 +177,19 @@ export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);
  const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,piece.attackDuration||.2),0,1);
+ const [anticipation,release,follow]=ARMORY_ATTACK_VARIANTS[type][armoryAttackVariant(type,piece.visualAttackVariant)];
  // Slow anticipation, a short readable hold, then a decisive release at
  // the engine phase change. Recovery spends longer settling than striking.
  if(piece.attackPhase==='windup'){
   if(t<.14)return normalizeArmoryPose(ready);
-  if(t<.72)return segment(ready,p[4],(t-.14)/.58,4,true);
-  return normalizeArmoryPose(p[4]);
+  if(t<.72)return segment(ready,anticipation,(t-.14)/.58,4,true);
+  return normalizeArmoryPose(anticipation);
  }
  if(piece.attackPhase==='recovery'){
-  if(t<.12)return normalizeArmoryPose(p[5]);
-  if(t<.48)return segment(p[5],p[6],(t-.12)/.36,3,true);
+  if(t<.12)return normalizeArmoryPose(release);
+  if(t<.48)return segment(release,follow,(t-.12)/.36,3,true);
   const settle=type==='rogue'?ready:p[7];
-  if(t<.80)return segment(p[6],settle,(t-.48)/.32,3,true);
+  if(t<.80)return segment(follow,settle,(t-.48)/.32,3,true);
   return segment(settle,ready,(t-.80)/.20,2,true);
  }
  const weight=clamp(piece.motionBlend??(piece.moving?1:0),0,1);
@@ -173,7 +211,8 @@ export function sampleArmoryClip(name,progress){
  const type=role(types.find(x=>name.startsWith(x)));
  if(name.endsWith('Idle'))return armoryMotionPose({type},0,false);
  if(name==='walk'||name.endsWith('Walk'))return armoryMotionPose({type,motionBlend:1,gaitPhase:t*TAU},0);
- if(name.endsWith('Attack'))return t<.45?sampleArmoryClip(type+'Windup',t/.45):sampleArmoryClip(type+'Recovery',(t-.45)/.55);
+ const match=name.match(/Attack(\d*)$/);
+ if(match){const visualAttackVariant=match[1]?Number(match[1])-1:0,attackPhase=t<.45?'windup':'recovery',poseElapsed=t<.45?t/.45:(t-.45)/.55;return armoryMotionPose({type,visualAttackVariant,attackPhase,attackDuration:1,poseElapsed},0);}
  const attackPhase=name.endsWith('Windup')?'windup':'recovery';
  return armoryMotionPose({type,attackPhase,attackDuration:1,poseElapsed:t},0);
 }

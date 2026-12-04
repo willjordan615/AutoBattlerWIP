@@ -27,3 +27,10 @@ test('Rogue stays upright through movement, attack and recoil without changing o
  assert.notEqual(weightedPose({type:'ranged',motionBlend:1},.2).lean,0);
 });
 
+
+test('cosmetic attack choices cycle once per attack and remain stable through recovery',()=>{
+ const m=createAnimationMotion(),u={id:0,type:'bruiser',x:0,y:0,hp:100},battle={time:0,units:[u]};
+ const sample=(phase,elapsed=0)=>{battle.time+=.04;u.attack=phase?{phase,elapsed}:null;return m.decorate(battle).units[0].visualAttackVariant;};
+ for(let i=0;i<6;i++){assert.equal(sample('windup'),i%3);assert.equal(sample('windup',.08),i%3);assert.equal(sample('recovery'),i%3);assert.equal(sample('recovery',.12),i%3);sample(null);}
+ assert.equal(u.visualAttackVariant,undefined);
+});

@@ -1,6 +1,6 @@
 # Runtime integration notes
 
-The technique is based on the autobattler's illustrated Bruiser and Rogue implementations, rather than a conventional spritesheet. The original Bruiser used ten layers in a 96 × 160 WebP. The two rogues used nine parts per 96 × 120 atlas. Existing examples: `src/bruiser-paperdoll.js`, `src/rogue-paperdoll.js`, `src/standee-renderer.js`, `src/standee-art.js`, `src/browser/arena-renderer.js`, and `server/index.js`.
+The active implementation uses a single shared Armory rig and live cosmetic atlases. See `src/armory-motion.js`, `src/armory-renderer.js`, `src/armory-props.js`, `src/standee-renderer.js`, and `src/browser/arena-renderer.js`. The retired chassis-specific renderers are not active examples.
 
 ## Rig contract
 

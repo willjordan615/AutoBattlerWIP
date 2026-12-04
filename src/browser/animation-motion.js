@@ -1,4 +1,5 @@
 // Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
+import {armoryAttackVariant} from '../armory-motion.js?v=2026-12-04-animation-5342';
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -40,14 +41,20 @@ export function createAnimationMotion(){
    const loss=previous&&dt>0&&u.hp>0?Math.max(0,previous.hp-u.hp):0;
    const impulse=loss>=Math.max(4,(u.maxHp||previous?.hp||100)*.045)?Math.min(1,loss/Math.max(8,(u.maxHp||100)*.14)):0;
    const recoil=Math.max(impulse,(previous?.recoil||0)*Math.exp(-dt/.085));
-   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil});
+   // A presentation-only sequence counter stays fixed from windup to
+   // recovery, even when the same snapshot is rendered repeatedly.
+   const phase=u.attack?.phase,elapsed=u.attack?.elapsed??0;
+   const started=!!phase&&(!previous?.phase||phase==='windup'&&(previous.phase!=='windup'||elapsed+1e-8<previous.elapsed));
+   const cycle=(previous?.cycle??-1)+(started?1:0);
+   const visualAttackVariant=armoryAttackVariant(u.type,Math.max(0,cycle)+(Math.abs(u.id||0)%3));
+   actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,attackDuration:duration};
+   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
