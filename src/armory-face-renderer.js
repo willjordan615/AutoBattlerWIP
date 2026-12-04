@@ -28,8 +28,8 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
   g.drawImage(im,0,0);const pixels=g.getImageData(0,0,c.width,c.height);tintFacePixels(pixels.data,item.slot,value);g.putImageData(pixels,0,0);
   cache.set(key,c);while(cache.size>limit)cache.delete(cache.keys().next().value);return c;
  }
- function draw(ctx,value){
-  const list=faceParts(value);
+ function draw(ctx,value,layer='all'){
+  const list=faceParts(value,layer);
   if(list.length&&!ready())prepare();
   if(!ready())return false;
   for(const item of list){const image=art(item,value);if(image)ctx.drawImage(image,...item.rect,...item.dest);}
