@@ -227,10 +227,15 @@ export function armoryMotionPose(piece,time,animate=true){
   // Discrete skills already moved the actor. Begin on the action pose;
   // the launch silhouette is rendered separately by the existing ghost.
   if(mobility.active){
-   const phase=((gait/TAU%1+1)%1);
-   return sampleArmoryMobility(type,mobility.ability,.22+.30*phase);
+   const stride=gaitPose(type,gait,1);
+   // Sustained movement keeps its upper-body silhouette but cycles both
+   // feet by distance. Never loop a single lifted boot.
+   const upper=sampleArmoryMobility(type,mobility.ability,.22);
+   for(const field of ['legs','nearLegLift','farLegLift','nearLegAngle','farLegAngle','nearLegX','farLegX'])upper[field]=stride[field];
+   upper.upperY=(upper.upperY||0)*.65+(stride.upperY||0)*.5;
+   return blendPoses(base,normalizeArmoryPose(upper),weight<.12?0:weight<.37?.5:1);
   }
-  const progress=.22+.78*elapsed/duration;
+  const progress=(mobility.settling?.55:.22)+(mobility.settling?.45:.78)*elapsed/duration;
   if(progress<1)return sampleArmoryMobility(type,mobility.ability,progress,base);
  }
  return base;

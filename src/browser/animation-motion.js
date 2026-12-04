@@ -68,7 +68,7 @@ export function createAnimationMotion(){
    if(burst)visualMobility={ability:burst.ability,born:battle.time,duration:ARMORY_MOBILITY_DURATION[burst.ability],active:false,toX:burst.toX,toY:burst.toY};
    else if(active&&(!visualMobility||visualMobility.active||battle.time-visualMobility.born>=visualMobility.duration)){
     if(visualMobility?.ability!==active||!visualMobility.active)visualMobility={ability:active,born:battle.time,duration:ARMORY_MOBILITY_DURATION[active],active:true};
-   }else if(visualMobility?.active&&!active)visualMobility={...visualMobility,born:battle.time,active:false};
+   }else if(visualMobility?.active&&!active)visualMobility={...visualMobility,born:battle.time,active:false,settling:true};
    if(u.hp<=0||visualMobility&&!visualMobility.active&&battle.time-visualMobility.born>=visualMobility.duration)visualMobility=undefined;
    actors.set(u.id,{x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;

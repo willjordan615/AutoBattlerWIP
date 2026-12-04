@@ -114,3 +114,12 @@ test('every movement skill has a distinct reusable clip, shared sockets and an e
   assert.equal(keys.size,7);
  }
 });
+
+test('continuous movement retains alternating gait and settles without overriding release',()=>{
+ for(const type of ARMORY_CHASSIS)for(const ability of ['followthrough','disengage']){
+  const p={type,motionBlend:1,visualMobility:{ability,born:0,active:true}};
+  const left=armoryMotionPose({...p,gaitPhase:Math.PI/2},.1),right=armoryMotionPose({...p,gaitPhase:Math.PI*1.5},.1);
+  assert.ok(left.nearLegLift>0);assert.ok(right.farLegLift>0);
+  assert.equal(left.farLegLift,undefined);assert.equal(right.nearLegLift,undefined);
+ }
+});

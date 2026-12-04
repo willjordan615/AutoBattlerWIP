@@ -149,9 +149,9 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3.5;ctx.strokeStyle='#171d1e';
   const text=p.type==='bruiser'?'B':p.type==='rogue'?'R':'A';ctx.strokeText(text,p.x,p.y+p.r*.77+6);ctx.fillStyle='#eee9d9';ctx.fillText(text,p.x,p.y+p.r*.77+6);ctx.restore();return y;
  }
- function ghost(ctx,p,t){
+ function ghost(ctx,p,t,animate=true){
   if(!Number.isInteger(p.id))return false;
-  const fit=armoryOutfit(p),pose=Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
+  const fit=armoryOutfit(p),pose=animate&&Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
   const art=fit?armory.frame(fit,p.color,pose,p.type):null;if(!art)return false;
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
