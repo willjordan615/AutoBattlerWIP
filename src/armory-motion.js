@@ -2,7 +2,7 @@
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
 import {ARMORY} from './armory-data.js?v=2026-12-04-cartoon-5351';
-import {EMOTE_GROUPS,EMOTE_NAMES} from './armory-emotes.js?v=2026-12-04-cartoon-5351';
+import {EMOTE_NAMES} from './armory-emotes.js?v=2026-12-04-cartoon-5351';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -204,8 +204,9 @@ function movementAttackPose(type,ability,phase,t,entry=.22){
 }
 // Cartoon gesture keys: pose contrasts, a held expression, then accessory settle.
 // All prop and body transforms remain shared; no new sprites or renderer.
-export function sampleArmoryEmote(type,id,t){
- type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+const emoteKeys=new Map();
+function buildEmoteKeys(type){
+ const ready=readyPoseKey(type);
  const crouch={...ready,legs:3,upperY:10,bodyAngle:.06,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:.12};
  const raised={...ready,legs:4,farShape:'raised',farHand:2,far:-1.5,headAngle:-.08,upperY:-4,bodyAngle:-.06,clothAngle:-.17};
  const wave={...raised,far:-.86,headAngle:.09,clothAngle:.13};
@@ -213,7 +214,7 @@ export function sampleArmoryEmote(type,id,t){
  const lean={...ready,legs:3,bodyAngle:.26,upperX:8,upperY:7,headAngle:-.14,clothAngle:.22};
  const hop={...raised,bodyLift:28,nearLegLift:14,farLegLift:13,nearLegX:10,farLegX:-9,bodyAngle:.08};
  const gesture={...ready,farShape:'extended',farHand:2,far:-.45,upperX:7,headAngle:.10,clothAngle:-.14};
- const keys={
+ return {
   strut:[proud,{...proud,nearLegLift:13,nearLegX:12,farLegX:-10,bodyAngle:.10},{...proud,farLegLift:13,farLegX:12,nearLegX:-10,bodyAngle:-.10}],
   arrival:[hop,crouch,proud],stretch:[crouch,{...raised,far:-1.7,bodyAngle:-.14,upperY:-9},proud],
   hello:[raised,wave,raised],beckon:[gesture,{...gesture,farShape:'raised',far:-1.05},gesture],
@@ -225,7 +226,12 @@ export function sampleArmoryEmote(type,id,t){
   triumph:[crouch,{...raised,farHand:7,upperY:5,bodyAngle:-.08},proud],
   glance:[ready,{...ready,headAngle:.22,upperX:-3},{...ready,headAngle:-.16,upperX:3}],
   adjust:[ready,{...ready,farShape:'guard',far:-.60,headAngle:.12},{...ready,farShape:'raised',far:-.25}]
- }[id];
+ };
+}
+export function sampleArmoryEmote(type,id,t){
+ type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ if(!emoteKeys.has(type))emoteKeys.set(type,buildEmoteKeys(type));
+ const catalog=emoteKeys.get(type),keys=Object.hasOwn(catalog,id)?catalog[id]:null;
  if(!keys||t===0||t===1)return normalizeArmoryPose(ready);
  const [a,b,c]=keys;
  if(t<.16)return segment(ready,a,t/.16,2);

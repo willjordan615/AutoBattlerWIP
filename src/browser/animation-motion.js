@@ -92,11 +92,12 @@ export function createAnimationMotion({chooseEmote=()=>null}={}){
     visualAttackMobilityProgress=Math.min(1,.22+.78*Math.max(0,battle.time-visualMobility.born)/visualMobility.duration);
    }
    let pending=credits.has(u.id)?battle.time:previous?.pending,emote=previous?.emote,emoteCount=previous?.emoteCount||0;
-   const safe=!visualMobility&&!loss&&safeEmote(u,battle);
+   const idleDue=w<.12&&battle.time>2&&(battle.tick+(u.id||0)*37)%240===0;
+   const safe=(pending!==undefined||emote||idleDue)&&!visualMobility&&!loss&&safeEmote(u,battle);
    if(!safe||emote&&battle.time-emote.born>=emote.duration)emote=undefined;
    if(pending!==undefined&&battle.time-pending>.40)pending=undefined;
    if(safe&&pending!==undefined){const id=chooseEmote(u,'taunt',++emoteCount);pending=undefined;if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.taunt};}
-   else if(safe&&!emote&&w<.12&&battle.time>2&&(battle.tick+(u.id||0)*37)%240===0){const id=chooseEmote(u,'idle',++emoteCount);if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.idle};}
+   else if(safe&&!emote&&idleDue){const id=chooseEmote(u,'idle',++emoteCount);if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.idle};}
    actors.set(u.id,{pending,emote,emoteCount,x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
