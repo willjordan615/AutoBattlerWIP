@@ -85,7 +85,7 @@ export function createAttackVariationCycle(){
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typeof Path2D==='function'?d=>new Path2D(d):null,onReady=()=>{},paperdollSource=null,bruiserSources=null,rogueSources=null,rangedSources=null}={}){
  const sprites=new Map(),stages=new Map(),obstacleSprites=new Map();
  const miniature=createMiniatureFrames({makeCanvas,onReady,enabled:!paperdollSource&&!bruiserSources&&!rogueSources&&!rangedSources});
- const armory=createArmoryRenderer({makeCanvas,onReady});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
+ const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:96});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&typeof Image==='function')armory.prepare().catch(()=>{});if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
