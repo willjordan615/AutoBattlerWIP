@@ -1,6 +1,6 @@
 // A bounded presentation-only replay of actual final combat snapshots. Never
 // advance, clone, or restore the simulation RNG or authoritative match state.
-import {replayRenderBattle} from './render-interpolation.js?v=2026-12-04-animation-5343';
+import {replayRenderBattle} from './render-interpolation.js?v=2026-12-04-motion-5344';
 export const REPLAY_SECONDS=1.0,ROUND_REPLAY_SECONDS=.6,REPLAY_RATE=.5,CELEBRATION_MS=950;
 function focusOf(subjects){
  if(!subjects.length)return {x:360,y:260,spreadX:720,spreadY:520};
