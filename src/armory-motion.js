@@ -257,7 +257,7 @@ function gaitKey(type,i){
   weaponAngle:ready.weaponAngle+(type==='ranged'?.06:.16)*k.near/.17};
 }
 function gaitPose(type,phase,weight){
- const q=((phase/TAU%1+1)%1)*GAIT.length,i=Math.floor(q);
+ const q=(((phase/TAU+.5)%1+1)%1)*GAIT.length,i=Math.floor(q);
  const pose=segment(gaitKey(type,i),gaitKey(type,(i+1)%GAIT.length),q-i,2);
  const w=weight<.12?0:weight<.37?.25:weight<.62?.5:weight<.85?.75:1;
  return w===1?pose:blendPoses(readyPose(type),pose,w);

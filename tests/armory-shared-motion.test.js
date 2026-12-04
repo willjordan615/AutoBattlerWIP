@@ -138,3 +138,18 @@ test('dodge rolls a complete turn, tucks around its center, and returns to neutr
   assert.equal(armoryMotionPose(piece,now,false).rollAngle,undefined);
  }
 });
+
+test('shared squash and lift preserve the base and move attachment sockets coherently',()=>{
+ const p={bodyScaleY:.875,bodyScaleX:1.0625};
+ assert.deepEqual(armoryBodyPoint({x:120,y:225},p),{x:120,y:225});
+ assert.deepEqual(armoryBodyPoint({x:152,y:161},p),{x:154,y:169});
+ assert.deepEqual(armoryBodyPoint({x:120,y:225},{...p,bodyLift:12}),{x:120,y:213});
+ for(const type of ARMORY_CHASSIS){
+  const flank=sampleArmoryClip(type+'Mobility:flank',.22),intercept=sampleArmoryClip(type+'Mobility:intercept',.48);
+  assert.ok(flank.bodyLift>=15);assert.ok(intercept.bodyScaleY<.95);
+  for(const ability of ['followthrough','disengage']){
+   const pose=armoryMotionPose({type,motionBlend:1,gaitPhase:Math.PI/2,visualMobility:{ability,active:true,born:0}},.1);
+   assert.equal(pose.bodyLift,undefined);
+  }
+ }
+});
