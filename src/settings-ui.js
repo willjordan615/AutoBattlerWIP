@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-04-emotes-5352';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-04-celebrate-5353';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

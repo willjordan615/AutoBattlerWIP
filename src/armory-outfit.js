@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-04-emotes-5352';
-import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-04-emotes-5352';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-04-emotes-5352';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-emotes-5352';
-import {ARMORY} from './armory-data.js?v=2026-12-04-emotes-5352';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-04-emotes-5352';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-04-celebrate-5353';
+import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-04-celebrate-5353';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-04-celebrate-5353';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-celebrate-5353';
+import {ARMORY} from './armory-data.js?v=2026-12-04-celebrate-5353';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-04-celebrate-5353';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

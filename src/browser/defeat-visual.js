@@ -1,5 +1,7 @@
 // Cosmetic tabletop miniature collapse. All state lives in the browser.
 export const DEFEAT_DURATION=.60,CHAIN_MEMORY=.75;
+export const DEFEAT_VARIANTS=Object.freeze(['topple','sideways','kneel','sit']);
+export function defeatVariant(id,tick,round=0){let n=Math.imul((id||0)+1,0x9e3779b1)^Math.imul((tick||0)+1,0x85ebca6b)^Math.imul(round+1,0xc2b2ae35);n=Math.imul(n^(n>>>16),0x7feb352d);return DEFEAT_VARIANTS[(n>>>0)%DEFEAT_VARIANTS.length];}
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function createDefeatTracker(){
  const seen=new Set(),dead=new Set(),shocked=new Map();
@@ -16,16 +18,17 @@ export function createDefeatTracker(){
    if(!seen.has(u.id)&&battle.tick!==1)continue;
    const direction=Math.cos(u.facing||0)>=0?-1:1;
    out.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,x:u.x,y:u.y,facing:u.facing||0,direction,
-    radius:null,burn:!!(u.effects?.burn?.until>now),shock:now-(shocked.get(u.id)??-Infinity)<=CHAIN_MEMORY,born:now,duration:DEFEAT_DURATION});
+    radius:null,variant:defeatVariant(u.id,battle.tick,battle.round||0),burn:!!(u.effects?.burn?.until>now),shock:now-(shocked.get(u.id)??-Infinity)<=CHAIN_MEMORY,born:now,duration:DEFEAT_DURATION});
   }
   return out;
  }
  return {reset,sync};
 }
-export function defeatPose(age,type,reducedMotion=false){
+export function defeatPose(age,type,reducedMotion=false,variant='topple'){
  const fall=clamp(age/(type==='bruiser'?.25:.20)),ease=fall*fall*(3-2*fall);
  const fade=1-clamp((age-.29)/.31);
- return {tilt:reducedMotion?0:ease*1.35,drop:reducedMotion?0:ease*8,alpha:fade,scatter:reducedMotion?0:ease,sparks:clamp((age-.22)/.38)};
+ const styles={topple:[1.35,8,0],sideways:[-.95,5,3],kneel:[.12,1,9],sit:[.30,3,13]},[tilt,drop,sink]=styles[variant]||styles.topple;
+ return {tilt:reducedMotion?0:ease*tilt,drop:reducedMotion?0:ease*drop,sink:reducedMotion?0:ease*sink,alpha:fade,scatter:reducedMotion?0:ease,sparks:clamp((age-.22)/.38)};
 }
 // Small fixed-count motes and angular magical crackles, deterministic at any
 // replay time. No particle allocations, physics, or random draws.

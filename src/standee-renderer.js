@@ -1,18 +1,18 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-04-emotes-5352';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-emotes-5352';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform} from './armory-motion.js?v=2026-12-04-emotes-5352';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-04-emotes-5352';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-emotes-5352';
-import {selectEmote} from './armory-emotes.js?v=2026-12-04-emotes-5352';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-emotes-5352';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-emotes-5352';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-emotes-5352';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-emotes-5352';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-emotes-5352';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-emotes-5352';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-emotes-5352';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-emotes-5352';
-import {drawFadingTrail} from './mobility-visual.js?v=2026-12-04-emotes-5352';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-04-celebrate-5353';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-celebrate-5353';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-04-celebrate-5353';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-04-celebrate-5353';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-celebrate-5353';
+import {selectEmote} from './armory-emotes.js?v=2026-12-04-celebrate-5353';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-celebrate-5353';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-celebrate-5353';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-celebrate-5353';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-04-celebrate-5353';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-04-celebrate-5353';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-04-celebrate-5353';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-04-celebrate-5353';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-04-celebrate-5353';
+import {drawFadingTrail} from './mobility-visual.js?v=2026-12-04-celebrate-5353';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -30,13 +30,14 @@ const ellipse=(ctx,x,y,rx,ry,fill,stroke=null,width=1)=>{
 export function poseFor(piece,time,animate=true){
  const facing=Number.isFinite(piece.facing)?piece.facing:0;
  const flip=Math.cos(facing)<-.1?-1:1;
- if(!animate)return {flip,bob:piece.jump||0,lean:0};
+ if(!animate||piece.visualEmote?.id==='highfive')return {flip,bob:piece.jump||0,lean:0};
  if(Number.isFinite(piece.motionBlend))return {flip,...weightedPose(piece,time)};
  const move=piece.moving?1:0,phase=piece.attackPhase;
  const bob=piece.jump>0?piece.jump:move?Math.abs(Math.sin(time*13+piece.id*.7))*(piece.type==='rogue'?.85:1.7):Math.sin(time*3+piece.id)*(piece.type==='rogue'?.15:.45);
  const lean=piece.type==='rogue'?0:ARMORY_CHASSIS.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
+export function highFiveHandPoint(piece,side){const pose=sampleHighFive(piece.type,.48),p=armoryUpperPoint(armoryGrip(pose,'far'),pose),s=artScale(piece.r,piece.y,0,piece.type)*ARMORY_BATTLE_SCALE;return {x:piece.x+side*(p.x-120)*s,y:piece.y+(p.y-225)*s};}
 export function standeeShieldBounds(piece,time,animate=true){
  const {x,y,r,type}=piece,pose=poseFor(piece,time,animate),s=artScale(r,y,pose.bob,type);
  const motion=armoryMotionPose(piece,time,animate),roll=armoryRollTransform(motion);
@@ -127,20 +128,20 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   base(ctx,p);
   if(art){ctx.save();if(Number.isFinite(p.summonOpacity))ctx.globalAlpha=p.summonOpacity;ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
    drawArt(ctx,art,s);ctx.restore();}
-  if(p.enchantment?.burning||p.enchantment?.chain)drawWeaponGlow(ctx,[weaponPoint(p,time,animate)],p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
+  if(!(p.type==='ranged'&&p.visualEmote?.id==='highfive')&&(p.enchantment?.burning||p.enchantment?.chain))drawWeaponGlow(ctx,[weaponPoint(p,time,animate)],p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
   // Draw the near edge over the artwork so boots and equipment cannot hide affiliation.
   ctx.save();ctx.beginPath();ctx.ellipse(x,y+1,r+1.5,r*.69,0,.16,Math.PI-.16);ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();ctx.restore();
   return true;
  }
  function defeat(ctx,p,age,reducedMotion=false){
   if(age<0||age>=.6)return;
-  const {x,y,r,type}=p,art=customFrame(p,0,false),scale=artScale(r,y,0,type);
-  const pose=defeatPose(age,type,reducedMotion),flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
+  const {x,y,r,type}=p,fit=armoryOutfit(p),pose=defeatPose(age,type,reducedMotion,p.variant),motion=reducedMotion?sampleArmoryClip(type+'Idle',0):sampleArmoryDefeat(type,p.variant,Math.min(1,age/.30)),art=fit?armory.frame(fit,p.color,motion,type):null,scale=artScale(r,y,0,type);
+  const flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
   // The miniature and its coin base topple/fade; detached costume/equipment
   // layers are existing tinted WebP tiles, not anatomical effects.
   if(art&&pose.alpha>0){
    ctx.save();ctx.globalAlpha=pose.alpha*.8;base(ctx,p);ctx.restore();
-   ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3);ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
+   ctx.save();ctx.globalAlpha=pose.alpha;ctx.translate(x+side*pose.drop,y+pose.drop*.3+(pose.sink||0));ctx.rotate(side*pose.tilt);ctx.scale(flip,1);drawArt(ctx,art,scale);ctx.restore();
   }
   drawDefeatSparks(ctx,p,age,Math.max(.65,scale),reducedMotion);
  }

@@ -15,5 +15,5 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: npm run audit:architecture
-      - run: node --test tests/armory-shared-motion.test.js tests/standee-renderer.test.js tests/animation-motion.test.js tests/mobility-visual.test.js tests/vfx-particles.test.js tests/armory-emotes.test.js tests/victory-replay.test.js
+      - run: node --test tests/armory-shared-motion.test.js tests/standee-renderer.test.js tests/animation-motion.test.js tests/mobility-visual.test.js tests/vfx-particles.test.js tests/armory-emotes.test.js tests/victory-replay.test.js tests/defeat-visual.test.js
       - run: node scripts/armory-browser-qa.js

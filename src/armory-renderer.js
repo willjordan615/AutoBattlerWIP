@@ -1,15 +1,15 @@
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-04-emotes-5352';
-import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-04-emotes-5352';
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-04-emotes-5352';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-04-emotes-5352';
-import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-04-emotes-5352';
-import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-04-emotes-5352';
-import {ARMORY} from './armory-data.js?v=2026-12-04-emotes-5352';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-emotes-5352';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-emotes-5352';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-04-emotes-5352';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-emotes-5352';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-emotes-5352';
+import {faceSlotVisible} from './armory-face-data.js?v=2026-12-04-celebrate-5353';
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-04-celebrate-5353';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-04-celebrate-5353';
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-04-celebrate-5353';
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-04-celebrate-5353';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-04-celebrate-5353';
+import {ARMORY} from './armory-data.js?v=2026-12-04-celebrate-5353';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-04-celebrate-5353';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-04-celebrate-5353';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-04-celebrate-5353';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-04-celebrate-5353';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-04-celebrate-5353';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -23,7 +23,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-04-emotes-5352',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-04-celebrate-5353',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){
@@ -55,12 +55,12 @@ export function armoryDrawList(value,pose='idle'){
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- if(p.front)part(q.near.arm,q.near.armDest,'near');part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
  if(combined)item(outfit.outer);else item(outfit.head);
  if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
- if(p.front)part(q.near.hand,q.near.handDest,'near');
+ if(p.front)part(q.near.hand,q.near.handDest,'near');if(p.freeFarHand)part(q.far.hand,q.far.handDest,'far');
  return result;
 }
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
@@ -141,11 +141,11 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
      if(part.angle||part.reach||part.clip||part.exclude){ctx.save();try{if(part.angle||part.reach){ctx.translate(...part.pivot);ctx.rotate(part.angle||0);if(part.reach)ctx.scale(part.reach,1);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
      else ctx.drawImage(image,...part.source,...part.dest);
-     if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
+     if(part.partId?.startsWith('hand-')&&part.side==='far'&&!motion.freeFarHand&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
     }finally{ctx.restore();}
    }
-   if(propNames.includes('staff')||propNames.includes('bow')){ctx.save();try{upper();if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=parts.find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}finally{ctx.restore();}}
+   if(!motion.freeFarHand&&(propNames.includes('staff')||propNames.includes('bow'))){ctx.save();try{upper();if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=parts.find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}finally{ctx.restore();}}
    return true;
   }finally{ctx.restore();}
  }
