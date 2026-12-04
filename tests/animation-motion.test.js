@@ -1,29 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {animationFrame,frameParts,midpoint,blendedPose,warmAnimationFrames,weightedPose,createAnimationMotion,rangedFrameState} from '../src/browser/animation-motion.js';
-import {bruiserWeaponPoint,slashPose} from '../src/bruiser-paperdoll.js';
-import {lightPaperdollPose} from '../src/standee-art.js';
-import {rangedWeaponPoint} from '../src/ranged-paperdoll.js';
-test('articulated midpoint blends joints without rotating through the long arc',()=>{
- const k=midpoint(11,12),p=slashPose(k),a=slashPose(11),b=slashPose(12);
- assert.deepEqual(frameParts(k),[11,12]);assert.equal(p.arm,(a.arm+b.arm)/2);
- assert.ok(Math.abs(Math.abs(blendedPose([[3],[-3]],midpoint(0,1),[0])[0])-Math.PI)<1e-8);
- assert.ok(Number.isFinite(bruiserWeaponPoint(k).x));assert.equal(lightPaperdollPose('rogue',midpoint(7,8)).rear,(lightPaperdollPose('rogue',7).rear+lightPaperdollPose('rogue',8).rear)/2);
- assert.ok(rangedFrameState(midpoint(7,8)).charge>.33);assert.ok(Number.isFinite(rangedWeaponPoint(1,midpoint(7,8)).y));
-});
-test('actual phase duration drives windup and recovery, with a release pose on the real transition',()=>{
- for(const type of ['bruiser','rogue','ranged'])for(let variant=0;variant<3;variant++){
-  const p={id:1,type,motionBlend:0,attackPhase:'windup',attackDuration:.5,attackElapsed:0};
-  assert.equal(animationFrame(p,0,variant),2);
-  const held=animationFrame({...p,attackElapsed:.49},0,variant);
-  assert.equal(held,(type==='bruiser'?7:9)+variant*6);
-  const release=animationFrame({...p,attackPhase:'recovery',attackElapsed:0},0,variant);
-  assert.equal(release,(type==='bruiser'?8:10)+variant*6);
-  assert.equal(animationFrame({...p,attackPhase:'recovery',attackElapsed:.5},0,variant),2);
-  for(let i=0;i<=50;i++)assert.ok(warmAnimationFrames(type).includes(animationFrame({...p,attackElapsed:i/100},0,variant)));
-  assert.ok(warmAnimationFrames(type).length<=50);
- }
-});
+import {weightedPose,createAnimationMotion} from '../src/browser/animation-motion.js';
 test('measured movement eases in and out without touching the engine state',()=>{
  const m=createAnimationMotion(),u={id:1,type:'bruiser',x:0,y:0,hp:100},battle={time:0,units:[u]};
  assert.equal(m.decorate(battle).units[0].motionBlend,0);battle.time=.05;u.x=3;
@@ -41,10 +18,6 @@ test('stride tracks distance, settles at rest, and ignores large displacements; 
  battle.time=.15;u.x=100;const displaced=m.decorate(battle).units[0];assert.equal(displaced.gaitPhase,hit.gaitPhase);assert.ok(displaced.visualRecoil<hit.visualRecoil);assert.equal(u.visualRecoil,undefined);
  m.reset();assert.equal(m.decorate(battle).units[0].visualRecoil,0);
 });
-test('cloth follows body release rather than peaking on the same frame',()=>{
- for(const type of ['rogue','ranged'])assert.ok(Math.abs(lightPaperdollPose(type,11).cape)>Math.abs(lightPaperdollPose(type,10).cape));
-});
-
 test('Rogue stays upright through movement, attack and recoil without changing other styles',()=>{
  for(const phase of [null,'windup','recovery'])for(const motionBlend of [0,.5,1])for(const attackElapsed of [0,.1,.2]){
   const p={type:'rogue',id:1,motionBlend,attackPhase:phase,attackDuration:.2,attackElapsed,motionInertia:1,visualRecoil:1};

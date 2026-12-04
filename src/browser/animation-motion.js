@@ -1,5 +1,4 @@
-// Art-only animation curves. Intermediate frames are finite, reusable joint poses,
-// not crossfaded silhouettes or per-frame dynamic atlases.
+// Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -10,59 +9,7 @@ export const MOTION_STYLE=Object.freeze({
  ranged:{stride:10.5,stepLength:28,bob:1.05,lean:.06,settle:.13,anticipation:.045,release:.065,weightShift:.03,recoil:.045,idle:.27}
 });
 const style=type=>MOTION_STYLE[type]||MOTION_STYLE.ranged;
-export function midpoint(a,b){return a===b?a:25+Math.min(a,b)*25+Math.max(a,b);}
-export function frameParts(index){
- if(Number.isInteger(index)&&index>=25){const v=index-25,a=Math.floor(v/25),b=v%25;if(a>=0&&b<25&&a<b)return [a,b];}
- const i=Number.isInteger(index)&&index>=0&&index<25?index:0;return [i,i];
-}
-export function blendedPose(poses,index,angleIndices=[]){
- const [a,b]=frameParts(index),p=poses[a]||poses[0],q=poses[b]||p;
- if(a===b)return p;
- return p.map((v,i)=>angleIndices.includes(i)?v+Math.atan2(Math.sin(q[i]-v),Math.cos(q[i]-v))*.5:mix(v,q[i],.5));
-}
-const phaseOf=i=>i>=7?(i-7)%6:-1;
-export function rangedFrameState(index){
- const [a,b]=frameParts(index),pa=phaseOf(a),pb=phaseOf(b);
- const charge=p=>p>=0&&p<3?(p+1)/3:p===3?1:p===4?.4:0;
- const aim=p=>p>=0&&p<3;
- return {charge:(charge(pa)+charge(pb))/2,aim:aim(pa)||aim(pb)};
-}
-function sequence(type,phase,variant){
- const o=(variant===1||variant===2?variant:0)*6;
- if(type==='bruiser')return phase==='windup'?[2,11+o,12+o,7+o]:[8+o,9+o,10+o,2];
- return phase==='windup'?[2,7+o,8+o,9+o]:[10+o,11+o,12+o,2];
-}
-function between(a,b,t){return t<.25?a:t<.75?midpoint(a,b):b;}
-function track(keys,t){
- const q=clamp(t)*(keys.length-1),i=Math.min(keys.length-2,Math.floor(q));
- return between(keys[i],keys[i+1],q-i);
-}
 const gaitPhase=(piece,time,st)=>Number.isFinite(piece.gaitPhase)?piece.gaitPhase:time*st.stride+(piece.id||0)*.7;
-export function animationFrame(piece,time,variant=0){
- const clock=piece.poseTime??time,phase=piece.attackPhase,elapsed=piece.poseElapsed??piece.attackElapsed??0;
- if(phase==='windup'||phase==='recovery'){
-  const duration=piece.attackDuration||ATTACK_TIMING[piece.type]?.[phase]||.2;
-  const t=clamp(elapsed/Math.max(.001,duration));
-  // Heavy windup builds slowly; recovery begins with the real release pose.
-  const progress=phase==='windup'?smooth(t):t;
-  return track(sequence(piece.type,phase,variant),progress);
- }
- const w=clamp(piece.motionBlend??(piece.moving?1:0)),st=style(piece.type);
- const gait=(Math.sin(gaitPhase(piece,clock,st))+1)/2;
- const idle=(Math.sin(clock*2.8+(piece.id||0)*.7)+1)/2;
- if(w<.25)return track([1,2,3],idle);
- if(w<.75){const i=Math.round(gait*2);return midpoint(1+i,4+i);}
- return track([4,5,6],gait);
-}
-export function warmAnimationFrames(type){
- const keys=new Set(Array.from({length:25},(_,i)=>i));
- for(const [a,b] of [[1,2],[2,3],[4,5],[5,6],[1,4],[2,5],[3,6]])keys.add(midpoint(a,b));
- for(let variant=0;variant<3;variant++)for(const phase of ['windup','recovery']){
-  const frames=sequence(type,phase,variant);
-  for(let i=1;i<frames.length;i++)keys.add(midpoint(frames[i-1],frames[i]));
- }
- return [...keys];
-}
 export function weightedPose(piece,time){
  const clock=piece.poseTime??time,st=style(piece.type),id=piece.id||0,w=clamp(piece.motionBlend??(piece.moving?1:0));
  const phase=piece.attackPhase,duration=piece.attackDuration||ATTACK_TIMING[piece.type]?.[phase]||.2;

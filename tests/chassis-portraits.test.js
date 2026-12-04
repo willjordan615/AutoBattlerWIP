@@ -5,12 +5,11 @@ import {CHASSIS_PORTRAITS,PORTRAIT_TYPES,createChassisPortraits} from '../src/br
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('initial requests preload the actual default gameplay atlases, not the painted placeholders',()=>{
  const html=read('index.html'),css=read('presentation.css');
- assert.equal(CHASSIS_PORTRAITS.length,2);
+ assert.equal(CHASSIS_PORTRAITS.length,9);
  for(const url of CHASSIS_PORTRAITS){
   const type=url.includes('.webp')?'image/webp':'image/png';
   assert.ok(html.includes('rel="preload" as="image" type="'+type+'" href="'+url+'"'));
-  const filename=url.split('/').at(-1).split('?')[0],loader=read('src/miniature-frames.js');
-  assert.ok(loader.includes(filename));assert.ok(loader.includes(url.split('?')[1]));
+  const filename=url.split('/').at(-1).split('?')[0];assert.ok(readFileSync(new URL('../assets/art/'+filename,import.meta.url)).length>0);assert.ok(read('src/armory-renderer.js').includes(url.split('?')[1]));
  }
  for(const type of PORTRAIT_TYPES)assert.ok(css.includes('--portrait-'+type));
  assert.doesNotMatch(html,/-painted\.webp/);

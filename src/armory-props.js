@@ -1,5 +1,4 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {drawRangedBow} from './ranged-paperdoll.js?v=2026-12-04-motion-5340';
 import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-04-motion-5340';
 import {armoryGrip,normalizeArmoryPose,armoryBodyPoint} from './armory-motion.js?v=2026-12-04-motion-5340';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
@@ -44,6 +43,15 @@ export function drawArmoryProp(ctx,atlas,name,pose){
 
 // Reuse the existing illustrated archer's decorative bow silhouette.
 // The Armory attaches it to the shared hand pose; no new simulation behavior.
+function stroke(g,points,color,width){
+ g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);
+ g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();
+}
+function drawRangedBow(g,hand,other,aim){
+ const [x,y]=hand,shape=[[x-9,y-31],[x+1,y-24],[x+7,y-14],[x+2,y],[x+7,y+14],[x+1,y+24],[x-9,y+31]];
+ stroke(g,shape,'#28222a',5);stroke(g,shape,'#ad8050',2.8);
+ stroke(g,[shape[0],aim?other:[x-9,y],shape.at(-1)],'#eee2c9',1.1);
+}
 export function drawArmoryBow(ctx,pose){
  const p=normalizeArmoryPose(pose),grip=armoryGrip(p,'far'),other=armoryGrip(p,'near'),scale=1.55;
  ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.bowDraw===true);}finally{ctx.restore();}

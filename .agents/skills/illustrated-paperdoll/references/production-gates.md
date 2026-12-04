@@ -13,4 +13,4 @@ Read [binding art direction](../../../../docs/agent-guides/miniature-art-directi
 - Verify actual near/far hands, wrist axis, thumb/cuff, grip sockets and layer order. Declare two-handed occupancy; constrain only genuine fit/pose compatibility.
 - Hoods, helmets, masks, hair, face features and ornaments remain independently selectable with explicit occlusion/hide rules. Apparel works across chassis.
 - Genuine alpha: reject opaque checkerboards, baked shadows, halos and crop defects.
-- Runtime and universal editor use actual packed assets/descriptors; keep fallback. Follow unchanged verified binary transfer, exact-byte HTTP delivery, browser decoding and real rendered appearance. Record actual checks and blockers.
+- Runtime and universal editor use actual packed assets/descriptors; keep only the simple token fallback. Follow unchanged verified binary transfer, exact-byte HTTP delivery, browser decoding and real rendered appearance. Record actual checks and blockers.

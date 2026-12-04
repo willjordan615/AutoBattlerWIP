@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint} from '../src/armory-motion.js';
-import {miniaturePose} from '../src/miniature-frames.js';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryPoseIndex} from '../src/armory-motion.js';
 import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
 import {armoryPropPoint} from '../src/armory-props.js';
 test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{
@@ -16,7 +15,7 @@ test('missing profiles resolve stable valid outfits without replacing saved choi
 test('Armory preview and combat share the illustrated semantic clock',()=>{
  for(const type of ARMORY_CHASSIS)for(const attackPhase of ['windup','recovery'])for(let i=0;i<=100;i++){
   const poseElapsed=i/100,piece={type,attackPhase,attackDuration:1,poseElapsed};
-  const expected=normalizeArmoryPose(ARMORY_ACTION_POSES[type][miniaturePose(piece,0)]);
+  const expected=normalizeArmoryPose(ARMORY_ACTION_POSES[type][armoryPoseIndex(piece,0)]);
   assert.deepEqual(armoryMotionPose(piece,0),expected);
   assert.deepEqual(sampleArmoryClip(type+(attackPhase==='windup'?'Windup':'Recovery'),poseElapsed),expected);
   assert.ok(Object.values(armoryPropPoint(type,expected)).every(Number.isFinite));
@@ -51,4 +50,14 @@ test('active motion draws every preexisting arm and hand shape without extreme s
   }
  }
  assert.equal(arms.size,7);assert.equal(hands.size,8);
+});
+
+test('semantic clock retains original holds and all four forward-grip gait frames',()=>{
+ for(const type of ARMORY_CHASSIS){
+  const p={type,id:1,attackDuration:1},ready=type==='rogue'?2:0;
+  assert.equal(armoryPoseIndex(p,0,false),ready);
+  assert.deepEqual([0,.24,.25,.99].map(attackElapsed=>armoryPoseIndex({...p,attackPhase:'windup',attackElapsed},0)),[ready,ready,4,4]);
+  assert.deepEqual([0,.38,.72,.94].map(attackElapsed=>armoryPoseIndex({...p,attackPhase:'recovery',attackElapsed},0)),[5,6,type==='rogue'?2:7,ready]);
+  assert.deepEqual([.1,1.1,2.1,3.1].map(q=>armoryPoseIndex({...p,moving:true,gaitPhase:q*Math.PI/2},0)),[0,1,2,3]);
+ }
 });

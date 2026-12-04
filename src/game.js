@@ -24,7 +24,6 @@ import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-04-motion-53
 import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-04-motion-5340';
 import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-04-motion-5340';
 import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-04-motion-5340';
-import {rangedAppearance} from './ranged-paperdoll.js?v=2026-12-04-motion-5340';
 import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-04-motion-5340';
 import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-04-motion-5340';
 import {summonWarmTasks} from './browser/summoning.js?v=2026-12-04-motion-5340';
@@ -50,7 +49,7 @@ let historyUI=null,accountUI=null,settingsUI=null,settings=loadSettings(),profil
 const particles=createParticles(),particleGPU=createParticleGPU();
 // Future vanity loadout adapter: owner/fighter/effect lookup, independent of engine and team colors.
 const cosmeticFor=(_owner,_fighter,_effect)=>null;
-const appearanceFor=unit=>unit&&standeeActive?(standees.projectileAppearance(unit)??(standees.miniatureReady()?5:rangedAppearance(unit.id,match?.seed))):0;
+const appearanceFor=unit=>unit&&standeeActive?(standees.projectileAppearance(unit)??5):0;
 const frameGate=createFrameGate(),advisor=createPerformanceAdvisor();
 const chassisPortraits=createChassisPortraits();
 const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(standeeActive){standees.preview($('standeePreview'));draw();}if(view!=='fight')prepareGraphics(true);}});let standeeActive=false;

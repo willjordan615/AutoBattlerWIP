@@ -2,7 +2,6 @@
 // The same semantic cell clock drives the original illustrations, the Armory,
 // and any fighter wearing a modular outfit. No gameplay RNG or timing changes.
 import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5340';
-import {miniaturePose} from './miniature-frames.js?v=2026-12-04-motion-5340';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 // Independent side-specific arm drawings from the original production atlas.
@@ -90,14 +89,19 @@ export function normalizeArmoryPose(value){
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
  return {name:Object.hasOwn(poses,name)?name:'idle',near:angle(value?.near),far:angle(value?.far),...(bodyAngle?{bodyAngle}:{}),...extra};
 }
+// Single semantic clock for the shared Armory pose library.
+export function armoryPoseIndex(piece,time,animate=true){
+ const ready=piece.type==='rogue'?2:0;
+ if(!animate)return ready;
+ const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,piece.attackDuration||.2),0,1);
+ if(piece.attackPhase==='windup')return t<.25?ready:4;
+ if(piece.attackPhase==='recovery')return t<.38?5:t<.72?6:t<.94?(piece.type==='rogue'?2:7):ready;
+ const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0;
+ return (piece.motionBlend??(piece.moving?1:0))>=.25?Math.floor(((gait/TAU%1+1)%1)*4):ready;
+}
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type);
- if(!animate)return normalizeArmoryPose(ARMORY_ACTION_POSES[type][type==='rogue'?2:0]);
- // The source atlas's semantic holds remain authoritative; no extra limb
- // oscillation and no interpolation through incompatible drawn silhouettes.
- const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0;
- const walking=!['windup','recovery'].includes(piece.attackPhase)&&(piece.motionBlend??(piece.moving?1:0))>=.25;
- const index=walking?Math.floor(((gait/TAU%1+1)%1)*4):miniaturePose({...piece,type,gaitPhase:gait},time,animate);
+ const index=armoryPoseIndex({...piece,type},time,animate);
  return normalizeArmoryPose(ARMORY_ACTION_POSES[type][index]);
 }
 export function sampleArmoryClip(name,progress){

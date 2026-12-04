@@ -26,17 +26,17 @@ function drawPart(ctx, atlas, part, angle = 0) {
 }
 ```
 
-Group attached decorative equipment inside its limb transform. Whole-body bob/lean and facing flips are presentation only. Test idle/reduced motion, steps, and the existing timing of anticipation/release/recovery. Use a bounded per-team/per-appearance frame cache rather than full frame PNG sequences. The previous project used 25 pose indices including three cosmetic attack variations; adapt rather than requiring exactly 25 in other games.
+Group attached decorative equipment inside its limb transform. Whole-body bob/lean and facing flips are presentation only. Test idle/reduced motion, steps, and the existing timing of anticipation/release/recovery. Use a bounded per-team/per-appearance frame cache rather than full frame PNG sequences. Use the shared Armory semantic clip library; do not reintroduce retired pose-index systems.
 
 ## Second-generation articulated rigs
 
-For the stylized redraw, use the simplest independently segmented rig supporting intended poses and modular cosmetics; the old twenty-part rig is an implementation example, not a required joint count. Follow [character animation](../../character-animation/SKILL.md) for authored key poses and playback. The retired `src/bruiser-v2-rig.js` in Git history is a concrete implementation: 20 regions, local 96 × 112 art space, separate held equipment, a hierarchical transform per component, and a shared weapon socket.
+For the stylized redraw, use the simplest independently segmented rig supporting intended poses and modular cosmetics; the old twenty-part rig is an implementation example, not a required joint count. Follow [character animation](../../character-animation/SKILL.md) for authored key poses and playback. The active Armory has independently selected arm, hand and leg shapes, shared held-prop sockets and a fixed foot anchor.
 
 - Record actual source rectangles, neutral destinations, pivot coordinates and draw order after inspecting the extracted atlas. Never guess atlas coordinates from an unrelated design.
 - Define parent relationships (torso → upper arm → forearm → equipment; hip → thigh → shin → boot). Overlap adjacent armor pieces enough to conceal joints throughout the intended motion. Draw nearer shoulder armor over the connection.
 - Keep authored pose tables finite and interpolate joint parameters with per-transition timing and easing, not whole sprite images. Preserve existing animation timing and the common ground anchor; use separate secondary cloth motion and distinct silhouettes. Reuse reduced-motion, prewarming and cache contracts.
 - Evaluate every frame for clipped limbs, disconnected joints and grip alignment; inspect both the enlarged assembled preview and actual mobile rendering. The v2 architecture alone does not establish that visual quality improved.
-- Keep the previous skin available when comparing a redesign, with stable cosmetic-only weighting if appropriate. Use the resolved loaded appearance for both art and effect sockets, and preload the default portrait atlas.
+- Compare redesigns with archived reference art or an isolated development branch, not a second production renderer. Use the resolved loaded appearance for both art and effect sockets, and preload the default portrait atlas.
 - Test source rectangle bounds and overlap, independent equipment draw calls, finite transforms, socket alignment, stable cache identity and exact served bytes.
 
 ## Ownership and cosmetic identity
@@ -56,4 +56,4 @@ This example is for two equal-probability variants with stable numeric IDs. Use 
 
 ## Delivery checklist
 
-The prior integration initially fell back to vector artwork because the production HTTP allowlist omitted the two new WebP paths. Asset validity tests alone did not catch it. Ensure exact URLs return 200 with image/webp, compare bytes, check real browser decoding, and verify a newly rendered sprite is from the illustrated atlas. Do not loosen the server's general access policy. Keep the fallback for genuine load failure, and surface load problems in development diagnostics. If releasing, synchronize build/cache identifiers and inspect the deployed commit and live assets.
+The prior integration initially fell back to vector artwork because the production HTTP allowlist omitted the two new WebP paths. Asset validity tests alone did not catch it. Ensure exact URLs return 200 with image/webp, compare bytes, check real browser decoding, and verify a newly rendered sprite is from the illustrated atlas. Do not loosen the server's general access policy. Keep the simple token fallback for genuine load failure, and surface load problems in development diagnostics. If releasing, synchronize build/cache identifiers and inspect the deployed commit and live assets.

@@ -1,16 +1,17 @@
-import {miniatureWeaponPoint} from '../miniature-frames.js?v=2026-12-04-motion-5340';
 import {animationFields} from './animation-motion.js?v=2026-12-04-motion-5340';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-motion-5340';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r11';
-import {standeeShieldBounds,artScale,standeeWeaponPoint} from '../standee-renderer.js?v=2026-12-04-motion-5340';
-import {rangedWeaponPoint} from '../ranged-paperdoll.js?v=2026-12-04-motion-5340';
+import {standeeShieldBounds,artScale,standeeWeaponPoint,armoryLocalSocket} from '../standee-renderer.js?v=2026-12-04-motion-5340';
+import {sampleArmoryClip} from '../armory-motion.js?v=2026-12-04-motion-5340';
+import {STARTER_OUTFITS} from '../armory-outfit.js?v=2026-12-04-motion-5340';
+const fallbackFit=appearance=>({...STARTER_OUTFITS.ranged,...([1,3,5].includes(appearance)?{}:{weapon:'bow'})});
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.
 export function projectilePoint(shot,standee,appearance=0,animate=true,resolveSocket=null){
  const source=shot.source,origin=shot.volley?.origin,direction=shot.volley?.direction;
  if(!standee||source?.type!=='ranged'||!source.chassis||!origin||!Number.isFinite(direction))return {x:shot.x,y:shot.y};
- const scale=artScale(radiusOf(source),origin.y,0,'ranged'),socket=resolveSocket?.(source,animate)||(appearance===5?miniatureWeaponPoint('ranged',animate?5:0):rangedWeaponPoint(appearance,animate?10:0));
+ const scale=artScale(radiusOf(source),origin.y,0,'ranged'),socket=resolveSocket?.(source,animate)||armoryLocalSocket('ranged',sampleArmoryClip(animate?'rangedRecovery':'rangedIdle',0),fallbackFit(appearance));
  const flip=Math.cos(direction)<-.1?-1:1;
  const t=Math.min(1,Math.max(0,(shot.distanceTraveled||0)/65)),blend=t*t*(3-2*t);
  // Ease sideways from the grip/crystal onto the elevated flight path.
@@ -24,7 +25,7 @@ export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resol
   return {x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,scale:1};
  }
  const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
- return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,appearance);
+ return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,piece.type==='ranged'?fallbackFit(appearance):STARTER_OUTFITS[piece.type]);
 }
 export function bodyBounds(u,time,standee=false,animate=true){
  const r=CHASSIS[u.type]&&u.chassis?radiusOf(u):11;
