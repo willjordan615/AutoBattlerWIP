@@ -1,5 +1,5 @@
-import {loadGuest} from './guest-client.js?v=2026-12-04-cartoon-5351';
-import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-04-cartoon-5351';
+import {loadGuest} from './guest-client.js?v=2026-12-04-emotes-5352';
+import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-04-emotes-5352';
 async function request(enabled){
  await loadGuest();
  const res=await fetch('./api/history',{method:enabled===undefined?'GET':'POST',...(enabled===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})}),cache:'no-store',signal:AbortSignal.timeout(10000)});
