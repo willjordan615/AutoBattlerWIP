@@ -1,7 +1,7 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
 import {drawRangedBow} from './ranged-paperdoll.js?v=2026-12-03-armory-5338';
 import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
-import {armoryGrip,normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
+import {armoryGrip,normalizeArmoryPose,armoryBodyPoint} from './armory-motion.js?v=2026-12-03-armory-5338';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.
@@ -24,11 +24,11 @@ export function armoryPropTransform(name,pose){
  return {...grip,rotation:orientation(name,p)-spec.angle};
 }
 export function armoryPropPoint(type,pose,outfit){
- const name=armoryPropNames(type,outfit)[0];if(name==='bow'){const grip=armoryGrip(pose,'far');return {x:grip.x+3,y:grip.y};}
+ const name=armoryPropNames(type,outfit)[0];if(name==='bow'){const grip=armoryGrip(pose,'far');return armoryBodyPoint({x:grip.x+3,y:grip.y},pose);}
  const spec=ARMORY_PROPS[name],transform=armoryPropTransform(name,pose);
  if(!spec||!transform)return null;
  const dx=(spec.tip[0]-spec.grip[0])*spec.scale,dy=(spec.tip[1]-spec.grip[1])*spec.scale,a=transform.rotation;
- return {x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)};
+ return armoryBodyPoint({x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)},pose);
 }
 export function drawArmoryProp(ctx,atlas,name,pose){
  const spec=ARMORY_PROPS[name],t=armoryPropTransform(name,pose);

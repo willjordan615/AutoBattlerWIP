@@ -2,7 +2,7 @@ import {bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
 import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {armoryMotionPose, sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-03-armory-5338';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createMiniatureFrames,miniaturePose,miniatureFrame,miniatureWeaponPoint} from './miniature-frames.js?v=2026-12-03-armory-5338';
 import {animationFrame,weightedPose,warmAnimationFrames} from './browser/animation-motion.js?v=2026-12-03-armory-5338';
 import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-03-armory-5338';
@@ -89,7 +89,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&typeof Image==='function')armory.prepare().catch(()=>{});if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
- const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?outfitForChassis(armorySeats[Math.floor(p.id/100)],p.type):null;
+ const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type):null;
  function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
  function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
  function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle',armoryOutfit(source));return p?{x:(p.x-120)*.42,y:(p.y-225)*.42}:null;}
@@ -120,7 +120,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  // UI portraits use the very same assembled idle frame as the illustrated
  // characters, never a raw atlas or the older painted placeholders.
  function portrait(type,color='#64b3ff'){
-  if(armoryEnabled&&armory.ready()&&armorySeats[portraitSeat]){const art=armory.frame(outfitForChassis(armorySeats[portraitSeat],type),color,'idle',type);if(art)return art;}
+  if(armoryEnabled&&armory.ready()){const art=armory.frame(resolveArmoryOutfit(armorySeats,appearanceSeed,portraitSeat,type),color,'idle',type);if(art)return art;}
   if(miniature.pending())return null;
   const newArt=miniature.frame(type,color,0);if(newArt)return newArt;
   if(type==='bruiser')return doll.frame(color,0,0);
@@ -157,8 +157,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  }
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
-  const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);unique.set(p.type+':'+p.color+':'+skin,{...p,skin});}
-  if(armoryEnabled&&armory.ready())for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const phase of ['Windup','Recovery'])for(const progress of [0,.5,1])yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}
+  const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);const fit=armoryOutfit(p);unique.set(p.type+':'+p.color+':'+(fit?outfitKey(fit):skin),{...p,skin});}
+  if(armoryEnabled&&armory.ready())for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
   if(animate)for(const p of unique.values())for(const frame of warmAnimationFrames(p.type).slice(25))yield ()=>sprite(p.type,p.color,frame,p.skin);

@@ -58,7 +58,7 @@ export async function startArmory(){
   for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();updateNudge();updatePersonal();
  }
  function clips(){
-  $('clip').replaceChildren();for(const [key,label] of [['idle','Idle'],['walk','Walk'],[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery']])$('clip').add(new Option(label,key));
+  $('clip').replaceChildren();for(const [key,label] of [['idle','Idle'],[role+'Walk','Walk'],[role+'Windup','Anticipation'],[role+'Recovery','Release & recovery']])$('clip').add(new Option(label,key));
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
@@ -75,7 +75,7 @@ export async function startArmory(){
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
  $('nudgeReset').onclick=()=>{stop();moveSelected(0,0,true);draw(true);};
  $('pose').onchange=()=>{stop();draw();};
- function tick(now){if(!playing)return;const duration=$('clip').value==='walk'?950:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
+ function tick(now){if(!playing)return;const duration=$('clip').value.endsWith('Walk')?950:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));raf=requestAnimationFrame(tick);}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
  $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();$('play').textContent='Pause clip';raf=requestAnimationFrame(tick);};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};

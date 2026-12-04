@@ -101,6 +101,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     ctx.fillStyle='#29242b';ctx.beginPath();ctx.ellipse(120,225,57,17,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=teamHex(color);ctx.beginPath();ctx.ellipse(120,222,55,14,0,0,Math.PI*2);ctx.fill();
    }
+   const a=normalizeArmoryPose(pose).bodyAngle||0;
+   if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
    for(const part of armoryDrawList(value,pose)){
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
@@ -124,7 +126,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  // This remains experimental until moving apparel and held props are validated.
  function frame(value,color,pose='idle',type=null){
   if(!ready()||!value)return null;
-  value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+'|'+(type||'')+'|'+(value?.face&&faces.ready()?'face-ready':'face-base');
+  value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+p.name+':'+p.near+':'+p.far+':'+(p.bodyAngle||0)+'|'+(type||'')+'|'+(value?.face&&faces.ready()?'face-ready':'face-base');
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;

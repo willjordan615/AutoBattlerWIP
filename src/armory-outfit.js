@@ -116,3 +116,21 @@ export function setArmoryBody(value,id){return normalizeOutfit({...value,bodyMod
 export function setPieceScale(value,slot,percent){const next=normalizeOutfit(value);if(!Object.hasOwn(next,slot)&&!next.face?.[slot]||!(next[slot]||next.face?.[slot]))return next;return normalizeOutfit({...next,scales:{...next.scales,[slot]:percent}});}
 
 export function setSkinTone(value,id){return normalizeOutfit({...value,skinTone:id});}
+
+// Presentation-only outfits for seats without a submitted Armory profile.
+// Keep each seat's look stable across rounds, recruits, replays and clients.
+// These are curated examples of the unrestricted catalog, not class locks.
+const GENERATED_OUTFITS=Object.freeze({
+ bruiser:[STARTER_OUTFITS.bruiser,{head:'head-06',armor:'armor-03',outer:'outer-07'},{head:'head-11',armor:'armor-08',outer:'outer-06'}],
+ rogue:[STARTER_OUTFITS.rogue,{head:'head-16',armor:'armor-09',outer:'outer-09'},{head:'head-15',armor:'armor-14',outer:'outer-03'}],
+ ranged:[STARTER_OUTFITS.ranged,{head:'head-13',armor:'armor-16',outer:'outer-15'},{head:'head-15',armor:'armor-14',outer:'',weapon:'bow'}]
+});
+export function generatedArmoryOutfit(seed,seat,type){
+ if(!ARMORY_CHASSIS.includes(type)||!Number.isInteger(seat)||seat<0||seat>3)return null;
+ let n=((Number(seed)||0)^Math.imul(seat+1,0x9e3779b1)^Math.imul(ARMORY_CHASSIS.indexOf(type)+1,0x85ebca6b))|0;
+ n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);n=(n^(n>>>16))>>>0;
+ const choices=GENERATED_OUTFITS[type];return normalizeOutfit(choices[n%choices.length]);
+}
+export function resolveArmoryOutfit(profiles,seed,seat,type){
+ return outfitForChassis(profiles?.[seat],type)||generatedArmoryOutfit(seed,seat,type);
+}

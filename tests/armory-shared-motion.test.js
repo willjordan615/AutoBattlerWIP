@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint} from '../src/armory-motion.js';
+import {miniaturePose} from '../src/miniature-frames.js';
+import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
+import {armoryPropPoint} from '../src/armory-props.js';
+test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{
+ const profile=defaultArmoryProfile();profile.ranged={...profile.ranged,weapon:'bow',skinTone:'tan',offsets:{armor:[2,-4]}};
+ for(const type of ARMORY_CHASSIS)for(let seed=0;seed<30;seed++)for(let seat=0;seat<4;seat++){
+  const fit=generatedArmoryOutfit(seed,seat,type);assert.deepEqual(validateWireOutfit(fit),fit);
+  assert.deepEqual(fit,generatedArmoryOutfit(seed,seat,type));assert.deepEqual(resolveArmoryOutfit([null],seed,seat,type),fit);
+  assert.deepEqual(resolveArmoryOutfit([profile],seed,0,type),profile[type]);
+ }
+ assert.equal(generatedArmoryOutfit(1,4,'rogue'),null);
+});
+test('Armory preview and combat share the illustrated semantic clock',()=>{
+ for(const type of ARMORY_CHASSIS)for(const attackPhase of ['windup','recovery'])for(let i=0;i<=100;i++){
+  const poseElapsed=i/100,piece={type,attackPhase,attackDuration:1,poseElapsed};
+  const expected=normalizeArmoryPose(ARMORY_ACTION_POSES[type][miniaturePose(piece,0)]);
+  assert.deepEqual(armoryMotionPose(piece,0),expected);
+  assert.deepEqual(sampleArmoryClip(type+(attackPhase==='windup'?'Windup':'Recovery'),poseElapsed),expected);
+  assert.ok(Object.values(armoryPropPoint(type,expected)).every(Number.isFinite));
+ }
+ for(const type of ARMORY_CHASSIS)for(let i=0;i<4;i++){
+  const t=(i+.1)/4,piece={type,motionBlend:1,gaitPhase:t*Math.PI*2};
+  assert.deepEqual(armoryMotionPose(piece,0),sampleArmoryClip(type+'Walk',t));
+ }
+ assert.deepEqual(armoryBodyPoint({x:120,y:225},{bodyAngle:.12}),{x:120,y:225});
+ assert.deepEqual(armoryMotionPose({type:'bruiser',attackPhase:'windup',attackDuration:1,poseElapsed:.6},0,false),normalizeArmoryPose('idle'));
+});
