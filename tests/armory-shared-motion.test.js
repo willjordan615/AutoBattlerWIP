@@ -68,3 +68,16 @@ test('semantic release stays exact while finite subframes add natural transition
  }
  assert.deepEqual(armoryUpperPoint({x:120,y:225},{upperX:5,upperY:-3}),{x:125,y:222});
 });
+
+test('passing strides alternate a lifted foot while the other remains planted',async()=>{
+ const {armoryDrawList}=await import('../src/armory-renderer.js');
+ for(const type of ARMORY_CHASSIS){
+  for(const [phase,side] of [[.25,'near'],[.75,'far']]){
+   const p=sampleArmoryClip(type+'Walk',phase),legs=armoryDrawList({armor:'armor-01'},p).filter(x=>x.partId?.startsWith('legs-'));
+   assert.equal(legs.length,2);assert.equal(legs.filter(l=>l.lift>0).length,1);
+   assert.ok(p[side+'LegLift']>=7);assert.equal(p[(side==='near'?'far':'near')+'LegLift'],undefined);
+  }
+  assert.deepEqual(sampleArmoryClip(type+'Attack',.45),sampleArmoryClip(type+'Recovery',0));
+  assert.deepEqual(sampleArmoryClip(type+'Attack',1),sampleArmoryClip(type+'Idle',0));
+ }
+});

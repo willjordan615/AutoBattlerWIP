@@ -37,7 +37,19 @@ export function armoryDrawList(value,pose='idle'){
  };
  const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back',pivot:[120,135],angle:p.clothAngle||0});
- part(q.far.arm,q.far.armDest,'far');part(p.legs?'legs-'+p.legs:q.legs,p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest);part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
+ part(q.far.arm,q.far.armDest,'far');
+ const legId=p.legs?'legs-'+p.legs:q.legs,legDest=p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest;
+ // The paired boot drawings share a waist seam. Split only for passing
+ // strides, with overlapping upper edges hidden beneath the torso.
+ if(p.nearLegLift||p.farLegLift||p.nearLegAngle||p.farLegAngle){
+  const [x,y,w,h]=legDest;
+  for(const side of ['far','near']){
+   part(legId,legDest);const e=result.at(-1),near=side==='near';
+   e.clip=[near?[[0,0],[.53,0],[.51,.32],[.5,1],[0,1]]:[[.47,0],[1,0],[1,1],[.5,1],[.49,.32]]];
+   e.pivot=[x+w*(near?.32:.68),y+h*.2];e.angle=p[side+'LegAngle']||0;e.lift=p[side+'LegLift']||0;
+  }
+ }else part(legId,legDest);
+ part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];
  item(outfit.armor,sleeves?{exclude:sleeves,segment:'torso'}:{});
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
@@ -115,7 +127,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
-    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();
+    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift)ctx.translate(0,-part.lift);
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      
