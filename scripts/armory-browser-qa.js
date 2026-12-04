@@ -41,7 +41,7 @@ try{
   ],colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
   const {EMOTE_GROUPS}=await import('/src/armory-emotes.js?v=2026-12-04-emotes-5352');
   const emotes=document.createElement('canvas');emotes.width=960;emotes.height=16*108;const eg=emotes.getContext('2d');eg.fillStyle='#665446';eg.fillRect(0,0,960,emotes.height);
-  for(const [row,id] of Object.values(EMOTE_GROUPS).flat().entries())for(let i=0;i<10;i++){const type=['bruiser','rogue','ranged'][row%3],fit=outfits[[0,2,1][row%3]],frame=renderer.frame(fit,colors[row%3],sampleArmoryClip(type+'Emote:'+id,i/9),type);if(!frame)throw Error('Missing emote '+id);eg.drawImage(frame,i*96,row*108,96,108);}
+  for(const [row,id] of Object.values(EMOTE_GROUPS).flat().entries())for(let i=0;i<10;i++){const type=['bruiser','rogue','ranged'][row%3],fit=outfits[[0,2,1][row%3]],frame=renderer.frame(fit,colors[row%3],sampleArmoryClip(type+'Emote:'+id,i/9),type);if(!frame)throw Error('Missing emote '+id);const px=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;for(let x=0;x<frame.width;x++)if(px[x*4+3]>12)throw Error('Emote clips top '+id+' '+i);eg.drawImage(frame,i*96,row*108,96,108);}
   const emoteArt=emotes.toDataURL('image/webp',.80).split(',')[1];
   const sheet=document.createElement('canvas');sheet.width=640;sheet.height=600;
   const ctx=sheet.getContext('2d');ctx.fillStyle='#665446';ctx.fillRect(0,0,sheet.width,sheet.height);

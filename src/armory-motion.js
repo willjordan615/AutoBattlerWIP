@@ -206,26 +206,28 @@ function movementAttackPose(type,ability,phase,t,entry=.22){
 // All prop and body transforms remain shared; no new sprites or renderer.
 const emoteKeys=new Map();
 function buildEmoteKeys(type){
- const ready=readyPoseKey(type);
- const crouch={...ready,legs:3,upperY:10,bodyAngle:.06,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:.12};
- const raised={...ready,legs:4,farShape:'raised',farHand:2,far:-1.5,headAngle:-.08,upperY:-4,bodyAngle:-.06,clothAngle:-.17};
- const wave={...raised,far:-.86,headAngle:.09,clothAngle:.13};
- const proud={...ready,legs:4,bodyAngle:-.12,upperY:-7,headAngle:.12,farShape:'guard',far:-.35,clothAngle:-.13};
- const lean={...ready,legs:3,bodyAngle:.26,upperX:8,upperY:7,headAngle:-.14,clothAngle:.22};
- const hop={...raised,bodyLift:28,nearLegLift:14,farLegLift:13,nearLegX:10,farLegX:-9,bodyAngle:.08};
- const gesture={...ready,farShape:'extended',farHand:2,far:-.45,upperX:7,headAngle:.10,clothAngle:-.14};
+ const ready=readyPoseKey(type),ranged=type==='ranged';
+ // The near arm and the equipment silhouette must remain visible at phone
+ // scale. Far-arm-only gestures were obscured by helmets and oversized hats.
+ const crouch={...ready,legs:4,upperY:13,bodyAngle:.12,bodyScaleY:.94,bodyScaleX:1.05,clothAngle:.16};
+ const raised={...ready,legs:4,nearShape:'backswing',nearHand:7,near:1.85,weaponAngle:ranged?-1.45:-1.10,farShape:'extended',farHand:2,far:-.10,headAngle:-.10,upperY:-5,bodyAngle:-.12,clothAngle:-.20,front:true};
+ const wave={...raised,near:1.20,weaponAngle:ranged?-1.25:-2.0,bodyAngle:.09,headAngle:.12,clothAngle:.18};
+ const proud={...ready,legs:4,bodyAngle:-.17,upperY:-8,headAngle:.16,farShape:'extended',far:-.12,clothAngle:-.16};
+ const lean={...ready,legs:3,bodyAngle:.35,upperX:10,upperY:10,headAngle:-.12,clothAngle:.26};
+ const hop={...raised,bodyLift:28,nearLegLift:17,farLegLift:15,nearLegX:15,farLegX:-12,bodyAngle:.12};
+ const gesture={...ready,nearShape:'extended',nearHand:7,near:-.35,weaponAngle:ranged?-1.40:.42,farShape:'extended',farHand:2,far:.12,upperX:11,bodyAngle:.16,headAngle:-.10,clothAngle:-.24,front:true};
  return {
-  strut:[proud,{...proud,nearLegLift:13,nearLegX:12,farLegX:-10,bodyAngle:.10},{...proud,farLegLift:13,farLegX:12,nearLegX:-10,bodyAngle:-.10}],
-  arrival:[hop,crouch,proud],stretch:[crouch,{...raised,far:-1.7,bodyAngle:-.14,upperY:-9},proud],
-  hello:[raised,wave,raised],beckon:[gesture,{...gesture,farShape:'raised',far:-1.05},gesture],
-  dismiss:[gesture,wave,{...ready,headAngle:-.10,clothAngle:.18}],yawn:[crouch,{...ready,farShape:'raised',far:-1.2,headAngle:.15,upperY:-3},crouch],
-  challenge:[proud,gesture,proud],pump:[crouch,{...raised,farHand:7,far:-1.65,bodyLift:9},proud],
-  hop:[crouch,hop,{...crouch,clothAngle:-.20}],bow:[proud,lean,{...lean,bodyAngle:.14,headAngle:-.07}],
-  salute:[proud,{...raised,farHand:7,far:-1.28,headAngle:.04},proud],
-  dance:[{...raised,bodyAngle:-.20,nearLegLift:12,nearLegX:10},{...wave,bodyAngle:.20,farLegLift:12,farLegX:10},{...raised,bodyAngle:-.20,nearLegLift:12,nearLegX:10}],
-  triumph:[crouch,{...raised,farHand:7,upperY:5,bodyAngle:-.08},proud],
-  glance:[ready,{...ready,headAngle:.22,upperX:-3},{...ready,headAngle:-.16,upperX:3}],
-  adjust:[ready,{...ready,farShape:'guard',far:-.60,headAngle:.12},{...ready,farShape:'raised',far:-.25}]
+  strut:[proud,{...proud,nearShape:'step',near:-.30,nearLegLift:17,nearLegX:17,farLegX:-14,upperX:6,bodyAngle:.14},{...proud,farLegLift:17,farLegX:17,nearLegX:-14,upperX:-5,bodyAngle:-.14}],
+  arrival:[hop,crouch,proud],stretch:[crouch,{...raised,near:2.05,bodyAngle:-.22,upperY:-11},proud],
+  hello:[raised,wave,raised],beckon:[gesture,{...raised,near:1.2,bodyAngle:-.12},gesture],
+  dismiss:[gesture,{...wave,bodyAngle:-.20,upperX:-8},{...ready,bodyAngle:.10,headAngle:-.16,clothAngle:.22}],yawn:[crouch,{...raised,nearShape:'bent',near:.65,weaponAngle:ranged?-1.25:1.72,headAngle:.22,bodyAngle:-.19,upperY:-5},crouch],
+  challenge:[proud,{...gesture,bodyAngle:.25,upperY:8},proud],pump:[crouch,{...raised,near:2.05,bodyLift:12},proud],
+  hop:[crouch,hop,{...crouch,clothAngle:-.24}],bow:[proud,lean,{...lean,bodyAngle:.23,headAngle:-.07}],
+  salute:[proud,{...raised,nearShape:'bent',near:1.35,weaponAngle:ranged?-1.55:-1.20,headAngle:.10},proud],
+  dance:[{...raised,bodyAngle:-.25,nearLegLift:17,nearLegX:14,bodyLift:8},{...wave,bodyAngle:.25,farLegLift:17,farLegX:14,bodyLift:8},{...raised,bodyAngle:-.25,nearLegLift:17,nearLegX:14,bodyLift:8}],
+  triumph:[{...crouch,bodyAngle:.22},{...raised,near:1.65,upperY:5,bodyAngle:-.13},proud],
+  glance:[ready,{...ready,headAngle:.30,upperX:-5,bodyAngle:-.05},{...ready,headAngle:-.22,upperX:5,bodyAngle:.05}],
+  adjust:[ready,{...ready,nearShape:'bent',near:.45,weaponAngle:ranged?-1.2:1.70,farShape:'guard',far:-.60,headAngle:.15},{...ready,farShape:'raised',far:-.25}]
  };
 }
 export function sampleArmoryEmote(type,id,t){
