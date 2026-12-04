@@ -1,7 +1,7 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-roll-5350';
+import {ARMORY} from './armory-data.js?v=2026-12-04-cartoon-5351';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -186,19 +186,20 @@ function movementAttackPose(type,ability,phase,t,entry=.22){
   // Blend from the observed mobility age and skip the airborne load when
   // its landing is already underway.
   const late=entry>.43,transition=late?.34:.24;
-  if(t<transition)return segment(start,late?planted:load,t/transition,4,true);
-  if(!late&&t<.58)return segment(load,planted,(t-.24)/.34,3,true);
+  if(t<transition)return segment(start,late?planted:load,t/transition,2);
+  if(!late&&t<.58)return segment(load,planted,(t-.24)/.34,2);
   // Subtle shoulder/cloth settling rather than a frozen held cel.
   const poised={...planted,headAngle:(planted.headAngle||0)*.5,clothAngle:(planted.clothAngle||0)*.45,upperY:4};
-  return segment(planted,poised,(t-(late?.34:.58))/(late?.66:.42),3,true);
+  return t<.84?normalizeArmoryPose(planted):segment(planted,poised,(t-.84)/.16,1);
  }
- if(t<.09)return normalizeArmoryPose(release);
+ if(t<.22)return normalizeArmoryPose(release);
  // Fast follow-through, then a small counter-settle instead of a single
  // mechanical return. Keep the canonical contact frame untouched.
  const settle={...ready,bodyAngle:(follow.bodyAngle||0)*-.20,upperX:(follow.upperX||0)*.20,upperY:3,clothAngle:(follow.clothAngle||0)*-.40};
- if(t<.40)return segment(release,follow,(t-.09)/.31,4);
- if(t<.76)return segment(follow,settle,(t-.40)/.36,4,true);
- return segment(settle,end,(t-.76)/.24,3,true);
+ if(t<.34)return segment(release,follow,(t-.22)/.12,2);
+ if(t<.56)return normalizeArmoryPose(follow);
+ if(t<.80)return segment(follow,settle,(t-.56)/.24,2);
+ return segment(settle,end,(t-.80)/.20,2,true);
 }
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
@@ -275,7 +276,7 @@ export function sampleArmoryMobility(type,ability,progress,base=null){
   if(t===0)return normalizeArmoryPose(ready);if(t===1)return normalizeArmoryPose(end);
   const tuck=t<.22?smooth(t/.22):t<.79?1:1-smooth((t-.79)/.21);
   const q=clamp((t-.22)/.57,0,1),spin=(q*.72+smooth(q)*.28)*TAU;
-  const pose=t<.22?segment(ready,burst,t/.22,4,true):t<.79?normalizeArmoryPose(burst):t<.88?segment(burst,land,(t-.79)/.09,2,true):segment(land,end,(t-.88)/.12,3,true);
+  const pose=t<.22?segment(ready,burst,t/.22,2):t<.79?normalizeArmoryPose(burst):t<.88?segment(burst,land,(t-.79)/.09,2):segment(land,end,(t-.88)/.12,2,true);
   return normalizeArmoryPose({...pose,rollAngle:spin,rollTuck:tuck});
  }
  // Contact occurs early, then a longer recovery with secondary overshoot.
@@ -290,18 +291,26 @@ export function sampleArmoryMobility(type,ability,progress,base=null){
  keys[keys.length-1]=end;
  const i=Math.min(times.length-2,times.findIndex((v,j)=>j>0&&t<=v)-1);
  const index=Math.max(0,i);
- return segment(keys[index],keys[index+1],(t-times[index])/(times[index+1]-times[index]),emphatic?4:index===1?2:3,index!==1);
+ if(emphatic){
+  if(t<.10)return segment(ready,keys[1],t/.10,2);
+  if(t<.22)return segment(keys[1],keys[2],(t-.10)/.12,2);
+  if(t<.53)return segment(keys[2],keys[3],(t-.43)/.10,2);
+  if(t<.68)return normalizeArmoryPose(keys[3]);
+  if(t<.83)return segment(keys[3],keys[4],(t-.68)/.15,2);
+  return segment(keys[4],end,(t-.83)/.17,2);
+ }
+ return segment(keys[index],keys[index+1],(t-times[index])/(times[index+1]-times[index]),index===1?2:3,index!==1);
 }
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.
 const GAIT=Object.freeze([
  {nearLegX:10,farLegX:-10,upperX:2,upperY:0,near:-.17,far:.13,clothAngle:-.07},
- {nearLegX:5,farLegX:-12,farLegLift:5,farLegAngle:.12,upperX:1,upperY:6,near:-.10,far:.08,clothAngle:-.13},
+ {nearLegX:5,farLegX:-12,farLegLift:5,farLegAngle:.12,upperX:3,upperY:8,near:-.10,far:.08,clothAngle:-.15},
  {nearLegX:0,farLegX:0,farLegLift:15,farLegAngle:.25,upperX:0,upperY:0,near:.03,far:-.02,clothAngle:-.06},
  {nearLegX:-6,farLegX:7,farLegLift:8,farLegAngle:.13,upperX:2,upperY:-5,near:.15,far:-.12,clothAngle:.06},
  {nearLegX:-10,farLegX:10,upperX:2,upperY:0,near:.17,far:-.13,clothAngle:.07},
- {nearLegX:-12,farLegX:5,nearLegLift:5,nearLegAngle:-.12,upperX:1,upperY:6,near:.10,far:-.08,clothAngle:.13},
+ {nearLegX:-12,farLegX:5,nearLegLift:5,nearLegAngle:-.12,upperX:3,upperY:8,near:.10,far:-.08,clothAngle:.15},
  {nearLegX:0,farLegX:0,nearLegLift:15,nearLegAngle:-.25,upperX:0,upperY:0,near:-.03,far:.02,clothAngle:.06},
  {nearLegX:7,farLegX:-6,nearLegLift:8,nearLegAngle:-.13,upperX:2,upperY:-5,near:-.15,far:.12,clothAngle:-.06}
 ]);
@@ -318,7 +327,8 @@ function gaitKey(type,i){
 }
 function gaitPose(type,phase,weight){
  const q=(((phase/TAU+.5)%1+1)%1)*GAIT.length,i=Math.floor(q);
- const pose=segment(gaitKey(type,i),gaitKey(type,(i+1)%GAIT.length),q-i,2);
+ const u=q-i; // Contact and passing silhouettes read on twos; brief single breakdown.
+ const pose=segment(gaitKey(type,i),gaitKey(type,(i+1)%GAIT.length),u<.42?0:u<.76?.5:1,2);
  const w=weight<.12?0:weight<.37?.25:weight<.62?.5:weight<.85?.75:1;
  return w===1?pose:blendPoses(readyPose(type),pose,w);
 }
@@ -335,23 +345,27 @@ export function armoryMotionPose(piece,time,animate=true){
  if(piece.attackPhase==='windup'){
   // First load the feet and shoulders, then move into the held key.
   const load={...ready,upperX:(anticipation.upperX||0)*.5,upperY:5,bodyAngle:(anticipation.bodyAngle||0)*.5,legs:3,clothAngle:.06};
-  if(t<.20)return segment(ready,load,t/.20,2,true);
+  if(t<.20)return segment(ready,load,t/.20,2);
   // Hold a readable silhouette but let the head and cloth finish settling
   // into the authored anticipation instead of freezing the entire figure.
   const poised={...anticipation,headAngle:(anticipation.headAngle||0)*.55,clothAngle:(anticipation.clothAngle||0)*.7,upperY:(anticipation.upperY||0)+2};
-  if(t<.73)return segment(load,poised,(t-.20)/.53,4,true);
-  return segment(poised,anticipation,(t-.73)/.27,2,true);
+  // The full preparation is readable early, then the accessory settles.
+  if(t<.43)return segment(load,poised,(t-.20)/.23,2);
+  if(t<.68)return normalizeArmoryPose(poised);
+  return segment(poised,anticipation,(t-.68)/.32,1);
  }
  const event=piece.visualMobility,emphatic=event&&['dash','backstep','flank'].includes(event.ability);
  const eventFresh=event&&(piece.poseTime??time)-event.born<(event.duration||ARMORY_MOBILITY_DURATION[event.ability]);
  // Never replace the actual contact pose. A discrete move that occurs
  // during the subsequent recovery must not be swallowed by that recovery.
  if(piece.attackPhase==='recovery'&&!(t>=.12&&eventFresh&&(event.ability==='dodge'||emphatic))){
-  if(t<.10)return normalizeArmoryPose(release);
-  if(t<.40)return segment(release,follow,(t-.10)/.30,3);
+  // Hold the authoritative action silhouette, then cut quickly to follow-through.
+  if(t<.24)return normalizeArmoryPose(release);
+  if(t<.36)return segment(release,follow,(t-.24)/.12,2);
+  if(t<.54)return normalizeArmoryPose(follow);
   const rest=type==='rogue'?ready:p[7],settle={...rest,headAngle:(follow.headAngle||0)*-.35,clothAngle:(follow.clothAngle||0)*-.35,upperY:2};
-  if(t<.76)return segment(follow,settle,(t-.40)/.36,3,true);
-  return segment(settle,ready,(t-.76)/.24,2,true);
+  if(t<.80)return segment(follow,settle,(t-.54)/.26,2);
+  return segment(settle,ready,(t-.80)/.20,2,true);
  }
  const weight=clamp(piece.motionBlend??(piece.moving?1:0),0,1);
  const gait=Number.isFinite(piece.gaitPhase)?piece.gaitPhase:0,base=gaitPose(type,gait,weight);
