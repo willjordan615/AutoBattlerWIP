@@ -40,7 +40,7 @@ test('reduced motion retains facing and Classic remains available',()=>{
 });
 test('approved scales, foreground team rim and afterimages preserve the base',async()=>{
  const {renderer,calls,ctx,prepare}=harness();await prepare();
- assert.equal(BRUISER_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.5552);assert.equal(RANGED_ART_MULTIPLIER,1.584);assert.ok(Math.abs(STANDEE_SCALE-4.05*1.10)<1e-9);
+ assert.equal(BRUISER_ART_MULTIPLIER,1.2);assert.equal(ROGUE_ART_MULTIPLIER,1.5552);assert.equal(RANGED_ART_MULTIPLIER,1.584);assert.ok(Math.abs(STANDEE_SCALE-4.05*1.10*.90)<1e-9);
  for(const type of ARMORY_CHASSIS){
   const p=actor(type);renderer.piece(ctx,p,0,false);const image=calls.filter(c=>c[0]==='drawImage').at(-1),s=artScale(p.r,p.y,0,type);
   assert.ok(Math.abs(image[4]-128*s)<1e-9);assert.equal(artScale(p.r,30,0,type),s);assert.equal(calls.filter(c=>c[0]==='ellipse').at(-1)[3],12.5);

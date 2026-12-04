@@ -1,6 +1,6 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
 import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-04-cleanup-5341';
-import {armoryGrip,normalizeArmoryPose,armoryBodyPoint} from './armory-motion.js?v=2026-12-04-cleanup-5341';
+import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './armory-motion.js?v=2026-12-04-cleanup-5341';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.
@@ -24,11 +24,11 @@ export function armoryPropTransform(name,pose){
  return {...grip,rotation:orientation(name,p)-spec.angle};
 }
 export function armoryPropPoint(type,pose,outfit){
- const name=armoryPropNames(type,outfit)[0];if(name==='bow'){const grip=armoryGrip(pose,'far');return armoryBodyPoint({x:grip.x+3,y:grip.y},pose);}
+ const name=armoryPropNames(type,outfit)[0];if(name==='bow'){const grip=armoryGrip(pose,'far');return armoryUpperPoint({x:grip.x+3,y:grip.y},pose);}
  const spec=ARMORY_PROPS[name],transform=armoryPropTransform(name,pose);
  if(!spec||!transform)return null;
  const dx=(spec.tip[0]-spec.grip[0])*spec.scale,dy=(spec.tip[1]-spec.grip[1])*spec.scale,a=transform.rotation;
- return armoryBodyPoint({x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)},pose);
+ return armoryUpperPoint({x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)},pose);
 }
 export function drawArmoryProp(ctx,atlas,name,pose){
  const spec=ARMORY_PROPS[name],t=armoryPropTransform(name,pose);
@@ -50,9 +50,9 @@ function stroke(g,points,color,width){
 function drawRangedBow(g,hand,other,aim){
  const [x,y]=hand,shape=[[x-9,y-31],[x+1,y-24],[x+7,y-14],[x+2,y],[x+7,y+14],[x+1,y+24],[x-9,y+31]];
  stroke(g,shape,'#28222a',5);stroke(g,shape,'#ad8050',2.8);
- stroke(g,[shape[0],aim?other:[x-9,y],shape.at(-1)],'#eee2c9',1.1);
+ const t=typeof aim==='number'?aim:aim?1:0;stroke(g,[shape[0],[x-9+(other[0]-x+9)*t,y+(other[1]-y)*t],shape.at(-1)],'#eee2c9',1.1);
 }
 export function drawArmoryBow(ctx,pose){
  const p=normalizeArmoryPose(pose),grip=armoryGrip(p,'far'),other=armoryGrip(p,'near'),scale=1.55;
- ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.bowDraw===true);}finally{ctx.restore();}
+ ctx.save();try{ctx.translate(grip.x,grip.y);ctx.scale(scale,scale);drawRangedBow(ctx,[0,0],[(other.x-grip.x)/scale,(other.y-grip.y)/scale],p.bowTension??(p.bowDraw===true?1:0));}finally{ctx.restore();}
 }

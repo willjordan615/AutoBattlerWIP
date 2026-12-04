@@ -36,17 +36,18 @@ export function armoryDrawList(value,pose='idle'){
   result.push({kind:'base',partId:id,...resolveBodyPart(mod,id,ARMORY.base.parts[id],dest),...(side?{side,pivot,angle:p[side],...(!isHand&&reach!==1?{reach}:{})}:{})});
  };
  const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
- const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back'});
+ const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back',pivot:[120,135],angle:p.clothAngle||0});
  part(q.far.arm,q.far.armDest,'far');part(p.legs?'legs-'+p.legs:q.legs,p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest);part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];
  item(outfit.armor,sleeves?{exclude:sleeves,segment:'torso'}:{});
- if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side]});
+ if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- if(p.front)part(q.near.arm,q.near.armDest,'near');part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(p.front)part(q.near.arm,q.near.armDest,'near');part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
  if(combined)item(outfit.outer);else item(outfit.head);
  if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
+ if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
  if(p.front)part(q.near.hand,q.near.handDest,'near');
  return result;
 }
@@ -108,9 +109,13 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     ctx.fillStyle='#29242b';ctx.beginPath();ctx.ellipse(120,225,57,17,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=teamHex(color);ctx.beginPath();ctx.ellipse(120,222,55,14,0,0,Math.PI*2);ctx.fill();
    }
-   const a=normalizeArmoryPose(pose).bodyAngle||0;
+   const motion=normalizeArmoryPose(pose),a=motion.bodyAngle||0;
+   const upper=()=>ctx.translate(motion.upperX||0,motion.upperY||0);
+   const head=()=>{if(motion.headAngle){ctx.translate(120,130);ctx.rotate(motion.headAngle);ctx.translate(-120,-130);}};
    if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
-   for(const part of armoryDrawList(value,pose)){
+   const parts=armoryDrawList(value,motion);
+   for(const part of parts){
+    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      
@@ -124,13 +129,14 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      else ctx.drawImage(image,...part.source,...part.dest);
      if(part.partId?.startsWith('hand-')&&part.side==='far'&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
+    }finally{ctx.restore();}
    }
-   if(propNames.includes('staff')||propNames.includes('bow')){if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=armoryDrawList(value,pose).find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}
+   if(propNames.includes('staff')||propNames.includes('bow')){ctx.save();try{upper();if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=parts.find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}finally{ctx.restore();}}
    return true;
   }finally{ctx.restore();}
  }
  // Transparent cached frame in the existing standee coordinate contract.
- // This remains experimental until moving apparel and held props are validated.
+ // Both preview and battle sample the same finite shared poses.
  function frame(value,color,pose='idle',type=null){
   if(!ready()||!value)return null;
   value=effectiveOutfit(value);const p=normalizeArmoryPose(pose),key=outfitKey(value)+'|'+teamHex(color)+'|'+JSON.stringify(p)+'|'+(type||'')+'|'+(value?.face&&faces.ready()?'face-ready':'face-base');

@@ -1,6 +1,6 @@
 import {bodyModId} from './armory-body-mods.js?v=2026-12-04-cleanup-5341';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-04-cleanup-5341';
-import {armoryMotionPose, sampleArmoryClip} from './armory-motion.js?v=2026-12-04-cleanup-5341';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses} from './armory-motion.js?v=2026-12-04-cleanup-5341';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-04-cleanup-5341';
 import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-cleanup-5341';
 import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-cleanup-5341';
@@ -16,7 +16,7 @@ import {drawFadingTrail} from './mobility-visual.js?v=engine-360-r11';
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
 // Uniform cosmetic scale; coin bases and simulation geometry are unchanged.
-export const STANDEE_SCALE=4.05*1.10;
+export const STANDEE_SCALE=4.05*1.10*.90;
 export const BRUISER_ART_MULTIPLIER=1.20;
 export const ROGUE_ART_MULTIPLIER=1.5552;
 export const RANGED_ART_MULTIPLIER=1.584;
@@ -55,7 +55,7 @@ export function standeeWeaponPoint(piece,time,animate=true,outfit=STARTER_OUTFIT
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>{},loadArmory}={}){
  const stages=new Map(),obstacleSprites=new Map();
- const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:96,...(loadArmory?{load:loadArmory}:{})});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
+ const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:256,...(loadArmory?{load:loadArmory}:{})});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
@@ -105,7 +105,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   for(const p of unique.values()){
    const fit=armoryOutfit(p);
    yield ()=>armory.frame(fit,p.color,sampleArmoryClip(p.type+'Idle',0),p.type);
-   if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(fit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);
+   if(animate)for(const pose of armoryWarmPoses(p.type))yield ()=>armory.frame(fit,p.color,pose,p.type);
   }
  }
  function base(ctx,p,ghost=false){
