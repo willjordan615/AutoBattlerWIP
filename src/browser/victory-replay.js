@@ -40,7 +40,7 @@ export function highFiveStage(pair,elapsed,hold=950){
  const t=Math.max(0,Math.min(1,elapsed/Math.min(950,hold))),smooth=x=>x*x*(3-2*x);
  const weight=t<.23?smooth(t/.23):t<.79?1:1-smooth((t-.79)/.21);
  const stepping=t<.23||t>.79&&t<1;
- return {dx:pair.dx*weight,dy:pair.dy*weight,facing:pair.facing,progress:Math.max(0,Math.min(1,(t-.23)/.56)),stepping,gaitPhase:t*24};
+ return {dx:weight?pair.dx*weight:0,dy:weight?pair.dy*weight:0,facing:pair.facing,progress:Math.max(0,Math.min(1,(t-.23)/.56)),stepping,gaitPhase:t*24};
 }
 export function createFinishBuffer(){
  let frames=[],enabled=false;
