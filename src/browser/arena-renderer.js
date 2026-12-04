@@ -1,13 +1,13 @@
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-roll-5350';
-import {animationFields} from './animation-motion.js?v=2026-12-04-roll-5350';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-cartoon-5351';
+import {animationFields} from './animation-motion.js?v=2026-12-04-cartoon-5351';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-roll-5350';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-roll-5350';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-roll-5350';
-import {victoryHop} from './victory-replay.js?v=2026-12-04-roll-5350';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-roll-5350';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-cartoon-5351';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-cartoon-5351';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-cartoon-5351';
+import {victoryHop} from './victory-replay.js?v=2026-12-04-cartoon-5351';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-cartoon-5351';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r11';
-import {teamFill} from '../mobility-visual.js?v=2026-12-04-roll-5350';
+import {teamFill} from '../mobility-visual.js?v=2026-12-04-cartoon-5351';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
