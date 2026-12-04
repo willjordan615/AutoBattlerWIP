@@ -1,5 +1,5 @@
 import {bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-03-armory-5338';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-03-armory-5338';
 import {armoryMotionPose, sampleArmoryClip} from './armory-motion.js?v=2026-12-03-armory-5338';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-03-armory-5338';
 import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey} from './armory-outfit.js?v=2026-12-03-armory-5338';
@@ -87,13 +87,13 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  const miniature=createMiniatureFrames({makeCanvas,onReady,enabled:!paperdollSource&&!bruiserSources&&!rogueSources&&!rangedSources});
  const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:96});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
- function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&typeof Image==='function')armory.prepare().catch(()=>{});if(changed)prewarmBodies();return changed;}
+ function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&typeof Image==='function'){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
  const armoryOutfit=p=>armoryEnabled&&armory.ready()&&Number.isInteger(p?.id)?resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type):null;
  function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
  function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
- function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle',armoryOutfit(source));return p?{x:(p.x-120)*.42,y:(p.y-225)*.42}:null;}
- function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate),armoryOutfit(p));return point?{x:(point.x-120)*.42,y:(point.y-225)*.42}:null;}
+ function projectileSocket(source,animate=true){if(!armoryOutfit(source)||source.type!=='ranged')return null;const p=armoryPropPoint('ranged',animate?sampleArmoryClip('rangedRecovery',0):'idle',armoryOutfit(source));return p?{x:(p.x-120)*ARMORY_BATTLE_SCALE,y:(p.y-225)*ARMORY_BATTLE_SCALE}:null;}
+ function customSocket(p,time,animate){if(!armoryOutfit(p))return null;const point=armoryPropPoint(p.type,armoryMotionPose(p,time,animate),armoryOutfit(p));return point?{x:(point.x-120)*ARMORY_BATTLE_SCALE,y:(point.y-225)*ARMORY_BATTLE_SCALE}:null;}
  const attackVariant=createAttackVariationCycle();
  const doll=createBruiserPaperdoll({makeCanvas,source:paperdollSource,sources:bruiserSources,onReady});
  const lightDolls=createLightPaperdolls({makeCanvas,makePath,padding:PAPERDOLL_PADDING});
@@ -158,7 +158,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,makePath=typ
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
   const unique=new Map();for(const p of pieces){const skin=appearanceFor(p);const fit=armoryOutfit(p);unique.set(p.type+':'+p.color+':'+(fit?outfitKey(fit):skin),{...p,skin});}
-  if(armoryEnabled&&armory.ready())for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}
+  if(armoryEnabled&&armory.ready()){for(const p of unique.values()){const outfit=armoryOutfit(p);if(!outfit)continue;yield ()=>armory.frame(outfit,p.color,'idle',p.type);if(animate)for(const [phase,progresses] of [['Walk',[0,.25,.5,.75]],['Windup',[.5]],['Recovery',[0,.4,.8,.98]]])for(const progress of progresses)yield ()=>armory.frame(outfit,p.color,sampleArmoryClip(p.type+phase,progress),p.type);}return;}
   // Prioritize a complete idle pose for every fighter before attack variations.
   for(let frame=0;frame<(animate?25:1);frame++)for(const p of unique.values())yield ()=>sprite(p.type,p.color,frame,p.skin);
   if(animate)for(const p of unique.values())for(const frame of warmAnimationFrames(p.type).slice(25))yield ()=>sprite(p.type,p.color,frame,p.skin);

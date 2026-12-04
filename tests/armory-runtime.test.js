@@ -99,7 +99,7 @@ test('nudges are bounded, isolated per slot, and applied to every segment in eve
 
 test('both illustrated themes display shared multiplayer profiles without requiring local customization',async()=>{
  const {showArmoryOutfits,defaultArmoryProfile}=await import('../src/armory-outfit.js');const shared=[null,defaultArmoryProfile(),null,null];
- assert.equal(showArmoryOutfits('standees','quick',shared),true);assert.equal(showArmoryOutfits('armory','quick',shared),true);assert.equal(showArmoryOutfits('classic','quick',shared),false);assert.equal(showArmoryOutfits('standees','solo',shared),false);assert.equal(showArmoryOutfits('standees','quick',[null,null,null,null]),false);assert.equal(showArmoryOutfits('standees','quick',[{hp:999}]),false);assert.equal(showArmoryOutfits('armory','solo',null),true);
+ assert.equal(showArmoryOutfits('standees','quick',shared),true);assert.equal(showArmoryOutfits('armory','quick',shared),true);assert.equal(showArmoryOutfits('classic','quick',shared),false);assert.equal(showArmoryOutfits('standees','solo',shared),true);assert.equal(showArmoryOutfits('standees','quick',[null,null,null,null]),true);assert.equal(showArmoryOutfits('standees','quick',[{hp:999}]),true);assert.equal(showArmoryOutfits('armory','solo',null),true);
 });
 
 test('ranged cosmetic bow survives validation, persistence and cache identity',async()=>{

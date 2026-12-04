@@ -108,7 +108,7 @@ export function saveArmoryProfile(storage,value){
 // Online vanity is part of the illustrated presentation for every viewer.
 // Classic remains a deliberate accessibility/performance fallback.
 export function showArmoryOutfits(theme,mode,outfits){
- return theme==='armory'||(theme==='standees'&&mode==='quick'&&Array.isArray(outfits)&&outfits.some(value=>!!validateSeatOutfits(value)));
+ return theme==='armory'||theme==='standees';
 }
 
 export function setArmoryBody(value,id){return normalizeOutfit({...value,bodyMod:id});}

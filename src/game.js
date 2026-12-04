@@ -1,4 +1,4 @@
-import {readArmoryProfile,showArmoryOutfits} from './armory-outfit.js?v=2026-12-03-armory-5338';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-03-armory-5338';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-03-armory-5338';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r11';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r11';
@@ -58,7 +58,7 @@ chassisPortraits.refresh(standees);
 let localOutfit=null;try{localOutfit=readArmoryProfile(localStorage);}catch{}
 function syncArmory(){
  const shared=mode==='quick'&&Array.isArray(onlineState?.outfits)?onlineState.outfits:null;
- const values=shared||[localOutfit,null,null,null],seat=shared&&Number.isInteger(onlineState?.seat)?onlineState.seat:0;
+ const values=shared||[localOutfit||defaultArmoryProfile(),null,null,null],seat=shared&&Number.isInteger(onlineState?.seat)?onlineState.seat:0;
  const changed=standees.setArmoryOutfits(values,seat);
  const enabled=standees.setArmoryEnabled(showArmoryOutfits(settings.theme,mode,shared));
  if(changed||enabled)chassisPortraits.refresh(standees,{force:true});

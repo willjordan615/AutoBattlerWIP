@@ -10,6 +10,8 @@ import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=20
 import {normalizeArmoryPose} from './armory-motion.js?v=2026-12-03-armory-5338';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-03-armory-5338';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-03-armory-5338';
+// Match the original miniature atlas nominal height (76px * 1.27).
+export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
 export function tintPixels(data,mask,hex){
  const color=teamHex(hex),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),max=Math.max(1,...rgb);
@@ -130,7 +132,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   const existing=hit(frames,key);if(existing)return existing;
   const c=makeCanvas(128,144),g=c.getContext('2d');
   if(!g)return null;
-  g.translate(64-120*.42,112-225*.42);g.scale(.42,.42);
+  g.translate(64-120*ARMORY_BATTLE_SCALE,112-225*ARMORY_BATTLE_SCALE);g.scale(ARMORY_BATTLE_SCALE,ARMORY_BATTLE_SCALE);
   if(!draw(g,value,color,p,{type}))return null;
   return remember(frames,key,c,frameLimit);
  }
