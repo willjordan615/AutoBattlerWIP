@@ -1,3 +1,4 @@
+import {faceSlotVisible} from './armory-face-data.js?v=2026-12-03-armory-5338';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-03-armory-5338';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-03-armory-5338';
 import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-03-armory-5338';
@@ -105,7 +106,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      
     }
     if(part.kind==='face'){
-     if(!value?.face?.eyes||!faces.ready()){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
+     if(faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
      faces.draw(ctx,value);
     }else{
      const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];

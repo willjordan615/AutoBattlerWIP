@@ -7,7 +7,7 @@ export function tintFacePixels(data,group,value){
   let target=null,level=1;
   if(group==='mouth'&&r-g>25&&b-g>3){target=mouth;level=Math.min(1,l/170);}
   else if(group==='eyes'&&b-r>=10&&g>=r+3){target=eye;level=Math.min(1,l/145);}
-  else if(group!=='mouth'&&r>=50&&b>r&&Math.abs(g-r)<=3){target=hair;level=Math.min(1,l/224);}
+  else if(group!=='mouth'&&r>=50&&b>r&&Math.abs(g-r)<=3){const lift=Math.max(0,48-Math.max(...hair));target=hair.map(n=>n+lift);level=Math.min(1,l/224);}
   if(target)for(let k=0;k<3;k++)data[i+k]=Math.round(18+(target[k]-18)*level);
  }
 }
