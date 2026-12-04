@@ -210,7 +210,7 @@ try{
  const {pairVictoryHighFives}=await import('/src/browser/victory-replay.js?v=2026-12-04-celebrate-5353');
  const {DEFEAT_VARIANTS}=await import('/src/browser/defeat-visual.js?v=2026-12-04-celebrate-5353');
  const review=document.createElement('canvas');review.width=960;review.height=600;const rg=review.getContext('2d');rg.fillStyle='#94806a';rg.fillRect(0,0,960,600);
- const allies=[{id:0,owner:0,type:'bruiser',hp:100,maxHp:100,x:55,y:90,r:15,color:colors[0]},{id:1,owner:0,type:'rogue',hp:100,maxHp:100,x:82,y:90,r:11,color:colors[0]}];
+ const allies=[{id:0,owner:0,type:'bruiser',hp:100,maxHp:100,x:38,y:90,r:15,color:colors[0]},{id:1,owner:0,type:'rogue',hp:100,maxHp:100,x:82,y:90,r:11,color:colors[0]}];
  const pairs=pairVictoryHighFives(allies,0,highFiveHandPoint);if(pairs.size!==2)throw Error('Close allies cannot reach palms');
  for(let i=0;i<8;i++){rg.save();rg.translate(i*120,0);for(const u of allies)r.piece(rg,{...u,facing:pairs.get(u.id).facing,motionBlend:0,visualEmote:{id:'highfive',progress:i/7}},0,true);rg.restore();}
  for(const [row,variant] of DEFEAT_VARIANTS.entries())for(let i=0;i<8;i++){const type=types[row%3],p={id:row*100,type,owner:row,x:i*120+60,y:200+row*120,r:14,color:colors[row],facing:0,direction:-1,variant};r.defeat(rg,p,i*.075,false);}

@@ -22,7 +22,7 @@ test('four deterministic miniature exits retain duration, static accessibility a
  for(const type of ['bruiser','rogue','ranged']){
   assert.equal(new Set(DEFEAT_VARIANTS.map(v=>JSON.stringify(sampleArmoryDefeat(type,v,.8)))).size,4);
   for(const v of DEFEAT_VARIANTS){const pose=defeatPose(.25,type,false,v),staticPose=defeatPose(.25,type,true,v);assert.ok(Number.isFinite(pose.tilt));assert.equal(staticPose.tilt,0);assert.equal(staticPose.sink,0);assert.equal(defeatPose(.6,type,false,v).alpha,0);}
-  assert.equal(sampleHighFive(type,.48).freeNearHand,true);assert.equal(sampleHighFive(type,.48).nearHand,2);
+  assert.equal(sampleHighFive(type,.48).freeFarHand,true);assert.equal(sampleHighFive(type,.48).farHand,2);
   assert.deepEqual(sampleHighFive(type,.48),normalizeArmoryPose(sampleHighFive(type,.48)));assert.deepEqual(sampleHighFive(type,0),sampleHighFive(type,1));
  }
 });

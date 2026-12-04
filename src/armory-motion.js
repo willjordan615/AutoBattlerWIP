@@ -233,16 +233,16 @@ function buildEmoteKeys(type){
 // Contextual celebratory palm, with a short held contact and a recoil.
 export function sampleHighFive(type,t){
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
- const base={...ready,legs:4,freeNearHand:true,front:true,nearShape:'extended',nearHand:2,farShape:'guard',headAngle:-.08};
- const prep={...base,near:-1.15,bodyAngle:-.08,upperY:4,clothAngle:.12};
- const contact={...base,near:-.66,bodyAngle:.24,upperX:12,upperY:-2,clothAngle:-.18};
- const recoil={...base,near:-1.10,bodyAngle:-.10,upperY:3,clothAngle:.19};
+ const base={...ready,legs:4,freeFarHand:true,farShape:'extended',farHand:2,headAngle:-.08};
+ const prep={...base,far:-1.05,bodyAngle:-.08,upperY:4,clothAngle:.12};
+ const contact={...base,far:-.38,bodyAngle:.06,upperX:4,upperY:-2,clothAngle:-.18};
+ const recoil={...base,far:-1.0,bodyAngle:-.10,upperY:3,clothAngle:.19};
  if(t===0||t===1)return normalizeArmoryPose(ready);
- if(t<.24)return {...segment(ready,prep,t/.24,2),freeNearHand:true};
+ if(t<.24)return {...segment(ready,prep,t/.24,2),freeFarHand:true};
  if(t<.40)return segment(prep,contact,(t-.24)/.16,2);
  if(t<.57)return normalizeArmoryPose(contact);
  if(t<.74)return segment(contact,recoil,(t-.57)/.17,2);
- return {...segment(recoil,ready,(t-.74)/.26,2),...(t<.92?{freeNearHand:true}:{})};
+ return {...segment(recoil,ready,(t-.74)/.26,2),...(t<.92?{freeFarHand:true}:{})};
 }
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
@@ -305,7 +305,7 @@ export function normalizeArmoryPose(value){
  if(Number.isFinite(value?.bowTension))extra.bowTension=Math.round(clamp(value.bowTension,0,1)*8)/8;
  if(Number.isFinite(value?.rollAngle)){const v=Math.round(clamp(value.rollAngle,-TAU,TAU)/TAU*16);if(v%16)extra.rollAngle=v*TAU/16;}
  if(Number.isFinite(value?.rollTuck)){const v=Math.round(clamp(value.rollTuck,0,1)*8)/8;if(v)extra.rollTuck=v;}
- if(value?.freeNearHand===true)extra.freeNearHand=true;
+ if(value?.freeFarHand===true)extra.freeFarHand=true;
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
  return {name:Object.hasOwn(poses,name)?name:'idle',near:angle(value?.near),far:angle(value?.far),...(bodyAngle?{bodyAngle}:{}),...extra};
 }

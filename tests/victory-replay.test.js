@@ -29,7 +29,7 @@ test('camera keeps arena coverage at edges and hop ends cleanly',()=>{
 
 test('nearby winning allies pair once, face each other and never move',async()=>{
  const {highFiveHandPoint}=await import('../src/standee-renderer.js');
- const a={id:0,owner:0,type:'bruiser',x:100,y:100,hp:10,r:15},b={id:1,owner:0,type:'rogue',x:127,y:100,hp:10,r:11},c={id:2,owner:0,type:'ranged',x:152,y:100,hp:10,r:11},foe={...b,id:100,owner:1},dead={...b,id:3,hp:0};
+ const a={id:0,owner:0,type:'bruiser',x:100,y:100,hp:10,r:15},b={id:1,owner:0,type:'rogue',x:144,y:100,hp:10,r:11},c={id:2,owner:0,type:'ranged',x:186,y:100,hp:10,r:11},foe={...b,id:100,owner:1},dead={...b,id:3,hp:0};
  const units=[a,b,c,foe,dead],before=structuredClone(units);
  const pairs=pairVictoryHighFives(units,0,highFiveHandPoint);
  assert.equal(pairs.size,2);for(const [id,p] of pairs){assert.equal(pairs.get(p.partner).partner,id);assert.ok(id<3);assert.ok(p.facing===0||p.facing===Math.PI);}

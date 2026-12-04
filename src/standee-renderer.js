@@ -37,7 +37,7 @@ export function poseFor(piece,time,animate=true){
  const lean=piece.type==='rogue'?0:ARMORY_CHASSIS.includes(piece.type)&&phase?0:phase==='windup'?-.10:phase==='recovery'?.11:move?.055:0;
  return {flip,bob,lean};
 }
-export function highFiveHandPoint(piece,side){const pose=sampleHighFive(piece.type,.48),p=armoryUpperPoint(armoryGrip(pose,'near'),pose),s=artScale(piece.r,piece.y,0,piece.type)*ARMORY_BATTLE_SCALE;return {x:piece.x+side*(p.x-120)*s,y:piece.y+(p.y-225)*s};}
+export function highFiveHandPoint(piece,side){const pose=sampleHighFive(piece.type,.48),p=armoryUpperPoint(armoryGrip(pose,'far'),pose),s=artScale(piece.r,piece.y,0,piece.type)*ARMORY_BATTLE_SCALE;return {x:piece.x+side*(p.x-120)*s,y:piece.y+(p.y-225)*s};}
 export function standeeShieldBounds(piece,time,animate=true){
  const {x,y,r,type}=piece,pose=poseFor(piece,time,animate),s=artScale(r,y,pose.bob,type);
  const motion=armoryMotionPose(piece,time,animate),roll=armoryRollTransform(motion);
@@ -128,7 +128,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   base(ctx,p);
   if(art){ctx.save();if(Number.isFinite(p.summonOpacity))ctx.globalAlpha=p.summonOpacity;ctx.translate(x,y-pose.bob);ctx.scale(pose.flip,1);ctx.rotate(pose.lean);
    drawArt(ctx,art,s);ctx.restore();}
-  if(p.enchantment?.burning||p.enchantment?.chain)drawWeaponGlow(ctx,[weaponPoint(p,time,animate)],p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
+  if(!(p.type==='ranged'&&p.visualEmote?.id==='highfive')&&(p.enchantment?.burning||p.enchantment?.chain))drawWeaponGlow(ctx,[weaponPoint(p,time,animate)],p.enchantment,time,animate,Math.max(.82,Math.min(1.35,s)));
   // Draw the near edge over the artwork so boots and equipment cannot hide affiliation.
   ctx.save();ctx.beginPath();ctx.ellipse(x,y+1,r+1.5,r*.69,0,.16,Math.PI-.16);ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();ctx.restore();
   return true;
