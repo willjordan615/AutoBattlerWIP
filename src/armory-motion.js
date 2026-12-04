@@ -1,7 +1,7 @@
 // Modular whole-character blocking, based on the illustrated miniature pose atlas.
 // Authored key silhouettes, finite in-betweens and a shared semantic clock.
 // All geometry is cosmetic. No gameplay RNG or timing changes.
-import {ARMORY} from './armory-data.js?v=2026-12-04-motion-5346';
+import {ARMORY} from './armory-data.js?v=2026-12-04-mobility-5347';
 const poses=ARMORY.base.poseExamples,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
 const key=(name,near=0,far=0,bodyAngle=0,extra={})=>Object.freeze({name,near,far,bodyAngle,...extra});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -173,9 +173,12 @@ function movementAttackKeys(type,ability){
 function movementAttackPose(type,ability,phase,t){
  const [ready,burst,load,release,follow,end]=movementAttackKeys(type,ability);
  if(phase==='windup'){
-  if(t<.28)return segment(burst,load,t/.28,3);
-  if(t<.78)return segment(load,load,(t-.28)/.50,2);
-  return segment(load,release,(t-.78)/.22,3);
+  // Finish the airborne opener early, then carry momentum into a planted
+  // anticipation. The strike/release key is reserved for actual recovery.
+  const planted={...load,bodyLift:0,bodyScaleY:Math.max(.90,load.bodyScaleY||1),upperY:6,nearLegLift:0,farLegLift:0,nearLegAngle:0,farLegAngle:0,legs:4,bodyAngle:(load.bodyAngle||0)*.65};
+  if(t<.24)return segment(burst,load,t/.24,3);
+  if(t<.58)return segment(load,planted,(t-.24)/.34,3,true);
+  return normalizeArmoryPose(planted);
  }
  if(t<.12)return normalizeArmoryPose(release);
  if(t<.55)return segment(release,follow,(t-.12)/.43,4);

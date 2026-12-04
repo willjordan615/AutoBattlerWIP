@@ -185,3 +185,5 @@ test('movement attack openers and exact release share one semantic attack clock'
   assert.deepEqual(armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'recovery'},0,false),idle);
  }
 });
+
+test('movement attack anticipation lands before release',()=>{for(const type of ARMORY_CHASSIS)for(const ability of ['dash','flank','backstep']){const p=armoryMotionPose({type,visualAttackMobility:ability,attackPhase:'windup',attackDuration:1,attackElapsed:.8},0);assert.equal(p.bodyLift,undefined);assert.equal(p.nearLegLift,undefined);assert.equal(p.farLegLift,undefined);}});
