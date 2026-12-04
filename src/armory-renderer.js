@@ -1,3 +1,4 @@
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-03-armory-5338';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-03-armory-5338';
 import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-03-armory-5338';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-03-armory-5338';
@@ -43,7 +44,7 @@ export function armoryDrawList(value,pose='idle'){
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
  let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
- const teams=new Map(),frames=new Map(),masks=[],bodyAssets=new Map(),bodyLoading=new Map();
+ const teams=new Map(),frames=new Map(),masks=[],bodyAssets=new Map(),bodyLoading=new Map(),skinAtlases=new Map();
  const faces=createFaceRenderer({makeCanvas,load,onReady:()=>{frames.clear();onReady();}});
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
@@ -72,6 +73,13 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  function effectiveOutfit(value){const id=bodyModId(value);if(id==='default'||bodyAssets.has(id))return value;prepareBody(id);return {...value,bodyMod:'default'};}
  function remember(map,key,value,limit){map.set(key,value);while(map.size>Math.max(1,limit))map.delete(map.keys().next().value);return value;}
  function hit(map,key){const value=map.get(key);if(value){map.delete(key);map.set(key,value);}return value;}
+ function classicSkin(value){
+  const id=skinToneId(value);if(id==='original')return base;
+  const existing=hit(skinAtlases,id);if(existing)return existing;
+  const c=makeCanvas(512,276),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(base,0,0);
+  const image=g.getImageData(0,0,512,276);recolorClassicSkin(image.data,512,ARMORY.base.parts,id);g.putImageData(image,0,0);
+  return remember(skinAtlases,id,c,6);
+ }
  function tinted(color){
   const key=teamHex(color),cached=hit(teams,key);if(cached)return cached;
   const result={};
@@ -84,7 +92,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  }
  function draw(ctx,value,color,pose='idle',{coin=false,type=null}={}){
   if(!ready())return false;
-  value=effectiveOutfit(value);const bodyArt=bodyAssets.get(bodyModId(value))||{body:base},atlases=tinted(color),propNames=armoryPropNames(type,value);
+  value=effectiveOutfit(value);const bodyArt=bodyAssets.get(bodyModId(value))||{body:bodyModId(value)==='default'?classicSkin(value):base},atlases=tinted(color),propNames=armoryPropNames(type,value);
   ctx.save();
   try{
    if(coin){
