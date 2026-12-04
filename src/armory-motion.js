@@ -116,16 +116,16 @@ export const ARMORY_MOBILITY_DURATION=Object.freeze({dash:.28,dodge:.38,backstep
 // Positive body tilt leads forward; boot translations are local to the coin.
 const MOBILITY_POSES=Object.freeze({
  dash:[{legs:3,upperX:-5,upperY:8,bodyAngle:-.06,nearLegX:-5,farLegX:5,clothAngle:.10},
-  {legs:3,bodyAngle:.24,upperX:13,upperY:-2,bodyScaleX:1.05,bodyScaleY:.94,nearLegX:-12,farLegX:10,nearLegLift:18,nearLegAngle:-.30,headAngle:-.13,clothAngle:-.32,near:-.38,far:.20},
+  {legs:3,bodyAngle:.24,upperX:13,upperY:-2,bodyScaleX:1.06,bodyScaleY:.88,nearLegX:-12,farLegX:10,nearLegLift:18,nearLegAngle:-.30,headAngle:-.13,clothAngle:-.32,near:-.55,far:.28},
   {legs:4,bodyAngle:.13,upperX:9,upperY:9,nearLegX:8,farLegX:-9,headAngle:-.08,clothAngle:-.25},
   {legs:3,bodyAngle:.04,upperX:3,upperY:4,clothAngle:.12}],
  dodge:[{legs:1,bodyAngle:.04,upperX:0,upperY:12,nearLegLift:14,farLegLift:14,nearLegX:5,farLegX:-5,nearLegAngle:-.22,farLegAngle:.22,headAngle:-.10,clothAngle:.18,near:.25,far:-.25},{legs:4,bodyAngle:-.05,upperX:0,upperY:9,clothAngle:-.08,headAngle:.04}],
  backstep:[{legs:3,upperX:5,upperY:5,bodyAngle:.06,far:-.22,clothAngle:-.10},
-  {legs:3,bodyAngle:-.22,upperX:-12,upperY:-5,bodyLift:15,bodyScaleY:1.06,farLegLift:17,farLegX:-12,nearLegX:10,farLegAngle:.29,headAngle:.12,clothAngle:.30,near:.25,far:-.32},
+  {legs:3,bodyAngle:-.22,upperX:-12,upperY:-5,bodyLift:15,bodyScaleY:.94,farLegLift:17,farLegX:-12,nearLegX:10,farLegAngle:.29,headAngle:.12,clothAngle:.30,near:.25,far:-.32},
   {legs:4,bodyAngle:-.12,upperX:-7,upperY:7,bodyScaleY:.91,bodyScaleX:1.06,nearLegX:-8,farLegX:8,clothAngle:.20,far:-.25},
   {legs:3,upperX:-2,upperY:3,clothAngle:-.10}],
  flank:[{legs:3,bodyAngle:-.08,upperX:-4,upperY:9,clothAngle:.14},
-  {legs:3,bodyAngle:.12,upperX:8,upperY:-6,bodyLift:20,bodyScaleY:1.08,nearLegLift:18,farLegLift:8,nearLegX:12,farLegX:-7,nearLegAngle:-.30,headAngle:-.09,clothAngle:-.30,near:-.32,far:.30},
+  {legs:3,bodyAngle:.12,upperX:8,upperY:-6,bodyLift:17,bodyScaleY:.91,nearLegLift:18,farLegLift:8,nearLegX:12,farLegX:-7,nearLegAngle:-.30,headAngle:-.09,clothAngle:-.30,near:-.32,far:.30},
   {legs:4,bodyAngle:-.06,upperX:5,upperY:9,bodyScaleY:.90,bodyScaleX:1.06,nearLegX:7,farLegX:-8,headAngle:.06,clothAngle:.14},
   {legs:3,bodyAngle:.02,upperX:1,upperY:2,clothAngle:-.09}],
  intercept:[{legs:3,upperY:8,bodyAngle:-.08,far:.08,clothAngle:.12},
@@ -144,6 +144,8 @@ const MOBILITY_POSES=Object.freeze({
 function mobilityKeys(type,ability){
  const ready=readyPoseKey(type),spec=MOBILITY_POSES[ability];if(!spec)return [ready,ready,ready,ready];
  const keys=spec.map(v=>({...ready,...v,near:ready.near+(v.near||0),far:ready.far+(v.far||0)}));
+ // Distinguish a tucked dash from sustained forward strides without changing held equipment.
+ if(ability==='dash'&&type!=='ranged')keys[1]={...keys[1],weaponAngle:type==='bruiser'?2.82:2.35};
  return [ready,...keys,ready];
 }
 

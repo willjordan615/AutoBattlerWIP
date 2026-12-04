@@ -92,7 +92,9 @@ try{
   for(const [row,ability] of Object.keys(ARMORY_MOBILITY_LABELS).entries()){
    for(const [i,type] of ['bruiser','rogue','ranged'].entries())for(const [j,progress] of [0,.22,.55,1].entries()){
     const frame=renderer.frame(outfits[[0,2,1][i]],colors[i],sampleArmoryClip(type+'Mobility:'+ability,progress),type);
-    if(!frame)throw Error('Missing mobility pose');mg.drawImage(frame,(i*4+j)*96,row*144,96,108);
+    if(!frame)throw Error('Missing mobility pose');
+    if(ability==='flank'||ability==='backstep'){const edge=frame.getContext('2d').getImageData(0,0,frame.width,1).data;for(let k=3;k<edge.length;k+=4)if(edge[k]>12)throw Error('Clipped top edge '+type+' '+ability+' '+progress);}
+    mg.drawImage(frame,(i*4+j)*96,row*144,96,108);
    }
   }
   const movementArt=movement.toDataURL('image/webp',.82).split(',')[1];
