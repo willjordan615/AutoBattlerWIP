@@ -102,7 +102,11 @@ try{
   const rg=rolls.getContext('2d');rg.fillStyle='#665446';rg.fillRect(0,0,1152,432);
   for(const [row,type] of ['bruiser','rogue','ranged'].entries())for(let i=0;i<12;i++){
    const frame=renderer.frame(outfits[[0,2,1][row]],colors[row],sampleArmoryClip(type+'Mobility:dodge',i/11),type);
-   if(!frame)throw Error('Missing roll frame');rg.drawImage(frame,i*96,row*144,96,108);
+   if(!frame)throw Error('Missing roll frame');
+   const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
+   for(let y=0;y<frame.height;y++)for(const x of [0,frame.width-1])if(pixels[(y*frame.width+x)*4+3]>12)throw Error('Roll side clipping '+type+' '+i);
+   for(let x=0;x<frame.width;x++)for(const y of [0,frame.height-1])if(pixels[(y*frame.width+x)*4+3]>12)throw Error('Roll vertical clipping '+type+' '+i);
+   rg.drawImage(frame,i*96,row*144,96,108);
   }
   const rollArt=rolls.toDataURL('image/webp',.84).split(',')[1];
   // Full chronological motion on contrasting outfits, including staff and
