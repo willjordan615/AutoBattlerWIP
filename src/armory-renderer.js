@@ -126,7 +126,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(roll.angle||roll.scale!==1){ctx.translate(roll.x,roll.y+roll.drop);ctx.rotate(roll.angle);ctx.scale(roll.scale,roll.scale);ctx.translate(-roll.x,-roll.y);}
    const upper=()=>ctx.translate(motion.upperX||0,motion.upperY||0);
    const head=()=>{if(motion.headAngle){ctx.translate(120,130);ctx.rotate(motion.headAngle);ctx.translate(-120,-130);}};
-   if(a){ctx.translate(...ARMORY.base.anchor);ctx.rotate(a);ctx.translate(-ARMORY.base.anchor[0],-ARMORY.base.anchor[1]);}
+   if(a||motion.bodyLift||motion.bodyScaleX||motion.bodyScaleY){const [x,y]=ARMORY.base.anchor;ctx.translate(x,y-(motion.bodyLift||0));ctx.rotate(a);ctx.scale(motion.bodyScaleX||1,motion.bodyScaleY||1);ctx.translate(-x,-y);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
     ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
