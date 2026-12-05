@@ -1,10 +1,10 @@
 // Experimental second pass: preserve ordinary Dash pursuit, add positioning
 // escapes, award one legitimate Flank release, and reactively Backstep.
-import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r15';
-import {distance,attackLine,clearLine} from './geometry.js?v=engine-360-r15';
-import {stats} from './stats.js?v=engine-360-r15';
-import {legalUtilityLanding,legalBalancedLanding,imminentUtilityDamage,balancedThreat,urgentThreatSource,pressure} from './utility-timing.js?v=engine-360-r15';
-import {encirclementContext,encirclementRisk,positionScore} from './positioning.js?v=engine-360-r15';
+import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
+import {distance,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
+import {legalUtilityLanding,legalBalancedLanding,imminentUtilityDamage,balancedThreat,urgentThreatSource,pressure} from './utility-timing.js?v=engine-360-r16';
+import {encirclementContext,encirclementRisk,positionScore} from './positioning.js?v=engine-360-r16';
 export const revisedMode=mode=>mode==='revised'||mode==='extended'||mode==='balanced';
 const landing=(state,u,p,mode)=>mode==='balanced'?legalBalancedLanding(state,u,p):legalUtilityLanding(state,u,p);
 const incoming=(state,u,st,p,horizon,mode)=>mode==='balanced'?balancedThreat(state,u,st,p,horizon):imminentUtilityDamage(state,u,st,p,horizon);

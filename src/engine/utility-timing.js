@@ -1,7 +1,7 @@
 // Production movement utility policy and explicit historical benchmark controls.
-import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r15';
-import {distance,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r15';
-import {stats} from './stats.js?v=engine-360-r15';
+import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
+import {distance,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
 
 export function timingMode(state,u,key){
  const a=state.mobilityTimingExperiment;

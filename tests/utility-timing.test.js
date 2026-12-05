@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,makeChassis,spawn,stats,STEP,tick} from '../src/simulation.js';
-import {evaluateUtilityWindow,evaluateDodgeWindow,timingMode,legalUtilityLanding} from '../src/engine/utility-timing.js?v=engine-360-r15';
+import {evaluateUtilityWindow,evaluateDodgeWindow,timingMode,legalUtilityLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
 function setup(types=['rogue','bruiser']){
  const b=spawn(types.map(type=>({hp:100,squad:[makeChassis(type)]})),{...ARENAS[0],obstacles:[]},24101);
  const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:0});Object.assign(t,{x:295,y:200,cd:1,intent:{x:0,y:0}});return {b,u,t,st:stats(u)};

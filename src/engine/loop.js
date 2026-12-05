@@ -1,17 +1,17 @@
 // Engine subsystem: loop. See AGENTS.md for ownership and test routes.
-import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r15';
-import {chooseTarget} from './targeting.js?v=engine-360-r15';
-import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r15';
-import {measure} from './telemetry.js?v=engine-360-r15';
-import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r15';
-import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r15';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r15';
-import {chooseMovement} from './movement.js?v=engine-360-r15';
-import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r15';
-import {resolveCollision} from './collision.js?v=engine-360-r15';
-import {flankAccess} from './utility-revisions.js?v=engine-360-r15';
-import {advanceProjectiles} from './projectiles.js?v=engine-360-r15';
-import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r15';
+import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
+import {chooseTarget} from './targeting.js?v=engine-360-r16';
+import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
+import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r16';
+import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
+import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
+import {chooseMovement} from './movement.js?v=engine-360-r16';
+import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r16';
+import {resolveCollision} from './collision.js?v=engine-360-r16';
+import {flankAccess} from './utility-revisions.js?v=engine-360-r16';
+import {advanceProjectiles} from './projectiles.js?v=engine-360-r16';
+import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r16';
 
 // Presentation-only outcomes, derived from existing evasion-filtered contacts.
 // A volley remains unresolved until its final lane expires; one successful

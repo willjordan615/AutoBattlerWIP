@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,makeChassis,spawn,stats,tick,STEP,utilityCooldown} from '../src/simulation.js';
-import {timingMode,timingCooldown,legalBalancedLanding,balancedThreat} from '../src/engine/utility-timing.js?v=engine-360-r15';
-import {backstepDestination,flankAccess} from '../src/engine/utility-revisions.js?v=engine-360-r15';
+import {timingMode,timingCooldown,legalBalancedLanding,balancedThreat} from '../src/engine/utility-timing.js?v=engine-360-r16';
+import {backstepDestination,flankAccess} from '../src/engine/utility-revisions.js?v=engine-360-r16';
 function setup(types=['rogue','bruiser']){
  const b=spawn(types.map(type=>({hp:100,squad:[makeChassis(type)]})),{...ARENAS[0],obstacles:[]},28101);
  const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:.6});Object.assign(t,{x:250,y:200,cd:1,facing:Math.PI,intent:{x:0,y:0}});return {b,u,t,st:stats(u)};

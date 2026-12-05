@@ -1,9 +1,9 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
-import {measure} from './telemetry.js?v=engine-360-r15';
-import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r15';
-import {claimAttackEffect} from './effects.js?v=engine-360-r15';
-import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r15';
-import {stats} from './stats.js?v=engine-360-r15';
+import {measure} from './telemetry.js?v=engine-360-r16';
+import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
+import {claimAttackEffect} from './effects.js?v=engine-360-r16';
+import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
 
 // World-space projectile simulation. Every projectile is resolved in the
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.

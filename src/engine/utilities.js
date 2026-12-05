@@ -1,12 +1,12 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
-import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r15';
-import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r15';
-import {stats} from './stats.js?v=engine-360-r15';
-import {measure} from './telemetry.js?v=engine-360-r15';
-import {healthFraction} from './targeting.js?v=engine-360-r15';
-import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r15';
-import {timingMode,evaluateUtilityWindow,evaluateDodgeWindow,timingCooldown,legalBalancedLanding,urgentThreatSource} from './utility-timing.js?v=engine-360-r15';
-import {revisedMode,flankDestinations,dashEscapeDestinations,backstepDestination,resetUtilityRoute,resetEmergencyRoute} from './utility-revisions.js?v=engine-360-r15';
+import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
+import {healthFraction} from './targeting.js?v=engine-360-r16';
+import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
+import {timingMode,evaluateUtilityWindow,evaluateDodgeWindow,timingCooldown,legalBalancedLanding,urgentThreatSource} from './utility-timing.js?v=engine-360-r16';
+import {revisedMode,flankDestinations,dashEscapeDestinations,backstepDestination,resetUtilityRoute,resetEmergencyRoute} from './utility-revisions.js?v=engine-360-r16';
 
 // One small deterministic threat/opportunity assessment per fighter per tick.
 // Projectile risk uses projected swept motion; melee risk uses attack readiness.

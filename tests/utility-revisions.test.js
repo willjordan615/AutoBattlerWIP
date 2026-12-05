@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,makeChassis,spawn,stats,tick,STEP} from '../src/simulation.js';
-import {flankAccess,flankDestinations,backstepDestination,dashEscapeDestinations} from '../src/engine/utility-revisions.js?v=engine-360-r15';
-import {releaseFlankBonus} from '../src/engine/combat.js?v=engine-360-r15';
-import {applyFollowthrough,resolveFollowthroughImpacts} from '../src/engine/followthrough.js?v=engine-360-r15';
+import {flankAccess,flankDestinations,backstepDestination,dashEscapeDestinations} from '../src/engine/utility-revisions.js?v=engine-360-r16';
+import {releaseFlankBonus} from '../src/engine/combat.js?v=engine-360-r16';
+import {applyFollowthrough,resolveFollowthroughImpacts} from '../src/engine/followthrough.js?v=engine-360-r16';
 function setup(types=['rogue','bruiser']){
  const b=spawn(types.map(type=>({hp:100,squad:[makeChassis(type)]})),{...ARENAS[0],obstacles:[]},26101);
  const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:.6});Object.assign(t,{x:250,y:200,cd:1,facing:Math.PI,intent:{x:0,y:0}});return {b,u,t,st:stats(u)};
