@@ -1,10 +1,10 @@
 // Engine subsystem: followthrough. See AGENTS.md for ownership and test routes.
-import {resolveCollision} from './collision.js?v=engine-360-r13';
-import {stats} from './stats.js?v=engine-360-r13';
-import {radiusOf} from './config.js?v=engine-360-r13';
-import {startAttack,advanceAttack,attackWindup} from './combat.js?v=engine-360-r13';
-import {bound,distance,clearLine,rectHit} from './geometry.js?v=engine-360-r13';
-import {movementOpportunity} from './movement-opportunity.js?v=engine-360-r13';
+import {resolveCollision} from './collision.js?v=engine-360-r14';
+import {stats} from './stats.js?v=engine-360-r14';
+import {radiusOf} from './config.js?v=engine-360-r14';
+import {startAttack,advanceAttack,attackWindup} from './combat.js?v=engine-360-r14';
+import {bound,distance,clearLine,rectHit} from './geometry.js?v=engine-360-r14';
+import {movementOpportunity} from './movement-opportunity.js?v=engine-360-r14';
 
 // Destination-based movement. A bounded commitment prefers the opposite side
 // at two copies, and never moves through terrain or unrelated units.

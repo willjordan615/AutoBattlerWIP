@@ -1,9 +1,11 @@
-import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r13';
-import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r13';
-import {measuredParts} from './draft-empirical.js?v=engine-360-r13';
-import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r13';
-import {botProfile} from './bot-profiles.js?v=engine-360-r13';
-import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r13';
+import {horizonFeatures,draftStructure,horizonParts,HORIZON_POLICIES} from './draft-horizon.js?v=engine-360-r14';
+import {HORIZON_MODELS} from './draft-horizon-model.js?v=engine-360-r14';
+import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r14';
+import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r14';
+import {measuredParts} from './draft-empirical.js?v=engine-360-r14';
+import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r14';
+import {botProfile} from './bot-profiles.js?v=engine-360-r14';
+import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r14';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];
@@ -181,7 +183,16 @@ export function evaluateDraftEmpirical(player,card,chassisIndex=0,passiveSlot=0,
  return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,
   reasons:parts.map(p=>p.reason+' '+p.points)};
 }
+export function evaluateDraftHorizon(mode,player,card,chassisIndex=0,passiveSlot=0,preferences={},context={},models=HORIZON_MODELS,confidence=1){
+ const profile=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,preferences,context);
+ if(!Number.isFinite(profile.score)||!models)return profile;
+ const neutral=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,{},context);
+ const features=horizonFeatures(player,card,chassisIndex,passiveSlot,context);
+ const parts=horizonParts({mode,profile,neutral,features,structure:draftStructure(player,card,chassisIndex,passiveSlot),models,confidence});
+ return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,reasons:parts.map(p=>p.reason+' '+p.points)};
+}
 export function draftEvaluator(policy){
+ if(HORIZON_POLICIES.includes(policy))return (...args)=>evaluateDraftHorizon(policy,...args);
  if(policy==='legacy')return evaluateDraftLegacy;
  if(policy==='candidate')return evaluateDraftProfile;
  if(policy==='coherent')return evaluateDraft;
@@ -195,8 +206,9 @@ export function chooseCpuDraft(match,index,{policy='profiled',profile:override={
  const player=match.players[index],basePreferences=draftPersonality(match.seed,index),context=draftContext(match,index);
  const profile=policy==='profiled'?botProfile(match.seed,index,basePreferences,override):null;
  const preferences=profile?.preferences||basePreferences;
- // The refitted model lost 52 of 64 mixed matches against the profile evaluator.
- const evaluator=profile?evaluateDraftProfile:draftEvaluator(policy);
+ // Explicit horizonBlend is the full-strength audit policy; live profiles
+ // keep their seeded style, confidence, standings sensitivity and noise.
+ const evaluator=profile?(...args)=>evaluateDraftHorizon('horizonBlend',...args,HORIZON_MODELS,profile.context):draftEvaluator(policy);
  let best=null;
  for(const card of match.draft.pool){
   if(!legal(player,card))continue;

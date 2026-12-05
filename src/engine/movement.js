@@ -1,11 +1,11 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
-import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r13';
-import {clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r13';
-import {actorClearance,navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r13';
-import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r13';
-import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r13';
-import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r13';
-import {measure} from './telemetry.js?v=engine-360-r13';
+import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r14';
+import {clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r14';
+import {actorClearance,navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r14';
+import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r14';
+import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r14';
+import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r14';
+import {measure} from './telemetry.js?v=engine-360-r14';
 
 // Only used after actual exposed inactivity (or a would-be exposed idle).
 // Commit to a local reachable destination, then reassess. Do not add a

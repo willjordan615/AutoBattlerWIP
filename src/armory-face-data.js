@@ -1,4 +1,4 @@
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-05-tactics-5356';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-05-horizon-5357';
 // Source-derived transparent personal cosmetics. Material tags are intentionally independent of team fabric.
 export const FACE_SLOTS=Object.freeze(['hair','eyes','mouth','beard']);
 export const FACE_COLORS=Object.freeze({hair:'#785237',eyes:'#765137',mouth:'#df858a',beard:'#785237'});

@@ -12,7 +12,7 @@ const entries=map=>Object.fromEntries([...map].sort((a,b)=>String(a[0]).localeCo
 export function runBalance({matches=100,seed=1,mode='strategic',maxRounds=250}={}){
  if(!Number.isInteger(matches)||matches<1||matches>10000)throw Error('matches must be 1..10000');
  if(!Number.isInteger(seed))throw Error('seed must be an integer');
- if(!['strategic','random'].includes(mode))throw Error('mode must be strategic or random');
+ if(!['strategic','random','horizonBlend'].includes(mode))throw Error('mode must be strategic, random or horizonBlend');
  const seats=Array.from({length:4},()=>({games:0,wins:0,placements:[0,0,0,0]}));
  const chassis=Object.fromEntries(TYPES.map(t=>[t,{games:0,wins:0,placements:[0,0,0,0]}]));
  const offers=new Map(),picks=new Map(),pickedWins=new Map(),pickedGames=new Map(),pickedByKind=new Map();
@@ -35,7 +35,7 @@ export function runBalance({matches=100,seed=1,mode='strategic',maxRounds=250}={
    for(const card of draft.originalPool)increment(offers,card.kind+':'+card.key);
    if(mode==='random')autoDraft(match);
    else while(match.phase==='draft'){
-    const player=draft.order[draft.turn],choice=chooseCpuDraft(match,player);
+    const player=draft.order[draft.turn],choice=chooseCpuDraft(match,player,{policy:mode==='horizonBlend'?'horizonBlend':'profiled'});
     assign(match,player,choice.card.uid,choice.chassisIndex,choice.passiveSlot,choice);
    }
    for(const pick of draft.picks){
