@@ -141,3 +141,43 @@ test('utility policy comparisons are finite and deterministic',()=>{
   assert.deepEqual(result,validateUtilityPolicy(args));
  }
 });
+
+import {applyFollowthrough,advanceFollowthrough,finishFollowthrough} from '../src/engine/followthrough.js';
+import {resolveCollision} from '../src/engine/collision.js';
+
+test('impulse Follow Through continues in the original direction and rewards a completed crossing once',()=>{
+ const b=spawn(['rogue','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],57);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.8});
+ Object.assign(t,{x:240,y:200});
+ u.chassis.mods.followthrough=2;u.chassis.utilityExperiment={impulse:true};
+ assert.equal(applyFollowthrough(b,{source:u,target:t,attackId:100,attackDirection:0}),true);
+ const attacks=[];
+ let bonusAt=null;
+ for(let i=0;i<30&&u.followthroughCommit;i++){
+  b.time+=1/30;
+  advanceFollowthrough(b,u,1/30);resolveCollision(b);
+  if(finishFollowthrough(b,u,attacks))bonusAt=u.x;
+  delete u.followthroughStepStart;
+ }
+ assert.ok(bonusAt!==null);
+ assert.ok(u.x>bonusAt+1);
+ assert.equal(u.combatStats.followthroughBonus,1);
+ assert.equal(u.followthroughCommit,null);
+});
+test('blocked impulse cannot award a crossing bonus',()=>{
+ const b=spawn(['rogue','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],57);
+ b.arena={...b.arena,obstacles:[{x:225,y:160,w:10,h:80}]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.8});
+ Object.assign(t,{x:260,y:200});
+ u.chassis.mods.followthrough=2;u.chassis.utilityExperiment={impulse:true};
+ assert.equal(applyFollowthrough(b,{source:u,target:t,attackId:101,attackDirection:0}),true);
+ for(let i=0;i<30&&u.followthroughCommit;i++){
+  b.time+=1/30;advanceFollowthrough(b,u,1/30);resolveCollision(b);
+  finishFollowthrough(b,u,[]);delete u.followthroughStepStart;
+ }
+ assert.equal(u.combatStats.followthroughBonus||0,0);
+ assert.ok(u.x<225);
+});
