@@ -12,7 +12,7 @@ function unitSnapshot(u){
 }
 // Short presentation-only shuffle into a shared palm contact. The replay
 // snapshot remains immutable. Reject obstructed or crowded destinations.
-export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
+function highFiveCandidates(units,winner,handPoint,obstacles=[]){
  const live=units.filter(u=>u.hp>0&&u.owner===winner),candidates=[];
  const radius=u=>u.r||({bruiser:15,rogue:11,ranged:11}[u.type]||11);
  const blocked=(a,b,pad=0)=>obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w+pad&&Math.max(a.x,b.x)>=o.x-pad&&Math.min(a.y,b.y)<=o.y+o.h+pad&&Math.max(a.y,b.y)>=o.y-pad);
@@ -29,27 +29,35 @@ export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
   candidates.push({a,b,dx,dy,d,shift});
  }
  candidates.sort((a,b)=>a.d-b.d||a.shift-b.shift||a.a.id-b.a.id||a.b.id-b.b.id);
+ return candidates;
+}
+function setHighFivePair(pairs,{a,b,dx,dy},id){
+ const kind=id?{id}:{};
+ pairs.set(a.id,{...kind,partner:b.id,facing:0,dx,dy});pairs.set(b.id,{...kind,partner:a.id,facing:Math.PI,dx:-dx,dy:-dy});
+}
+export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
  const pairs=new Map();
- for(const {a,b,dx,dy} of candidates)if(!pairs.has(a.id)&&!pairs.has(b.id)){
-  pairs.set(a.id,{partner:b.id,facing:0,dx,dy});pairs.set(b.id,{partner:a.id,facing:Math.PI,dx:-dx,dy:-dy});
- }
+ for(const candidate of highFiveCandidates(units,winner,handPoint,obstacles))if(!pairs.has(candidate.a.id)&&!pairs.has(candidate.b.id))setHighFivePair(pairs,candidate);
  return pairs;
 }
 // Group celebrations share an opt-in catalog intersection. Non-contact
 // gestures stay at the original bases; only high five uses its measured shuffle.
 export function pairGroupCelebrations(units,winner,handPoint,obstacles=[],equipped=()=>['highfive'],round=0){
- const live=units.filter(u=>u.hp>0&&u.owner===winner),palms=pairVictoryHighFives(units,winner,handPoint,obstacles),pairs=new Map(),candidates=[];
+ const live=units.filter(u=>u.hp>0&&u.owner===winner).sort((a,b)=>a.id-b.id),pairs=new Map(),candidates=[];
+ const key=(a,b)=>Math.min(a.id,b.id)+':'+Math.max(a.id,b.id);
+ const palms=new Map(highFiveCandidates(units,winner,handPoint,obstacles).map(p=>[key(p.a,p.b),p]));
+ const loadouts=new Map(live.map(u=>[u.id,new Set(equipped(u))]));
  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
   const a=live[i],b=live[j],d=Math.hypot(a.x-b.x,a.y-b.y);
   if(d>65||obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w&&Math.max(a.x,b.x)>=o.x&&Math.min(a.y,b.y)<=o.y+o.h&&Math.max(a.y,b.y)>=o.y))continue;
-  const other=new Set(equipped(b)),common=equipped(a).filter(id=>other.has(id)&&['highfive','doubleFlex','syncDance','groupBow'].includes(id)&&(id!=='highfive'||palms.get(a.id)?.partner===b.id));
-  if(common.length)candidates.push({a,b,d,common});
+  const contact=palms.get(key(a,b)),common=['highfive','doubleFlex','syncDance','groupBow'].filter(id=>loadouts.get(a.id).has(id)&&loadouts.get(b.id).has(id)&&(id!=='highfive'||contact));
+  if(common.length)candidates.push({a,b,d,common,contact});
  }
  candidates.sort((a,b)=>a.d-b.d||a.a.id-b.a.id||a.b.id-b.b.id);
- for(const {a,b,common} of candidates){
+ for(const {a,b,common,contact} of candidates){
   if(pairs.has(a.id)||pairs.has(b.id))continue;
   const index=((Math.imul(a.id+1,31)^Math.imul(b.id+1,17)^Math.imul(round+1,13))>>>0)%common.length,id=common[index];
-  if(id==='highfive'){for(const u of [a,b])pairs.set(u.id,{...palms.get(u.id),id});}
+  if(id==='highfive')setHighFivePair(pairs,contact,id);
   else {for(const [u,v] of [[a,b],[b,a]])pairs.set(u.id,{id,partner:v.id,dx:0,dy:0,facing:0});}
  }
  return pairs;
