@@ -39,3 +39,29 @@ test('nearby allies shuffle into exact palm contact without changing snapshots',
  assert.equal(pairVictoryHighFives([a,b],0,highFiveHandPoint,[{x:113,y:85,w:5,h:30}]).size,0);
  assert.equal(pairVictoryHighFives([a,foe,dead],0,highFiveHandPoint).size,0);
 });
+
+test('paired high five meets palms at the airborne apex and lands before returning',async()=>{
+ const {sampleHighFive}=await import('../src/armory-motion.js');
+ const {highFiveHandPoint}=await import('../src/standee-renderer.js');
+ for(const type of ['bruiser','rogue','ranged']){
+  const lift=t=>sampleHighFive(type,t).bodyLift||0;
+  assert.equal(lift(0),0);assert.equal(lift(1),0);
+  assert.equal(lift(.19),0);assert.ok(lift(.31)>0);
+  assert.ok(lift(.48)>lift(.31));assert.ok(lift(.48)>lift(.66));assert.equal(lift(.79),0);
+  for(const fps of [30,60]){
+   const samples=Array.from({length:Math.ceil(.532*fps)+1},(_,i)=>lift(Math.min(1,i/(.532*fps))));
+   assert.equal(Math.max(...samples),lift(.48));
+  }
+ }
+ for(const aType of ['bruiser','rogue','ranged'])for(const bType of ['bruiser','rogue','ranged']){
+  const a={id:0,owner:0,type:aType,x:100,y:100,hp:10,r:aType==='bruiser'?15:11};
+  const b={id:1,owner:0,type:bType,x:144,y:100,hp:10,r:bType==='bruiser'?15:11};
+  const pairs=pairVictoryHighFives([a,b],0,highFiveHandPoint);
+  assert.equal(pairs.size,2,aType+' '+bType);
+  const A=highFiveStage(pairs.get(0),475),B=highFiveStage(pairs.get(1),475);
+  assert.equal(A.progress,B.progress);assert.ok(A.progress>=.42&&A.progress<.54);
+  const p=highFiveHandPoint({...a,x:a.x+A.dx,y:a.y+A.dy},1);
+  const q=highFiveHandPoint({...b,x:b.x+B.dx,y:b.y+B.dy},-1);
+  assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<1e-8);
+ }
+});
