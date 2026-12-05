@@ -1,4 +1,4 @@
-name: Movement utility timing audit
+name: Movement utility revisions audit
 on:
   push:
     branches: [audit/utility-timing]
@@ -13,9 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        key: [dash, dodge, backstep, flank, intercept]
+        key: [dash, backstep, flank]
         scenario: [bare, developed, stacked]
-        seed: [24101, 25101]
+        seed: [24101, 26101]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

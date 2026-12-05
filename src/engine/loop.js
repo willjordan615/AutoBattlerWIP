@@ -5,10 +5,11 @@ import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geome
 import {measure} from './telemetry.js?v=engine-360-r15';
 import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r15';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r15';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r15';
+import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r15';
 import {chooseMovement} from './movement.js?v=engine-360-r15';
 import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r15';
 import {resolveCollision} from './collision.js?v=engine-360-r15';
+import {flankAccess} from './utility-revisions.js?v=engine-360-r15';
 import {advanceProjectiles} from './projectiles.js?v=engine-360-r15';
 import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r15';
 
@@ -43,15 +44,16 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.t
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);}}}
-const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.ricochetStunUntil>state.time){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);if(!enemies.length)continue;const t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
+const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.ricochetStunUntil>state.time){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);if(!enemies.length)continue;let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
  reactToThreat(state,u,t,st,awareness);
+ if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;}
  const activeStats=stats(u);
  if(state.moduleTelemetry){if(u.rallyUntil>state.time){const source=state.units.find(a=>a.id===u.rallySource);if(source)measure(state,source,'rally','allyBuffSeconds',dt);}if(u.chassis.mods.resolve&&u.effects?.slowUntil>state.time){measure(state,u,'resolve','slowActiveSeconds',dt);measure(state,u,'resolve','slowFractionSecondsAvoided',Math.min(.45,u.effects.slowStrength||0)*resolveResistance(u)*dt);}for(const key of ['fortify','steadfast','anchor'])if(u[key+'Until']>state.time)measure(state,u,key,'activeSeconds',dt);}
  const retreating=u.disengageUntil>state.time;
  if(!retreating&&u.disengageUntil&&u.disengageUntil<=state.time){
   u.disengageUntil=0;u.focus=null;u.navigation=null;u.navProgress=null;
  }
- const d=distance(u,t),visible=attackLine(u,t,state.arena,activeStats),inRange=d<=activeStats.range&&visible;
+ let d=distance(u,t),visible=attackLine(u,t,state.arena,activeStats),inRange=d<=activeStats.range&&visible;
  if(!u.attack){
   // Facing follows a target smoothly while moving; windup later locks the direction.
   const desired=Math.atan2(t.y-u.y,t.x-u.x);
@@ -65,7 +67,11 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  if(!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
- if(!u.attack&&!retreating&&!committing)utilityMove(state,u,t,activeStats,dt,enemies,awareness);
+ if(!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){
+  t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
+  d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
+  if(!u.flankBonusPending&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
+ }
  const direction=committing?{x:u.followthroughCommit.x,y:u.followthroughCommit.y}:
   retreating?disengageDirection(state,u,enemies):chooseMovement(state,u,t,activeStats,enemies,dt);
  if(committing||retreating)u.holdingPosition=false;
@@ -125,6 +131,12 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    delete u.followthroughStepStart;
   }
   finishFollowthrough(state,u,attacks);
+  if(u.flankBonusPending){
+   const pending=u.flankBonusPending;delete u.flankBonusPending;
+   const st=stats(u),eligible=state.units.filter(e=>flankAccess(state,u,pending.origin,u,e,st));
+   const t=eligible.length?chooseTarget(state,u,eligible,'flankBonus'):null;
+   if(t&&u.hp>0&&releaseFlankBonus(state,u,t,attacks))measure(state,u,'flank','bonusAttacks');
+  }
 
   const path=u.motion||(u.motion=[]);
   if(u.hp>0&&u.chassis.passives.includes('wake')&&state.time>=(u.wakeAt||0)&&path.length&&distance(u,path.at(-1))>.5){u.wakeAt=state.time+.5;measure(state,u,'wake','patchesCreated');state.zones.push({x:u.x,y:u.y,owner:u.owner,source:u,radius:20,dps:0,slow:true,until:state.time+1.2});}

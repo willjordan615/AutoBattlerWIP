@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {catalog,createMatch,draftPool,assign,canEquip,beginCombat,completeCombat,rankRound} from '../src/headless.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 import {CHASSIS,ARENAS,STEP,makeChassis,spawn,tick,teamPercent} from '../src/simulation.js';
-const types=Object.keys(CHASSIS),modes=['off','legacy','window','patient'];
+const types=Object.keys(CHASSIS),modes=['off','legacy','revised','extended'];
 function equip(players,seat,slot,key,copies){
  const card={...catalog.find(c=>c.key===key&&c.kind==='utility'),uid:'utility-audit'};
  assert.ok(card.key);
@@ -70,7 +70,7 @@ function trial(f,key,mode){
  return {win:Number(ranking[0]===f.seat),placement:ranking.indexOf(f.seat)+1,
   teamHp:teamPercent(b,f.seat),teamDamage:b.damageDealt[f.seat],damage:u.combatStats.damage,
   taken:u.combatStats.damageTaken,attacks:u.combatStats.attacks,survival:Number(u.hp>0),timeout:Number(b.time>=30-1e-6),
-  activations,observed,followedByAttack,followedByDamage,damageTakenAfter,distance:a.distance||0,cancelledWindups:a.cancelledWindups||0,evaded:u.combatStats.evaded||0};
+  activations,observed,followedByAttack,followedByDamage,damageTakenAfter,distance:a.distance||0,cancelledWindups:a.cancelledWindups||0,evaded:u.combatStats.evaded||0,bonusAttacks:a.bonusAttacks||0,escapeActivations:a.escapeActivations||0,predictedDamageAvoided:a.predictedDamageAvoided||0};
 }
 export function audit({key,scenario='bare',seed=24101,seeds=8}={}){
  const groups={},totals=Object.fromEntries(modes.map(m=>[m,{}]));let n=0;

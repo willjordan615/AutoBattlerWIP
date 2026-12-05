@@ -6,6 +6,7 @@ import {measure} from './telemetry.js?v=engine-360-r15';
 import {healthFraction} from './targeting.js?v=engine-360-r15';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r15';
 import {timingMode,evaluateUtilityWindow,evaluateDodgeWindow} from './utility-timing.js?v=engine-360-r15';
+import {revisedMode,flankDestinations,dashEscapeDestinations,backstepDestination,resetUtilityRoute} from './utility-revisions.js?v=engine-360-r15';
 
 // One small deterministic threat/opportunity assessment per fighter per tick.
 // Projectile risk uses projected swept motion; melee risk uses attack readiness.
@@ -103,6 +104,17 @@ export function reactToThreat(state,u,target,st,context){
    }
   }
  }
+ const backstepMode=timingMode(state,u,'backstep');
+ if(revisedMode(backstepMode)&&st.backstep&&(u.mobilityCd?.backstep||0)<=now){
+  const escape=backstepDestination(state,u,target,st,context,backstepMode);
+  if(escape){
+   const old={x:u.x,y:u.y};u.x=escape.p.x;u.y=escape.p.y;bound(u,state.arena);
+   if(escape.cancel){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'backstep','cancelledWindups');}
+   (u.mobilityCd||={}).backstep=now+utilityCooldown(4.5,st.backstep);
+   resetUtilityRoute(state,u,'backstep');measure(state,u,'backstep','activations');measure(state,u,'backstep','distance',distance(old,u));measure(state,u,'backstep','predictedDamageAvoided',escape.saved);
+   state.visualEvents.push({kind:'mobility',ability:'backstep',owner:u.owner,type:u.type,id:u.id,x:old.x,y:old.y,toX:u.x,toY:u.y});
+  }
+ }
  if(u.chassis.passives.includes('bulwark')&&ready('bulwark')&&
   (context.incoming>=Math.max(8,u.hp*.055)||context.close.length>=2)){
   activate('bulwark',2,6);
@@ -124,6 +136,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  // A second copy provides twice the use frequency without longer teleports.
  const ready=key=>(cds[key]||0)<=now;
  const strength=key=>Math.min(1,st[key]||0);
+ if(u.revisedMobilityAt===now)return false;
  const base=positionScore(state,u,target,u,st,enemies);
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
  const proposals=[];
@@ -136,7 +149,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
   if(!clearLine(u,p,state.arena,radiusOf(u)+3))return;
   const score=positionScore(state,u,target,p,st,enemies);
-  if(mode!=='legacy'){
+  if(mode!=='legacy'&&!(key==='dash'&&revisedMode(mode))){
    const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
@@ -154,9 +167,12 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const intercept=attackers.find(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
  if(intercept&&context.endangeredAllies.length)offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
  // Dodge is an emergency reaction, handled before routine utility movement.
- if((context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
+ if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
- if(d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
+ if(!revisedMode(timingMode(state,u,'flank'))&&d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
+ const dashMode=timingMode(state,u,'dash'),flankMode=timingMode(state,u,'flank');
+ if(st.dash&&ready('dash')&&revisedMode(dashMode))for(const v of dashEscapeDestinations(state,u,target,st,enemies,dashMode))proposals.push({key:'dash',p:v.p,score:base+v.score,cooldown:5,options:{revision:true,escape:true}});
+ if(st.flank&&ready('flank')&&revisedMode(flankMode))for(const v of flankDestinations(state,u,target,st,enemies,flankMode))proposals.push({key:'flank',p:v.p,score:base+v.score,cooldown:4,options:{revision:true,bonusTargetId:v.targetId}});
  // Abilities are optional tools. Their projected position must beat staying
  // and ordinary walking; high Safety/Protection/etc. determines their use.
  const normal=u.moveDecision||{x:0,y:0};
@@ -165,6 +181,11 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const best=proposals.sort((a,b)=>b.score-a.score)[0];
  if(!best||(!best.timing&&!best.options.urgent&&best.score<=threshold))return false;
  const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);
+ if(revisedMode(timingMode(state,u,best.key))){
+  resetUtilityRoute(state,u,best.key);
+  if(best.key==='flank')u.flankBonusPending={origin:{x:ox,y:oy},targetId:best.options.bonusTargetId};
+  if(best.options.escape)measure(state,u,'dash','escapeActivations');
+ }
  measure(state,u,best.key,'activations');
  measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
  if(best.timing){measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}

@@ -6,7 +6,8 @@ import {stats} from './stats.js?v=engine-360-r15';
 
 export function timingMode(state,u,key){
  const a=state.mobilityTimingExperiment;
- return a&&(a.id==null||a.id===u.id)&&(a.key==='all'||a.key===key)?a.mode:'legacy';
+ if(!a||(a.id!=null&&a.id!==u.id))return 'legacy';
+ return a.policies?.[key]??((a.key==='all'||a.key===key)?a.mode:'legacy');
 }
 const angleDiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 export function legalUtilityLanding(state,u,p){
@@ -25,7 +26,7 @@ function reachTime(state,p,e,st){
  const d=distance(p,e);
  return Math.max(0,d-st.range)/Math.max(1,st.speed)+(attackLine(p,e,state.arena,st)?0:.65);
 }
-function pressure(state,u,p,st,enemies){
+export function pressure(state,u,p,st,enemies){
  return enemies.reduce((n,e)=>{
   const es=stats(e),q=forecast(state,e,.38);
   const threat=v=>attackLine(v,p,state.arena,es)?clamp((es.range+es.radius+18-distance(v,p))/42,0,1):0;
@@ -129,4 +130,9 @@ export function evaluateDodgeWindow(state,u,target,st,p,mode='window'){
  const urgent=before>=u.hp;
  const accepted=before>0&&saved>0&&(urgent||saved>Math.max(mode==='patient'?3:1,cost));
  return {accepted,reason:accepted?'imminent hit':'wait',value:saved-cost,saved,cancel:productive};
+}
+
+// Actual projected hit geometry shared by reactive displacement; no invulnerability.
+export function imminentUtilityDamage(state,u,st,p,horizon=.20){
+ return (state.projectiles||[]).reduce((n,s)=>n+shotThreat(state,u,st,p,s,horizon),0)+state.units.reduce((n,e)=>n+meleeThreat(state,u,st,p,e,horizon),0);
 }

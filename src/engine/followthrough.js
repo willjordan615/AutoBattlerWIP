@@ -31,7 +31,7 @@ function destination(state,u,target,heading,farSide,budget){
 }
 export function applyFollowthrough(state,hit){
  const u=hit.source,target=hit.target;
- if(hit.followthroughBonus||!u?.chassis?.mods?.followthrough||!target||u.hp<=0||target.hp<=0)return false;
+ if(hit.followthroughBonus||hit.flankBonus||!u?.chassis?.mods?.followthrough||!target||u.hp<=0||target.hp<=0)return false;
  if(u.followthroughAt>state.time+1e-8||u.followthroughCommit?.until>state.time)return false;
  if(hit.attackId!=null&&u.lastFollowthroughAttackId===hit.attackId)return false;
  const origin=hit.attackOrigin||{x:u.x,y:u.y};
@@ -188,7 +188,7 @@ export function resolveFollowthroughImpacts(state,attacks){
  const pending=state.followthroughPending||(state.followthroughPending=new Map());
  const immediate=new Map();
  for(const hit of attacks){
-  if(hit.followthroughBonus||hit.secondary||hit.indirect||hit.damage<=0||!hit.source?.chassis?.mods?.followthrough)continue;
+  if(hit.followthroughBonus||hit.flankBonus||hit.secondary||hit.indirect||hit.damage<=0||!hit.source?.chassis?.mods?.followthrough)continue;
   const key=hit.attackId??-1-hit.source.id;
   const store=hit.projectile?pending:immediate;
   const existing=store.get(key);
