@@ -1,6 +1,6 @@
 // The default illustrated chassis portraits are assembled from the gameplay
 // atlases by the existing renderer, once per chassis. No extra artwork files.
-export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/armory-base.webp?v=2026-12-05-movement-5355","./assets/art/armory-head.webp?v=2026-12-05-movement-5355","./assets/art/armory-head-mask.png?v=2026-12-05-movement-5355","./assets/art/armory-armor.webp?v=2026-12-05-movement-5355","./assets/art/armory-armor-mask.png?v=2026-12-05-movement-5355","./assets/art/armory-outer.webp?v=2026-12-05-movement-5355","./assets/art/armory-outer-mask.png?v=2026-12-05-movement-5355","./assets/art/miniature-frames.webp?v=2026-12-05-movement-5355","./assets/art/miniature-fabric.png?v=2026-12-05-movement-5355"]);
+export const CHASSIS_PORTRAITS=Object.freeze(["./assets/art/armory-base.webp?v=2026-12-05-tactics-5356","./assets/art/armory-head.webp?v=2026-12-05-tactics-5356","./assets/art/armory-head-mask.png?v=2026-12-05-tactics-5356","./assets/art/armory-armor.webp?v=2026-12-05-tactics-5356","./assets/art/armory-armor-mask.png?v=2026-12-05-tactics-5356","./assets/art/armory-outer.webp?v=2026-12-05-tactics-5356","./assets/art/armory-outer-mask.png?v=2026-12-05-tactics-5356","./assets/art/miniature-frames.webp?v=2026-12-05-tactics-5356","./assets/art/miniature-fabric.png?v=2026-12-05-tactics-5356"]);
 export const PORTRAIT_TYPES=Object.freeze(['bruiser','rogue','ranged']);
 export function createChassisPortraits({root=globalThis.document?.documentElement,color='#64b3ff'}={}){
  const ready=new Set();

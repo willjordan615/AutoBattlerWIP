@@ -7,7 +7,7 @@ import {empiricalFeatures} from '../src/draft-empirical.js';
 import {evaluateDraftEmpirical,chooseCpuDraft} from '../src/draft-ai.js';
 import {cardDetail,cardSummary} from '../src/module-info.js';
 import {moduleGlyph,moduleKind} from '../src/browser/module-glyphs.js';
-import {deliberateManeuver} from '../src/engine/movement.js?v=engine-360-r12';
+import {deliberateManeuver} from '../src/engine/movement.js?v=engine-360-r13';
 function equip(player,key,slot=0){
  const card={...catalog.find(c=>c.key===key),uid:key};
  const m={players:[player],phase:'draft',draft:{pool:[card],originalPool:[card],order:[0],turn:0,picks:[]}};
