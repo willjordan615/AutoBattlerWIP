@@ -57,6 +57,73 @@ function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
  }
  return best;
 }
+// Experimental decision layer, enabled only by the tactical benchmark.
+// It never grants movement, damage, invulnerability or cooldown bonuses.
+export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirclementContext(state,u,enemies)){
+ const profile=u.chassis.tacticsExperiment;
+ if(!profile||u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
+  u.tauntedUntil>state.time||u.ricochetStunUntil>state.time||terrainRecoveryActive(state,u,target))return null;
+ const arena=state.arena,r=st.radius+3,d=distance(u,target);
+ const ready=u.cd<=.10,access=engagementAccess(state,u,target,st);
+ const otherAccess=enemies.some(e=>e!==target&&engagementAccess(state,u,e,st));
+ const es=statsForExposure(target);
+ const finishing=access&&target.hp<=Math.max(1,st.damage-es.defense);
+ const horizon=.55;
+ const foes=enemies.filter(e=>e.hp>0).map(e=>{
+  const enemyStats=statsForExposure(e),intent=e.intent||{x:0,y:0};
+  const p={x:clamp(e.x+intent.x*enemyStats.speed*horizon,20+enemyStats.radius,700-enemyStats.radius),
+   y:clamp(e.y+intent.y*enemyStats.speed*horizon,20+enemyStats.radius,500-enemyStats.radius)};
+  return {e,st:enemyStats,p:clearLine(e,p,arena,enemyStats.radius)?p:e};
+ });
+ const pressureAt=p=>foes.reduce((sum,f)=>{
+  const gap=distance(p,f.e),future=distance(p,f.p);
+  const exposure=(q,d)=>attackLine(q,p,arena,f.st)?clamp((f.st.range+24-d)/45,0,1):0;
+  const readiness=f.e.attack?.phase==='windup'?1:clamp(1-Math.max(0,f.e.cd||0)/Math.max(.2,f.st.rate),.2,1);
+  return sum+Math.max(exposure(f.e,gap),exposure(f.p,future)*.8)*readiness*
+   clamp(Math.max(1,f.st.damage-st.defense)/Math.max(1,u.hp)*4,.15,2);
+ },0);
+ const pressure=pressureAt(u),risk=encirclementRisk(encirclement,u);
+ const targetForecast=foes.find(f=>f.e===target);
+ const forecastGap=targetForecast?distance(u,targetForecast.p):d;
+ const approaching=!access&&d<=st.range+Math.max(25,es.speed*horizon)&&
+  forecastGap<=st.range&&d-forecastGap>=5&&targetForecast&&attackLine(u,targetForecast.p,arena,st);
+ // Wait only for a real approaching target, not a hypothetical future fight.
+ // If an enemy can already be attacked or exposes us, do not wait for another.
+ if(profile.hold&&approaching&&!otherAccess&&!exposedAt(state,u,u,enemies)&&risk<.20&&pressure<.35)
+  return {mode:'hold',direction:{x:0,y:0}};
+ if(profile.hold&&access&&d>=st.range*.66&&pressure<.30&&risk<.12&&
+  (!ready||finishing)&&distance(u,targetForecast?.p||target)<=st.range+8)
+  return {mode:'hold',direction:{x:0,y:0}};
+ // Short withdrawals are an option only during a cooldown window, unless
+ // there is substantial danger. A readily available finishing attack wins.
+ if(!profile.retreat||finishing||ready&&otherAccess||u.cd<.32&&pressure<1.5)return null;
+ if(pressure<.55&&risk<.32)return null;
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
+ const allyGap=p=>allies.length?Math.min(...allies.map(a=>clearLine(a,p,arena)?distance(a,p):300)):0;
+ const currentAlly=allyGap(u),base=Math.atan2(target.y-u.y,target.x-u.x);
+ let best=null;
+ // Use a fixed small set of endpoints and actual terrain clearance; never
+ // consume RNG, walk through walls or create a new utility movement.
+ const length=st.speed*Math.min(.55,Math.max(.32,u.cd||0));
+ for(let i=0;i<12;i++){
+  const a=base+i*Math.PI/6,dir={x:Math.cos(a),y:Math.sin(a)};
+  const p={x:u.x+dir.x*length,y:u.y+dir.y*length};
+  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r))continue;
+  const threat=pressureAt(p),nextRisk=encirclementRisk(encirclement,p);
+  const relief=pressure-threat+1.2*(risk-nextRisk);
+  if(relief<.25||nextRisk>risk+.08)continue;
+  const gap=distance(p,targetForecast?.p||target);
+  const reentry=Math.max(0,gap-st.range)/Math.max(1,st.speed);
+  // A temporary loss of attack access is acceptable; abandoning the fight
+  // indefinitely is not. Regrouping cannot justify arbitrary flight.
+  if(reentry>Math.max(.75,Math.max(0,u.cd)+.25)&&gap>d+12)continue;
+  const regroup=profile.regroup?clamp((currentAlly-allyGap(p))/70,-.5,.5):0;
+  const value=relief+regroup-.45*reentry-.035*actorClearance(state,u,p,.3);
+  if(value>.18&&(!best||value>best.value))best={mode:'retreat',direction:dir,value};
+ }
+ return best;
+}
+
 export function chooseMovement(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;
  u.supportingAlly=null;u.supportMode=null;
@@ -263,6 +330,23 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    u.navigation={targetId:target.id,targetPosition:{x:target.x,y:target.y},destination:choice.p,path:choice.route};
    u.navProgress={time:state.time,best:remaining(u.navigation),failures:0};
    const dir=steer(choice.route[0],true);if(dir)return dir;
+  }
+ }
+ // Opt-in only: evaluate deliberate local maneuvers after route commitments.
+ // A short reevaluation interval reduces cost and twitching on mobile.
+ if(u.chassis.tacticsExperiment&&!recovering&&!u.navigation&&!u.localEscape){
+  if(u.attack||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;
+  else if(!u.tacticalManeuver||state.time>=u.tacticalManeuver.until||u.tacticalManeuver.targetId!==target.id){
+   const result=deliberateManeuver(state,u,target,st,enemies,encirclement);
+   u.tacticalManeuver={result,targetId:target.id,until:state.time+(result?.mode==='retreat'?.20:.12)};
+  }
+  const maneuver=u.tacticalManeuver?.result;
+  if(maneuver&&!(maneuver.mode==='hold'&&exposed)&&
+   (maneuver.mode==='hold'||valid(maneuver.direction))){
+   if(maneuver.mode==='hold')u.holdingPosition=true;
+   u.tacticsFrames||={hold:0,retreat:0};
+   u.tacticsFrames[maneuver.mode]++;
+   return maneuver.direction;
   }
  }
  // Free movement: tactical scores choose positions; local actors only penalize
