@@ -1,0 +1,28 @@
+name: Movement utility timing audit
+on:
+  push:
+    branches: [audit/utility-timing]
+  workflow_dispatch:
+concurrency:
+  group: utility-timing-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        key: [dash, dodge, backstep, flank, intercept]
+        scenario: [bare, developed, stacked]
+        seed: [24101, 25101]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/utility-timing-audit.js ${{ matrix.key }} ${{ matrix.scenario }} ${{ matrix.seed }} 8 | tee timing.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utility-timing-${{ matrix.key }}-${{ matrix.scenario }}-${{ matrix.seed }}
+          path: timing.json

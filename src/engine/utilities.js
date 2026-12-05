@@ -5,6 +5,7 @@ import {stats} from './stats.js?v=engine-360-r15';
 import {measure} from './telemetry.js?v=engine-360-r15';
 import {healthFraction} from './targeting.js?v=engine-360-r15';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r15';
+import {timingMode,evaluateUtilityWindow,evaluateDodgeWindow} from './utility-timing.js?v=engine-360-r15';
 
 // One small deterministic threat/opportunity assessment per fighter per tick.
 // Projectile risk uses projected swept motion; melee risk uses attack readiness.
@@ -57,7 +58,8 @@ export function reactToThreat(state,u,target,st,context){
  };
  // Emergency defense has priority. Dodge is displacement away from the actual
  // incoming projectile direction, not a generic target-relative sidestep.
- if(u.chassis.passives.includes('dodge')&&ready('dodge')&&(context.shots.length||context.melee.length)){
+ const dodgeMode=timingMode(state,u,'dodge');
+ if(dodgeMode!=='off'&&u.chassis.passives.includes('dodge')&&ready('dodge')&&(context.shots.length||context.melee.length)){
   const imminent=context.shots.filter(x=>x.when<=.20);
   const threat=imminent[0]?.shot||(!context.shots.length?context.melee[0]:null);
   if(threat){
@@ -79,16 +81,21 @@ export function reactToThreat(state,u,target,st,context){
     return {p,valid:true,score:-projectileRisk*10-meleeRisk*3+
      (context.melee.length?Math.min(...context.melee.map(e=>distance(e,p)))*.008:0)};
    }).sort((a,b)=>b.score-a.score);
-   const safest=candidates[0];
+   const assessed=dodgeMode==='legacy'?null:candidates.filter(c=>c.valid).map(c=>({...c,timing:evaluateDodgeWindow(state,u,target,st,c.p,dodgeMode)})).filter(c=>c.timing.accepted).sort((a,b)=>b.timing.value-a.timing.value||b.score-a.score);
+   const safest=assessed?assessed[0]:candidates[0];
    // Even a partial lateral roll is worthwhile when its brief invulnerability
    // covers a shot arriving before the fighter can clear the whole collision radius.
    const pathImproved=imminent.length?safest?.score>=-imminent.length*10:
     safest?.score> -context.melee.length*3+.1;
-   if(safest?.valid&&pathImproved){
+   if(safest?.valid&&(assessed?safest.timing.accepted:pathImproved)){
+    measure(state,u,'dodge','activations');
+    if(u.attack?.phase==='windup')measure(state,u,'dodge','cancelledWindups');
+    if(safest.timing)measure(state,u,'dodge','predictedDamageAvoided',safest.timing.saved);
     // Evasion sacrifices an uncommitted attack windup, never grants an instant retry.
     if(u.attack?.phase==='windup'){u.attack=null;u.cd=Math.max(u.cd,.18)}
     const old={x:u.x,y:u.y};u.x=safest.p.x;u.y=safest.p.y;bound(u,state.arena);
     // Covers the roll frame but cannot substitute for an unsafe landing point.
+    measure(state,u,'dodge','distance',distance(old,u));
     u.evadingUntil=now+.13;
     cds.dodge=now+utilityCooldown(5,st.dodge);
     u.combatStats&&(u.combatStats.dodges++);
@@ -121,14 +128,19 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
  const proposals=[];
  const offer=(key,point,dist,cooldown,options={})=>{
-  if(!st[key]||!ready(key))return;
+  const mode=timingMode(state,u,key);
+  if(mode==='off'||!st[key]||!ready(key))return;
   const length=distance(u,point);
   if(length<1)return;
   const step=Math.min(dist,length);
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
   if(!clearLine(u,p,state.arena,radiusOf(u)+3))return;
   const score=positionScore(state,u,target,p,st,enemies);
-  proposals.push({key,p,score,cooldown,options});
+  if(mode!=='legacy'){
+   const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
+   if(!result.accepted)return;
+   proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
+  }else proposals.push({key,p,score,cooldown,options});
  };
  const nearest=enemies.reduce((n,e)=>Math.min(n,distance(u,e)),Infinity);
  const threatened=nearest<Math.max(65,st.range*.65);
@@ -140,7 +152,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  })).filter(pair=>pair.explicit||pair.proximity<65))
  .sort((a,b)=>Number(b.explicit)-Number(a.explicit)||a.proximity-b.proximity||distance(u,a.enemy)-distance(u,b.enemy)||a.enemy.id-b.enemy.id);
  const intercept=attackers.find(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
- if(intercept&&context.endangeredAllies.length)offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id});
+ if(intercept&&context.endangeredAllies.length)offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
  // Dodge is an emergency reaction, handled before routine utility movement.
  if((context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
@@ -151,8 +163,11 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const walk={x:u.x+normal.x*st.speed*dt,y:u.y+normal.y*st.speed*dt};
  const threshold=Math.max(base,positionScore(state,u,target,walk,st,enemies))+.015;
  const best=proposals.sort((a,b)=>b.score-a.score)[0];
- if(!best||(!best.options.urgent&&best.score<=threshold))return false;
+ if(!best||(!best.timing&&!best.options.urgent&&best.score<=threshold))return false;
  const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);
+ measure(state,u,best.key,'activations');
+ measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
+ if(best.timing){measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
  cds[best.key]=now+utilityCooldown(best.cooldown,st[best.key]);
  if(best.options.evade)u.evadingUntil=now+best.options.evade;
  state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key,id:u.id,...(best.key==='intercept'?{allyId:best.options.allyId}: {})});
