@@ -266,7 +266,8 @@ export function sampleArmoryDefeat(type,variant,t){
 }
 // Expanded personality clips use individually timed, held silhouettes.
 // Keep body lift conservative for tall headwear and reuse the shared roll transform.
-function samplePersonality(type,id,t){
+const personalityKeys=new Map();
+function buildPersonalityKeys(type){
  const ready=readyPoseKey(type),ranged=type==='ranged',lift=ranged?10:17;
  const open={...ready,legs:4,nearShape:'extended',nearHand:7,near:-.7,farShape:'extended',farHand:2,far:-.6,weaponAngle:ranged?-1.4:.35,front:true};
  const crouch={...ready,legs:4,upperY:13,bodyScaleY:.94,bodyScaleX:1.06,bodyAngle:.12,headAngle:-.12};
@@ -295,7 +296,11 @@ function samplePersonality(type,id,t){
   syncDance:[[0,ready],[.15,{...strideA,bodyAngle:-.12}],[.31,{...strideB,bodyAngle:.12}],[.47,{...strideA,bodyAngle:-.12}],[.63,{...strideB,bodyAngle:.12}],[.80,air],[1,ready]],
   groupBow:[[0,ready],[.18,open],[.40,bow],[.72,bow],[.9,open],[1,ready]]
  };
- const keys=timelines[id];if(!keys)return null;
+ return timelines;
+}
+function samplePersonality(type,id,t){
+ if(!personalityKeys.has(type))personalityKeys.set(type,buildPersonalityKeys(type));
+ const timelines=personalityKeys.get(type),keys=Object.hasOwn(timelines,id)?timelines[id]:null;if(!keys)return null;
  let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
  const [a,p]=keys[i-1],[b,q]=keys[i];let pose=segment(p,q,(t-a)/(b-a),3);
  if(id==='acrobat'||id==='breakdance'){
