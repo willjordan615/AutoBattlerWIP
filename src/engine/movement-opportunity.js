@@ -43,7 +43,7 @@ export function conditionalDisengage(state,u,target,st){
   for(const time of [duration,Math.min(duration,.25)]){
    const point={x:u.x+dir.x*rate*time,y:u.y+dir.y*rate*time};
    if(point.x<20+r||point.x>700-r||point.y<20+r||point.y>500-r||
-    !clearLine(u,point,state.arena,r)||state.arena.obstacles.some(o=>rectHit(point.x,point.y,r)))continue;
+    !clearLine(u,point,state.arena,r)||state.arena.obstacles.some(o=>rectHit(point.x,point.y,r,o)))continue;
    if(state.units.some(v=>v!==u&&v.hp>0&&distance(point,v)<r+radiusOf(v)))continue;
    const value=movementOpportunity(state,u,target,st,point,time);
    if(value.before-value.after<.045||value.lostTime>.15||value.benefit<.12)continue;
