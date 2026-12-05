@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,validateTactics,validateUtilityPolicy,TACTICS_CANDIDATES,HYBRID_BONUSES} from '../scripts/tactics-audit.js';
-import {stats,spawn,makeChassis,ARENAS} from '../src/simulation.js';
+import {stats,spawn,makeChassis,ARENAS,tick,STEP} from '../src/simulation.js';
 import {deliberateManeuver} from '../src/engine/movement.js';
 
 test('tactics audit matches the draft stat bonuses and isolates preference effects',()=>{
@@ -180,4 +180,36 @@ test('blocked impulse cannot award a crossing bonus',()=>{
  }
  assert.equal(u.combatStats.followthroughBonus||0,0);
  assert.ok(u.x<225);
+});
+
+test('both overlapping fighters retain ordinary attack eligibility during an impulse',()=>{
+ const b=spawn(['rogue','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],58);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:0});
+ Object.assign(t,{x:240,y:200,cd:0});
+ u.chassis.mods.followthrough=2;u.chassis.utilityExperiment={impulse:true};
+ assert.equal(applyFollowthrough(b,{source:u,target:t,attackId:102,attackDirection:0}),true);
+ assert.equal(u.followthroughCommit.phaseTargetId,t.id);
+ u.x=230;
+ tick(b,STEP);
+ assert.equal(u.attack?.phase,'windup');
+ assert.equal(t.attack?.phase,'windup');
+});
+test('insufficient impulse shifts a braced front-line token without a false crossing bonus',()=>{
+ const b=spawn(['bruiser','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],59);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.8});
+ Object.assign(t,{x:254,y:200});
+ u.chassis.mods.followthrough=1;u.chassis.utilityExperiment={impulse:true};
+ assert.equal(applyFollowthrough(b,{source:u,target:t,attackId:103,attackDirection:0}),true);
+ assert.equal(u.followthroughCommit.phaseTargetId,null);
+ for(let i=0;i<30&&u.followthroughCommit;i++){
+  b.time+=STEP;advanceFollowthrough(b,u,STEP);resolveCollision(b);
+  finishFollowthrough(b,u,[]);delete u.followthroughStepStart;
+ }
+ assert.ok(t.x>254);
+ assert.equal(u.combatStats.followthroughBonus||0,0);
+ assert.equal(u.followthroughCommit,null);
 });
