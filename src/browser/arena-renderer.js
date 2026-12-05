@@ -19,6 +19,7 @@ function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
 }
 function highFiveFields(u,celebration){
  const pair=celebration?.highFives?.get(u.id);if(!pair)return {};
+ if(pair.id&&pair.id!=='highfive')return {facing:pair.facing,visualEmote:{id:pair.id,progress:Math.min(1,celebration.elapsed/Math.min(950,celebration.hold||950))}};
  const stage=highFiveStage(pair,celebration.elapsed,celebration.hold||950);
  return {x:u.x+stage.dx,y:u.y+stage.dy,facing:stage.facing,motionBlend:stage.stepping?.8:0,gaitPhase:stage.gaitPhase,visualEmote:stage.stepping?undefined:{id:'highfive',progress:stage.progress}};
 }
