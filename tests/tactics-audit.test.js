@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,TACTICS_CANDIDATES} from '../scripts/tactics-audit.js';
+import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,validateTactics,TACTICS_CANDIDATES,HYBRID_BONUSES} from '../scripts/tactics-audit.js';
 import {stats,spawn,makeChassis,ARENAS} from '../src/simulation.js';
 import {deliberateManeuver} from '../src/engine/movement.js';
 
@@ -86,4 +86,38 @@ test('maneuver trial is deterministic and separate from the compound weights',()
  const result=tacticsTrial({...args,arm:'candidate'});
  assert.deepEqual(result,tacticsTrial({...args,arm:'candidate'}));
  assert.ok(result.deliberateHoldPct+result.deliberateRetreatPct<=100);
+});
+
+test('hybrid arms isolate small stats from behavior and preserve the developed background',()=>{
+ const args={key:'vanguard',type:'bruiser',size:2,teams:4,seed:9201,build:'developed',stacks:2};
+ const get=arm=>tacticsFixture({...args,arm}).players[0].squad[0];
+ const control=get('control'),pure=get('candidate'),hybrid=get('hybrid'),statOnly=get('hybridStats');
+ assert.deepEqual(control.mods,pure.mods);
+ assert.deepEqual(hybrid.weights,pure.weights);
+ assert.deepEqual(hybrid.mods,statOnly.mods);
+ assert.deepEqual(control.weights,statOnly.weights);
+ assert.deepEqual(hybrid.passives,control.passives);
+ assert.equal(control.modules.length,3);
+ assert.ok(Math.abs(hybrid.mods.hp-control.mods.hp-2*HYBRID_BONUSES.vanguard.hp)<1e-9);
+ const reference=tacticsFixture({...args,key:'disengage',arm:'reference'}).players[0].squad[0];
+ assert.equal(reference.mods.disengage,2);
+ assert.equal(reference.modules.length,5);
+});
+test('tempo considers recovery but never interrupts an attack windup',()=>{
+ const b=spawn(['bruiser','rogue'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],44);
+ const [u,e]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.9,hp:35,attack:{phase:'recovery',elapsed:.1}});
+ Object.assign(e,{x:245,y:200,cd:0,intent:{x:0,y:0}});
+ const decide=()=>deliberateManeuver(b,u,e,stats(u),[e]);
+ u.chassis.tacticsExperiment={retreat:true};
+ assert.equal(decide(),null);
+ u.chassis.tacticsExperiment={retreat:true,tempo:true};
+ assert.equal(decide()?.mode,'retreat');
+ u.attack.phase='windup';assert.equal(decide(),null);
+});
+test('independent validation reports separate pure, stat and hybrid arms and disengage',()=>{
+ const report=validateTactics({seeds:1,sizes:[1],teams:[2],build:'developed',stacks:2,types:['rogue'],keys:['adaptive','disengage']});
+ assert.equal(report.pairedRounds,4);
+ assert.deepEqual(report.rows.map(r=>r.arm),['candidate','hybridStats','hybrid','reference']);
+ assert.ok(report.rows.every(r=>Object.values(r.marginal).every(Number.isFinite)));
 });
