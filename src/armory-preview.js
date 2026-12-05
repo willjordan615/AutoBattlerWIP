@@ -1,14 +1,14 @@
-import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-04-personality-5354';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-04-personality-5354';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-04-personality-5354';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-04-personality-5354';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-04-personality-5354';
-import {ARMORY} from './armory-data.js?v=2026-12-04-personality-5354';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-04-personality-5354';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-04-personality-5354';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-04-personality-5354';
-import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-04-personality-5354';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-04-personality-5354';
+import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-05-movement-5355';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-05-movement-5355';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-05-movement-5355';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-05-movement-5355';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-05-movement-5355';
+import {ARMORY} from './armory-data.js?v=2026-12-05-movement-5355';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-05-movement-5355';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-05-movement-5355';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-05-movement-5355';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-05-movement-5355';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-05-movement-5355';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
  const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button')],swatches=[...document.querySelectorAll('.armory-swatches button')];

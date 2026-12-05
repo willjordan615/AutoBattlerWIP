@@ -1,9 +1,10 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
-import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r11';
-import {clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r11';
-import {measure} from './telemetry.js?v=engine-360-r11';
-import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r11';
-import {stats} from './stats.js?v=engine-360-r11';
+import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r12';
+import {clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r12';
+import {measure} from './telemetry.js?v=engine-360-r12';
+import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r12';
+import {stats} from './stats.js?v=engine-360-r12';
+import {conditionalDisengage} from './movement-opportunity.js?v=engine-360-r12';
 
 // Each firing cycle fans out into independent lanes. A lane can pierce deeper,
 // but an enemy can only be hit once across all lanes in that cycle.
@@ -86,8 +87,11 @@ export function advanceAttack(state,u,target,st,dt,attacks){
   }
   if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally);ally.rallySource=u.id;measure(state,u,'rally','allyApplications');}}
   u.cd+=st.rate+profile.windup*timing-attackWindup(u);
-  if(u.chassis.mods.disengage){
-   u.disengageUntil=state.time+.5;
+  const conditional=u.chassis.utilityExperiment?.disengage??!u.chassis.utilityExperiment;
+  const retreat=u.chassis.mods.disengage&&conditional&&!attack.followthroughBonus&&!u.followthroughCommit?conditionalDisengage(state,u,target,st):0;
+  if(u.chassis.mods.disengage&&(!conditional||retreat)){
+   u.disengageUntil=state.time+(conditional?retreat.time:.5);
+   u.disengagePlan=conditional?retreat.dir:null;
    u.navigation=null;u.navProgress=null;
    state.visualEvents.push({kind:'reaction',ability:'disengage',sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner});
   }

@@ -1,5 +1,5 @@
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
-import {ARENAS,CHASSIS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r11';
+import {ARENAS,CHASSIS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r12';
 
 export function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 // Game-token rear sector: 70 degrees centered opposite facing.
