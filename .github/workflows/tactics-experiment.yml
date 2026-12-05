@@ -37,7 +37,7 @@ jobs:
           const result=validateUtilityPolicy({key,seeds:6,seed:12401,build:scenario==='bare'?'bare':'developed',stacks:scenario==='stacked'?2:1});
           const fields=['placement','win','teamHp','teamDamage','damage','damageTaken','regularAttacks','followthroughBonuses','commitmentPct','forcedRetreatPct','survival','missedAccessPct','idleWithoutAccessPct','timeout'];
           const rows=[];
-          for(const group of ['automatic','conditional','policyDelta']){
+          for(const group of key==='followthrough'?['automatic','conditional','policyDelta','impulse','impulseDelta']:['automatic','conditional','policyDelta']){
             for(const type of ['all','bruiser','rogue','ranged']){
               const subset=result.rows.filter(r=>type==='all'||r.type===type);
               const n=subset.reduce((s,r)=>s+r.n,0);
