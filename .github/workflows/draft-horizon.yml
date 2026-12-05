@@ -1,0 +1,94 @@
+name: Draft horizon evaluator
+on:
+  push:
+    branches: [audit/draft-horizon]
+  workflow_dispatch:
+concurrency:
+  group: draft-horizon-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [19101, 19201, 19301, 19401, 19501, 19601, 19701, 19801]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/draft-horizon-trials.js ${{ matrix.seed }} 6 2 3 > train.json
+      - run: |
+          node --input-type=module -e "import fs from 'node:fs';import {summarizeHorizon} from './scripts/draft-horizon-trials.js';const r=JSON.parse(fs.readFileSync('train.json'));console.log('COLLECT_SUMMARY '+JSON.stringify({seed:r.seed,sourceRounds:r.sourceRounds,...summarizeHorizon(r.boards)}));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-train-${{ matrix.seed }}
+          path: train.json
+  fit:
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: horizon-train-*
+          path: data
+      - run: node scripts/fit-horizon-model.js src/draft-horizon-model.js data/horizon-train-*/train.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-model
+          path: src/draft-horizon-model.js
+  holdout:
+    needs: fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [20101, 20201, 20301, 20401]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-model
+          path: src
+      - run: node scripts/draft-horizon-trials.js ${{ matrix.seed }} 4 2 3 > holdout.json
+      - run: |
+          node --input-type=module -e "import fs from 'node:fs';import {summarizeHorizon} from './scripts/draft-horizon-trials.js';const r=JSON.parse(fs.readFileSync('holdout.json'));console.log('HOLDOUT_SUMMARY '+JSON.stringify({seed:r.seed,...summarizeHorizon(r.boards)}));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-holdout-${{ matrix.seed }}
+          path: holdout.json
+  match:
+    needs: fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [21101, 21201, 21301, 21401]
+        policy: [horizon, horizonBlend, horizonGuard, immediateBlend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-model
+          path: src
+      - run: node scripts/draft-intelligence-audit.js ${{ matrix.seed }} 8 candidate ${{ matrix.policy }} > match.json
+      - run: |
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('match.json'));console.log('MATCH_SUMMARY '+JSON.stringify({seed:r.seed,challenger:r.challenger,completed:r.completed,mixed:r.summary.mixed,profiles:r.profiles}));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-match-${{ matrix.policy }}-${{ matrix.seed }}
+          path: match.json

@@ -1,3 +1,5 @@
+import {horizonFeatures,draftStructure,horizonParts,HORIZON_POLICIES} from './draft-horizon.js?v=engine-360-r13';
+import {HORIZON_MODELS} from './draft-horizon-model.js?v=engine-360-r13';
 import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r13';
 import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r13';
 import {measuredParts} from './draft-empirical.js?v=engine-360-r13';
@@ -181,7 +183,16 @@ export function evaluateDraftEmpirical(player,card,chassisIndex=0,passiveSlot=0,
  return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,
   reasons:parts.map(p=>p.reason+' '+p.points)};
 }
+export function evaluateDraftHorizon(mode,player,card,chassisIndex=0,passiveSlot=0,preferences={},context={},models=HORIZON_MODELS){
+ const profile=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,preferences,context);
+ if(!Number.isFinite(profile.score)||!models)return profile;
+ const neutral=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,{},context);
+ const features=horizonFeatures(player,card,chassisIndex,passiveSlot,context);
+ const parts=horizonParts({mode,profile,neutral,features,structure:draftStructure(player,card,chassisIndex,passiveSlot),models});
+ return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,reasons:parts.map(p=>p.reason+' '+p.points)};
+}
 export function draftEvaluator(policy){
+ if(HORIZON_POLICIES.includes(policy))return (...args)=>evaluateDraftHorizon(policy,...args);
  if(policy==='legacy')return evaluateDraftLegacy;
  if(policy==='candidate')return evaluateDraftProfile;
  if(policy==='coherent')return evaluateDraft;
