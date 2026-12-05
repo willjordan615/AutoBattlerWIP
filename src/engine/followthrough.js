@@ -51,7 +51,7 @@ export function applyFollowthrough(state,hit){
   u.followthroughCommit={impulse:true,x:dx,y:dy,until:state.time+duration,started:state.time,
    attackId:hit.attackId,speedFactor,remaining:budget,targetId:target.id,
    phaseTargetId:budget>=exit?target.id:null,startX:u.x,startY:u.y,along,exit,
-   bonusDone:false};
+   entered:false,bonusDone:false};
   u.followthroughAt=state.time+1;u.lastFollowthroughAttackId=hit.attackId;
   u.navigation=null;u.navProgress=null;
   if(u.chassis.mods.disengage&&u.disengageUntil>state.time){u.disengageUntil=0;u.disengagePlan=null;}
@@ -127,7 +127,8 @@ export function finishFollowthrough(state,u,attacks){
   // Reward the actual crossing, not a promised landing. The push continues
   // on its original vector after the bonus release.
   let awarded=false;
-  if(!c.bonusDone&&c.phaseTargetId===t?.id&&u.hp>0&&traveled>=c.along&&beyond>=gap*.5&&
+  if(t&&c.phaseTargetId===t.id&&distance(u,t)<gap-1e-6)c.entered=true;
+  if(t&&c.entered&&!c.bonusDone&&c.phaseTargetId===t.id&&u.hp>0&&traveled>=c.along&&beyond>=gap*.5&&
     distance(u,t)>=gap-1e-6&&lateral<gap&&distance(u,t)<=stats(u).range&&clearLine(u,t,state.arena)&&!(u.followthroughBonusAt>state.time)){
    c.bonusDone=true;c.phaseTargetId=null;
    const prior=u.attack,cd=u.cd;
@@ -139,8 +140,13 @@ export function finishFollowthrough(state,u,attacks){
    }
    u.attack=prior;u.cd=cd;
   }
-  if(c.until<=state.time||c.remaining<=1e-8){
-   u.followthroughCommit=null;resolveCollision(state);
+  // Once the pair separates, normal collision resumes regardless of
+  // whether the crossing earned a bonus. No extended collision exemption.
+  if(t&&c.entered&&distance(u,t)>=gap-1e-6)c.phaseTargetId=null;
+  if(c.until<=state.time||c.remaining<=1e-8||u.hp<=0){
+   const overlap=t&&distance(u,t)<gap-1e-6;
+   u.followthroughCommit=null;
+   if(overlap)resolveCollision(state);
   }
   return awarded;
  }
