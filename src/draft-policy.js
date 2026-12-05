@@ -1,8 +1,8 @@
 // Pure draft valuation: no engine rule changes, no hidden information, no RNG.
-import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r15';
-import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_DEFINITIONS,tacticCopies} from './engine/module-registry.js?v=engine-360-r15';
+import {CHASSIS,BASE_WEIGHTS,METRICS} from './engine/config.js?v=engine-360-r16';
+import {UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_DEFINITIONS,tacticCopies} from './engine/module-registry.js?v=engine-360-r16';
 
-import {placementRisk} from './engine/round.js?v=engine-360-r15';
+import {placementRisk} from './engine/round.js?v=engine-360-r16';
 
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 const sum=(xs,f)=>xs.reduce((n,x)=>n+f(x),0);

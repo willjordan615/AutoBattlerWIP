@@ -1,17 +1,17 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
-import {measure} from './telemetry.js?v=engine-360-r15';
-import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r15';
-import {claimAttackEffect} from './effects.js?v=engine-360-r15';
-import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r15';
-import {stats} from './stats.js?v=engine-360-r15';
+import {measure} from './telemetry.js?v=engine-360-r16';
+import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
+import {claimAttackEffect} from './effects.js?v=engine-360-r16';
+import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
 
 // World-space projectile simulation. Every projectile is resolved in the
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.
 
-export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false){
+export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false){
  const count=Math.min(st.projectiles,9),spacing=.22;
  const angle=aimAngle??Math.atan2(t.y-u.y,t.x-u.x);
- const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus};
+ const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus,...(flankBonus?{flankBonus:true}:{})};
  state.projectiles ||= [];
  for(let i=0;i<count;i++){
   const offset=i===0?0:(i%2?1:-1)*Math.ceil(i/2)*spacing;
@@ -119,7 +119,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
     if(shot.landedCount>0&&shot.source.chassis.mods.piercing>0)deliveredBy.push('piercing');
     shot.landedCount++;if(shot.bounced)measure(state,shot.source,'ricochet','postBounceContacts');if(shot.source.chassis.mods.velocity){measure(state,shot.source,'velocity','projectileContacts');measure(state,shot.source,'velocity','nominalTravelSecondsSaved',shot.distanceTraveled/PROJECTILE_SPEED-shot.distanceTraveled/shot.speed);}
     if(shot.source.combatStats&&victim.id!==shot.aimedAtId)shot.source.combatStats.interceptions++;
-    attacks.push({source:shot.source,target:victim,projectile:true,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,
+    attacks.push({source:shot.source,target:victim,projectile:true,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
      attackOrigin:shot.volley.origin,attackDirection:shot.volley.direction,postBounce:!!shot.bounced,
      rearHit:inRearSector(victim,-shot.vx,-shot.vy),
       rawDamage:shot.damage,damage:Math.max(1,shot.damage-stats(victim).defense),

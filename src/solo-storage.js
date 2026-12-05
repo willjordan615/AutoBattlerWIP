@@ -1,7 +1,7 @@
-import {rng,CHASSIS} from './simulation.js?v=engine-360-r15';
-import {summarizeMatch} from './match-summary.js?v=2026-12-05-milestone-5400';
+import {rng,CHASSIS} from './simulation.js?v=engine-360-r16';
+import {summarizeMatch} from './match-summary.js?v=2026-12-05-mobility-5401';
 const SAVE='ab-solo-checkpoint-v1',HISTORY='ab-solo-history-v1',OPT='ab-solo-history-opt-v1';
-const RULES='engine-360-r15';
+const RULES='engine-360-r16';
 const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
 const set=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{return false;}};
 const del=k=>{try{localStorage.removeItem(k);}catch{}};

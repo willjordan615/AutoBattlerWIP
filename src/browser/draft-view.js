@@ -1,8 +1,8 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-05-milestone-5400';
-import {CHASSIS} from '../simulation.js?v=engine-360-r15';
-import {legal,canEquip} from '../headless.js?v=engine-360-r15';
-import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r15';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-05-mobility-5401';
+import {CHASSIS} from '../simulation.js?v=engine-360-r16';
+import {legal,canEquip} from '../headless.js?v=engine-360-r16';
+import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
 export function renderDraftView({view,completedDraft,match,status,phase,info,online,onlineState,localSeat,root,button,choose,chosen,COLORS,advance,skip,selection,pending=false,showDetails}){
  if(view==='draft'||view==='fight'||view==='results'||view==='over'){const draft=view==='results'||view==='over'?completedDraft:match.draft;status.textContent='Shared draft';phase.textContent='Round '+match.round+' draft';info.textContent=view==='draft'?(online?(onlineState?.turn===localSeat?'Your turn · choose an upgrade or skip.':'Waiting for '+(match.players[onlineState?.turn]?.name||'other players')+'.'):'Choose an upgrade or skip.'):'Round picks';for(const card of draft.originalPool){
  const pick=draft.picks.find(p=>p.uid===card.uid);

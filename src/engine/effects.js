@@ -1,10 +1,10 @@
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
-import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r15';
-import {distance,clearLine} from './geometry.js?v=engine-360-r15';
-import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r15';
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r15';
-import {physicalLineClear} from './navigation.js?v=engine-360-r15';
-import {measure} from './telemetry.js?v=engine-360-r15';
+import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
+import {distance,clearLine} from './geometry.js?v=engine-360-r16';
+import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
+import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
 
 // Returns true for all targets struck by the SAME committed attack; other
 // attacks respect the independent cooldown. Projectile volleys can arrive

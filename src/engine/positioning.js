@@ -1,9 +1,9 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
-import {stats,coordinationStacks} from './stats.js?v=engine-360-r15';
-import {distance,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r15';
-import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r15';
-import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r15';
-import {recentMovement} from './collision.js?v=engine-360-r15';
+import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
+import {distance,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
+import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {recentMovement} from './collision.js?v=engine-360-r16';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.

@@ -102,7 +102,7 @@ test('ranged attack commitment imposes actual movement penalties during its atta
  assert.ok(a.combatStats.shots>0,'release should fire after windup');
  assert.equal(a.attack?.phase,'recovery');
 });
-test('Dodge can interrupt uncommitted windup and enforces a brief retry delay',()=>{
+function dodgeDuringWindup(damage){
  const b=spawn([{name:'Dodger',hp:100,squad:[makeChassis('bruiser')]},
                 {name:'Shooter',hp:100,squad:[makeChassis('ranged')]}],ARENAS[0],902);
  const a=b.units[0],enemy=b.units[1];
@@ -110,13 +110,22 @@ test('Dodge can interrupt uncommitted windup and enforces a brief retry delay',(
  a.x=200;a.y=200;enemy.x=240;enemy.y=200;
  a.cd=0;enemy.cd=1000;startAttack(b,a,enemy);
  const shot={id:901,owner:1,source:enemy,aimedAtId:a.id,x:175,y:200,vx:1,vy:0,
- speed:320,remaining:100,radius:3,damage:10,knockback:0,taunt:0,
+ speed:320,remaining:100,radius:3,damage,knockback:0,taunt:0,
  penetration:0,hitIds:new Set(),volley:{hitIds:new Set()}};
  b.projectiles.push(shot);
  tick(b,STEP);
+ return a;
+}
+test('Dodge interrupts windup for a sufficiently dangerous hit and enforces a brief retry delay',()=>{
+ const a=dodgeDuringWindup(25);
  assert.ok(a.combatStats.dodges>0);
  assert.equal(a.attack,null);
  assert.ok(a.cd>0);
+});
+test('Dodge preserves a valuable windup when the incoming hit is weaker than the attack opportunity',()=>{
+ const a=dodgeDuringWindup(10);
+ assert.equal(a.combatStats.dodges,0);
+ assert.equal(a.attack?.phase,'windup');
 });
 
 test('Rogue base attack interval is 0.82 seconds, with unchanged commitment phases',()=>{
