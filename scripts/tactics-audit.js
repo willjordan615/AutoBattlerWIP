@@ -2,25 +2,49 @@
 // node scripts/tactics-audit.js [seeds=2] [seed=6101] [comma-separated module keys]
 import {CHASSIS,ARENAS,STEP,spawn,tick,makeChassis,teamPercent} from '../src/simulation.js';
 import {TARGET_MODULES,TARGET_STAT_BONUSES} from '../src/engine/module-registry.js';
-import {rankRound} from '../src/headless.js';
+import {rankRound,catalog,assign} from '../src/headless.js';
 import {pathToFileURL} from 'node:url';
 
 const TYPES=Object.keys(CHASSIS);
 const KEYS=Object.keys(TARGET_MODULES);
+// Hypotheses, not live cards. These only test compound weight adjustments;
+// richer conditional awareness will need separate engine experiments.
+export const TACTICS_CANDIDATES=Object.freeze({
+ combatSense:{damage:1.5,distance:.5,preferredRange:.5},
+ finisher:{kill:1.4,damage:1.1,distance:.35},
+ vanguard:{protection:1.1,allyProximity:.7,damage:.8},
+ skirmisher:{preferredRange:1.2,safety:.55,damage:.9},
+ coordinator:{allyProximity:1.0,protection:.55,damage:1.0},
+ survivor:{safety:1.0,damage:.9,preferredRange:.55},
+ strategist:{matchElimination:.55,roundElimination:.55,kill:.6,damage:1.1}
+});
+export const TACTICS_REFERENCES=['burning','resolve','dash','dodge','regen','bruiser','rogue','ranged'];
 const pct=(n,d)=>d?100*n/d:0;
 const average=(n,d)=>d?n/d:0;
 export function tacticsFixture({key,type,size,teams,seed,stacks=1,arm='control',standings='spread'}){
- if(!TARGET_MODULES[key])throw Error('Unknown targeting module: '+key);
+ if(!TARGET_MODULES[key]&&!TACTICS_CANDIDATES[key]&&!TACTICS_REFERENCES.includes(key))throw Error('Unknown audit key: '+key);
  if(!TYPES.includes(type)||![1,2,3].includes(size)||![2,3,4].includes(teams))throw Error('Invalid roster');
- if(!['control','stats','module'].includes(arm)||!['spread','even'].includes(standings))throw Error('Invalid audit arm');
+ if(!['control','stats','module','candidate','reference'].includes(arm)||!['spread','even'].includes(standings))throw Error('Invalid audit arm');
  const opponents=[12,48,92];
  const players=Array.from({length:teams},(_,i)=>({
   name:'P'+i,hp:standings==='even'?100:i===0?60:opponents[(i-1+seed%3)%3],
   streak:0,squad:Array.from({length:size},(_,j)=>makeChassis(TYPES[(TYPES.indexOf(type)+i+j)%TYPES.length]))
  }));
  const ch=players[0].squad[0];
- if(arm==='module')for(const [k,v] of Object.entries(TARGET_MODULES[key]))ch.weights[k]=(ch.weights[k]||0)+v*stacks;
- if(arm!=='control')for(const [k,v] of Object.entries(TARGET_STAT_BONUSES[key]||{}))ch.mods[k]=(ch.mods[k]||0)+v*stacks;
+ if(arm==='module'||arm==='candidate'){
+  const profile=arm==='module'?TARGET_MODULES[key]:TACTICS_CANDIDATES[key];
+  if(!profile)throw Error('Invalid profile '+key);
+  for(const [k,v] of Object.entries(profile))ch.weights[k]=(ch.weights[k]||0)+v*stacks;
+ }
+ if(arm==='reference'){
+  const card=catalog.find(c=>c.key===key);
+  if(!card||!TACTICS_REFERENCES.includes(key)||card.kind==='unit'&&size>=3||stacks!==1)throw Error('Invalid reference pick '+key);
+  const offer={...card,uid:'audit'};
+  // Exercise the actual draft assignment, including recruitment squad penalties.
+  const match={players,phase:'draft',draft:{order:[0],turn:0,pool:[offer],originalPool:[offer],picks:[]}};
+  assign(match,0,offer.uid,0);
+ }
+ if(arm==='stats'||arm==='module')for(const [k,v] of Object.entries(TARGET_STAT_BONUSES[key]||{}))ch.mods[k]=(ch.mods[k]||0)+v*stacks;
  const round=6+seed%3,arena=ARENAS[seed%ARENAS.length];
  return {players,round,arena,seed};
 }
@@ -68,7 +92,29 @@ export function auditTactics({keys=KEYS,seeds=2,seed=6101,sizes=[1,3],teams=[2,4
  }
  return {config:{keys,seeds,seed,sizes,teams,standings,stackCounts},pairedRounds:rows.reduce((n,r)=>n+r.n,0),rows};
 }
+// Each row compares one legal draft opportunity against the identical
+// no-pick encounter. Report both team and focal-fighter results: recruitment
+// changes roster size and every squad member's stats, not just fighter zero.
+export function benchmarkTactics({seeds=2,seed=7101,sizes=[1,2,3],teams=[2,4],standings=['spread'],keys=[...Object.keys(TACTICS_CANDIDATES),...TACTICS_REFERENCES]}={}){
+ if(!Number.isInteger(seeds)||seeds<1||!Number.isInteger(seed)||seed<0)throw Error('Invalid seeds');
+ const rows=[];
+ for(const type of TYPES)for(const size of sizes)for(const teamCount of teams)for(const profile of standings){
+  const controls=Array.from({length:seeds},(_,i)=>tacticsTrial({key:'hunter',type,size,teams:teamCount,standings:profile,seed:seed+i,arm:'control'}));
+  for(const key of keys){
+   const candidate=Object.hasOwn(TACTICS_CANDIDATES,key);
+   if(size===1&&['vanguard','coordinator'].includes(key))continue;
+   if(size===3&&TYPES.includes(key))continue;
+   const row={key,kind:candidate?'tactics':'reference',type,size,teams:teamCount,standings:profile,n:seeds,delta:{}};
+   for(let i=0;i<seeds;i++){
+    const result=tacticsTrial({key,type,size,teams:teamCount,standings:profile,seed:seed+i,arm:candidate?'candidate':'reference'});
+    for(const k of Object.keys(result))row.delta[k]=(row.delta[k]||0)+(result[k]-controls[i][k])/seeds;
+   }
+   rows.push(row);
+  }
+ }
+ return {config:{seeds,seed,sizes,teams,standings,keys},pairedRounds:rows.reduce((n,r)=>n+r.n,0),rows};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [n,s,k]=process.argv.slice(2);
- console.log(JSON.stringify(auditTactics({seeds:Number(n||2),seed:Number(s||6101),keys:k?k.split(','):KEYS}),null,2));
+ console.log(JSON.stringify(k==='benchmark'?benchmarkTactics({seeds:Number(n||2),seed:Number(s||7101)}):auditTactics({seeds:Number(n||2),seed:Number(s||6101),keys:k?k.split(','):KEYS}),null,2));
 }
