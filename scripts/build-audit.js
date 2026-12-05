@@ -20,7 +20,7 @@ function snapshot(ch,teamSize){
   utility:[...ch.passives],
   targeting:Object.entries(ch.weights).filter(([key,n])=>n>=1.8).map(([key,n])=>key+':'+round(n))};
 }
-export function runBuildAudit({matches=12,seed=2101,maxRounds=100}={}){
+export function runBuildAudit({matches=12,seed=2101,maxRounds=100,policy='profiled'}={}){
  if(!Number.isInteger(matches)||matches<1||matches>1000)throw Error('matches must be 1..1000');
  if(!Number.isInteger(seed))throw Error('seed must be an integer');
  const results={config:{matches,seed,maxRounds},completed:0,combats:0,timeouts:0,
@@ -36,7 +36,7 @@ export function runBuildAudit({matches=12,seed=2101,maxRounds=100}={}){
   let rounds=0;
   while(match.phase!=='finished'&&match.round<=maxRounds){
    while(match.phase==='draft'){
-    const seat=match.draft.order[match.draft.turn],choice=chooseCpuDraft(match,seat);
+    const seat=match.draft.order[match.draft.turn],choice=chooseCpuDraft(match,seat,{policy});
     bump(results.draftPicks,choice.card.kind+':'+choice.card.key);
     bump(results.pickCategories,choice.card.kind);
     assign(match,seat,choice.card.uid,choice.chassisIndex,choice.passiveSlot,choice);
@@ -148,7 +148,7 @@ export function formatBuildAudit(r){
 }
 if(typeof process!=='undefined'&&process.argv[1]&&
  import.meta.url===new URL('file://'+process.argv[1]).href){
- const args=process.argv.slice(2),report=runBuildAudit({matches:Number(args[0]||12),seed:Number(args[1]||2101)});
+ const args=process.argv.slice(2),report=runBuildAudit({matches:Number(args[0]||12),seed:Number(args[1]||2101),policy:args[2]||'profiled'});
  console.log(args.includes('--json')?JSON.stringify(report,null,2):formatBuildAudit(report));
  if(report.completed!==report.config.matches)process.exitCode=1;
 }

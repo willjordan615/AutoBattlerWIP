@@ -1,4 +1,4 @@
-// Experimental offline-trained draft evaluator. No combat simulation in runtime scoring.
+// Offline-trained draft evaluator. No combat simulation in runtime scoring.
 import {stats} from './engine/stats.js?v=engine-360-r13';
 import {rosterFeatures,predictDraft} from './draft-empirical.js?v=engine-360-r13';
 import {projectDraft} from './draft-coherence.js?v=engine-360-r13';
@@ -34,7 +34,7 @@ export function horizonFeatures(player,card,slot=0,passiveSlot=0,context={}){
  if(structure.replace)add('investment:slotReplacement',1);
  return f;
 }
-export function horizonParts({mode,profile,neutral,features,structure,models}){
+export function horizonParts({mode,profile,neutral,features,structure,models,confidence=1}){
  const model=mode==='immediateBlend'?models?.immediate:models?.horizon;
  const predicted=predictDraft(features,model);
  if(predicted===null||!Number.isFinite(predicted))return profile.parts;
@@ -45,6 +45,6 @@ export function horizonParts({mode,profile,neutral,features,structure,models}){
  // Preserve the established profile score and test the learned signal as
  // an additive bounded correction, not a replacement for persistent investment.
  const limit=mode==='horizonGuard'&&(structure.recruit||structure.replace)?2:7;
- const correction=clamp(predicted*50,-limit,limit);
+ const correction=clamp(predicted*50,-limit,limit)*clamp(confidence,0,1);
  return [...profile.parts,{reason:mode==='immediateBlend'?'Measured immediate correction':'Measured multi-round correction',points:Number(correction.toFixed(3))}];
 }

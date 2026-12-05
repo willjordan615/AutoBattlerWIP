@@ -183,12 +183,12 @@ export function evaluateDraftEmpirical(player,card,chassisIndex=0,passiveSlot=0,
  return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,
   reasons:parts.map(p=>p.reason+' '+p.points)};
 }
-export function evaluateDraftHorizon(mode,player,card,chassisIndex=0,passiveSlot=0,preferences={},context={},models=HORIZON_MODELS){
+export function evaluateDraftHorizon(mode,player,card,chassisIndex=0,passiveSlot=0,preferences={},context={},models=HORIZON_MODELS,confidence=1){
  const profile=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,preferences,context);
  if(!Number.isFinite(profile.score)||!models)return profile;
  const neutral=evaluateDraftProfile(player,card,chassisIndex,passiveSlot,{},context);
  const features=horizonFeatures(player,card,chassisIndex,passiveSlot,context);
- const parts=horizonParts({mode,profile,neutral,features,structure:draftStructure(player,card,chassisIndex,passiveSlot),models});
+ const parts=horizonParts({mode,profile,neutral,features,structure:draftStructure(player,card,chassisIndex,passiveSlot),models,confidence});
  return {score:Number(parts.reduce((n,p)=>n+p.points,0).toFixed(4)),parts,reasons:parts.map(p=>p.reason+' '+p.points)};
 }
 export function draftEvaluator(policy){
@@ -206,8 +206,9 @@ export function chooseCpuDraft(match,index,{policy='profiled',profile:override={
  const player=match.players[index],basePreferences=draftPersonality(match.seed,index),context=draftContext(match,index);
  const profile=policy==='profiled'?botProfile(match.seed,index,basePreferences,override):null;
  const preferences=profile?.preferences||basePreferences;
- // The refitted model lost 52 of 64 mixed matches against the profile evaluator.
- const evaluator=profile?evaluateDraftProfile:draftEvaluator(policy);
+ // Explicit horizonBlend is the full-strength audit policy; live profiles
+ // keep their seeded style, confidence, standings sensitivity and noise.
+ const evaluator=profile?(...args)=>evaluateDraftHorizon('horizonBlend',...args,HORIZON_MODELS,profile.context):draftEvaluator(policy);
  let best=null;
  for(const card of match.draft.pool){
   if(!legal(player,card))continue;

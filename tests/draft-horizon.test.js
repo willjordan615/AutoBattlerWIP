@@ -28,3 +28,5 @@ test('same draft continuation is deterministic and does not mutate the source bo
  assert.ok(Number.isFinite(a.utility)&&a.utility>=0&&a.utility<=1);
  const fork=forkMatch(m);assert.deepEqual(fork.players,m.players);assert.notEqual(fork.players,m.players);
 });
+
+test('live skill confidence scales only the learned correction, preserving base personality score',()=>{const profile={score:35,parts:[{reason:'Profile',points:35}]},args={mode:'horizonBlend',profile,neutral:{score:35},features:{x:1},structure:{recruit:false,replace:false},models:{horizon:{weights:{x:.2}}}};const score=confidence=>horizonParts({...args,confidence}).reduce((n,p)=>n+p.points,0);assert.equal(score(0),35);assert.equal(score(.35),37.45);assert.equal(score(.7),39.9);assert.equal(score(1),42);assert.equal(horizonParts(args).at(-1).points,7);});
