@@ -163,6 +163,13 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
 // to arena walls/obstacles and cannot initiate another attack until the window ends.
 export function disengageDirection(state,u,enemies){
  if(!enemies.length)return {x:0,y:0};
+ if(u.chassis.utilityExperiment?.disengage&&u.disengagePlan){
+  const dir=u.disengagePlan,r=radiusOf(u)+3;
+  const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
+  const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
+  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&clearLine(u,p,state.arena,r)&&!state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))return dir;
+  u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};
+ }
  const candidates=[];
  const nearby=enemies.slice().sort((a,b)=>distance(u,a)-distance(u,b));
  const most=nearby[0],away=Math.atan2(u.y-most.y,u.x-most.x);
