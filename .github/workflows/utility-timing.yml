@@ -16,6 +16,9 @@ jobs:
         key: [dash, backstep, flank]
         scenario: [bare, developed, stacked]
         seed: [24101, 26101]
+        include:
+          - {key: flank, scenario: followthrough, seed: 24101}
+          - {key: flank, scenario: followthrough, seed: 26101}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -41,7 +41,7 @@ function fixtures(key,seed,scenario){
     if(!candidates.length)continue;
     const {seat,slot}=candidates[(seed+m.round)%candidates.length];
     const players=structuredClone(m.players),copies=scenario==='stacked'?2:Math.max(1,players[seat].squad[slot].mods[key]||0);
-    out.push({players,seat,slot,type,round:m.round,seed:m.seed+m.round*991,arena:ARENAS[(m.round-1)%ARENAS.length],previous:m.lastSpawnSlots,copies});
+    out.push({players,seat,slot,type,round:m.round,seed:m.seed+m.round*991,arena:ARENAS[(m.round-1)%ARENAS.length],previous:m.lastSpawnSlots,copies,synergy:scenario==='followthrough'});
    }
   }
   const b=beginCombat(m);resolve(b);completeCombat(m,b);
@@ -50,6 +50,11 @@ function fixtures(key,seed,scenario){
 }
 function trial(f,key,mode){
  const players=structuredClone(f.players);equip(players,f.seat,f.slot,key,f.copies);
+ if(f.synergy){
+  const unit=players[f.seat].squad[f.slot],card={...catalog.find(c=>c.key==='followthrough'),uid:'synergy-audit'};
+  assert.ok(card.key);
+  if(!unit.mods.followthrough){assert.ok(canEquip(unit,card));assign({players,phase:'draft',draft:{pool:[card],originalPool:[card],order:[f.seat],turn:0,picks:[]}},f.seat,card.uid,f.slot);}
+ }
  const b=spawn(players,f.arena,f.seed,f.round,f.previous);
  const u=b.units.find(x=>x.owner===f.seat&&x.id===f.seat*100+f.slot);
  assert.ok(u);
@@ -70,7 +75,7 @@ function trial(f,key,mode){
  return {win:Number(ranking[0]===f.seat),placement:ranking.indexOf(f.seat)+1,
   teamHp:teamPercent(b,f.seat),teamDamage:b.damageDealt[f.seat],damage:u.combatStats.damage,
   taken:u.combatStats.damageTaken,attacks:u.combatStats.attacks,survival:Number(u.hp>0),timeout:Number(b.time>=30-1e-6),
-  activations,observed,followedByAttack,followedByDamage,damageTakenAfter,distance:a.distance||0,cancelledWindups:a.cancelledWindups||0,evaded:u.combatStats.evaded||0,bonusAttacks:a.bonusAttacks||0,escapeActivations:a.escapeActivations||0,predictedDamageAvoided:a.predictedDamageAvoided||0};
+  activations,observed,followedByAttack,followedByDamage,damageTakenAfter,distance:a.distance||0,cancelledWindups:a.cancelledWindups||0,evaded:u.combatStats.evaded||0,bonusAttacks:a.bonusAttacks||0,followthroughActivations:u.combatStats.followthrough||0,followthroughBonus:u.combatStats.followthroughBonus||0,escapeActivations:a.escapeActivations||0,predictedDamageAvoided:a.predictedDamageAvoided||0};
 }
 export function audit({key,scenario='bare',seed=24101,seeds=8}={}){
  const groups={},totals=Object.fromEntries(modes.map(m=>[m,{}]));let n=0;

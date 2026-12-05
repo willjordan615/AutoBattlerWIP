@@ -106,8 +106,8 @@ export function attackMovementMultiplier(u){
 }
 
 // Flank earns one ordinary release without resetting the normal attack clock.
-// Bonus releases retain ordinary hit geometry and on-hit effects, but do not
-// start another movement-triggered bonus chain.
+// Bonus releases retain ordinary hit geometry and on-hit effects, including
+// Follow Through. That module's own cooldown and bonus guard bound the chain.
 export function releaseFlankBonus(state,u,target,attacks){
  if(u.hp<=0||target?.hp<=0||!target||target.owner===u.owner)return false;
  const st=stats(u);if(distance(u,target)>st.range||!clearLine(u,target,state.arena,st.delivery==='projectile'?3+Math.max(0,st.area||0)*3:0))return false;
