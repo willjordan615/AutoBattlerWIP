@@ -264,9 +264,52 @@ export function sampleArmoryDefeat(type,variant,t){
  if(t<.60)return segment(a,b,(t-.25)/.35,2);
  return normalizeArmoryPose(b);
 }
+// Expanded personality clips use individually timed, held silhouettes.
+// Keep body lift conservative for tall headwear and reuse the shared roll transform.
+function samplePersonality(type,id,t){
+ const ready=readyPoseKey(type),ranged=type==='ranged',lift=ranged?10:17;
+ const open={...ready,legs:4,nearShape:'extended',nearHand:7,near:-.7,farShape:'extended',farHand:2,far:-.6,weaponAngle:ranged?-1.4:.35,front:true};
+ const crouch={...ready,legs:4,upperY:13,bodyScaleY:.94,bodyScaleX:1.06,bodyAngle:.12,headAngle:-.12};
+ const flex={...ready,legs:4,nearShape:'bent',nearHand:7,near:1.6,farShape:'bent',farHand:2,far:-1.1,upperY:2,headAngle:.1,weaponAngle:ranged?-1.45:-1.2,front:true};
+ const bow={...open,bodyAngle:.43,upperX:8,upperY:13,headAngle:-.16,nearLegX:-8,farLegX:11,clothAngle:.28};
+ const air={...open,bodyLift:lift,upperY:4,nearLegLift:13,farLegLift:11,nearLegX:8,farLegX:-8};
+ const strideA={...ready,legs:4,bodyAngle:.24,nearLegLift:17,nearLegX:16,farLegX:-12,upperX:5,near:.4,far:-.3};
+ const strideB={...ready,legs:4,bodyAngle:.22,farLegLift:17,farLegX:16,nearLegX:-12,upperX:5,near:-.35,far:.4};
+ const tuck={...crouch,nearLegLift:16,farLegLift:16,nearLegX:5,farLegX:-5,nearShape:'bent',near:.4,farShape:'guard',far:-.3,upperY:8};
+ const stretch={...flex,near:2,far:-1.45,upperY:2,bodyAngle:-.12,headAngle:.14};
+ const seated={...crouch,bodyScaleY:.82,upperY:18,nearLegX:17,farLegX:13,nearLegLift:13,farLegLift:10,bodyAngle:-.12,headAngle:-.19};
+ const timelines={
+  acrobat:[[0,ready],[.15,crouch],[.22,tuck],[.66,tuck],[.74,{...crouch,bodyAngle:.22}],[.87,open],[1,ready]],
+  grandEntrance:[[0,ready],[.16,{...open,bodyAngle:-.23}],[.31,{...open,bodyAngle:.22,nearLegLift:12}],[.48,open],[.63,bow],[.84,bow],[1,ready]],
+  showoff:[[0,ready],[.18,crouch],[.34,flex],[.68,flex],[.83,{...flex,bodyAngle:-.14,headAngle:.2}],[1,ready]],
+  meditation:[[0,ready],[.22,seated],[.45,{...seated,bodyLift:lift,bodyAngle:0,headAngle:0,nearShape:'bent',farShape:'bent'}],[.72,{...seated,bodyLift:lift,bodyAngle:0,headAngle:0,nearShape:'bent',farShape:'bent'}],[.88,seated],[1,ready]],
+  lateArrival:[[0,ready],[.12,strideA],[.24,strideB],[.36,strideA],[.48,{...open,bodyAngle:.49,upperY:10,nearLegX:17,farLegX:-17}],[.63,{...crouch,bodyAngle:-.18}],[.83,{...ready,headAngle:.2}],[1,ready]],
+  sleepyhead:[[0,ready],[.17,{...crouch,headAngle:-.3}],[.38,stretch],[.56,stretch],[.65,{...stretch,bodyAngle:.18}],[.74,{...stretch,bodyAngle:-.17}],[.86,crouch],[1,ready]],
+  heelClick:[[0,ready],[.21,crouch],[.42,{...air,bodyAngle:.35,nearLegX:-5,farLegX:5,nearLegAngle:.3,farLegAngle:-.3}],[.58,{...air,bodyAngle:.35,nearLegX:-5,farLegX:5,nearLegAngle:.3,farLegAngle:-.3}],[.76,crouch],[1,ready]],
+  breakdance:[[0,ready],[.18,{...crouch,bodyAngle:.3}],[.26,tuck],[.68,tuck],[.77,{...open,bodyAngle:-.25,nearLegLift:10}],[.89,flex],[1,ready]],
+  disbelief:[[0,ready],[.17,{...flex,near:1.25,far:-1.5,headAngle:-.24}],[.34,{...flex,near:1.25,far:-1.5,headAngle:-.24}],[.46,crouch],[.62,air],[.78,crouch],[1,ready]],
+  exhausted:[[0,ready],[.18,{...open,headAngle:-.26}],[.36,crouch],[.52,seated],[.83,seated],[1,ready]],
+  happyFeet:[[0,ready],[.12,{...strideA,bodyAngle:-.12}],[.26,{...strideB,bodyAngle:.12}],[.40,{...strideA,bodyAngle:-.12}],[.54,{...strideB,bodyAngle:.12}],[.68,{...strideA,bodyAngle:-.12}],[.85,open],[1,ready]],
+  curtainCall:[[0,ready],[.16,open],[.4,bow],[.69,bow],[.86,{...open,bodyAngle:-.12}],[1,ready]],
+  doubleFlex:[[0,ready],[.18,crouch],[.36,flex],[.74,flex],[.88,open],[1,ready]],
+  syncDance:[[0,ready],[.15,{...strideA,bodyAngle:-.12}],[.31,{...strideB,bodyAngle:.12}],[.47,{...strideA,bodyAngle:-.12}],[.63,{...strideB,bodyAngle:.12}],[.80,air],[1,ready]],
+  groupBow:[[0,ready],[.18,open],[.40,bow],[.72,bow],[.9,open],[1,ready]]
+ };
+ const keys=timelines[id];if(!keys)return null;
+ let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
+ const [a,p]=keys[i-1],[b,q]=keys[i];let pose=segment(p,q,(t-a)/(b-a),3);
+ if(id==='acrobat'||id==='breakdance'){
+  const start=id==='acrobat'?.22:.26,end=id==='acrobat'?.66:.68;
+  if(t>start&&t<end)pose=normalizeArmoryPose({...pose,rollAngle:TAU*clamp((t-start)/(end-start),0,1),rollTuck:1});
+ }
+ return pose;
+}
+
 export function sampleArmoryEmote(type,id,t){
  if(id==='highfive')return sampleHighFive(type,t);
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);
+ if(t===0||t===1)return normalizeArmoryPose(ready);
+ const personality=samplePersonality(type,id,t);if(personality)return personality;
  if(!emoteKeys.has(type))emoteKeys.set(type,buildEmoteKeys(type));
  const catalog=emoteKeys.get(type),keys=Object.hasOwn(catalog,id)?catalog[id]:null;
  if(!keys||t===0||t===1)return normalizeArmoryPose(ready);
