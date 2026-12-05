@@ -3,6 +3,7 @@
 Mandatory repository instructions scoped to this subsystem. All file paths mentioned in prose are relative to the repository root unless specified otherwise. Follow [the root agent guide](../../AGENTS.md) as well.
 
 ## Layout, playback and interaction
+- Minimize mandatory page scrolling: menu, chassis selection, draft confirmation and round/final results prioritize essential actions and compact summaries. Full combat breakdowns are native disclosures, final match actions precede them, settings groups start collapsed, and wide results show the last arena alongside results. Preserve access to all details; allow overflow for accessibility zoom and unusually short viewports.
 - Phone draft presentation: keep the whole original contested offer pool visible in a compact two-column portrait / three-column landscape board, with compact standings, squad details on demand, and separate selection controls. Never clip confirmation, skip, or slot selectors to force viewport fit; allow natural overflow on exceptionally short screens.
 
 - Compact functional HUD: display name, measured HTTP round-trip latency, and server availability/reconnection status. Reuse Quick Play request timings; use low-frequency health checks otherwise, only while visible. No title masthead. Remove the prototype version label from the HUD before public release; keep diagnostic version metadata in Options/export. Reserve future currency display for an actual economy.

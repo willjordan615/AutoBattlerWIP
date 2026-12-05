@@ -28,9 +28,9 @@ test('final results offer separate menu and replay actions',()=>{
  class Node{constructor(tag){this.tag=tag;this.children=[];this.style={};}append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}}
  globalThis.document={createElement:tag=>new Node(tag)};
  try{
-  const headline=new Node('div'),results=new Node('div'),summary=new Node('div'),calls=[];
+  const headline=new Node('div'),results=new Node('div'),summary=new Node('div'),actionsRoot=new Node('div'),calls=[];
   const match={players:[{name:'You',hp:5},{name:'Bot 1',hp:0},{name:'Bot 2',hp:0},{name:'Bot 3',hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[5,0,0,0],combatReport:[]}]};
-  renderMatchSummary({headline,results,summary,match,seat:0,colors:['a','b','c','d'],chassis:{},onMenu:()=>calls.push('menu'),onReplay:()=>calls.push('replay')});
-  const actions=summary.children.at(-1);assert.equal(actions.className,'match-actions');assert.deepEqual(actions.children.map(b=>b.textContent),['Return to Menu','Play Again']);actions.children[0].onclick();actions.children[1].onclick();assert.deepEqual(calls,['menu','replay']);
+  renderMatchSummary({headline,results,summary,actionsRoot,match,seat:0,colors:['a','b','c','d'],chassis:{},onMenu:()=>calls.push('menu'),onReplay:()=>calls.push('replay')});
+  const actions=actionsRoot.children.at(-1);assert.equal(actions.className,'match-actions');assert.deepEqual(actions.children.map(b=>b.textContent),['Return to Menu','Play Again']);actions.children[0].onclick();actions.children[1].onclick();assert.deepEqual(calls,['menu','replay']);
  }finally{globalThis.document=original;}
 });
