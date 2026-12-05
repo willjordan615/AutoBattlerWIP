@@ -1,12 +1,12 @@
-// Opt-in matched timing experiments. The live utility effects, cooldowns,
-// attack clock and targeting weights are deliberately unchanged.
+// Production movement utility policy and explicit historical benchmark controls.
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r15';
 import {distance,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r15';
 import {stats} from './stats.js?v=engine-360-r15';
 
 export function timingMode(state,u,key){
  const a=state.mobilityTimingExperiment;
- if(!a||(a.id!=null&&a.id!==u.id))return 'legacy';
+ if(!a)return 'balanced';
+ if(a.id!=null&&a.id!==u.id)return 'legacy';
  const spec=a.owners?.[u.owner]??a;
  return spec.policies?.[key]??((spec.key==='all'||spec.key===key)?spec.mode:'legacy');
 }

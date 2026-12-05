@@ -1,7 +1,5 @@
 name: Movement utility balance audit
 on:
-  push:
-    branches: [audit/utility-timing]
   workflow_dispatch:
 concurrency:
   group: utility-timing-${{ github.ref }}

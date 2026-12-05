@@ -31,7 +31,7 @@ test('balanced backstep uses actual imminent threats and no invulnerability',()=
  const {b,u,t,st}=setup();u.chassis.mods.backstep=1;u.chassis.passives=['backstep'];
  t.attack={phase:'windup',elapsed:.25,direction:Math.PI,locked:true,targetId:u.id};
  const best=backstepDestination(b,u,t,st,{shots:[],melee:[t]},'balanced');assert.ok(best);
- b.mobilityTimingExperiment={key:'all',mode:'balanced'};tick(b,STEP);
+ tick(b,STEP);
  assert.ok(Math.abs(u.mobilityCd.backstep-b.time-5.5)<1e-8);assert.equal(u.evadingUntil,0);
 });
 test('balanced Flank still rewards real access and not tiny sideways moves',()=>{

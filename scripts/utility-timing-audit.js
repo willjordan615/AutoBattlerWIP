@@ -45,7 +45,7 @@ function fixtures(key,seed,scenario){
     out.push({players,seat,slot,type,round:m.round,seed:m.seed+m.round*991,arena:ARENAS[(m.round-1)%ARENAS.length],previous:m.lastSpawnSlots,copies,synergy:scenario==='followthrough'});
    }
   }
-  const b=beginCombat(m);resolve(b);completeCombat(m,b);
+  const b=beginCombat(m);b.mobilityTimingExperiment={key:'all',mode:'legacy'};resolve(b);completeCombat(m,b);
  }
  return out;
 }

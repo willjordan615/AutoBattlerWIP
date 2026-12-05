@@ -1,7 +1,5 @@
 name: Movement utility package audit
 on:
-  push:
-    branches: [audit/utility-timing]
   workflow_dispatch:
 concurrency:
   group: mobility-package-${{ github.ref }}

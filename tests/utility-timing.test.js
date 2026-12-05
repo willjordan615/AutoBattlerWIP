@@ -6,8 +6,8 @@ function setup(types=['rogue','bruiser']){
  const b=spawn(types.map(type=>({hp:100,squad:[makeChassis(type)]})),{...ARENAS[0],obstacles:[]},24101);
  const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:0});Object.assign(t,{x:295,y:200,cd:1,intent:{x:0,y:0}});return {b,u,t,st:stats(u)};
 }
-test('timing experiment is opt-in and isolated by fighter and card',()=>{
- const {b,u,t}=setup();assert.equal(timingMode(b,u,'dash'),'legacy');
+test('balanced timing is live by default; experiments retain isolated legacy controls',()=>{
+ const {b,u,t}=setup();assert.equal(timingMode(b,u,'dash'),'balanced');
  b.mobilityTimingExperiment={id:u.id,key:'dash',mode:'window'};
  assert.equal(timingMode(b,u,'dash'),'window');assert.equal(timingMode(b,u,'flank'),'legacy');assert.equal(timingMode(b,t,'dash'),'legacy');
 });
