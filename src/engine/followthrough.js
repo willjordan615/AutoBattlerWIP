@@ -37,7 +37,29 @@ export function applyFollowthrough(state,hit){
  const origin=hit.attackOrigin||{x:u.x,y:u.y};
  const heading=hit.attackDirection??Math.atan2(target.y-origin.y,target.x-origin.x);
  const stacks=Math.min(3,Math.max(0,u.chassis.mods.followthrough-1)),speedFactor=1.6+stacks*.45;
- const duration=.75,choice=destination(state,u,target,heading,stacks>0,stats(u).speed*speedFactor*duration);
+ const duration=.75;
+ // Prototype the original impulse semantics independently of the legacy
+ // destination policy and the conditional-activation experiment.
+ if(u.chassis.utilityExperiment?.impulse){
+  const dx=Math.cos(heading),dy=Math.sin(heading),budget=stats(u).speed*speedFactor*duration;
+  const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
+  const along=rx*dx+ry*dy,lateral=Math.abs(rx*dy-ry*dx);
+  if(along<=0||lateral>=gap)return false;
+  const exit=along+Math.sqrt(gap*gap-lateral*lateral);
+  // Phase only the struck token when the available push could clear it.
+  // Collision with other tokens and all terrain remains active.
+  u.followthroughCommit={impulse:true,x:dx,y:dy,until:state.time+duration,started:state.time,
+   attackId:hit.attackId,speedFactor,remaining:budget,targetId:target.id,
+   phaseTargetId:budget>=exit?target.id:null,startX:u.x,startY:u.y,along,exit,
+   bonusDone:false};
+  u.followthroughAt=state.time+1;u.lastFollowthroughAttackId=hit.attackId;
+  u.navigation=null;u.navProgress=null;
+  if(u.chassis.mods.disengage&&u.disengageUntil>state.time){u.disengageUntil=0;u.disengagePlan=null;}
+  u.combatStats&&(u.combatStats.followthrough=(u.combatStats.followthrough||0)+1);
+  state.visualEvents.push({kind:'reaction',ability:'followthrough',x:u.x,y:u.y,owner:u.owner});
+  return true;
+ }
+ const choice=destination(state,u,target,heading,stacks>0,stats(u).speed*speedFactor*duration);
  if(!choice)return false;
  const d=distance(u,choice.point);
  const startDistance=distance(u,target);
@@ -61,6 +83,24 @@ export function advanceFollowthrough(state,u,dt){
  const c=u.followthroughCommit;
  if(!c||c.until<=state.time-dt||c.arrived)return false;
  const target=state.units.find(v=>v.id===c.targetId&&v.hp>0);
+ if(c.impulse){
+  const active=Math.min(dt,Math.max(0,c.until-(state.time-dt)));
+  const step=Math.min(c.remaining,stats(u).speed*c.speedFactor*active),r=radiusOf(u)+3;
+  const before={x:u.x,y:u.y},next={x:u.x+c.x*step,y:u.y+c.y*step};
+  if(step<=1e-8||!clearLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||state.arena.obstacles.some(o=>rectHit(next.x,next.y,r,o))){
+   c.until=state.time;return false;
+  }
+  // Stop at unrelated bodies rather than phase through them. The struck
+  // token may be pushed normally when available impulse cannot clear it.
+  if(state.units.some(v=>v!==u&&v.id!==c.targetId&&v.hp>0&&distance(next,v)<radiusOf(u)+radiusOf(v)+5&&distance(next,v)<distance(u,v)-1e-6)){
+   c.until=state.time;return false;
+  }
+  u.followthroughStepStart=before;u.x=next.x;u.y=next.y;c.remaining-=step;
+  if(c.remaining<=1e-8)c.until=state.time;
+  if(state.diagnostics){state.diagnostics.followthroughAttempted=(state.diagnostics.followthroughAttempted||0)+step;state.diagnostics.followthroughMoved=(state.diagnostics.followthroughMoved||0)+distance(before,u);}
+  state.visualEvents.push({kind:'mobility',ability:'followthrough',owner:u.owner,x:before.x,y:before.y,toX:u.x,toY:u.y});
+  return true;
+ }
  if(!target){c.until=state.time-dt;return false;}
  const gap=radiusOf(u)+radiusOf(target)+5,p={x:target.x+Math.cos(c.landingAngle)*gap,y:target.y+Math.sin(c.landingAngle)*gap};
  const d=distance(u,p),active=Math.min(dt,Math.max(0,c.until-(state.time-dt))),step=Math.min(d,stats(u).speed*c.speedFactor*active);
@@ -77,7 +117,34 @@ export function advanceFollowthrough(state,u,dt){
 }
 // Called after ordinary collision resolution; no reward for an obstructed move.
 export function finishFollowthrough(state,u,attacks){
- const c=u.followthroughCommit;if(!c||(!c.arrived&&c.until>state.time))return false;
+ const c=u.followthroughCommit;if(!c)return false;
+ if(c.impulse){
+  const t=state.units.find(v=>v.id===c.targetId&&v.hp>0);
+  const gap=t?radiusOf(u)+radiusOf(t)+5:0;
+  const traveled=(u.x-c.startX)*c.x+(u.y-c.startY)*c.y;
+  const beyond=t?(u.x-t.x)*c.x+(u.y-t.y)*c.y:0;
+  const lateral=t?Math.abs((u.x-t.x)*c.y-(u.y-t.y)*c.x):Infinity;
+  // Reward the actual crossing, not a promised landing. The push continues
+  // on its original vector after the bonus release.
+  let awarded=false;
+  if(!c.bonusDone&&c.phaseTargetId===t?.id&&u.hp>0&&traveled>=c.along&&beyond>=gap*.5&&
+    distance(u,t)>=gap-1e-6&&lateral<gap&&distance(u,t)<=stats(u).range&&clearLine(u,t,state.arena)&&!(u.followthroughBonusAt>state.time)){
+   c.bonusDone=true;c.phaseTargetId=null;
+   const prior=u.attack,cd=u.cd;
+   u.attack=null;u.cd=0;
+   if(startAttack(state,u,t)){
+    u.attack.followthroughBonus=true;advanceAttack(state,u,t,stats(u),attackWindup(u),attacks);
+    if(u.combatStats)u.combatStats.followthroughBonus=(u.combatStats.followthroughBonus||0)+1;
+    u.followthroughBonusAt=state.time+1;awarded=true;
+   }
+   u.attack=prior;u.cd=cd;
+  }
+  if(c.until<=state.time||c.remaining<=1e-8){
+   u.followthroughCommit=null;resolveCollision(state);
+  }
+  return awarded;
+ }
+ if(!c.arrived&&c.until>state.time)return false;
  const t=state.units.find(v=>v.id===c.targetId&&v.hp>0);
  const adjacent=t&&Math.abs(distance(u,t)-(radiusOf(u)+radiusOf(t)+5))<=3&&clearLine(u,t,state.arena);
  if(u.chassis.mods.disengage&&u.disengageUntil>state.time)u.disengageUntil=state.time+.5;
