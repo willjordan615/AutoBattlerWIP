@@ -35,13 +35,17 @@ test('shared Armory assets are preloaded and retired renderer assets are not ser
  assert.ok(html.includes('assets/art/miniature-fabric.png'));assert.ok(!server.includes('bruiser-paperdoll|bruiser-dark|rogue-duelist'));
 });
 
-test('phone landscape dedicates a full-height proportional arena to combat only',()=>{
+test('desktop and landscape share a full-height proportional arena and compact sidebar',()=>{
  const css=read('presentation.css');
  assert.match(css,/orientation:landscape\) and \(max-height:600px\)/);
- assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena inspector"/);
+ assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena squad" "arena inspector"/);
  assert.match(css,/width:min\(100%,calc\(100cqh\*18\/13\)\)/);
  assert.match(css,/#layout\[data-phase=fight\]>#battlePanel\{display:contents\}/);
  assert.match(css,/orientation:portrait/);
+ assert.match(css,/\(min-width:1101px\), \(orientation:landscape\) and \(min-width:500px\)/);
+ assert.match(css,/#layout\[data-phase=fight\]>#decision\{\s*display:block;grid-area:squad/);
+ assert.match(css,/#layout\[data-phase=fight\] #decision>#choices\{display:none\}/);
+ assert.match(css,/width:min\(100%,calc\(100cqh\*720\/632\)\)/);
  assert.match(read('index.html'),/viewport-fit=cover/);
 });
 
@@ -67,7 +71,7 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  assert.match(game,/function draw\(alpha=1\)\{if\(view==='draft'\|\|finale\)return/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
- assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings\}/);
+ assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
 });
 
 test('combat entry restores the top of the page rather than hiding standings above the arena',()=>{

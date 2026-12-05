@@ -1,0 +1,64 @@
+// Real-browser responsive match checks; use a development-only Playwright install.
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {createApp} from '../server/index.js';
+
+const server=createApp();
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ await mkdir('qa-artifacts',{recursive:true});
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
+ await phase('mode');
+ await page.locator('#choices .mode-choice').first().click();
+ await phase('start');
+ await page.locator('#choices .chassis-choice').first().click();
+ await phase('draft');
+ for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
+  await page.setViewportSize({width,height});
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
+  assert.equal(await page.locator('#choices .draft-card').count(),6);
+  for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
+  await page.screenshot({path:'qa-artifacts/draft-'+name+'.png',fullPage:true});
+ }
+ await page.setViewportSize({width:844,height:390});
+ await page.locator('#skipDraft').click();
+ await page.locator('#advance').click();
+ await phase('fight');
+ await page.locator('#speed').selectOption('0.5');
+ for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
+  await page.setViewportSize({width,height});
+  await page.waitForTimeout(150);
+  await phase('fight');
+  const arena=await page.locator('#arena').boundingBox();
+  const standings=await page.locator('.standings-panel').boundingBox();
+  assert.ok(arena&&standings,name+' arena and standings');
+  assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' horizontal arena bounds');
+  const ratio=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
+  assert.ok(Math.abs(arena.width/arena.height-ratio)<0.03,name+' arena ratio');
+  assert.equal(await page.locator('#choices').isVisible(),false,name+' hide draft offers');
+  if(width>height){
+   assert.ok(arena.y>=-1&&arena.y+arena.height<=height+1,name+' vertical arena bounds');
+   assert.ok(arena.x+arena.width<=standings.x+1,name+' arena left of standings');
+   assert.ok(await page.locator('#squad').isVisible(),name+' squad visible');
+   assert.ok(await page.locator('#fighterInfo').isVisible(),name+' fighter inspection available');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no page overflow');
+  }else{
+   assert.ok(standings.y+standings.height<=arena.y+1,name+' portrait standings above arena');
+   assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
+  }
+  await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
+ }
+ assert.deepEqual(errors,[]);
+ console.log('Responsive arena, draft, and rotation browser checks passed');
+}finally{
+ await browser?.close();
+ await new Promise(resolve=>server.close(resolve));
+}
