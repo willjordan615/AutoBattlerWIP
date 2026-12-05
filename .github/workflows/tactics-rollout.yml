@@ -1,0 +1,35 @@
+name: Tactics integration and counterplay audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/engine/**'
+      - 'src/headless.js'
+      - 'src/draft-*.js'
+      - 'scripts/tactics-rollout-audit.js'
+      - '.github/workflows/tactics-rollout.yml'
+concurrency:
+  group: tactics-rollout-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tactics:
+    if: github.head_ref == 'release/tactics-rollout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        key: [vanguard, coordinator, skirmish, combatsense]
+        scenario: [bare, developed, stacked, disruption, reach, area]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/tactics-rollout-audit.js ${{ matrix.key }} ${{ matrix.scenario }} 16201 8 > result.json
+          node --input-type=module -e "import fs from 'node:fs';const {rows,...result}=JSON.parse(fs.readFileSync('result.json'));console.log('ROLLOUT_SUMMARY '+JSON.stringify(result));fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\x60\x60\x60json\n'+JSON.stringify(result,null,2)+'\n\x60\x60\x60\n');"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactics-${{ matrix.key }}-${{ matrix.scenario }}
+          path: result.json
