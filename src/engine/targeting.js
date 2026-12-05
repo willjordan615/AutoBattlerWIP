@@ -1,8 +1,8 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r11';
-import {stats} from './stats.js?v=engine-360-r11';
-import {METRICS} from './config.js?v=engine-360-r11';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r11';
+import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r12';
+import {stats} from './stats.js?v=engine-360-r12';
+import {METRICS} from './config.js?v=engine-360-r12';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r12';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
