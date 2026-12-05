@@ -2,7 +2,7 @@ import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.
 import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r13';
 import {measuredParts} from './draft-empirical.js?v=engine-360-r13';
 import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r13';
-import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r13';
+import {botProfile} from './bot-profiles.js?v=engine-360-r13';
 import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r13';
 
 // A seeded, persistent tactical inclination, not a preselected build.
@@ -195,7 +195,8 @@ export function chooseCpuDraft(match,index,{policy='profiled',profile:override={
  const player=match.players[index],basePreferences=draftPersonality(match.seed,index),context=draftContext(match,index);
  const profile=policy==='profiled'?botProfile(match.seed,index,basePreferences,override):null;
  const preferences=profile?.preferences||basePreferences;
- const evaluator=profile?(...args)=>evaluateDraftEmpirical(...args,modelForBot(profile)):draftEvaluator(policy);
+ // The refitted model lost 52 of 64 mixed matches against the profile evaluator.
+ const evaluator=profile?evaluateDraftProfile:draftEvaluator(policy);
  let best=null;
  for(const card of match.draft.pool){
   if(!legal(player,card))continue;
