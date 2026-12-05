@@ -1,13 +1,13 @@
 import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r12';
 // Headless match orchestration: no DOM, Canvas or wall-clock dependencies.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r12';
-export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r12';
+export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TACTIC_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
 export function cooperativeWeight(players){const alive=players.filter(p=>p.hp>0);return alive.length?alive.filter(p=>p.squad.length>1).length/alive.length:0;}
 export const catalog=[
  ...Object.keys(CHASSIS).map(type=>({kind:'unit',key:type,name:'Recruit '+CHASSIS[type].name})),
  ...UTILITY_MODULES.map(key=>({kind:'utility',key,name:'Utility: '+key[0].toUpperCase()+key.slice(1)})),
  ...ATTACK_MODULES.map(key=>({kind:'attack',key,name:'Attack: '+key[0].toUpperCase()+key.slice(1)})),
- ...Object.keys(TARGET_MODULES).map(key=>({kind:'target',key,name:'Targeting: '+key[0].toUpperCase()+key.slice(1)})),
+ ...Object.entries(TACTIC_MODULES).map(([key,t])=>({kind:'target',key,name:'Tactics: '+t.name})),
  ...PASSIVE_MODULES.map(key=>({kind:'passive',key,name:'Utility: '+key[0].toUpperCase()+key.slice(1)})),
  ...MORPHOLOGY_MODULES.map(key=>({kind:'morphology',key,name:'Morphology: '+key[0].toUpperCase()+key.slice(1)}))
 ];
@@ -18,6 +18,7 @@ export function createMatch(types=['bruiser','rogue','ranged','bruiser'],seed=12
 export function canEquip(unit,card){
  if(card.kind==='morphology')return MORPHOLOGY_MODULES.includes(card.key)&&(card.key==='growth'?morphologyTier(unit)!==1:morphologyTier(unit)!==-1);
   if(card.kind==='utility')return (unit.mods[card.key]||0)<(card.key==='coordinated'?1:2);
+ if(card.kind==='target')return Object.hasOwn(TARGET_MODULES,card.key);
  if(card.kind==='passive')return !unit.passives.includes(card.key);
  if(card.kind==='attack'&&card.key==='resolve')return !(unit.mods.resolve>0);
  return true;
@@ -36,7 +37,7 @@ export function ensureDraftChoice(match){
  const index=d.pool.findIndex(card=>card.kind==='unit'&&player.squad.length>=3)===-1?0:
   d.pool.findIndex(card=>!legal(player,card));
  if(index<0)return;
- const fallback={kind:'target',key:'hunter',name:'Targeting: Hunter',uid:d.pool[index].uid};
+ const fallback={kind:'target',key:'combatsense',name:'Tactics: Combat Sense',uid:d.pool[index].uid};
  d.pool[index]=fallback;
  const original=d.originalPool.findIndex(card=>card.uid===fallback.uid);
  if(original>=0)d.originalPool[original]={...fallback};
@@ -63,6 +64,8 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
  if(card.kind==='target'){
   for(const [key,value] of Object.entries(TARGET_MODULES[card.key]))unit.weights[key]=(unit.weights[key]||0)+value;
   for(const [key,value] of Object.entries(TARGET_STAT_BONUSES[card.key]||{}))unit.mods[key]=(unit.mods[key]||0)+value;
+  const tactic=TACTIC_MODULES[card.key];
+  if(tactic){unit.tactics={...unit.tactics,[card.key]:(unit.tactics?.[card.key]||0)+1};unit.tacticsProfile={...unit.tacticsProfile,...tactic.maneuver};}
  }
  if(card.kind==='passive'||card.kind==='utility'){
   const slots=unit.passives;
@@ -90,7 +93,7 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
    unit.modules=unit.modules.filter(m=>m.passiveSlot!==(assignedSlot+1));
    unit.modules.push({kind:card.kind,name:card.name,passiveSlot:assignedSlot+1});
   }
- }else unit.modules.push({kind:card.kind,name:card.name});
+ }else unit.modules.push({kind:card.kind,key:card.key,name:card.name});
  }
  d.pool.splice(index,1);d.picks.push({player:playerIndex,uid:card.uid,card:card.name,chassisIndex,reasoning:reasoning?{baseScore:reasoning.baseScore,variation:reasoning.variation,reasons:[...reasoning.reasons],breakdown:reasoning.breakdown.map(x=>({...x})),...(reasoning.profile?{profile:{...reasoning.profile}}:{})}:null});d.turn++;if(d.turn===d.order.length)match.phase='combat';else ensureDraftChoice(match);return card
 }

@@ -32,7 +32,7 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
  section('Draft upgrades');
  const moduleRows=document.createElement('div');moduleRows.className='inspector-module-list';
  const all=new Map();
- for(const m of ch.modules||[]){const name=m.name?.replace(/^(Attack|Targeting|Utility|Morphology): /,'').replace(/ ×\d+$/,'')||m.key;const key=m.key||name?.toLowerCase();if(!key||!moduleKind(key))continue;const prior=all.get(key),count=ch.mods[key]>0?ch.mods[key]:(prior?.count||0)+1;all.set(key,{key,kind:m.kind,name:name||key,count});}
+ for(const m of ch.modules||[]){const name=m.name?.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,'').replace(/ ×\d+$/,'')||m.key;const key=m.key||name?.toLowerCase();if(!key||!moduleKind(key))continue;const prior=all.get(key),count=ch.mods[key]>0?ch.mods[key]:(prior?.count||0)+1;all.set(key,{key,kind:m.kind,name:name||key,count});}
  for(const [key,count] of Object.entries(ch.mods))if(count>0&&!all.has(key)&&moduleKind(key))all.set(key,{key,kind:moduleKind(key),name:key,count});
  for(const key of ch.passives||[])if(!all.has(key))all.set(key,{key,kind:moduleKind(key),name:key,count:1});
  for(const m of all.values())moduleRows.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
