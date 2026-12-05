@@ -344,7 +344,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  // Drafted tactics: evaluate deliberate local maneuvers after route commitments.
  // A short reevaluation interval reduces cost and twitching on mobile.
- if(u.chassis.tacticsProfile&&!recovering&&!u.navigation&&!u.localEscape){
+ if((u.chassis.tacticsProfile?.hold||u.chassis.tacticsProfile?.retreat)&&!recovering&&!u.navigation&&!u.localEscape){
   const phase=u.attack?.phase||'free';
   const tempo=u.chassis.tacticsProfile.tempo;
   if(u.attack&&!(tempo&&phase==='recovery')||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;

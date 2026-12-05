@@ -65,7 +65,7 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
   for(const [key,value] of Object.entries(TARGET_MODULES[card.key]))unit.weights[key]=(unit.weights[key]||0)+value;
   for(const [key,value] of Object.entries(TARGET_STAT_BONUSES[card.key]||{}))unit.mods[key]=(unit.mods[key]||0)+value;
   const tactic=TACTIC_MODULES[card.key];
-  if(tactic){unit.tactics={...unit.tactics,[card.key]:(unit.tactics?.[card.key]||0)+1};unit.tacticsProfile={...unit.tacticsProfile,...tactic.maneuver};}
+  if(tactic){unit.tactics={...unit.tactics,[card.key]:(unit.tactics?.[card.key]||0)+1};if(Object.keys(tactic.maneuver).length)unit.tacticsProfile={...unit.tacticsProfile,...tactic.maneuver};}
  }
  if(card.kind==='passive'||card.kind==='utility'){
   const slots=unit.passives;
