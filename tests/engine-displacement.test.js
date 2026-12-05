@@ -18,7 +18,7 @@ test('2.11 impact and aftermath modules reflect their persistent versus immediat
 test('2.11 Disengage starts on committed release and suppresses attacks during half-second retreat',()=>{
  const b=spawn(players(),ARENAS[0],3203),a=b.units[0],target=b.units[1];
  b.units=[a,target];a.x=200;a.y=220;target.x=245;target.y=220;
- a.type='rogue';a.chassis.type='rogue';a.chassis.mods.disengage=1;
+ a.type='rogue';a.chassis.type='rogue';a.chassis.mods.disengage=1;a.chassis.utilityExperiment={};
  a.cd=0;target.cd=1000;
  let started=false;
  for(let step=0;step<40;step++){
@@ -71,7 +71,7 @@ test('2.12 collision stability changes yield without introducing immovable brace
 function followFixture(stacks=2,arena=ARENAS[0]){
  const b=spawn(players(),arena,4512),u=b.units[0],target=b.units[1];
  b.units=[u,target];u.type='rogue';u.chassis=makeChassis('rogue');
- u.x=150;u.y=220;target.x=210;target.y=220;u.chassis.mods.followthrough=stacks;b.time=.1;
+ u.x=150;u.y=220;target.x=210;target.y=220;u.chassis.mods.followthrough=stacks;u.chassis.utilityExperiment={};b.time=.1;
  return {b,u,target};
 }
 function completeMove(b,u){const attacks=[];for(let i=0;i<24&&u.followthroughCommit;i++){
@@ -154,4 +154,41 @@ test('Follow Through bonuses must alternate targets even after the cooldown',()=
  other.x=450;target.x=210;u.x=150;u.y=220;b.time+=1.1;
  assert.ok(applyFollowthrough(b,{source:u,target,attackId:85,attackDirection:0}));
  assert.equal(completeMove(b,u).length,1);assert.equal(u.lastFollowthroughBonusTargetId,target.id);
+});
+
+test('production Follow Through travels beyond the defender and awards a completed crossing once',()=>{
+ const b=spawn([{hp:100,squad:[makeChassis('rogue')]},{hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],57);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.8});
+ Object.assign(t,{x:240,y:200});
+ u.chassis.mods.followthrough=2;
+ assert.equal(applyFollowthrough(b,{source:u,target:t,attackId:100,attackDirection:0}),true);
+ assert.equal(u.followthroughCommit.impulse,true);
+ let bonusAt=null;const attacks=[];
+ for(let i=0;i<30&&u.followthroughCommit;i++){
+  b.time+=STEP;advanceFollowthrough(b,u,STEP);resolveCollision(b);
+  if(finishFollowthrough(b,u,attacks))bonusAt=u.x;
+  delete u.followthroughStepStart;
+ }
+ assert.ok(bonusAt!==null);assert.ok(u.x>bonusAt+1);
+ assert.equal(u.combatStats.followthroughBonus,1);assert.equal(u.followthroughCommit,null);
+});
+test('production impulse preserves both attack clocks while the pair overlaps',()=>{
+ const b=spawn([{hp:100,squad:[makeChassis('rogue')]},{hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],58);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:0});Object.assign(t,{x:240,y:200,cd:0});
+ u.chassis.mods.followthrough=2;
+ assert.ok(applyFollowthrough(b,{source:u,target:t,attackId:102,attackDirection:0}));
+ u.x=230;tick(b,STEP);assert.equal(u.attack?.phase,'windup');assert.equal(t.attack?.phase,'windup');
+});
+test('production Disengage can decline a retreat with no meaningful incoming pressure',()=>{
+ const b=spawn([{hp:100,squad:[makeChassis('rogue')]},{hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],59);
+ b.arena={...b.arena,obstacles:[]};
+ const [u,t]=b.units;
+ Object.assign(u,{x:200,y:200,cd:0});Object.assign(t,{x:245,y:200,cd:1000});
+ u.chassis.mods.disengage=1;
+ assert.ok(startAttack(b,u,t));advanceAttack(b,u,t,stats(u),1,[]);
+ assert.equal(u.disengageUntil||0,0);
 });
