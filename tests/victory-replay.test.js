@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFinishBuffer,replayCamera,replayFrame,victoryHop,pairVictoryHighFives,highFiveStage} from '../src/browser/victory-replay.js';
+import {createFinishBuffer,replayCamera,replayFrame,victoryHop,pairVictoryHighFives,pairGroupCelebrations,highFiveStage} from '../src/browser/victory-replay.js';
 test('every round records a bounded final sequence, using actual placement winner',()=>{
  const b=createFinishBuffer();b.reset({round:1,players:[{hp:100},{hp:100}]});
  const battle={tick:0,time:0,units:[{id:0,owner:0,x:100,y:120,hp:10},{id:100,owner:1,x:150,y:120,hp:2}],zones:[],projectiles:[]};
@@ -64,4 +64,18 @@ test('paired high five meets palms at the airborne apex and lands before returni
   const q=highFiveHandPoint({...b,x:b.x+B.dx,y:b.y+B.dy},-1);
   assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<1e-8);
  }
+});
+
+test('group celebrations require shared choices, nearby allies and unobstructed space',async()=>{
+ const {highFiveHandPoint}=await import('../src/standee-renderer.js');
+ const a={id:0,owner:0,type:'bruiser',x:100,y:100,r:15,hp:10},b={...a,id:1,type:'rogue',x:144,r:11};
+ const original=structuredClone([a,b]);
+ const select=u=>u.id===0?['groupBow','doubleFlex']:['doubleFlex'];
+ const pairs=pairGroupCelebrations([a,b],0,highFiveHandPoint,[],select,1);
+ assert.equal(pairs.size,2);assert.equal(pairs.get(a.id).id,'doubleFlex');assert.equal(pairs.get(b.id).partner,a.id);
+ assert.equal(pairs.get(a.id).dx,0);assert.equal(pairs.get(b.id).dy,0);
+ assert.deepEqual([a,b],original);
+ assert.equal(pairGroupCelebrations([a,b],0,highFiveHandPoint,[],u=>u.id===0?['groupBow']:['highfive']).size,0);
+ assert.equal(pairGroupCelebrations([a,{...b,x:200}],0,highFiveHandPoint,[],select).size,0);
+ assert.equal(pairGroupCelebrations([a,b],0,highFiveHandPoint,[{x:120,y:90,w:5,h:20}],select).size,0);
 });
