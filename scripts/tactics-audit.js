@@ -32,7 +32,7 @@ export const MANEUVER_PROFILES=Object.freeze({
 });
 // Fractional existing stats: modest supplements, not final balance values.
 export const HYBRID_BONUSES=Object.freeze({vanguard:{hp:.35},coordinator:{hp:.15,damage:.25},adaptive:{rate:.30},combatSense:{damage:.35},skirmisher:{speed:.25},tempo:{rate:.30}});
-export const TACTICS_REFERENCES=['disengage','burning','resolve','dash','dodge','regen','bruiser','rogue','ranged'];
+export const TACTICS_REFERENCES=['disengage','followthrough','burning','resolve','dash','dodge','regen','bruiser','rogue','ranged'];
 const pct=(n,d)=>d?100*n/d:0;
 const average=(n,d)=>d?n/d:0;
 function auditAssign(players,seat,key,slot=0){
@@ -92,6 +92,8 @@ export function tacticsTrial(options){
  const frames=c.actionFrames||0;
  return {placement:ranking.indexOf(0)+1,win:Number(ranking[0]===0),teamHp:teamPercent(battle,0),
   damage:u.combatStats.damage,damageTaken:u.combatStats.damageTaken,attacks:u.combatStats.attacks,
+  regularAttacks:u.combatStats.attacks-(u.combatStats.followthroughBonus||0),followthroughBonuses:u.combatStats.followthroughBonus||0,
+  commitmentPct:pct(c['mode:commit']||0,c.actionFrames||0),
   teamDamage:battle.damageDealt[0],teamDamageTaken:battle.units.filter(x=>x.owner===0).reduce((n,x)=>n+x.combatStats.damageTaken,0),
   survival:Number(u.hp>0),timeout:Number(battle.time>=30-1e-6),
   actionFrames:frames,accessFrames:c.anyAccess||0,chosenAccessFrames:c.chosenAccess||0,
