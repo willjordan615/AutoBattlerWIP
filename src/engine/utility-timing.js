@@ -52,6 +52,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
  const before=pressure(state,u,u,st,enemies),after=pressure(state,u,p,st,enemies),relief=before-after;
  const newAccess=!beforeAccess&&afterAccess;
  const lostAccess=beforeAccess&&!afterAccess;
+ const actionable=newAccess&&cooldown<=(patient?.22:.40);
  const reentry=Math.max(0,afterTime-cooldown);
  const reentryCost=Math.max(0,reentry-Math.max(0,beforeTime-cooldown));
  const finish=access(state,u,target,st)&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&cooldown<.22;
@@ -59,7 +60,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
  const gain=positionGain;
  let accepted=false,reason='wait',support=0;
  if(key==='dash'){
-  accepted=safe&&(newAccess||saved>(patient?.30:.13))&&
+  accepted=safe&&(actionable||saved>(patient?.30:.13))&&
     (!lostAccess||saved>.28)&&(!finish||newAccess)&&gain>-(patient?.10:.45);
   if(accepted)reason='engagement';
  }else if(key==='backstep'){
@@ -71,7 +72,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
   const geometry=rearGain>(patient?.35:.18)&&afterAccess&&(!lostAccess)&&
    (cooldown<.50||access(state,p,future,st));
   accepted=safe&&(!lostAccess||relief>.10)&&!finish&&
-   (newAccess||saved>(patient?.30:.18)||geometry||relief>(patient?.085:.055)&&gain>.03);
+   (actionable||saved>(patient?.30:.18)||geometry||relief>(patient?.085:.055)&&gain>.03);
   if(accepted)reason=geometry?'angle':'position';
  }else if(key==='intercept'&&ally&&aggressor){
   const es=stats(aggressor),ap=forecast(state,aggressor,horizon);

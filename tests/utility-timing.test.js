@@ -14,7 +14,7 @@ test('timing experiment is opt-in and isolated by fighter and card',()=>{
 test('Dash saves its cooldown when walking fits the attack clock, uses it for actionable access',()=>{
  const {b,u,t,st}=setup(),p={x:250,y:200};const args=[b,u,t,st,[t],'dash',p];
  assert.equal(evaluateUtilityWindow(...args,{positionGain:.5}).accepted,true);
- u.cd=1;assert.equal(evaluateUtilityWindow(...args,{positionGain:.5}).accepted,true); // actual access now
+ u.cd=1;assert.equal(evaluateUtilityWindow(...args,{positionGain:.5}).accepted,false); // ordinary walking can reach before the next attack
  t.x=330;assert.equal(evaluateUtilityWindow(...args,{positionGain:.5}).accepted,false);
  assert.equal(legalUtilityLanding(b,u,{x:710,y:200}),false);
 });
