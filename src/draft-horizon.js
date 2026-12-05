@@ -1,7 +1,7 @@
 // Offline-trained draft evaluator. No combat simulation in runtime scoring.
-import {stats} from './engine/stats.js?v=engine-360-r13';
-import {rosterFeatures,predictDraft} from './draft-empirical.js?v=engine-360-r13';
-import {projectDraft} from './draft-coherence.js?v=engine-360-r13';
+import {stats} from './engine/stats.js?v=engine-360-r14';
+import {rosterFeatures,predictDraft} from './draft-empirical.js?v=engine-360-r14';
+import {projectDraft} from './draft-coherence.js?v=engine-360-r14';
 export const HORIZON_POLICIES=['horizon','horizonBlend','horizonGuard','immediateBlend'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function capacity(player){

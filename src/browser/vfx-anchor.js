@@ -1,10 +1,10 @@
-import {animationFields} from './animation-motion.js?v=2026-12-05-tactics-5356';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-tactics-5356';
+import {animationFields} from './animation-motion.js?v=2026-12-05-horizon-5357';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-horizon-5357';
 // Shared cosmetic body anchors. Simulation and ground footprints stay unchanged.
-import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r13';
-import {standeeShieldBounds,artScale,standeeWeaponPoint,armoryLocalSocket} from '../standee-renderer.js?v=2026-12-05-tactics-5356';
-import {sampleArmoryClip} from '../armory-motion.js?v=2026-12-05-tactics-5356';
-import {STARTER_OUTFITS} from '../armory-outfit.js?v=2026-12-05-tactics-5356';
+import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r14';
+import {standeeShieldBounds,artScale,standeeWeaponPoint,armoryLocalSocket} from '../standee-renderer.js?v=2026-12-05-horizon-5357';
+import {sampleArmoryClip} from '../armory-motion.js?v=2026-12-05-horizon-5357';
+import {STARTER_OUTFITS} from '../armory-outfit.js?v=2026-12-05-horizon-5357';
 const fallbackFit=appearance=>({...STARTER_OUTFITS.ranged,...([1,3,5].includes(appearance)?{}:{weapon:'bow'})});
 // Launch projection is derived from the immutable volley origin, not the moving
 // source position. Height remains cosmetic and never changes collision/range.

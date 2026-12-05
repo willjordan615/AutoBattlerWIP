@@ -1,11 +1,11 @@
-import {horizonFeatures,draftStructure,horizonParts,HORIZON_POLICIES} from './draft-horizon.js?v=engine-360-r13';
-import {HORIZON_MODELS} from './draft-horizon-model.js?v=engine-360-r13';
-import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r13';
-import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r13';
-import {measuredParts} from './draft-empirical.js?v=engine-360-r13';
-import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r13';
-import {botProfile} from './bot-profiles.js?v=engine-360-r13';
-import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r13';
+import {horizonFeatures,draftStructure,horizonParts,HORIZON_POLICIES} from './draft-horizon.js?v=engine-360-r14';
+import {HORIZON_MODELS} from './draft-horizon-model.js?v=engine-360-r14';
+import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r14';
+import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r14';
+import {measuredParts} from './draft-empirical.js?v=engine-360-r14';
+import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r14';
+import {botProfile} from './bot-profiles.js?v=engine-360-r14';
+import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r14';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];

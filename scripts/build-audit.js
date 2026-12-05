@@ -23,7 +23,7 @@ function snapshot(ch,teamSize){
 export function runBuildAudit({matches=12,seed=2101,maxRounds=100,policy='profiled'}={}){
  if(!Number.isInteger(matches)||matches<1||matches>1000)throw Error('matches must be 1..1000');
  if(!Number.isInteger(seed))throw Error('seed must be an integer');
- const results={config:{matches,seed,maxRounds},completed:0,combats:0,timeouts:0,
+ const results={config:{matches,seed,maxRounds,policy},completed:0,combats:0,timeouts:0,
   rounds:[],draftPicks:{},pickCategories:{},sizeAtFinish:{},startingWins:{},
   pairOccurrences:{},chassis:{},standouts:[],matchWinners:[],
   moduleDamage:{},moduleHits:{},chainRedirected:0,moduleTelemetry:{},
