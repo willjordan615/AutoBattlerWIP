@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,validateTactics,TACTICS_CANDIDATES,HYBRID_BONUSES} from '../scripts/tactics-audit.js';
+import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,validateTactics,validateUtilityPolicy,TACTICS_CANDIDATES,HYBRID_BONUSES} from '../scripts/tactics-audit.js';
 import {stats,spawn,makeChassis,ARENAS} from '../src/simulation.js';
 import {deliberateManeuver} from '../src/engine/movement.js';
 
@@ -120,4 +120,24 @@ test('independent validation reports separate pure, stat and hybrid arms and dis
  assert.equal(report.pairedRounds,4);
  assert.deepEqual(report.rows.map(r=>r.arm),['candidate','hybridStats','hybrid','reference']);
  assert.ok(report.rows.every(r=>Object.values(r.marginal).every(Number.isFinite)));
+});
+
+test('conditional utility experiments preserve the real drafted module',()=>{
+ const args={key:'disengage',type:'rogue',size:2,teams:4,seed:12401,build:'developed'};
+ const a=tacticsFixture({...args,arm:'reference'}).players[0].squad[0];
+ const b=tacticsFixture({...args,arm:'conditionalUtility'}).players[0].squad[0];
+ assert.deepEqual(a.mods,b.mods);
+ assert.deepEqual(a.weights,b.weights);
+ assert.deepEqual(a.modules,b.modules);
+ assert.equal(a.utilityExperiment,undefined);
+ assert.equal(b.utilityExperiment.disengage,true);
+});
+test('utility policy comparisons are finite and deterministic',()=>{
+ for(const key of ['disengage','followthrough']){
+  const args={key,seeds:1,seed:12401,sizes:[1],teams:[2],types:['rogue'],stacks:2};
+  const result=validateUtilityPolicy(args);
+  assert.equal(result.pairedRounds,1);
+  assert.ok(Object.values(result.rows[0].policyDelta).every(Number.isFinite));
+  assert.deepEqual(result,validateUtilityPolicy(args));
+ }
 });
