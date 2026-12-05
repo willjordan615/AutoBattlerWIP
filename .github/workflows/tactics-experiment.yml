@@ -37,11 +37,11 @@ jobs:
             teamwork:['vanguard','coordinator'],
             tempo:['adaptive','tempo'],
             awareness:['combatSense','skirmisher'],
-            alternatives:['disengage','burning','resolve','dash','dodge','regen','bruiser','rogue','ranged']
+            alternatives:['disengage','followthrough','burning','resolve','dash','dodge','regen','bruiser','rogue','ranged']
           };
           const keys=groups[process.env.GROUP],scenario=process.env.SCENARIO;
           const result=validateTactics({keys,seeds:4,seed:9201,sizes:[1,2,3],teams:[2,4],build:scenario==='bare'?'bare':'developed',stacks:scenario==='stacked'?2:1});
-          const fields=['placement','win','teamHp','teamDamage','damage','damageTaken','attacks','survival','missedAccessPct','idleWithoutAccessPct','switchPer100Frames','deliberateHoldPct','deliberateRetreatPct','forcedRetreatPct','timeout'];
+          const fields=['placement','win','teamHp','teamDamage','damage','damageTaken','attacks','regularAttacks','followthroughBonuses','commitmentPct','survival','missedAccessPct','idleWithoutAccessPct','switchPer100Frames','deliberateHoldPct','deliberateRetreatPct','forcedRetreatPct','timeout'];
           const rows=[];
           for(const key of keys){
             for(const arm of [...new Set(result.rows.filter(r=>r.key===key).map(r=>r.arm))]){
