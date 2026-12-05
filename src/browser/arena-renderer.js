@@ -1,14 +1,14 @@
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-05-horizon-5357';
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-05-horizon-5357';
-import {animationFields} from './animation-motion.js?v=2026-12-05-horizon-5357';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-05-milestone-5400';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-05-milestone-5400';
+import {animationFields} from './animation-motion.js?v=2026-12-05-milestone-5400';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-05-horizon-5357';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-05-horizon-5357';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-05-horizon-5357';
-import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-05-horizon-5357';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-horizon-5357';
-import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r14';
-import {teamFill} from '../mobility-visual.js?v=2026-12-05-horizon-5357';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-05-milestone-5400';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-05-milestone-5400';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-05-milestone-5400';
+import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-05-milestone-5400';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-milestone-5400';
+import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r15';
+import {teamFill} from '../mobility-visual.js?v=2026-12-05-milestone-5400';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.

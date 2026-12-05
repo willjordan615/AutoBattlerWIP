@@ -1,8 +1,8 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-horizon-5357';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-milestone-5400';
 // Decoration only: independent of combat RNG, unit effects and particle budgets.
 // Low contrast, behind characters, with static alternatives on Saver/reduced motion.
-import {paintBanner} from '../courtyard-art.js?v=2026-12-05-horizon-5357';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-05-horizon-5357';
+import {paintBanner} from '../courtyard-art.js?v=2026-12-05-milestone-5400';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-05-milestone-5400';
 export const BANNERS=Object.freeze([116,360,604]);
 export const TORCHES=Object.freeze([238,482]);
 const cache=createVfxSpriteCache(2);

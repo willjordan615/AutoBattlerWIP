@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-horizon-5357';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-05-milestone-5400';
 // Cosmetic effects consume engine events without affecting the simulation.
-import {CHASSIS} from '../simulation.js?v=engine-360-r14';
-import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-05-horizon-5357';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-05-horizon-5357';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-05-horizon-5357';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-05-horizon-5357';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-05-horizon-5357';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-05-horizon-5357';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-05-horizon-5357';
+import {CHASSIS} from '../simulation.js?v=engine-360-r15';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-05-milestone-5400';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-05-milestone-5400';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-05-milestone-5400';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-05-milestone-5400';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-05-milestone-5400';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-05-milestone-5400';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-05-milestone-5400';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -46,7 +46,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-05-horizon-5357';
+import {healingLabel} from './healing-readouts.js?v=2026-12-05-milestone-5400';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];

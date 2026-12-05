@@ -1,6 +1,6 @@
 // Short, deterministic presentation effect; never introduces a spawn delay.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-05-horizon-5357';
-import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r14';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-05-milestone-5400';
+import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r15';
 export const SUMMON_DURATION=.35,REDUCED_SUMMON_DURATION=.12;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
