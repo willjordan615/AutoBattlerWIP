@@ -13,9 +13,9 @@ Read [binding miniature art direction](../../../docs/agent-guides/miniature-art-
 
 Use [the component-generation guide](references/component-art.md) for the image-generation brief. Do not merely resize the concept, flatten the character into a single sprite, or make an animated GIF in place of an articulated game asset.
 
-## Universal modular paperdoll (active experiment)
+## Universal modular paperdoll
 
-For all modular art, read the full [universal modular rig and illustrated attachment production requirements](references/universal-modular.md) and the [Illustrated Chassis Equipment skill](../illustrated-chassis-equipment/SKILL.md). Establish the new stylized base first; future fitted gear uses its actual neutral assembly and silhouettes. Complete the mandatory checks below before editor handoff or integration.
+For all modular art, read the full [universal modular rig and illustrated attachment production requirements](references/universal-modular.md) and, for fitted apparel or equipment generation, the [Illustrated Chassis Equipment skill](../illustrated-chassis-equipment/SKILL.md) (read once; no recursive loading). Establish the new stylized base first; future fitted gear uses its actual neutral assembly and silhouettes. Complete the mandatory checks below before editor handoff or integration.
 
 ### Production and pre-integration validation gate (mandatory)
 
@@ -39,7 +39,7 @@ The script writes a compressed WebP with lossless alpha, a rig JSON and an assem
 
 ## 3. Rig and animate
 
-Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Preserve semantic timing; author better poses as needed. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes. Use simplest segmentation that permits expressive poses and independent cosmetics. Split joints only as needed. Follow [character animation](../character-animation/SKILL.md). Draw held equipment separately from the body. Use hierarchical joint transforms so a child follows its parent and weapon/effect sockets are calculated from the exact same transforms. Use the current shared Armory rig rather than retired chassis-specific code.
+Read [runtime integration](references/runtime-integration.md) and inspect the existing renderer. Use a local character coordinate space with stable foot/base anchor. Define source and destination rectangles, attachment pivots, and draw order. Keep decorative held props attached to the corresponding hand transform. Use short idle, movement, wind-up, release and recovery poses; tie phase selection to existing semantic game events. Preserve semantic timing; author better poses as needed. Preserve reduced-motion support and static fallbacks. No animation-driven gameplay changes. Use simplest segmentation that permits expressive poses and independent cosmetics. Split joints only as needed. Follow [character animation](../character-animation/SKILL.md) when authoring or modifying motion; for unchanged clips validate fit against actual playback. Draw held equipment separately from the body. Use hierarchical joint transforms so a child follows its parent and weapon/effect sockets are calculated from the exact same transforms. Use the current shared Armory rig rather than retired chassis-specific code.
 
 ## 4. Tint and cache
 
