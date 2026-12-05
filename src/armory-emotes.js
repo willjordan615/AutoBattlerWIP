@@ -1,13 +1,14 @@
 // Cosmetic-only catalog and bounded multiplayer loadouts. No game RNG.
 export const ENTRANCE_MS=1500;
 export const EMOTE_GROUPS=Object.freeze({
- entrance:Object.freeze(['strut','arrival','stretch','hello']),
+ entrance:Object.freeze(['strut','arrival','stretch','hello','acrobat','grandEntrance','showoff','meditation','lateArrival','sleepyhead']),
  taunt:Object.freeze(['beckon','dismiss','yawn','challenge']),
- victory:Object.freeze(['pump','hop','bow','salute','dance','triumph']),
- idle:Object.freeze(['glance','adjust'])
+ victory:Object.freeze(['pump','hop','bow','salute','dance','triumph','heelClick','breakdance','disbelief','exhausted','happyFeet','curtainCall']),
+ idle:Object.freeze(['glance','adjust']),
+ group:Object.freeze(['highfive','doubleFlex','syncDance','groupBow'])
 });
-export const EMOTE_NAMES=Object.freeze({strut:'Confident strut',arrival:'Dramatic arrival',stretch:'Stretch',hello:'Cheerful wave',beckon:'Beckon',dismiss:'Dismissive wave',yawn:'Yawn',challenge:'Playful challenge',pump:'Fist pump',hop:'Joyful hop',bow:'Bow',salute:'Proud salute',dance:'Dance',triumph:'Exhausted triumph',glance:'Curious glance',adjust:'Equipment adjustment'});
-export const EMOTE_SECONDS=Object.freeze({entrance:1.15,taunt:.75,victory:.90,idle:.80});
+export const EMOTE_NAMES=Object.freeze({strut:'Confident strut',arrival:'Dramatic arrival',stretch:'Stretch',hello:'Cheerful wave',beckon:'Beckon',dismiss:'Dismissive wave',yawn:'Yawn',challenge:'Playful challenge',pump:'Fist pump',hop:'Joyful hop',bow:'Bow',salute:'Proud salute',dance:'Dance',triumph:'Exhausted triumph',glance:'Curious glance',adjust:'Equipment adjustment',acrobat:'Acrobat',grandEntrance:'Grand entrance',showoff:'Showoff',meditation:'Meditation',lateArrival:'Fashionably late',sleepyhead:'Sleepyhead',heelClick:'Heel click',breakdance:'Breakdance',disbelief:'Can’t believe it',exhausted:'Exhausted',happyFeet:'Happy feet',curtainCall:'Curtain call',highfive:'Jumping high five',doubleFlex:'Double flex',syncDance:'Synchronized dance',groupBow:'Group bow'});
+export const EMOTE_SECONDS=Object.freeze({entrance:1.15,taunt:.75,victory:.90,idle:.80,group:.95});
 export function validateEmotes(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  return Object.entries(value).every(([group,ids])=>Object.hasOwn(EMOTE_GROUPS,group)&&Array.isArray(ids)&&ids.length<=EMOTE_GROUPS[group].length&&new Set(ids).size===ids.length&&ids.every(id=>EMOTE_GROUPS[group].includes(id)));
