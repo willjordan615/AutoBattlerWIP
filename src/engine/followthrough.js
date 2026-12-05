@@ -4,6 +4,7 @@ import {stats} from './stats.js?v=engine-360-r11';
 import {radiusOf} from './config.js?v=engine-360-r11';
 import {startAttack,advanceAttack,attackWindup} from './combat.js?v=engine-360-r11';
 import {bound,distance,clearLine,rectHit} from './geometry.js?v=engine-360-r11';
+import {movementOpportunity} from './movement-opportunity.js';
 
 // Destination-based movement. A bounded commitment prefers the opposite side
 // at two copies, and never moves through terrain or unrelated units.
@@ -11,14 +12,22 @@ function destination(state,u,target,heading,farSide,budget){
  const r=radiusOf(u)+3,gap=radiusOf(u)+radiusOf(target)+5;
  const near=Math.atan2(u.y-target.y,u.x-target.x);
  const angles=farSide?[heading,heading+.45,heading-.45,heading+Math.PI/2,heading-Math.PI/2,near]:[near,near+.65,near-.65,near+1.1,near-1.1];
+ let best=null;
+ const conditional=u.chassis.utilityExperiment?.followthrough,st=conditional?stats(u):null;
  for(const a of angles){
   const p={x:target.x+Math.cos(a)*gap,y:target.y+Math.sin(a)*gap};
   if(distance(u,p)<2||distance(u,p)>budget+1e-6||p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
   if(!clearLine(u,p,state.arena)||state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))continue;
   if(state.units.some(v=>v!==u&&v!==target&&v.hp>0&&distance(p,v)<radiusOf(u)+radiusOf(v)+5))continue;
-  return {angle:a,point:p};
+  if(!conditional)return {angle:a,point:p};
+  const travel=distance(u,p)/(budget/.75);
+  const bonus=farSide&&u.lastFollowthroughBonusTargetId!==target.id&&!(u.followthroughBonusAt>state.time)&&
+   (p.x-target.x)*(u.x-target.x)+(p.y-target.y)*(u.y-target.y)<-gap*distance(u,target)*.5;
+  const value=movementOpportunity(state,u,target,st,p,travel,{bonus});
+  if(value.benefit<.12||(!bonus&&value.lostTime>.15))continue;
+  if(!best||value.benefit>best.value)best={angle:a,point:p,value:value.benefit};
  }
- return null;
+ return best;
 }
 export function applyFollowthrough(state,hit){
  const u=hit.source,target=hit.target;
@@ -38,7 +47,10 @@ export function applyFollowthrough(state,hit){
   until:state.time+duration,started:state.time,attackId:hit.attackId,
   speedFactor,phaseTargetId:stacks>0?target.id:null,targetId:target.id,landingAngle:choice.angle,
   entryX,entryY,startX:u.x,startY:u.y};
- if(u.chassis.mods.disengage&&u.disengageUntil>state.time)u.disengageUntil=state.time+duration+.5;
+ if(u.chassis.mods.disengage&&u.disengageUntil>state.time){
+  if(u.chassis.utilityExperiment?.disengage){u.disengageUntil=0;u.disengagePlan=null;}
+  else u.disengageUntil=state.time+duration+.5;
+ }
  u.followthroughAt=state.time+1;u.lastFollowthroughAttackId=hit.attackId;
  u.navigation=null;u.navProgress=null;
  u.combatStats&&(u.combatStats.followthrough=(u.combatStats.followthrough||0)+1);
