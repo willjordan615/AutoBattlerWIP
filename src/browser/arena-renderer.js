@@ -1,14 +1,14 @@
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-04-celebrate-5353';
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-celebrate-5353';
-import {animationFields} from './animation-motion.js?v=2026-12-04-celebrate-5353';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-04-personality-5354';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-04-personality-5354';
+import {animationFields} from './animation-motion.js?v=2026-12-04-personality-5354';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-celebrate-5353';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-celebrate-5353';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-celebrate-5353';
-import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-04-celebrate-5353';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-celebrate-5353';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-04-personality-5354';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-04-personality-5354';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-04-personality-5354';
+import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-04-personality-5354';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-04-personality-5354';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r11';
-import {teamFill} from '../mobility-visual.js?v=2026-12-04-celebrate-5353';
+import {teamFill} from '../mobility-visual.js?v=2026-12-04-personality-5354';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
@@ -19,6 +19,7 @@ function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
 }
 function highFiveFields(u,celebration){
  const pair=celebration?.highFives?.get(u.id);if(!pair)return {};
+ if(pair.id&&pair.id!=='highfive')return {facing:pair.facing,visualEmote:{id:pair.id,progress:Math.min(1,celebration.elapsed/Math.min(950,celebration.hold||950))}};
  const stage=highFiveStage(pair,celebration.elapsed,celebration.hold||950);
  return {x:u.x+stage.dx,y:u.y+stage.dy,facing:stage.facing,motionBlend:stage.stepping?.8:0,gaitPhase:stage.gaitPhase,visualEmote:stage.stepping?undefined:{id:'highfive',progress:stage.progress}};
 }

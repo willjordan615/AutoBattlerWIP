@@ -34,3 +34,13 @@ test('confirmed defeat taunt requires safety and cancels on threat or commitment
  b.projectiles=[{owner:2,x:15,y:10}];assert.equal(safeEmote(a,b),false);
  b.projectiles=[];a.attack={phase:'windup',elapsed:0};assert.equal(safeEmote(a,b),false);
 });
+
+test('expanded entrance and victory catalog supports saved selections and distinct timelines',()=>{
+ const profile=defaultArmoryProfile();profile.bruiser=normalizeOutfit({...profile.bruiser,emotes:{entrance:['meditation','lateArrival'],victory:['heelClick','exhausted'],group:['highfive','syncDance']}});
+ assert.deepEqual(validateArmoryProfile(profile),profile);
+ for(const type of ['bruiser','rogue','ranged'])for(const group of ['entrance','victory','group']){
+  const signatures=EMOTE_GROUPS[group].map(id=>JSON.stringify([.17,.29,.42,.55,.69,.84].map(t=>sampleArmoryEmote(type,id,t))));
+  assert.equal(new Set(signatures).size,signatures.length,type+' '+group);
+ }
+ assert.deepEqual(equippedEmotes({emotes:{group:[]}},'group'),[]);
+});

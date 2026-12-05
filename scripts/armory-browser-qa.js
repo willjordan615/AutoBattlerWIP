@@ -24,14 +24,14 @@ try{
  await page.locator('[data-slot=hair]').click();assert.equal(await page.locator('#pieceScaleValue').textContent(),'90%');
  await page.locator('#pieceScaleUp').click();assert.equal(await page.locator('#pieceScaleValue').textContent(),'95%');
  await page.reload();await page.waitForFunction(()=>!document.querySelector('#play').disabled);await page.locator('[data-slot=hair]').click();assert.equal(await page.locator('#pieceScaleValue').textContent(),'95%');
- const facialArt=await page.evaluate(async()=>{const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-celebrate-5353');const r=createArmoryRenderer();await r.prepare();if(!await r.prepareFaces())throw Error('Face atlas not ready');const c=document.createElement('canvas');c.width=512;c.height=288;const g=c.getContext('2d');g.fillStyle='#665446';g.fillRect(0,0,512,288);for(let i=0;i<8;i++){const face={hair:i===0?'hair-17':'hair-'+String(i+8).padStart(2,'0'),eyes:'eyes-0'+(i+1),mouth:'mouth-02',beard:i%2?'beard-04':'beard-10',colors:{hair:['#ac552e','#e3cb80','#332927','#9c44b7'][i%4],beard:'#63482e',eyes:'#44b8b7'}};const frame=r.frame({head:'',armor:'armor-02',outer:'',face},'#64b3ff',i%2?'step':'idle','rogue');if(!frame)throw Error('Face frame missing');g.drawImage(frame,(i%4)*128,Math.floor(i/4)*144);}return c.toDataURL('image/webp',.8).split(',')[1];});console.log('FACE_ART '+facialArt);
+ const facialArt=await page.evaluate(async()=>{const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-personality-5354');const r=createArmoryRenderer();await r.prepare();if(!await r.prepareFaces())throw Error('Face atlas not ready');const c=document.createElement('canvas');c.width=512;c.height=288;const g=c.getContext('2d');g.fillStyle='#665446';g.fillRect(0,0,512,288);for(let i=0;i<8;i++){const face={hair:i===0?'hair-17':'hair-'+String(i+8).padStart(2,'0'),eyes:'eyes-0'+(i+1),mouth:'mouth-02',beard:i%2?'beard-04':'beard-10',colors:{hair:['#ac552e','#e3cb80','#332927','#9c44b7'][i%4],beard:'#63482e',eyes:'#44b8b7'}};const frame=r.frame({head:'',armor:'armor-02',outer:'',face},'#64b3ff',i%2?'step':'idle','rogue');if(!frame)throw Error('Face frame missing');g.drawImage(frame,(i%4)*128,Math.floor(i/4)*144);}return c.toDataURL('image/webp',.8).split(',')[1];});console.log('FACE_ART '+facialArt);
  await page.locator('#reset').click();await page.locator('[data-slot=head]').click();
- const bodyArt=await page.evaluate(async()=>{const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-celebrate-5353'),r=createArmoryRenderer();await r.prepare();const canvas=document.createElement('canvas');canvas.width=768;canvas.height=432;const g=canvas.getContext('2d');g.fillStyle='#62584a';g.fillRect(0,0,768,432);const ids=['default','withered','skeletal','furry','spectral','construct'];for(const [i,id] of ids.entries()){if(!await r.prepareBody(id))throw Error('Missing '+id);for(let j=0;j<3;j++){const frame=r.frame({bodyMod:id,armor:j===0?'armor-02':'armor-01',head:j===2?'head-01':'',outer:j===1?'outer-04':''},['#64b3ff','#f58086','#f4d16f'][j],['idle','step','reach'][j],['rogue','ranged','bruiser'][j]);g.drawImage(frame,i*128,j*144);}}return canvas.toDataURL('image/webp',.85).split(',')[1];});console.log('BODY_ART '+bodyArt);
+ const bodyArt=await page.evaluate(async()=>{const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-personality-5354'),r=createArmoryRenderer();await r.prepare();const canvas=document.createElement('canvas');canvas.width=768;canvas.height=432;const g=canvas.getContext('2d');g.fillStyle='#62584a';g.fillRect(0,0,768,432);const ids=['default','withered','skeletal','furry','spectral','construct'];for(const [i,id] of ids.entries()){if(!await r.prepareBody(id))throw Error('Missing '+id);for(let j=0;j<3;j++){const frame=r.frame({bodyMod:id,armor:j===0?'armor-02':'armor-01',head:j===2?'head-01':'',outer:j===1?'outer-04':''},['#64b3ff','#f58086','#f4d16f'][j],['idle','step','reach'][j],['rogue','ranged','bruiser'][j]);g.drawImage(frame,i*128,j*144);}}return canvas.toDataURL('image/webp',.85).split(',')[1];});console.log('BODY_ART '+bodyArt);
  await page.locator('summary').filter({hasText:'Personality · Emotes'}).click();await page.locator('#emoteCategory').selectOption('victory');await page.locator('[data-emote=dance]').uncheck();const emoteProfile=await page.evaluate(()=>JSON.parse(localStorage.getItem('ab.armory.outfits.v2')));assert.ok(!emoteProfile.bruiser.emotes.victory.includes('dance'));await page.locator('[data-preview-emote=hop]').click();assert.equal(await page.locator('#clip').inputValue(),'bruiserEmote:hop');await page.locator('#play').click();await page.locator('.armory-motion').evaluate(el=>el.open=false);
  const result=await page.evaluate(async()=>{
-  const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-celebrate-5353');
-  const {ARMORY}=await import('/src/armory-data.js?v=2026-12-04-celebrate-5353');
-  const {sampleArmoryClip}=await import('/src/armory-motion.js?v=2026-12-04-celebrate-5353');
+  const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-04-personality-5354');
+  const {ARMORY}=await import('/src/armory-data.js?v=2026-12-04-personality-5354');
+  const {sampleArmoryClip}=await import('/src/armory-motion.js?v=2026-12-04-personality-5354');
   const renderer=createArmoryRenderer();await renderer.prepare();
   const outfits=[
    {head:'head-01',armor:'armor-01',outer:'outer-04'},
@@ -39,8 +39,8 @@ try{
    {head:'head-13',armor:'armor-03',outer:'outer-01'},
    {head:'head-11',armor:'armor-14',outer:''}
   ],colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
-  const {EMOTE_GROUPS}=await import('/src/armory-emotes.js?v=2026-12-04-celebrate-5353');
-  const emotes=document.createElement('canvas');emotes.width=960;emotes.height=16*108;const eg=emotes.getContext('2d');eg.fillStyle='#665446';eg.fillRect(0,0,960,emotes.height);
+  const {EMOTE_GROUPS}=await import('/src/armory-emotes.js?v=2026-12-04-personality-5354');
+  const emotes=document.createElement('canvas');emotes.width=960;emotes.height=Object.values(EMOTE_GROUPS).flat().length*108;const eg=emotes.getContext('2d');eg.fillStyle='#665446';eg.fillRect(0,0,960,emotes.height);
   for(const [row,id] of Object.values(EMOTE_GROUPS).flat().entries())for(let i=0;i<10;i++){const type=['bruiser','rogue','ranged'][row%3],fit=outfits[[0,2,1][row%3]],frame=renderer.frame(fit,colors[row%3],sampleArmoryClip(type+'Emote:'+id,i/9),type);if(!frame)throw Error('Missing emote '+id);const px=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;for(let x=0;x<frame.width;x++)if(px[x*4+3]>12)throw Error('Emote clips top '+id+' '+i);eg.drawImage(frame,i*96,row*108,96,108);}
   const emoteArt=emotes.toDataURL('image/webp',.80).split(',')[1];
   const sheet=document.createElement('canvas');sheet.width=640;sheet.height=600;
@@ -62,7 +62,7 @@ try{
   }
   // Side-by-side original vs modular pose strips; inspect all eight real
   // cells for each chassis, plus the ranged bow variant.
-  const {ARMORY_ACTION_POSES}=await import('/src/armory-motion.js?v=2026-12-04-celebrate-5353');
+  const {ARMORY_ACTION_POSES}=await import('/src/armory-motion.js?v=2026-12-04-personality-5354');
   const source=new Image();source.src='/assets/art/miniature-frames.webp';await source.decode();
   const comparison=document.createElement('canvas');comparison.width=1024;comparison.height=720;
   const cctx=comparison.getContext('2d');cctx.fillStyle='#665446';cctx.fillRect(0,0,1024,720);
@@ -85,7 +85,7 @@ try{
   const sequenceArt=sequence.toDataURL('image/webp',.82).split(',')[1];
   const block=document.createElement('canvas');block.width=960;block.height=1056;
   const bg=block.getContext('2d');bg.fillStyle='#a18c75';bg.fillRect(0,0,960,1056);
-  const {ARMORY_ATTACK_VARIANTS,ARMORY_CLIPS}=await import('/src/armory-motion.js?v=2026-12-04-celebrate-5353');
+  const {ARMORY_ATTACK_VARIANTS,ARMORY_CLIPS}=await import('/src/armory-motion.js?v=2026-12-04-personality-5354');
   const rows=['bruiser','rogue','ranged'];
   for(const [r,type] of rows.entries()){
    const fit=outfits[[0,2,1][r]];
@@ -112,7 +112,7 @@ try{
    }
   }
   const variantArt=variants.toDataURL('image/webp',.82).split(',')[1];
-  const {ARMORY_MOBILITY_LABELS}=await import('/src/armory-motion.js?v=2026-12-04-celebrate-5353');
+  const {ARMORY_MOBILITY_LABELS}=await import('/src/armory-motion.js?v=2026-12-04-personality-5354');
   const movement=document.createElement('canvas');movement.width=1152;movement.height=1008;
   const mg=movement.getContext('2d');mg.fillStyle='#665446';mg.fillRect(0,0,movement.width,movement.height);
   for(const [row,ability] of Object.keys(ARMORY_MOBILITY_LABELS).entries()){
@@ -173,7 +173,7 @@ try{
   const comboArt=combo.toDataURL('image/webp',.82).split(',')[1];
   const late=document.createElement('canvas');late.width=864;late.height=1080;
   const lg=late.getContext('2d');lg.fillStyle='#665446';lg.fillRect(0,0,864,1080);
-  const {armoryMotionPose}=await import('/src/armory-motion.js?v=2026-12-04-celebrate-5353');
+  const {armoryMotionPose}=await import('/src/armory-motion.js?v=2026-12-04-personality-5354');
   for(const [a,ability] of ['dash','backstep','flank'].entries())for(const [row,type] of ['bruiser','rogue','ranged'].entries())for(let i=0;i<9;i++){
    const fit=outfits[[0,2,1][row]],phase=i<5?'windup':'recovery',t=i<5?i/4:(i-5)/3;
    const pose=armoryMotionPose({type,visualAttackMobility:ability,visualAttackMobilityProgress:.75,attackPhase:phase,attackDuration:1,attackElapsed:t},0);
@@ -181,8 +181,8 @@ try{
    lg.drawImage(frame,i*96,(a*3+row)*120,96,108);
   }
   const lateArt=late.toDataURL('image/webp',.80).split(',')[1];
-  const {drawMovementAccent}=await import('/src/mobility-visual.js?v=2026-12-04-celebrate-5353');
-  const {createParticles,drawParticles2D}=await import('/src/browser/vfx-particles.js?v=2026-12-04-celebrate-5353');
+  const {drawMovementAccent}=await import('/src/mobility-visual.js?v=2026-12-04-personality-5354');
+  const {createParticles,drawParticles2D}=await import('/src/browser/vfx-particles.js?v=2026-12-04-personality-5354');
   const fx=document.createElement('canvas');fx.width=390;fx.height=480;
   const xg=fx.getContext('2d');xg.fillStyle='#94806a';xg.fillRect(0,0,390,480);
   for(const [row,ability] of ['dash','backstep','flank','intercept'].entries())for(let j=0;j<3;j++){
@@ -205,18 +205,18 @@ try{
  assert.equal(result.samples,16);assert.ok(result.transparent>0);assert.ok(result.cache.frames<=64);
  await page.locator('[data-art=ranged]').click();await page.locator('#bodyMod').selectOption('skeletal');await page.waitForFunction(()=>!document.querySelector('#bodyMod').disabled);assert.equal(await page.locator('#bodyMod').inputValue(),'skeletal');await page.locator('[data-weapon=bow]').click();assert.equal(await page.locator('[data-weapon=bow]').getAttribute('aria-pressed'),'true');await page.locator('[data-art=rogue]').click();await page.locator('#bodyMod').selectOption('furry');await page.waitForFunction(()=>!document.querySelector('#bodyMod').disabled);await page.locator('[data-item=head-10]').click();await page.locator('[data-art=bruiser]').click();assert.notEqual(await page.locator('[data-item=head-10]').getAttribute('aria-pressed'),'true');await page.locator('[data-art=rogue]').click();assert.equal(await page.locator('[data-item=head-10]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('[data-nudge="1,0"]').isVisible());await page.locator('[data-nudge="1,0"]').click();await page.locator('#nudgeStep').selectOption('4');await page.locator('[data-nudge="0,-1"]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X +1 · Y -4');await page.locator('[data-art=bruiser]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X 0 · Y 0');await page.locator('[data-art=rogue]').click();assert.equal(await page.locator('#nudgeValue').textContent(),'X +1 · Y -4');await page.locator('.armory-motion summary').click();await page.locator('#clip').selectOption('rogueMobility:dodge');await page.locator('#play').click();await page.waitForTimeout(400);
  assert.notEqual(await page.locator('#scrub').inputValue(),'0');await page.locator('#play').click();
- const arena=await page.evaluate(async()=>{const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-04-celebrate-5353');const r=createStandeeRenderer();r.setArmoryEnabled(true);r.setArmoryOutfits([{head:'head-01',armor:'armor-01',outer:'outer-04'},{head:'head-03',armor:'armor-12',outer:'outer-09',weapon:'bow'},{head:'head-13',armor:'armor-03',outer:'outer-01'},null]);for(let i=0;i<100&&!r.armoryReady();i++)await new Promise(x=>setTimeout(x,20));if(!r.armoryReady())throw Error('Armory not ready');const c=document.createElement('canvas');c.width=390;c.height=250;const g=c.getContext('2d');g.fillStyle='#94806a';g.fillRect(0,0,c.width,c.height);if(r.projectileAppearance({id:300,type:'ranged'})===null)throw Error('Uncustomized seat must use Armory outfit and projectile adapter');const types=['bruiser','ranged','rogue','bruiser'],colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];for(let i=0;i<4;i++){const p={id:i*100,type:types[i],color:colors[i],x:50+i*96,y:130,r:14,facing:i%2?Math.PI:0,attackPhase:'recovery',visualAttackVariant:i%3,attackElapsed:.06,attackDuration:.2,enchantment:{burning:true},hp:100,maxHp:100};if(!r.piece(g,p,.1,true))throw Error('Missing battlefield frame');const s=r.weaponPoint(p,.1,true);if(!Number.isFinite(s.x)||!Number.isFinite(s.y))throw Error('Invalid socket');}if(r.projectileAppearance({id:100,type:'ranged'})!==0)throw Error('Bow must resolve arrow appearance');const image=c.toDataURL('image/webp',.85).split(',')[1];const start=performance.now();for(let n=0;n<60;n++){g.clearRect(0,0,390,250);for(let i=0;i<36;i++){const owner=i%4,type=types[i%3];r.piece(g,{id:owner*100+Math.floor(i/4),type,color:colors[owner],x:20+(i%9)*40,y:60+Math.floor(i/9)*45,r:10,facing:i%2?Math.PI:0,moving:true,gaitPhase:n*.3+i*.2,motionBlend:1,hp:100,maxHp:100},n/30,true);}}const ms=performance.now()-start;
- const {highFiveHandPoint}=await import('/src/standee-renderer.js?v=2026-12-04-celebrate-5353');
- const {pairVictoryHighFives,highFiveStage}=await import('/src/browser/victory-replay.js?v=2026-12-04-celebrate-5353');
- const {DEFEAT_VARIANTS}=await import('/src/browser/defeat-visual.js?v=2026-12-04-celebrate-5353');
+ const arena=await page.evaluate(async()=>{const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-04-personality-5354');const r=createStandeeRenderer();r.setArmoryEnabled(true);r.setArmoryOutfits([{head:'head-01',armor:'armor-01',outer:'outer-04'},{head:'head-03',armor:'armor-12',outer:'outer-09',weapon:'bow'},{head:'head-13',armor:'armor-03',outer:'outer-01'},null]);for(let i=0;i<100&&!r.armoryReady();i++)await new Promise(x=>setTimeout(x,20));if(!r.armoryReady())throw Error('Armory not ready');const c=document.createElement('canvas');c.width=390;c.height=250;const g=c.getContext('2d');g.fillStyle='#94806a';g.fillRect(0,0,c.width,c.height);if(r.projectileAppearance({id:300,type:'ranged'})===null)throw Error('Uncustomized seat must use Armory outfit and projectile adapter');const types=['bruiser','ranged','rogue','bruiser'],colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];for(let i=0;i<4;i++){const p={id:i*100,type:types[i],color:colors[i],x:50+i*96,y:130,r:14,facing:i%2?Math.PI:0,attackPhase:'recovery',visualAttackVariant:i%3,attackElapsed:.06,attackDuration:.2,enchantment:{burning:true},hp:100,maxHp:100};if(!r.piece(g,p,.1,true))throw Error('Missing battlefield frame');const s=r.weaponPoint(p,.1,true);if(!Number.isFinite(s.x)||!Number.isFinite(s.y))throw Error('Invalid socket');}if(r.projectileAppearance({id:100,type:'ranged'})!==0)throw Error('Bow must resolve arrow appearance');const image=c.toDataURL('image/webp',.85).split(',')[1];const start=performance.now();for(let n=0;n<60;n++){g.clearRect(0,0,390,250);for(let i=0;i<36;i++){const owner=i%4,type=types[i%3];r.piece(g,{id:owner*100+Math.floor(i/4),type,color:colors[owner],x:20+(i%9)*40,y:60+Math.floor(i/9)*45,r:10,facing:i%2?Math.PI:0,moving:true,gaitPhase:n*.3+i*.2,motionBlend:1,hp:100,maxHp:100},n/30,true);}}const ms=performance.now()-start;
+ const {highFiveHandPoint}=await import('/src/standee-renderer.js?v=2026-12-04-personality-5354');
+ const {pairVictoryHighFives,highFiveStage}=await import('/src/browser/victory-replay.js?v=2026-12-04-personality-5354');
+ const {DEFEAT_VARIANTS}=await import('/src/browser/defeat-visual.js?v=2026-12-04-personality-5354');
  const review=document.createElement('canvas');review.width=960;review.height=600;const rg=review.getContext('2d');rg.fillStyle='#94806a';rg.fillRect(0,0,960,600);
  const allies=[{id:0,owner:0,type:'bruiser',hp:100,maxHp:100,x:38,y:90,r:15,color:colors[0]},{id:1,owner:0,type:'rogue',hp:100,maxHp:100,x:82,y:90,r:11,color:colors[0]}];
  const pairs=pairVictoryHighFives(allies,0,highFiveHandPoint);if(pairs.size!==2)throw Error('Close allies cannot reach palms');
  for(let i=0;i<8;i++){rg.save();rg.translate(i*120,0);for(const u of allies){const s=highFiveStage(pairs.get(u.id),i/7*950);r.piece(rg,{...u,x:u.x+s.dx,y:u.y+s.dy,facing:s.facing,motionBlend:s.stepping?.8:0,gaitPhase:s.gaitPhase,visualEmote:s.stepping?undefined:{id:'highfive',progress:s.progress}},0,true);}rg.restore();}
  for(const [row,variant] of DEFEAT_VARIANTS.entries())for(let i=0;i<8;i++){const type=types[row%3],p={id:row*100,type,owner:row,x:i*120+60,y:200+row*120,r:14,color:colors[row],facing:0,direction:-1,variant};r.defeat(rg,p,i*.075,false);}
  const celebrationArt=review.toDataURL('image/webp',.85).split(',')[1];
- const {drawMovementEffects}=await import('/src/browser/effects-renderer.js?v=2026-12-04-celebrate-5353');
- const {createParticles,drawParticles2D}=await import('/src/browser/vfx-particles.js?v=2026-12-04-celebrate-5353');
+ const {drawMovementEffects}=await import('/src/browser/effects-renderer.js?v=2026-12-04-personality-5354');
+ const {createParticles,drawParticles2D}=await import('/src/browser/vfx-particles.js?v=2026-12-04-personality-5354');
  const pool=createParticles(),identity={},fxEvents=[];let peakParticles=0;
  const combatStart=performance.now();const frameTimes=[];
  for(let n=0;n<90;n++){const started=performance.now();g.clearRect(0,0,390,250);
