@@ -1,4 +1,4 @@
-import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r11';
+import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r12';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
 export const DETAILS={
@@ -46,8 +46,8 @@ export const DETAILS={
  'attack:burning':'On a qualifying landed attack, apply a 2-second burn dealing 2 damage per second per stack (maximum 12 DPS), ignoring defense. Each fighter can activate Burning once per second; all eligible targets struck by that attack receive it, including later impacts from the same volley. Hits while the activation is on cooldown do not refresh the burn. Burn ticks cannot trigger on-hit effects.',
  'attack:hazardous':'On a qualifying landed attack, leave a damaging patch at each struck enemy\'s position for 2.5 seconds. Each fighter can activate Hazardous once per second; all eligible targets of the same attack can create a patch, including later impacts from that volley. Enemies standing in patches take 2 damage per second per stack (maximum 10 DPS), ignoring defense. Each fighter can maintain up to two patches, and overlapping patches can both deal damage. Patch damage cannot trigger on-hit effects.',
  'attack:restless':'For 3 seconds after landing a hit, lower the priority of targeting that same enemy again. Stacks strengthen this preference for switching; other targeting weights can counteract it.',
- "attack:followthrough":"On a landed hit, move toward a valid adjacent position by the deepest struck fighter. Extra copies increase traversal speed; at two copies, prefer the opposite side and phase only through the selected fighter. Terrain and other pieces remain solid. Only a completed far-side traversal grants a free basic attack, at most once per second. Consecutive bonuses must target different fighters; the bonus cannot trigger Follow Through again.",
- 'attack:disengage':'After each committed attack releases, heavily prioritize personal safety and retreat away from nearby enemies for 0.5 seconds. The fighter then re-evaluates its target normally. Works on melee and ranged attacks; extra stacks increase retreat speed by 10% each (up to 35%) without extending the retreat.',
+ "attack:followthrough":"On a landed attack, push forward along the attack direction. Displace a blocking fighter or traverse the struck fighter if the push can clear it. Successful traversal grants one free basic attack (at most once per second), and momentum continues. Terrain and other pieces remain solid. Extra copies increase push distance and speed.",
+ 'attack:disengage':'After an attack releases, retreat for up to 0.5 seconds when a reachable position meaningfully reduces exposure without sacrificing the next attack. Extra copies increase retreat speed by 10% each (up to 35%).',
  'target:executioner':'Increase Kill Opportunity targeting weight by 1 and Match Elimination by 2. Favor weakened fighters and strongly favor opponents whose player HP is vulnerable to elimination at the next losing placement.',
  'target:guardian':'Increase Ally Protection targeting weight by 1. Prefer enemies currently targeting your teammates. Adds 5 base maximum HP per copy before morphology and Coordinated multipliers.',
  'target:skirmisher':'Increase Preferred Range targeting weight by 1. Prefer enemies near this fighter\'s effective attack range.',
@@ -106,8 +106,8 @@ export const SUMMARIES={
  'attack:burning':'Apply 2-second burn · 1s activation cooldown per fighter',
  'attack:hazardous':'Create damaging ground · 1s activation cooldown · max 2 patches',
  'attack:restless':'Recently hit enemies become lower-priority targets',
- "attack:followthrough":"Move adjacent · far-side bonus (1s, alternate targets)",
- 'attack:disengage':'After attacking, retreat for 0.5s then retarget',
+ "attack:followthrough":"Forward push · free attack on completed traversal",
+ 'attack:disengage':'After attacking, retreat if advantageous · up to 0.5s',
  'target:executioner':'Kill Opportunity +1 · Match Elimination +2',
  'target:guardian':'Ally Protection +1 · +5 base HP',
  'target:skirmisher':'Preferred Range +1 · favor targets at ideal distance',

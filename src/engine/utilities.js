@@ -1,10 +1,10 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
-import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r11';
-import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r11';
-import {stats} from './stats.js?v=engine-360-r11';
-import {measure} from './telemetry.js?v=engine-360-r11';
-import {healthFraction} from './targeting.js?v=engine-360-r11';
-import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r11';
+import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r12';
+import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r12';
+import {stats} from './stats.js?v=engine-360-r12';
+import {measure} from './telemetry.js?v=engine-360-r12';
+import {healthFraction} from './targeting.js?v=engine-360-r12';
+import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r12';
 
 // One small deterministic threat/opportunity assessment per fighter per tick.
 // Projectile risk uses projected swept motion; melee risk uses attack readiness.
@@ -163,6 +163,13 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
 // to arena walls/obstacles and cannot initiate another attack until the window ends.
 export function disengageDirection(state,u,enemies){
  if(!enemies.length)return {x:0,y:0};
+ if((u.chassis.utilityExperiment?.disengage??!u.chassis.utilityExperiment)&&u.disengagePlan){
+  const dir=u.disengagePlan,r=radiusOf(u)+3;
+  const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
+  const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
+  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&clearLine(u,p,state.arena,r)&&!state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))return dir;
+  u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};
+ }
  const candidates=[];
  const nearby=enemies.slice().sort((a,b)=>distance(u,a)-distance(u,b));
  const most=nearby[0],away=Math.atan2(u.y-most.y,u.x-most.x);

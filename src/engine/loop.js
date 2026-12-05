@@ -1,16 +1,16 @@
 // Engine subsystem: loop. See AGENTS.md for ownership and test routes.
-import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r11';
-import {chooseTarget} from './targeting.js?v=engine-360-r11';
-import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r11';
-import {measure} from './telemetry.js?v=engine-360-r11';
-import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r11';
-import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r11';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r11';
-import {chooseMovement} from './movement.js?v=engine-360-r11';
-import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r11';
-import {resolveCollision} from './collision.js?v=engine-360-r11';
-import {advanceProjectiles} from './projectiles.js?v=engine-360-r11';
-import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r11';
+import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r12';
+import {chooseTarget} from './targeting.js?v=engine-360-r12';
+import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r12';
+import {measure} from './telemetry.js?v=engine-360-r12';
+import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r12';
+import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r12';
+import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup} from './combat.js?v=engine-360-r12';
+import {chooseMovement} from './movement.js?v=engine-360-r12';
+import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r12';
+import {resolveCollision} from './collision.js?v=engine-360-r12';
+import {advanceProjectiles} from './projectiles.js?v=engine-360-r12';
+import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r12';
 
 // Presentation-only outcomes, derived from existing evasion-filtered contacts.
 // A volley remains unresolved until its final lane expires; one successful
@@ -58,7 +58,11 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   const delta=Math.atan2(Math.sin(desired-u.facing),Math.cos(desired-u.facing));
   u.facing+=Math.max(-dt*10,Math.min(dt*10,delta));
  }
- if(!u.attack&&!retreating&&!(u.followthroughCommit?.until>state.time)&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
+ // A directional impulse commits movement, not the attack clock. Both
+ // overlapping tokens retain ordinary attack eligibility. Only the legacy
+ // destination commitment suppresses new attacks during its movement.
+ const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
+ if(!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
  if(!u.attack&&!retreating&&!committing)utilityMove(state,u,t,activeStats,dt,enemies,awareness);

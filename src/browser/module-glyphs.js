@@ -1,6 +1,6 @@
 // Shared small-scale glyph geometry. UI uses the original masked glyphs and card tints, combat uses
 // its existing effect-specific palette. No raster or network assets.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r11';
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r12';
 export const MODULE_GLYPHS=Object.freeze({
  "bruiser": "M5 4 12 2l7 2v8q0 6-7 10-7-4-7-10Z M12 6v11 M8 10h8",
  "rogue": "M4 20 6 12l6-9 6 9 2 8-8 2Z M6 12l6 2 6-2 M9 17h6",
