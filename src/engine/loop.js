@@ -133,9 +133,9 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   finishFollowthrough(state,u,attacks);
   if(u.flankBonusPending){
    const pending=u.flankBonusPending;delete u.flankBonusPending;
-   const st=stats(u),eligible=state.units.filter(e=>flankAccess(state,u,pending.origin,u,e,st));
+   const st=stats(u),eligible=state.units.filter(e=>flankAccess(state,u,pending.origin,u,e,st,pending.mode));
    const t=eligible.length?chooseTarget(state,u,eligible,'flankBonus'):null;
-   if(t&&u.hp>0&&releaseFlankBonus(state,u,t,attacks))measure(state,u,'flank','bonusAttacks');
+   if(t&&u.hp>0&&releaseFlankBonus(state,u,t,attacks,pending.mode))measure(state,u,'flank','bonusAttacks');
   }
 
   const path=u.motion||(u.motion=[]);

@@ -5,7 +5,8 @@ import {pathToFileURL} from 'node:url';
 import {catalog,createMatch,draftPool,assign,canEquip,beginCombat,completeCombat,rankRound} from '../src/headless.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 import {CHASSIS,ARENAS,STEP,makeChassis,spawn,tick,teamPercent} from '../src/simulation.js';
-const types=Object.keys(CHASSIS),modes=['off','legacy','revised','extended'];
+const types=Object.keys(CHASSIS),modes=['off','legacy','selected','balanced'];
+export const SELECTED_POLICIES=Object.freeze({dash:'revised',dodge:'patient',backstep:'extended',flank:'revised',intercept:'patient'});
 function equip(players,seat,slot,key,copies){
  const card={...catalog.find(c=>c.key===key&&c.kind==='utility'),uid:'utility-audit'};
  assert.ok(card.key);
@@ -58,7 +59,7 @@ function trial(f,key,mode){
  const b=spawn(players,f.arena,f.seed,f.round,f.previous);
  const u=b.units.find(x=>x.owner===f.seat&&x.id===f.seat*100+f.slot);
  assert.ok(u);
- b.moduleTelemetry={};b.mobilityTimingExperiment={key,id:u.id,mode};
+ b.moduleTelemetry={};b.mobilityTimingExperiment={key,id:u.id,mode:mode==='selected'?SELECTED_POLICIES[key]:mode};
  let activations=0,pending=[],observed=0,followedByAttack=0,followedByDamage=0,damageTakenAfter=0;
  for(let i=0;i<900;i++){
   const end=tick(b,STEP);

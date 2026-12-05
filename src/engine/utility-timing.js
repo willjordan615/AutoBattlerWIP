@@ -7,7 +7,8 @@ import {stats} from './stats.js?v=engine-360-r15';
 export function timingMode(state,u,key){
  const a=state.mobilityTimingExperiment;
  if(!a||(a.id!=null&&a.id!==u.id))return 'legacy';
- return a.policies?.[key]??((a.key==='all'||a.key===key)?a.mode:'legacy');
+ const spec=a.owners?.[u.owner]??a;
+ return spec.policies?.[key]??((spec.key==='all'||spec.key===key)?spec.mode:'legacy');
 }
 const angleDiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 export function legalUtilityLanding(state,u,p){
@@ -43,7 +44,7 @@ function rear(p,e){
 // has little value unless it also improves safety or useful attack geometry.
 export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='window',positionGain=0,ally=null,aggressor=null}={}){
  if(!legalUtilityLanding(state,u,p))return {accepted:false,reason:'landing'};
- const patient=mode==='patient',horizon=.35;
+ const patient=mode==='patient'||mode==='balanced',horizon=.35;
  const t=key==='intercept'&&aggressor?aggressor:target;
  const future=forecast(state,t,horizon);
  const cooldown=Math.max(0,u.cd||0);
@@ -118,21 +119,53 @@ function meleeThreat(state,u,st,p,e,horizon,evade=0){
 }
 export function evaluateDodgeWindow(state,u,target,st,p,mode='window'){
  if(!legalUtilityLanding(state,u,p))return {accepted:false,reason:'landing',value:-Infinity};
- const horizon=mode==='patient'?.14:.20;
+ const patient=mode==='patient'||mode==='balanced';
+ const horizon=patient?.14:.20;
  const danger=(point,evade)=>state.projectiles.reduce((n,s)=>n+shotThreat(state,u,st,point,s,horizon,evade),0)+
   state.units.reduce((n,e)=>n+meleeThreat(state,u,st,point,e,horizon,evade),0);
- const before=danger(u,0),after=danger(p,.13),saved=before-after;
+ const before=mode==='balanced'?forecastDamage(state,u,st,u,horizon):danger(u,0),after=mode==='balanced'?forecastDamage(state,u,st,p,.22,.13):danger(p,.13),saved=before-after;
  // A productive committed windup has opportunity cost, not a hard lock.
  const productive=u.attack?.phase==='windup'&&target&&access(state,u,target,st);
  const ownHit=productive?Math.max(1,st.damage-stats(target).defense):0;
  const finishing=productive&&target.hp<=ownHit;
- const cost=ownHit*(finishing?.9:mode==='patient'?.65:.35);
+ const cost=ownHit*(finishing?.9:patient?.65:.35);
  const urgent=before>=u.hp;
- const accepted=before>0&&saved>0&&(urgent||saved>Math.max(mode==='patient'?3:1,cost));
+ const accepted=before>0&&saved>0&&(urgent||saved>Math.max(patient?3:1,cost));
  return {accepted,reason:accepted?'imminent hit':'wait',value:saved-cost,saved,cancel:productive};
 }
 
 // Actual projected hit geometry shared by reactive displacement; no invulnerability.
 export function imminentUtilityDamage(state,u,st,p,horizon=.20){
  return (state.projectiles||[]).reduce((n,s)=>n+shotThreat(state,u,st,p,s,horizon),0)+state.units.reduce((n,e)=>n+meleeThreat(state,u,st,p,e,horizon),0);
+}
+
+// Package-specific cooldowns. Copies continue to halve the interval, never
+// amplify distance. Keep old arms exactly reproducible.
+export const BALANCED_COOLDOWNS=Object.freeze({dash:5,dodge:5,backstep:5.5,flank:6,intercept:5});
+export function timingCooldown(key,base,mode){return mode==='balanced'?(BALANCED_COOLDOWNS[key]??base):base;}
+export function legalBalancedLanding(state,u,p){
+ if(!legalUtilityLanding(state,u,p))return false;
+ return !state.units.some(a=>{
+  if(a===u||a.hp<=0)return false;
+  const r=radiusOf(u)+radiusOf(a)+2,old=distance(u,a),next=distance(p,a);
+  if(next<r)return true;
+  return old>=r&&segmentCircleHit(u,p,a,r)!==null;
+ });
+}
+// Multiple lanes from a single volley can only hit one fighter once.
+function forecastDamage(state,u,st,p,horizon,evade=0){
+ const volleys=new Map();
+ for(const shot of state.projectiles||[]){
+  if(shot.volley?.hitIds?.has(u.id)||shot.hitIds?.has(u.id))continue;
+  const hit=shotThreat(state,u,st,p,shot,horizon,evade);
+  if(hit>0){const key=shot.volley||shot;volleys.set(key,Math.max(volleys.get(key)||0,hit));}
+ }
+ return [...volleys.values()].reduce((n,v)=>n+v,0)+state.units.reduce((n,e)=>n+meleeThreat(state,u,st,p,e,horizon,evade),0);
+}
+export function balancedThreat(state,u,st,p,horizon=.20){return forecastDamage(state,u,st,p,horizon);}
+export function urgentThreatSource(state,u,st,horizon=.20){
+ const shot=(state.projectiles||[]).filter(s=>!s.volley?.hitIds?.has(u.id)&&!s.hitIds?.has(u.id)&&shotThreat(state,u,st,u,s,horizon)>0).sort((a,b)=>distance(a,u)/Math.max(1,a.speed)-distance(b,u)/Math.max(1,b.speed)||a.id-b.id)[0];
+ if(shot)return {shot,source:shot};
+ const source=state.units.filter(e=>meleeThreat(state,u,st,u,e,horizon)>0).sort((a,b)=>distance(a,u)-distance(b,u)||a.id-b.id)[0];
+ return source?{source}:null;
 }

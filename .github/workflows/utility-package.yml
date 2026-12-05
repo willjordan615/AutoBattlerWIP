@@ -1,0 +1,34 @@
+name: Movement utility package audit
+on:
+  push:
+    branches: [audit/utility-timing]
+  workflow_dispatch:
+concurrency:
+  group: mobility-package-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {kind: match, seed: 28101, opponent: legacy}
+          - {kind: match, seed: 28201, opponent: legacy}
+          - {kind: match, seed: 28301, opponent: legacy}
+          - {kind: match, seed: 28401, opponent: selected}
+          - {kind: match, seed: 28501, opponent: selected}
+          - {kind: pairs, seed: 28601, opponent: legacy}
+          - {kind: pairs, seed: 28701, opponent: legacy}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/utility-package-audit.js ${{ matrix.kind }} ${{ matrix.seed }} 8 ${{ matrix.opponent }} > package.json.out
+      - run: cat package.json.out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.kind }}-${{ matrix.seed }}
+          path: package.json.out

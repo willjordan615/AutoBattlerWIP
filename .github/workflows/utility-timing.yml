@@ -1,4 +1,4 @@
-name: Movement utility revisions audit
+name: Movement utility balance audit
 on:
   push:
     branches: [audit/utility-timing]
@@ -13,11 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        key: [dash, backstep, flank]
+        key: [dash, dodge, backstep, flank, intercept]
         scenario: [bare, developed, stacked]
-        seed: [24101, 26101]
+        seed: [26101, 27101]
         include:
-          - {key: flank, scenario: followthrough, seed: 24101}
+          - {key: flank, scenario: followthrough, seed: 27101}
           - {key: flank, scenario: followthrough, seed: 26101}
     steps:
       - uses: actions/checkout@v4

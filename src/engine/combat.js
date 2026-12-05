@@ -108,13 +108,18 @@ export function attackMovementMultiplier(u){
 // Flank earns one ordinary release without resetting the normal attack clock.
 // Bonus releases retain ordinary hit geometry and on-hit effects, including
 // Follow Through. That module's own cooldown and bonus guard bound the chain.
-export function releaseFlankBonus(state,u,target,attacks){
+export function releaseFlankBonus(state,u,target,attacks,mode='revised'){
  if(u.hp<=0||target?.hp<=0||!target||target.owner===u.owner)return false;
  const st=stats(u);if(distance(u,target)>st.range||!clearLine(u,target,state.arena,st.delivery==='projectile'?3+Math.max(0,st.area||0)*3:0))return false;
  const prior=u.attack,cd=u.cd,facing=u.facing;u.attack=null;u.cd=0;
  if(!startAttack(state,u,target)){u.attack=prior;u.cd=cd;u.facing=facing;return false;}
  u.attack.flankBonus=true;advanceAttack(state,u,target,st,attackWindup(u),attacks);
  u.attack=prior;u.cd=cd;u.facing=facing;
+ // Use the real restored attack clock, not the temporary bonus clock.
+ if(mode==='balanced'&&u.chassis.mods.disengage&&!prior&&!u.followthroughCommit){
+  const retreat=conditionalDisengage(state,u,target,st);
+  if(retreat){u.disengageUntil=state.time+retreat.time;u.disengagePlan=retreat.dir;u.navigation=null;u.navProgress=null;state.visualEvents.push({kind:'reaction',ability:'disengage',sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner});}
+ }
  if(u.combatStats)u.combatStats.flankBonus=(u.combatStats.flankBonus||0)+1;
  return true;
 }
