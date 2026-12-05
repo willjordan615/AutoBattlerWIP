@@ -1,6 +1,6 @@
 import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r12';
 // Headless match orchestration: no DOM, Canvas or wall-clock dependencies.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r12';
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_MODULES,TACTIC_DEFINITIONS,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r12';
 export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TACTIC_MODULES,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
 export function cooperativeWeight(players){const alive=players.filter(p=>p.hp>0);return alive.length?alive.filter(p=>p.squad.length>1).length/alive.length:0;}
 export const catalog=[
@@ -64,7 +64,7 @@ export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,re
  if(card.kind==='target'){
   for(const [key,value] of Object.entries(TARGET_MODULES[card.key]))unit.weights[key]=(unit.weights[key]||0)+value;
   for(const [key,value] of Object.entries(TARGET_STAT_BONUSES[card.key]||{}))unit.mods[key]=(unit.mods[key]||0)+value;
-  const tactic=TACTIC_MODULES[card.key];
+  const tactic=TACTIC_DEFINITIONS[card.key];
   if(tactic){unit.tactics={...unit.tactics,[card.key]:(unit.tactics?.[card.key]||0)+1};if(Object.keys(tactic.maneuver).length)unit.tacticsProfile={...unit.tacticsProfile,...tactic.maneuver};}
  }
  if(card.kind==='passive'||card.kind==='utility'){

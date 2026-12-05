@@ -1,13 +1,14 @@
 // Actual production-card integration audit. Match all random inputs and use
 // real draft assignment. Compare marginal value, stat-only alternatives and
 // the response to opposing strategies. No runtime Monte Carlo.
-import {catalog,assign,rankRound,TACTIC_MODULES} from '../src/headless.js';
+import {catalog,assign,rankRound,TACTIC_MODULES,TACTIC_DEFINITIONS} from '../src/headless.js';
 import {CHASSIS,makeChassis,spawn,tick,ARENAS,STEP,teamPercent} from '../src/simulation.js';
 import {pathToFileURL} from 'node:url';
 const types=Object.keys(CHASSIS);
 const loadouts=[['sunder','rally','dash'],['burning','velocity','backstep'],['precision','range','regen']];
 function equip(players,seat,slot,key){
- const card=catalog.find(c=>c.key===key);
+ const candidate=TACTIC_DEFINITIONS[key];
+ const card=catalog.find(c=>c.key===key)||(candidate?{kind:'target',key,name:'Tactics: '+candidate.name}:null);
  if(!card)throw Error('Unknown audit card '+key);
  const offer={...card,uid:'audit'};
  const m={players,phase:'draft',draft:{pool:[offer],originalPool:[offer],order:[seat],turn:0,picks:[]}};
@@ -23,7 +24,7 @@ export function trial({key,type,size,teams,seed,stacks=1,build='developed',oppos
   for(const card of cards)equip(players,i,0,card);
  }
  if(arm==='tactic')for(let i=0;i<stacks;i++)equip(players,0,0,key);
- if(arm==='stats')for(const [k,v] of Object.entries(TACTIC_MODULES[key].stats))players[0].squad[0].mods[k]+=v*stacks;
+ if(arm==='stats')for(const [k,v] of Object.entries(TACTIC_DEFINITIONS[key].stats))players[0].squad[0].mods[k]+=v*stacks;
  const round=6+seed%3,b=spawn(players,ARENAS[seed%ARENAS.length],seed,round);
  if(arm==='legacyBaseline')b.baselineTactics=false;
  b.decisionAudit={interval:1000000,limit:1};
@@ -39,7 +40,7 @@ export function trial({key,type,size,teams,seed,stacks=1,build='developed',oppos
 export function audit({key,seed=16201,seeds=8,stacks=1,build='developed',opposition='normal'}={}){
  const rows=[];
  for(const type of types)for(const size of [1,2,3])for(const teams of [2,4]){
-  if(TACTIC_MODULES[key]?.team&&size===1)continue;
+  if(TACTIC_DEFINITIONS[key]?.team&&size===1)continue;
   const row={key,type,size,teams,n:seeds,vsControl:{},vsStats:{}};
   for(let i=0;i<seeds;i++){
    const a={key,type,size,teams,seed:seed+i,stacks,build,opposition};

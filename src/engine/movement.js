@@ -97,7 +97,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  if(profile.hold&&approaching&&!otherAccess&&!exposedAt(state,u,u,enemies)&&risk<.20&&pressure<.35)
   return {mode:'hold',direction:{x:0,y:0}};
  if(profile.approachOnly)return null;
- if(profile.hold&&access&&d>=st.range*.66&&pressure<.30&&risk<.12&&
+ if(profile.hold&&access&&d>=st.range*(profile.sentinel?.40:.66)&&pressure<(profile.sentinel?.45:.30)&&risk<.12&&
   (!ready||finishing)&&distance(u,targetForecast?.p||target)<=st.range+8)
   return {mode:'hold',direction:{x:0,y:0}};
  // Short withdrawals are an option only during a cooldown window, unless

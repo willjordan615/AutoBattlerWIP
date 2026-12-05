@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMatch,assign,catalog,TACTIC_MODULES,legal,draftPool,completeCombat,beginCombat} from '../src/headless.js';
+import {createMatch,assign,catalog,TACTIC_MODULES,TACTIC_DEFINITIONS,legal,draftPool,completeCombat,beginCombat} from '../src/headless.js';
 import {makeChassis,stats,spawn,ARENAS,tick,STEP} from '../src/simulation.js';
 import {equippedStrength,projectDraft} from '../src/draft-coherence.js';
 import {empiricalFeatures} from '../src/draft-empirical.js';
@@ -67,4 +67,15 @@ test('baseline approach holding is available without an equipped tactic but not 
  assert.equal(decision?.mode,'hold');
  b.baselineTactics=false;assert.equal(deliberateManeuver(b,u,t,stats(u),[t]),null);
  b.baselineTactics=true;t.x=240;assert.equal(deliberateManeuver(b,u,t,stats(u),[t]),null);
+});
+
+test('unverified candidates never appear in live offers but can be assigned in private audit fixtures',()=>{
+ const p={hp:100,squad:[makeChassis('rogue')]};
+ for(const key of ['sentinel','opener','persistence','adaptability']){
+  assert.equal(catalog.some(c=>c.key===key),false);
+  const offer={kind:'target',key,name:'Tactics: '+TACTIC_DEFINITIONS[key].name,uid:key};
+  const m={players:[p],phase:'draft',draft:{pool:[offer],originalPool:[offer],order:[0],turn:0,picks:[]}};
+  assign(m,0,key,0);assert.equal(equippedStrength(p.squad[0],key),1);
+  assert.ok(cardDetail(offer));assert.ok(moduleGlyph(key));
+ }
 });

@@ -3,7 +3,7 @@ import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r12';
 import {measuredParts} from './draft-empirical.js?v=engine-360-r12';
 import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r12';
 import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r12';
-import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r12';
+import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r12';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];
@@ -27,7 +27,7 @@ const TRAITS_BY_CARD={
  'target:executioner':{focusFire:1},'target:guardian':{teamwork:1},
  'target:skirmisher':{survival:.5,mobility:.3},'target:coward':{survival:1},
  'target:duelist':{mobility:.5,focusFire:.5},'target:hunter':{focusFire:.5},
- 'target:aggressor':{focusFire:1},'target:vanguard':{teamwork:1,survival:.6},'target:coordinator':{teamwork:1,focusFire:.7},'target:skirmish':{mobility:1,survival:.6},'target:combatsense':{focusFire:1,control:.3}
+ 'target:aggressor':{focusFire:1},'target:vanguard':{teamwork:1,survival:.6},'target:coordinator':{teamwork:1,focusFire:.7},'target:skirmish':{mobility:1,survival:.6},'target:combatsense':{focusFire:1,control:.3},'target:sentinel':{survival:1,control:.6},'target:opener':{focusFire:1},'target:persistence':{focusFire:.8,survival:.3},'target:adaptability':{mobility:.8,focusFire:.6}
 };
 const BASE={
  morphology:{growth:21,shrink:21},
@@ -127,7 +127,7 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
   }
   if(card.kind==='target'){
    const key=Object.keys(TARGET_MODULES[card.key]||{})[0]||TARGET_KEYS[card.key],current=w[key]||0;
-   if(!TACTIC_MODULES[card.key])add(parts,'Existing targeting emphasis',current<=1?2:clamp(2-current,-5,0));
+   if(!TACTIC_DEFINITIONS[card.key])add(parts,'Existing targeting emphasis',current<=1?2:clamp(2-current,-5,0));
    if(card.key==='guardian'&&count>1)add(parts,'Protect teammates',3);
    if(card.key==='coward'&&stack('burning'))add(parts,'Safety complements burning',3);
    if(card.key==='executioner'&&stack('precision'))add(parts,'Finishing priority',2);
