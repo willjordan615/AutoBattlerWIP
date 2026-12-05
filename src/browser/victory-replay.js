@@ -35,6 +35,25 @@ export function pairVictoryHighFives(units,winner,handPoint,obstacles=[]){
  }
  return pairs;
 }
+// Group celebrations share an opt-in catalog intersection. Non-contact
+// gestures stay at the original bases; only high five uses its measured shuffle.
+export function pairGroupCelebrations(units,winner,handPoint,obstacles=[],equipped=()=>['highfive'],round=0){
+ const live=units.filter(u=>u.hp>0&&u.owner===winner),palms=pairVictoryHighFives(units,winner,handPoint,obstacles),pairs=new Map(),candidates=[];
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+  const a=live[i],b=live[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(d>65||obstacles.some(o=>Math.min(a.x,b.x)<=o.x+o.w&&Math.max(a.x,b.x)>=o.x&&Math.min(a.y,b.y)<=o.y+o.h&&Math.max(a.y,b.y)>=o.y))continue;
+  const other=new Set(equipped(b)),common=equipped(a).filter(id=>other.has(id)&&['highfive','doubleFlex','syncDance','groupBow'].includes(id)&&(id!=='highfive'||palms.get(a.id)?.partner===b.id));
+  if(common.length)candidates.push({a,b,d,common});
+ }
+ candidates.sort((a,b)=>a.d-b.d||a.a.id-b.a.id||a.b.id-b.b.id);
+ for(const {a,b,common} of candidates){
+  if(pairs.has(a.id)||pairs.has(b.id))continue;
+  const index=((Math.imul(a.id+1,31)^Math.imul(b.id+1,17)^Math.imul(round+1,13))>>>0)%common.length,id=common[index];
+  if(id==='highfive'){for(const u of [a,b])pairs.set(u.id,{...palms.get(u.id),id});}
+  else {for(const [u,v] of [[a,b],[b,a]])pairs.set(u.id,{id,partner:v.id,dx:0,dy:0,facing:0});}
+ }
+ return pairs;
+}
 // Stage the shuffle first, then hold the shared contact and step back.
 export function highFiveStage(pair,elapsed,hold=950){
  const t=Math.max(0,Math.min(1,elapsed/Math.min(950,hold))),smooth=x=>x*x*(3-2*x);
