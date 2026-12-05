@@ -1,0 +1,28 @@
+name: Responsive match browser QA
+on:
+  pull_request:
+    paths:
+      - 'presentation.css'
+      - 'style.css'
+      - 'index.html'
+      - 'src/game.js'
+      - 'scripts/match-browser-qa.js'
+      - '.github/workflows/match-browser-qa.yml'
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node scripts/match-browser-qa.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-match-screens
+          path: qa-artifacts/
