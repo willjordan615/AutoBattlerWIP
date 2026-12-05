@@ -5,50 +5,60 @@ on:
     paths:
       - 'scripts/tactics-audit.js'
       - 'src/engine/movement.js'
+      - 'tests/tactics-audit.test.js'
       - '.github/workflows/tactics-experiment.yml'
+concurrency:
+  group: tactics-experiment-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   benchmark:
     if: github.head_ref == 'audit/tactical-competence'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        group: [maneuvers, profiles, alternatives]
+        group: [teamwork, tempo, awareness, alternatives]
+        scenario: [bare, developed, stacked]
     env:
       GROUP: ${{ matrix.group }}
+      SCENARIO: ${{ matrix.scenario }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Matched combat samples
+      - name: Independent matched combat samples
         run: |
           node --input-type=module <<'JS'
-          import {benchmarkTactics} from './scripts/tactics-audit.js';
+          import {validateTactics} from './scripts/tactics-audit.js';
           import {writeFileSync,appendFileSync} from 'node:fs';
           const groups={
-            maneuvers:['deliberation','adaptive','combatSense','survivor','skirmisher'],
-            profiles:['finisher','vanguard','coordinator','strategist'],
-            alternatives:['burning','resolve','dash','dodge','regen','bruiser','rogue','ranged']
+            teamwork:['vanguard','coordinator'],
+            tempo:['adaptive','tempo'],
+            awareness:['combatSense','skirmisher'],
+            alternatives:['disengage','burning','resolve','dash','dodge','regen','bruiser','rogue','ranged']
           };
-          const keys=groups[process.env.GROUP];
-          const result=benchmarkTactics({keys,seeds:3,seed:7101,sizes:[1,2,3],teams:[2,4],standings:['spread']});
-          const fields=['placement','win','teamHp','damage','damageTaken','attacks','survival','missedAccessPct','idleWithoutAccessPct','switchPer100Frames','deliberateHoldPct','deliberateRetreatPct','timeout'];
+          const keys=groups[process.env.GROUP],scenario=process.env.SCENARIO;
+          const result=validateTactics({keys,seeds:4,seed:9201,sizes:[1,2,3],teams:[2,4],build:scenario==='bare'?'bare':'developed',stacks:scenario==='stacked'?2:1});
+          const fields=['placement','win','teamHp','teamDamage','damage','damageTaken','attacks','survival','missedAccessPct','idleWithoutAccessPct','switchPer100Frames','deliberateHoldPct','deliberateRetreatPct','forcedRetreatPct','timeout'];
           const rows=[];
           for(const key of keys){
-            for(const type of ['all','bruiser','rogue','ranged']){
-              const subset=result.rows.filter(r=>r.key===key&&(type==='all'||r.type===type));
-              const n=subset.reduce((s,r)=>s+r.n,0);
-              const avg=(group,k)=>Number((subset.reduce((s,r)=>s+(r[group][k]||0)*r.n,0)/n).toFixed(3));
-              rows.push({key,type,n,...Object.fromEntries(fields.map(k=>[k,avg('delta',k)])),maneuverPlacement:avg('maneuverDelta','placement'),maneuverWin:avg('maneuverDelta','win')});
+            for(const arm of [...new Set(result.rows.filter(r=>r.key===key).map(r=>r.arm))]){
+              for(const type of ['all','bruiser','rogue','ranged']){
+                const subset=result.rows.filter(r=>r.key===key&&r.arm===arm&&(type==='all'||r.type===type));
+                const n=subset.reduce((s,r)=>s+r.n,0);
+                if(!n)continue;
+                const avg=(group,k)=>Number((subset.reduce((s,r)=>s+(r[group][k]||0)*r.n,0)/n).toFixed(3));
+                rows.push({key,arm,type,n,...Object.fromEntries(fields.map(k=>[k,avg('delta',k)])),marginalWin:avg('marginal','win'),marginalPlacement:avg('marginal','placement')});
+              }
             }
           }
-          console.log('TACTICS_SUMMARY '+JSON.stringify({pairedRounds:result.pairedRounds,rows}));
+          console.log('TACTICS_SUMMARY '+JSON.stringify({scenario,pairedRounds:result.pairedRounds,rows}));
           writeFileSync('tactics-result.json',JSON.stringify(result,null,2));
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Matched encounters: '+result.pairedRounds+'\n\n```json\n'+JSON.stringify(rows.filter(r=>r.type==='all'),null,2)+'\n```\n');
           JS
       - uses: actions/upload-artifact@v4
         with:
-          name: tactics-${{ matrix.group }}
+          name: tactics-${{ matrix.group }}-${{ matrix.scenario }}
           path: tactics-result.json
