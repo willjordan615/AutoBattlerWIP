@@ -45,7 +45,7 @@ function auditAssign(players,seat,key,slot=0){
 export function tacticsFixture({key,type,size,teams,seed,stacks=1,arm='control',standings='spread',build='bare'}){
  if(!TARGET_MODULES[key]&&!TACTICS_CANDIDATES[key]&&!TACTICS_REFERENCES.includes(key))throw Error('Unknown audit key: '+key);
  if(!TYPES.includes(type)||![1,2,3].includes(size)||![2,3,4].includes(teams))throw Error('Invalid roster');
- if(!['control','stats','module','candidate','weights','reference','hybrid','hybridStats'].includes(arm)||!['spread','even'].includes(standings)||!['bare','developed'].includes(build))throw Error('Invalid audit arm');
+ if(!['control','stats','module','candidate','weights','reference','hybrid','hybridStats','conditionalUtility'].includes(arm)||!['spread','even'].includes(standings)||!['bare','developed'].includes(build))throw Error('Invalid audit arm');
  const opponents=[12,48,92];
  const players=Array.from({length:teams},(_,i)=>({
   name:'P'+i,hp:standings==='even'?100:i===0?60:opponents[(i-1+seed%3)%3],
@@ -72,10 +72,14 @@ export function tacticsFixture({key,type,size,teams,seed,stacks=1,arm='control',
  if(arm==='hybrid'||arm==='hybridStats'){
   for(const [k,v] of Object.entries(HYBRID_BONUSES[key]||{}))ch.mods[k]=(ch.mods[k]||0)+v*stacks;
  }
- if(arm==='reference'){
+ if(arm==='reference'||arm==='conditionalUtility'){
   const card=catalog.find(c=>c.key===key);
   if(!card||!TACTICS_REFERENCES.includes(key)||card.kind==='unit'&&(size>=3||stacks!==1)||['resolve','regen'].includes(key)&&stacks!==1)throw Error('Invalid reference pick '+key);
   for(let i=0;i<stacks;i++)auditAssign(players,0,key);
+  if(arm==='conditionalUtility'){
+   if(!['disengage','followthrough'].includes(key))throw Error('Invalid conditional utility');
+   ch.utilityExperiment={[key]:true};
+  }
  }
  if(arm==='stats'||arm==='module')for(const [k,v] of Object.entries(TARGET_STAT_BONUSES[key]||{}))ch.mods[k]=(ch.mods[k]||0)+v*stacks;
  const round=6+seed%3,arena=ARENAS[seed%ARENAS.length];
@@ -198,6 +202,30 @@ export function validateTactics({seeds=3,seed=9201,sizes=[1,2,3],teams=[2,4],bui
   }
  }
  return {config:{seeds,seed,sizes,teams,build,stacks,keys,types},pairedRounds:rows.reduce((n,r)=>n+r.n,0),rows};
+}
+// Compare identical actual module picks with and without the new opportunity
+// policy. All scenarios retain the same seed, background loadout and stack.
+export function validateUtilityPolicy({key,seeds=6,seed=12401,sizes=[1,2,3],teams=[2,4],build='developed',stacks=1,types=TYPES}={}){
+ if(!['disengage','followthrough'].includes(key))throw Error('Invalid utility policy key');
+ const rows=[];
+ for(const type of types)for(const size of sizes)for(const teamCount of teams){
+  const row={key,type,size,teams:teamCount,build,stacks,n:0,automatic:{},conditional:{},policyDelta:{}};
+  for(let i=0;i<seeds;i++){
+   const args={key,type,size,teams:teamCount,build,stacks,seed:seed+i,standings:'spread'};
+   const base=tacticsTrial({...args,arm:'control'});
+   const automatic=tacticsTrial({...args,arm:'reference'});
+   const conditional=tacticsTrial({...args,arm:'conditionalUtility'});
+   row.n++;
+   for(const k of Object.keys(base)){
+    row.automatic[k]=(row.automatic[k]||0)+automatic[k]-base[k];
+    row.conditional[k]=(row.conditional[k]||0)+conditional[k]-base[k];
+    row.policyDelta[k]=(row.policyDelta[k]||0)+conditional[k]-automatic[k];
+   }
+  }
+  for(const group of ['automatic','conditional','policyDelta'])for(const k of Object.keys(row[group]))row[group][k]/=row.n;
+  rows.push(row);
+ }
+ return {config:{key,seeds,seed,sizes,teams,build,stacks,types},pairedRounds:rows.reduce((n,r)=>n+r.n,0),rows};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [n,s,k]=process.argv.slice(2);
