@@ -1,9 +1,9 @@
 // Experimental, opt-in policy for existing movement modules. No new
 // simulation capabilities or random choices. Evaluate ordinary movement
 // opportunity cost against a short, legal destination.
-import {stats} from './stats.js?v=engine-360-r11';
-import {radiusOf} from './config.js?v=engine-360-r11';
-import {distance,clearLine,attackLine,clamp,rectHit} from './geometry.js?v=engine-360-r11';
+import {stats} from './stats.js?v=engine-360-r12';
+import {radiusOf} from './config.js?v=engine-360-r12';
+import {distance,clearLine,attackLine,clamp,rectHit} from './geometry.js?v=engine-360-r12';
 
 export function movementOpportunity(state,u,target,st,point,travel,{bonus=false}={}){
  const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);

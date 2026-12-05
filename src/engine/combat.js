@@ -1,10 +1,10 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
-import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r11';
-import {clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r11';
-import {measure} from './telemetry.js?v=engine-360-r11';
-import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r11';
-import {stats} from './stats.js?v=engine-360-r11';
-import {conditionalDisengage} from './movement-opportunity.js?v=engine-360-r11';
+import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r12';
+import {clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r12';
+import {measure} from './telemetry.js?v=engine-360-r12';
+import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r12';
+import {stats} from './stats.js?v=engine-360-r12';
+import {conditionalDisengage} from './movement-opportunity.js?v=engine-360-r12';
 
 // Each firing cycle fans out into independent lanes. A lane can pierce deeper,
 // but an enemy can only be hit once across all lanes in that cycle.
