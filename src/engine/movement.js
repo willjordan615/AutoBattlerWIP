@@ -1,5 +1,5 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r11';
+import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r11';
 import {clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r11';
 import {actorClearance,navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r11';
 import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r11';
@@ -61,7 +61,7 @@ function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
 // It never grants movement, damage, invulnerability or cooldown bonuses.
 export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirclementContext(state,u,enemies)){
  const profile=u.chassis.tacticsExperiment;
- if(!profile||u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
+ if(!profile||(u.attack&&!(profile.tempo&&u.attack.phase==='recovery'))||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
   u.tauntedUntil>state.time||u.ricochetStunUntil>state.time||terrainRecoveryActive(state,u,target))return null;
  const arena=state.arena,r=st.radius+3,d=distance(u,target);
  const ready=u.cd<=.10,access=engagementAccess(state,u,target,st);
@@ -104,19 +104,29 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  let best=null;
  // Use a fixed small set of endpoints and actual terrain clearance; never
  // consume RNG, walk through walls or create a new utility movement.
- const length=st.speed*Math.min(.55,Math.max(.32,u.cd||0));
+ const window=Math.min(.55,Math.max(.32,u.cd||0));
+ const recovery=u.attack?.phase==='recovery'?Math.min(window,Math.max(0,ATTACK_TIMING[u.type].recovery*attackTimeScale(u)-u.attack.elapsed)):0;
+ const length=st.speed*(window-recovery*(1-ATTACK_TIMING[u.type].recoveryMove));
  for(let i=0;i<12;i++){
   const a=base+i*Math.PI/6,dir={x:Math.cos(a),y:Math.sin(a)};
   const p={x:u.x+dir.x*length,y:u.y+dir.y*length};
   if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r))continue;
   const threat=pressureAt(p),nextRisk=encirclementRisk(encirclement,p);
   const relief=pressure-threat+1.2*(risk-nextRisk);
-  if(relief<.25||nextRisk>risk+.08)continue;
+  if(relief<(profile.tempo?.38:.25)||nextRisk>risk+.08)continue;
   const gap=distance(p,targetForecast?.p||target);
   const reentry=Math.max(0,gap-st.range)/Math.max(1,st.speed);
   // A temporary loss of attack access is acceptable; abandoning the fight
   // indefinitely is not. Regrouping cannot justify arbitrary flight.
   if(reentry>Math.max(.75,Math.max(0,u.cd)+.25)&&gap>d+12)continue;
+  // Tempo variant: do not give up a usable position merely to make a
+  // tiny change in exposure. Account for return time and opponent motion.
+  if(profile.tempo){
+   if(!attackLine(p,targetForecast?.p||target,arena,st))continue;
+   const returning=Math.max(0,Math.max(distance(p,target),gap)-st.range)/Math.max(1,st.speed);
+   if(window+returning>Math.max(.30,u.cd)+.08&&risk-nextRisk<.30)continue;
+   if(access&&u.cd<.25&&gap>st.range)continue;
+  }
   const regroup=profile.regroup?clamp((currentAlly-allyGap(p))/70,-.5,.5):0;
   const value=relief+regroup-.45*reentry-.035*actorClearance(state,u,p,.3);
   if(value>.18&&(!best||value>best.value))best={mode:'retreat',direction:dir,value};
@@ -335,10 +345,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // Opt-in only: evaluate deliberate local maneuvers after route commitments.
  // A short reevaluation interval reduces cost and twitching on mobile.
  if(u.chassis.tacticsExperiment&&!recovering&&!u.navigation&&!u.localEscape){
-  if(u.attack||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;
-  else if(!u.tacticalManeuver||state.time>=u.tacticalManeuver.until||u.tacticalManeuver.targetId!==target.id){
+  const phase=u.attack?.phase||'free';
+  const tempo=u.chassis.tacticsExperiment.tempo;
+  if(u.attack&&!(tempo&&phase==='recovery')||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;
+  else if(!u.tacticalManeuver||state.time>=u.tacticalManeuver.until||u.tacticalManeuver.targetId!==target.id||tempo&&u.tacticalManeuver.phase!==phase){
    const result=deliberateManeuver(state,u,target,st,enemies,encirclement);
-   u.tacticalManeuver={result,targetId:target.id,until:state.time+(result?.mode==='retreat'?.20:.12)};
+   u.tacticalManeuver={result,targetId:target.id,phase,until:state.time+(result?.mode==='retreat'?.20:.12)};
   }
   const maneuver=u.tacticalManeuver?.result;
   if(maneuver&&!(maneuver.mode==='hold'&&exposed)&&
