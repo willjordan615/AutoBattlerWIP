@@ -1,9 +1,9 @@
-import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r12';
-import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r12';
-import {measuredParts} from './draft-empirical.js?v=engine-360-r12';
-import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r12';
-import {botProfile,modelForBot} from './bot-profiles.js?v=engine-360-r12';
-import {legal,canEquip,TARGET_MODULES,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r12';
+import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r13';
+import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r13';
+import {measuredParts} from './draft-empirical.js?v=engine-360-r13';
+import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r13';
+import {botProfile} from './bot-profiles.js?v=engine-360-r13';
+import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r13';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];
@@ -27,7 +27,7 @@ const TRAITS_BY_CARD={
  'target:executioner':{focusFire:1},'target:guardian':{teamwork:1},
  'target:skirmisher':{survival:.5,mobility:.3},'target:coward':{survival:1},
  'target:duelist':{mobility:.5,focusFire:.5},'target:hunter':{focusFire:.5},
- 'target:aggressor':{focusFire:1}
+ 'target:aggressor':{focusFire:1},'target:vanguard':{teamwork:1,survival:.6},'target:coordinator':{teamwork:1,focusFire:.7},'target:skirmish':{mobility:1,survival:.6},'target:combatsense':{focusFire:1,control:.3},'target:sentinel':{survival:1,control:.6},'target:opener':{focusFire:1},'target:persistence':{focusFire:.8,survival:.3},'target:adaptability':{mobility:.8,focusFire:.6}
 };
 const BASE={
  morphology:{growth:21,shrink:21},
@@ -36,7 +36,7 @@ const BASE={
   burning:22,hazardous:22,restless:20,followthrough:16,disengage:22},
  utility:{coordinated:22,dash:22,dodge:24,backstep:21,flank:22,intercept:21},
  passive:{regen:23,bulwark:24,haste:23,focus:23,retaliation:21},
- target:{executioner:22,guardian:21,skirmisher:21,coward:20,duelist:21,hunter:20,aggressor:21}
+ target:{vanguard:21,coordinator:21,skirmish:21,combatsense:21,executioner:22,guardian:21,skirmisher:21,coward:20,duelist:21,hunter:20,aggressor:21}
 };
 const TARGET_KEYS={executioner:'kill',guardian:'protection',skirmisher:'preferredRange',
  coward:'safety',duelist:'isolation',hunter:'distance',aggressor:'damage'};
@@ -127,7 +127,7 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
   }
   if(card.kind==='target'){
    const key=Object.keys(TARGET_MODULES[card.key]||{})[0]||TARGET_KEYS[card.key],current=w[key]||0;
-   add(parts,'Existing targeting emphasis',current<=1?2:clamp(2-current,-5,0));
+   if(!TACTIC_DEFINITIONS[card.key])add(parts,'Existing targeting emphasis',current<=1?2:clamp(2-current,-5,0));
    if(card.key==='guardian'&&count>1)add(parts,'Protect teammates',3);
    if(card.key==='coward'&&stack('burning'))add(parts,'Safety complements burning',3);
    if(card.key==='executioner'&&stack('precision'))add(parts,'Finishing priority',2);
@@ -195,7 +195,8 @@ export function chooseCpuDraft(match,index,{policy='profiled',profile:override={
  const player=match.players[index],basePreferences=draftPersonality(match.seed,index),context=draftContext(match,index);
  const profile=policy==='profiled'?botProfile(match.seed,index,basePreferences,override):null;
  const preferences=profile?.preferences||basePreferences;
- const evaluator=profile?(...args)=>evaluateDraftEmpirical(...args,modelForBot(profile)):draftEvaluator(policy);
+ // The refitted model lost 52 of 64 mixed matches against the profile evaluator.
+ const evaluator=profile?evaluateDraftProfile:draftEvaluator(policy);
  let best=null;
  for(const card of match.draft.pool){
   if(!legal(player,card))continue;

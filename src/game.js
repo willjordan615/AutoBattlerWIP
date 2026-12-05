@@ -1,43 +1,43 @@
-import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-05-movement-5355';
-import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-05-movement-5355';
-import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r12';
-import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r12';
-import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r12';
-import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-05-movement-5355';
-import {QuickClient,savedSession} from './quick-client.js?v=2026-12-05-movement-5355';
-import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-05-movement-5355';
-import {loadGuest} from './guest-client.js?v=2026-12-05-movement-5355';
-import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-05-movement-5355';
-import {setupHistory} from './history-client.js?v=2026-12-05-movement-5355';
-import {setupAccounts} from './account-client.js?v=2026-12-05-movement-5355';
-import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-05-movement-5355';
-import {createSettingsUI} from './settings-ui.js?v=2026-12-05-movement-5355';
-import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-05-movement-5355';
-import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-05-movement-5355';
-import {createAudioManager} from './audio-manager.js?v=2026-12-05-movement-5355';
-import {createMusicManager} from './music-manager.js?v=2026-12-05-movement-5355';
-import {renderRoundResults} from './browser/results-view.js?v=2026-12-05-movement-5355';
-import {renderInspectorView} from './browser/fighter-inspector.js?v=2026-12-05-movement-5355';
-import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-05-movement-5355';
-import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-05-movement-5355';
-import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-05-movement-5355';
-import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-05-movement-5355';
-import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-05-movement-5355';
-import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-05-movement-5355';
-import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-05-movement-5355';
-import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-05-movement-5355';
-import {summonWarmTasks} from './browser/summoning.js?v=2026-12-05-movement-5355';
-import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-05-movement-5355';
-import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-05-movement-5355';
-import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-05-movement-5355';
-import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-05-movement-5355';
-import {createHealthTrails} from './browser/health-trail.js?v=2026-12-05-movement-5355';
-import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-05-movement-5355';
-import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-05-movement-5355';
-import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-05-movement-5355';
-import {drawArena} from './browser/arena-renderer.js?v=2026-12-05-movement-5355';
-import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-05-movement-5355';
-import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-12-05-movement-5355';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-05-tactics-5356';
+import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-05-tactics-5356';
+import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r13';
+import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r13';
+import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r13';
+import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-05-tactics-5356';
+import {QuickClient,savedSession} from './quick-client.js?v=2026-12-05-tactics-5356';
+import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-05-tactics-5356';
+import {loadGuest} from './guest-client.js?v=2026-12-05-tactics-5356';
+import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-05-tactics-5356';
+import {setupHistory} from './history-client.js?v=2026-12-05-tactics-5356';
+import {setupAccounts} from './account-client.js?v=2026-12-05-tactics-5356';
+import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-05-tactics-5356';
+import {createSettingsUI} from './settings-ui.js?v=2026-12-05-tactics-5356';
+import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-05-tactics-5356';
+import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-05-tactics-5356';
+import {createAudioManager} from './audio-manager.js?v=2026-12-05-tactics-5356';
+import {createMusicManager} from './music-manager.js?v=2026-12-05-tactics-5356';
+import {renderRoundResults} from './browser/results-view.js?v=2026-12-05-tactics-5356';
+import {renderInspectorView} from './browser/fighter-inspector.js?v=2026-12-05-tactics-5356';
+import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-05-tactics-5356';
+import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-05-tactics-5356';
+import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-05-tactics-5356';
+import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-05-tactics-5356';
+import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-05-tactics-5356';
+import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-05-tactics-5356';
+import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-05-tactics-5356';
+import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-05-tactics-5356';
+import {summonWarmTasks} from './browser/summoning.js?v=2026-12-05-tactics-5356';
+import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-05-tactics-5356';
+import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-05-tactics-5356';
+import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-05-tactics-5356';
+import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-05-tactics-5356';
+import {createHealthTrails} from './browser/health-trail.js?v=2026-12-05-tactics-5356';
+import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-05-tactics-5356';
+import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-05-tactics-5356';
+import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-05-tactics-5356';
+import {drawArena} from './browser/arena-renderer.js?v=2026-12-05-tactics-5356';
+import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-05-tactics-5356';
+import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-12-05-tactics-5356';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
@@ -150,7 +150,7 @@ function freshSeed(){if(globalThis.crypto?.getRandomValues){const values=new Uin
 function create(type){if(mode==='quick'){connectQuick(type);return;}$('roundSummary').replaceChildren();const seed=freshSeed(),random=rng(seed),bots=['bruiser','rogue','ranged'];for(let i=bots.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[bots[i],bots[j]]=[bots[j],bots[i]]}initialTypes=[type,...bots];match=attachRandom(createMatch(initialTypes,seed));match.localMatchId=String(Date.now())+'-'+seed;draftPool(match);view='draft';chosen=null;log('Match seed: '+seed+' · Bot chassis: '+bots.join(', '));log('Match created. First draft precedes combat.');processBots();render()}
 function processBots(){while(match.phase==='draft'&&match.draft.order[match.draft.turn]!==0){const index=match.draft.order[match.draft.turn],choice=chooseCpuDraft(match,index);assign(match,index,choice.card.uid,choice.chassisIndex,choice.passiveSlot,choice);log(match.players[index].name+' drafts '+choice.card.name)}checkpoint();if(match.phase==='combat')startCombat()}
 function clearDraftFeedback(){clearTimeout(draftFeedbackTimer);draftFeedbackTimer=null;const el=$('draftFeedback');el.hidden=true;el.textContent='';}
-function draftConfirmed(card){clearDraftFeedback();const el=$('draftFeedback');el.textContent=card?(card.kind==='unit'?'Recruited · ':'Acquired · ')+card.name.replace(/^(Attack|Targeting|Utility|Morphology): /,''):'Draft skipped';el.hidden=false;audio.unlock().then(ok=>{if(ok)audio.play('confirm');});draftFeedbackTimer=setTimeout(clearDraftFeedback,1700);draftFeedbackTimer?.unref?.();}
+function draftConfirmed(card){clearDraftFeedback();const el=$('draftFeedback');el.textContent=card?(card.kind==='unit'?'Recruited · ':'Acquired · ')+card.name.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,''):'Draft skipped';el.hidden=false;audio.unlock().then(ok=>{if(ok)audio.play('confirm');});draftFeedbackTimer=setTimeout(clearDraftFeedback,1700);draftFeedbackTimer?.unref?.();}
 function choose(card){if(pendingDraft||chosen===card.uid)return;chosen=card.uid;render();if(settings.reducedMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||document.hidden)return;const selected=Array.from($('choices').children).find(b=>b.getAttribute?.('aria-pressed')==='true');try{selected?.animate?.([{transform:'scale(.985)',filter:'brightness(1.18)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:160,easing:'ease-out'});}catch{}}
 async function submitOnlineDraft(card,chassis,passive){const client=online,token={client,chosen};pendingDraft=token;render();let accepted=false;try{accepted=await (card?client.pick(card.uid,chassis,passive):client.skip());}finally{if(pendingDraft===token&&online===client){pendingDraft=null;if(accepted)draftConfirmed(card);if(view==='draft'){render();if(!accepted&&chosen===token.chosen&&card&&card.kind!=='unit'){const slot=$('slot');if(slot){slot.value=String(chassis);slot.onchange?.();}const utility=$('passiveSlot');if(utility)utility.value=String(passive);}}}}}
 function takePick(){if(!chosen||pendingDraft||view!=='draft'||(online&&onlineState?.turn!==localSeat))return;if(chosen==='skip'){if(online){submitOnlineDraft(null,0,0);return;}skipDraft(match,0);log('You skipped the draft');chosen=null;draftConfirmed(null);processBots();render();return;}const card=match.draft.pool.find(c=>c.uid===chosen);if(!card)return;const chassis=Number($('slot')?.value||0),passive=Number($('passiveSlot')?.value||0);if(online){submitOnlineDraft(card,chassis,passive);return;}assign(match,0,card.uid,chassis,passive);match.draft.picks.at(-1).passiveSlot=passive;log('You draft '+card.name);chosen=null;draftConfirmed(card);processBots();render()}

@@ -158,10 +158,14 @@ test('2.8.1 every draft option has explicit readable summary and detail',()=>{
   assert.ok(!/undefined|NaN|\[object Object\]/.test(cardSummary(card)+cardDetail(card)),key);
   if(card.kind==='passive'||card.kind==='utility')assert.match(cardSummary(card),/^Utility · /);
   if(card.kind==='attack')assert.match(cardSummary(card),/^Attack · /);
-  if(card.kind==='target')assert.match(cardSummary(card),/^Targeting · /);
+  if(card.kind==='target')assert.match(cardSummary(card),/^Tactics · /);
  }
- assert.equal(Object.keys(DETAILS).length,catalog.length);
- assert.equal(Object.keys(SUMMARIES).length,catalog.length);
+ // Retired targeting cards retain readable descriptions for historical
+ // matches, but are never offered in a new draft.
+ const active=new Set(catalog.map(c=>c.kind+':'+c.key));
+ assert.equal(active.size,catalog.length);
+ assert.deepEqual(Object.keys(DETAILS).sort(),Object.keys(SUMMARIES).sort());
+ for(const key of Object.keys(DETAILS))if(!active.has(key))assert.match(key,/^target:/);
 });
 test('2.8.1 descriptions capture key effects and module-slot stacking rules',()=>{
  const by=(kind,key)=>({kind,key,name:key});

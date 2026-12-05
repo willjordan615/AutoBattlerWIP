@@ -1,10 +1,10 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
-import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r12';
-import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r12';
-import {stats} from './stats.js?v=engine-360-r12';
-import {measure} from './telemetry.js?v=engine-360-r12';
-import {healthFraction} from './targeting.js?v=engine-360-r12';
-import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r12';
+import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r13';
+import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r13';
+import {stats} from './stats.js?v=engine-360-r13';
+import {measure} from './telemetry.js?v=engine-360-r13';
+import {healthFraction} from './targeting.js?v=engine-360-r13';
+import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r13';
 
 // One small deterministic threat/opportunity assessment per fighter per tick.
 // Projectile risk uses projected swept motion; melee risk uses attack readiness.

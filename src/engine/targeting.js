@@ -1,8 +1,8 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r12';
-import {stats} from './stats.js?v=engine-360-r12';
-import {METRICS} from './config.js?v=engine-360-r12';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r12';
+import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r13';
+import {stats} from './stats.js?v=engine-360-r13';
+import {METRICS} from './config.js?v=engine-360-r13';
+import {placementRisk,teamPercent} from './round.js?v=engine-360-r13';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 // Named legacy/experimental arms remain available to diagnostic harnesses.
@@ -167,7 +167,26 @@ export function targetScoreDetails(state,u,e){
  const recent=u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0;
  const baseTotal=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
  const viabilityPenalty=engagementPenalty(state,u,e,st);
- return {total:baseTotal-viabilityPenalty,baseTotal,viabilityPenalty,features,contributions};
+ // Situational preferences are separate from shared static weights. They
+ // never invent attack access, remove terrain restrictions, or lock a target.
+ const tactics=u.chassis.tactics;
+ let situational=0;
+ if(tactics&&(tactics.opener||tactics.persistence||tactics.adaptability)){
+  const accessible=engagementAccess(state,u,e,st);
+  if(accessible){
+   const opportunity=productiveOpportunity(state,u,e,st,d,enemyStats);
+   if(tactics.opener){
+    const recovery=clamp(Math.max(0,e.cd||0)/Math.max(.1,enemyStats.rate),0,1);
+    situational+=tactics.opener*.8*opportunity*recovery;
+   }
+   if(tactics.persistence&&u.focus===e.id)situational+=tactics.persistence*.65*opportunity;
+   if(tactics.adaptability&&u.focus!=null&&u.focus!==e.id){
+    const current=state.units.find(t=>t.id===u.focus&&t.hp>0);
+    if(!current||!engagementAccess(state,u,current,st))situational+=tactics.adaptability*.8*opportunity;
+   }
+  }
+ }
+ return {total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}

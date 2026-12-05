@@ -31,7 +31,7 @@ test('drafted targeting weights stack including restored chassis with absent key
  const u=m.players[0].squad[0];
  delete u.weights.matchElimination;delete u.weights.roundElimination;delete u.weights.underdog;
  for(const key of ['executioner','executioner','opportunist','underdog','underdog']){
-  const card={...catalog.find(c=>c.key===key),uid:key};
+  const card={kind:'target',key,name:'Targeting: '+key[0].toUpperCase()+key.slice(1),uid:key};
   m.phase='draft';m.draft={pool:[card],originalPool:[card],order:[0],turn:0,picks:[]};
   assign(m,0,key);
  }

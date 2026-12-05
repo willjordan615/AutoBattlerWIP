@@ -1,6 +1,6 @@
 // Shared small-scale glyph geometry. UI uses the original masked glyphs and card tints, combat uses
 // its existing effect-specific palette. No raster or network assets.
-import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r12';
+import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r13';
 export const MODULE_GLYPHS=Object.freeze({
  "bruiser": "M5 4 12 2l7 2v8q0 6-7 10-7-4-7-10Z M12 6v11 M8 10h8",
  "rogue": "M4 20 6 12l6-9 6 9 2 8-8 2Z M6 12l6 2 6-2 M9 17h6",
@@ -41,6 +41,14 @@ export const MODULE_GLYPHS=Object.freeze({
  "intercept": "M3 20 12 11 M3 4l9 7 M12 11h9 M16 6l5 5-5 5 M3 14v6h6",
  "coordinated": "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M2 20v-4q4-6 8 0v4 M14 20v-4q4-6 8 0v4 M9 12h6",
  "executioner": "M12 2 4 10v10h16V10Z M8 14h8 M8 17h8 M12 6v4",
+ "sentinel":"M4 20h16 M8 20V6l4-4 4 4v14 M8 12h8",
+ "opener":"M12 2a10 10 0 1 0 10 10 M12 2v10l6 3 M18 2v6h6",
+ "persistence":"M5 8a8 8 0 1 1 0 8 M5 8V2 M5 8h6 M12 8v8 M8 12h8",
+ "adaptability":"M3 12h6l6-7h6 M9 12l6 7h6 M17 2l4 3-4 3 M17 16l4 3-4 3",
+ "vanguard":"M12 2 3 6v7q0 5 9 9 9-4 9-9V6Z M8 12l4-4 4 4 M12 8v9",
+ "coordinator":"M12 3v18 M3 12h18 M6 6l6 6 6-6 M6 18l6-6 6 6",
+ "skirmish":"M3 5v14 M21 5v14 M3 12h18 M8 8l-4 4 4 4 M16 8l4 4-4 4",
+ "combatsense":"M2 12Q12 0 22 12Q12 24 2 12Z M12 8v8 M8 12h8",
  "guardian": "M12 2 3 6v7q0 5 9 9 9-4 9-9V6Z M12 7v10 M8 12h8",
  "skirmisher": "M3 5v14 M21 5v14 M3 12h18 M8 8l-4 4 4 4 M16 8l4 4-4 4 M12 9v6",
  "coward": "M3 12h16 M8 7l-5 5 5 5 M15 4 21 8v6q0 4-6 8",

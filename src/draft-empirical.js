@@ -1,7 +1,7 @@
 // Runtime scoring is a small sparse dot product, not a combat simulation.
 // Features describe what changed; their signs and magnitudes are learned.
-import {ATTACK_MODULES,TARGET_MODULES,UTILITY_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r12';
-import {equippedStrength,projectDraft} from './draft-coherence.js?v=engine-360-r12';
+import {ATTACK_MODULES,TARGET_MODULES,TACTIC_DEFINITIONS,UTILITY_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r13';
+import {equippedStrength,projectDraft} from './draft-coherence.js?v=engine-360-r13';
 const keys=[...ATTACK_MODULES,...Object.keys(TARGET_MODULES),...UTILITY_MODULES,...PASSIVE_MODULES,...MORPHOLOGY_MODULES];
 const add=(x,k,v)=>{if(v)x[k]=(x[k]||0)+v;};
 export function rosterFeatures(p,context={}){
@@ -24,7 +24,7 @@ export function rosterFeatures(p,context={}){
    add(x,'pair:'+([a,b].sort().join('+')),Math.min(2,Math.sqrt(av*bv))*.7);
   }
   for(const v of p.squad)if(u!==v){
-   for(const k of ['expose','resonance','rally','guardian','inspiration','aegis','taunt','sunder']){
+   for(const k of ['expose','resonance','rally','guardian','vanguard','coordinator','inspiration','aegis','taunt','sunder']){
     const strength=equippedStrength(u,k);
     if(strength)add(x,'ally:'+k+':'+v.type,Math.min(3,strength)*.7);
    }
@@ -57,6 +57,6 @@ export function measuredParts(player,card,slot,passiveSlot,context,profile,neutr
  // synergy, recruitment or replacement terms. Unit and slot losses are
  // represented by actual roster-feature differences.
  const taste=Math.max(-3,Math.min(3,(profile.score-neutral.score)*.4));
- return [{reason:'Measured round utility',points:Number((21+40*value).toFixed(2))},
+ return [{reason:TACTIC_DEFINITIONS[card.key]&&!Object.hasOwn(model.weights,'card:'+card.key)?'Tactic valuation (provisional model)':'Measured round utility',points:Number((21+40*value).toFixed(2))},
   ...(taste?[{reason:'Persistent personality preference',points:Number(taste.toFixed(2))}]:[])];
 }

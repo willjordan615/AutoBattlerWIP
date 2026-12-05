@@ -1,4 +1,4 @@
-import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r12';
+import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r13';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
 export const DETAILS={
@@ -48,6 +48,14 @@ export const DETAILS={
  'attack:restless':'For 3 seconds after landing a hit, lower the priority of targeting that same enemy again. Stacks strengthen this preference for switching; other targeting weights can counteract it.',
  "attack:followthrough":"On a landed attack, push forward along the attack direction. Displace a blocking fighter or traverse the struck fighter if the push can clear it. Successful traversal grants one free basic attack (at most once per second), and momentum continues. Terrain and other pieces remain solid. Extra copies increase push distance and speed.",
  'attack:disengage':'After an attack releases, retreat for up to 0.5 seconds when a reachable position meaningfully reduces exposure without sacrificing the next attack. Extra copies increase retreat speed by 10% each (up to 35%).',
+ 'target:sentinel':'Prefer effective nearby engagements and hold productive positions when safe. +5 base maximum HP per copy.',
+ 'target:opener':'Favor accessible opponents whose attack is recovering, weighted by damage opportunity. +0.5 base damage per copy.',
+ 'target:persistence':'Prefer retaining the current target while an effective attack remains available, rather than switching on small changes. +3 base maximum HP and +0.3 base damage per copy.',
+ 'target:adaptability':'Favor productive alternatives when the current target is inaccessible. +2.7 base movement speed and +0.3 base damage per copy.',
+ 'target:vanguard':'Favor productive engagements that protect allies, with brief holding and regrouping when useful. +7 base maximum HP per copy.',
+ 'target:coordinator':'Favor effective attacks near allied engagements and enemies threatening allies. +3 base maximum HP and +0.5 base damage per copy.',
+ 'target:skirmish':'Favor effective attack distance and productive damage; use brief holds and withdrawals when pressure relief is worthwhile. +4.5 base movement speed per copy.',
+ 'target:combatsense':'Favor accessible effective attacks and preferred distance, holding briefly for approaching targets when safe. +0.7 base damage per copy.',
  'target:executioner':'Increase Kill Opportunity targeting weight by 1 and Match Elimination by 2. Favor weakened fighters and strongly favor opponents whose player HP is vulnerable to elimination at the next losing placement.',
  'target:guardian':'Increase Ally Protection targeting weight by 1. Prefer enemies currently targeting your teammates. Adds 5 base maximum HP per copy before morphology and Coordinated multipliers.',
  'target:skirmisher':'Increase Preferred Range targeting weight by 1. Prefer enemies near this fighter\'s effective attack range.',
@@ -108,6 +116,14 @@ export const SUMMARIES={
  'attack:restless':'Recently hit enemies become lower-priority targets',
  "attack:followthrough":"Forward push · free attack on completed traversal",
  'attack:disengage':'After attacking, retreat if advantageous · up to 0.5s',
+ 'target:sentinel':'Hold productive ground · +5 base HP',
+ 'target:opener':'Exploit recovery windows · +0.5 base damage',
+ 'target:persistence':'Maintain useful engagement · +3 HP, +0.3 damage',
+ 'target:adaptability':'Switch stalled engagements · +2.7 speed, +0.3 damage',
+ 'target:vanguard':'Protect and regroup · +7 base HP',
+ 'target:coordinator':'Engage near allies · +3 HP, +0.5 damage',
+ 'target:skirmish':'Manage distance · +4.5 base speed',
+ 'target:combatsense':'Favor productive attacks · +0.7 base damage',
  'target:executioner':'Kill Opportunity +1 · Match Elimination +2',
  'target:guardian':'Ally Protection +1 · +5 base HP',
  'target:skirmisher':'Preferred Range +1 · favor targets at ideal distance',
@@ -132,6 +148,6 @@ export function cardSummary(card){
  const summary=SUMMARIES[key]||card.name;
  return card.kind==='utility'?'Utility · one of 2 slots · '+summary+(summary.includes('cooldown')?' · second copy halves cooldown':''):
   card.kind==='passive'?'Utility · '+summary.replace(/^Utility slot · /,''):
-  card.kind==='target'?'Targeting · '+summary:
+  card.kind==='target'?'Tactics · '+summary:
   card.kind==='attack'?'Attack · '+(ATTACK_STAGES[card.key]?.stage||'effect')+' · '+summary:summary;
 }
