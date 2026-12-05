@@ -130,7 +130,7 @@ export function finishFollowthrough(state,u,attacks){
   if(t&&c.phaseTargetId===t.id&&distance(u,t)<gap-1e-6)c.entered=true;
   if(t&&c.entered&&!c.bonusDone&&c.phaseTargetId===t.id&&u.hp>0&&traveled>=c.along&&beyond>=gap*.5&&
     distance(u,t)>=gap-1e-6&&lateral<gap&&distance(u,t)<=stats(u).range&&clearLine(u,t,state.arena)&&!(u.followthroughBonusAt>state.time)){
-   c.bonusDone=true;c.phaseTargetId=null;
+   c.bonusDone=true;c.phaseTargetId=null;c.crossed=true;
    const prior=u.attack,cd=u.cd;
    u.attack=null;u.cd=0;
    if(startAttack(state,u,t)){
@@ -142,11 +142,17 @@ export function finishFollowthrough(state,u,attacks){
   }
   // Once the pair separates, normal collision resumes regardless of
   // whether the crossing earned a bonus. No extended collision exemption.
-  if(t&&c.entered&&distance(u,t)>=gap-1e-6)c.phaseTargetId=null;
+  if(t&&c.entered&&distance(u,t)>=gap-1e-6){
+   if(beyond>=gap*.5&&traveled>=c.along)c.crossed=true;
+   c.phaseTargetId=null;
+  }
   if(c.until<=state.time||c.remaining<=1e-8||u.hp<=0){
    const overlap=t&&distance(u,t)<gap-1e-6;
    u.followthroughCommit=null;
    if(overlap)resolveCollision(state);
+   // Reassess from the new position: the previous front-line target is
+   // not an artificial leash after a successful penetration.
+   if(c.crossed){u.focus=null;u.navigation=null;u.navProgress=null;}
   }
   return awarded;
  }
