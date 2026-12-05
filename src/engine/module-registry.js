@@ -34,17 +34,13 @@ export const TACTIC_MODULES=Object.freeze({
  vanguard:{name:'Vanguard',weights:{protection:1.1,allyProximity:.7,damage:.8},stats:{hp:.35},maneuver:{hold:true,retreat:true,regroup:true},team:true},
  coordinator:{name:'Coordinator',weights:{allyProximity:1,protection:.55,damage:1},stats:{hp:.15,damage:.25},maneuver:{},team:true},
  skirmish:{name:'Skirmisher',weights:{preferredRange:1.2,safety:.55,damage:.9},stats:{speed:.25},maneuver:{hold:true,retreat:true}},
- combatsense:{name:'Combat Sense',weights:{damage:1.5,distance:.5,preferredRange:.5},stats:{damage:.35},maneuver:{hold:true}}
-});
-// Candidate cards use the identical assignment path in isolated benchmark
-// offers, but cannot appear in normal drafts until their results justify it.
-export const TACTIC_CANDIDATES=Object.freeze({
+ combatsense:{name:'Combat Sense',weights:{damage:1.5,distance:.5,preferredRange:.5},stats:{damage:.35},maneuver:{hold:true}},
  sentinel:{name:'Sentinel',weights:{damage:.7,protection:.5,preferredRange:.4},stats:{hp:.25},maneuver:{hold:true,sentinel:true}},
  opener:{name:'Opening',weights:{damage:.8,kill:.35},stats:{damage:.25},maneuver:{}},
  persistence:{name:'Perseverance',weights:{damage:.6,distance:.3},stats:{hp:.15,damage:.15},maneuver:{}},
  adaptability:{name:'Adaptability',weights:{damage:1,preferredRange:.25},stats:{speed:.15,damage:.15},maneuver:{}}
 });
-export const TACTIC_DEFINITIONS=Object.freeze({...TACTIC_MODULES,...TACTIC_CANDIDATES});
+export const TACTIC_DEFINITIONS=TACTIC_MODULES;
 export function tacticCopies(chassis,key){return chassis.tactics?.[key]||0;}
 export const TARGET_MODULES={
  executioner:{kill:1,matchElimination:2},guardian:{protection:1},skirmisher:{preferredRange:1},

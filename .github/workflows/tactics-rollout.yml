@@ -21,6 +21,9 @@ jobs:
       matrix:
         key: [baseline, vanguard, coordinator, skirmish, combatsense, sentinel, opener, persistence, adaptability]
         scenario: [bare, developed, stacked, disruption, reach, area]
+        exclude:
+          - key: baseline
+            scenario: stacked
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

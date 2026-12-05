@@ -69,11 +69,11 @@ test('baseline approach holding is available without an equipped tactic but not 
  b.baselineTactics=true;t.x=240;assert.equal(deliberateManeuver(b,u,t,stats(u),[t]),null);
 });
 
-test('unverified candidates never appear in live offers but can be assigned in private audit fixtures',()=>{
+test('all additional tactics appear in live offers and use real draft assignment',()=>{
  const p={hp:100,squad:[makeChassis('rogue')]};
  for(const key of ['sentinel','opener','persistence','adaptability']){
-  assert.equal(catalog.some(c=>c.key===key),false);
-  const offer={kind:'target',key,name:'Tactics: '+TACTIC_DEFINITIONS[key].name,uid:key};
+  assert.equal(catalog.some(c=>c.key===key),true);
+  const offer={...catalog.find(c=>c.key===key),uid:key};
   const m={players:[p],phase:'draft',draft:{pool:[offer],originalPool:[offer],order:[0],turn:0,picks:[]}};
   assign(m,0,key,0);assert.equal(equippedStrength(p.squad[0],key),1);
   assert.ok(cardDetail(offer));assert.ok(moduleGlyph(key));
