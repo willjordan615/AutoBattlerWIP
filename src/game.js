@@ -33,7 +33,7 @@ import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-04
 import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-04-celebrate-5353';
 import {createHealthTrails} from './browser/health-trail.js?v=2026-12-04-celebrate-5353';
 import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-04-celebrate-5353';
-import {createFinishBuffer,replayCamera,replayFrame,pairVictoryHighFives} from './browser/victory-replay.js?v=2026-12-04-celebrate-5353';
+import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-04-celebrate-5353';
 import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-04-celebrate-5353';
 import {drawArena} from './browser/arena-renderer.js?v=2026-12-04-celebrate-5353';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-04-celebrate-5353';
@@ -160,7 +160,7 @@ function finishFinale(){
  if(!finale)return;const {result,draft}=finale;cancelFinale();presentResult(result,draft);
 }
 function startFinale(sequence,result,draft){
- const lastBattle=sequence.frames.at(-1).battle,highFives=sequence.reducedMotion||profile.qualityFps<=20||sequence.hold<650?new Map():pairVictoryHighFives(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[]);
+ const lastBattle=sequence.frames.at(-1).battle,highFives=sequence.reducedMotion||profile.qualityFps<=20||sequence.hold<650?new Map():pairVictoryHighFives(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[],u=>standees.groupEmotesFor(u),result.round||1);
  stopFrame();replayDone=true;finale={sequence,result,draft,started:performance.now(),lastDraw:-Infinity};
  $('speed').disabled=true;$('round').textContent='Final moments';
  const renderFinale=now=>{
