@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tacticsFixture,auditTactics,tacticsTrial,benchmarkTactics,TACTICS_CANDIDATES} from '../scripts/tactics-audit.js';
-import {stats} from '../src/simulation.js';
+import {stats,spawn,makeChassis,ARENAS} from '../src/simulation.js';
+import {deliberateManeuver} from '../src/engine/movement.js';
 
 test('tactics audit matches the draft stat bonuses and isolates preference effects',()=>{
  const args={key:'duelist',type:'rogue',size:3,teams:4,seed:6101,stacks:2};
@@ -52,4 +53,37 @@ test('cross-category benchmark produces paired deltas for legal picks',()=>{
  const report=benchmarkTactics({seeds:1,sizes:[1],teams:[2],standings:['even'],keys:['combatSense','resolve','ranged']});
  assert.equal(report.pairedRounds,9);
  assert.ok(report.rows.every(r=>Object.values(r.delta).every(Number.isFinite)));
+});
+
+test('deliberate waiting requires a real approach and respects attack commitments',()=>{
+ const b=spawn(['bruiser','rogue'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],42);
+ const [u,e]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.2});
+ Object.assign(e,{x:290,y:200,cd:.8,intent:{x:-1,y:0}});
+ u.chassis.tacticsExperiment={hold:true};
+ const decide=()=>deliberateManeuver(b,u,e,stats(u),[e]);
+ assert.equal(decide()?.mode,'hold');
+ e.intent={x:1,y:0};assert.equal(decide(),null);
+ e.intent={x:-1,y:0};u.attack={phase:'windup'};assert.equal(decide(),null);
+ u.attack=null;delete u.chassis.tacticsExperiment;assert.equal(decide(),null);
+});
+test('withdrawal can reduce exposure during cooldown but does not abandon a finishing opportunity',()=>{
+ const b=spawn(['bruiser','rogue'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],43);
+ const [u,e]=b.units;
+ Object.assign(u,{x:200,y:200,cd:.9,hp:35});
+ Object.assign(e,{x:245,y:200,cd:0,intent:{x:0,y:0}});
+ u.chassis.tacticsExperiment={retreat:true};
+ const decide=()=>deliberateManeuver(b,u,e,stats(u),[e]);
+ const result=decide();assert.equal(result?.mode,'retreat');assert.ok(result.direction.x<0);
+ e.hp=1;assert.equal(decide(),null);
+});
+test('maneuver trial is deterministic and separate from the compound weights',()=>{
+ const args={key:'adaptive',type:'bruiser',size:1,teams:4,seed:7101};
+ const full=tacticsFixture({...args,arm:'candidate'}).players[0].squad[0];
+ const weights=tacticsFixture({...args,arm:'weights'}).players[0].squad[0];
+ assert.deepEqual(full.weights,weights.weights);
+ assert.ok(full.tacticsExperiment.retreat);assert.equal(weights.tacticsExperiment,undefined);
+ const result=tacticsTrial({...args,arm:'candidate'});
+ assert.deepEqual(result,tacticsTrial({...args,arm:'candidate'}));
+ assert.ok(result.deliberateHoldPct+result.deliberateRetreatPct<=100);
 });
