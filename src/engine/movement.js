@@ -57,16 +57,21 @@ function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
  }
  return best;
 }
-// Local decision layer enabled by drafted tactics.
+// Baseline fighters may wait for a demonstrably approaching opponent. Drafted
+// tactics additionally express their own hold, regroup and withdrawal priorities.
+const BASELINE_MANEUVER=Object.freeze({hold:true,approachOnly:true});
+const maneuverProfile=(state,u)=>u.chassis.tacticsProfile||(state.baselineTactics===false?null:BASELINE_MANEUVER);
+// Local decision layer; no movement or attack capability is granted.
 // It never grants movement, damage, invulnerability or cooldown bonuses.
 export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirclementContext(state,u,enemies)){
- const profile=u.chassis.tacticsProfile;
+ const profile=maneuverProfile(state,u);
  if(!profile||(u.attack&&!(profile.tempo&&u.attack.phase==='recovery'))||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
   u.tauntedUntil>state.time||u.ricochetStunUntil>state.time||terrainRecoveryActive(state,u,target))return null;
  const arena=state.arena,r=st.radius+3,d=distance(u,target);
  const ready=u.cd<=.10,access=engagementAccess(state,u,target,st);
  const otherAccess=enemies.some(e=>e!==target&&engagementAccess(state,u,e,st));
  const es=statsForExposure(target);
+ if(profile.approachOnly&&(access||d>st.range+Math.max(25,es.speed*.55)||otherAccess))return null;
  const finishing=access&&target.hp<=Math.max(1,st.damage-es.defense);
  const horizon=.55;
  const foes=enemies.filter(e=>e.hp>0).map(e=>{
@@ -91,6 +96,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  // If an enemy can already be attacked or exposes us, do not wait for another.
  if(profile.hold&&approaching&&!otherAccess&&!exposedAt(state,u,u,enemies)&&risk<.20&&pressure<.35)
   return {mode:'hold',direction:{x:0,y:0}};
+ if(profile.approachOnly)return null;
  if(profile.hold&&access&&d>=st.range*.66&&pressure<.30&&risk<.12&&
   (!ready||finishing)&&distance(u,targetForecast?.p||target)<=st.range+8)
   return {mode:'hold',direction:{x:0,y:0}};
@@ -344,9 +350,10 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  // Drafted tactics: evaluate deliberate local maneuvers after route commitments.
  // A short reevaluation interval reduces cost and twitching on mobile.
- if((u.chassis.tacticsProfile?.hold||u.chassis.tacticsProfile?.retreat)&&!recovering&&!u.navigation&&!u.localEscape){
+ const localProfile=maneuverProfile(state,u);
+ if((localProfile?.hold||localProfile?.retreat)&&!recovering&&!u.navigation&&!u.localEscape){
   const phase=u.attack?.phase||'free';
-  const tempo=u.chassis.tacticsProfile.tempo;
+  const tempo=localProfile.tempo;
   if(u.attack&&!(tempo&&phase==='recovery')||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;
   else if(!u.tacticalManeuver||state.time>=u.tacticalManeuver.until||u.tacticalManeuver.targetId!==target.id||tempo&&u.tacticalManeuver.phase!==phase){
    const result=deliberateManeuver(state,u,target,st,enemies,encirclement);

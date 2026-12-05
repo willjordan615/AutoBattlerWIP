@@ -57,3 +57,14 @@ test('tactical maneuvers remain deterministic and do not interrupt committed win
  };
  assert.deepEqual(run(),run());
 });
+
+test('baseline approach holding is available without an equipped tactic but not if attack access already exists',()=>{
+ const p=[{hp:100,squad:[makeChassis('rogue')]},{hp:100,squad:[makeChassis('bruiser')]}];
+ const b=spawn(p,{...ARENAS[0],obstacles:[]},17001);
+ const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:.2});Object.assign(t,{x:275,y:200,cd:1,intent:{x:-1,y:0}});
+ // The baseline can safely wait for a genuinely approaching opponent.
+ const decision=deliberateManeuver(b,u,t,stats(u),[t]);
+ assert.equal(decision?.mode,'hold');
+ b.baselineTactics=false;assert.equal(deliberateManeuver(b,u,t,stats(u),[t]),null);
+ b.baselineTactics=true;t.x=240;assert.equal(deliberateManeuver(b,u,t,stats(u),[t]),null);
+});

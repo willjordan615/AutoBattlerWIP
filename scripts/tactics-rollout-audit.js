@@ -25,6 +25,7 @@ export function trial({key,type,size,teams,seed,stacks=1,build='developed',oppos
  if(arm==='tactic')for(let i=0;i<stacks;i++)equip(players,0,0,key);
  if(arm==='stats')for(const [k,v] of Object.entries(TACTIC_MODULES[key].stats))players[0].squad[0].mods[k]+=v*stacks;
  const round=6+seed%3,b=spawn(players,ARENAS[seed%ARENAS.length],seed,round);
+ if(arm==='legacyBaseline')b.baselineTactics=false;
  b.decisionAudit={interval:1000000,limit:1};
  for(let i=0;i<900;i++)if(tick(b,STEP)!==null)break;
  const u=b.units[0],ranking=rankRound({players,seed,round},b),c=b.decisionAudit.units?.[u.id]?.counts||{};
@@ -38,11 +39,11 @@ export function trial({key,type,size,teams,seed,stacks=1,build='developed',oppos
 export function audit({key,seed=16201,seeds=8,stacks=1,build='developed',opposition='normal'}={}){
  const rows=[];
  for(const type of types)for(const size of [1,2,3])for(const teams of [2,4]){
-  if(TACTIC_MODULES[key].team&&size===1)continue;
+  if(TACTIC_MODULES[key]?.team&&size===1)continue;
   const row={key,type,size,teams,n:seeds,vsControl:{},vsStats:{}};
   for(let i=0;i<seeds;i++){
    const a={key,type,size,teams,seed:seed+i,stacks,build,opposition};
-   const control=trial(a),stat=trial({...a,arm:'stats'}),tactic=trial({...a,arm:'tactic'});
+   const control=key==='baseline'?trial({...a,arm:'legacyBaseline'}):trial(a),stat=key==='baseline'?control:trial({...a,arm:'stats'}),tactic=key==='baseline'?trial(a):trial({...a,arm:'tactic'});
    for(const k of Object.keys(control)){
     row.vsControl[k]=(row.vsControl[k]||0)+(tactic[k]-control[k])/seeds;
     row.vsStats[k]=(row.vsStats[k]||0)+(tactic[k]-stat[k])/seeds;
