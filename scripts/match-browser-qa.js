@@ -16,8 +16,13 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
+ const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
+ for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');}
+ await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .mode-choice').first().click();
  await phase('start');
+ for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');}
+ await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();
  await phase('draft');
  for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
@@ -56,6 +61,16 @@ try{
   }
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
  }
+ await page.locator('#speed').selectOption('4');
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
+ for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768]]){
+  await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
+  await inViewport('#advance',name+' result next draft');
+  assert.equal(await page.locator('#resultDetails').evaluate(el=>el.open),false);
+  await page.screenshot({path:'qa-artifacts/results-'+name+'.png'});
+ }
+ await page.locator('#resultDetails summary').click();assert.equal(await page.locator('#roundSummary').isVisible(),true);
+ await page.locator('#resultDetails summary').click();
  assert.deepEqual(errors,[]);
  console.log('Responsive arena, draft, and rotation browser checks passed');
 }finally{

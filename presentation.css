@@ -507,3 +507,110 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #choices>.draft-card{min-height:86px;padding:9px}
  #layout[data-phase=draft] #decision{padding:12px}
 }
+
+/* Compact phase layouts: decisions stay above optional inspection and reports.
+   Keep natural overflow at accessibility zoom and exceptionally short heights. */
+#layout[data-phase=results],#layout[data-phase=over]{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;max-width:640px;margin:auto}
+#layout[data-phase=results]>.standings-panel{grid-column:1;grid-row:1;padding:4px}
+#layout[data-phase=results]>#resultsPanel,#layout[data-phase=over]>#resultsPanel{grid-column:1;grid-row:auto;padding:8px}
+#layout[data-phase=results]>#resultsPanel{grid-row:2}
+#layout[data-phase=results]>#decision{
+ grid-column:1;grid-row:3;display:flex;align-items:center;gap:6px;padding:5px 8px
+}
+#layout[data-phase=results] #decision>#advance{flex:1;min-height:40px;margin:0}
+#layout[data-phase=results] #decision>#restart{flex:none;min-height:34px;margin:0;padding:4px 8px;font-size:11px}
+#layout[data-phase=results] #decision>#phaseInfo{flex:1;margin:0}
+#layout[data-phase=results]>#battlePanel{grid-column:1;grid-row:4}
+#layout[data-phase=results]>#advancedPanel{grid-column:1;grid-row:5}
+#layout[data-phase=over]>#decision{display:none}
+#layout[data-phase=over]>#advancedPanel{grid-column:1;grid-row:auto}
+#layout[data-phase=results] #resultHeadline,#layout[data-phase=over] #resultHeadline{margin:0 0 4px}
+#layout[data-phase=results] #resultHeadline>strong,#layout[data-phase=over] #resultHeadline>strong{font-size:24px}
+#layout[data-phase=results] #resultHeadline p,#layout[data-phase=over] #resultHeadline p{margin:2px 0;font-size:12px;line-height:1.25}
+#layout[data-phase=results] #results,#layout[data-phase=over] #results{margin:0}
+#layout[data-phase=results] .placement-row,#layout[data-phase=over] .placement-row{padding:4px 0;gap:6px;line-height:1.2}
+#layout[data-phase=results] .placement-row strong,#layout[data-phase=over] .placement-row strong{min-width:0;overflow-wrap:anywhere}
+#resultDetails{margin-top:4px;border-top:1px solid var(--line)}
+#resultDetails>summary{padding:7px 0;font-size:12px;color:var(--brass)}
+#resultDetails .round-stat{padding-top:5px;padding-bottom:5px}
+#layout[data-phase=over] #resultHeadline{padding:10px 8px}
+#layout[data-phase=over] #resultHeadline::before{width:26px;height:26px;margin-bottom:3px}
+#layout[data-phase=over] .match-actions{margin:8px 0 4px}
+#layout[data-phase=over] .match-metrics{gap:5px;margin:5px 0}
+#layout[data-phase=over] .match-metric{padding:6px;gap:2px}
+#layout[data-phase=over] .match-metric strong{font-size:18px}
+#layout[data-phase=start]>#decision{grid-column:1/-1;width:100%;max-width:460px;margin:auto}
+#layout[data-phase=start]>#advancedPanel,#layout[data-phase=start] #squad{display:none}
+#layout[data-phase=start] #phaseTitle{font-size:20px}
+#layout[data-phase=start] #phaseInfo{margin:3px 0 7px}
+#layout[data-phase=start] #choices>.chassis-choice{min-height:88px;padding-left:83px;margin:0}
+#layout[data-phase=start] #choices>.chassis-choice::before{width:60px;height:72px}
+#layout[data-phase=start] #restart{margin-top:7px;min-height:40px}
+#layout[data-phase=options] #decision{display:flex;flex-direction:column;gap:5px}
+#layout[data-phase=options] #restart{order:-2;margin:0;align-self:flex-start;width:auto;min-height:40px}
+#layout[data-phase=options] #phaseTitle{margin:0}
+#layout[data-phase=options] #phaseInfo{margin:0 0 4px}
+#layout[data-phase=options] .option-group>summary{padding:9px 0}
+#layout[data-phase=options] #settingsPanel{gap:6px}
+@media (orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] #fighterInfo[open]{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
+ #layout[data-phase=fight]>#battlePanel{width:100%}
+ #layout[data-phase=fight] #arena{width:min(100%,calc(max(160px,100dvh - 170px)*18/13));margin:auto}
+ #layout[data-phase=fight] #arena[data-wall=true]{width:min(100%,calc(max(160px,100dvh - 170px)*720/632))}
+}
+@media (max-height:760px) and (orientation:portrait){
+ #layout[data-phase=mode] #decision{margin-top:0;padding-bottom:9px}
+ #layout[data-phase=mode] #decision::before{height:clamp(85px,19dvh,140px);margin-bottom:-8px}
+ #layout[data-phase=mode] #phaseTitle{font-size:25px}
+ #layout[data-phase=mode] #phaseInfo{margin:3px 0 9px}
+ #layout[data-phase=mode] #choices{gap:5px}
+ #layout[data-phase=mode] .mode-choice{min-height:48px;padding-top:6px;padding-bottom:6px}
+ #layout[data-phase=mode] .mode-choice strong{font-size:17px}
+ #layout[data-phase=draft] #decision{padding:5px;gap:4px}
+ #layout[data-phase=draft] #phaseTitle{font-size:16px}
+ #layout[data-phase=draft] #choices{gap:4px}
+ #layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{padding:4px;gap:1px 4px}
+ #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){-webkit-line-clamp:2}
+}
+@media (min-width:1101px), (orientation:landscape) and (min-width:500px){
+ #layout[data-phase=results]{max-width:none;grid-template-columns:minmax(0,1fr) clamp(230px,32%,420px);grid-template-rows:auto auto auto auto;align-items:start}
+ #layout[data-phase=results]>.standings-panel{grid-column:2;grid-row:1}
+ #layout[data-phase=results]>#resultsPanel{grid-column:2;grid-row:2;min-width:0}
+ #layout[data-phase=results]>#decision{grid-column:2;grid-row:3}
+ #layout[data-phase=results]>#battlePanel{grid-column:1;grid-row:1/5;min-width:0}
+ #layout[data-phase=results]>#advancedPanel{grid-column:2;grid-row:4;padding:4px 8px}
+ #layout[data-phase=results] #arena{width:min(100%,calc(max(140px,100dvh - 125px)*18/13));margin:auto}
+ #layout[data-phase=results] #arena[data-wall=true]{width:min(100%,calc(max(140px,100dvh - 125px)*720/632))}
+ #layout[data-phase=results] #fighterInfo[open],#layout[data-phase=results] #resultDetails[open]{max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+ #layout[data-phase=over]{max-width:760px}
+ #layout[data-phase=start]>#decision{max-width:820px}
+ #layout[data-phase=start] #choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #layout[data-phase=start] #choices>.chassis-choice{min-height:105px;padding:7px}
+ #layout[data-phase=start] #choices>.chassis-choice::before{position:static;transform:none;width:52px;height:60px;margin:0 auto 3px}
+ #layout[data-phase=start] #choices>.chassis-choice strong{text-align:center;align-self:center}
+ #layout[data-phase=start] #restart{width:100%}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:600px){
+ #layout[data-phase=mode] #decision{max-width:720px;padding:8px;margin:0 auto}
+ #layout[data-phase=mode] #decision::before{display:none}
+ #layout[data-phase=mode] #phaseTitle{font-size:24px}
+ #layout[data-phase=mode] #phaseInfo{margin:2px 0 7px}
+ #layout[data-phase=mode] #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #layout[data-phase=mode] .mode-choice{min-height:46px;padding-top:5px;padding-bottom:5px}
+ #layout[data-phase=mode] .mode-choice strong{font-size:16px}
+ #layout[data-phase=mode] .mode-choice span{font-size:11px}
+ #layout[data-phase=results]{grid-template-columns:minmax(0,1fr) clamp(215px,37%,300px);gap:3px}
+ #layout[data-phase=results]>.standings-panel{display:none}
+ #layout[data-phase=results]>#resultsPanel{grid-row:1;padding:5px}
+ #layout[data-phase=results]>#decision{grid-row:2}
+ #layout[data-phase=results]>#advancedPanel{grid-row:3}
+ #layout[data-phase=results]>#battlePanel{grid-row:1/4;padding:3px}
+ #layout[data-phase=results] .battle-head{padding:2px}
+ #layout[data-phase=results] #arena{width:min(100%,calc(max(120px,100dvh - 94px)*18/13))}
+ #layout[data-phase=results] #arena[data-wall=true]{width:min(100%,calc(max(120px,100dvh - 94px)*720/632))}
+ #layout[data-phase=results] #fighterInfo>summary{padding:4px 0}
+ #layout[data-phase=results] #resultHeadline>strong{font-size:19px}
+ #layout[data-phase=results] .placement-row{font-size:11px;padding:3px 0}
+ #layout[data-phase=results] #decision>#advance{min-height:34px}
+ #layout[data-phase=results] #decision>#restart{min-height:30px}
+}
