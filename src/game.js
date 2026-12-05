@@ -160,7 +160,7 @@ function finishFinale(){
  if(!finale)return;const {result,draft}=finale;cancelFinale();presentResult(result,draft);
 }
 function startFinale(sequence,result,draft){
- const lastBattle=sequence.frames.at(-1).battle,highFives=sequence.reducedMotion||profile.qualityFps<=20||sequence.hold<650?new Map():pairVictoryHighFives(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[],u=>standees.groupEmotesFor(u),result.round||1);
+ const lastBattle=sequence.frames.at(-1).battle,highFives=sequence.reducedMotion||profile.qualityFps<=20||sequence.hold<650?new Map():pairGroupCelebrations(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[],u=>standees.groupEmotesFor(u),result.round||1);
  stopFrame();replayDone=true;finale={sequence,result,draft,started:performance.now(),lastDraw:-Infinity};
  $('speed').disabled=true;$('round').textContent='Final moments';
  const renderFinale=now=>{
