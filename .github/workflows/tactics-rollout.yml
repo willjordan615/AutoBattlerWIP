@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        key: [vanguard, coordinator, skirmish, combatsense]
+        key: [baseline, vanguard, coordinator, skirmish, combatsense]
         scenario: [bare, developed, stacked, disruption, reach, area]
     steps:
       - uses: actions/checkout@v4
