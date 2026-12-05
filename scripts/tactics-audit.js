@@ -16,7 +16,17 @@ export const TACTICS_CANDIDATES=Object.freeze({
  skirmisher:{preferredRange:1.2,safety:.55,damage:.9},
  coordinator:{allyProximity:1.0,protection:.55,damage:1.0},
  survivor:{safety:1.0,damage:.9,preferredRange:.55},
- strategist:{matchElimination:.55,roundElimination:.55,kill:.6,damage:1.1}
+ strategist:{matchElimination:.55,roundElimination:.55,kill:.6,damage:1.1},
+ deliberation:{},
+ adaptive:{damage:1.1,preferredRange:.6,safety:.4}
+});
+export const MANEUVER_PROFILES=Object.freeze({
+ deliberation:{hold:true,retreat:true,regroup:true},
+ adaptive:{hold:true,retreat:true,regroup:true},
+ combatSense:{hold:true},
+ vanguard:{hold:true,retreat:true,regroup:true},
+ skirmisher:{hold:true,retreat:true},
+ survivor:{hold:true,retreat:true,regroup:true}
 });
 export const TACTICS_REFERENCES=['burning','resolve','dash','dodge','regen','bruiser','rogue','ranged'];
 const pct=(n,d)=>d?100*n/d:0;
@@ -24,17 +34,18 @@ const average=(n,d)=>d?n/d:0;
 export function tacticsFixture({key,type,size,teams,seed,stacks=1,arm='control',standings='spread'}){
  if(!TARGET_MODULES[key]&&!TACTICS_CANDIDATES[key]&&!TACTICS_REFERENCES.includes(key))throw Error('Unknown audit key: '+key);
  if(!TYPES.includes(type)||![1,2,3].includes(size)||![2,3,4].includes(teams))throw Error('Invalid roster');
- if(!['control','stats','module','candidate','reference'].includes(arm)||!['spread','even'].includes(standings))throw Error('Invalid audit arm');
+ if(!['control','stats','module','candidate','weights','reference'].includes(arm)||!['spread','even'].includes(standings))throw Error('Invalid audit arm');
  const opponents=[12,48,92];
  const players=Array.from({length:teams},(_,i)=>({
   name:'P'+i,hp:standings==='even'?100:i===0?60:opponents[(i-1+seed%3)%3],
   streak:0,squad:Array.from({length:size},(_,j)=>makeChassis(TYPES[(TYPES.indexOf(type)+i+j)%TYPES.length]))
  }));
  const ch=players[0].squad[0];
- if(arm==='module'||arm==='candidate'){
+ if(arm==='module'||arm==='candidate'||arm==='weights'){
   const profile=arm==='module'?TARGET_MODULES[key]:TACTICS_CANDIDATES[key];
   if(!profile)throw Error('Invalid profile '+key);
   for(const [k,v] of Object.entries(profile))ch.weights[k]=(ch.weights[k]||0)+v*stacks;
+  if(arm==='candidate'&&MANEUVER_PROFILES[key])ch.tacticsExperiment={...MANEUVER_PROFILES[key]};
  }
  if(arm==='reference'){
   const card=catalog.find(c=>c.key===key);
@@ -66,6 +77,8 @@ export function tacticsTrial(options){
   idleWithoutAccessPct:pct(c.idleWithoutAccess||0,frames),
   switchPer100Frames:pct(c.actionSwitches||0,frames),
   intentDisagreementPct:pct(c.intentActionDisagreements||0,c.actionCalls||0),
+  deliberateHoldPct:pct(u.tacticsFrames?.hold||0,frames),deliberateRetreatPct:pct(u.tacticsFrames?.retreat||0,frames),
+  holdPct:pct(c['mode:hold']||0,frames),
   exposedRetargets:u.exposedRetargets||0,engagementRecoveries:u.engagementRecoveries||0};
 }
 export function auditTactics({keys=KEYS,seeds=2,seed=6101,sizes=[1,3],teams=[2,4],standings=['even','spread'],stackCounts=[1]}={}){
@@ -104,10 +117,14 @@ export function benchmarkTactics({seeds=2,seed=7101,sizes=[1,2,3],teams=[2,4],st
    const candidate=Object.hasOwn(TACTICS_CANDIDATES,key);
    if(size===1&&['vanguard','coordinator'].includes(key))continue;
    if(size===3&&TYPES.includes(key))continue;
-   const row={key,kind:candidate?'tactics':'reference',type,size,teams:teamCount,standings:profile,n:seeds,delta:{}};
+   const row={key,kind:candidate?'tactics':'reference',type,size,teams:teamCount,standings:profile,n:seeds,delta:{},maneuverDelta:{}};
    for(let i=0;i<seeds;i++){
     const result=tacticsTrial({key,type,size,teams:teamCount,standings:profile,seed:seed+i,arm:candidate?'candidate':'reference'});
-    for(const k of Object.keys(result))row.delta[k]=(row.delta[k]||0)+(result[k]-controls[i][k])/seeds;
+    const weightOnly=candidate&&MANEUVER_PROFILES[key]?tacticsTrial({key,type,size,teams:teamCount,standings:profile,seed:seed+i,arm:'weights'}):result;
+    for(const k of Object.keys(result)){
+     row.delta[k]=(row.delta[k]||0)+(result[k]-controls[i][k])/seeds;
+     row.maneuverDelta[k]=(row.maneuverDelta[k]||0)+(result[k]-weightOnly[k])/seeds;
+    }
    }
    rows.push(row);
   }
