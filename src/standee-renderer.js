@@ -3,7 +3,7 @@ import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-04-celebrate-5353';
 import {armoryPropPoint} from './armory-props.js?v=2026-12-04-celebrate-5353';
 import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-04-celebrate-5353';
-import {selectEmote} from './armory-emotes.js?v=2026-12-04-celebrate-5353';
+import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-04-celebrate-5353';
 import {weightedPose} from './browser/animation-motion.js?v=2026-12-04-celebrate-5353';
 import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-04-celebrate-5353';
 import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-04-celebrate-5353';
@@ -64,6 +64,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
  const armoryOutfit=p=>armoryEnabled&&Number.isInteger(p?.id)?resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type):null;
+ function groupEmotesFor(p){return equippedEmotes(armoryOutfit(p),'group');}
  function emoteFor(p,group,round,occurrence=0){return selectEmote(armoryOutfit(p),group,appearanceSeed,p.id,round,occurrence);}
  function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
  function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
@@ -175,5 +176,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {emoteFor,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {emoteFor,groupEmotesFor,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }
