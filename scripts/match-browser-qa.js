@@ -38,18 +38,24 @@ try{
  await page.locator('#advance').click();
  await phase('fight');
  await page.locator('#speed').selectOption('0.5');
- for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
+ for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
   assert.ok(arena&&standings,name+' arena and standings');
-  assert.equal(await page.locator('#arenaStage > .standings-panel').count(),1,name+' single mounted standings');
+  assert.equal(await page.locator('#arenaSurface > .standings-panel').count(),1,name+' single mounted standings');
   assert.equal(await page.locator('#standings .stand').count(),4,name+' four team health displays');
   assert.ok(standings.x>=arena.x-1&&standings.x+standings.width<=arena.x+arena.width+1,name+' standings aligned to arena width');
   const wall=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true');
-  if(wall&&height>260){
+  const slot=await page.locator('#arenaStage').boundingBox();
+  assert.ok(slot&&arena.width<=slot.width+1&&arena.height<=slot.height+1,name+' fit to actual slot');
+  const overlay=await page.locator('#arenaSurface > .standings-panel').evaluate(el=>getComputedStyle(el).position==='absolute');
+  const budget=slot.height-(overlay?0:36);
+  const expected=Math.min(slot.width,budget*(wall?720/632:720/520));
+  assert.ok(Math.abs(arena.width-expected)<=2,name+' maximizes uniform scale');
+  if(wall&&overlay){
    assert.ok(standings.y>=arena.y-1&&standings.y+standings.height<=arena.y+arena.height*112/632+1,name+' HUD stays within decorative wall');
   }else{
    assert.ok(standings.y+standings.height<=arena.y+1,name+' HUD above playable canvas');
