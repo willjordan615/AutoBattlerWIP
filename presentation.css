@@ -642,7 +642,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=fight] #fighterInfo:not([open]){max-height:none}
  #layout[data-phase=fight] #standings .stand,#layout[data-phase=draft] #standings .stand{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;text-align:left;gap:4px;padding:2px 4px 5px;border:0;border-left:2px solid currentColor;font-size:11px;line-height:1.15;min-width:0}
  #layout[data-phase=fight] #standings .stand>span:first-child,#layout[data-phase=draft] #standings .stand>span:first-child{grid-column:auto;min-width:0;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
- #layout[data-phase=fight] #standings .match-hp-bar,#layout[data-phase=draft] #standings .match-hp-bar{position:absolute;left:4px;right:4px;bottom:1px;width:auto;height:3px;grid-column:auto}
+ #layout[data-phase=fight] #standings .match-hp-bar,#layout[data-phase=draft] #standings .match-hp-bar{display:block;position:absolute;left:4px;right:4px;bottom:1px;width:auto;height:3px;grid-column:auto}
  #layout[data-phase=draft]>.standings-panel{padding:2px;border:0;box-shadow:none}
  #layout[data-phase=draft] #standings{gap:3px}
  #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(108px,19%) minmax(100px,17%);grid-template-areas:"title info info" "cards squad squad" "cards selection selection" "cards confirm skip" "cards leave leave";grid-template-rows:auto auto auto auto auto;align-content:start;align-items:start;gap:3px 5px;padding:4px;box-shadow:none}
@@ -725,10 +725,10 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #standings .stand{padding:1px 3px 4px;font-size:10px}
  #layout[data-phase=draft] #standings .stand>span:first-child{font-size:10px}
  #layout[data-phase=draft]>#decision{grid-area:decision}
- #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(65px,.65fr) minmax(65px,.65fr);grid-template-areas:"title info info info info" "cards cards cards cards cards" "selection selection selection confirm skip" "squad squad squad squad leave";grid-template-rows:auto auto auto auto;gap:2px 4px;padding:3px}
+ #layout[data-phase=draft] #decision{grid-template-columns:90px minmax(100px,1.3fr) repeat(3,minmax(0,1fr)) 100px 80px;grid-template-areas:"title info squad squad squad squad leave" "cards cards cards cards cards cards cards" "selection selection selection selection selection confirm skip";grid-template-rows:auto auto auto;gap:2px 4px;padding:3px}
  #layout[data-phase=draft] #phaseInfo{font-size:11px;text-align:right}
  #layout[data-phase=draft] #choices{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:3px}
- #layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{grid-template-columns:15px minmax(0,1fr) auto;grid-template-areas:"icon name kind" "summary summary summary" "owner owner owner";grid-template-rows:auto auto auto;gap:1px 3px;padding:3px;min-height:0}
+ #layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{grid-template-columns:15px minmax(0,1fr) auto;grid-template-areas:"icon name kind" "summary summary summary" "owner owner owner";grid-template-rows:auto auto auto;gap:0 3px;padding:2px 3px;min-height:0}
  #layout[data-phase=draft] #choices>.draft-card strong{font-size:12px}
  #layout[data-phase=draft] #choices>.draft-card .card-kind{font-size:9px}
  #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){font-size:11px;line-height:1.15}
@@ -737,7 +737,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #draftSelection:has(#slot) .draft-selection-head strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  #layout[data-phase=draft] #draftSelection select{flex:1 1 0;min-height:27px}
  #layout[data-phase=draft] #draftSelection .draft-more{min-height:27px}
- #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:29px;font-size:12px}
+ #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:29px;font-size:12px;white-space:nowrap}
  #layout[data-phase=draft] #squad{display:flex;flex-wrap:nowrap;gap:3px;align-items:center}
  #layout[data-phase=draft] #squad>strong{flex:none}
  #layout[data-phase=draft] #squad>.draft-squad-more{flex:none;min-height:23px}
