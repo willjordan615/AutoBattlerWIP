@@ -1,43 +1,43 @@
-import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-06-arena-shell-5403';
-import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-06-arena-shell-5403';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-06-wide-scene-5404';
+import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-06-wide-scene-5404';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
-import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-06-arena-shell-5403';
-import {QuickClient,savedSession} from './quick-client.js?v=2026-12-06-arena-shell-5403';
-import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-06-arena-shell-5403';
-import {loadGuest} from './guest-client.js?v=2026-12-06-arena-shell-5403';
-import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-06-arena-shell-5403';
-import {setupHistory} from './history-client.js?v=2026-12-06-arena-shell-5403';
-import {setupAccounts} from './account-client.js?v=2026-12-06-arena-shell-5403';
-import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-06-arena-shell-5403';
-import {createSettingsUI} from './settings-ui.js?v=2026-12-06-arena-shell-5403';
-import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-06-arena-shell-5403';
-import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-06-arena-shell-5403';
-import {createAudioManager} from './audio-manager.js?v=2026-12-06-arena-shell-5403';
-import {createMusicManager} from './music-manager.js?v=2026-12-06-arena-shell-5403';
-import {renderRoundResults} from './browser/results-view.js?v=2026-12-06-arena-shell-5403';
-import {renderInspectorView} from './browser/fighter-inspector.js?v=2026-12-06-arena-shell-5403';
-import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-06-arena-shell-5403';
-import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-06-arena-shell-5403';
-import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-06-arena-shell-5403';
-import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-06-arena-shell-5403';
-import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-06-arena-shell-5403';
-import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-06-arena-shell-5403';
-import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-06-arena-shell-5403';
-import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-06-arena-shell-5403';
-import {summonWarmTasks} from './browser/summoning.js?v=2026-12-06-arena-shell-5403';
-import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-06-arena-shell-5403';
-import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-06-arena-shell-5403';
-import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-06-arena-shell-5403';
-import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-06-arena-shell-5403';
-import {createHealthTrails} from './browser/health-trail.js?v=2026-12-06-arena-shell-5403';
-import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-06-arena-shell-5403';
-import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-06-arena-shell-5403';
-import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-06-arena-shell-5403';
-import {drawArena} from './browser/arena-renderer.js?v=2026-12-06-arena-shell-5403';
-import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-06-arena-shell-5403';
-import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-12-06-arena-shell-5403';
+import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-06-wide-scene-5404';
+import {QuickClient,savedSession} from './quick-client.js?v=2026-12-06-wide-scene-5404';
+import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-06-wide-scene-5404';
+import {loadGuest} from './guest-client.js?v=2026-12-06-wide-scene-5404';
+import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-06-wide-scene-5404';
+import {setupHistory} from './history-client.js?v=2026-12-06-wide-scene-5404';
+import {setupAccounts} from './account-client.js?v=2026-12-06-wide-scene-5404';
+import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-06-wide-scene-5404';
+import {createSettingsUI} from './settings-ui.js?v=2026-12-06-wide-scene-5404';
+import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-06-wide-scene-5404';
+import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-06-wide-scene-5404';
+import {createAudioManager} from './audio-manager.js?v=2026-12-06-wide-scene-5404';
+import {createMusicManager} from './music-manager.js?v=2026-12-06-wide-scene-5404';
+import {renderRoundResults} from './browser/results-view.js?v=2026-12-06-wide-scene-5404';
+import {renderInspectorView} from './browser/fighter-inspector.js?v=2026-12-06-wide-scene-5404';
+import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-06-wide-scene-5404';
+import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-06-wide-scene-5404';
+import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-06-wide-scene-5404';
+import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-06-wide-scene-5404';
+import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-06-wide-scene-5404';
+import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-06-wide-scene-5404';
+import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-06-wide-scene-5404';
+import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-06-wide-scene-5404';
+import {summonWarmTasks} from './browser/summoning.js?v=2026-12-06-wide-scene-5404';
+import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-06-wide-scene-5404';
+import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-06-wide-scene-5404';
+import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-06-wide-scene-5404';
+import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-06-wide-scene-5404';
+import {createHealthTrails} from './browser/health-trail.js?v=2026-12-06-wide-scene-5404';
+import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-06-wide-scene-5404';
+import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-06-wide-scene-5404';
+import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-06-wide-scene-5404';
+import {drawArena} from './browser/arena-renderer.js?v=2026-12-06-wide-scene-5404';
+import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-06-wide-scene-5404';
+import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-12-06-wide-scene-5404';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
@@ -262,8 +262,8 @@ function render(){if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialo
  if(view==='fight'){status.textContent='Combat running';phase.textContent='Combat in progress';info.textContent='Round picks'}
  if(view==='results'){status.textContent='Round complete';phase.textContent='Round '+lastResult.round+' complete';info.textContent='';if(!online){advance.style.display='';advance.disabled=false;advance.textContent='Next draft'}else info.textContent='Next draft starts automatically.'}
  if(view==='over'){status.textContent='Match complete';phase.textContent='Match complete';info.textContent=match.players.find(p=>p.hp>0)?.name+' wins the match!'}
- $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';renderSquadView({$,match,localSeat,COLORS,view,showDetails:showDraftDetails});renderStandings();renderDraftHistory();renderInspector();prepareGraphics();alignNewDraft();phaseTransitions.sync(view,view==='results'||view==='over'?lastResult?.round:match?.round,{reducedMotion:settings.reducedMotion,systemReducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,hidden:document.hidden});}
-function selectFighter(owner,slot){$('fighterInfo').open=true;inspected={owner,slot};renderInspector();draw()}
+ $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';renderSquadView({$,match,localSeat,COLORS,view,showDetails:showDraftDetails,selectFighter,inspected});renderStandings();renderDraftHistory();renderInspector();prepareGraphics();alignNewDraft();phaseTransitions.sync(view,view==='results'||view==='over'?lastResult?.round:match?.round,{reducedMotion:settings.reducedMotion,systemReducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,hidden:document.hidden});}
+function selectFighter(owner,slot){$('fighterInfo').open=true;inspected={owner,slot};for(const row of $('squad').children){if(row.dataset.squadSlot!==undefined)row.setAttribute('aria-pressed',String(owner===localSeat&&Number(row.dataset.squadSlot)===slot));}renderInspector();draw()}
 function renderInspector(){renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen:value=>{advancedOpen=value;},selectFighter,COLORS});}
 canvas.addEventListener('click',event=>{
  if(!battle||!match)return;
@@ -328,7 +328,7 @@ function drawMovement(renderBattle=battle){drawMovementEffects({battle:renderBat
 function draw(alpha=1){if(view==='draft'||finale)return;standees.setAppearanceSeed(match?.seed);const artBattle=battle&&visualBattle?.tick===battle.tick?visualBattle:battle;const renderBattle=view==='fight'&&!replayDone&&!settings.reducedMotion?liveRenderBattle(previousMotion,artBattle,alpha):artBattle;drawArena({ctx,profile,standeeActive,standees,battle:renderBattle,COLORS,localSeat,inspected,settings,entrance:entranceElapsed(),summoning:view==='fight'&&!replayDone&&(!battle||battle.tick===0||battle.time<.35)&&(!online?localCombatStart===0||settings.reducedMotion||entranceElapsed()!==null:entranceElapsed()!==null),appearance:appearanceFor,healthTrails:healthTrails.poses,defeats:effects,drawEffects:()=>drawEffects(renderBattle),drawMovementEffects:()=>drawMovement(renderBattle)});}
 function step(){if(view!=='fight'||replayDone||finale)return;previousMotion=motionSnapshot(visualBattle||battle);const result=tick(battle,STEP);visualBattle=animationMotion.decorate(battle);healthTrails.sync(battle);collectEffects(result!==null);if(!settings.reducedMotion||result!==null)finishBuffer.capture(visualBattle,settings.reducedMotion?effects.filter(e=>e.kind==='defeat'):effects,settings.reducedMotion?[]:particles.active,result!==null,healthTrails.poses);for(const event of battle.events.splice(0))log(event);if(result!==null){$('timer').textContent=battle.time.toFixed(1)+'s';}if(result!==null){if(online)replayDone=true;else endCombat();}else if($('fighterInfo').open&&inspected&&battle.tick%6===0)renderInspector()}
 function loop(now){if(document.hidden||view!=='fight'||replayDone)return;const elapsed=Math.max(0,now-last),dt=Math.min(.08,elapsed/1000),workStart=performance.now();last=now;if(entranceElapsed()!==null){$('round').textContent='Round '+match.round+' · Ready';if(frameGate.due(now,profile.fps))draw();scheduleFrame();return;}if(battle?.tick===0)$('round').textContent='Round '+match.round;if(view==='fight'&&!replayDone){if(online){const target=Math.max(0,Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000)));let count=0;while(battle.tick<target&&count++<30&&!replayDone&&view==='fight')step();}else{acc+=dt*Number($('speed').value||1);let count=0;while(acc>=STEP&&count++<12&&view==='fight'){step();acc-=STEP}}}if(view!=='fight'||replayDone||frameGate.due(now,profile.fps)){const timer=$('timer'),value=battle.time.toFixed(1)+'s';if(timer.textContent!==value)timer.textContent=value;const alpha=online?(estimatedServerTime()-onlineState.startedAt)/(STEP*1000)-battle.tick:acc/STEP;draw(alpha);}if(view==='fight'&&!replayDone&&!finale){if(settingsUI&&Number($('speed').value||1)===1)settingsUI.recommend(advisor.observe({elapsed,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset}));scheduleFrame();}}
-$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.4.3',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';render();}};$('restart').onclick=reset;applyGraphics(settings);reset();if(typeof window!=='undefined'){historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;},onIdentityChange:()=>{analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;
+$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.4.4',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';render();}};$('restart').onclick=reset;applyGraphics(settings);reset();if(typeof window!=='undefined'){historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;},onIdentityChange:()=>{analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;
 async function discoverQuick(){if(discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode')connectQuick(null,token);}catch{if(!online)$('guestName').textContent='Local guest';}finally{discovering=false;}}
 if(typeof window!=='undefined'){if(resumeToken&&view==='mode'){connectQuick(null,resumeToken);loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{});}else discoverQuick();
  setInterval(checkServerHealth,30000);checkServerHealth();

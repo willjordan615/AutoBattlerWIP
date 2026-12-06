@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#343b39"/><stop offset="1" stop-color="#222a29"/></linearGradient>
+  <pattern id="courses" width="220" height="100" patternUnits="userSpaceOnUse">
+   <path fill="#383d39" d="M0 0h220v100H0z"/>
+   <path fill="#3e433e" d="M3 3h104v43H3zm111 50h103v44H114z"/>
+   <path fill="none" stroke="#252c2b" stroke-width="3" d="M0 0h220M0 50h220M110 0v50M0 50v50M220 50v50"/>
+   <path fill="none" stroke="#77776a" stroke-opacity=".25" d="M3 3h104M113 53h104"/>
+  </pattern>
+  <radialGradient id="light"><stop stop-color="#b89a65" stop-opacity=".14"/><stop offset="1" stop-color="#b89a65" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#151c1c" stop-opacity=".2"/><stop offset=".55" stop-color="#151c1c" stop-opacity=".5"/><stop offset="1" stop-color="#151c1c" stop-opacity=".9"/></linearGradient>
+  <g id="pillar" stroke="#202827" stroke-width="4" stroke-linejoin="round">
+   <path fill="#4c4e44" d="M0 0h75v760H0z"/><path fill="#606054" d="M0 0h16v760H0z"/><path fill="#363c37" d="M59 0h16v760H59z"/>
+   <path fill="#56594c" d="M-15 0h105v35H-15zM-8 35h91v22H-8zM-8 720h91v24H-8zM-18 744h111v25H-18z"/>
+   <path stroke="#8c8066" stroke-width="2" d="M-12 6h100M-5 41h85M-15 750h105"/>
+  </g>
+  <g id="alcove" stroke="#222927" stroke-linejoin="round">
+   <path d="M0 442V153Q0 0 130 0T260 153V442Z" fill="#202827" stroke-width="8"/>
+   <path d="M20 442V153Q20 22 130 22T240 153V442" fill="none" stroke="#686858" stroke-width="8"/>
+   <path d="M30 442V155Q30 34 130 34T230 155V442" fill="none" stroke="#383f39" stroke-width="5"/>
+   <path fill="#363c36" stroke-width="3" d="M-5 440h270v22H-5z"/>
+  </g>
+ </defs>
+ <path fill="url(#stone)" d="M0 0h1600v1000H0z"/>
+ <path fill="url(#courses)" d="M0 0h1600v745H0z"/>
+ <g opacity=".8">
+  <use href="#alcove" x="85" y="155"/><use href="#alcove" x="470" y="155"/>
+  <use href="#alcove" x="855" y="155"/><use href="#alcove" x="1240" y="155"/>
+  <use href="#pillar" x="22" y="0"/><use href="#pillar" x="379" y="0"/>
+  <use href="#pillar" x="764" y="0"/><use href="#pillar" x="1149" y="0"/><use href="#pillar" x="1503" y="0"/>
+ </g>
+ <g fill="#48443b" stroke="#252b29" stroke-width="4">
+  <path d="M0 75h1600v33H0zM0 113h1600v13H0zM0 686h1600v40H0zM0 729h1600v25H0z"/>
+ </g>
+ <g fill="#b29b70" opacity=".38"><path d="M0 79h1600v3H0zM0 691h1600v3H0z"/></g>
+ <g fill="#2d3533" stroke="#242b29" stroke-width="3">
+  <path d="M0 755h1600v245H0z"/>
+  <path d="M0 835h1600M0 920h1600M160 755 45 1000M480 755 400 1000M800 755v245M1120 755l80 245M1440 755l115 245" fill="none"/>
+ </g>
+ <ellipse cx="200" cy="325" rx="300" ry="340" fill="url(#light)"/>
+ <ellipse cx="1400" cy="325" rx="300" ry="340" fill="url(#light)"/>
+ <path fill="url(#shade)" d="M0 0h1600v1000H0z"/>
+</svg>
