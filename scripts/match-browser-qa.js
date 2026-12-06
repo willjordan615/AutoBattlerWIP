@@ -13,6 +13,11 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});
+ for(const [asset,mime] of [['game-shell.css','text/css'],['assets/art/arena-surround.svg','image/svg+xml']]){
+  const res=await page.request.get('http://127.0.0.1:'+server.address().port+'/'+asset);
+  assert.equal(res.status(),200,asset+' served');
+  assert.ok(res.headers()['content-type'].startsWith(mime),asset+' content type');
+ }
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
