@@ -6,6 +6,8 @@ on:
       - 'style.css'
       - 'index.html'
       - 'src/game.js'
+      - 'src/browser/**'
+      - 'tests/fullscreen.test.js'
       - 'scripts/match-browser-qa.js'
       - '.github/workflows/match-browser-qa.yml'
   workflow_dispatch:

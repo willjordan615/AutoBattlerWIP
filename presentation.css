@@ -647,15 +647,15 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #standings{gap:3px}
  #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(108px,19%) minmax(100px,17%);grid-template-areas:"title info info" "cards squad squad" "cards selection selection" "cards confirm skip" "cards leave leave";grid-template-rows:auto auto auto auto auto;align-content:start;align-items:start;gap:3px 5px;padding:4px;box-shadow:none}
  #layout[data-phase=draft] #choices{align-self:start;align-content:start;grid-auto-rows:max-content;gap:3px}
- #layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{grid-template-columns:16px minmax(0,1fr) auto;grid-template-areas:"icon name kind" "summary summary summary" "owner owner owner";grid-template-rows:auto auto auto;gap:2px 3px;min-height:0;padding:4px;align-items:start}
+ #layout[data-phase=draft] #choices>.draft-card,#layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable),#layout[data-phase=draft] #choices>.draft-card.claimed:disabled{grid-template-columns:16px minmax(0,1fr) auto;grid-template-areas:"icon name name" "summary summary summary" "kind owner owner";grid-template-rows:auto auto auto;gap:2px 3px;min-height:0;padding:4px;align-items:start}
  #layout[data-phase=draft] #choices>.draft-card::before{width:16px;height:16px}
  #layout[data-phase=draft] #choices>.draft-card strong{font-size:13px;line-height:1.12}
  #layout[data-phase=draft] #choices>.draft-card .card-kind{font-size:9px;align-self:center}
  #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){display:block;overflow:visible;font-size:11px;line-height:1.17}
  #layout[data-phase=draft] #choices>.draft-card .draft-owner{margin:0;font-size:10px}
- #layout[data-phase=draft] #squad{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;gap:2px}
- #layout[data-phase=draft] #squad>strong{grid-column:1/4;grid-row:1}
- #layout[data-phase=draft] #squad>.draft-squad-more{grid-column:4;grid-row:1;padding:2px 4px;min-height:24px;white-space:nowrap}
+ #layout[data-phase=draft] #squad{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:2px}
+ #layout[data-phase=draft] #squad>strong{grid-column:1/3;grid-row:1}
+ #layout[data-phase=draft] #squad>.draft-squad-more{grid-column:3;grid-row:1;padding:2px 4px;min-height:24px;white-space:nowrap}
  #layout[data-phase=draft] #squad>.fighter{grid-row:2;padding:2px 1px}
  #layout[data-phase=draft] #draftSelection{gap:3px}
  #layout[data-phase=draft] #draftSelection select{flex:1 1 44%;min-height:29px;font-size:11px;padding:2px}
@@ -701,5 +701,4 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #phaseTitle{font-size:14px}
  #layout[data-phase=draft] #squad>.fighter .fighter-name{font-size:10px}
  #layout[data-phase=draft] #choices>.draft-card strong{font-size:12px}
- #layout[data-phase=draft] #choices>.draft-card .card-kind{font-size:8px}
 }
