@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-06-wide-scene-5404';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-06-desktop-board-5405';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip} from '../headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
@@ -38,6 +38,10 @@ if(view==='draft'){
  detail.append(heading);
  if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=()=>showDetails(card.name,cardDetail(card));detail.append(more);}
  selection.append(detail);
+ if(card){
+  const description=document.createElement('p');description.className='draft-desktop-detail';
+  description.textContent=cardDetail(card);selection.append(description);
+ }
 }
 if(card&&card.kind!=='unit'){
  const slot=document.createElement('select');slot.id='slot';

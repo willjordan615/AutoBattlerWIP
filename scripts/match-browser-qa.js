@@ -42,12 +42,23 @@ try{
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();
  await phase('draft');
- for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
+ for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
+  if(width>=1101&&height>=650){
+   const card=page.locator('#choices .draft-card:not(:disabled)').first();
+   await card.click();
+   assert.ok(await page.locator('.draft-desktop-detail').isVisible(),name+' inline card description');
+   assert.ok((await page.locator('.draft-desktop-detail').textContent()).trim().length>0);
+   const offers=page.locator('#choices'),squad=page.locator('#squad');
+   const a=await offers.boundingBox(),b=await squad.boundingBox();
+   assert.ok(a.x+a.width<=b.x+1,name+' offers beside assignment rail');
+   for(const selector of ['#choices','#advance','#skipDraft','#restart'])await inViewport(selector,name+' draft');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no draft page scrolling');
+  }
   await page.screenshot({path:'qa-artifacts/draft-'+name+'.png',fullPage:true});
  }
  await page.setViewportSize({width:844,height:390});
@@ -122,10 +133,22 @@ try{
  await page.locator('#speed').selectOption('4');
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
  assert.equal(await page.locator('#layout > .standings-panel').count(),1,'standings returned to results layout');
- for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768]]){
+ for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
   await inViewport('#advance',name+' result next draft');
   assert.equal(await page.locator('#resultDetails').evaluate(el=>el.open),false);
+  if(width>=1101&&height>=650){
+   const arena=page.locator('#arena'),before=await arena.boundingBox();
+   const slot=await page.locator('#arenaStage').boundingBox();
+   const ratio=await arena.evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
+   assert.ok(Math.abs(before.width-Math.min(slot.width,slot.height*ratio))<=2,name+' result arena fitted');
+   await page.locator('#resultDetails summary').click();
+   await inViewport('#advance',name+' expanded result action');
+   const after=await arena.boundingBox();
+   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable results arena '+key);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no results page scrolling');
+   await page.locator('#resultDetails summary').click();
+  }
   await page.screenshot({path:'qa-artifacts/results-'+name+'.png'});
  }
  await page.locator('#resultDetails summary').click();assert.equal(await page.locator('#roundSummary').isVisible(),true);
