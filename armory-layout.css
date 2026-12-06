@@ -31,3 +31,14 @@
  .armory-preview-column{position:static}
  .armory-gear{max-height:none;overflow:visible}
 }
+
+/* Compact catalog tools, shared by phone and desktop. */
+.armory-browse-tools,.armory-browse-info{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+.armory-browse-tools input{min-width:0;flex:1;width:100%;height:42px;background:#1d2528;border:1px solid #8b795c;border-radius:4px;color:var(--paper);padding:8px;font:inherit;font-size:14px}
+.armory-browse-tools button,.armory-browse-info button{flex:none;margin:0;font-size:12px;min-height:40px;padding:6px 9px}
+.armory-browse-info output{flex:1;color:var(--muted);font-size:12px}
+.armory-gear .armory-item[hidden],#gearEmpty[hidden]{display:none}
+.armory-gear .armory-item{position:relative}
+.armory-gear .armory-item.is-favorite::after{content:"★";position:absolute;top:3px;right:5px;color:var(--action-focus);font-size:13px;pointer-events:none}
+#gearEmpty{padding:12px 4px}
+@media(max-width:350px){.armory-browse-tools button,.armory-browse-info button{padding:4px 6px;font-size:11px}}
