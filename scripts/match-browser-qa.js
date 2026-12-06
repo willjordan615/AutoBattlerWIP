@@ -16,6 +16,18 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
+ // Fullscreen is optional; exercise the real browser API where available.
+ const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
+ if(fullscreenSupported){
+  const toggle=page.locator('#fullscreenToggle');
+  assert.ok(await toggle.isVisible(),'fullscreen opt-in visible');
+  await toggle.click();
+  await page.waitForFunction(()=>!!document.fullscreenElement);
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  await toggle.click();
+  await page.waitForFunction(()=>!document.fullscreenElement);
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+ }else assert.equal(await page.locator('#fullscreenToggle').isVisible(),false);
  const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');}
  await page.setViewportSize({width:390,height:844});
