@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-05-arena-ui-5402';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-06-short-landscape-5403';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip} from '../headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
@@ -17,7 +17,7 @@ export function renderDraftView({view,completedDraft,match,status,phase,info,onl
   b.classList.add('claimed');if(pick.player===localSeat)b.classList.add('own-claim');
   const tag=document.createElement('sup');
   tag.className='draft-owner';
-  tag.textContent=pick.player===localSeat?'You':match.players[pick.player].name;tag.style.color=COLORS[pick.player];b.setAttribute('data-owner',String(pick.player));
+  tag.textContent=pick.player===localSeat?'You':match.players[pick.player].name;tag.title=tag.textContent;tag.style.color=COLORS[pick.player];b.setAttribute('data-owner',String(pick.player));
   b.append(tag);
   b.setAttribute('aria-label',card.name+', selected by '+(pick.player===localSeat?'you':match.players[pick.player].name));
  }else if(!legal(match.players[localSeat],card)&&view==='draft'){
