@@ -11,7 +11,7 @@
  .armory-preview-column{grid-column:1;grid-row:2/4;position:sticky;top:12px}
  .armory-stage{background:radial-gradient(ellipse at 42% 61%,#77705b,#343c3c 72%)}
  .armory-fit{grid-template-columns:minmax(0,1fr) minmax(132px,150px);gap:clamp(8px,1.2vw,18px);padding:clamp(10px,1.5vw,20px)}
- .armory-stage #preview{display:block;width:min(100%,clamp(240px,calc(100dvh - 230px),450px));max-width:none;height:auto;aspect-ratio:264/280}
+ .armory-stage #preview{display:block;width:min(100%,264px);max-width:264px;height:auto;aspect-ratio:264/280}
  .armory-piece-scale{max-width:250px;margin:4px auto 0}
  .armory-nudge{padding:12px 5px}
  .armory-team{padding-bottom:14px}
@@ -19,7 +19,7 @@
  #choices.armory-roles>.chassis-choice{min-height:86px;padding:54px 4px 7px}
  #choices.armory-roles>.chassis-choice::before{width:48px;height:48px}
  .armory-tabs button{min-height:42px}
- .armory-gear{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));max-height:clamp(180px,42dvh,480px);overflow:auto;overscroll-behavior:contain;padding:3px 5px 5px 3px;scroll-padding:6px}
+ .armory-gear{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));max-height:clamp(130px,calc(100dvh - 550px),340px);overflow:auto;overscroll-behavior:contain;padding:3px 5px 5px 3px;scroll-padding:6px}
  .armory-gear .armory-item{min-height:90px;padding:8px 4px}
  .armory-item canvas,.armory-empty{max-width:64px}
  .armory-item span:not(.armory-empty){font-size:12px}
