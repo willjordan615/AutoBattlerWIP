@@ -13,10 +13,11 @@ export function fighterInspectionStats(match,inspected,battle){
 export function refreshInspectorLive({root,match,inspected,battle}){
  const values=fighterInspectionStats(match,inspected,battle);if(!values)return;
  for(const node of root.querySelectorAll?.('[data-live-stat]')||[]){const value=values[node.dataset.liveStat];if(value!==undefined&&node.textContent!==value)node.textContent=value;}
+ root.refreshDiagnostics?.();
 }
 export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen,selectFighter,COLORS,localSeat=0,page='stats',onPageChange=()=>{}}){
  const root=$('inspector');if(!root)return;
- root.replaceChildren();
+ root.replaceChildren();root.refreshDiagnostics=null;
  
  if(!match){const p=document.createElement('p');p.className='muted';p.textContent='Select a character during combat or between rounds.';root.append(p);return}
  const picker=document.createElement('div');picker.className='inspector-picker';
@@ -29,7 +30,7 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
   picker.append(teamRow);
   const fighters=document.createElement('div');fighters.className='inspector-fighters';
   for(const [slot,ch] of match.players[owner].squad.entries()){
-   const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent=(slot+1)+' '+CHASSIS[ch.type].name;btn.setAttribute('data-art',ch.type);btn.setAttribute('aria-pressed',String(inspected?.owner===owner&&inspected.slot===slot));btn.onclick=()=>selectFighter(owner,slot);fighters.append(btn);
+   const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent=(slot+1)+' '+CHASSIS[ch.type].name;if(owner===localSeat)btn.setAttribute('data-art',ch.type);btn.setAttribute('aria-pressed',String(inspected?.owner===owner&&inspected.slot===slot));btn.onclick=()=>selectFighter(owner,slot);fighters.append(btn);
   }
   picker.append(fighters);
  }else match.players.forEach((p,owner)=>p.squad.forEach((ch,slot)=>{const btn=document.createElement('button');btn.className='secondary';btn.textContent=p.name+' · '+(slot+1)+' '+CHASSIS[ch.type].name;btn.style.color=COLORS[owner];btn.style.borderColor=COLORS[owner];btn.setAttribute('aria-pressed',String(inspected?.owner===owner&&inspected?.slot===slot));btn.onclick=()=>selectFighter(owner,slot);picker.append(btn)}));
@@ -72,8 +73,13 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
  if(!all.size)moduleRows.textContent='None';destination.append(moduleRows);
  if(pages.tactics){destination=pages.tactics;section('Tactical overview');}
  const preferences=METRICS.filter(k=>ch.weights[k]>0).sort((a,b)=>ch.weights[b]-ch.weights[a]);line('Tactical preferences',preferences.slice(0,3).map(k=>LABELS[k]||k).join(' · ')||'Default');
- const advanced=document.createElement('details');advanced.open=advancedOpen;advanced.ontoggle=()=>{onAdvancedOpen(advanced.open)};const summary=document.createElement('summary');summary.textContent='Advanced simulation data';advanced.append(summary);destination.append(advanced);destination=advanced;
+ const advanced=document.createElement('details');advanced.open=advancedOpen;advanced.ontoggle=()=>{onAdvancedOpen(advanced.open);root.refreshDiagnostics?.();};const summary=document.createElement('summary');summary.textContent='Advanced simulation data';advanced.append(summary);destination.append(advanced);destination=advanced;
  section('AI weights · exact values');for(const key of METRICS)line(LABELS[key]||key,format(ch.weights[key]||0));
+ const diagnostic=document.createElement('div');advanced.append(diagnostic);
+ const updateDiagnostic=()=>{
+  if(!advanced.open)return;
+  if(view==='fight'&&pages.tactics?.hidden)return;
+  diagnostic.replaceChildren();destination=diagnostic;
  if(live&&battle){
   section('Combat decision · '+format(battle.time)+'s');
   const enemies=battle.units.filter(u=>u.hp>0&&u.owner!==live.owner);
@@ -98,6 +104,8 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
   for(const [key,seconds] of Object.entries(UTILITY_COOLDOWNS))if(st[key])line(key+' ×'+st[key],format(Math.max(0,(live.mobilityCd?.[key]||0)-battle.time))+'s remaining / '+seconds+'s base');
   if(live.evadingUntil>battle.time)line('Evading',format(live.evadingUntil-battle.time)+'s');
   if(live.phasingUntil>battle.time)line('Follow Through',format(live.phasingUntil-battle.time)+'s');
- }else if(battle&&view!=='fight'){const note=document.createElement('p');note.className='muted';note.textContent='Round complete. Configuration is current; the last combat state is shown when available.';root.append(note)}
+ }else if(battle&&view!=='fight'){const note=document.createElement('p');note.className='muted';note.textContent='Round complete. Configuration is current; the last combat state is shown when available.';diagnostic.append(note)}
+ };
+ root.refreshDiagnostics=updateDiagnostic;updateDiagnostic();
 }
 function lineOfSight(battle,a,b){const arena=battle?.arena;if(!arena)return true;return !arena.obstacles.some(o=>{const steps=24;for(let i=0;i<=steps;i++){const x=a.x+(b.x-a.x)*i/steps,y=a.y+(b.y-a.y)*i/steps;if(x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)return true}return false})}
