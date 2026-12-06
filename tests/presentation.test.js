@@ -114,3 +114,17 @@ test('desktop Armory has one responsive preview and one set of customization con
  assert.match(preview,/ctx\.scale\(resolution,resolution\);ctx\.translate\(12,25\)/);
  assert.ok(server.includes('armory-layout\\.css'));
 });
+
+test('shared action states preserve draft cards and swatches, and Armory browsing stays local',()=>{
+ const css=read('presentation.css'),layout=read('armory-layout.css'),html=read('armory.html'),js=read('src/armory-preview.js');
+ for(const token of ['--action-primary','--action-secondary','--action-selected','--action-focus'])assert.ok(css.includes(token));
+ assert.ok(css.includes('button:not(.choice):not(.fighter):not([data-color])'));
+ assert.ok(css.includes('.armory-back:focus-visible'));
+ for(const id of ['gearSearch','favoritesOnly','favoritePiece','gearCount','gearEmpty'])assert.equal(html.split('id="'+id+'"').length,2,id);
+ assert.match(layout,/\.armory-gear \.armory-item\[hidden\]/);
+ assert.ok(js.includes("autobattler.armory.favorites.v1"));
+ assert.ok(js.includes("saved.filter(id=>knownFavorites.has(id))"));
+ assert.ok(js.includes("gearSearch').oninput=filterGear"));
+ assert.ok(js.includes("query&&!b.dataset.name.includes(query)||only&&!liked"));
+ assert.ok(js.includes("localStorage.setItem(favoriteKey,JSON.stringify([...favorites]))"));
+});
