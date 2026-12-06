@@ -51,7 +51,23 @@ try{
   const card=page.locator('#choices .draft-card:not(:disabled):not([data-kind=unit])').first();
   if(await card.count())await card.click();else await page.locator('#choices .draft-card:not(:disabled)').first().click();
   assert.ok(await page.locator('.draft-assignment-preview').isVisible(),name+' pending assignment');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  if(width<1101){
+   assert.equal(await page.locator('#draftOpponents').isVisible(),false,name+' compact scouting access');
+   await page.locator('.draft-squad-more').click();
+   assert.match(await page.locator('#draftInfoDialog').textContent(),/Bot 1/);
+   await page.locator('#draftInfoDialog button').click();
+   await page.evaluate(()=>window.scrollTo(0,0));
+   for(const selector of ['#choices','#advance','#skipDraft'])await inViewport(selector,name+' draft');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no draft page scrolling');
+  }
   if(width>=1101&&height>=650){
+   const opponents=page.locator('#draftOpponents');
+   assert.ok(await opponents.isVisible(),name+' opponent scouting visible');
+   assert.equal(await opponents.locator('.draft-opponent-team').count(),3);
+   const offersBox=await page.locator('#choices').boundingBox(),scoutingBox=await opponents.boundingBox();
+   assert.ok(scoutingBox.y>=offersBox.y+offersBox.height-1&&scoutingBox.height>=90,name+' scouting below offers');
+   await inViewport('#draftOpponents',name+' opponent builds');
    assert.ok(await page.locator('.draft-desktop-detail').isVisible(),name+' inline card description');
    assert.ok((await page.locator('.draft-desktop-detail').textContent()).trim().length>0);
    const offers=page.locator('#choices'),squad=page.locator('#squad');
@@ -162,6 +178,7 @@ try{
   await page.setViewportSize({width,height});await page.waitForTimeout(100);
   await page.evaluate(()=>window.scrollTo(0,0));
   assert.ok(await page.locator('#preview').isVisible());
+  assert.ok(await page.locator('#preview').evaluate(el=>el.width===264&&el.height===280&&el.getBoundingClientRect().width<=264.1),'native preview dimensions');
   assert.ok(await page.locator('#gearSearch').isVisible());
   const count=await page.locator('#gear .armory-item:not([hidden])').count();
   assert.ok(count>0);
