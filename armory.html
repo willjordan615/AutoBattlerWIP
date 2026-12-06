@@ -23,7 +23,12 @@
 
 
 <div id="personalColorPanel" class="armory-personal" hidden><div class="armory-personal-row"><span id="personalColorLabel">Personal color</span><input type="color" id="personalColor" value="#785237" aria-labelledby="personalColorLabel"><div id="naturalColorCycle" class="armory-color-cycle" role="group" aria-labelledby="personalColorLabel" hidden><button type="button" id="naturalColorPrev" class="secondary" aria-label="Previous natural color">‹</button><output aria-live="polite"><span id="naturalColorSwatch" aria-hidden="true"></span><span id="naturalColorName">Brown</span></output><button type="button" id="naturalColorNext" class="secondary" aria-label="Next natural color">›</button></div></div><p id="faceNote" class="muted"></p></div>
+<section class="armory-browser" aria-label="Browse cosmetics">
+<div class="armory-browse-tools"><input id="gearSearch" type="search" placeholder="Search this category" aria-label="Search this category" disabled><button type="button" id="favoritesOnly" class="secondary" aria-pressed="false" disabled>★ Favorites</button></div>
+<div class="armory-browse-info"><output id="gearCount" aria-live="polite"></output><button type="button" id="favoritePiece" class="secondary" aria-pressed="false" disabled>☆ Favorite equipped</button></div>
 <div id="gear" class="armory-gear" aria-label="Available equipment"></div>
+<p id="gearEmpty" class="muted" hidden>No matching pieces. Change the search or show all items.</p>
+</section>
 <div class="armory-actions"><button type="button" id="random" class="secondary" disabled>Mix outfit</button><button type="button" id="reset" class="secondary" disabled>Reset fighter</button></div>
 <details class="option-group"><summary>Personality · Emotes</summary><div class="option-content"><label for="emoteCategory">Category</label><select id="emoteCategory"><option value="entrance">Entrance</option><option value="taunt">Taunt</option><option value="victory">Victory</option><option value="idle">Idle</option><option value="group">Group celebration</option></select><p class="muted">Equip any number. One is chosen each time; uncheck all to disable that category. Group celebrations require a compatible nearby ally.</p><div id="emoteChoices"></div></div></details>
 <button type="button" id="equip" class="armory-equip" disabled>Use outfits in game</button>

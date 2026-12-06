@@ -39,7 +39,20 @@ export async function startArmory(){
  function portraits(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
- function markGear(){for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===selected()));}
+ const favoriteKey='autobattler.armory.favorites.v1';
+ const knownFavorites=new Set([...ARMORY.items,...FACE_ITEMS].map(item=>item.slot+':'+item.id));
+ let favorites=new Set();
+ try{const saved=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(saved))favorites=new Set(saved.filter(id=>knownFavorites.has(id)));}catch{}
+ const favoriteId=id=>slot+':'+id;
+ function filterGear(){
+  const query=$('gearSearch').value.trim().toLowerCase(),only=$('favoritesOnly').getAttribute('aria-pressed')==='true';let visible=0;
+  for(const b of $('gear').children){const liked=favorites.has(favoriteId(b.dataset.item));b.classList.toggle('is-favorite',liked);b.hidden=!!(query&&!b.dataset.name.includes(query)||only&&!liked);if(!b.hidden)visible++;}
+  $('gearCount').textContent=visible+' of '+$('gear').children.length+' pieces';$('gearEmpty').hidden=visible!==0;
+ }
+ function markGear(){
+  for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===selected()));
+  const id=selected(),liked=!!id&&favorites.has(favoriteId(id)),star=$('favoritePiece');star.disabled=!id;star.setAttribute('aria-pressed',String(liked));star.textContent=liked?'★ Favorited':'☆ Favorite equipped';filterGear();
+ }
  const nudgeButtons=[...document.querySelectorAll('[data-nudge]')];
  function updateNudge(){const id=selected(),p=offset();$('nudgeName').textContent=id?selectedItem(id).name:slot==='head'&&armoryItem(outfit().outer)?.occupies.includes('head')?'Hood mantle · select Outerwear':'No piece equipped';$('nudgeValue').textContent='X '+(p[0]>0?'+':'')+p[0]+' · Y '+(p[1]>0?'+':'')+p[1];for(const b of nudgeButtons){const [dx,dy]=b.dataset.nudge.split(',').map(Number);b.disabled=!id||dx<0&&p[0]<=-ARMORY_NUDGE_LIMIT||dx>0&&p[0]>=ARMORY_NUDGE_LIMIT||dy<0&&p[1]<=-ARMORY_NUDGE_LIMIT||dy>0&&p[1]>=ARMORY_NUDGE_LIMIT;}$('nudgeReset').disabled=!id||!(p[0]||p[1]);const percent=pieceScale(outfit(),slot);$('pieceScaleValue').textContent=percent+'%';$('pieceScaleDown').disabled=!id||percent<=PIECE_SCALE_MIN;$('pieceScaleUp').disabled=!id||percent>=PIECE_SCALE_MAX;}
  const weapons=[...document.querySelectorAll('[data-weapon]')];
@@ -59,7 +72,7 @@ export async function startArmory(){
   const items=(facial()?FACE_ITEMS:ARMORY.items).filter(x=>x.slot===slot);
   if(slot!=='armor')items.unshift({id:'',name:slot==='eyes'?'Classic eyes':slot==='hair'?'Bald':'None'});
   for(const item of items){
-   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;
+   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=item.name.toLowerCase();
    const art=facial()?renderer.faceThumbnail(item.id,outfit()):renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
    const title=document.createElement('span');title.textContent=item.name;b.append(title);b.onclick=()=>choose(item.id);$('gear').append(b);
   }
@@ -83,7 +96,11 @@ export async function startArmory(){
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
- for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{slot=b.dataset.slot;gear();};}
+ for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{if(slot!==b.dataset.slot){slot=b.dataset.slot;$('gearSearch').value='';}gear();};}
+ $('gearSearch').disabled=$('favoritesOnly').disabled=false;
+ $('gearSearch').oninput=filterGear;
+ $('favoritesOnly').onclick=()=>{const b=$('favoritesOnly');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));filterGear();};
+ $('favoritePiece').onclick=()=>{const id=selected();if(!id||!knownFavorites.has(favoriteId(id)))return;const key=favoriteId(id);if(favorites.has(key))favorites.delete(key);else favorites.add(key);try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{status.textContent='Favorites could not be saved on this device.';}markGear();};
  for(const [id,step] of [['naturalColorPrev',-1],['naturalColorNext',1]])$(id).onclick=()=>{if(!isNaturalHairSlot(slot)||!faceReady)return;stop();setFace({color:cycleHairColor(faceColor(outfit(),slot),step).color});gear();draw(true);};
  $('personalColor').oninput=()=>{stop();if(facial()&&!isNaturalHairSlot(slot)){setFace({color:$('personalColor').value});draw(true);}};
  $('personalColor').onchange=()=>{if(facial())gear();};
