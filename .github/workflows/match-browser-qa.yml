@@ -1,5 +1,16 @@
 name: Responsive match browser QA
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'presentation.css'
+      - 'style.css'
+      - 'index.html'
+      - 'src/game.js'
+      - 'scripts/match-browser-qa.js'
+      - '.github/workflows/match-browser-qa.yml'
+      - 'game-shell.css'
+      - 'src/browser/fighter-inspector.js'
   pull_request:
     paths:
       - 'presentation.css'
@@ -8,6 +19,8 @@ on:
       - 'src/game.js'
       - 'scripts/match-browser-qa.js'
       - '.github/workflows/match-browser-qa.yml'
+      - 'game-shell.css'
+      - 'src/browser/fighter-inspector.js'
   workflow_dispatch:
 jobs:
   browser:
