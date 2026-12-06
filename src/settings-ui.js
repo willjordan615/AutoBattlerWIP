@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-06-desktop-board-5405';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-06-fighter-inspection-5406';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
