@@ -745,3 +745,14 @@ main:has(>#layout[data-phase=fight]){container-type:size}
   background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 12px #0006
  }
 }
+
+/* Fullscreen is a presentation preference, not an orientation or game mode. */
+#fullscreenToggle[hidden]{display:none}
+#fullscreenToggle{flex:none;min-height:26px;width:auto;margin:0;padding:3px 7px;font-size:11px;line-height:1.1}
+:root:fullscreen{background:var(--ink)}
+:root:fullscreen body{min-height:100dvh}
+@media (orientation:landscape) and (min-width:500px){
+ main:has(>#layout[data-phase=fight]){background:radial-gradient(ellipse at 35% 50%,#343c37 0%,#222a2a 56%,#171c20 100%)}
+ #layout[data-phase=fight] #arenaSurface{border-radius:4px;box-shadow:0 0 0 1px #817453,0 8px 28px #0005}
+ #layout[data-phase=fight]>#decision,#layout[data-phase=fight] #fighterInfo{border-color:#555447;background:#232b30cc}
+}
