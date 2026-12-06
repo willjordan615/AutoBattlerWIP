@@ -96,6 +96,21 @@ document.addEventListener?.('click',e=>{const b=e.target?.closest?.('button');co
 const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
 function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false}),{retry});}
 document.addEventListener?.('pointerdown',()=>syncWake(true));
+ // Fullscreen is explicit, orientation-neutral, and never changes engine state.
+ const fullscreenToggle=$('fullscreenToggle');
+ const fullscreenRoot=document.documentElement;
+ if(fullscreenToggle&&fullscreenRoot?.requestFullscreen&&document.fullscreenEnabled&&document.exitFullscreen){
+  fullscreenToggle.hidden=false;
+  const updateFullscreen=()=>{const active=!!document.fullscreenElement;fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.textContent=active?'Exit fullscreen':'Fullscreen';fullscreenToggle.title=active?'Exit fullscreen':'Enter fullscreen';};
+  document.addEventListener?.('fullscreenchange',updateFullscreen);
+  fullscreenToggle.onclick=async()=>{
+   fullscreenToggle.disabled=true;
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await fullscreenRoot.requestFullscreen();}
+   catch{fullscreenToggle.title='Fullscreen unavailable in this browser or context';}
+   finally{fullscreenToggle.disabled=false;updateFullscreen();}
+  };
+  updateFullscreen();
+ }
 globalThis.addEventListener?.('pagehide',()=>wakeLock.update(false));
 globalThis.addEventListener?.('pageshow',()=>syncWake());
 function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();syncWake();prepareGraphics(true);}
