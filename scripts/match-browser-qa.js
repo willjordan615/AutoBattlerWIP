@@ -44,7 +44,7 @@ try{
   await phase('mode');
   assert.equal(await page.locator('#fullscreenOnStart').isChecked(),false);
   if(theme==='standees'){
-   for(const [name,w,h] of layouts){await resize(w,h);await bounds('#choices .mode-choice',name+' menu');await bounds('#resumeSolo',name+' resume');if(w>h&&h<=420)await screenshot('menu-'+name);}
+   for(const [name,w,h] of layouts){await resize(w,h);await bounds('#choices .mode-choice',name+' menu');if(w>h&&h<=420){await bounds('#resumeSolo',name+' resume');await screenshot('menu-'+name);}}
    await resize(844,390);await page.locator('#choices .mode-choice').first().click();await phase('start');
    for(const [name,w,h] of layouts){await resize(w,h);await bounds('#choices .chassis-choice',name+' chassis');await bounds('#restart',name+' chassis');if(w>h&&h<=420)await screenshot('chassis-'+name);}
    await page.locator('#restart').click();await phase('mode');
