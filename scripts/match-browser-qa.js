@@ -174,14 +174,21 @@ try{
  // Capture the actual Armory and its browsing controls in the same browser run.
  await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
  await page.waitForFunction(()=>!document.getElementById('equip').disabled);
- for(const [name,width,height] of [['desktop',1366,768],['portrait',390,844]]){
+ for(const [name,width,height] of [['desktop',1366,768],['portrait',390,844],['landscape',844,390]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(100);
   await page.evaluate(()=>window.scrollTo(0,0));
   assert.ok(await page.locator('#preview').isVisible());
   assert.ok(await page.locator('#preview').evaluate(el=>el.width===264&&el.height===280&&el.getBoundingClientRect().width<=264.1),'native preview dimensions');
   assert.ok(await page.locator('#gearSearch').isVisible());
   const count=await page.locator('#gear .armory-item:not([hidden])').count();
-  assert.ok(count>0);
+  assert.ok(count>0&&count<=(width>=1200?6:4),name+' one equipment row');
+  if(await page.locator('#gearNext').isVisible()){
+   const first=await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item');
+   await page.locator('#gearNext').click();
+   assert.notEqual(await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
+   await page.locator('#gearPrev').click();
+   assert.equal(await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
+  }
   await page.locator('#gearSearch').fill('zzzz-no-match');
   assert.equal(await page.locator('#gear .armory-item:not([hidden])').count(),0);
   assert.ok(await page.locator('#gearEmpty').isVisible());
