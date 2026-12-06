@@ -38,6 +38,10 @@ if(view==='draft'){
  detail.append(heading);
  if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=()=>showDetails(card.name,cardDetail(card));detail.append(more);}
  selection.append(detail);
+ if(card){
+  const description=document.createElement('p');description.className='draft-desktop-detail';
+  description.textContent=cardDetail(card);selection.append(description);
+ }
 }
 if(card&&card.kind!=='unit'){
  const slot=document.createElement('select');slot.id='slot';
