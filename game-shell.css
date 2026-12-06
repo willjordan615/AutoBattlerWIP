@@ -212,3 +212,19 @@
  .draft-assignment-preview{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.draft-transfer-glyph{display:none}}
+
+/* Keep the wide draft within the same viewport budget as the results scene.
+   Only optional explanatory text can overflow the decision rail. */
+@media(min-width:1101px) and (min-height:650px) and (orientation:landscape){
+ main:has(>#layout[data-phase=draft]){height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:8px;gap:0}
+ main:has(>#layout[data-phase=draft])>#gameHud{grid-row:1;margin-bottom:3px}
+ main:has(>#layout[data-phase=draft])>#connectionNotice{grid-row:2;max-height:10dvh;overflow:auto}
+ main:has(>#layout[data-phase=draft])>#graphicsLoading{display:none}
+ #layout[data-phase=draft]{grid-row:3;height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #layout[data-phase=draft]>#decision{min-height:0;align-self:stretch;gap:5px 14px;padding:12px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+ #layout[data-phase=draft] #draftSelection{min-height:0;align-self:stretch;grid-template-rows:auto minmax(0,auto);overflow:auto;overscroll-behavior:contain;gap:4px}
+ #layout[data-phase=draft] .draft-desktop-detail{max-height:12dvh}
+ #layout[data-phase=draft] #squad{padding:2px 0 4px}
+ #layout[data-phase=draft] #squad>.fighter::before{width:42px;height:44px}
+ #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:38px}
+}
