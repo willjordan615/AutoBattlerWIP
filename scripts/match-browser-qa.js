@@ -74,6 +74,17 @@ try{
    assert.ok(arena.y+arena.height<=height+1,name+' portrait arena fits');
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
+  const info=page.locator('#fighterInfo');
+  const summary=info.locator(':scope > summary');
+  if(await info.evaluate(el=>el.open))await summary.click();
+  const before=await page.locator('#arena').boundingBox();
+  await summary.click();
+  assert.equal(await info.evaluate(el=>el.open),true,name+' inspection opens');
+  const after=await page.locator('#arena').boundingBox();
+  for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
+  assert.ok(await page.locator('#inspector').isVisible(),name+' inspection content available');
+  await summary.click();
+  assert.equal(await info.evaluate(el=>el.open),false,name+' inspection closes');
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
  }
  await page.locator('#speed').selectOption('4');
