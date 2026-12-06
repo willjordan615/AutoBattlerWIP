@@ -13,6 +13,11 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});
+ for(const [asset,mime] of [['game-shell.css','text/css'],['assets/art/arena-surround.svg','image/svg+xml']]){
+  const res=await page.request.get('http://127.0.0.1:'+server.address().port+'/'+asset);
+  assert.equal(res.status(),200,asset+' served');
+  assert.ok(res.headers()['content-type'].startsWith(mime),asset+' content type');
+ }
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
@@ -97,6 +102,21 @@ try{
   assert.ok(await page.locator('#inspector').isVisible(),name+' inspection content available');
   await summary.click();
   assert.equal(await info.evaluate(el=>el.open),false,name+' inspection closes');
+  if(width>=1101&&width>height){
+   assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
+   const squadButton=page.locator('#squad > button.fighter').first();
+   const old=await page.locator('#arena').boundingBox();
+   await squadButton.click();
+   assert.equal(await squadButton.getAttribute('aria-pressed'),'true',name+' squad selection');
+   assert.equal(await info.evaluate(el=>el.open),true,name+' squad opens inspection');
+   assert.ok(await page.locator('#inspector h3').first().isVisible(),name+' selected fighter details');
+   const current=await page.locator('#arena').boundingBox();
+   for(const key of ['x','y','width','height'])assert.ok(Math.abs(old[key]-current[key])<=1,name+' squad selection stable '+key);
+   await page.screenshot({path:'qa-artifacts/inspection-'+name+'.png'});
+   await summary.click();
+  }else{
+   assert.doesNotMatch(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
+  }
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
  }
  await page.locator('#speed').selectOption('4');

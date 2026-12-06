@@ -1,6 +1,6 @@
 // Round result presentation; match transitions remain in game.js.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {renderMatchSummary} from '../match-summary.js?v=2026-12-06-arena-shell-5403';
+import {renderMatchSummary} from '../match-summary.js?v=2026-12-06-wide-scene-5404';
 export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,reset,playAgain}){
  $('resultDetails').open=false;$('matchActions').replaceChildren();
  const lines=result.ranking.map((i,rank)=>match.players[i].name+' #'+(rank+1)+' · -'+result.damage[i]+' HP'+(result.remaining[i]===0?' · Eliminated':''));

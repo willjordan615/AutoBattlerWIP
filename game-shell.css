@@ -1,0 +1,84 @@
+/* The game shell is a static presentation layer. It has no world-space
+   coordinates, hit testing, simulation data, or per-frame drawing. */
+@media (min-width:1101px) and (orientation:landscape){
+ body:has(#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue])){
+  min-height:100dvh;
+  background:#202827 url("./assets/art/arena-surround.svg") center/cover fixed no-repeat
+ }
+ main:has(>#layout[data-phase=fight]){background:transparent}
+ main:has(>#layout[data-phase=fight])>#gameHud{
+  background:#1c2526e8;border-bottom:1px solid #85765a;
+  padding:5px 9px;color:#d5ceba
+ }
+ #layout[data-phase=fight]{isolation:isolate;column-gap:6px}
+ /* A single carved information rail, instead of nested website cards. */
+ #layout[data-phase=fight]::before{
+  content:"";position:absolute;grid-area:1/2/-1/3;inset:0;
+  z-index:-1;pointer-events:none;border:1px solid #726852;border-radius:4px;
+  background:linear-gradient(100deg,#242e2df2,#202827f2);
+  box-shadow:inset 3px 0 #a3906833
+ }
+ #layout[data-phase=fight] .battle-head{
+  margin:0 1px;padding:8px 10px;color:#e6d5ad;
+  border-bottom:1px solid #746b50;background:transparent
+ }
+ #layout[data-phase=fight] .round-playback #timer{font-size:16px;color:#f0e7d5}
+ #layout[data-phase=fight]>#decision{
+  border:0;border-bottom:1px solid #5d5949;border-radius:0;box-shadow:none;
+  background:transparent;padding:8px 10px
+ }
+ #layout[data-phase=fight] #fighterInfo{
+  border:0;background:transparent;border-radius:0;box-shadow:none;
+  padding:4px 10px
+ }
+ #layout[data-phase=fight] #fighterInfo>summary{color:#e1cb98}
+ #layout[data-phase=fight] #arenaSurface{
+  box-shadow:0 0 0 1px #94866a,0 0 0 3px #232a28,0 0 24px 4px #11191880
+ }
+ #layout[data-phase=fight] #squad>.fighter{
+  border:0;border-bottom:1px solid #746b50;border-radius:2px;
+  background:#1a2425aa;box-shadow:none
+ }
+ #layout[data-phase=fight] #squad>.fighter:is(:hover,:focus-visible){background:#3b4339}
+}
+@media (min-width:1101px) and (min-height:650px) and (orientation:landscape){
+ /* Existing keep illustration becomes a desktop menu scene, not a banner
+    above a narrow mobile menu. Preserve the same actions and reading order. */
+ #layout[data-phase=mode] #decision{
+  position:relative;max-width:900px;min-height:420px;
+  margin:clamp(12px,6dvh,64px) auto 0;padding:20px 22px 20px 440px;
+  background:#21292deb;border-color:#8b7958;box-shadow:0 16px 42px #11191880
+ }
+ #layout[data-phase=mode] #decision::before{
+  position:absolute;inset:0 auto 0 0;width:46%;height:100%;margin:0;
+  background:url("./assets/art/keep.svg") center/cover no-repeat;
+  border:0;border-right:1px solid #8b7958;border-radius:4px 0 0 4px
+ }
+ #layout[data-phase=mode] #phaseTitle{font-size:34px}
+ #layout[data-phase=mode] .mode-choice{min-height:57px}
+ #layout[data-phase=start]>#decision,#layout[data-phase=draft]>#decision,#layout[data-phase=results]>#resultsPanel{
+  background:#232b30f5
+ }
+}
+@media (min-width:1101px) and (orientation:landscape){
+ @container (min-width:600px) and (min-height:500px){
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{padding:7px 10px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings{gap:10px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .stand{font-size:12px;gap:3px 5px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .stand>span:first-child{font-size:13px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .match-hp-bar{height:6px}
+ }
+}
+/* Small screens retain their approved portrait style. The only shared
+   change is a real button in place of a non-interactive squad portrait. */
+#layout[data-phase=fight] #squad>button.fighter{
+ width:100%;min-width:0;margin:0;cursor:pointer;color:var(--paper);
+ font-weight:400;line-height:1.2
+}
+#layout[data-phase=fight] #squad>button.fighter[aria-pressed=true]{
+ outline:1px solid #e5c990;outline-offset:-1px;background:#373e33
+}
+
+@media (min-width:1101px) and (orientation:landscape) and (max-height:600px){
+ #layout[data-phase=fight] #fighterInfo[open]{background:#232b30;border:1px solid var(--line);box-shadow:0 2px 12px #0006}
+}
