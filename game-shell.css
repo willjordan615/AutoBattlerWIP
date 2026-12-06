@@ -46,7 +46,7 @@
     above a narrow mobile menu. Preserve the same actions and reading order. */
  #layout[data-phase=mode] #decision{
   position:relative;max-width:900px;min-height:420px;
-  margin:clamp(12px,6dvh,64px) auto 0;padding:20px 22px 20px 49%;
+  margin:clamp(12px,6dvh,64px) auto 0;padding:20px 22px 20px 440px;
   background:#21292deb;border-color:#8b7958;box-shadow:0 16px 42px #11191880
  }
  #layout[data-phase=mode] #decision::before{
@@ -77,4 +77,8 @@
 }
 #layout[data-phase=fight] #squad>button.fighter[aria-pressed=true]{
  outline:1px solid #e5c990;outline-offset:-1px;background:#373e33
+}
+
+@media (min-width:1101px) and (orientation:landscape) and (max-height:600px){
+ #layout[data-phase=fight] #fighterInfo[open]{background:#232b30;border:1px solid var(--line);box-shadow:0 2px 12px #0006}
 }
