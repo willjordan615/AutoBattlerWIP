@@ -42,3 +42,50 @@
 .armory-gear .armory-item.is-favorite::after{content:"★";position:absolute;top:3px;right:5px;color:var(--action-focus);font-size:13px;pointer-events:none}
 #gearEmpty{padding:12px 4px}
 @media(max-width:350px){.armory-browse-tools button,.armory-browse-info button{padding:4px 6px;font-size:11px}}
+
+/* One catalog row at a time. The preview and fitting controls stay in place. */
+.armory-page-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0}
+.armory-page-nav[hidden]{display:none}
+.armory-page-nav button{min-height:34px;width:44px;padding:2px;margin:0;font-size:20px}
+.armory-page-nav output{font-size:12px;min-width:52px;text-align:center;color:var(--muted)}
+.armory-gear{overflow:visible;max-height:none}
+.armory-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.armory-actions button{min-width:0;font-size:12px;padding:6px 3px;min-height:40px;margin:0}
+@media(min-width:1200px){.armory-gear{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:960px) and (max-width:1199px){.armory-gear{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:959px){
+ .armory-page{padding:5px}
+ .armory-panel{padding:8px}
+ .armory-header{margin-bottom:5px}
+ .armory-header h1{font-size:22px}
+ .armory-header p{display:none}
+ #choices.armory-roles{gap:4px;margin-bottom:5px}
+ #choices.armory-roles>.chassis-choice{min-height:34px;padding:5px 3px;justify-content:center}
+ #choices.armory-roles>.chassis-choice::before{display:none}
+ .armory-tabs{gap:3px;margin-bottom:4px}
+ .armory-tabs button{min-height:34px;padding:4px 2px;font-size:12px}
+ .armory-body-picker{margin-bottom:4px}
+ .armory-body-picker select{min-height:34px;padding:4px 6px}
+ .armory-personal{margin:4px 0;padding:4px}
+ .armory-color-cycle button{min-height:32px}
+ .armory-fit{padding:5px}
+ .armory-nudge{padding:4px}
+ .armory-nudge strong{min-height:0}
+ .armory-dpad button{min-height:34px}
+ .armory-team{padding-bottom:5px}
+ .armory-browse-tools,.armory-browse-info{margin-bottom:3px}
+ .armory-browse-tools input,.armory-browse-tools button,.armory-browse-info button{min-height:34px;height:34px}
+ .armory-actions{margin:5px 0}
+ .armory-panel .option-group>summary{padding:6px 0}
+}
+@media(orientation:landscape) and (min-width:700px) and (max-width:959px){
+ .armory-page{max-width:none}
+ .armory-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;align-items:start}
+ .armory-header{grid-column:1/-1}
+ .armory-selection-top,.armory-preview-column,.armory-selection-bottom{display:block;min-width:0}
+ .armory-preview-column{grid-column:1;grid-row:2/4}
+ .armory-selection-top{grid-column:2;grid-row:2}
+ .armory-selection-bottom{grid-column:2;grid-row:3}
+ .armory-fit #preview{max-width:164px}
+ .armory-item canvas,.armory-empty{max-width:38px}
+}
