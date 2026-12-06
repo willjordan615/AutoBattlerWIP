@@ -45,24 +45,34 @@ try{
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
   assert.ok(arena&&standings,name+' arena and standings');
+  assert.equal(await page.locator('#arenaStage > .standings-panel').count(),1,name+' single mounted standings');
+  assert.equal(await page.locator('#standings .stand').count(),4,name+' four team health displays');
+  assert.ok(standings.x>=arena.x-1&&standings.x+standings.width<=arena.x+arena.width+1,name+' standings aligned to arena width');
+  const wall=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true');
+  if(wall&&height>260){
+   assert.ok(standings.y>=arena.y-1&&standings.y+standings.height<=arena.y+arena.height*112/632+1,name+' HUD stays within decorative wall');
+  }else{
+   assert.ok(standings.y+standings.height<=arena.y+1,name+' HUD above playable canvas');
+  }
   assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' horizontal arena bounds');
   const ratio=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
   assert.ok(Math.abs(arena.width/arena.height-ratio)<0.03,name+' arena ratio');
   assert.equal(await page.locator('#choices').isVisible(),false,name+' hide draft offers');
   if(width>height){
    assert.ok(arena.y>=-1&&arena.y+arena.height<=height+1,name+' vertical arena bounds');
-   assert.ok(arena.x+arena.width<=standings.x+1,name+' arena left of standings');
+   assert.ok(arena.x+arena.width<= (await page.locator('#fighterInfo').boundingBox()).x+1,name+' arena left of inspection');
    assert.ok(await page.locator('#squad').isVisible(),name+' squad visible');
    assert.ok(await page.locator('#fighterInfo').isVisible(),name+' fighter inspection available');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no page overflow');
   }else{
-   assert.ok(standings.y+standings.height<=arena.y+1,name+' portrait standings above arena');
+   assert.ok(arena.y+arena.height<=height+1,name+' portrait arena fits');
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
  }
  await page.locator('#speed').selectOption('4');
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
+ assert.equal(await page.locator('#layout > .standings-panel').count(),1,'standings returned to results layout');
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
   await inViewport('#advance',name+' result next draft');
