@@ -1,5 +1,5 @@
-import {loadGuest} from './guest-client.js?v=2026-12-05-arena-ui-5402';
-import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-05-arena-ui-5402';
+import {loadGuest} from './guest-client.js?v=2026-12-06-short-landscape-5403';
+import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-06-short-landscape-5403';
 async function request(enabled){
  await loadGuest();
  const res=await fetch('./api/history',{method:enabled===undefined?'GET':'POST',...(enabled===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})}),cache:'no-store',signal:AbortSignal.timeout(10000)});

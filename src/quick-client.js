@@ -1,4 +1,4 @@
-import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=2026-12-05-arena-ui-5402';
+import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=2026-12-06-short-landscape-5403';
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
 const KEY='autobattler-quick-session',LEAVE='autobattler-quick-pending-leave';
 const pendingLeave=()=>{try{return sessionStorage.getItem(LEAVE);}catch{return null;}};
