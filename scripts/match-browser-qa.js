@@ -66,11 +66,10 @@ try{
   assert.equal(await page.locator('#slot option').count(),3);
   assert.equal(await page.locator('#passiveSlot').isEnabled(),true);
   for(const [name,w,h] of layouts){
-   await resize(w,h);assert.equal(await page.locator('#arena').isVisible(),false);
+   await resize(w,h);await screenshot('draft-'+name);assert.equal(await page.locator('#arena').isVisible(),false);
    assert.equal(await page.locator('#choices .draft-card').count(),6);
    for(const selector of ['#choices .draft-card','#advance','#skipDraft','#squad .draft-squad-more','#draftSelection .draft-more','#slot','#passiveSlot'])await bounds(selector,name+' selected utility draft');
    if(w>h&&h<=420){const a=await page.locator('#slot').boundingBox(),b=await page.locator('#passiveSlot').boundingBox();assert.ok(Math.abs(a.y-b.y)<=2,name+' selectors side by side');await noOverflow(name+' draft');}
-   await screenshot('draft-'+name);
   }
   await resize(844,390);await page.locator('#draftSelection .draft-more').click();assert.ok(await page.locator('#draftInfoDialog').isVisible());await page.locator('#draftInfoDialog button').click();
   await page.locator('#passiveSlot').selectOption('1');await page.locator('#advance').click();await phase('fight');
