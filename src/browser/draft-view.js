@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-06-fighter-inspection-5406';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-06-portrait-roster-5407';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip,assign} from '../headless.js?v=engine-360-r16';
 import {stats} from '../engine/stats.js?v=engine-360-r16';

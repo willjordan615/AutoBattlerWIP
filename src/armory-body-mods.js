@@ -1,4 +1,4 @@
-import {createBodyModRegistry} from './paperdoll-body-mods.js?v=2026-12-06-fighter-inspection-5406';
+import {createBodyModRegistry} from './paperdoll-body-mods.js?v=2026-12-06-portrait-roster-5407';
 const face={'head-3q':{atlas:'overlay'}};
 const bones=Object.fromEntries(["head-3q","torso","arm-0","arm-1","arm-2","arm-3","arm-4","arm-5","arm-6","hand-0","hand-1","hand-2","hand-3","hand-4","hand-5","hand-6","hand-7","legs-0","legs-1","legs-2","legs-3","legs-4","legs-5","legs-6","legs-7"].map(id=>[id,{atlas:'overlay'}]));
 export const BODY_MODS=createBodyModRegistry([
