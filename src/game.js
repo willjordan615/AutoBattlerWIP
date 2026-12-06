@@ -42,12 +42,14 @@ import {createFullscreen} from './browser/fullscreen.js?v=2026-12-06-short-lands
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const fullscreen=createFullscreen();
 const shortLandscape=globalThis.matchMedia?.('(orientation: landscape) and (min-width: 500px) and (max-height: 420px)');
+const ultraShortLandscape=globalThis.matchMedia?.('(orientation: landscape) and (min-width: 500px) and (max-height: 280px)');
 function syncHudPlacement(){
- const layout=$('layout'),hud=$('gameHud'),sidebar=shortLandscape?.matches&&layout.dataset.phase==='fight';
+ const layout=$('layout'),hud=$('gameHud'),sidebar=(shortLandscape?.matches&&layout.dataset.phase==='fight')||(ultraShortLandscape?.matches&&layout.dataset.phase==='draft');
  if(sidebar&&hud.parentElement!==layout)layout.append(hud);
  else if(!sidebar&&hud.parentElement===layout)layout.parentElement.insertBefore(hud,$('graphicsLoading'));
 }
 shortLandscape?.addEventListener?.('change',syncHudPlacement);
+ultraShortLandscape?.addEventListener?.('change',syncHudPlacement);
 const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
 const phaseTransitions=createPhaseTransitions($);
