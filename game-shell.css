@@ -273,3 +273,38 @@
  #layout[data-phase=draft] #draftSelection select{min-height:26px;padding:2px}
  #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:28px}
 }
+
+/* Stable combat inspection: team and fighter controls occupy fixed rows;
+   one selected page is visible at a time. */
+#layout[data-phase=fight] #inspector{min-width:0;display:flex;flex-direction:column;gap:5px}
+#layout[data-phase=fight] .inspector-picker{display:grid;gap:4px;padding:0;overflow:visible}
+.inspector-teams,.inspector-fighters,.inspector-tabs{display:flex;gap:4px;min-width:0}
+.inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{flex:1 1 0;min-width:0;width:auto;min-height:32px;margin:0;padding:4px 3px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.inspector-teams>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspector-fighters>button{display:flex;align-items:center;justify-content:center;gap:3px}
+ .inspector-fighters>button[data-art]::before{content:"";width:22px;height:24px;flex:none;background:var(--portrait) center/contain no-repeat}
+.inspector-fighters>button[aria-pressed=true],.inspector-tabs>button[aria-pressed=true]{border-color:var(--brass);background:var(--action-selected)}
+.inspector-page[hidden]{display:none!important}
+#layout[data-phase=fight] .inspector-page{min-height:0;min-width:0}
+#layout[data-phase=fight] .inspector-page h3{margin:3px 0 5px;font-size:13px}
+#layout[data-phase=fight] .inspector-page .inspector-line{padding:3px 0;font-size:11px}
+#layout[data-phase=fight] .inspector-page .inspector-line strong{font-size:11px}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] #fighterInfo[data-docked=true]{
+  position:absolute;grid-area:auto;inset:var(--inspection-top) 4px 4px;max-height:none;box-sizing:border-box;
+  margin:0;padding:5px 7px;overflow:hidden;z-index:2;
+  background:var(--panel);border:1px solid var(--line);box-shadow:none;
+ }
+ #layout[data-phase=fight] #fighterInfo[data-docked=true]>summary{padding:3px 0;font-size:12px}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true][open]{display:flex;flex-direction:column}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] #inspector{flex:1;min-height:0;margin:0}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page{flex:1;overflow:auto;overscroll-behavior:contain}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-content:start}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats]>h3{grid-column:1/-1}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats] .inspector-line{display:block;min-width:0}
+ #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats] .inspector-line strong{display:block;text-align:left;max-width:none;color:var(--paper)}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{font-size:10px;min-height:25px;padding:2px}
+ .inspector-fighters>button::before{display:none}
+}

@@ -148,3 +148,14 @@ test('Armory pages keep all filtered pieces accessible without scrolling the cat
  assert.match(css,/\.armory-gear\{overflow:visible;max-height:none\}/);
  assert.match(css,/\.armory-actions\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
+
+test('combat inspector uses bounded pages and only docks in measured spare space',()=>{
+ const game=read('src/game.js'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js');
+ assert.match(game,/gap>=210/);
+ assert.match(game,/surfaceRect.bottom-panelRect.top\+6/);
+ assert.match(game,/refreshInspectorLive\(\{root:/);
+ assert.match(inspector,/\['stats','Stats'\],\['build','Build'\],\['tactics','Tactics'\]/);
+ assert.match(inspector,/node.textContent!==value/);
+ assert.match(css,/#fighterInfo\[data-docked=true\]/);
+ assert.match(css,/\.inspector-page\[hidden\]\{display:none!important\}/);
+});

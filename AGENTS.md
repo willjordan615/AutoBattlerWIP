@@ -6,6 +6,7 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 
 ## Always
 - Fetch current branch head and inspect the relevant source/tests before editing. Implementation requests authorize relevant edits and commits; proceed independently. Verify writes, protect concurrent work, report actual results and unverified checks.
+- Routine low-risk UI and presentation updates may commit directly to main; use a separate branch for major engine changes, experiments, or changes requiring pre-release isolation. Do not require repeated manual merge approval for ordinary authorized work. Run applicable regression and browser checks, and verify the Railway deployment separately from the GitHub commit. Treat an in-progress Railway build as pending, not failed.
 - Preserve simulation timing, seeded RNG, ordering and authoritative results unless intentionally changing rules. Keep low-end Android performance, readable combat cues, and bounded caches. No new runtime dependencies by default.
 - Keep current instructions, not release diaries. Use focused tests; run architecture audit for structural work. Synchronize release label, build.json and browser import/cache identifiers for playable releases; independently verify delivery. Do not trigger a playable release for documentation-only changes.
 - Use [engineering reference](docs/agent-guides/engineering-reference.md) for detailed workflow, ownership map, engine design principles and verification commands; read only relevant sections.

@@ -129,6 +129,21 @@ try{
   const after=await page.locator('#arena').boundingBox();
   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
   assert.ok(await page.locator('#inspector').isVisible(),name+' inspection content available');
+  assert.equal(await page.locator('.inspector-teams>button').count(),4,name+' four teams available');
+  if(name==='portrait'){
+   assert.equal(await info.getAttribute('data-docked'),'true','portrait uses spare combat space');
+   const panel=await info.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
+   assert.ok(panel.y>=surface.y+surface.height-1,'docked inspector below arena');
+   await page.locator('.inspector-teams>button').nth(1).click();
+   assert.equal(await page.locator('.inspector-teams>button').nth(1).getAttribute('aria-pressed'),'true');
+   await page.locator('.inspector-fighters>button').first().click();
+   await page.locator('.inspector-tabs>button[data-inspect-page=build]').click();
+   assert.ok(await page.locator('.inspector-page[data-inspect-page=build]').isVisible());
+   await page.locator('.inspector-tabs>button[data-inspect-page=stats]').click();
+   assert.ok(await page.locator('.inspector-page[data-inspect-page=stats]').isVisible());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'docked inspection has no page overflow');
+   await page.screenshot({path:'qa-artifacts/inspection-portrait-docked.png'});
+  }
   await summary.click();
   assert.equal(await info.evaluate(el=>el.open),false,name+' inspection closes');
   if(width>=1101&&width>height){
