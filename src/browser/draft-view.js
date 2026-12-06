@@ -11,8 +11,7 @@ const cleanName=name=>name.replace(/^(Attack|Targeting|Tactics|Utility|Morpholog
 const number=value=>String(Math.round(value*100)/100);
 const unitStats=(unit,size)=>stats({type:unit.type,chassis:unit,squadSize:size,livingAllies:size-1,hp:1,stateTime:0});
 export function previewDraftAssignment(player,card,index=0,passive=0){
- if(!card||!legal(player,card)||card.kind!=='unit'&&!canEquip(player.squad[index]||{mods:{},passives:[]},card))return null;
- if(card.kind!=='unit'&&!player.squad[index])return null;
+ if(!card||!legal(player,card)||card.kind!=='unit'&&(!player.squad[index]||!canEquip(player.squad[index],card)))return null;
  const copy=JSON.parse(JSON.stringify(player)),offer={...card,uid:'preview'};
  const sandbox={phase:'draft',players:[copy],draft:{order:[0],turn:0,pool:[offer],picks:[]}};
  try{assign(sandbox,0,offer.uid,index,passive);}catch{return null;}
@@ -78,6 +77,17 @@ export function renderDraftView({view,completedDraft,match,status,phase,info,onl
 }
 const card=view==='draft'?draft.pool.find(c=>c.uid===chosen):null;
 if(view==='draft'){
+ // One compact order strip; the existing server clock remains authoritative.
+ const order=document.createElement('span');order.className='draft-turn-order';
+ const current=online?onlineState?.turn:draft.order[draft.turn];
+ for(const [position,seat] of draft.order.entries()){
+  const label=document.createElement('span');label.className='draft-turn-seat';
+  const done=position<draft.turn;label.setAttribute('data-turn-state',done?'done':seat===current?'current':'waiting');
+  label.style.color=COLORS[seat];label.textContent=(done?'✓ ':'')+(seat===localSeat?'You':match.players[seat].name);
+  label.title=done?'Picked':seat===current?'Picking':'Waiting';order.append(label);
+ }
+ if(online){const timer=document.createElement('span');timer.id='draftTurnClock';timer.className='draft-turn-clock';order.append(timer);}
+ info.append(order);
  selection.hidden=false;
  const detail=document.createElement('div');detail.className='draft-selection-head';
  const ownPick=draft.picks.find(p=>p.player===localSeat);const heading=document.createElement('strong');heading.textContent=pending?'Submitting choice…':ownPick?(ownPick.skipped?'Draft skipped':'Acquired · '+ownPick.card.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,'')):card?card.name:chosen==='skip'?'Skip selected':'Choose an upgrade';
