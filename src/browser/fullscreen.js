@@ -2,7 +2,7 @@
 const KEY='ab-fullscreen-on-start-v1';
 export function createFullscreen({doc=document,storage=()=>globalThis.localStorage}={}){
  const root=doc.documentElement,toggle=doc.getElementById('fullscreenToggle'),pref=doc.getElementById('fullscreenOnStart'),status=doc.getElementById('fullscreenStatus');
- const supported=()=>typeof root.requestFullscreen==='function'&&typeof doc.exitFullscreen==='function'&&doc.fullscreenEnabled!==false;
+ const supported=()=>typeof root?.requestFullscreen==='function'&&typeof doc.exitFullscreen==='function'&&doc.fullscreenEnabled!==false;
  const active=()=>!!doc.fullscreenElement;
  let pending=false;
  try{pref.checked=storage().getItem(KEY)==='yes';}catch{pref.checked=false;}
@@ -21,8 +21,8 @@ export function createFullscreen({doc=document,storage=()=>globalThis.localStora
  }
  toggle.addEventListener('click',()=>request(active()));
  pref.addEventListener('change',()=>{try{storage().setItem(KEY,pref.checked?'yes':'no');}catch{status.textContent='This browser could not save the preference.';}});
- doc.addEventListener('fullscreenchange',sync);
- doc.addEventListener('fullscreenerror',()=>{pending=false;status.textContent='Fullscreen was unavailable. You can keep playing normally.';sync();});
+ doc.addEventListener?.('fullscreenchange',sync);
+ doc.addEventListener?.('fullscreenerror',()=>{pending=false;status.textContent='Fullscreen was unavailable. You can keep playing normally.';sync();});
  sync();
  return {requestOnStart:()=>{if(pref.checked)request();}};
 }
