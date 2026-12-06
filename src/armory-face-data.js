@@ -1,4 +1,4 @@
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-05-arena-ui-5402';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-06-arena-shell-5403';
 // Source-derived transparent personal cosmetics. Material tags are intentionally independent of team fabric.
 export const FACE_SLOTS=Object.freeze(['hair','eyes','mouth','beard']);
 export const FACE_COLORS=Object.freeze({hair:'#785237',eyes:'#765137',mouth:'#df858a',beard:'#785237'});

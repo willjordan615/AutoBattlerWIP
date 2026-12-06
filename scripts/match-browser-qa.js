@@ -16,6 +16,18 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
+ // Fullscreen is optional; exercise the real browser API where available.
+ const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
+ if(fullscreenSupported){
+  const toggle=page.locator('#fullscreenToggle');
+  assert.ok(await toggle.isVisible(),'fullscreen opt-in visible');
+  await toggle.click();
+  await page.waitForFunction(()=>!!document.fullscreenElement);
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  await toggle.click();
+  await page.waitForFunction(()=>!document.fullscreenElement);
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+ }else assert.equal(await page.locator('#fullscreenToggle').isVisible(),false);
  const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');}
  await page.setViewportSize({width:390,height:844});
@@ -38,31 +50,58 @@ try{
  await page.locator('#advance').click();
  await phase('fight');
  await page.locator('#speed').selectOption('0.5');
- for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
+ for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
   assert.ok(arena&&standings,name+' arena and standings');
+  assert.equal(await page.locator('#arenaSurface > .standings-panel').count(),1,name+' single mounted standings');
+  assert.equal(await page.locator('#standings .stand').count(),4,name+' four team health displays');
+  assert.ok(standings.x>=arena.x-1&&standings.x+standings.width<=arena.x+arena.width+1,name+' standings aligned to arena width');
+  const wall=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true');
+  const slot=await page.locator('#arenaStage').boundingBox();
+  assert.ok(slot&&arena.width<=slot.width+1&&arena.height<=slot.height+1,name+' fit to actual slot');
+  const overlay=await page.locator('#arenaSurface > .standings-panel').evaluate(el=>getComputedStyle(el).position==='absolute');
+  const budget=slot.height-(overlay?0:36);
+  const expected=Math.min(slot.width,budget*(wall?720/632:720/520));
+  assert.ok(Math.abs(arena.width-expected)<=2,name+' maximizes uniform scale');
+  if(wall&&overlay){
+   assert.ok(standings.y>=arena.y-1&&standings.y+standings.height<=arena.y+arena.height*112/632+1,name+' HUD stays within decorative wall');
+  }else{
+   assert.ok(standings.y+standings.height<=arena.y+1,name+' HUD above playable canvas');
+  }
   assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' horizontal arena bounds');
   const ratio=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
   assert.ok(Math.abs(arena.width/arena.height-ratio)<0.03,name+' arena ratio');
   assert.equal(await page.locator('#choices').isVisible(),false,name+' hide draft offers');
   if(width>height){
    assert.ok(arena.y>=-1&&arena.y+arena.height<=height+1,name+' vertical arena bounds');
-   assert.ok(arena.x+arena.width<=standings.x+1,name+' arena left of standings');
+   assert.ok(arena.x+arena.width<= (await page.locator('#fighterInfo').boundingBox()).x+1,name+' arena left of inspection');
    assert.ok(await page.locator('#squad').isVisible(),name+' squad visible');
    assert.ok(await page.locator('#fighterInfo').isVisible(),name+' fighter inspection available');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no page overflow');
   }else{
-   assert.ok(standings.y+standings.height<=arena.y+1,name+' portrait standings above arena');
+   assert.ok(arena.y+arena.height<=height+1,name+' portrait arena fits');
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
+  const info=page.locator('#fighterInfo');
+  const summary=info.locator(':scope > summary');
+  if(await info.evaluate(el=>el.open))await summary.click();
+  const before=await page.locator('#arena').boundingBox();
+  await summary.click();
+  assert.equal(await info.evaluate(el=>el.open),true,name+' inspection opens');
+  const after=await page.locator('#arena').boundingBox();
+  for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
+  assert.ok(await page.locator('#inspector').isVisible(),name+' inspection content available');
+  await summary.click();
+  assert.equal(await info.evaluate(el=>el.open),false,name+' inspection closes');
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
  }
  await page.locator('#speed').selectOption('4');
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
+ assert.equal(await page.locator('#layout > .standings-panel').count(),1,'standings returned to results layout');
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
   await inViewport('#advance',name+' result next draft');
