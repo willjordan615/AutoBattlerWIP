@@ -291,7 +291,7 @@
 #layout[data-phase=fight] .inspector-page .inspector-line strong{font-size:11px}
 @media(orientation:portrait) and (max-width:1100px){
  #layout[data-phase=fight] #fighterInfo[data-docked=true]{
-  position:absolute;inset:var(--inspection-top) 4px 4px;max-height:none;
+  position:absolute;grid-area:auto;inset:var(--inspection-top) 4px 4px;max-height:none;box-sizing:border-box;
   margin:0;padding:5px 7px;overflow:hidden;z-index:2;
   background:var(--panel);border:1px solid var(--line);box-shadow:none;
  }
