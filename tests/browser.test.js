@@ -55,6 +55,9 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal(panel.parentElement,surface);
  assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);
+ assert.equal($('portraitFighters').hidden,false);
+ assert.ok($('portraitFighters').children[0].children.length>=4);
+ assert.ok($('portraitFighters').children[1].children.some(x=>x.className==='portrait-build-modules'));
  frame();
  assert.equal(scrollOptions.top,0);
  assert.equal($('exportMatch').disabled,false);

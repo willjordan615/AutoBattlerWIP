@@ -289,22 +289,38 @@
 #layout[data-phase=fight] .inspector-page h3{margin:3px 0 5px;font-size:13px}
 #layout[data-phase=fight] .inspector-page .inspector-line{padding:3px 0;font-size:11px}
 #layout[data-phase=fight] .inspector-page .inspector-line strong{font-size:11px}
-@media(orientation:portrait) and (max-width:1100px){
- #layout[data-phase=fight] #fighterInfo[data-docked=true]{
-  position:absolute;grid-area:auto;inset:var(--inspection-top) 4px 4px;max-height:none;box-sizing:border-box;
-  margin:0;padding:5px 7px;overflow:hidden;z-index:2;
-  background:var(--panel);border:1px solid var(--line);box-shadow:none;
- }
- #layout[data-phase=fight] #fighterInfo[data-docked=true]>summary{padding:3px 0;font-size:12px}
- #layout[data-phase=fight] #fighterInfo[data-docked=true][open]{display:flex;flex-direction:column}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] #inspector{flex:1;min-height:0;margin:0}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page{flex:1;overflow:auto;overscroll-behavior:contain}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-content:start}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats]>h3{grid-column:1/-1}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats] .inspector-line{display:block;min-width:0}
- #layout[data-phase=fight] #fighterInfo[data-docked=true] .inspector-page[data-inspect-page=stats] .inspector-line strong{display:block;text-align:left;max-width:none;color:var(--paper)}
-}
 @media(orientation:landscape) and (max-height:600px){
  .inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{font-size:10px;min-height:25px;padding:2px}
  .inspector-fighters>button::before{display:none}
+}
+
+/* Portrait has a persistent roster, not a conditional overlay or disclosure. */
+#portraitFighters{display:none}
+#portraitFighters[hidden]{display:none!important}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight]>#battlePanel{
+  --portrait-arena-height:calc((100cqw - 8px)*632/720);
+  grid-template-rows:auto minmax(0,min(var(--portrait-arena-height),64%)) minmax(0,1fr);
+ }
+ #layout[data-phase=fight]>#battlePanel:has(#arena:not([data-wall=true])){--portrait-arena-height:calc((100cqw - 8px)*520/720 + 36px)}
+ #layout[data-phase=fight] #fighterInfo{display:none!important}
+ #layout[data-phase=fight] #portraitFighters:not([hidden]){
+  grid-row:3;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;
+  padding:5px 3px 3px;border-top:1px solid var(--line);overflow:hidden;
+ }
+ .portrait-fighter-strip{display:flex;position:relative;gap:5px;overflow-x:auto;overflow-y:hidden;flex:none;scrollbar-width:thin;overscroll-behavior-x:contain;padding:2px 1px 5px}
+ .portrait-fighter-card{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:1px 4px;flex:0 0 112px;min-width:0;margin:0!important;min-height:46px;padding:4px!important;text-align:left}
+ .portrait-fighter-card::before{content:"";grid-row:1/3;width:26px;height:32px;background:var(--portrait) center/contain no-repeat}
+ .portrait-fighter-card[data-art=bruiser]{--portrait:url("./assets/art/bruiser.svg")}
+ .portrait-fighter-card[data-art=rogue]{--portrait:url("./assets/art/rogue.svg")}
+ .portrait-fighter-card[data-art=ranged]{--portrait:url("./assets/art/ranged.svg")}
+ .portrait-fighter-card strong,.portrait-fighter-team{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .portrait-fighter-card[aria-pressed=true]{background:var(--action-selected);box-shadow:inset 0 0 0 1px currentColor}
+ .portrait-fighter-build{display:flex;flex-direction:column;min-height:0;gap:4px;flex:1;overflow:hidden;padding:4px 2px}
+ .portrait-build-heading{display:flex;justify-content:space-between;gap:5px;align-items:baseline;font-size:12px}
+ .portrait-build-heading span{color:var(--muted);font-size:11px;white-space:nowrap}
+ .portrait-build-label{font-size:11px;color:var(--brass)}
+ .portrait-build-modules{display:flex;flex-wrap:wrap;align-content:start;gap:5px 10px;min-height:0;overflow:auto;overscroll-behavior:contain}
+ .portrait-build-modules .module-chip{font-size:12px}
+ .portrait-build-modules p{margin:0;font-size:12px}
 }

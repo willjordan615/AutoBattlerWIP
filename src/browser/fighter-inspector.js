@@ -15,6 +15,53 @@ export function refreshInspectorLive({root,match,inspected,battle}){
  for(const node of root.querySelectorAll?.('[data-live-stat]')||[]){const value=values[node.dataset.liveStat];if(value!==undefined&&node.textContent!==value)node.textContent=value;}
  root.refreshDiagnostics?.();
 }
+// Portrait roster is a normal layout region, independent of the desktop disclosure.
+export function draftedModuleEntries(ch){
+ const entries=new Map();
+ for(const m of ch.modules||[]){
+  const key=m.key||(m.passiveSlot?ch.passives[m.passiveSlot-1]:null);
+  const name=(m.name||key||'Upgrade').replace(/^(Attack|Targeting|Tactics|Utility|Passive|Morphology): /,'').replace(/ ×\d+$/,'');
+  const id=m.kind+':'+(key||name),prior=entries.get(id);
+  const count=m.kind==='utility'&&key?Math.max(1,ch.mods[key]||1):(prior?.count||0)+1;
+  entries.set(id,{key,kind:m.kind,name,count});
+ }
+ return [...entries.values()];
+}
+export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter}){
+ const oldStrip=Array.from(root.children).find(n=>n.className==='portrait-fighter-strip'),scroll=oldStrip?.scrollLeft||0;
+ root.hidden=view!=='fight'||!match;root.replaceChildren();
+ if(root.hidden)return;
+ const strip=document.createElement('div');strip.className='portrait-fighter-strip';strip.setAttribute('role','group');strip.setAttribute('aria-label','Swipe to browse all fighters');
+ let selectedButton=null;
+ for(const [owner,player] of match.players.entries()){
+  if(player.hp<=0)continue;
+  for(const [slot,ch] of player.squad.entries()){
+   const button=document.createElement('button');button.type='button';button.className='secondary portrait-fighter-card';
+   button.dataset.owner=String(owner);button.dataset.slot=String(slot);button.dataset.art=ch.type;
+   const selected=inspected?.owner===owner&&inspected?.slot===slot;
+   button.setAttribute('aria-pressed',String(selected));button.style.borderColor=COLORS[owner];button.style.color=COLORS[owner];
+   const team=document.createElement('span');team.className='portrait-fighter-team';team.textContent=owner===localSeat?'You':player.name;
+   const label=document.createElement('strong');label.textContent=CHASSIS[ch.type].name+' '+(slot+1);
+   button.append(team,label);button.onclick=()=>selectFighter(owner,slot);strip.append(button);
+   if(selected)selectedButton=button;
+  }
+ }
+ root.append(strip);strip.scrollLeft=scroll;
+ if(selectedButton&&typeof selectedButton.offsetLeft==='number'&&strip.clientWidth){
+  if(selectedButton.offsetLeft<strip.scrollLeft)strip.scrollLeft=selectedButton.offsetLeft;
+  else if(selectedButton.offsetLeft+selectedButton.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=selectedButton.offsetLeft+selectedButton.offsetWidth-strip.clientWidth;
+ }
+ const owner=inspected?.owner??localSeat,slot=inspected?.slot??0,player=match.players[owner],ch=player?.squad[slot];if(!ch)return;
+ const detail=document.createElement('section');detail.className='portrait-fighter-build';
+ const title=document.createElement('div');title.className='portrait-build-heading';
+ const name=document.createElement('strong');name.textContent=(owner===localSeat?'You':player.name)+' · '+CHASSIS[ch.type].name+' '+(slot+1);
+ const hp=document.createElement('span');hp.dataset.liveStat='hp';hp.textContent=fighterInspectionStats(match,{owner,slot},battle).hp;title.append(name,hp);detail.append(title);
+ const label=document.createElement('span');label.className='portrait-build-label';label.textContent='Draft upgrades';detail.append(label);
+ const modules=document.createElement('div');modules.className='portrait-build-modules';
+ for(const m of draftedModuleEntries(ch))modules.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
+ if(!modules.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No upgrades drafted yet.';modules.append(empty);}
+ detail.append(modules);root.append(detail);
+}
 export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen,selectFighter,COLORS,localSeat=0,page='stats',onPageChange=()=>{}}){
  const root=$('inspector');if(!root)return;
  root.replaceChildren();root.refreshDiagnostics=null;
