@@ -259,7 +259,7 @@ canvas.addEventListener('click',event=>{
 });
 function renderDraftHistory(){drawDraftHistory({$,view,completedDraft,match,COLORS});}
 function renderStandings(){
- const panel=$('standings').parentElement,stage=$('arenaStage'),layout=$('layout');
+ const panel=$('standings').parentElement,stage=$('arenaSurface'),layout=$('layout');
  // One semantic standings view: mount over the arena only during combat.
  if(view==='fight'){if(panel.parentElement!==stage)stage.prepend(panel);}
  else if(panel.parentElement!==layout)layout.insertBefore(panel,$('decision'));
