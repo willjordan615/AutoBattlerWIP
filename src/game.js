@@ -37,7 +37,7 @@ import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from 
 import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-06-desktop-board-5405';
 import {drawArena} from './browser/arena-renderer.js?v=2026-12-06-desktop-board-5405';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-06-desktop-board-5405';
-import {renderDraftView,renderSquadView} from './browser/draft-view.js?v=2026-12-06-desktop-board-5405';
+import {renderDraftView,renderSquadView,renderOpponentBuilds} from './browser/draft-view.js?v=2026-12-06-desktop-board-5405';
 import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-06-desktop-board-5405';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
@@ -273,7 +273,7 @@ function render(){if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialo
  if(view==='fight'){status.textContent='Combat running';phase.textContent='Combat in progress';info.textContent='Round picks'}
  if(view==='results'){status.textContent='Round complete';phase.textContent='Round '+lastResult.round+' complete';info.textContent='';if(!online){advance.style.display='';advance.disabled=false;advance.textContent='Next draft'}else info.textContent='Next draft starts automatically.'}
  if(view==='over'){status.textContent='Match complete';phase.textContent='Match complete';info.textContent=match.players.find(p=>p.hp>0)?.name+' wins the match!'}
- $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';renderSquadView({$,match,localSeat,COLORS,view,showDetails:showDraftDetails,selectFighter,inspected,chosen,pending:!!pendingDraft});renderStandings();renderDraftHistory();renderInspector();prepareGraphics();alignNewDraft();phaseTransitions.sync(view,view==='results'||view==='over'?lastResult?.round:match?.round,{reducedMotion:settings.reducedMotion,systemReducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,hidden:document.hidden});}
+ $('restart').textContent=view==='queue'?'Cancel matchmaking':online?'Leave match':(view==='start'||view==='options')?'Back':'Restart match';renderSquadView({$,match,localSeat,COLORS,view,showDetails:showDraftDetails,selectFighter,inspected,chosen,pending:!!pendingDraft});renderOpponentBuilds({root:$('draftOpponents'),view,match,localSeat,COLORS,showDetails:showDraftDetails});renderStandings();renderDraftHistory();renderInspector();prepareGraphics();alignNewDraft();phaseTransitions.sync(view,view==='results'||view==='over'?lastResult?.round:match?.round,{reducedMotion:settings.reducedMotion,systemReducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,hidden:document.hidden});}
 function selectFighter(owner,slot){$('fighterInfo').open=true;inspected={owner,slot};for(const row of $('squad').children){if(row.dataset.squadSlot!==undefined)row.setAttribute('aria-pressed',String(owner===localSeat&&Number(row.dataset.squadSlot)===slot));}renderInspector();draw()}
 function renderInspector(){renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen:value=>{advancedOpen=value;},selectFighter,COLORS});}
 canvas.addEventListener('click',event=>{
