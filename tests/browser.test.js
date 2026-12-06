@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 class FakeNode{
  constructor(id=''){this.id=id;this.children=[];this.style={};this.dataset={};this.value='0';this.textContent='';this.disabled=false;this.className='';this.classList={add:(name)=>{this.className+=' '+name}}}
  setAttribute(name,value){this[name]=value}
- append(...children){for(const c of children)c.parent=this;this.children.push(...children)}
- replaceChildren(...children){this.children=[];this.append(...children)}
- prepend(child){child.parent=this;this.children.unshift(child)}
- remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);else this.children=[]}
+ get parentElement(){return this.parent||null}
+ append(...children){for(const c of children){if(c.parent)c.remove();c.parent=this;this.children.push(c)}}
+ replaceChildren(...children){for(const c of this.children)c.parent=null;this.children=[];this.append(...children)}
+ prepend(child){if(child.parent)child.remove();child.parent=this;this.children.unshift(child)}
+ insertBefore(child,reference){if(child.parent)child.remove();const i=this.children.indexOf(reference);if(i<0)throw Error('Missing reference child');child.parent=this;this.children.splice(i,0,child)}
+ remove(){if(this.parent){this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null}else this.children=[]}
  get lastChild(){return this.children.at(-1)}
  addEventListener(){}
  scrollIntoView(options){this.scrollOptions=options}
@@ -19,6 +21,9 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  const nodes=new Map();
  const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
  globalThis.document={getElementById(id){for(const node of nodes.values()){const found=find(node,id);if(found)return found}if(!nodes.has(id))nodes.set(id,new FakeNode(id));return nodes.get(id)},createElement:tag=>new FakeNode(tag)};
+ // The match shell has a single standings node that changes parent by phase.
+ const layout=document.getElementById('layout'),panel=new FakeNode('standingsPanel'),stage=document.getElementById('arenaStage'),surface=document.getElementById('arenaSurface');
+ panel.append(document.getElementById('standings'));layout.append(panel,document.getElementById('decision'),document.getElementById('battlePanel'));document.getElementById('battlePanel').append(stage);stage.append(surface);surface.append(document.getElementById('arena'));
  const callbacks=new Map();let nextId=0,now=1000,scrollOptions;
  globalThis.requestAnimationFrame=fn=>{callbacks.set(++nextId,fn);return nextId};
  globalThis.cancelAnimationFrame=id=>callbacks.delete(id);
@@ -45,6 +50,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  $('advance').onclick();
  assert.equal($('phaseTitle').textContent,'Combat in progress');
  assert.equal($('layout')['data-phase'],'fight');
+ assert.equal(panel.parentElement,surface);
  assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);
  frame();
@@ -58,6 +64,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.match($('phaseTitle').textContent,/complete/);
  assert.match($('results').children[0].children[0].textContent,/#1/);
  assert.equal($('layout')['data-phase'],'results');
+ assert.equal(panel.parentElement,layout);
  assert.match($('resultHeadline').children[0].textContent,/place/);
  $('advance').onclick();
  assert.match($('phaseTitle').textContent,/draft/);
