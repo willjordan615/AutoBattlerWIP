@@ -17,7 +17,7 @@ export function renderDraftView({view,completedDraft,match,status,phase,info,onl
   b.classList.add('claimed');if(pick.player===localSeat)b.classList.add('own-claim');
   const tag=document.createElement('sup');
   tag.className='draft-owner';
-  tag.textContent=pick.player===localSeat?'You':match.players[pick.player].name;tag.style.color=COLORS[pick.player];b.setAttribute('data-owner',String(pick.player));
+  tag.textContent=pick.player===localSeat?'You':match.players[pick.player].name;tag.title=tag.textContent;tag.style.color=COLORS[pick.player];b.setAttribute('data-owner',String(pick.player));
   b.append(tag);
   b.setAttribute('aria-label',card.name+', selected by '+(pick.player===localSeat?'you':match.players[pick.player].name));
  }else if(!legal(match.players[localSeat],card)&&view==='draft'){
