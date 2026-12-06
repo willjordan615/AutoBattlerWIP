@@ -282,7 +282,7 @@
 .inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{flex:1 1 0;min-width:0;width:auto;min-height:32px;margin:0;padding:4px 3px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
 .inspector-teams>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inspector-fighters>button{display:flex;align-items:center;justify-content:center;gap:3px}
-.inspector-fighters>button::before{content:"";width:22px;height:24px;flex:none;background:var(--portrait) center/contain no-repeat}
+ .inspector-fighters>button[data-art]::before{content:"";width:22px;height:24px;flex:none;background:var(--portrait) center/contain no-repeat}
 .inspector-fighters>button[aria-pressed=true],.inspector-tabs>button[aria-pressed=true]{border-color:var(--brass);background:var(--action-selected)}
 .inspector-page[hidden]{display:none!important}
 #layout[data-phase=fight] .inspector-page{min-height:0;min-width:0}
