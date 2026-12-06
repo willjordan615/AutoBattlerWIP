@@ -47,6 +47,8 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  const choice=$('choices').children.find(x=>x.onclick&&!x.disabled);
  choice.onclick();
  assert.equal($('draftSelection').hidden,false);assert.ok($('draftSelection').children.some(x=>x.className==='draft-selection-head'));
+ assert.ok($('draftSelection').children.some(x=>x.className==='draft-assignment-preview'&&x.textContent));
+ assert.ok($('phaseInfo').children.some(x=>x.className==='draft-turn-order'));
  $('advance').onclick();
  assert.equal($('phaseTitle').textContent,'Combat in progress');
  assert.equal($('layout')['data-phase'],'fight');

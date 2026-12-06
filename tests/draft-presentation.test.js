@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMatch,assign} from '../src/headless.js';
+import {stats} from '../src/engine/stats.js';
+import {previewDraftAssignment} from '../src/browser/draft-view.js';
+
+const card=(kind,key,name)=>({kind,key,name,uid:'test'});
+test('draft preview uses the same assignment and stat calculation without mutating the squad',()=>{
+ const match=createMatch(),player=match.players[0],growth=card('morphology','growth','Morphology: Growth'),before=JSON.stringify(player);
+ const preview=previewDraftAssignment(player,growth);
+ assert.equal(JSON.stringify(player),before);
+ assert.equal(preview.recipient,'1. Bruiser');
+ const old=stats({type:player.squad[0].type,chassis:player.squad[0],squadSize:1,livingAllies:0,hp:1,stateTime:0}).hp;
+ match.draft={order:[0],turn:0,pool:[growth],picks:[]};assign(match,0,growth.uid);
+ const next=stats({type:player.squad[0].type,chassis:player.squad[0],squadSize:1,livingAllies:0,hp:1,stateTime:0}).hp;
+ assert.ok(preview.changes.includes('HP '+Math.round(old*100)/100+' → '+Math.round(next*100)/100));
+ assert.equal(previewDraftAssignment(player,growth),null);
+});
+test('preview reports utility upgrades, replacements and recruit scaling',()=>{
+ const player=createMatch().players[0],dash=card('utility','dash','Utility: Dash'),dodge=card('utility','dodge','Utility: Dodge'),flank=card('utility','flank','Utility: Flank');
+ const apply=(c,slot=0)=>{const m={phase:'draft',players:[player],draft:{order:[0],turn:0,pool:[c],picks:[]}};assign(m,0,c.uid,0,slot);};
+ apply(dash);apply(dodge);
+ assert.ok(previewDraftAssignment(player,dash).changes.includes('Dash ×2'));
+ assert.ok(previewDraftAssignment(player,flank,0,1).changes.includes('Replaces Dodge'));
+ assert.ok(previewDraftAssignment(player,card('unit','rogue','Recruit: Rogue')).changes.includes('Squad 1 → 2'));
+ assert.equal(previewDraftAssignment(player,flank,9),null);
+});

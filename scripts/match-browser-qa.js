@@ -48,16 +48,18 @@ try{
   assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
+  const card=page.locator('#choices .draft-card:not(:disabled):not([data-kind=unit])').first();
+  if(await card.count())await card.click();else await page.locator('#choices .draft-card:not(:disabled)').first().click();
+  assert.ok(await page.locator('.draft-assignment-preview').isVisible(),name+' pending assignment');
   if(width>=1101&&height>=650){
-   const card=page.locator('#choices .draft-card:not(:disabled)').first();
-   await card.click();
    assert.ok(await page.locator('.draft-desktop-detail').isVisible(),name+' inline card description');
    assert.ok((await page.locator('.draft-desktop-detail').textContent()).trim().length>0);
    const offers=page.locator('#choices'),squad=page.locator('#squad');
    const a=await offers.boundingBox(),b=await squad.boundingBox();
    assert.ok(a.x+a.width<=b.x+1,name+' offers beside assignment rail');
    for(const selector of ['#choices','#advance','#skipDraft','#restart'])await inViewport(selector,name+' draft');
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no draft page scrolling');
+   const bounds=await page.evaluate(()=>({height:innerHeight,scroll:document.documentElement.scrollHeight,main:document.querySelector('main').getBoundingClientRect().bottom,decision:document.querySelector('#decision').getBoundingClientRect().bottom}));
+   assert.ok(bounds.scroll<=bounds.height+1,name+' no draft page scrolling '+JSON.stringify(bounds));
   }
   await page.screenshot({path:'qa-artifacts/draft-'+name+'.png',fullPage:true});
  }
@@ -153,6 +155,23 @@ try{
  }
  await page.locator('#resultDetails summary').click();assert.equal(await page.locator('#roundSummary').isVisible(),true);
  await page.locator('#resultDetails summary').click();
+ // Capture the actual Armory and its browsing controls in the same browser run.
+ await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
+ await page.waitForFunction(()=>!document.getElementById('equip').disabled);
+ for(const [name,width,height] of [['desktop',1366,768],['portrait',390,844]]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(100);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  assert.ok(await page.locator('#preview').isVisible());
+  assert.ok(await page.locator('#gearSearch').isVisible());
+  const count=await page.locator('#gear .armory-item:not([hidden])').count();
+  assert.ok(count>0);
+  await page.locator('#gearSearch').fill('zzzz-no-match');
+  assert.equal(await page.locator('#gear .armory-item:not([hidden])').count(),0);
+  assert.ok(await page.locator('#gearEmpty').isVisible());
+  await page.locator('#gearSearch').fill('');
+  assert.equal(await page.locator('#gear .armory-item:not([hidden])').count(),count);
+  await page.screenshot({path:'qa-artifacts/armory-'+name+'.png',fullPage:true});
+ }
  assert.deepEqual(errors,[]);
  console.log('Responsive arena, draft, and rotation browser checks passed');
 }finally{
