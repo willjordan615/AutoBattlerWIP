@@ -42,10 +42,22 @@ export async function startArmory(){
  let favorites=new Set();
  try{const saved=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(saved))favorites=new Set(saved.filter(id=>knownFavorites.has(id)));}catch{}
  const favoriteId=id=>slot+':'+id;
- function filterGear(){
-  const query=$('gearSearch').value.trim().toLowerCase(),only=$('favoritesOnly').getAttribute('aria-pressed')==='true';let visible=0;
-  for(const b of $('gear').children){const liked=favorites.has(favoriteId(b.dataset.item));b.classList.toggle('is-favorite',liked);b.hidden=!!(query&&!b.dataset.name.includes(query)||only&&!liked);if(!b.hidden)visible++;}
-  $('gearCount').textContent=visible+' of '+$('gear').children.length+' pieces';$('gearEmpty').hidden=visible!==0;
+ let gearPage=0;
+ const wideCatalog=globalThis.matchMedia?.('(min-width:1200px)');
+ const narrowCatalog=globalThis.matchMedia?.('(max-width:350px)');
+ function filterGear(resetPage=false){
+  if(resetPage)gearPage=0;
+  const query=$('gearSearch').value.trim().toLowerCase(),only=$('favoritesOnly').getAttribute('aria-pressed')==='true';
+  const tiles=Array.from($('gear').children),matches=[];
+  for(const b of tiles){const liked=favorites.has(favoriteId(b.dataset.item));b.classList.toggle('is-favorite',liked);b.hidden=!!(query&&!b.dataset.name.includes(query)||only&&!liked);if(!b.hidden)matches.push(b);}
+  const pageSize=wideCatalog?.matches?6:narrowCatalog?.matches?3:4;
+  const pageCount=Math.max(1,Math.ceil(matches.length/pageSize));
+  gearPage=Math.min(Math.max(0,gearPage),pageCount-1);
+  for(const [i,b] of matches.entries())b.hidden=i<gearPage*pageSize||i>=(gearPage+1)*pageSize;
+  $('gearCount').textContent=matches.length+' of '+tiles.length+' pieces';$('gearEmpty').hidden=matches.length!==0;
+  $('gearPages').hidden=pageCount<=1;
+  $('gearPageLabel').textContent=(gearPage+1)+' / '+pageCount;
+  $('gearPrev').disabled=gearPage===0;$('gearNext').disabled=gearPage+1>=pageCount;
  }
  function markGear(){
   for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===selected()));
@@ -94,10 +106,13 @@ export async function startArmory(){
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
- for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{if(slot!==b.dataset.slot){slot=b.dataset.slot;$('gearSearch').value='';}gear();};}
+ for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{if(slot!==b.dataset.slot){slot=b.dataset.slot;$('gearSearch').value='';gearPage=0;}gear();};}
  $('gearSearch').disabled=$('favoritesOnly').disabled=false;
- $('gearSearch').oninput=filterGear;
- $('favoritesOnly').onclick=()=>{const b=$('favoritesOnly');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));filterGear();};
+ $('gearSearch').oninput=()=>filterGear(true);
+ $('gearPrev').onclick=()=>{gearPage--;filterGear();};
+ $('gearNext').onclick=()=>{gearPage++;filterGear();};
+ for(const media of [wideCatalog,narrowCatalog])media?.addEventListener?.('change',()=>filterGear(true));
+ $('favoritesOnly').onclick=()=>{const b=$('favoritesOnly');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));filterGear(true);};
  $('favoritePiece').onclick=()=>{const id=selected();if(!id||!knownFavorites.has(favoriteId(id)))return;const key=favoriteId(id);if(favorites.has(key))favorites.delete(key);else favorites.add(key);try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{status.textContent='Favorites could not be saved on this device.';}markGear();};
  for(const [id,step] of [['naturalColorPrev',-1],['naturalColorNext',1]])$(id).onclick=()=>{if(!isNaturalHairSlot(slot)||!faceReady)return;stop();setFace({color:cycleHairColor(faceColor(outfit(),slot),step).color});gear();draw(true);};
  $('personalColor').oninput=()=>{stop();if(facial()&&!isNaturalHairSlot(slot)){setFace({color:$('personalColor').value});draw(true);}};

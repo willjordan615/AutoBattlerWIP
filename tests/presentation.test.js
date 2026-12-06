@@ -125,7 +125,7 @@ test('shared action states preserve draft cards and swatches, and Armory browsin
  assert.match(layout,/\.armory-gear \.armory-item\[hidden\]/);
  assert.ok(js.includes("autobattler.armory.favorites.v1"));
  assert.ok(js.includes("saved.filter(id=>knownFavorites.has(id))"));
- assert.ok(js.includes("gearSearch').oninput=filterGear"));
+ assert.ok(js.includes("gearSearch').oninput=()=>filterGear(true)"));
  assert.ok(js.includes("query&&!b.dataset.name.includes(query)||only&&!liked"));
  assert.ok(js.includes("localStorage.setItem(favoriteKey,JSON.stringify([...favorites]))"));
 });
@@ -137,4 +137,14 @@ test('opponent scouting uses a dedicated desktop region and compact landscape ac
  assert.match(css,/"cards confirm skip" "cards leave leave"/);
  assert.match(draft,/seat===localSeat\|\|player.hp<=0/);
  assert.match(draft,/more.textContent='All builds'/);
+});
+
+test('Armory pages keep all filtered pieces accessible without scrolling the catalog',()=>{
+ const html=read('armory.html'),css=read('armory-layout.css'),js=read('src/armory-preview.js');
+ for(const id of ['gearPages','gearPrev','gearNext','gearPageLabel','equip'])assert.equal(html.split('id="'+id+'"').length,2,id);
+ assert.match(js,/Math\.ceil\(matches.length\/pageSize\)/);
+ assert.match(js,/b.hidden=i<gearPage\*pageSize/);
+ assert.match(js,/gearPage=Math.min\(Math.max\(0,gearPage\),pageCount-1\)/);
+ assert.match(css,/\.armory-gear\{overflow:visible;max-height:none\}/);
+ assert.match(css,/\.armory-actions\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
