@@ -98,3 +98,19 @@ test('combat has a read-only timer and inline Solo speed without pause or single
  assert.match(game,/\$\('speed'\)\.disabled=!!online;if\(online\)\$\('speed'\)\.value='1'/);
  assert.match(game,/function step\(\)/);
 });
+
+test('desktop Armory has one responsive preview and one set of customization controls',()=>{
+ const html=read('armory.html'),css=read('armory-layout.css'),preview=read('src/armory-preview.js'),server=read('server/index.js'),version=JSON.parse(read('build.json')).version;
+ assert.ok(html.includes('armory-layout.css?v='+version));
+ for(const id of ['preview','choices','gear','nudgeStep','nudgeReset','pieceScaleDown','pieceScaleUp','equip','clip','play'])assert.equal(html.split('id="'+id+'"').length,2,id);
+ assert.match(html,/class="armory-selection-top">[\s\S]*?class="armory-preview-column">[\s\S]*?id="preview"[\s\S]*?id="nudgeStep"[\s\S]*?class="armory-selection-bottom">[\s\S]*?id="gear"/);
+ assert.match(css,/\.armory-selection-top,\.armory-preview-column,\.armory-selection-bottom\{display:contents\}/);
+ assert.match(css,/@media\(min-width:960px\)/);
+ assert.match(css,/\.armory-preview-column\{grid-column:1;grid-row:2\/4;position:sticky/);
+ assert.match(css,/\.armory-selection-bottom\{grid-column:2;grid-row:3\}/);
+ assert.match(css,/\.armory-gear\{[^}]*overflow:auto/);
+ assert.ok(preview.includes("matchMedia?.('(min-width:960px)')"));
+ assert.match(preview,/const resolution=desktop\?\.matches\?2:1/);
+ assert.match(preview,/ctx\.scale\(resolution,resolution\);ctx\.translate\(12,25\)/);
+ assert.ok(server.includes('armory-layout\\.css'));
+});
