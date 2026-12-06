@@ -175,3 +175,40 @@
  #layout[data-phase=results] #resultHeadline>strong{font-size:30px}
  #layout[data-phase=results] .placement-row{padding:7px 0}
 }
+
+/* Draft assignment: use existing customized chassis portrait variables and
+   glyph masks, without enlarging or restyling the contested cards. */
+#layout[data-phase=draft] #phaseInfo{min-width:0}
+.draft-turn-order{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;margin-top:3px;font-size:10px;line-height:1.25;text-align:left}
+.draft-turn-seat{min-width:0;max-width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.65}
+.draft-turn-seat[data-turn-state=current]{opacity:1;font-weight:750;text-decoration:underline;text-underline-offset:2px}
+.draft-turn-seat[data-turn-state=done]{opacity:.8}
+.draft-turn-clock{margin-left:auto;color:#dfc693;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#layout[data-phase=draft] #squad>.fighter{position:relative;flex-direction:column;gap:2px;min-height:0;color:var(--paper);font-weight:500}
+#layout[data-phase=draft] #squad>.fighter::before{display:block;position:static;width:32px;height:35px;flex:none;margin:0 auto;background:var(--portrait) center/contain no-repeat;mask:none;-webkit-mask:none;transform:none}
+#layout[data-phase=draft] #squad>button.fighter{cursor:pointer;margin:0;background:#293236;border:1px solid #6b6453}
+#layout[data-phase=draft] #squad>.fighter[data-recipient=true]{background:#45433a;border:1px solid #dfc693;box-shadow:inset 0 0 0 1px #dfc693}
+.draft-fighter-modules{display:flex;align-items:center;justify-content:center;gap:2px;min-height:12px;font-size:9px}
+.draft-module-glyph,.draft-pending-glyph,.draft-transfer-glyph{display:inline-block;background:#dfc693;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat;pointer-events:none}
+.draft-module-glyph{width:12px;height:12px}
+.draft-module-glyph[data-glyph-kind=attack]{background:#e6a29b}
+.draft-module-glyph[data-glyph-kind=target]{background:#a6c8ec}
+.draft-module-glyph[data-glyph-kind=morphology]{background:#a4cca4}
+.draft-pending-glyph{position:absolute;right:3px;top:3px;width:18px;height:18px}
+.draft-pending-glyph[hidden]{display:none}
+.draft-assignment-preview{flex:1 0 100%;min-width:0;color:#e1cb98;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.draft-transfer-glyph{position:fixed;z-index:1000;width:28px;height:28px;transform:translate(-50%,-50%)}
+@media(min-width:1101px) and (min-height:601px){
+ .draft-turn-order{font-size:12px;gap:5px 12px}
+ #layout[data-phase=draft] #squad>.fighter::before{width:52px;height:56px}
+ .draft-module-glyph{width:16px;height:16px}
+ .draft-assignment-preview{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .draft-turn-order{gap:2px 4px;font-size:9px}
+ #layout[data-phase=draft] #squad>.fighter::before{width:21px;height:23px}
+ .draft-fighter-modules{min-height:10px}
+ .draft-module-glyph{width:10px;height:10px}
+ .draft-assignment-preview{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.draft-transfer-glyph{display:none}}
