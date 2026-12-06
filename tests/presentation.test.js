@@ -98,3 +98,11 @@ test('combat has a read-only timer and inline Solo speed without pause or single
  assert.match(game,/\$\('speed'\)\.disabled=!!online;if\(online\)\$\('speed'\)\.value='1'/);
  assert.match(game,/function step\(\)/);
 });
+
+ test('standings use a single team-colored health indicator without card decoration',()=>{
+ const css=read('presentation.css'),view=read('src/browser/standings-view.js');
+ assert.match(css,/\.stand\{background:transparent;border:0;box-shadow:none;/);
+ assert.doesNotMatch(view,/borderTopColor/);
+ assert.match(view,/fill\.style\.background=COLORS\[i\]/);
+ assert.match(css,/#layout\[data-phase=draft\] #standings \.match-hp-bar\{display:block;/);
+ });

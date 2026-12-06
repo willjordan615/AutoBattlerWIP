@@ -52,7 +52,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 #choices>.chassis-choice{min-height:82px;padding:12px 12px 12px 58px;justify-content:center}
 #choices>.chassis-choice::before{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:32px;height:32px}
 #standings{gap:6px}
-.stand{background:#20272b;border-radius:3px;border-left:1px solid #41483f;border-right:1px solid #41483f;border-bottom:1px solid #41483f;padding:7px 4px;min-width:0}
+.stand{background:transparent;border:0;box-shadow:none;padding:4px;min-width:0}
 #standings .stand>span:first-child{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.2}
 .match-hp-bar,.damage-bar{background:#151b1e}
 .battle-head{padding:5px 5px 9px;color:var(--brass);font-variant-numeric:tabular-nums}
@@ -311,9 +311,9 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){-webkit-line-clamp:3;font-size:10px}
  #layout[data-phase=draft] #draftSelection select{min-height:30px;font-size:11px}
  #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:32px}
- #layout[data-phase=draft] #standings .stand{display:flex;flex-direction:row;justify-content:center;gap:4px;min-width:0}
- #layout[data-phase=draft] #standings .stand>span:first-child{flex:1;min-width:0}
- #layout[data-phase=draft] #standings .match-hp-bar{display:none}
+ #layout[data-phase=draft] #standings .stand{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;min-width:0}
+ #layout[data-phase=draft] #standings .stand>span:first-child{grid-column:auto;min-width:0;text-align:left}
+ #layout[data-phase=draft] #standings .match-hp-bar{display:block;grid-column:1/-1;height:3px}
 
 }
 
