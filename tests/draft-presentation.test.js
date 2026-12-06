@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMatch,assign} from '../src/headless.js';
 import {stats} from '../src/engine/stats.js';
-import {previewDraftAssignment} from '../src/browser/draft-view.js';
+import {previewDraftAssignment,publicOpponentBuilds} from '../src/browser/draft-view.js';
 
 const card=(kind,key,name)=>({kind,key,name,uid:'test'});
 test('draft preview uses the same assignment and stat calculation without mutating the squad',()=>{
@@ -24,4 +24,16 @@ test('preview reports utility upgrades, replacements and recruit scaling',()=>{
  assert.ok(previewDraftAssignment(player,flank,0,1).changes.includes('Replaces Dodge'));
  assert.ok(previewDraftAssignment(player,card('unit','rogue','Recruit: Rogue')).changes.includes('Squad 1 → 2'));
  assert.equal(previewDraftAssignment(player,flank,9),null);
+});
+
+test('opponent builds exclude local and eliminated players and show only equipped modules',()=>{
+ const match=createMatch();match.players[3].hp=0;
+ const growth=card('morphology','growth','Morphology: Growth');
+ match.draft={order:[1],turn:0,pool:[growth],picks:[]};
+ assign(match,1,growth.uid);
+ const builds=publicOpponentBuilds(match,0);
+ assert.deepEqual(builds.map(b=>b.seat),[1,2]);
+ assert.equal(builds[0].fighters[0].modules[0].label,'Growth');
+ assert.equal(builds[0].pick.card,growth.name);
+ assert.equal(builds[1].fighters[0].modules.length,0);
 });
