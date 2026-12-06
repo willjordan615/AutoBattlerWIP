@@ -1,0 +1,33 @@
+/* Desktop Armory workbench. Keep the existing phone layout and focus order. */
+.armory-selection-top,.armory-preview-column,.armory-selection-bottom{display:contents}
+
+@media(min-width:960px){
+ .armory-page{width:100%;max-width:1440px;margin-inline:auto;padding:clamp(12px,2vw,24px)}
+ .armory-panel{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;column-gap:clamp(16px,2.2vw,32px);padding:clamp(16px,2vw,26px)}
+ .armory-header{grid-column:1/-1;margin-bottom:16px}
+ .armory-selection-top,.armory-selection-bottom,.armory-preview-column{display:block;min-width:0}
+ .armory-selection-top{grid-column:2;grid-row:2}
+ .armory-selection-bottom{grid-column:2;grid-row:3}
+ .armory-preview-column{grid-column:1;grid-row:2/4;position:sticky;top:12px}
+ .armory-stage{background:radial-gradient(ellipse at 42% 61%,#77705b,#343c3c 72%)}
+ .armory-fit{grid-template-columns:minmax(0,1fr) minmax(132px,150px);gap:clamp(8px,1.2vw,18px);padding:clamp(10px,1.5vw,20px)}
+ .armory-stage #preview{display:block;width:min(100%,clamp(240px,calc(100dvh - 230px),450px));max-width:none;height:auto;aspect-ratio:264/280}
+ .armory-piece-scale{max-width:250px;margin:4px auto 0}
+ .armory-nudge{padding:12px 5px}
+ .armory-team{padding-bottom:14px}
+ .armory-status{min-height:20px}
+ #choices.armory-roles>.chassis-choice{min-height:86px;padding:54px 4px 7px}
+ #choices.armory-roles>.chassis-choice::before{width:48px;height:48px}
+ .armory-tabs button{min-height:42px}
+ .armory-gear{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));max-height:clamp(180px,42dvh,480px);overflow:auto;overscroll-behavior:contain;padding:3px 5px 5px 3px;scroll-padding:6px}
+ .armory-gear .armory-item{min-height:90px;padding:8px 4px}
+ .armory-item canvas,.armory-empty{max-width:64px}
+ .armory-item span:not(.armory-empty){font-size:12px}
+ .armory-equip{min-height:46px}
+}
+
+/* At accessibility zoom / unusually short heights use ordinary document flow. */
+@media(min-width:960px) and (max-height:540px){
+ .armory-preview-column{position:static}
+ .armory-gear{max-height:none;overflow:visible}
+}
