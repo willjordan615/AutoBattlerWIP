@@ -62,11 +62,11 @@
 }
 @media (min-width:1101px) and (orientation:landscape){
  @container (min-width:600px) and (min-height:500px){
-  #layout[data-phase=fight] #arenaSurface>.standings-panel{padding:7px 10px}
-  #layout[data-phase=fight] #arenaSurface #standings{gap:10px}
-  #layout[data-phase=fight] #arenaSurface #standings .stand{font-size:12px;gap:3px 5px}
-  #layout[data-phase=fight] #arenaSurface #standings .stand>span:first-child{font-size:13px}
-  #layout[data-phase=fight] #arenaSurface #standings .match-hp-bar{height:6px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{padding:7px 10px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings{gap:10px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .stand{font-size:12px;gap:3px 5px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .stand>span:first-child{font-size:13px}
+  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true]) #standings .match-hp-bar{height:6px}
  }
 }
 /* Small screens retain their approved portrait style. The only shared
