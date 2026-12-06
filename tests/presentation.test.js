@@ -110,8 +110,9 @@ test('desktop Armory has one responsive preview and one set of customization con
  assert.match(css,/\.armory-selection-bottom\{grid-column:2;grid-row:3\}/);
  assert.match(css,/\.armory-gear\{[^}]*overflow:auto/);
  assert.ok(preview.includes("matchMedia?.('(min-width:960px)')"));
- assert.match(preview,/const resolution=desktop\?\.matches\?2:1/);
- assert.match(preview,/ctx\.scale\(resolution,resolution\);ctx\.translate\(12,25\)/);
+ assert.match(preview,/canvas\.width!==264\|\|canvas\.height!==280/);
+ assert.doesNotMatch(preview,/ctx\.scale\(resolution,resolution\)/);
+ assert.match(css,/width:min\(100%,264px\);max-width:264px/);
  assert.ok(server.includes('armory-layout\\.css'));
 });
 
@@ -127,4 +128,13 @@ test('shared action states preserve draft cards and swatches, and Armory browsin
  assert.ok(js.includes("gearSearch').oninput=filterGear"));
  assert.ok(js.includes("query&&!b.dataset.name.includes(query)||only&&!liked"));
  assert.ok(js.includes("localStorage.setItem(favoriteKey,JSON.stringify([...favorites]))"));
+});
+
+test('opponent scouting uses a dedicated desktop region and compact landscape actions',()=>{
+ const html=read('index.html'),css=read('game-shell.css'),draft=read('src/browser/draft-view.js');
+ assert.equal(html.split('id="draftOpponents"').length,2);
+ assert.match(css,/"opponents selection" "opponents confirm" "opponents skip" "opponents leave"/);
+ assert.match(css,/"cards confirm skip" "cards leave leave"/);
+ assert.match(draft,/seat===localSeat\|\|player.hp<=0/);
+ assert.match(draft,/more.textContent='All builds'/);
 });
