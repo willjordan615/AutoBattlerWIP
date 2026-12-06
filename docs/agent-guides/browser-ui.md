@@ -3,6 +3,7 @@
 Mandatory repository instructions scoped to this subsystem. All file paths mentioned in prose are relative to the repository root unless specified otherwise. Follow [the root agent guide](../../AGENTS.md) as well.
 
 ## Layout, playback and interaction
+- Standings use a flat layout: one team-colored HP fill per player, a neutral track, and legible name/HP/clock labels. No colored top accent, individual card background, border or shadow. Preserve HP bars in short landscape drafts.
 - Minimize mandatory page scrolling: menu, chassis selection, draft confirmation and round/final results prioritize essential actions and compact summaries. Full combat breakdowns are native disclosures, final match actions precede them, settings groups start collapsed, and wide results show the last arena alongside results. Preserve access to all details; allow overflow for accessibility zoom and unusually short viewports.
 - Phone draft presentation: keep the whole original contested offer pool visible in a compact two-column portrait / three-column landscape board, with compact standings, squad details on demand, and separate selection controls. Never clip confirmation, skip, or slot selectors to force viewport fit; allow natural overflow on exceptionally short screens.
 

@@ -16,6 +16,11 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
+ const checkStandings=async name=>{
+  const rows=await page.locator('#standings .stand').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el),bar=el.querySelector('.match-hp-bar');return {border:s.borderTopWidth,background:s.backgroundColor,shadow:s.boxShadow,bar:bar.getBoundingClientRect().height}}));
+  assert.equal(rows.length,4,name+' standings count');
+  for(const row of rows){assert.equal(row.border,'0px',name+' no top accent');assert.equal(row.background,'rgba(0, 0, 0, 0)',name+' no card fill');assert.equal(row.shadow,'none',name+' no card shadow');assert.ok(row.bar>0,name+' health bar visible');}
+ };
  const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');}
  await page.setViewportSize({width:390,height:844});
@@ -30,6 +35,7 @@ try{
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
+  await checkStandings(name+' draft');
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
   await page.screenshot({path:'qa-artifacts/draft-'+name+'.png',fullPage:true});
  }
@@ -42,6 +48,7 @@ try{
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
+  await checkStandings(name+' combat');
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
   assert.ok(arena&&standings,name+' arena and standings');
