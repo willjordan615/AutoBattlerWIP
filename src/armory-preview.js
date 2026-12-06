@@ -10,7 +10,8 @@ import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATT
 import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-06-desktop-board-5405';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-06-desktop-board-5405';
 export async function startArmory(){
- const $=id=>document.getElementById(id),status=$('status'),ctx=$('preview').getContext('2d');
+ const $=id=>document.getElementById(id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
+ const desktop=globalThis.matchMedia?.('(min-width:960px)');let lastPose='idle';
  const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button')],swatches=[...document.querySelectorAll('.armory-swatches button')];
  let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
  try{profile=readArmoryProfile(localStorage)||profile;}catch{}
@@ -27,7 +28,13 @@ export async function startArmory(){
  function moveSelected(dx,dy,reset=false){if(facial()){const [x,y]=offset();setFace({offset:reset?[0,0]:[x+dx,y+dy]});}else profile[role]=nudgeOutfit(outfit(),slot,dx,dy,{reset});}
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
- function render(pose){ctx.clearRect(0,0,264,280);ctx.save();ctx.translate(12,25);try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();}}
+ function render(pose){
+  lastPose=pose;
+  const resolution=desktop?.matches?2:1;
+  if(canvas.width!==264*resolution||canvas.height!==280*resolution){canvas.width=264*resolution;canvas.height=280*resolution;}
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(resolution,resolution);ctx.translate(12,25);
+  try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();}
+ }
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';}
  function portraits(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
@@ -66,7 +73,7 @@ export async function startArmory(){
    input.onchange=()=>{profile[role]=normalizeOutfit(toggleEmote(outfit(),group,id));persist();};
    check.append(input,document.createTextNode(' '+EMOTE_NAMES[id]));
    const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='Preview';preview.dataset.previewEmote=id;
-   preview.onclick=()=>{stop();$('clip').value=role+'Emote:'+id;document.querySelector('.armory-motion').open=true;$('play').click();$('preview').scrollIntoView({block:'center',behavior:'instant'});};
+   preview.onclick=()=>{stop();$('clip').value=role+'Emote:'+id;document.querySelector('.armory-motion').open=true;$('play').click();if(!desktop?.matches)$('preview').scrollIntoView({block:'center',behavior:'instant'});};
    row.append(check,preview);root.append(row);
   }
  }
@@ -100,5 +107,6 @@ export async function startArmory(){
  $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw(true);};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw(true);};
  clips();gear();draw(true);
+ desktop?.addEventListener?.('change',()=>render(lastPose));
 }
 if(typeof document!=='undefined')startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});
