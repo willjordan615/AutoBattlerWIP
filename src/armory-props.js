@@ -1,6 +1,6 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-05-arena-ui-5402';
-import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './armory-motion.js?v=2026-12-05-arena-ui-5402';
+import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-06-arena-shell-5403';
+import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './armory-motion.js?v=2026-12-06-arena-shell-5403';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.
