@@ -1,5 +1,5 @@
 // Read-only fighter inspection and diagnostics.
-import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-06-portrait-roster-5407';
+import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-06-combat-dashboard-5408';
 import {CHASSIS,stats,METRICS,positionScore,targetScoreDetails,morphologyTier} from '../simulation.js?v=engine-360-r16';
 const LABELS={kill:'Kill Opportunity',damage:'Damage Opportunity',threat:'Threat',distance:'Target Distance',allyProximity:'Ally Proximity',safety:'Safety',protection:'Protection',ability:'Ability Readiness',isolation:'Isolation',preferredRange:'Preferred Range',coordinated:'Coordinated',independent:'Independent',opportunist:'Opportunist',pursuer:'Pursuer',challenger:'Challenger',matchElimination:'Match Elimination',roundElimination:'Round Elimination',underdog:'Underdog'};
 const UTILITY_COOLDOWNS={dash:5,dodge:5,backstep:4.5,flank:4,intercept:5};
@@ -27,40 +27,80 @@ export function draftedModuleEntries(ch){
  }
  return [...entries.values()];
 }
-export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter}){
- const oldStrip=Array.from(root.children).find(n=>n.className==='portrait-fighter-strip'),scroll=oldStrip?.scrollLeft||0;
- root.hidden=view!=='fight'||!match;root.replaceChildren();
- if(root.hidden)return;
- const strip=document.createElement('div');strip.className='portrait-fighter-strip';strip.setAttribute('role','group');strip.setAttribute('aria-label','Swipe to browse all fighters');
- let selectedButton=null;
- for(const [owner,player] of match.players.entries()){
-  if(player.hp<=0)continue;
-  for(const [slot,ch] of player.squad.entries()){
-   const button=document.createElement('button');button.type='button';button.className='secondary portrait-fighter-card';
-   button.dataset.owner=String(owner);button.dataset.slot=String(slot);button.dataset.art=ch.type;
-   const selected=inspected?.owner===owner&&inspected?.slot===slot;
-   button.setAttribute('aria-pressed',String(selected));button.style.borderColor=COLORS[owner];button.style.color=COLORS[owner];
-   const team=document.createElement('span');team.className='portrait-fighter-team';team.textContent=owner===localSeat?'You':player.name;
-   const label=document.createElement('strong');label.textContent=CHASSIS[ch.type].name+' '+(slot+1);
-   button.append(team,label);button.onclick=()=>selectFighter(owner,slot);strip.append(button);
-   if(selected)selectedButton=button;
+// Keep the public roster mounted during ticks; only text and HP bars change.
+export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
+ if(root.hidden||!battle)return;
+ for(const card of root.querySelectorAll?.('.portrait-fighter-card')||[]){
+  const unit=battle.units.find(u=>u.owner===Number(card.dataset.owner)&&u.id%100===Number(card.dataset.slot));
+  if(!unit)continue;
+  const hp=Math.max(0,unit.hp),percent=Math.max(0,Math.min(100,100*hp/Math.max(1,unit.maxHp)));
+  const text=card.querySelector('.portrait-card-hp'),fill=card.querySelector('.portrait-hp-fill');
+  const value=Math.ceil(hp)+'/'+Math.ceil(unit.maxHp);
+  if(text.textContent!==value)text.textContent=value;
+  fill.style.width=percent+'%';card.dataset.defeated=String(hp<=0);
+ }
+ if(inspected)refreshInspectorLive({root,match,inspected,battle});
+ const log=root.querySelector?.('.portrait-event-list');
+ if(log){
+  const signature=JSON.stringify(events);
+  if(log.dataset.events!==signature){
+   log.dataset.events=signature;log.replaceChildren();
+   for(const event of events){const row=document.createElement('div');row.textContent=event;log.append(row);}
+   if(!events.length){const row=document.createElement('div');row.textContent='Combat underway · events will appear here.';log.append(row);}
   }
  }
- root.append(strip);strip.scrollLeft=scroll;
- if(selectedButton&&typeof selectedButton.offsetLeft==='number'&&strip.clientWidth){
-  if(selectedButton.offsetLeft<strip.scrollLeft)strip.scrollLeft=selectedButton.offsetLeft;
-  else if(selectedButton.offsetLeft+selectedButton.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=selectedButton.offsetLeft+selectedButton.offsetWidth-strip.clientWidth;
+}
+export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter,clearFighter,events=[]}){
+ root.hidden=view!=='fight'||!match;root.replaceChildren();
+ if(root.hidden)return;
+ const roster=document.createElement('div');roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
+ for(const [owner,player] of match.players.entries()){
+  if(player.hp<=0)continue;
+  const team=document.createElement('section');team.className='portrait-team-row';
+  const teamName=document.createElement('strong');teamName.className='portrait-team-name';teamName.textContent=owner===localSeat?'You':player.name;teamName.style.color=COLORS[owner];teamName.title=player.name;team.append(teamName);
+  const fighters=document.createElement('div');fighters.className='portrait-team-fighters';fighters.style.setProperty?.('--fighter-count',String(player.squad.length));
+  for(const [slot,ch] of player.squad.entries()){
+   const button=document.createElement('button');button.type='button';button.className='secondary portrait-fighter-card';button.dataset.owner=String(owner);button.dataset.slot=String(slot);
+   const selected=inspected?.owner===owner&&inspected?.slot===slot,entries=draftedModuleEntries(ch);
+   const name=CHASSIS[ch.type].name+' '+(slot+1);
+   button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',player.name+' · '+name+' · '+(entries.map(m=>m.name+(m.count>1?' ×'+m.count:'')).join(', ')||'No upgrades'));
+   button.style.color=COLORS[owner];
+   const header=document.createElement('span');header.className='portrait-card-header';
+   const label=document.createElement('strong');label.textContent=name;
+   const hp=document.createElement('span');hp.className='portrait-card-hp';header.append(label,hp);button.append(header);
+   const bar=document.createElement('span');bar.className='portrait-hp-track';const fill=document.createElement('span');fill.className='portrait-hp-fill';fill.style.background=COLORS[owner];bar.append(fill);button.append(bar);
+   const modules=document.createElement('span');modules.className='portrait-card-modules';
+   for(const m of entries.slice(0,4))modules.append(moduleChip(m.key,(m.count>1?'×'+m.count:''),m.kind));
+   if(entries.length>4){const more=document.createElement('span');more.className='portrait-more-modules';more.textContent='+'+(entries.length-4);modules.append(more);}
+   if(!entries.length){const empty=document.createElement('span');empty.className='portrait-more-modules';empty.textContent='—';modules.append(empty);}
+   button.append(modules);button.onclick=()=>selected?clearFighter():selectFighter(owner,slot);fighters.append(button);
+  }
+  team.append(fighters);roster.append(team);
  }
- const owner=inspected?.owner??localSeat,slot=inspected?.slot??0,player=match.players[owner],ch=player?.squad[slot];if(!ch)return;
- const detail=document.createElement('section');detail.className='portrait-fighter-build';
- const title=document.createElement('div');title.className='portrait-build-heading';
- const name=document.createElement('strong');name.textContent=(owner===localSeat?'You':player.name)+' · '+CHASSIS[ch.type].name+' '+(slot+1);
- const hp=document.createElement('span');hp.dataset.liveStat='hp';hp.textContent=fighterInspectionStats(match,{owner,slot},battle).hp;title.append(name,hp);detail.append(title);
- const label=document.createElement('span');label.className='portrait-build-label';label.textContent='Draft upgrades';detail.append(label);
- const modules=document.createElement('div');modules.className='portrait-build-modules';
- for(const m of draftedModuleEntries(ch))modules.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
- if(!modules.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No upgrades drafted yet.';modules.append(empty);}
- detail.append(modules);root.append(detail);
+ root.append(roster);
+ const detail=document.createElement('section');detail.className='portrait-fighter-build';root.append(detail);
+ if(!inspected){
+  const heading=document.createElement('strong');heading.className='portrait-build-label';heading.textContent='Recent combat events';detail.append(heading);
+  const log=document.createElement('div');log.className='portrait-event-list';detail.append(log);
+ }else{
+  const {owner,slot}=inspected,player=match.players[owner],ch=player?.squad[slot];if(!ch)return;
+  const title=document.createElement('div');title.className='portrait-build-heading';
+  const name=document.createElement('strong');name.textContent=(owner===localSeat?'You':player.name)+' · '+CHASSIS[ch.type].name+' '+(slot+1);
+  const close=document.createElement('button');close.type='button';close.className='secondary portrait-clear-fighter';close.textContent='Close';close.onclick=clearFighter;title.append(name,close);detail.append(title);
+  const statsRow=document.createElement('div');statsRow.className='portrait-selected-stats';
+  const stats=fighterInspectionStats(match,inspected,battle);
+  for(const [key,label] of [['hp','HP'],['damage','DMG / DEF'],['range','Range / interval'],['speed','Speed']]){
+   const row=document.createElement('span');row.append(document.createElement('span'));row.children[0].textContent=label+' ';
+   const value=document.createElement('strong');value.dataset.liveStat=key;value.textContent=stats[key];row.append(value);statsRow.append(row);
+  }
+  detail.append(statsRow);
+  const label=document.createElement('span');label.className='portrait-build-label';label.textContent='Draft upgrades';detail.append(label);
+  const modules=document.createElement('div');modules.className='portrait-build-modules';
+  for(const m of draftedModuleEntries(ch))modules.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
+  if(!modules.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No upgrades drafted yet.';modules.append(empty);}
+  detail.append(modules);
+ }
+ refreshPortraitDashboard({root,match,inspected,battle,events});
 }
 export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen,selectFighter,COLORS,localSeat=0,page='stats',onPageChange=()=>{}}){
  const root=$('inspector');if(!root)return;

@@ -84,7 +84,7 @@ try{
  await page.locator('#advance').click();
  await phase('fight');
  assert.ok(await page.locator('#portraitFighters').isVisible(),'roster visible on direct portrait combat entry');
- assert.ok(await page.locator('.portrait-build-modules').isVisible(),'draft choices visible on entry');
+ assert.ok(await page.locator('.portrait-event-list').isVisible(),'combat events visible on entry');
  await page.locator('#speed').selectOption('0.5');
  for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
@@ -123,12 +123,13 @@ try{
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
   if(width<height){
-   const roster=page.locator('#portraitFighters'),strip=roster.locator('.portrait-fighter-strip'),cards=strip.locator('button');
+   const roster=page.locator('#portraitFighters'),strip=roster.locator('.portrait-team-roster'),cards=strip.locator('button');
    assert.ok(await roster.isVisible(),name+' persistent portrait roster');
    assert.ok(await cards.count()>=4,name+' all teams represented');
    const before=await page.locator('#arena').boundingBox();
    const panel=await roster.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
    assert.ok(panel.y>=surface.y+surface.height-1,name+' roster below arena');
+   assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' events visible when unselected');
    await cards.nth(1).click();
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
@@ -137,7 +138,10 @@ try{
    for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
    await inViewport('#portraitFighters',name+' roster');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no portrait page overflow');
-   await page.screenshot({path:'qa-artifacts/inspection-portrait-roster.png'});
+   await page.screenshot({path:'qa-artifacts/inspection-'+name+'-build.png'});
+   await roster.locator('.portrait-clear-fighter').click();
+   assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' log restored');
+   await page.screenshot({path:'qa-artifacts/inspection-'+name+'-dashboard.png'});
   }else{
   const info=page.locator('#fighterInfo');
   const summary=info.locator(':scope > summary');

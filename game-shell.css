@@ -308,14 +308,26 @@
   grid-row:3;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;
   padding:5px 3px 3px;border-top:1px solid var(--line);overflow:hidden;
  }
- .portrait-fighter-strip{display:flex;position:relative;gap:5px;overflow-x:auto;overflow-y:hidden;flex:none;scrollbar-width:thin;overscroll-behavior-x:contain;padding:2px 1px 5px}
- .portrait-fighter-card{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:1px 4px;flex:0 0 112px;min-width:0;margin:0!important;min-height:46px;padding:4px!important;text-align:left}
- .portrait-fighter-card::before{content:"";grid-row:1/3;width:26px;height:32px;background:var(--portrait) center/contain no-repeat}
- .portrait-fighter-card[data-art=bruiser]{--portrait:url("./assets/art/bruiser.svg")}
- .portrait-fighter-card[data-art=rogue]{--portrait:url("./assets/art/rogue.svg")}
- .portrait-fighter-card[data-art=ranged]{--portrait:url("./assets/art/ranged.svg")}
- .portrait-fighter-card strong,.portrait-fighter-team{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .portrait-team-roster{display:grid;gap:4px;min-width:0;flex:none}
+ .portrait-team-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px;align-items:center;min-width:0}
+ .portrait-team-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .portrait-team-fighters{display:grid;grid-template-columns:repeat(var(--fighter-count,3),minmax(0,1fr));gap:3px;min-width:0}
+ .portrait-fighter-card{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:37px;margin:0!important;padding:3px 4px!important;text-align:left;line-height:1.1!important}
+ .portrait-card-header{display:flex;justify-content:space-between;gap:3px;align-items:center;min-width:0;width:100%;font-size:10px}
+ .portrait-card-header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+ .portrait-card-hp{white-space:nowrap;font-size:9px;color:var(--paper);font-variant-numeric:tabular-nums}
+ .portrait-hp-track{display:block;background:#141b1e;height:3px;width:100%;border-radius:3px;overflow:hidden}
+ .portrait-hp-fill{display:block;height:100%;width:100%}
+ .portrait-card-modules{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-height:12px;min-width:0}
+ .portrait-card-modules .module-chip{font-size:9px;line-height:1;gap:1px;display:inline-flex;align-items:center}
+ .portrait-card-modules .module-chip::before{width:11px;height:11px;flex:none}
+ .portrait-more-modules{font-size:9px;color:var(--muted)}
  .portrait-fighter-card[aria-pressed=true]{background:var(--action-selected);box-shadow:inset 0 0 0 1px currentColor}
+ .portrait-fighter-card[data-defeated=true]{opacity:.55}
+ .portrait-event-list{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden;font-size:11px;color:var(--paper);line-height:1.3}
+ .portrait-selected-stats{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:10px;color:var(--muted)}
+ .portrait-selected-stats strong{color:var(--paper)}
+ .portrait-clear-fighter{min-height:24px;padding:2px 6px;margin:0;font-size:10px}
  .portrait-fighter-build{display:flex;flex-direction:column;min-height:0;gap:4px;flex:1;overflow:hidden;padding:4px 2px}
  .portrait-build-heading{display:flex;justify-content:space-between;gap:5px;align-items:baseline;font-size:12px}
  .portrait-build-heading span{color:var(--muted);font-size:11px;white-space:nowrap}
@@ -323,4 +335,16 @@
  .portrait-build-modules{display:flex;flex-wrap:wrap;align-content:start;gap:5px 10px;min-height:0;overflow:auto;overscroll-behavior:contain}
  .portrait-build-modules .module-chip{font-size:12px}
  .portrait-build-modules p{margin:0;font-size:12px}
+}
+
+@media(orientation:portrait) and (min-height:780px) and (max-width:1100px){
+ .portrait-team-fighters{grid-template-columns:1fr}
+ .portrait-fighter-card{display:grid;grid-template-columns:minmax(86px,32%) minmax(28px,1fr) minmax(0,46%);align-items:center;gap:4px;min-height:23px;padding:3px 4px!important}
+ .portrait-card-header{gap:3px}
+ .portrait-card-modules{justify-content:flex-end}
+}
+@media(orientation:portrait) and (max-height:720px){
+ #layout[data-phase=fight]>#battlePanel{grid-template-rows:auto minmax(0,min(var(--portrait-arena-height),52%)) minmax(0,1fr)}
+ .portrait-team-roster{gap:2px}
+ .portrait-fighter-card{min-height:33px;padding:2px 3px!important}
 }

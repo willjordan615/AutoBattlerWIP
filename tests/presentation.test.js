@@ -158,6 +158,8 @@ test('portrait fighter roster is persistent and desktop inspector retains bounde
  assert.match(game,/refreshInspectorLive\(\{root:/);
  assert.match(inspector,/\['stats','Stats'\],\['build','Build'\],\['tactics','Tactics'\]/);
  assert.match(inspector,/node.textContent!==value/);
- assert.match(css,/\.portrait-fighter-strip\{[^}]*overflow-x:auto/);
+ assert.match(css,/\.portrait-team-roster\{display:grid/);
+ assert.match(inspector,/refreshPortraitDashboard/);
+ assert.match(inspector,/Recent combat events/);
  assert.match(css,/\.inspector-page\[hidden\]\{display:none!important\}/);
 });
