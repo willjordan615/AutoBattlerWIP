@@ -218,12 +218,16 @@ try{
  await page.locator('#speed').selectOption('4');
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
  assert.equal(await page.locator('#layout > .standings-panel').count(),1,'standings returned to results layout');
+ assert.equal(await page.locator('#arenaHeading #resultHeadline').count(),1,'outcome attached to battlefield');
+ assert.equal(await page.locator('#layout').getAttribute('data-result-scene'),'confirmed');
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
   await inViewport('#advance',name+' result next draft');
   assert.equal(await page.locator('#resultDetails').evaluate(el=>el.open),false);
-  if(width>=1101&&height>=650){
+  if((width>=1101&&height>=650)||(width<height&&height>=520)){
    const arena=page.locator('#arena'),before=await arena.boundingBox();
+   assert.ok(before&&before.width>80&&before.height>60,name+' visible final court');
+   assert.ok(before.x>=-1&&before.x+before.width<=width+1,name+' final court fits horizontally');
    const slot=await page.locator('#arenaStage').boundingBox();
    const ratio=await arena.evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
    assert.ok(Math.abs(before.width-Math.min(slot.width,slot.height*ratio))<=2,name+' result arena fitted');
