@@ -145,7 +145,13 @@ try{
    assert.ok(await cards.count()>=4,name+' all teams represented');
    const before=await page.locator('#arena').boundingBox();
    const panel=await roster.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
-   assert.ok(panel.y>=surface.y+surface.height-1,name+' roster below arena');
+   if(focused&&height>=520){
+    assert.equal(await roster.evaluate(el=>getComputedStyle(el).position),'absolute',name+' roster floats over scene');
+    assert.ok(panel.y<surface.y+surface.height-1,name+' tactical overlay shares world surface');
+    assert.ok(Math.abs(panel.y+panel.height-surface.y-surface.height)<=3,name+' dock anchored to scene bottom');
+    const toggle=await page.locator('#cameraToggle').boundingBox();
+    assert.ok(toggle&&toggle.y+toggle.height<=panel.y+1,name+' overview control above dock');
+   }else assert.ok(panel.y>=surface.y+surface.height-1,name+' fitted overview/short fallback roster');
    // Rotation preserves an existing desktop selection. Explicitly clear it before testing the feed.
    const selected=roster.locator('button.portrait-fighter-card[aria-pressed=true]');
    if(await selected.count()){assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' rotation preserves selected build');await roster.locator('.portrait-clear-fighter').click();}
@@ -191,7 +197,7 @@ try{
    await page.screenshot({path:'qa-artifacts/inspection-'+name+'.png'});
    await summary.click();
   }else{
-   assert.doesNotMatch(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
+   assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
   }
   }
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
