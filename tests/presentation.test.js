@@ -68,7 +68,7 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
  assert.match(game,/const anchor=fits\?hud:decision/);
  assert.match(game,/\$\('battlePanel'\)\.hidden=view==='draft'/);
- assert.match(game,/function draw\(alpha=1\)\{if\(finale\)return;if\(view==='draft'\)\{syncPortraitCamera\(null,false\);return;\}/);
+ assert.match(game,/function draw\(alpha=1\)\{if\(finale\)return;if\(view==='draft'\)\{syncPortraitCamera\(null,false\);standees\.setAppearanceSeed/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
  assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
@@ -162,4 +162,12 @@ test('portrait fighter roster is persistent and desktop inspector retains bounde
  assert.match(inspector,/refreshPortraitDashboard/);
  assert.match(inspector,/Recent combat events/);
  assert.match(css,/\.inspector-page\[hidden\]\{display:none!important\}/);
+});
+
+test('draft scene reuses the persistent arena canvas rather than another renderer',()=>{
+ const html=read('index.html'),game=read('src/game.js');
+ assert.equal(html.split('id="arena"').length,2);
+ assert.match(html,/id="draftScene"/);
+ assert.match(game,/function syncDraftStage\(\)/);
+ assert.match(game,/draftTableau\(match,localSeat\)/);
 });
