@@ -96,10 +96,31 @@ try{
  await page.locator('#cameraToggle').click();
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
  await page.locator('#speed').selectOption('0.5');
+ const tray=page.locator('#combatTrayToggle');
+ await tray.click();
+ assert.equal(await tray.getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('#portraitFighters').isVisible(),false,'collapsed portrait tray');
+ assert.equal(await page.locator('#standings').isVisible(),true,'essential team standings retained');
+ await inViewport('#combatTrayToggle','collapsed portrait restore control');
+ await inViewport('#cameraToggle','collapsed portrait camera control');
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'collapsed portrait uniform backing');
+ await tray.click();
+ assert.equal(await tray.getAttribute('aria-expanded'),'true');
+ assert.ok(await page.locator('.portrait-event-list').isVisible(),'restored recent combat events');
  for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['small-portrait',360,640],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
+  if(name==='landscape'){
+   await tray.click();
+   assert.equal(await page.locator('#fighterInfo').isVisible(),false,'collapsed wide inspector');
+   assert.equal(await page.locator('#squad').isVisible(),false,'collapsed wide squad');
+   await inViewport('#combatTrayToggle','wide restore control');
+   assert.ok(await page.locator('#arena').isVisible());
+   await tray.click();
+   assert.ok(await page.locator('#squad').isVisible(),'wide squad restored');
+  }
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
   assert.ok(arena&&standings,name+' arena and standings');
