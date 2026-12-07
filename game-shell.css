@@ -462,3 +462,10 @@ main:has(>#layout[data-phase])>#gameHud{
  }
  #layout[data-phase=draft] #squadDock #squad>.fighter{background:#222b30c9}
 }
+
+/* Intra-match handoffs preserve the visible scene instead of fading to black. */
+#phaseVeil[data-handoff=true]{--reveal-duration:320ms;background:#252b28}
+#phaseVeil[data-handoff=true][data-reveal=a]{animation-name:scene-handoff-a}
+#phaseVeil[data-handoff=true][data-reveal=b]{animation-name:scene-handoff-b}
+@keyframes scene-handoff-a{0%{opacity:.30}100%{opacity:0}}
+@keyframes scene-handoff-b{0%{opacity:.30}100%{opacity:0}}
