@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmedResultScene} from '../src/browser/results-view.js';
+import {confirmedResultScene,roundOutcome} from '../src/browser/results-view.js';
 test('the final court is shown only for the exact completed round',()=>{
  const result={round:2,time:12.5};
  const battle={round:2,time:12.5,arena:{name:'Twin Pillars'},units:[{id:1,hp:9}]};
@@ -13,4 +13,12 @@ test('the final court is shown only for the exact completed round',()=>{
   assert.deepEqual(scene.battle.projectiles,[]);
   assert.equal(scene.battle.arena.name,'Twin Pillars');
  }
+});
+
+test('round outcome treatment follows authoritative placement and HP',()=>{
+ const result={ranking:[0,1,2],remaining:[80,20,0,0]};
+ assert.equal(roundOutcome(result,0),'victory');
+ assert.equal(roundOutcome(result,1),'placed');
+ assert.equal(roundOutcome(result,2),'eliminated');
+ assert.equal(roundOutcome(result,3),'spectating');
 });

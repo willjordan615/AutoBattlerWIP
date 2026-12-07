@@ -26,3 +26,21 @@ export function draftScenePoint(bounds,x,y){
  return {x:DRAFT_CROP.left+(x-bounds.left)*DRAFT_CROP.width/bounds.width,
   y:DRAFT_CROP.top+(y-bounds.top)*DRAFT_CROP.height/bounds.height};
 }
+
+// Match the numbered native squad controls to the actual pieces on the court.
+// This static overlay is drawn only on the existing draft redraw, not per frame.
+export function draftSlotLabels(tableau,recipient=null){
+ return tableau.units.map(u=>({x:u.x,y:u.y+27,slot:u.id%100+1,owner:u.owner,selected:recipient?.owner===u.owner&&recipient?.slot===u.id%100}));
+}
+export function drawDraftSlotLabels(ctx,tableau,camera,scale,recipient,colors){
+ const s=scale*camera.zoom;
+ ctx.save();ctx.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);
+ ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const label of draftSlotLabels(tableau,recipient)){
+  ctx.beginPath();ctx.arc(label.x,label.y,10,0,Math.PI*2);
+  ctx.fillStyle=label.selected?'#dfc693':'#202829';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle=label.selected?'#fff1c7':colors[label.owner];ctx.stroke();
+  ctx.fillStyle=label.selected?'#202829':'#f5ecd6';ctx.fillText(String(label.slot),label.x,label.y+.5);
+ }
+ ctx.restore();
+}

@@ -542,3 +542,35 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=results]>#decision{grid-row:4;min-width:0}
  #layout[data-phase=results]>#advancedPanel{grid-row:5;max-height:14dvh;overflow:auto;overscroll-behavior:contain;padding:2px 6px}
 }
+
+/* A clear visual hierarchy across the same court, draft rail and reports.
+   Use the actual miniatures as portraits wherever the staging court has room. */
+#layout[data-phase=draft] #draftScene{
+ background:linear-gradient(180deg,#262d29,#1b2424);
+ border-color:#85765a;box-shadow:inset 0 0 0 1px #b49a6a33
+}
+@media(orientation:portrait) and (min-height:740px), (orientation:landscape) and (min-height:650px){
+ #layout[data-phase=draft] #squadDock #squad>.fighter::before{display:none}
+ #layout[data-phase=draft] #squadDock #squad>.fighter{min-height:32px;padding:5px 3px}
+}
+@media(orientation:portrait) and (max-height:739px), (orientation:landscape) and (max-height:649px){
+ #layout[data-phase=draft] #draftScene{background:transparent;box-shadow:none}
+}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=attack]{--offer-accent:#e6a29b}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=target]{--offer-accent:#a6c8ec}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=morphology]{--offer-accent:#a4cca4}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=utility]{--offer-accent:#cfca91}
+#layout[data-phase=draft] #choices>.draft-card .card-kind{color:var(--offer-accent,#d3c29a)}
+#layout[data-phase=draft] .draft-turn-seat[data-turn-state=current]{text-decoration-color:#f3d69c}
+#layout[data-phase=draft] #advance:not(:disabled),#layout[data-phase=results] #advance:not(:disabled){
+ background:linear-gradient(180deg,#dfc693,#b69760);border-color:#f3d69c;color:#242822
+}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=victory]>strong,
+#layout[data-phase=over] #resultHeadline[data-outcome=victory]>strong{
+ color:#f4d899;text-shadow:0 1px 8px #be965b55
+}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=eliminated]>strong{color:#e8b0a1}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=spectating]>strong{color:#d1cbbd}
+#layout[data-phase] button:focus-visible,#layout[data-phase] select:focus-visible{
+ outline:2px solid #f3d69c;outline-offset:1px
+}
