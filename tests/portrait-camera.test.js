@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveCameraFocus,portraitBacking,followRectangle,focusedArenaPoint,cameraSweepDuration,sweepRectangle,createPortraitCamera} from '../src/browser/portrait-camera.js';
+import {resolveCameraFocus,portraitBacking,followRectangle,focusedArenaPoint,cameraSweepDuration,sweepRectangle,preparationRectangle,createPortraitCamera} from '../src/browser/portrait-camera.js';
 const units=[{id:0,owner:0,hp:10,x:38,y:40},{id:1,owner:0,hp:10,x:650,y:480},{id:100,owner:1,hp:10,x:125,y:115}];
 test('follow camera picks requested living fighter, then living local ally',()=>{
  assert.equal(resolveCameraFocus(units,{owner:1,slot:0},0).id,100);
@@ -81,4 +81,40 @@ test('portrait overlay keeps the followed fighter in the unobscured region',()=>
    assert.ok(r.left>=0&&r.left+r.width<=720+1e-8);
   }
  }
+});
+
+test('preparation camera moves into the real fighter view with a uniform bounded safe region',()=>{
+ for(const headroom of [0,112])for(const aspect of [.5,.75,1.25])for(const visible of [.55,1]){
+  const to=followRectangle(units[1],units,aspect,headroom,null,1,visible);
+  const from=preparationRectangle(to,headroom,visible,0);
+  assert.equal(from.left+from.width/2,360);
+  assert.deepEqual(preparationRectangle(to,headroom,visible,1),to);
+  for(let i=0;i<=10;i++){
+   const r=preparationRectangle(to,headroom,visible,i/10);
+   assert.ok(Math.abs(r.width/r.height-aspect)<1e-8);
+   assert.ok(r.left>=0&&r.left+r.width<=720+1e-8);
+   assert.ok(r.top>=-headroom&&r.top+r.height*visible<=520+1e-8);
+  }
+ }
+});
+test('round entry sweep uses existing entrance progress and is interrupted by user camera selection',()=>{
+ const original=globalThis.matchMedia;
+ globalThis.matchMedia=()=>({matches:true});
+ try{
+  const canvas={width:720,height:632,clientWidth:360,clientHeight:420},layout={dataset:{}},button={setAttribute(){}},map={width:100,height:72,getContext(){return null;}},label={};
+  const camera=createPortraitCamera({canvas,layout,button,map,label});
+  const battle={units:units.map(u=>({...u}))};
+  const args={enabled:true,battle,localSeat:0,headroom:112,scale:1,reducedMotion:false,colors:[],now:0};
+  camera.reset(0,false,true);
+  const start=camera.update({...args,entryProgress:0});
+  assert.ok(Math.abs(start.left+start.width/2-360)<1e-8);
+  const midway=camera.update({...args,now:450,entryProgress:.5});
+  assert.ok(midway.left<start.left);
+  camera.select(0,1);
+  assert.equal(camera.update({...args,now:500,entryProgress:.6}).focus.slot,1);
+  camera.toggle();
+  assert.equal(camera.update({...args,now:550,entryProgress:.7}),null);
+  camera.reset(0,true,true);
+  assert.equal(camera.update({...args,now:600,entryProgress:0,reducedMotion:true}),null);
+ }finally{if(original===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=original;}
 });
