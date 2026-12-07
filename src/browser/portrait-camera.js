@@ -59,6 +59,14 @@ export function sweepRectangle(from,to,progress){
  const t=progress,ease=t*t*(3-2*t);
  return Object.fromEntries(['left','top','width','height'].map(key=>[key,from[key]+(to[key]-from[key])*ease]));
 }
+// Adapt the preparation viewpoint to the new canvas aspect, then travel to
+// the actual fighter. Only the camera moves; the battle is already authoritative.
+export function preparationRectangle(destination,headroom,visibleFraction,progress){
+ const width=Math.min(360,destination.width*.88),height=width*destination.height/destination.width;
+ const safeHeight=height*visibleFraction;
+ const from={left:clamp(360-width/2,0,W-width),top:clamp(104-safeHeight/2,-headroom,H-safeHeight),width,height};
+ return sweepRectangle(from,destination,clamp(progress,0,1));
+}
 export function focusedArenaPoint(bounds,x,y,rectangle){
  return {x:rectangle.left+(x-bounds.left)*rectangle.width/bounds.width,y:rectangle.top+(y-bounds.top)*rectangle.height/bounds.height};
 }
@@ -79,15 +87,15 @@ function paintMap(canvas,units,arena,rectangle,colors,focus){
 export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
- let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1;
+ let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1,opening=false;
  const dock=layout.querySelector?.('#portraitFighters');
  const invalidate=()=>{dirty=true;};
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);if(dock)observer.observe(dock);}
  media?.addEventListener?.('change',invalidate);
- function reset(localSeat,reducedMotion=false){following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
- function select(owner,index){following=true;focus={owner,slot:index};}
- function toggle(){following=!following;rectangle=null;sweep=null;targetId=null;dirty=true;}
- function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now}){
+ function reset(localSeat,reducedMotion=false,fromDraft=false){opening=fromDraft&&!reducedMotion;following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
+ function select(owner,index){opening=false;following=true;focus={owner,slot:index};}
+ function toggle(){opening=false;following=!following;rectangle=null;sweep=null;targetId=null;dirty=true;}
+ function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now,entryProgress=null}){
   const portrait=!!media?.matches&&enabled;
   const units=battle?.units||[],target=portrait&&following?resolveCameraFocus(units,focus,localSeat):null;
   if(portrait&&following&&!target)following=false;
@@ -108,6 +116,7 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
    if(canvas.height!==dimensions.height)canvas.height=dimensions.height;
   }
   if(mode==='follow'&&target){
+   if(reducedMotion||entryProgress===null||entryProgress>=1)opening=false;
    const dt=stamp===null?1:clamp((now-stamp)/1000,0,.12);stamp=now;
    const aspect=canvas.width/canvas.height;
    // A rotation or graphics change can change the view ratio mid-sweep.
@@ -119,7 +128,11 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
     sweep={from:rectangle,start:now,duration:cameraSweepDuration(rectangle,destination)};
    }
    targetId=target.id;
-   if(sweep){
+   if(opening){
+    const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
+    rectangle=preparationRectangle(destination,headroom,visibleFraction,entryProgress);
+    sweep=null;
+   }else if(sweep){
     const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
     const progress=(now-sweep.start)/sweep.duration;
     rectangle=sweepRectangle(sweep.from,destination,progress);
@@ -128,7 +141,7 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
    if(now-mapStamp>=100){paintMap(map,units,battle.arena,{...rectangle,height:rectangle.height*visibleFraction},colors,target);mapStamp=now;}
    return {...rectangle,zoom:canvas.width/(scale*rectangle.width),focus};
   }
-  rectangle=null;stamp=null;targetId=null;sweep=null;return null;
+  opening=false;rectangle=null;stamp=null;targetId=null;sweep=null;return null;
  }
  return {reset,select,toggle,update,invalidate,point(bounds,x,y){return rectangle?focusedArenaPoint(bounds,x,y,rectangle):null;}};
 }
