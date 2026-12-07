@@ -60,9 +60,11 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);
  assert.equal($('portraitFighters').hidden,false);
- assert.equal($('combatTrayToggle').hidden,false);
- $('combatTrayToggle').onclick();assert.equal($('layout').dataset.combatTray,'closed');assert.equal($('combatTrayToggle')['aria-expanded'],'false');
- $('combatTrayToggle').onclick();assert.equal($('layout').dataset.combatTray,'open');assert.equal($('combatTrayToggle')['aria-expanded'],'true');
+ assert.equal($('combatTrayTabs').hidden,false);
+ $('fighterTrayToggle').onclick();assert.equal($('layout').dataset.fightersTray,'closed');assert.equal($('logTrayToggle')['aria-expanded'],'true');
+ $('logTrayToggle').onclick();assert.equal($('layout').dataset.combatTray,'closed');
+ $('fighterTrayToggle').onclick();assert.equal($('layout').dataset.combatTray,'open');assert.equal($('logTrayToggle')['aria-expanded'],'false');
+ $('logTrayToggle').onclick();assert.equal($('layout').dataset.logTray,'open');
  assert.ok($('portraitFighters').children[0].children.length>=4);
  assert.ok($('portraitFighters').children[1].children.some(x=>x.className==='portrait-event-list'));
  $('portraitFighters').children[0].children[0].children[1].children[0].onclick();
@@ -78,7 +80,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.match($('phaseTitle').textContent,/complete/);
  assert.match($('results').children[0].children[0].textContent,/#1/);
  assert.equal($('layout')['data-phase'],'results');
- assert.equal($('combatTrayToggle').hidden,true);
+ assert.equal($('combatTrayTabs').hidden,true);
  assert.equal(panel.parentElement,layout);
  assert.match($('resultHeadline').children[0].textContent,/place/);
  assert.equal($('resultHeadline').parentElement,$('arenaHeading'));
