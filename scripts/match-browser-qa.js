@@ -45,7 +45,9 @@ try{
  for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
-  assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
+  assert.equal(await page.locator('#draftScene #arena').count(),1,name+' shared canvas in preparation scene');
+  assert.ok(await page.locator('#draftScene #arena').isVisible(),name+' preparation courtyard visible');
+  assert.equal(await page.locator('#battlePanel').isVisible(),false,name+' inactive combat controls hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
   const card=page.locator('#choices .draft-card:not(:disabled):not([data-kind=unit])').first();
