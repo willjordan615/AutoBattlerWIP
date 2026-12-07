@@ -9,7 +9,7 @@ export function createPhaseTransitions(getNode){
  let lastKey=null,active=[],token=0,lastPhase='';
  const report=message=>{const output=getNode('transitionStatus');if(output)output.textContent=message;};
  const veil=getNode('phaseVeil');
- const eventMatches=e=>e.animationName==='phase-reveal-'+(token%2?'a':'b')&&e.target===veil;
+ const eventMatches=e=>['phase-reveal-','scene-handoff-'].some(prefix=>e.animationName===prefix+(token%2?'a':'b'))&&e.target===veil;
  veil?.addEventListener?.('animationstart',e=>{if(eventMatches(e))report(lastPhase+' · animation started');});
  veil?.addEventListener?.('animationend',e=>{if(eventMatches(e))report(lastPhase+' · animation completed ('+Math.round(e.elapsedTime*1000)+' ms)');});
  function cancel(){
