@@ -52,7 +52,8 @@ export function cameraSweepDuration(from,to){
  return clamp(420+distance*.8,420,850);
 }
 export function sweepRectangle(from,to,progress){
- const t=clamp(progress,0,1),ease=t*t*(3-2*t);
+ if(progress<=0)return {...from};if(progress>=1)return {...to};
+ const t=progress,ease=t*t*(3-2*t);
  return Object.fromEntries(['left','top','width','height'].map(key=>[key,from[key]+(to[key]-from[key])*ease]));
 }
 export function focusedArenaPoint(bounds,x,y,rectangle){

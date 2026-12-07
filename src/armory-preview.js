@@ -1,14 +1,14 @@
-import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-07-portrait-camera-5409';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-07-portrait-camera-5409';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-07-portrait-camera-5409';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-portrait-camera-5409';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-portrait-camera-5409';
-import {ARMORY} from './armory-data.js?v=2026-12-07-portrait-camera-5409';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-07-portrait-camera-5409';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-07-portrait-camera-5409';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-07-portrait-camera-5409';
-import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-07-portrait-camera-5409';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-07-portrait-camera-5409';
+import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-07-camera-sweep-5410';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-07-camera-sweep-5410';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-07-camera-sweep-5410';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-camera-sweep-5410';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-camera-sweep-5410';
+import {ARMORY} from './armory-data.js?v=2026-12-07-camera-sweep-5410';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-07-camera-sweep-5410';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-07-camera-sweep-5410';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-07-camera-sweep-5410';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-07-camera-sweep-5410';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-07-camera-sweep-5410';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
