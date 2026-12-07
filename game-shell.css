@@ -394,7 +394,7 @@ main:has(>#layout[data-phase])>#gameHud{
    viewports retain the compact stacked fallback above. */
 @media(orientation:portrait) and (max-width:1100px) and (min-height:520px){
  #layout[data-phase=fight][data-portrait-camera=follow]>#battlePanel{
-  --combat-dock-height:clamp(170px,36%,310px);
+  --combat-dock-height:clamp(160px,32dvh,300px);
   grid-template-rows:auto minmax(0,1fr);
   padding:0;gap:0;isolation:isolate
  }
