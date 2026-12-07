@@ -77,6 +77,8 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('layout')['data-phase'],'results');
  assert.equal(panel.parentElement,layout);
  assert.match($('resultHeadline').children[0].textContent,/place/);
+ assert.equal($('resultHeadline').parentElement,$('arenaHeading'));
+ assert.equal($('layout').dataset.resultScene,'confirmed');
  $('advance').onclick();
  assert.match($('phaseTitle').textContent,/draft/);
  const cards=$('choices').children.filter(x=>x.className.includes('draft-card'));
