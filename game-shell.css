@@ -1,5 +1,21 @@
-/* The game shell is a static presentation layer. It has no world-space
-   coordinates, hit testing, simulation data, or per-frame drawing. */
+/* Persistent game presentation shell. Scene surfaces, HUD and controls share
+   the viewport; only the arena renderer owns world coordinates and hit testing. */
+:root{--scene-surface:#202827;--scene-overlay:#202829e8;--scene-edge:#817453}
+body:has(>main>#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue],[data-phase=options])){
+ min-height:100dvh;background:var(--scene-surface) url("./assets/art/arena-surround.svg") center/cover fixed no-repeat
+}
+main:has(>#layout[data-phase]){background:transparent;isolation:isolate}
+main:has(>#layout[data-phase])>#gameHud{
+ background:var(--scene-overlay);border-bottom:1px solid var(--scene-edge);color:#e6d5ad
+}
+#layout:is([data-phase=draft],[data-phase=results],[data-phase=over])>.standings-panel{
+ background:var(--scene-overlay);box-shadow:none
+}
+#layout:is([data-phase=draft],[data-phase=results],[data-phase=over])>#decision,
+#layout:is([data-phase=results],[data-phase=over])>#resultsPanel{background:var(--scene-overlay);box-shadow:none}
+#layout[data-phase=fight]>#battlePanel{background:transparent;border:0;box-shadow:none}
+#layout[data-phase=fight] .battle-head{background:var(--scene-overlay);border:0}
+
 @media (min-width:1101px) and (orientation:landscape){
  body:has(#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue])){
   min-height:100dvh;
@@ -371,4 +387,37 @@
  }
  #cameraMap{width:80px;height:auto;aspect-ratio:100/72;background:#303833;border-radius:2px}
  #layout[data-portrait-camera=overview] #cameraMap{display:none}
+}
+
+/* Portrait follow is a world surface with a floating tactical HUD.
+   Overview retains its fitted, unobscured field; exceptionally short
+   viewports retain the compact stacked fallback above. */
+@media(orientation:portrait) and (max-width:1100px) and (min-height:520px){
+ #layout[data-phase=fight][data-portrait-camera=follow]>#battlePanel{
+  --combat-dock-height:clamp(170px,36%,310px);
+  grid-template-rows:auto minmax(0,1fr);
+  padding:0;gap:0;isolation:isolate
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaStage{
+  grid-row:2;position:relative;z-index:0
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #portraitFighters:not([hidden]){
+  position:absolute;inset:auto 0 0;height:var(--combat-dock-height);
+  z-index:3;background:var(--scene-overlay);
+  border:1px solid var(--scene-edge);border-radius:6px 6px 0 0;
+  padding:6px;box-shadow:0 -5px 16px #11191855
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #cameraToggle:not([hidden]){
+  bottom:calc(var(--combat-dock-height) + 5px)
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface{
+  border-radius:0;box-shadow:none
+ }
+}
+@media(orientation:landscape) and (min-width:500px){
+ main:has(>#layout[data-phase=fight]){background:transparent}
+ #layout[data-phase=fight] #arenaSurface{box-shadow:0 0 0 1px var(--scene-edge)}
+ #layout[data-phase=fight]>#decision,#layout[data-phase=fight] #fighterInfo{
+  background:var(--scene-overlay);box-shadow:none
+ }
 }
