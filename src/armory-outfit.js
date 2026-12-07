@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-07-camera-sweep-5410';
-import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-07-camera-sweep-5410';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-07-camera-sweep-5410';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-camera-sweep-5410';
-import {ARMORY} from './armory-data.js?v=2026-12-07-camera-sweep-5410';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-07-camera-sweep-5410';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-07-unified-presentation-550';
+import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-07-unified-presentation-550';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-07-unified-presentation-550';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-unified-presentation-550';
+import {ARMORY} from './armory-data.js?v=2026-12-07-unified-presentation-550';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-07-unified-presentation-550';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

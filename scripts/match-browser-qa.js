@@ -45,7 +45,9 @@ try{
  for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
-  assert.equal(await page.locator('#arena').isVisible(),false,name+' draft arena hidden');
+  assert.equal(await page.locator('#draftScene #arena').count(),1,name+' shared canvas in preparation scene');
+  assert.ok(await page.locator('#draftScene #arena').isVisible(),name+' preparation courtyard visible');
+  assert.equal(await page.locator('#battlePanel').isVisible(),false,name+' inactive combat controls hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);
   const card=page.locator('#choices .draft-card:not(:disabled):not([data-kind=unit])').first();
@@ -137,28 +139,45 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no page overflow');
   }else{
    assert.ok(arena.y+arena.height<=height+1,name+' portrait arena fits');
+   assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' portrait arena horizontally fits '+JSON.stringify(arena));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' no portrait horizontal overflow');
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
   if(width<height){
    const roster=page.locator('#portraitFighters'),strip=roster.locator('.portrait-team-roster'),cards=strip.locator('button');
    assert.ok(await roster.isVisible(),name+' persistent portrait roster');
    assert.ok(await cards.count()>=4,name+' all teams represented');
-   const before=await page.locator('#arena').boundingBox();
    const panel=await roster.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
-   assert.ok(panel.y>=surface.y+surface.height-1,name+' roster below arena');
+   if(focused&&height>=520){
+    assert.equal(await roster.evaluate(el=>getComputedStyle(el).position),'absolute',name+' roster floats over scene');
+    assert.ok(panel.y<surface.y+surface.height-1,name+' tactical overlay shares world surface');
+    assert.ok(Math.abs(panel.y+panel.height-surface.y-surface.height)<=3,name+' dock anchored to scene bottom');
+    const toggle=await page.locator('#cameraToggle').boundingBox();
+    assert.ok(toggle&&toggle.y+toggle.height<=panel.y+1,name+' overview control above dock');
+   }else assert.ok(panel.y>=surface.y+surface.height-1,name+' fitted overview/short fallback roster');
    // Rotation preserves an existing desktop selection. Explicitly clear it before testing the feed.
    const selected=roster.locator('button.portrait-fighter-card[aria-pressed=true]');
    if(await selected.count()){assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' rotation preserves selected build');await roster.locator('.portrait-clear-fighter').click();}
    assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' events visible when unselected');
    const detailBox=await roster.locator('.portrait-fighter-build').boundingBox();
    assert.ok(detailBox&&detailBox.height>=40,name+' contextual panel has usable height');
+   // Measure inspection stability within the same camera mode. A camera
+   // mode switch intentionally changes the fitted rectangle.
+   if(await page.locator('#layout').getAttribute('data-portrait-camera')!=='follow'){
+    await page.locator('#cameraToggle').click();
+    await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+   }
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const before=await page.locator('#arena').boundingBox();
    await cards.nth(1).click();
    await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
    assert.ok((await roster.locator('.portrait-build-modules').textContent()).trim().length>0);
    const after=await page.locator('#arena').boundingBox();
-   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
+   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key+' '+JSON.stringify({before,after}));
+   assert.ok(after.x>=-1&&after.x+after.width<=width+1,name+' inspected portrait fits horizontally');
    await inViewport('#portraitFighters',name+' roster');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no portrait page overflow');
    await page.screenshot({path:'qa-artifacts/inspection-'+name+'-build.png'});
@@ -191,7 +210,7 @@ try{
    await page.screenshot({path:'qa-artifacts/inspection-'+name+'.png'});
    await summary.click();
   }else{
-   assert.doesNotMatch(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
+   assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/arena-surround\.svg/);
   }
   }
   await page.screenshot({path:'qa-artifacts/combat-'+name+'.png'});
@@ -199,12 +218,16 @@ try{
  await page.locator('#speed').selectOption('4');
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='results',{},{timeout:60000});
  assert.equal(await page.locator('#layout > .standings-panel').count(),1,'standings returned to results layout');
+ assert.equal(await page.locator('#arenaHeading #resultHeadline').count(),1,'outcome attached to battlefield');
+ assert.equal(await page.locator('#layout').getAttribute('data-result-scene'),'confirmed');
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['short-landscape',640,360],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);
   await inViewport('#advance',name+' result next draft');
   assert.equal(await page.locator('#resultDetails').evaluate(el=>el.open),false);
-  if(width>=1101&&height>=650){
+  if((width>=1101&&height>=650)||(width<height&&height>=520)){
    const arena=page.locator('#arena'),before=await arena.boundingBox();
+   assert.ok(before&&before.width>80&&before.height>60,name+' visible final court');
+   assert.ok(before.x>=-1&&before.x+before.width<=width+1,name+' final court fits horizontally');
    const slot=await page.locator('#arenaStage').boundingBox();
    const ratio=await arena.evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
    assert.ok(Math.abs(before.width-Math.min(slot.width,slot.height*ratio))<=2,name+' result arena fitted');
@@ -219,6 +242,19 @@ try{
  }
  await page.locator('#resultDetails summary').click();assert.equal(await page.locator('#roundSummary').isVisible(),true);
  await page.locator('#resultDetails summary').click();
+ // The same canvas must survive a complete second-round handoff.
+ await page.setViewportSize({width:360,height:640});
+ await page.locator('#advance').click();
+ await phase('draft');
+ assert.equal(await page.locator('#draftScene #arena').count(),1);
+ const draftBacking=await page.locator('#arena').evaluate(el=>({w:el.width,h:el.height}));
+ assert.ok(Math.abs(draftBacking.w/draftBacking.h-2.5)<.02,'draft crop backing restored');
+ await page.locator('#skipDraft').click();
+ await page.locator('#advance').click();
+ await phase('fight');
+ assert.equal(await page.locator('#battlePanel #arena').count(),1);
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+ assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'round two uniform combat backing');
  // Capture the actual Armory and its browsing controls in the same browser run.
  await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
  await page.waitForFunction(()=>!document.getElementById('equip').disabled);

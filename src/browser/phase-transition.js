@@ -9,12 +9,13 @@ export function createPhaseTransitions(getNode){
  let lastKey=null,active=[],token=0,lastPhase='';
  const report=message=>{const output=getNode('transitionStatus');if(output)output.textContent=message;};
  const veil=getNode('phaseVeil');
- const eventMatches=e=>e.animationName==='phase-reveal-'+(token%2?'a':'b')&&e.target===veil;
+ const eventMatches=e=>['phase-reveal-','scene-handoff-'].some(prefix=>e.animationName===prefix+(token%2?'a':'b'))&&e.target===veil;
  veil?.addEventListener?.('animationstart',e=>{if(eventMatches(e))report(lastPhase+' · animation started');});
  veil?.addEventListener?.('animationend',e=>{if(eventMatches(e))report(lastPhase+' · animation completed ('+Math.round(e.elapsedTime*1000)+' ms)');});
  function cancel(){
   for(const animation of active)animation?.cancel?.();active=[];
   getNode('phaseVeil')?.setAttribute?.('data-reveal','');
+  getNode('phaseVeil')?.setAttribute?.('data-handoff','false');
  }
  function sync(phase,round,{reducedMotion=false,systemReducedMotion=false,hidden=false}={}){
   const key=phase+':'+(round??'');
@@ -27,6 +28,7 @@ export function createPhaseTransitions(getNode){
   // the CSS reveal, including WebViews without Element.animate().
   const veil=getNode('phaseVeil'),reveal=typeof veil?.setAttribute==='function';
   if(reveal){
+   veil.setAttribute('data-handoff',String((phase==='fight'&&previous.startsWith('draft:'))||(phase==='draft'&&previous.startsWith('results:'))));
    veil.setAttribute('data-pace',/^(draft|fight|results|over)$/.test(phase)?'match':'menu');
    veil.setAttribute('data-reveal',++token%2?'a':'b');
   }

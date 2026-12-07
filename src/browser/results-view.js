@@ -1,10 +1,23 @@
 // Round result presentation; match transitions remain in game.js.
-import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {renderMatchSummary} from '../match-summary.js?v=2026-12-07-camera-sweep-5410';
+import {CHASSIS,ARENAS} from '../simulation.js?v=engine-360-r16';
+import {renderMatchSummary} from '../match-summary.js?v=2026-12-07-unified-presentation-550';
+// Only display a completed local replay of this exact round. Reconnecting
+// clients still get authoritative results, never a fabricated final formation.
+export function confirmedResultScene(battle,result){
+ const confirmed=!!battle&&!!result&&battle.round===result.round&&Math.abs(battle.time-result.time)<1e-6;
+ return {confirmed,battle:confirmed?battle:{round:result?.round||1,time:0,arena:ARENAS[((result?.round||1)-1)%ARENAS.length],units:[],zones:[],projectiles:[]}};
+}
+export function roundOutcome(result,seat){
+ const placement=result.ranking.indexOf(seat);
+ if(placement<0)return 'spectating';
+ if(placement===0)return 'victory';
+ if(result.remaining[seat]===0)return 'eliminated';
+ return 'placed';
+}
 export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,reset,playAgain}){
  $('resultDetails').open=false;$('matchActions').replaceChildren();
  const lines=result.ranking.map((i,rank)=>match.players[i].name+' #'+(rank+1)+' · -'+result.damage[i]+' HP'+(result.remaining[i]===0?' · Eliminated':''));
- $('results').replaceChildren();result.ranking.forEach((i,rank)=>{const row=document.createElement('div');row.className='placement-row';const name=document.createElement('strong');name.textContent='#'+(rank+1)+' '+match.players[i].name;name.style.color=COLORS[i];const hp=document.createElement('span');hp.textContent='−'+result.damage[i]+' HP · '+result.remaining[i]+' left';row.append(name,hp);$('results').append(row)});lines.forEach(log);const headline=$('resultHeadline');headline.replaceChildren();const placement=result.ranking.indexOf(localSeat);const h=document.createElement('strong');h.textContent=placement<0?'Spectating':(['1st','2nd','3rd','4th'][placement]+' place');const note=document.createElement('p');note.textContent='−'+result.damage[localSeat]+' match HP · '+result.remaining[localSeat]+' remaining';const reason=document.createElement('p');reason.className='muted';reason.textContent=result.time>=30-1e-6?'Time limit: surviving teams ranked by damage dealt, then remaining health.':'Combat ended with one or fewer surviving teams.';headline.append(h,note);if(result.time>=30-1e-6)headline.append(reason);
+ $('results').replaceChildren();result.ranking.forEach((i,rank)=>{const row=document.createElement('div');row.className='placement-row';const name=document.createElement('strong');name.textContent='#'+(rank+1)+' '+match.players[i].name;name.style.color=COLORS[i];const hp=document.createElement('span');hp.textContent='−'+result.damage[i]+' HP · '+result.remaining[i]+' left';row.append(name,hp);$('results').append(row)});lines.forEach(log);const headline=$('resultHeadline');headline.setAttribute('data-outcome',roundOutcome(result,localSeat));headline.replaceChildren();const placement=result.ranking.indexOf(localSeat);const h=document.createElement('strong');h.textContent=placement<0?'Spectating':(['1st','2nd','3rd','4th'][placement]+' place');const note=document.createElement('p');note.textContent='−'+result.damage[localSeat]+' match HP · '+result.remaining[localSeat]+' remaining';const reason=document.createElement('p');reason.className='muted';reason.textContent=result.time>=30-1e-6?'Time limit: surviving teams ranked by damage dealt, then remaining health.':'Combat ended with one or fewer surviving teams.';headline.append(h,note);if(result.time>=30-1e-6)headline.append(reason);
  const summary=$('roundSummary');summary.replaceChildren();
  const header=document.createElement('strong');header.textContent='Your squad · combat breakdown';summary.append(header);
  const own=result.combatReport.filter(u=>u.owner===localSeat);
@@ -46,6 +59,7 @@ export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,res
  }).join(' · ');
  summary.append(totals);
  if(view==='over'){
+  headline.setAttribute('data-outcome',match.players[localSeat]?.hp>0?'victory':'placed');
   renderMatchSummary({headline,results:$('results'),summary,actionsRoot:$('matchActions'),match,seat:localSeat,colors:COLORS,chassis:CHASSIS,onMenu:reset,onReplay:playAgain});
  }
 }
