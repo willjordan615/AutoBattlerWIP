@@ -145,7 +145,6 @@ try{
    const roster=page.locator('#portraitFighters'),strip=roster.locator('.portrait-team-roster'),cards=strip.locator('button');
    assert.ok(await roster.isVisible(),name+' persistent portrait roster');
    assert.ok(await cards.count()>=4,name+' all teams represented');
-   const before=await page.locator('#arena').boundingBox();
    const panel=await roster.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
    if(focused&&height>=520){
     assert.equal(await roster.evaluate(el=>getComputedStyle(el).position),'absolute',name+' roster floats over scene');
@@ -160,13 +159,22 @@ try{
    assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' events visible when unselected');
    const detailBox=await roster.locator('.portrait-fighter-build').boundingBox();
    assert.ok(detailBox&&detailBox.height>=40,name+' contextual panel has usable height');
+   // Measure inspection stability within the same camera mode. A camera
+   // mode switch intentionally changes the fitted rectangle.
+   if(await page.locator('#layout').getAttribute('data-portrait-camera')!=='follow'){
+    await page.locator('#cameraToggle').click();
+    await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+   }
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const before=await page.locator('#arena').boundingBox();
    await cards.nth(1).click();
    await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
    assert.ok((await roster.locator('.portrait-build-modules').textContent()).trim().length>0);
    const after=await page.locator('#arena').boundingBox();
-   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key);
+   for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key+' '+JSON.stringify({before,after}));
    await inViewport('#portraitFighters',name+' roster');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no portrait page overflow');
    await page.screenshot({path:'qa-artifacts/inspection-'+name+'-build.png'});
