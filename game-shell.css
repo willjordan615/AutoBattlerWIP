@@ -348,3 +348,27 @@
  .portrait-team-roster{gap:2px}
  .portrait-fighter-card{min-height:33px;padding:2px 3px!important}
 }
+
+/* Portrait follow uses a taller independent viewport, not a stretched world. */
+#cameraToggle{display:none}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight][data-portrait-camera=follow]>#battlePanel{
+  grid-template-rows:auto minmax(0,min(68%,calc(100% - 180px))) minmax(0,1fr)
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena),
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena[data-wall=true]){
+  width:100%;height:100%;min-height:0
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface #arena{
+  height:0;min-height:0;flex:1 1 0;aspect-ratio:auto;width:100%
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{
+  position:static;width:100%;min-height:32px;background:#202729
+ }
+ #layout[data-phase=fight] #cameraToggle:not([hidden]){
+  display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;right:5px;bottom:5px;
+  z-index:2;width:auto;min-height:32px;margin:0;padding:3px 5px;font-size:11px;line-height:1.15;background:#222a29e8;border-color:#b49a6a
+ }
+ #cameraMap{width:80px;height:auto;aspect-ratio:100/72;background:#303833;border-radius:2px}
+ #layout[data-portrait-camera=overview] #cameraMap{display:none}
+}

@@ -85,6 +85,14 @@ try{
  await phase('fight');
  assert.ok(await page.locator('#portraitFighters').isVisible(),'roster visible on direct portrait combat entry');
  assert.ok(await page.locator('.portrait-event-list').isVisible(),'combat events visible on entry');
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+ assert.ok(await page.locator('#cameraToggle').isVisible(),'portrait camera toggle');
+ const initialFocus=await page.locator('#arena').boundingBox();assert.ok(initialFocus.height>initialFocus.width,'tall portrait view');
+ await page.locator('#cameraToggle').click();
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='overview');
+ const full=await page.locator('#arena').boundingBox();assert.ok(full.width>full.height,'overview restores wide arena');
+ await page.locator('#cameraToggle').click();
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
  await page.locator('#speed').selectOption('0.5');
  for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['small-portrait',360,640],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
@@ -100,7 +108,15 @@ try{
   const slot=await page.locator('#arenaStage').boundingBox();
   assert.ok(slot&&arena.width<=slot.width+1&&arena.height<=slot.height+1,name+' fit to actual slot');
   const overlay=await page.locator('#arenaSurface > .standings-panel').evaluate(el=>getComputedStyle(el).position==='absolute');
-  const budget=slot.height-(overlay?0:36);
+  const focused=await page.locator('#layout').evaluate(el=>el.dataset.portraitCamera==='follow');
+   if(focused){
+    assert.ok(width<height,name+' follow is portrait-only');
+    assert.ok(await page.locator('#cameraMap').isVisible(),name+' minimap visible');
+    assert.ok(standings.y+standings.height<=arena.y+1,name+' fixed standings outside camera');
+    const backing=await page.locator('#arena').evaluate(el=>({ratio:el.width/el.height,display:el.clientWidth/el.clientHeight}));
+    assert.ok(Math.abs(backing.ratio-backing.display)<.02,name+' uniform backing aspect');
+   }else{
+   const budget=slot.height-(overlay?0:36);
   const expected=Math.min(slot.width,budget*(wall?720/632:720/520));
   assert.ok(Math.abs(arena.width-expected)<=2,name+' maximizes uniform scale');
   if(wall&&overlay){
@@ -111,6 +127,7 @@ try{
   assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' horizontal arena bounds');
   const ratio=await page.locator('#arena').evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
   assert.ok(Math.abs(arena.width/arena.height-ratio)<0.03,name+' arena ratio');
+   }
   assert.equal(await page.locator('#choices').isVisible(),false,name+' hide draft offers');
   if(width>height){
    assert.ok(arena.y>=-1&&arena.y+arena.height<=height+1,name+' vertical arena bounds');
@@ -136,6 +153,7 @@ try{
    const detailBox=await roster.locator('.portrait-fighter-build').boundingBox();
    assert.ok(detailBox&&detailBox.height>=40,name+' contextual panel has usable height');
    await cards.nth(1).click();
+   await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
    assert.ok((await roster.locator('.portrait-build-modules').textContent()).trim().length>0);
