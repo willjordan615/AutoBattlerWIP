@@ -1,5 +1,5 @@
 // Short, deterministic presentation effect; never introduces a spawn delay.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-06-combat-dashboard-5408';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-07-portrait-camera-5409';
 import {CHASSIS,radiusOf} from '../simulation.js?v=engine-360-r16';
 export const SUMMON_DURATION=.35,REDUCED_SUMMON_DURATION=.12;
 const clamp=x=>Math.max(0,Math.min(1,x));

@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-06-combat-dashboard-5408';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-07-portrait-camera-5409';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-06-combat-dashboard-5408';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-06-combat-dashboard-5408';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-06-combat-dashboard-5408';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-06-combat-dashboard-5408';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-06-combat-dashboard-5408';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-06-combat-dashboard-5408';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-06-combat-dashboard-5408';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-07-portrait-camera-5409';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-07-portrait-camera-5409';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-07-portrait-camera-5409';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-07-portrait-camera-5409';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-07-portrait-camera-5409';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-07-portrait-camera-5409';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-07-portrait-camera-5409';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -46,7 +46,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-06-combat-dashboard-5408';
+import {healingLabel} from './healing-readouts.js?v=2026-12-07-portrait-camera-5409';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];
