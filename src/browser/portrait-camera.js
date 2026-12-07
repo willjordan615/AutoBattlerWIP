@@ -95,7 +95,7 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
  function reset(localSeat,reducedMotion=false,fromDraft=false){opening=fromDraft&&!reducedMotion;following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
  function select(owner,index){opening=false;following=true;focus={owner,slot:index};}
  function toggle(){opening=false;following=!following;rectangle=null;sweep=null;targetId=null;dirty=true;}
- function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now,entryProgress=null}){
+ function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now,entryProgress=null,externalBacking=false}){
   const portrait=!!media?.matches&&enabled;
   const units=battle?.units||[],target=portrait&&following?resolveCameraFocus(units,focus,localSeat):null;
   if(portrait&&following&&!target)following=false;
@@ -103,7 +103,10 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
   const next=portrait?(target?'follow':'overview'):'wide';
   if(mode!==next){mode=next;layout.dataset.portraitCamera=mode;button.hidden=!portrait;button.setAttribute('aria-pressed',String(mode==='follow'));label.textContent=mode==='follow'?'Overview':'Follow fighter';rectangle=null;dirty=true;mapStamp=-Infinity;stamp=null;targetId=null;sweep=null;}
   if(lastScale!==scale||lastHeadroom!==headroom){lastScale=scale;lastHeadroom=headroom;dirty=true;}
-  if(dirty){
+  // The draft tableau owns its own small backing store. Never allocate a
+  // full arena just to replace it immediately with the preparation crop.
+  if(externalBacking){dimensions=null;dirty=true;}
+  else if(dirty||!dimensions){
    dirty=false;
    if(mode==='follow'&&canvas.clientWidth>0&&canvas.clientHeight>0){
     dimensions=portraitBacking(canvas.clientWidth/canvas.clientHeight,scale,headroom);

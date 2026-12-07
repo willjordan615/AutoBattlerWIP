@@ -242,6 +242,19 @@ try{
  }
  await page.locator('#resultDetails summary').click();assert.equal(await page.locator('#roundSummary').isVisible(),true);
  await page.locator('#resultDetails summary').click();
+ // The same canvas must survive a complete second-round handoff.
+ await page.setViewportSize({width:360,height:640});
+ await page.locator('#advance').click();
+ await phase('draft');
+ assert.equal(await page.locator('#draftScene #arena').count(),1);
+ const draftBacking=await page.locator('#arena').evaluate(el=>({w:el.width,h:el.height}));
+ assert.ok(Math.abs(draftBacking.w/draftBacking.h-2.5)<.02,'draft crop backing restored');
+ await page.locator('#skipDraft').click();
+ await page.locator('#advance').click();
+ await phase('fight');
+ assert.equal(await page.locator('#battlePanel #arena').count(),1);
+ await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+ assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'round two uniform combat backing');
  // Capture the actual Armory and its browsing controls in the same browser run.
  await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
  await page.waitForFunction(()=>!document.getElementById('equip').disabled);

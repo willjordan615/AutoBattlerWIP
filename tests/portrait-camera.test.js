@@ -118,3 +118,19 @@ test('round entry sweep uses existing entrance progress and is interrupted by us
   assert.equal(camera.update({...args,now:600,entryProgress:0,reducedMotion:true}),null);
  }finally{if(original===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=original;}
 });
+
+test('preparation backing stays allocated until returning to the arena',()=>{
+ const original=globalThis.matchMedia;
+ globalThis.matchMedia=()=>({matches:false});
+ try{
+  let width=360,height=144,writes=0;
+  const canvas={get width(){return width;},set width(value){width=value;writes++;},get height(){return height;},set height(value){height=value;writes++;},clientWidth:360,clientHeight:144};
+  const camera=createPortraitCamera({canvas,layout:{dataset:{}},button:{setAttribute(){}},map:{},label:{}});
+  const args={enabled:false,battle:null,localSeat:0,headroom:0,scale:1,reducedMotion:true,colors:[],now:0};
+  for(let i=0;i<5;i++){camera.invalidate();camera.update({...args,externalBacking:true});}
+  assert.equal(writes,0);
+  camera.update(args);
+  assert.equal(width,720);assert.equal(height,520);assert.equal(writes,2);
+  camera.update(args);assert.equal(writes,2);
+ }finally{if(original===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=original;}
+});

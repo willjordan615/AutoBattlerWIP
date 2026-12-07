@@ -68,7 +68,7 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
  assert.match(game,/const anchor=fits\?hud:decision/);
  assert.match(game,/\$\('battlePanel'\)\.hidden=view==='draft'/);
- assert.match(game,/if\(view==='draft'\)\{syncPortraitCamera\(null,false\);standees\.setAppearanceSeed/);
+ assert.match(game,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
  assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
