@@ -37,7 +37,9 @@ export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}
   const text=card.querySelector('.portrait-card-hp'),fill=card.querySelector('.portrait-hp-fill');
   const value=Math.ceil(hp)+'/'+Math.ceil(unit.maxHp);
   if(text.textContent!==value)text.textContent=value;
-  fill.style.width=percent+'%';card.dataset.defeated=String(hp<=0);
+  const width=percent.toFixed(1)+'%',defeated=String(hp<=0);
+  if(fill.style.width!==width)fill.style.width=width;
+  if(card.dataset.defeated!==defeated)card.dataset.defeated=defeated;
  }
  if(inspected)refreshInspectorLive({root,match,inspected,battle});
  const log=root.querySelector?.('.portrait-event-list');
@@ -51,9 +53,12 @@ export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}
  }
 }
 export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter,clearFighter,events=[]}){
+ const previousRoster=root.querySelector?.('.portrait-team-roster'),rosterScroll=previousRoster?.scrollTop||0;
+ const focused=document.activeElement,focusedCard=focused?.className?.includes?.('portrait-fighter-card')?focused.dataset:null;
  root.hidden=view!=='fight'||!match;root.replaceChildren();
  if(root.hidden)return;
  const roster=document.createElement('div');roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
+ roster.dataset.dense=String(match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0)>8);
  for(const [owner,player] of match.players.entries()){
   if(player.hp<=0)continue;
   const team=document.createElement('section');team.className='portrait-team-row';
@@ -77,7 +82,8 @@ export function renderPortraitFighters({root,match,view,inspected,battle,localSe
   }
   team.append(fighters);roster.append(team);
  }
- root.append(roster);
+ root.append(roster);roster.scrollTop=rosterScroll;
+ if(focusedCard)roster.querySelector?.(`[data-owner="${focusedCard.owner}"][data-slot="${focusedCard.slot}"]`)?.focus?.({preventScroll:true});
  const detail=document.createElement('section');detail.className='portrait-fighter-build';root.append(detail);
  if(!inspected){
   const heading=document.createElement('strong');heading.className='portrait-build-label';heading.textContent='Recent combat events';detail.append(heading);

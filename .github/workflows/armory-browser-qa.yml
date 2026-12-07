@@ -2,7 +2,7 @@ name: Armory actual-art browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, armory-shared-motion, 'animation-quality-pass-*']
+    branches: [main, armory-shared-motion, 'animation-quality-pass-*', 'ui-audit-*']
 jobs:
   browser:
     runs-on: ubuntu-latest

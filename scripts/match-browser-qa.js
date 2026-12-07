@@ -86,7 +86,7 @@ try{
  assert.ok(await page.locator('#portraitFighters').isVisible(),'roster visible on direct portrait combat entry');
  assert.ok(await page.locator('.portrait-event-list').isVisible(),'combat events visible on entry');
  await page.locator('#speed').selectOption('0.5');
- for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['portrait',390,844],['rotated-back',844,390]]){
+ for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['small-portrait',360,640],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
@@ -129,7 +129,12 @@ try{
    const before=await page.locator('#arena').boundingBox();
    const panel=await roster.boundingBox(),surface=await page.locator('#arenaSurface').boundingBox();
    assert.ok(panel.y>=surface.y+surface.height-1,name+' roster below arena');
+   // Rotation preserves an existing desktop selection. Explicitly clear it before testing the feed.
+   const selected=roster.locator('button.portrait-fighter-card[aria-pressed=true]');
+   if(await selected.count()){assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' rotation preserves selected build');await roster.locator('.portrait-clear-fighter').click();}
    assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' events visible when unselected');
+   const detailBox=await roster.locator('.portrait-fighter-build').boundingBox();
+   assert.ok(detailBox&&detailBox.height>=40,name+' contextual panel has usable height');
    await cards.nth(1).click();
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
