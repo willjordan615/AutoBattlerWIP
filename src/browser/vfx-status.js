@@ -1,10 +1,10 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-07-camera-sweep-5410';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-07-unified-presentation-550';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-07-camera-sweep-5410';
-import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-07-camera-sweep-5410';
-import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-07-camera-sweep-5410';
-import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-07-camera-sweep-5410';
+import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-07-unified-presentation-550';
+import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-07-unified-presentation-550';
+import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-07-unified-presentation-550';
+import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-07-unified-presentation-550';
 const TAU=Math.PI*2;
 export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
  const now=battle.time;
