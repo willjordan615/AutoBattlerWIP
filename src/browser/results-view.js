@@ -1,6 +1,12 @@
 // Round result presentation; match transitions remain in game.js.
-import {CHASSIS} from '../simulation.js?v=engine-360-r16';
+import {CHASSIS,ARENAS} from '../simulation.js?v=engine-360-r16';
 import {renderMatchSummary} from '../match-summary.js?v=2026-12-07-camera-sweep-5410';
+// Only display a completed local replay of this exact round. Reconnecting
+// clients still get authoritative results, never a fabricated final formation.
+export function confirmedResultScene(battle,result){
+ const confirmed=!!battle&&!!result&&battle.round===result.round&&Math.abs(battle.time-result.time)<1e-6;
+ return {confirmed,battle:confirmed?battle:{round:result?.round||1,time:0,arena:ARENAS[((result?.round||1)-1)%ARENAS.length],units:[],zones:[],projectiles:[]}};
+}
 export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,reset,playAgain}){
  $('resultDetails').open=false;$('matchActions').replaceChildren();
  const lines=result.ranking.map((i,rank)=>match.players[i].name+' #'+(rank+1)+' · -'+result.damage[i]+' HP'+(result.remaining[i]===0?' · Eliminated':''));
