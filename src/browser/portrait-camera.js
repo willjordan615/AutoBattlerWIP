@@ -23,7 +23,10 @@ export function portraitBacking(aspect,scale,headroom){
  const w=Math.sqrt(W*(H+headroom)*aspect);
  return {width:Math.max(1,Math.floor(w*scale)),height:Math.max(1,Math.floor(w/aspect*scale))};
 }
-export function followRectangle(unit,units,aspect,headroom,previous=null,dt=1){
+export function followRectangle(unit,units,aspect,headroom,previous=null,dt=1,visibleFraction=1){
+ // Only the lower dock may cover world space. Fit the usable rectangle first,
+ // then extend the presentation crop behind the dock without changing gameplay.
+ const visible=clamp(visibleFraction,.25,1),usableAspect=aspect/visible;
  const enemy=units.reduce((best,u)=>{
   if(!living(u)||u.owner===unit.owner)return best;
   const distance=Math.hypot(u.x-unit.x,u.y-unit.y);
@@ -32,17 +35,17 @@ export function followRectangle(unit,units,aspect,headroom,previous=null,dt=1){
  // Widen slightly when an opponent is nearby; do not chase distant targets.
  const near=enemy&&enemy.distance<220?enemy.u:null;
  const desired=clamp(410+(near?enemy.distance*.27:0),410,475);
- const maxWidth=Math.min(W,(H+headroom)*aspect);
+ const maxWidth=Math.min(W,(H+headroom)*usableAspect);
  const width=Math.min(desired,maxWidth),blend=previous?1-Math.exp(-Math.max(0,dt)*9):1;
  const w=clamp(previous?previous.width+(width-previous.width)*blend:width,Math.min(360,maxWidth),maxWidth);
- const h=w/aspect;
+ const h=w/aspect,safeHeight=h*visible;
  const cx=unit.x+(near?(near.x-unit.x)*.18:0);
  const cy=unit.y-34+(near?(near.y-unit.y)*.18:0);
  const x=previous?previous.left+(cx-w/2-previous.left)*blend:cx-w/2;
- const y=previous?previous.top+(cy-h/2-previous.top)*blend:cy-h/2;
+ const y=previous?previous.top+(cy-safeHeight/2-previous.top)*blend:cy-safeHeight/2;
  // A fast displacement may outrun the easing; keep the fighter in-frame.
  const left=clamp(clamp(x,unit.x-w+42,unit.x-42),0,W-w);
- const top=clamp(clamp(y,unit.y-h+38,unit.y-65),-headroom,H-h);
+ const top=clamp(clamp(y,unit.y-safeHeight+38,unit.y-65),-headroom,H-safeHeight);
  return {left,top,width:w,height:h};
 }
 // A target change deliberately suspends the normal keep-in-frame constraint.
@@ -76,9 +79,10 @@ function paintMap(canvas,units,arena,rectangle,colors,focus){
 export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
- let lastScale=null,lastHeadroom=null,targetId=null,sweep=null;
+ let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1;
+ const dock=layout.querySelector?.('#portraitFighters');
  const invalidate=()=>{dirty=true;};
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(invalidate).observe(canvas);
+ if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);if(dock)observer.observe(dock);}
  media?.addEventListener?.('change',invalidate);
  function reset(localSeat,reducedMotion=false){following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
  function select(owner,index){following=true;focus={owner,slot:index};}
@@ -93,8 +97,13 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
   if(lastScale!==scale||lastHeadroom!==headroom){lastScale=scale;lastHeadroom=headroom;dirty=true;}
   if(dirty){
    dirty=false;
-   if(mode==='follow'&&canvas.clientWidth>0&&canvas.clientHeight>0)dimensions=portraitBacking(canvas.clientWidth/canvas.clientHeight,scale,headroom);
-   else dimensions={width:Math.round(W*scale),height:Math.round((H+headroom)*scale)};
+   if(mode==='follow'&&canvas.clientWidth>0&&canvas.clientHeight>0){
+    dimensions=portraitBacking(canvas.clientWidth/canvas.clientHeight,scale,headroom);
+    const overlay=dock&&!dock.hidden&&globalThis.getComputedStyle?.(dock).position==='absolute';
+    const fraction=overlay?clamp(1-dock.offsetHeight/canvas.clientHeight,.25,1):1;
+    if(Math.abs(fraction-visibleFraction)>.001){rectangle=null;sweep=null;}
+    visibleFraction=fraction;
+   }else{visibleFraction=1;dimensions={width:Math.round(W*scale),height:Math.round((H+headroom)*scale)};}
    if(canvas.width!==dimensions.width)canvas.width=dimensions.width;
    if(canvas.height!==dimensions.height)canvas.height=dimensions.height;
   }
@@ -106,17 +115,17 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
    if(rectangle&&Math.abs(rectangle.width/rectangle.height-aspect)>.001){rectangle=null;sweep=null;}
    if(reducedMotion)sweep=null;
    if(!reducedMotion&&rectangle&&targetId!==null&&targetId!==target.id){
-    const destination=followRectangle(target,units,aspect,headroom);
+    const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
     sweep={from:rectangle,start:now,duration:cameraSweepDuration(rectangle,destination)};
    }
    targetId=target.id;
    if(sweep){
-    const destination=followRectangle(target,units,aspect,headroom);
+    const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
     const progress=(now-sweep.start)/sweep.duration;
     rectangle=sweepRectangle(sweep.from,destination,progress);
     if(progress>=1)sweep=null;
-   }else rectangle=followRectangle(target,units,aspect,headroom,reducedMotion?null:rectangle,dt);
-   if(now-mapStamp>=100){paintMap(map,units,battle.arena,rectangle,colors,target);mapStamp=now;}
+   }else rectangle=followRectangle(target,units,aspect,headroom,reducedMotion?null:rectangle,dt,visibleFraction);
+   if(now-mapStamp>=100){paintMap(map,units,battle.arena,{...rectangle,height:rectangle.height*visibleFraction},colors,target);mapStamp=now;}
    return {...rectangle,zoom:canvas.width/(scale*rectangle.width),focus};
   }
   rectangle=null;stamp=null;targetId=null;sweep=null;return null;
