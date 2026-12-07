@@ -96,30 +96,41 @@ try{
  await page.locator('#cameraToggle').click();
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
  await page.locator('#speed').selectOption('0.5');
- const tray=page.locator('#combatTrayToggle');
- await tray.click();
- assert.equal(await tray.getAttribute('aria-expanded'),'false');
- assert.equal(await page.locator('#portraitFighters').isVisible(),false,'collapsed portrait tray');
- assert.equal(await page.locator('#standings').isVisible(),true,'essential team standings retained');
- await inViewport('#combatTrayToggle','collapsed portrait restore control');
- await inViewport('#cameraToggle','collapsed portrait camera control');
+ const fightersTray=page.locator('#fighterTrayToggle'),logTray=page.locator('#logTrayToggle');
+ await fightersTray.click();
+ assert.equal(await fightersTray.getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('.portrait-team-roster').isVisible(),false,'fighters tucked away');
+ assert.ok(await page.locator('.portrait-event-list').isVisible(),'log independent of fighters');
+ await logTray.click();
+ assert.equal(await page.locator('#portraitFighters').isVisible(),false,'both portrait trays tucked away');
+ assert.ok(await page.locator('#standings').isVisible(),'essential standings retained');
+ await inViewport('#fighterTrayToggle','fighters restore control');
+ await inViewport('#logTrayToggle','log restore control');
+ await inViewport('#cameraToggle','camera control');
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'collapsed portrait uniform backing');
- await tray.click();
- assert.equal(await tray.getAttribute('aria-expanded'),'true');
+ await fightersTray.click();
+ assert.ok(await page.locator('.portrait-team-roster').isVisible(),'fighters restored');
+ assert.equal(await page.locator('#combatLogTray').isVisible(),false,'log remains tucked away');
+ await logTray.click();
  assert.ok(await page.locator('.portrait-event-list').isVisible(),'restored recent combat events');
  for(const [name,width,height] of [['landscape',844,390],['short-landscape',640,360],['ultrawide-short',915,300],['desktop',1366,768],['large-desktop',1920,1080],['small-portrait',360,640],['portrait',390,844],['rotated-back',844,390]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
   await phase('fight');
   if(name==='landscape'){
-   await tray.click();
+   await fightersTray.click();
    assert.equal(await page.locator('#fighterInfo').isVisible(),false,'collapsed wide inspector');
    assert.equal(await page.locator('#squad').isVisible(),false,'collapsed wide squad');
-   await inViewport('#combatTrayToggle','wide restore control');
+   assert.ok(await page.locator('#combatLogTray').isVisible(),'wide log stays open');
+   await logTray.click();
+   await inViewport('#fighterTrayToggle','wide fighters restore control');
+   await inViewport('#logTrayToggle','wide log restore control');
    assert.ok(await page.locator('#arena').isVisible());
-   await tray.click();
+   await fightersTray.click();
    assert.ok(await page.locator('#squad').isVisible(),'wide squad restored');
+   assert.equal(await page.locator('#combatLogTray').isVisible(),false,'wide log stays closed');
+   await logTray.click();
   }
   const arena=await page.locator('#arena').boundingBox();
   const standings=await page.locator('.standings-panel').boundingBox();
@@ -180,7 +191,7 @@ try{
    const selected=roster.locator('button.portrait-fighter-card[aria-pressed=true]');
    if(await selected.count()){assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' rotation preserves selected build');await roster.locator('.portrait-clear-fighter').click();}
    assert.ok(await roster.locator('.portrait-event-list').isVisible(),name+' events visible when unselected');
-   const detailBox=await roster.locator('.portrait-fighter-build').boundingBox();
+   const detailBox=await roster.locator('#combatLogTray').boundingBox();
    assert.ok(detailBox&&detailBox.height>=40,name+' contextual panel has usable height');
    // Measure inspection stability within the same camera mode. A camera
    // mode switch intentionally changes the fitted rectangle.
@@ -196,6 +207,7 @@ try{
    assert.equal(await cards.nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await roster.locator('.portrait-build-modules').isVisible(),name+' drafted modules visible without disclosure');
    assert.ok((await roster.locator('.portrait-build-modules').textContent()).trim().length>0);
+   assert.ok(await roster.locator('#combatLogTray').isVisible(),'log remains independent of selection');
    const after=await page.locator('#arena').boundingBox();
    for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key+' '+JSON.stringify({before,after}));
    assert.ok(after.x>=-1&&after.x+after.width<=width+1,name+' inspected portrait fits horizontally');

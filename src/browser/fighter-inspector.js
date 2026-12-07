@@ -28,9 +28,9 @@ export function draftedModuleEntries(ch){
  return [...entries.values()];
 }
 // Keep the public roster mounted during ticks; only text and HP bars change.
-export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
+export function refreshPortraitDashboard({root,match,inspected,battle,events=[],showFighters=true,showLog=true}){
  if(root.hidden||!battle)return;
- for(const card of root.querySelectorAll?.('.portrait-fighter-card')||[]){
+ if(showFighters)for(const card of root.querySelectorAll?.('.portrait-fighter-card')||[]){
   const unit=battle.units.find(u=>u.owner===Number(card.dataset.owner)&&u.id%100===Number(card.dataset.slot));
   if(!unit)continue;
   const hp=Math.max(0,unit.hp),percent=Math.max(0,Math.min(100,100*hp/Math.max(1,unit.maxHp)));
@@ -41,8 +41,8 @@ export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}
   if(fill.style.width!==width)fill.style.width=width;
   if(card.dataset.defeated!==defeated)card.dataset.defeated=defeated;
  }
- if(inspected)refreshInspectorLive({root,match,inspected,battle});
- const log=root.querySelector?.('.portrait-event-list');
+ if(showFighters&&inspected)refreshInspectorLive({root,match,inspected,battle});
+ const log=showLog?root.querySelector?.('.portrait-event-list'):null;
  if(log){
   const signature=JSON.stringify(events);
   if(log.dataset.events!==signature){
@@ -52,12 +52,12 @@ export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}
   }
  }
 }
-export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter,clearFighter,events=[]}){
+export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter,clearFighter,events=[],showFighters=true,showLog=true}){
  const previousRoster=root.querySelector?.('.portrait-team-roster'),rosterScroll=previousRoster?.scrollTop||0;
  const focused=document.activeElement,focusedCard=focused?.className?.includes?.('portrait-fighter-card')?focused.dataset:null;
  root.hidden=view!=='fight'||!match;root.replaceChildren();
  if(root.hidden)return;
- const roster=document.createElement('div');roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
+ const roster=document.createElement('div');roster.id='combatRosterTray';roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
  roster.dataset.dense=String(match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0)>8);
  for(const [owner,player] of match.players.entries()){
   if(player.hp<=0)continue;
@@ -84,12 +84,10 @@ export function renderPortraitFighters({root,match,view,inspected,battle,localSe
  }
  root.append(roster);roster.scrollTop=rosterScroll;
  if(focusedCard)roster.querySelector?.(`[data-owner="${focusedCard.owner}"][data-slot="${focusedCard.slot}"]`)?.focus?.({preventScroll:true});
- const detail=document.createElement('section');detail.className='portrait-fighter-build';root.append(detail);
- if(!inspected){
-  const heading=document.createElement('strong');heading.className='portrait-build-label';heading.textContent='Recent combat events';detail.append(heading);
-  const log=document.createElement('div');log.className='portrait-event-list';detail.append(log);
- }else{
-  const {owner,slot}=inspected,player=match.players[owner],ch=player?.squad[slot];if(!ch)return;
+ if(inspected){
+  const {owner,slot}=inspected,player=match.players[owner],ch=player?.squad[slot];
+  if(ch){
+  const detail=document.createElement('section');detail.id='combatDetailsTray';detail.className='portrait-fighter-build';root.append(detail);
   const title=document.createElement('div');title.className='portrait-build-heading';
   const name=document.createElement('strong');name.textContent=(owner===localSeat?'You':player.name)+' · '+CHASSIS[ch.type].name+' '+(slot+1);
   const close=document.createElement('button');close.type='button';close.className='secondary portrait-clear-fighter';close.textContent='Close';close.onclick=clearFighter;title.append(name,close);detail.append(title);
@@ -105,8 +103,12 @@ export function renderPortraitFighters({root,match,view,inspected,battle,localSe
   for(const m of draftedModuleEntries(ch))modules.append(moduleChip(m.key,m.name+(m.count>1?' ×'+m.count:''),m.kind));
   if(!modules.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No upgrades drafted yet.';modules.append(empty);}
   detail.append(modules);
+  }
  }
- refreshPortraitDashboard({root,match,inspected,battle,events});
+ const logTray=document.createElement('section');logTray.id='combatLogTray';logTray.className='combat-log-tray';
+ const heading=document.createElement('strong');heading.className='portrait-build-label';heading.textContent='Combat log';logTray.append(heading);
+ const log=document.createElement('div');log.className='portrait-event-list';logTray.append(log);root.append(logTray);
+ refreshPortraitDashboard({root,match,inspected,battle,events,showFighters,showLog});
 }
 export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen,selectFighter,COLORS,localSeat=0,page='stats',onPageChange=()=>{}}){
  const root=$('inspector');if(!root)return;
