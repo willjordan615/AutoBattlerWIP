@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveCameraFocus,portraitBacking,followRectangle,focusedArenaPoint} from '../src/browser/portrait-camera.js';
+import {resolveCameraFocus,portraitBacking,followRectangle,focusedArenaPoint,cameraSweepDuration,sweepRectangle,createPortraitCamera} from '../src/browser/portrait-camera.js';
 const units=[{id:0,owner:0,hp:10,x:38,y:40},{id:1,owner:0,hp:10,x:650,y:480},{id:100,owner:1,hp:10,x:125,y:115}];
 test('follow camera picks requested living fighter, then living local ally',()=>{
  assert.equal(resolveCameraFocus(units,{owner:1,slot:0},0).id,100);
@@ -19,4 +19,51 @@ test('portrait camera remains uniform, bounded and projects taps back to the sam
    const point=focusedArenaPoint(bounds,x,y,r);assert.ok(Math.abs(point.x-u.x)<1e-8&&Math.abs(point.y-u.y)<1e-8);
   }
  }
+});
+
+test('when the local squad is defeated follow remains on a living opponent',()=>{
+ const defeated=units.map(u=>u.owner===0?{...u,hp:0}:u);
+ assert.equal(resolveCameraFocus(defeated,{owner:0,slot:0},0).id,100);
+ const rivals=[...defeated,{id:201,owner:2,hp:10,x:42,y:48}];
+ assert.equal(resolveCameraFocus(rivals,{owner:0,slot:0},0).id,201);
+ assert.equal(resolveCameraFocus(rivals,{owner:1,slot:0},0).id,100);
+});
+test('camera sweep starts without a snap, remains bounded, and finishes on target',()=>{
+ const aspect=.95,headroom=112;
+ const from=followRectangle(units[0],units,aspect,headroom);
+ const to=followRectangle(units[1],units,aspect,headroom);
+ const duration=cameraSweepDuration(from,to);
+ assert.ok(duration>=420&&duration<=850);
+ assert.deepEqual(sweepRectangle(from,to,0),from);
+ assert.deepEqual(sweepRectangle(from,to,1),to);
+ const halfway=sweepRectangle(from,to,.5);
+ assert.ok(halfway.left>from.left&&halfway.left<to.left);
+ for(let i=0;i<=20;i++){
+  const r=sweepRectangle(from,to,i/20);
+  assert.ok(r.left>=0&&r.top>=-headroom&&r.left+r.width<=720+1e-8&&r.top+r.height<=520+1e-8);
+  assert.ok(Math.abs(r.width/r.height-aspect)<1e-8);
+ }
+});
+test('live controller sweeps to a surviving rival, preserves overview choice and honors reduced motion',()=>{
+ const original=globalThis.matchMedia;
+ globalThis.matchMedia=()=>({matches:true});
+ try{
+  const canvas={width:720,height:632,clientWidth:360,clientHeight:420},layout={dataset:{}},button={setAttribute(){}},map={width:100,height:72,getContext(){return null;}},label={};
+  const camera=createPortraitCamera({canvas,layout,button,map,label});
+  const battle={units:[{...units[0]},{...units[1],hp:0},{...units[2],x:680,y:450}]};
+  const args={enabled:true,battle,localSeat:0,headroom:112,scale:1,reducedMotion:false,colors:[],now:0};
+  camera.reset(0);
+  const first=camera.update(args);
+  battle.units[0].hp=0;
+  const next=camera.update({...args,now:100});
+  assert.equal(layout.dataset.portraitCamera,'follow');assert.equal(next.focus.owner,1);
+  assert.equal(next.left,first.left);assert.equal(next.top,first.top);
+  const middle=camera.update({...args,now:350});
+  assert.ok(middle.left>first.left);
+  const end=camera.update({...args,now:1100});
+  assert.ok(end.left>middle.left);
+  camera.toggle();assert.equal(camera.update({...args,now:1150}),null);assert.equal(layout.dataset.portraitCamera,'overview');
+  camera.toggle();assert.equal(camera.update({...args,now:1200}).focus.owner,1);
+  camera.reset(0,true);assert.equal(camera.update({...args,now:1250,reducedMotion:true}),null);
+ }finally{if(original===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=original;}
 });

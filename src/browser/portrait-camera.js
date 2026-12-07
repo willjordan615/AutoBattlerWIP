@@ -4,8 +4,18 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const living=u=>u.hp>0;
 const slot=u=>u.id%100;
 export function resolveCameraFocus(units,focus,localSeat){
- const current=units.find(u=>living(u)&&u.owner===focus?.owner&&slot(u)===focus.slot);
- return current||units.find(u=>living(u)&&u.owner===localSeat)||null;
+ const previous=units.find(u=>u.owner===focus?.owner&&slot(u)===focus.slot);
+ if(previous&&living(previous))return previous;
+ const nearest=owner=>{
+  let best=null,distance=Infinity;
+  for(const u of units){
+   if(!living(u)||(owner!==undefined&&u.owner!==owner))continue;
+   const d=previous?Math.hypot(u.x-previous.x,u.y-previous.y):0;
+   if(d<distance){distance=d;best=u;}
+  }
+  return best;
+ };
+ return nearest(localSeat)||(focus?.owner!==localSeat?nearest(focus?.owner):null)||nearest()||null;
 }
 // Same uniform world-to-pixel scale on both axes. The backing pixel budget
 // never exceeds the corresponding full-field quality preset.
@@ -35,6 +45,16 @@ export function followRectangle(unit,units,aspect,headroom,previous=null,dt=1){
  const top=clamp(clamp(y,unit.y-h+38,unit.y-65),-headroom,H-h);
  return {left,top,width:w,height:h};
 }
+// A target change deliberately suspends the normal keep-in-frame constraint.
+// Interpolate the view itself (not any actor), so distant targets do not snap.
+export function cameraSweepDuration(from,to){
+ const distance=Math.hypot(to.left+to.width/2-from.left-from.width/2,to.top+to.height/2-from.top-from.height/2);
+ return clamp(420+distance*.8,420,850);
+}
+export function sweepRectangle(from,to,progress){
+ const t=clamp(progress,0,1),ease=t*t*(3-2*t);
+ return Object.fromEntries(['left','top','width','height'].map(key=>[key,from[key]+(to[key]-from[key])*ease]));
+}
 export function focusedArenaPoint(bounds,x,y,rectangle){
  return {x:rectangle.left+(x-bounds.left)*rectangle.width/bounds.width,y:rectangle.top+(y-bounds.top)*rectangle.height/bounds.height};
 }
@@ -55,20 +75,20 @@ function paintMap(canvas,units,arena,rectangle,colors,focus){
 export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
- let lastScale=null,lastHeadroom=null;
+ let lastScale=null,lastHeadroom=null,targetId=null,sweep=null;
  const invalidate=()=>{dirty=true;};
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(invalidate).observe(canvas);
  media?.addEventListener?.('change',invalidate);
- function reset(localSeat,reducedMotion=false){following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;dirty=true;}
+ function reset(localSeat,reducedMotion=false){following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
  function select(owner,index){following=true;focus={owner,slot:index};}
- function toggle(){following=!following;rectangle=null;dirty=true;}
+ function toggle(){following=!following;rectangle=null;sweep=null;targetId=null;dirty=true;}
  function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now}){
   const portrait=!!media?.matches&&enabled;
   const units=battle?.units||[],target=portrait&&following?resolveCameraFocus(units,focus,localSeat):null;
   if(portrait&&following&&!target)following=false;
   if(target)focus={owner:target.owner,slot:slot(target)};
   const next=portrait?(target?'follow':'overview'):'wide';
-  if(mode!==next){mode=next;layout.dataset.portraitCamera=mode;button.hidden=!portrait;button.setAttribute('aria-pressed',String(mode==='follow'));label.textContent=mode==='follow'?'Overview':'Follow fighter';rectangle=null;dirty=true;mapStamp=-Infinity;stamp=null;}
+  if(mode!==next){mode=next;layout.dataset.portraitCamera=mode;button.hidden=!portrait;button.setAttribute('aria-pressed',String(mode==='follow'));label.textContent=mode==='follow'?'Overview':'Follow fighter';rectangle=null;dirty=true;mapStamp=-Infinity;stamp=null;targetId=null;sweep=null;}
   if(lastScale!==scale||lastHeadroom!==headroom){lastScale=scale;lastHeadroom=headroom;dirty=true;}
   if(dirty){
    dirty=false;
@@ -79,11 +99,26 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
   }
   if(mode==='follow'&&target){
    const dt=stamp===null?1:clamp((now-stamp)/1000,0,.12);stamp=now;
-   rectangle=followRectangle(target,units,canvas.width/canvas.height,headroom,reducedMotion?null:rectangle,dt);
+   const aspect=canvas.width/canvas.height;
+   // A rotation or graphics change can change the view ratio mid-sweep.
+   // Start fresh at the new aspect rather than interpolating unlike rectangles.
+   if(rectangle&&Math.abs(rectangle.width/rectangle.height-aspect)>.001){rectangle=null;sweep=null;}
+   if(reducedMotion)sweep=null;
+   if(!reducedMotion&&rectangle&&targetId!==null&&targetId!==target.id){
+    const destination=followRectangle(target,units,aspect,headroom);
+    sweep={from:rectangle,start:now,duration:cameraSweepDuration(rectangle,destination)};
+   }
+   targetId=target.id;
+   if(sweep){
+    const destination=followRectangle(target,units,aspect,headroom);
+    const progress=(now-sweep.start)/sweep.duration;
+    rectangle=sweepRectangle(sweep.from,destination,progress);
+    if(progress>=1)sweep=null;
+   }else rectangle=followRectangle(target,units,aspect,headroom,reducedMotion?null:rectangle,dt);
    if(now-mapStamp>=100){paintMap(map,units,battle.arena,rectangle,colors,target);mapStamp=now;}
    return {...rectangle,zoom:canvas.width/(scale*rectangle.width),focus};
   }
-  rectangle=null;stamp=null;return null;
+  rectangle=null;stamp=null;targetId=null;sweep=null;return null;
  }
  return {reset,select,toggle,update,invalidate,point(bounds,x,y){return rectangle?focusedArenaPoint(bounds,x,y,rectangle):null;}};
 }
