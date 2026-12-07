@@ -67,3 +67,18 @@ test('live controller sweeps to a surviving rival, preserves overview choice and
   camera.reset(0,true);assert.equal(camera.update({...args,now:1250,reducedMotion:true}),null);
  }finally{if(original===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=original;}
 });
+
+test('portrait overlay keeps the followed fighter in the unobscured region',()=>{
+ for(const headroom of [0,112])for(const aspect of [.52,.7,1])for(const fraction of [.5,.65,.85]){
+  let previous=null;
+  for(const y of [20,100,250,480,500,30]){
+   const u={id:1,owner:0,hp:10,x:360,y};
+   const r=followRectangle(u,[u],aspect,headroom,previous,.02,fraction);previous=r;
+   assert.ok(r.top>=-headroom-1e-8);
+   assert.ok(r.top+r.height*fraction<=520+1e-8);
+   assert.ok(y>=r.top&&y<=r.top+r.height*fraction+1e-8);
+   assert.ok(Math.abs(r.width/r.height-aspect)<1e-8);
+   assert.ok(r.left>=0&&r.left+r.width<=720+1e-8);
+  }
+ }
+});
