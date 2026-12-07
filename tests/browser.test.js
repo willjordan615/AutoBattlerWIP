@@ -42,6 +42,8 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('layout')['data-phase'],'start');
  $('choices').children[0].onclick();
  assert.match($('phaseTitle').textContent,/draft/);
+ assert.equal(stage.parentElement,$('draftScene'));
+ assert.equal($('draftScene').hidden,false);
  const fighter=$('squad').children.find(x=>x.className==='fighter');const slots=fighter.children.find(x=>x.className==='fighter-slots');assert.equal(slots.children.length,3);assert.equal(slots.children[1].textContent,'Empty');assert.equal(slots.children[2].textContent,'Empty');
  assert.equal($('choices').children.length>=4,true);
  const choice=$('choices').children.find(x=>x.onclick&&!x.disabled);
@@ -53,6 +55,8 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('phaseTitle').textContent,'Combat in progress');
  assert.equal($('layout')['data-phase'],'fight');
  assert.equal(panel.parentElement,surface);
+ assert.equal(stage.parentElement,$('battlePanel'));
+ assert.equal($('draftScene').hidden,true);
  assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);
  assert.equal($('portraitFighters').hidden,false);
