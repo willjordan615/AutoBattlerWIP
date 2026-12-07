@@ -139,6 +139,8 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no page overflow');
   }else{
    assert.ok(arena.y+arena.height<=height+1,name+' portrait arena fits');
+   assert.ok(arena.x>=-1&&arena.x+arena.width<=width+1,name+' portrait arena horizontally fits '+JSON.stringify(arena));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' no portrait horizontal overflow');
    assert.equal(await page.locator('#decision').isVisible(),false,name+' portrait unchanged');
   }
   if(width<height){
@@ -175,6 +177,7 @@ try{
    assert.ok((await roster.locator('.portrait-build-modules').textContent()).trim().length>0);
    const after=await page.locator('#arena').boundingBox();
    for(const key of ['x','y','width','height'])assert.ok(Math.abs(before[key]-after[key])<=1,name+' stable arena '+key+' '+JSON.stringify({before,after}));
+   assert.ok(after.x>=-1&&after.x+after.width<=width+1,name+' inspected portrait fits horizontally');
    await inViewport('#portraitFighters',name+' roster');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),name+' no portrait page overflow');
    await page.screenshot({path:'qa-artifacts/inspection-'+name+'-build.png'});
