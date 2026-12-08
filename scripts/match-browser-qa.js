@@ -21,18 +21,24 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
- const living=page.locator('#menuArena');
+ const living=page.locator('#menuArena'),playback=page.locator('#menuArenaControl');
  assert.ok(await living.isVisible(),'living menu canvas visible');
- const pixels=()=>living.evaluate(el=>el.toDataURL());
- let before=await pixels();
- await page.waitForFunction(previous=>document.querySelector('#menuArena').toDataURL()!==previous,before,{timeout:5000});
+ assert.ok(Number(await living.getAttribute('data-visible-enemies'))>0,'initial portrait shot contains visible challengers');
+ await page.waitForFunction(()=>Number(document.querySelector('#menuArena').dataset.attacks)>0,null,{timeout:15000});
+ await page.waitForFunction(()=>Number(document.querySelector('#menuArena').dataset.defeats)>0,null,{timeout:20000});
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.waitForTimeout(600);
- before=await pixels();await page.waitForTimeout(300);
- assert.equal(await pixels(),before,'reduced motion stops menu playback');
+ await page.waitForFunction(()=>document.querySelector('#menuArena').dataset.paused==='true');
+ const stopped=await living.getAttribute('data-tick');await page.waitForTimeout(400);
+ assert.equal(await living.getAttribute('data-tick'),stopped,'reduced motion pauses actual simulation');
+ await playback.click();
+ await page.waitForFunction(previous=>Number(document.querySelector('#menuArena').dataset.tick)>Number(previous),stopped,{timeout:5000});
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.waitForFunction(previous=>document.querySelector('#menuArena').toDataURL()!==previous,before,{timeout:5000});
-
+ await page.waitForFunction(()=>document.querySelector('#menuArena').dataset.paused==='false');
+ await playback.click();
+ const manuallyPaused=await living.getAttribute('data-tick');await page.waitForTimeout(300);
+ assert.equal(await living.getAttribute('data-tick'),manuallyPaused,'manual pause stops playback');
+ await playback.click();
+ await page.waitForFunction(previous=>Number(document.querySelector('#menuArena').dataset.tick)>Number(previous),manuallyPaused,{timeout:5000});
  assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(197, 166, 110)','primary brass base');
  assert.ok((await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'primary play uses static material depth');
  assert.notEqual(await page.locator('#choices .mode-choice[data-art=quick]').evaluate(el=>getComputedStyle(el).backgroundImage),await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage),'primary and secondary actions distinct');
@@ -54,7 +60,7 @@ try{
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .mode-choice').first().click();
  await phase('start');
- assert.equal(await living.isVisible(),false,'menu canvas hidden outside opening menu');
+ assert.equal(await living.isVisible(),false,'menu canvas hidden outside opening menu');assert.equal(await playback.isVisible(),false,'menu playback control hidden outside opening menu');
  for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');await page.screenshot({path:'qa-artifacts/chassis-'+name+'.png'});}
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();

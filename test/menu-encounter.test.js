@@ -39,3 +39,12 @@ test('menu camera maintains aspect and arena bounds across orientation changes',
   previous=c;
  }
 });
+
+test('opening shot has visible opponents and promptly produces combat across varied seeds',()=>{
+ for(const type of Object.keys(CHASSIS))for(const seed of [1,19,72,2026,918231]){
+  const e=createMenuEncounter([makeChassis(type)],seed),c=menuCamera({aspect:390/844,headroom:112,units:e.battle.units});
+  assert.ok(e.battle.units.some(u=>u.owner===1&&u.x>=c.left&&u.x<=c.left+c.width&&u.y>=c.top&&u.y<=c.top+c.height),type+' visible opponent '+seed);
+  let attacks=0,defeats=0;for(let i=0;i<360;i++){defeats+=e.step().length;attacks+=e.battle.visualEvents.filter(v=>v.kind==='attackRelease').length;}
+  assert.ok(attacks>0&&defeats>0,type+' combat and defeats '+seed);
+ }
+});

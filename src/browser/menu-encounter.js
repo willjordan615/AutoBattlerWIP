@@ -41,35 +41,44 @@ export function createMenuEncounter(squad,seed=1){
  const battle=spawn(players,ARENAS[0],seed,1);
  battle.units=battle.units.filter(u=>u.owner===0);
  for(const [i,u] of battle.units.entries()){
-  u.x=360+(i-(heroes.length-1)/2)*56;u.y=218;
+  u.x=360+(i-(heroes.length-1)/2)*44;u.y=190;
   bound(u,battle.arena);
  }
  const retired=new Map();let nextSpawn=0;
- function addEnemy(){
+ function addEnemy(opening=false){
   const slot=Array.from({length:MENU_ENEMY_CAP},(_,i)=>100+i).find(id=>
    !battle.units.some(u=>u.id===id)&&!(retired.get(id)>battle.time)&&
    !battle.projectiles.some(p=>p.source?.id===id||p.targetId===id));
   if(slot===undefined)return false;
-  const type=random()<.17?'ranged':random()<.55?'bruiser':'rogue',chassis=mook(type);
+  const type=!opening&&random()<.10?'ranged':random()<.55?'bruiser':'rogue',chassis=mook(type);
   // Reuse the ordinary unit initializer rather than duplicating engine fields.
   const enemy=spawn([{name:'You',hp:100,squad:[makeChassis('bruiser')]},
    {name:'Challengers',hp:100,squad:[chassis]}],battle.arena,Math.floor(random()*0x100000000),1).units[1];
   enemy.id=slot;enemy.hp=enemy.maxHp=22+Math.floor(random()*16);
-  const side=Math.floor(random()*4),p=random();
-  enemy.x=side===0?35:side===1?685:65+p*590;
-  enemy.y=side===2?38:side===3?480:65+p*390;
-  bound(enemy,battle.arena);
-  // Avoid appearing on top of another miniature.
-  if(battle.units.some(u=>u.hp>0&&Math.hypot(u.x-enemy.x,u.y-enemy.y)<radiusOf(u)+radiusOf(enemy)+7))return false;
-  enemy.facing=Math.atan2(260-enemy.y,360-enemy.x);
+  // Feed opponents into the current action, not an invisible arena edge.
+  const allies=battle.units.filter(u=>u.owner===0&&u.hp>0);
+  if(!allies.length)return false;
+  const cx=allies.reduce((n,u)=>n+u.x,0)/allies.length,cy=allies.reduce((n,u)=>n+u.y,0)/allies.length;
+  const anchor=allies.reduce((best,u)=>Math.hypot(u.x-cx,u.y-cy)<Math.hypot(best.x-cx,best.y-cy)?u:best);
+  let placed=false;
+  for(let attempt=0;attempt<12;attempt++){
+   // Opening challengers arrive from the upper part of the visible scene.
+   const angle=opening?-Math.PI/2+(slot===100?-.55:.55)+(random()-.5)*.2:random()*Math.PI*2;
+   const distance=opening?50+random()*8:72+random()*35;
+   enemy.x=anchor.x+Math.cos(angle)*distance;enemy.y=anchor.y+Math.sin(angle)*distance;
+   bound(enemy,battle.arena);
+   if(battle.units.some(u=>u.hp>0&&Math.hypot(u.x-enemy.x,u.y-enemy.y)<radiusOf(u)+radiusOf(enemy)+7))continue;
+   enemy.facing=Math.atan2(anchor.y-enemy.y,anchor.x-enemy.x);placed=true;break;
+  }
+  if(!placed)return false;
   battle.units.push(enemy);return true;
  }
- addEnemy();addEnemy();nextSpawn=.8;
+ addEnemy(true);addEnemy(true);nextSpawn=.65;
  function step(){
   // The regular tick retains its ordinary fixed timestep. Its round result is
   // deliberately discarded; this state never enters match orchestration.
   if(battle.time>=nextSpawn){
-   addEnemy();nextSpawn=battle.time+.85+random()*.85;
+   addEnemy();nextSpawn=battle.time+.55+random()*.65;
   }
   tick(battle,STEP);
   for(const u of battle.units)if(u.owner===0){u.hp=u.maxHp;u.reported=false;}
@@ -85,7 +94,7 @@ export function createMenuEncounter(squad,seed=1){
 }
 export function menuCamera({aspect,headroom=0,units,previous=null,staticView=false}){
  aspect=Number.isFinite(aspect)&&aspect>0?aspect:720/(520+headroom);
- const fullHeight=520+headroom,width=Math.min(720,fullHeight*aspect),height=Math.min(fullHeight,720/aspect);
+ const fullHeight=520+headroom,viewHeight=aspect<.9?Math.min(fullHeight,460):fullHeight,width=Math.min(720,viewHeight*aspect),height=Math.min(viewHeight,720/aspect);
  const squad=units.filter(u=>u.owner===0&&u.hp>0);
  const x=squad.length?squad.reduce((s,u)=>s+u.x,0)/squad.length:360;
  const y=squad.length?squad.reduce((s,u)=>s+u.y,0)/squad.length:260;
