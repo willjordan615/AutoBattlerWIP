@@ -10,6 +10,7 @@ let browser;
 try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ await page.addInitScript(()=>{if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});
@@ -25,6 +26,31 @@ try{
  assert.ok(await living.isVisible(),'living menu canvas visible');
  assert.equal(await page.locator('canvas#arena').count(),1,'one physical arena canvas');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
+ // Compare actual menu pixels to the exact shared match terrain/ambient pass.
+ // Keep the sample above the playable floor except for the isolated torch spill.
+ const sampleTorch=()=>page.evaluate(async()=>{
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-courtyard-parity-569');
+  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-courtyard-parity-569');
+  const {ARENAS,STEP}=await import('/src/simulation.js?v=engine-360-r16');
+  const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
+  const time=Number(canvas.dataset.renderedTick)*STEP,scale=canvas.width/720;
+  const ref=document.createElement('canvas');ref.width=canvas.width;ref.height=canvas.height;
+  const g=ref.getContext('2d');g.setTransform(scale,0,0,scale,0,112*scale);
+  const renderer=createStandeeRenderer();renderer.terrain(g,ARENAS[0],true,scale);
+  const read=(c,x,y,w,h)=>Array.from(c.getImageData(Math.round(x*scale),Math.round((112+y)*scale),Math.round(w*scale),Math.round(h*scale)).data);
+  const regions=[[195,-50,12,12],[233,-65,10,18],[229,22,18,9]];
+  const unlit=regions.map(r=>read(g,...r));
+  drawCourtyardAmbient(g,ARENAS[0],time,{detail:true,animate:true,high:false,units:[]});
+  const expected=regions.map(r=>read(g,...r)),actual=regions.map(r=>read(ctx,...r));
+  const delta=(a,b)=>a.reduce((sum,n,i)=>sum+Math.abs(n-b[i]),0)/a.length;
+  return {time,wallGlow:delta(expected[0],unlit[0]),floorGlow:delta(expected[2],unlit[2]),diff:actual.map((a,i)=>delta(a,expected[i])),flame:actual[1]};
+ });
+ const torch=await sampleTorch();
+ assert.ok(torch.wallGlow>.5&&torch.floorGlow>.5,'shared torch casts real wall and floor light');
+ assert.ok(torch.diff.every(d=>d<2),'menu torch and light pixels match shared arena: '+JSON.stringify(torch.diff));
+ await page.waitForFunction(t=>Number(document.querySelector('#arena').dataset.renderedTick)>t/ (1/30)+4,torch.time);
+ const torchLater=await sampleTorch();
+ assert.notDeepEqual(torchLater.flame,torch.flame,'torch flame visibly animates in menu');
  await page.waitForFunction(()=>{const d=document.querySelector('#arena').dataset,bodies=d.menuEnemyBodies.split(',').filter(Boolean);return bodies.length>0&&bodies.length===Number(d.visibleEnemies)&&bodies.every(id=>id==='withered');},null,{timeout:15000});
  assert.equal(await living.getAttribute('data-menu-wave'),'1');
  assert.equal(await living.getAttribute('data-menu-finished'),'false');
