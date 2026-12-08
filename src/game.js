@@ -46,15 +46,25 @@ const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 const portraitCamera=createPortraitCamera({canvas,layout:$('layout'),button:$('cameraToggle'),map:$('cameraMap'),label:$('cameraLabel')});
 $('cameraToggle').onclick=()=>{portraitCamera.toggle();draw();};
 let combatTrayOpen=true,eventTrayOpen=false;
+const wideEventMedia=globalThis.matchMedia?.('(min-width:1101px), (orientation:landscape) and (min-width:500px)');
+const eventTrayPreferences={wide:true,compact:false};
+function eventLayoutKey(){return wideEventMedia?.matches?'wide':'compact';}
 function syncEventTray(){
- const active=view==='fight';const control=$('eventTrayToggle'),tray=$('combatEventTray');
+ const active=view==='fight',wide=active&&eventLayoutKey()==='wide';
+ const control=$('eventTrayToggle'),tray=$('combatEventTray');
+ eventTrayOpen=eventTrayPreferences[eventLayoutKey()];
+ const controlParent=wide?$('combatTrayToggle').parentElement:$('arenaSurface');
+ const trayParent=wide?$('layout'):$('arenaSurface');
+ if(controlParent&&control.parentElement!==controlParent)controlParent.append(control);
+ if(tray.parentElement!==trayParent)trayParent.append(tray);
  control.hidden=!active;tray.hidden=!active||!eventTrayOpen;
  tray.dataset.static=String(settings.reducedMotion);
  control.setAttribute('aria-expanded',String(active&&eventTrayOpen));
  $('layout').dataset.eventTray=active&&eventTrayOpen?'open':'closed';
  if(active&&eventTrayOpen)refreshCombatEvents($('combatEventFeed'),recentCombatEvents);
 }
-$('eventTrayToggle').onclick=()=>{if(view!=='fight')return;eventTrayOpen=!eventTrayOpen;syncEventTray();};
+$('eventTrayToggle').onclick=()=>{if(view!=='fight')return;eventTrayPreferences[eventLayoutKey()]=!eventTrayOpen;syncEventTray();};
+wideEventMedia?.addEventListener?.('change',()=>{if(view==='fight')syncEventTray();});
 function syncCombatTray(){
  const button=$('combatTrayToggle');
  button.hidden=view!=='fight';
