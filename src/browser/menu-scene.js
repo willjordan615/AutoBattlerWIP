@@ -1,13 +1,13 @@
 // Menu-only presentation; owns its timer and never runs beside real combat.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-living-menu-562';
-import {createMenuEncounter,readMenuSquad,menuCamera} from './menu-encounter.js?v=2026-12-08-living-menu-562';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-living-menu-562';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-living-menu-562';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-living-menu-562';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-living-menu-562';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-living-menu-562';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-living-menu-562';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-living-combat-563';
+import {createMenuEncounter,readMenuSquad,menuCamera} from './menu-encounter.js?v=2026-12-08-living-combat-563';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-living-combat-563';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-living-combat-563';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-living-combat-563';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-living-combat-563';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-living-combat-563';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-living-combat-563';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,control,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor}){
