@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-living-menu-562';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-living-combat-563';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
