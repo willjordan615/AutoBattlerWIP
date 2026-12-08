@@ -62,7 +62,7 @@ export function openRecognition(db,{now=Date.now}={}){
  const setKind=q('UPDATE recognition_opponents SET kind=? WHERE handle=? AND kind IS NULL');
  const increment=q('INSERT INTO recognition_totals VALUES(?,?,1) ON CONFLICT(account_id,kind) DO UPDATE SET count=count+1');
  const addHighlight=q('INSERT INTO recognition_highlights VALUES(?,?,?,?) ON CONFLICT(account_id,kind) DO UPDATE SET value=excluded.value,achieved_at=excluded.achieved_at');
- const highlights=q('SELECT a.name,h.kind,h.value FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? AND ((h.kind=\'victory\' AND h.value BETWEEN 1 AND 8) OR (h.kind=\'close-victory\' AND h.value=1) OR (h.kind=\'round-streak\' AND h.value>=5)) ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60');
+ const highlights=q(`SELECT a.name,h.kind,h.value FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? AND ((h.kind='victory' AND h.value BETWEEN 1 AND ${QUICK_VICTORY_ROUNDS}) OR (h.kind='close-victory' AND h.value=1) OR (h.kind='round-streak' AND h.value>=${ROUND_STREAK_MIN})) ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60`);
  const oldRecent=q('DELETE FROM recognition_recent WHERE completed_at<=?');
  const oldCooldown=q('DELETE FROM recognition_cooldowns WHERE awarded_at<=?');
  const oldHighlights=q('DELETE FROM recognition_highlights WHERE achieved_at<=?');
