@@ -51,7 +51,7 @@ const notes={
  inspiration:'The blue ally starts with a utility on cooldown. Compare its remaining cooldown.',
  coordinated:'Compare the first blue fighter’s stats while its ally is alive.',
  resolve:'The blue fighter starts slowed; compare effective movement speed and defense.',
- steadfast:'The blue fighter lands a hit first. Its active Steadfast raises the budget required by the red fighter’s two Follow Through stacks. Compare with Steadfast removed.',
+ steadfast:'The blue fighter lands a hit first. Its active Steadfast raises the budget required by the red fighter’s speed-enhanced Follow Through. Compare with Steadfast removed.',
  flank:'Look for a reposition and bonus attack if the landing is useful.',
  patience:'Compare decisions to hold position; this is a preference, not a guaranteed action.',
  sentinel:'Compare holding behavior in a useful position.',
@@ -69,7 +69,8 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(support.has(k))blue.squad.push(makeChassis('rogue'));
  if(crowd.has(k)||card.kind==='target')red.squad.push(makeChassis('rogue'));
  if(k==='dodge')red.squad[0]=makeChassis('ranged');
- if(k==='steadfast'||k==='anchor')red.squad[0].mods.followthrough=2;
+ if(k==='anchor')red.squad[0].mods.followthrough=2;
+ if(k==='steadfast'){red.squad[0].mods.followthrough=1;red.squad[0].mods.speed=1;}
  if(k==='inspiration'){blue.squad[1].mods.dash=1;blue.squad[1].passives.push('dash');}
  if(enabled)equip(match,card);
  const obstacle=k==='adaptability';
@@ -97,7 +98,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(['bulwark','repulsion','anchor','retaliation'].includes(k)){place(hero,315,260,k==='retaliation'?.65:.25);place(foes[0],352,260,0);commit(foes[0],hero,.23);}
  if(k==='haste'){place(hero,220,260,1);place(foes[0],405,260,1);}
  if(k==='fortify'){place(hero,315,260,0);place(foes[0],360,260,.45);}
- if(k==='steadfast'){place(hero,315,260,0);place(foes[0],352,260,.15);commit(hero,foes[0],.26);}
+ if(k==='steadfast'){place(hero,315,260,0);place(foes[0],351,260,0);commit(hero,foes[0],.26);commit(foes[0],hero,.23);}
  if(k==='knockback'){place(hero,315,260,0);place(foes[0],360,260,.6);}
  if(k==='followthrough'){place(hero,315,260,0);place(foes[0],352,260,.9);}
  if(k==='flank'){place(hero,300,260,.6);place(foes[0],350,260,1);}
