@@ -21,6 +21,31 @@ try{
  const layoutSnapshot=()=>tickerPage.evaluate(()=>['#achievementTicker','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
  // Allow graphics initialization to finish before comparing layout.
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
+ // Exercise the exact shared renderer at fixed actor positions using the real atlas.
+ const poses=await tickerPage.evaluate(async()=>{
+  const tag='2026-12-08-codex-589';
+  const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
+  const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
+  const standees=createStandeeRenderer();
+  const deadline=performance.now()+10000;
+  while(!standees.armoryReady()){if(performance.now()>deadline)throw Error('real atlas not ready');await new Promise(r=>requestAnimationFrame(r));}
+  const c=document.createElement('canvas');c.width=720;c.height=632;
+  const ctx=c.getContext('2d'),b=createGlossaryBattle(entries.find(e=>e.key==='chain'));
+  b.units=[b.units[0]];const u=b.units[0];u.attack={phase:'windup',elapsed:0};u.attackDuration=.5;u.motionBlend=0;
+  const settings={reducedMotion:true},profile={scale:1,qualityFps:20,fps:20,grid:false};
+  function draw(elapsed,animatePieces){
+   u.attack.elapsed=elapsed;u.poseElapsed=elapsed;
+   let animated=null;
+   drawArena({ctx,profile,settings,battle:b,standeeActive:true,standees,COLORS:['#64b3ff','#f58086'],localSeat:-1,showLabels:false,drawEffects:()=>{},...(animatePieces===undefined?{}:{animatePieces}),onPieceRendered:(p,a)=>{animated=a;}});
+   return {animated,pixels:Array.from(ctx.getImageData(0,0,c.width,c.height).data)};
+  }
+  const a=draw(0),z=draw(.45),staticA=draw(0,false),staticZ=draw(.45,false);
+  const changed=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>30)n++;return n;};
+  return {animated:a.animated&&z.animated,changed:changed(a.pixels,z.pixels),staticChanged:changed(staticA.pixels,staticZ.pixels)};
+ });
+ assert.ok(poses.animated&&poses.changed>30,'real reduced-motion saver attack changes actor pixels: '+JSON.stringify(poses));
+ assert.ok(poses.staticChanged<5,'explicit static tableau remains static');
  const tickerBefore=await layoutSnapshot();releaseFeed();
  await tickerPage.waitForFunction(()=>document.querySelector('#achievementTicker').dataset.active==='true');
  const textX=()=>tickerPage.locator('#recognitionBanner').evaluate(el=>el.getBoundingClientRect().x);

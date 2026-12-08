@@ -1,18 +1,18 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-588';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-08-codex-588';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-08-codex-588';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-08-codex-588';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,setArmoryBody,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-08-codex-588';
-import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-08-codex-588';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-08-codex-588';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-08-codex-588';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-08-codex-588';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-08-codex-588';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-08-codex-588';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-08-codex-588';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-08-codex-588';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-08-codex-588';
-import {drawFadingTrail} from './mobility-visual.js?v=2026-12-08-codex-588';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-589';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-08-codex-589';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-08-codex-589';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-08-codex-589';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,setArmoryBody,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-08-codex-589';
+import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-08-codex-589';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-08-codex-589';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-08-codex-589';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-08-codex-589';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-08-codex-589';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-08-codex-589';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-08-codex-589';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-08-codex-589';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-08-codex-589';
+import {drawFadingTrail} from './mobility-visual.js?v=2026-12-08-codex-589';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -142,7 +142,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  }
  function defeat(ctx,p,age,reducedMotion=false){
   if(age<0||age>=.6)return;
-  const {x,y,r,type}=p,fit=armoryOutfit(p),pose=defeatPose(age,type,reducedMotion,p.variant),motion=reducedMotion?sampleArmoryClip(type+'Idle',0):sampleArmoryDefeat(type,p.variant,Math.min(1,age/.30)),art=fit?armory.frame(fit,p.color,motion,type):null,scale=artScale(r,y,0,type);
+  const {x,y,r,type}=p,fit=armoryOutfit(p),pose=defeatPose(age,type,false,p.variant),motion=sampleArmoryDefeat(type,p.variant,Math.min(1,age/.30)),art=fit?armory.frame(fit,p.color,motion,type):null,scale=artScale(r,y,0,type);
   const flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
   // The miniature and its coin base topple/fade; detached costume/equipment
   // layers are existing tinted WebP tiles, not anatomical effects.

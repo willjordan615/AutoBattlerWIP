@@ -1,6 +1,6 @@
 // Live ally-benefit cues. All rendering is cosmetic; never mutate combat state.
-import {bodyBounds} from './vfx-anchor.js?v=2026-12-08-codex-588';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-08-codex-588';
+import {bodyBounds} from './vfx-anchor.js?v=2026-12-08-codex-589';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-08-codex-589';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
 export function supportLinks(battle){
  const now=battle.time,units=(battle.units||[]).filter(u=>u.hp>0),links=[],seen=new Set();
@@ -57,9 +57,9 @@ export function drawInspirationAura(ctx,u,time,animate,pal){
   softStroke(ctx,pal.highlight,1.8,.75,pal.primary);
  }ctx.restore();
 }
-export function drawSupportLinks(ctx,battle,standee,animate,cosmetics=()=>null){
+export function drawSupportLinks(ctx,battle,standee,animate,cosmetics=()=>null,animateActors=true){
  for(const {kind,source,target} of supportLinks(battle)){
-  const a=bodyBounds(source,battle.time,standee,animate),b=bodyBounds(target,battle.time,standee,animate);
+  const a=bodyBounds(source,battle.time,standee,animateActors),b=bodyBounds(target,battle.time,standee,animateActors);
   drawSupportLink(ctx,a,b,effectPalette(kind,cosmetics(source.owner,source.id,kind)?.palette),battle.time,source.id+target.id*.3,animate,.85);
  }
 }

@@ -1,10 +1,10 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-08-codex-588';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-08-codex-589';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-08-codex-588';
-import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-08-codex-588';
-import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-08-codex-588';
-import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-08-codex-588';
+import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-08-codex-589';
+import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-08-codex-589';
+import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-08-codex-589';
+import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-08-codex-589';
 const TAU=Math.PI*2;
 export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
  const now=battle.time;
@@ -41,14 +41,14 @@ export function drawShieldShimmer(ctx,b,time,id,animate,pal){
  ctx.globalAlpha=.95;ctx.strokeStyle=g;ctx.lineWidth=3.2;ctx.stroke();
  ctx.restore();
 }
-export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion){
+export function drawStatuses(ctx,battle,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion,animateActors=true){
  const now=battle.time;
- drawSupportLinks(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics);
+ drawSupportLinks(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics,animateActors);
  for(const u of battle.units||[]){
   if(u.hp<=0)continue;
   const {x,y}=u,r=radiusOf(u),fx=u.effects||{};
   const color=(kind,base)=>effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette,base).primary;
-  const b=bodyBounds(u,now,standeeActive,animate);
+  const b=bodyBounds(u,now,standeeActive,animateActors);
   const ring=(kind,base,rx,ry,alpha)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color(kind,base);ctx.lineWidth=standeeActive?2.2:1.8;ctx.beginPath();ctx.ellipse(standeeActive?b.x:x,standeeActive?b.y+b.ry*.12:y,standeeActive?b.rx*.9*rx/(r+5):rx,standeeActive?b.ry*.58*ry/(r*.65):ry,standeeActive?b.angle:0,0,TAU);if(base==='stability')outlinedStability(ctx,effectPalette(kind,cosmetics(u.owner,u.id,kind)?.palette),standeeActive?2.2:1.8,alpha);else softStroke(ctx,color(kind,base),standeeActive?2.2:1.8,alpha);};
   const mark=(kind,base,dx,dy)=>{const p=standeeActive?bodyPoint(b,Math.sign(dx)*.85,-.42):{x:x+dx,y:y+dy},s=standeeActive?5.5:4;ctx.globalAlpha=.87;ctx.strokeStyle=color(kind,base);ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(p.x,p.y-s);ctx.lineTo(p.x+s,p.y);ctx.lineTo(p.x,p.y+s);ctx.lineTo(p.x-s,p.y);ctx.closePath();softStroke(ctx,color(kind,base),1.8,.87);};
   ctx.save();

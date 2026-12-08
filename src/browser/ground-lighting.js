@@ -1,12 +1,12 @@
-import {animationFields} from './animation-motion.js?v=2026-12-08-codex-588';
+import {animationFields} from './animation-motion.js?v=2026-12-08-codex-589';
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-588';
-import {poseFor} from '../standee-renderer.js?v=2026-12-08-codex-588';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-589';
+import {poseFor} from '../standee-renderer.js?v=2026-12-08-codex-589';
 import {radiusOf,CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {defeatPose} from './defeat-visual.js?v=2026-12-08-codex-588';
-import {victoryHop} from './victory-replay.js?v=2026-12-08-codex-588';
-import {projectileStyle} from './vfx-particles.js?v=2026-12-08-codex-588';
+import {defeatPose} from './defeat-visual.js?v=2026-12-08-codex-589';
+import {victoryHop} from './victory-replay.js?v=2026-12-08-codex-589';
+import {projectileStyle} from './vfx-particles.js?v=2026-12-08-codex-589';
 const COLORS={shadow:'28,25,24',ember:'255,151,72',frost:'127,219,255',arcane:'173,133,255',lightning:'147,180,255'};
 const cache=createVfxSpriteCache(5);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -51,7 +51,7 @@ export function groundLights(battle,appearance=()=>0,limit=24){
  }
  return lights;
 }
-export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats=[],defeatTime=battle?.time,appearance=()=>0,actorAlpha=1}={}){
+export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats=[],defeatTime=battle?.time,appearance=()=>0,actorAlpha=1,animateActors=true}={}){
  if(!battle)return;
  const quality=profile?.qualityFps??profile?.fps,animate=!settings?.reducedMotion&&quality>20;
  // Clip to playable stone, excluding obstacles; never tint the back wall.
@@ -61,12 +61,12 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
  for(const u of battle.units||[]){
   if(u.hp<=0)continue;
   const jump=celebration&&u.owner===celebration.winner?victoryHop(u.id,celebration.elapsed):0;
-  const p=groundShadow(u,battle.time,{animate:standeeActive&&animate,jump});
+  const p=groundShadow(u,battle.time,{animate:standeeActive&&animateActors,jump});
   pool(ctx,'shadow',p.x,p.y,p.rx,p.ry,p.alpha*actorAlpha);
  }
  for(const e of defeats){
   if(e.kind!=='defeat'||defeatTime-e.born<0||defeatTime-e.born>=e.duration)continue;
-  const u=battle.units?.find(u=>u.id===e.id),p=defeatPose(defeatTime-e.born,e.type,settings?.reducedMotion);
+  const u=battle.units?.find(u=>u.id===e.id),p=defeatPose(defeatTime-e.born,e.type,false,e.variant);
   const q=groundShadow({...u,...e,x:e.x+(e.direction||1)*p.drop,y:e.y},battle.time,{animate:false,fall:(e.direction||1)*p.tilt,alpha:p.alpha});
   pool(ctx,'shadow',q.x,q.y,q.rx,q.ry,q.alpha);
  }
