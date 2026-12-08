@@ -1,9 +1,23 @@
 const HONORS={'well-played':'Well Played','clever-build':'Clever Build','worthy-rival':'Worthy Rival','looking-sharp':'Looking Sharp'};
 export function highlightText(h){
+ if(h.kind.startsWith('props-')){
+  const label=HONORS[h.kind.slice(6)];
+  if(!label||!Number.isInteger(h.value)||h.value<1)return '';
+  return h.name+' received '+h.value+' '+(label==='Well Played'?(h.value===1?'GG':'GGs'):label+(h.value===1?' commendation':' commendations'))+'.';
+ }
  switch(h.kind){
   case 'victory':return h.name+' won a match in '+h.value+' rounds.';
   case 'close-victory':return h.name+' won with just 1 player HP remaining.';
   case 'round-streak':return h.name+' won '+h.value+' consecutive rounds.';
+  case 'solo-victory':return h.name+' won with only one fighter.';
+  case 'mono-victory':return h.name+' won with three '+(['Bruisers','Rogues','Ranged fighters'][h.value-1]||'matching fighters')+'.';
+  case 'mixed-victory':return h.name+' won with one fighter of each chassis.';
+  case 'flawless-victory':return h.name+' won without losing any player HP.';
+  case 'comeback':return h.name+' rallied from last place to victory.';
+  case 'quick-exit':return h.name+' went out in just '+h.value+' rounds. On to the next match!';
+  case 'off-meta':return h.name+' won with a rarely used squad composition.';
+  case 'long-victory':return h.name+' prevailed after '+h.value+' rounds.';
+  case 'courtyard':return 'Your company defeated '+h.value+' Withered in the courtyard.';
   default:return '';
  }
 }
@@ -21,7 +35,8 @@ export function createAchievementQueue({limit=256}={}){
   if(seen.size>limit)seen.delete(seen.values().next().value);
   return text;
  }
- return {replace,take};
+ function add(h){const message=highlightText(h);if(message&&!seen.has(message)&&!pending.includes(message))pending.push(message);}
+ return {replace,take,add};
 }
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
@@ -29,6 +44,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
  const queue=createAchievementQueue();
+ let courtyardMilestone=0;
  const node=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
  async function api(path,body){
   const res=await request('/api/recognition'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -89,10 +105,10 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    const result=await api('/award',{handle,kind});
    if(token!==revision)return;
    if(!result)throw Error('Reconnect to your profile');
-   data=result;status.textContent=HONORS[kind]+' sent.';
+   data=result;refreshAt=0;status.textContent=HONORS[kind]+' sent.';
    if(dialog.open)dialog.close();
   }catch(e){if(token===revision)status.textContent=e.message;}
-  finally{if(token===revision){busy=false;paint();}}
+  finally{if(token===revision){busy=false;paint();refresh(true);}}
  }
  async function save(){
   if(busy||!data?.account)return;
@@ -116,7 +132,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  hideTicker();paint();
  function sync(view){
   if(view===phase)return;phase=view;root.hidden=view!=='mode';
-  if(view!=='mode'){hideTicker();queue.replace([]);}
+  if(view!=='mode'){hideTicker();queue.replace([]);courtyardMilestone=0;}
   if(view==='mode'||view==='options')refresh(true);
  }
  function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.replace([]);status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
@@ -125,5 +141,11 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   refresh();
  },10000);
  doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.replace([]);}else if(phase==='mode')refresh(true);});
- return {sync,identityChanged};
+ function courtyard(kills){
+  if(!data?.enabled||phase!=='mode')return;
+  const threshold=Math.floor(kills/60)*60;
+  if(threshold<60||threshold<=courtyardMilestone)return;
+  courtyardMilestone=threshold;queue.add({kind:'courtyard',value:threshold});playTicker();
+ }
+ return {sync,identityChanged,courtyard};
 }
