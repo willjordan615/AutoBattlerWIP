@@ -23,7 +23,7 @@ test('all glossary fixtures run in isolation, including both delivery modes and 
 });
 
 // Explicit coverage gate: every rendered example must demonstrate its named effect.
-test('all field guide examples exhibit their named mechanic',()=>{
+test('all codex examples exhibit their named mechanic',()=>{
  const missed=[];
  for(const card of entries)for(const type of DUAL.has(card.key)?['ranged','bruiser']:[null]){
   const b=createGlossaryBattle(card,{type}),control=createGlossaryBattle(card,{enabled:false,type});
