@@ -49,6 +49,7 @@ let combatTrayOpen=true,eventTrayOpen=false;
 function syncEventTray(){
  const active=view==='fight';const control=$('eventTrayToggle'),tray=$('combatEventTray');
  control.hidden=!active;tray.hidden=!active||!eventTrayOpen;
+ tray.dataset.static=String(settings.reducedMotion);
  control.setAttribute('aria-expanded',String(active&&eventTrayOpen));
  $('layout').dataset.eventTray=active&&eventTrayOpen?'open':'closed';
  if(active&&eventTrayOpen)refreshCombatEvents($('combatEventFeed'),recentCombatEvents);
