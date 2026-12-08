@@ -9,7 +9,7 @@ let browser;
 try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('/glossary'))errors.push(r.status()+' '+r.url());});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&(/\/glossary|\.css(?:\?|$)/.test(r.url())))errors.push(r.status()+' '+r.url());});
  await page.goto(url+'/glossary.html');
  await page.waitForFunction(()=>Number(document.querySelector('#demo')?.dataset.tick)>5);
  await page.waitForFunction(()=>document.querySelector('#outcome')?.textContent.includes('Chain transferred'));
@@ -31,7 +31,7 @@ try{
   await page.screenshot({path:'qa-artifacts/glossary-'+name+'.png',fullPage:true});
  }
  const embedded=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
- embedded.on('pageerror',e=>errors.push(e.message));
+ embedded.on('pageerror',e=>errors.push(e.message));embedded.on('response',r=>{if(r.status()>=400&&/\.css(?:\?|$)/.test(r.url()))errors.push(r.status()+' '+r.url());});
  await embedded.goto(url+'/');
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.tick)>5);
  const original=embedded.url(),arena=embedded.locator('#arena');
@@ -39,6 +39,12 @@ try{
  const before=await arena.boundingBox();
  await embedded.locator('#choices [data-art=guide]').click();
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexAttackFrames)>0);
+ assert.equal(await embedded.locator('#entries').evaluate(el=>getComputedStyle(el).display),'grid','carousel CSS delivered');
+ assert.equal(await embedded.locator('#category').evaluate(el=>getComputedStyle(el).flexWrap),'nowrap');
+ const activeIcon=embedded.locator('#entries [aria-current=true] .codex-icon');const box=await activeIcon.boundingBox();assert.ok(box.width>=32&&Math.abs(box.width-box.height)<=2,'square glyph tile');
+ const glyph=activeIcon.locator('.codex-glyph');assert.notEqual(await glyph.evaluate(el=>getComputedStyle(el).maskImage),'none');
+ assert.equal(await embedded.locator('#entries [aria-current=true]').evaluate(el=>getComputedStyle(el).color),'rgb(230, 162, 155)','Chain matches draft attack palette');
+ assert.ok(await embedded.locator('#codexPanel').evaluate(el=>{const b=el.getBoundingClientRect(),n=el.querySelector('#name').getBoundingClientRect(),o=el.querySelector('#outcome').getBoundingClientRect();return n.bottom<=b.bottom&&o.top<b.bottom;}),'lesson title and result visible');
  assert.equal(embedded.url(),original);
  assert.deepEqual(await arena.boundingBox(),before,'same courtyard rectangle');
  assert.equal(await arena.evaluate(el=>el.codexIdentity),true,'same arena element');

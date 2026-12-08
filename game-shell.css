@@ -566,10 +566,10 @@ main:has(>#layout[data-phase])>#gameHud{
 @media(orientation:portrait) and (max-height:739px), (orientation:landscape) and (max-height:649px){
  #layout[data-phase=draft] #draftScene{background:transparent;box-shadow:none}
 }
-#layout[data-phase=draft] #choices>.draft-card[data-kind=attack]{--offer-accent:#e6a29b}
-#layout[data-phase=draft] #choices>.draft-card[data-kind=target]{--offer-accent:#a6c8ec}
-#layout[data-phase=draft] #choices>.draft-card[data-kind=morphology]{--offer-accent:#a4cca4}
-#layout[data-phase=draft] #choices>.draft-card[data-kind=utility]{--offer-accent:#cfca91}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=attack],.codex-medallion[data-kind=attack],.codex-categories [data-category=attack]{--offer-accent:#e6a29b}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=target],.codex-medallion[data-kind=target],.codex-categories [data-category=target]{--offer-accent:#a6c8ec}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=morphology],.codex-medallion[data-kind=morphology],.codex-categories [data-category=morphology]{--offer-accent:#a4cca4}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=utility],.codex-medallion[data-kind=utility],.codex-categories [data-category=utility]{--offer-accent:#cfca91}
 #layout[data-phase=draft] #choices>.draft-card .card-kind{color:var(--offer-accent,#d3c29a)}
 #layout[data-phase=draft] .draft-turn-seat[data-turn-state=current]{text-decoration-color:#f3d69c}
 #layout[data-phase=draft] #advance:not(:disabled),#layout[data-phase=results] #advance:not(:disabled){

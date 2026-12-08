@@ -1,14 +1,14 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-codex-583';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-codex-583';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-codex-584';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-codex-584';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-583';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-codex-583';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-583';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-583';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-583';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-583';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-583';
-import {moduleMask} from './module-glyphs.js?v=2026-12-08-codex-583';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-584';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-codex-584';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-584';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-584';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-584';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-584';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-584';
+import {moduleMask} from './module-glyphs.js?v=2026-12-08-codex-584';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +56,8 @@ function renderList(){
   button.setAttribute('aria-current',String(offset===0));button.setAttribute('aria-label',card.title);button.title=card.title;
   const glyph=document.createElement('span');glyph.className='codex-glyph';glyph.setAttribute('aria-hidden','true');
   const mask=moduleMask(card.key);if(mask){glyph.style.maskImage=mask;glyph.style.webkitMaskImage=mask;}else glyph.textContent=card.title.slice(0,1);
-  const name=document.createElement('span');name.className='codex-module-name';name.textContent=card.title;button.append(glyph,name);
+  const icon=document.createElement('span');icon.className='codex-icon';icon.append(glyph);
+  const name=document.createElement('span');name.className='codex-module-name';name.textContent=card.title;button.append(icon,name);
   button.onclick=()=>{if(performance.now()>=ignoreClickUntil&&card!==selected)select(card);};
   return button;
  });
@@ -66,7 +67,7 @@ function renderList(){
 }
 function select(card){selected=card;enabled=true;$('kind').textContent=GROUPS[card.kind];$('name').textContent=card.title;$('detail').textContent=card.detail;$('note').textContent=demoNote(card);$('chassisLabel').hidden=!DUAL.has(card.key);$('chassis').value='ranged';$('compare').textContent='Without module';$('compare').setAttribute('aria-pressed','false');renderList();reset();}
 $('category').replaceChildren(...[['all','All'],...Object.entries(GROUPS)].map(([key,name])=>{
- const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.category=key;button.textContent=name;button.onclick=()=>{category=key;renderList();};return button;
+ const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.category=key;button.textContent=({unit:'Recruits',utility:'Active',passive:'Passive',morphology:'Morph'})[key]||name;button.setAttribute('aria-label',name);button.onclick=()=>{category=key;renderList();};return button;
 }));
 $('prevEntry').onclick=()=>rotate(-1);$('nextEntry').onclick=()=>rotate(1);
 $('entries').addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();rotate(event.key==='ArrowLeft'?-1:1);}});
@@ -77,8 +78,10 @@ $('search').oninput=()=>{const exact=entries.find(x=>x.title.toLowerCase()===$('
 function syncPause(){$('codexPause').textContent=paused?'Play':'Pause';$('codexPause').setAttribute('aria-pressed',String(paused));}
 $('codexPause').onclick=()=>{paused=!paused;syncPause();if(paused){cancelAnimationFrame(frame);frame=0;}else{last=performance.now();schedule();}onPlaybackChange();};
 function refresh(){if(!active)return;last=performance.now();nextDraw=0;draw();schedule();}
-function start(){active=true;paused=false;syncPause();select(selected);}
-function stop(){active=false;cancelAnimationFrame(frame);frame=0;particles.clear();effects=[];}
+let resizeObserver=null;
+function fitPanel(){if(!external||!active||!root.getBoundingClientRect)return;const bounds=root.parentElement.getBoundingClientRect(),court=canvas.getBoundingClientRect();const gap=Math.max(0,Math.floor(bounds.top-court.bottom-8));root.style.setProperty('--codex-extra',Math.min(gap,180)+'px');}
+function start(){active=true;paused=false;syncPause();select(selected);if(external){fitPanel();if(typeof ResizeObserver==='function'){resizeObserver=new ResizeObserver(fitPanel);resizeObserver.observe(canvas);resizeObserver.observe(root.parentElement);resizeObserver.observe(canvas.parentElement);}globalThis.addEventListener?.('resize',fitPanel);}}
+function stop(){resizeObserver?.disconnect();resizeObserver=null;if(external)globalThis.removeEventListener?.('resize',fitPanel);active=false;cancelAnimationFrame(frame);frame=0;particles.clear();effects=[];}
 if(!sharedStandees)standees.setArmoryEnabled(illustrated);
 return {start,stop,refresh,draw,frame:loop,get active(){return active;},get playing(){return active&&!paused;}};
 }

@@ -1,23 +1,31 @@
-/* Shared Codex selector: fixed-height elliptical rail, bounded to five native controls. */
-.codex-categories{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;min-width:0;padding:2px 0 4px;overscroll-behavior-x:contain}
-.codex-categories button,#codexPanel .codex-categories button{flex:none;white-space:nowrap;min-height:30px;font-size:11px;padding:4px 8px}
-.codex-categories button[aria-pressed=true]{color:#ffe5ac;border-color:#d0ad70;background:linear-gradient(#54442f,#342a20)}
-.codex-carousel{container-type:inline-size;display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:2px;align-items:center;min-width:0;height:96px}
-.codex-carousel .codex-arrow,#codexPanel .codex-carousel .codex-arrow{font-size:24px;line-height:1;padding:0;min-height:42px}
-.codex-ring{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr) repeat(2,minmax(0,1fr));align-items:center;height:96px;min-width:0;touch-action:pan-y}
-.codex-ring::before{content:"";position:absolute;inset:8px 2px 14px;border:1px solid #9b8051;border-radius:50%;background:radial-gradient(ellipse at center,#7c633423,transparent 68%);box-shadow:inset 0 1px 0 #d2b27a22;z-index:-1;pointer-events:none}
-.codex-ring .codex-medallion,#codexPanel .codex-ring .codex-medallion{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;width:100%;min-height:58px;padding:4px 1px;border:1px solid transparent;background:none;box-shadow:none;color:#c4bba7;transform:translateY(-8px);opacity:.82}
-.codex-ring .codex-medallion[data-offset="-2"],#codexPanel .codex-ring .codex-medallion[data-offset="-2"]{grid-column:1;grid-row:1;opacity:.64;transform:translateY(-16px)}
+/* Compact glyph inventory, using the draft offer accent palette. */
+.codex-categories{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px 0 4px;overscroll-behavior-x:contain}
+.codex-categories button,#codexPanel .codex-categories button{flex:0 0 auto;white-space:nowrap;min-height:27px;font:600 10px/1.15 system-ui,sans-serif;padding:4px 7px;color:var(--offer-accent,#d3c29a);border:1px solid #73664e;background:#252d30;border-radius:4px;box-shadow:none}
+.codex-categories button[aria-pressed=true],#codexPanel .codex-categories button[aria-pressed=true]{color:var(--offer-accent,#ffe5ac);border-color:currentColor;background:#3c3b32;box-shadow:inset 0 -2px currentColor}
+.codex-carousel{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:3px;align-items:center;min-width:0;height:85px;container-type:inline-size}
+.codex-carousel .codex-arrow,#codexPanel .codex-carousel .codex-arrow{font-size:23px;line-height:1;padding:0;min-height:40px;border:1px solid #817453;background:#20282b;color:#e3c58f;box-shadow:none}
+.codex-carousel .codex-arrow:disabled{opacity:.35}
+.codex-ring{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;justify-items:center;height:85px;min-width:0;touch-action:pan-y}
+.codex-ring::before{content:"";position:absolute;inset:5px 1px 16px;border:1px solid #9b805188;border-radius:50%;background:radial-gradient(ellipse at center,#7c63341a,transparent 68%);z-index:-1;pointer-events:none}
+.codex-ring .codex-medallion,#codexPanel .codex-ring .codex-medallion{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;width:100%;min-height:0;height:74px;padding:2px 0;border:0;background:none;box-shadow:none;color:var(--offer-accent,#d3c29a);opacity:.88;transform:none;text-align:center}
+.codex-ring .codex-medallion[data-offset="-2"]{grid-column:1;grid-row:1}
 .codex-ring .codex-medallion[data-offset="-1"]{grid-column:2;grid-row:1}
 .codex-ring .codex-medallion[data-offset="0"]{grid-column:3;grid-row:1}
 .codex-ring .codex-medallion[data-offset="1"]{grid-column:4;grid-row:1}
-.codex-ring .codex-medallion[data-offset="2"],#codexPanel .codex-ring .codex-medallion[data-offset="2"]{grid-column:5;grid-row:1;opacity:.64;transform:translateY(-16px)}
-.codex-ring .codex-medallion[aria-current=true],#codexPanel .codex-ring .codex-medallion[aria-current=true]{opacity:1;transform:translateY(8px);min-height:76px;border-color:#d6b36f;border-radius:12px;background:linear-gradient(155deg,#584a32,#25231f 72%);color:#ffebbd;box-shadow:inset 0 1px #d6b36f55,0 2px 5px #0008}
-.codex-glyph{display:grid;place-items:center;width:24px;height:24px;flex:none;background:#cfb482;color:#241b13;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
-.codex-medallion[aria-current=true] .codex-glyph{width:34px;height:34px;background:#ffdc91}
-.codex-module-name{font:600 10px/1.12 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;max-width:100%}
-.codex-medallion[aria-current=true] .codex-module-name{font-size:12px}
-.codex-empty{grid-column:1/-1;text-align:center;color:#b8b4a9}
-@container(max-width:360px){.codex-ring{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}.codex-ring .codex-medallion:is([data-offset="-2"],[data-offset="2"]),#codexPanel .codex-ring .codex-medallion:is([data-offset="-2"],[data-offset="2"]){display:none}.codex-ring .codex-medallion[data-offset="-1"]{grid-column:1}.codex-ring .codex-medallion[data-offset="0"]{grid-column:2}.codex-ring .codex-medallion[data-offset="1"]{grid-column:3}}
+.codex-ring .codex-medallion[data-offset="2"]{grid-column:5;grid-row:1}
+.codex-ring .codex-medallion[aria-current=true],#codexPanel .codex-ring .codex-medallion[aria-current=true]{transform:translateY(7px);opacity:1;color:var(--offer-accent,#ffe5ac)}
+.codex-icon{display:grid;place-items:center;width:min(42px,92%);aspect-ratio:1;flex:none;border:1px solid currentColor;border-radius:5px;background:linear-gradient(145deg,#30383a,#191f22);box-shadow:inset 0 0 0 2px #11171988}
+.codex-glyph{display:grid;place-items:center;width:66%;height:66%;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
+.codex-medallion[aria-current=true] .codex-icon{width:min(49px,98%);border:2px solid currentColor;box-shadow:inset 0 0 0 2px #111719,0 0 6px currentColor;background:linear-gradient(145deg,#424743,#23282b)}
+.codex-module-name{font:600 10px/1.1 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;max-width:100%;color:#e9e2d4}
+.codex-medallion[aria-current=true] .codex-module-name{color:var(--offer-accent,#ffe5ac);font-weight:750}
+.codex-empty{grid-column:1/-1;text-align:center;color:#b8b4a9;align-self:center}
+@container(max-width:270px){.codex-ring{grid-template-columns:repeat(3,minmax(0,1fr))}.codex-ring .codex-medallion:is([data-offset="-2"],[data-offset="2"]),#codexPanel .codex-ring .codex-medallion:is([data-offset="-2"],[data-offset="2"]){display:none}.codex-ring .codex-medallion[data-offset="-1"]{grid-column:1}.codex-ring .codex-medallion[data-offset="0"]{grid-column:2}.codex-ring .codex-medallion[data-offset="1"]{grid-column:3}}
 .codex-ring .codex-medallion:focus-visible{outline:2px solid #ffe5ac;outline-offset:-2px;opacity:1}
-@media(prefers-reduced-motion:no-preference){.codex-ring:not([data-reduced-motion=true]) .codex-medallion[aria-current=true]{animation:codex-front .18s ease-out}@keyframes codex-front{from{transform:translateY(3px) scale(.92)}to{transform:translateY(8px) scale(1)}}}
+@media(prefers-reduced-motion:no-preference){.codex-ring:not([data-reduced-motion=true]) .codex-medallion[aria-current=true]{animation:codex-front .16s ease-out}@keyframes codex-front{from{transform:translateY(3px) scale(.94)}to{transform:translateY(7px) scale(1)}}}
+.codex-medallion[data-kind=attack],.codex-categories [data-category=attack]{--offer-accent:#e6a29b}
+.codex-medallion[data-kind=target],.codex-categories [data-category=target]{--offer-accent:#a6c8ec}
+.codex-medallion[data-kind=morphology],.codex-categories [data-category=morphology]{--offer-accent:#a4cca4}
+.codex-medallion[data-kind=utility],.codex-categories [data-category=utility]{--offer-accent:#cfca91}
+.codex-medallion[data-kind=passive],.codex-categories [data-category=passive]{--offer-accent:#d3c29a}
+.codex-medallion[data-kind=unit],.codex-categories [data-category=unit]{--offer-accent:#d3c29a}
