@@ -67,7 +67,7 @@ export function observeBenefit(card,b,previous=null){
  if(k==='wake'&&tele.patchesCreated>0)return result('Slowing trail created'+(tele.enemyPatchSeconds?' · opponent entered patch':''),tele.patchesCreated);
  if(k==='repulsion'&&tele.actualDisplacement>0)return result(fmt(tele.actualDisplacement)+' units of enemy displacement',tele.actualDisplacement);
  if(['dash','dodge','backstep','flank','intercept'].includes(k)&&tele.activations>0)return result(card.title+' activated · '+fmt(tele.distance||0)+' units moved'+(tele.bonusAttacks?' · '+tele.bonusAttacks+' bonus attack':''),tele.activations+(tele.bonusAttacks||0));
- if(k==='followthrough'&&(u.followthroughCommit||ev('mobility',e=>e.owner===0&&e.ability===k)))return result('Forward movement triggered by a landed attack');
+ if(k==='followthrough'&&u.combatStats.followthroughBonus>0)return result('Full traversal completed · bonus attack released',u.combatStats.followthroughBonus);
  if(k==='disengage'&&u.disengageUntil>b.time)return result('Post-attack retreat triggered');
  if(k==='ricochet'&&(tele.bounces||tele.meleeSlides))return result(u.type==='ranged'?tele.bounces+' terrain rebound · renewed projectile range':fmt(tele.slideDistance||0)+' units of sideways displacement',tele.bounces||tele.meleeSlides);
  if(k==='patience'&&(tele.holdWithAttackAccessSeconds||tele.holdAwaitingApproachSeconds))return result('Holding preference active · '+fmt((tele.holdWithAttackAccessSeconds||0)+(tele.holdAwaitingApproachSeconds||0))+'s holding', (tele.holdWithAttackAccessSeconds||0)+(tele.holdAwaitingApproachSeconds||0));

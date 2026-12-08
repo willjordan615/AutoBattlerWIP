@@ -45,3 +45,9 @@ test('Knockback Codex reports real displacement and the new per-hit value',()=>{
  let evidence;for(let i=0;i<120&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
  assert.ok(evidence?.value>0);assert.match(evidence.label,/actual knockback.*8 nominal per hit/);
 });
+
+test('Follow Through lesson demonstrates the real bonus, not merely activation',()=>{
+ const card=entries.find(c=>c.key==='followthrough'),b=createGlossaryBattle(card);let evidence;
+ for(let i=0;i<210&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
+ assert.ok(b.units[0].combatStats.followthroughBonus>0);assert.match(evidence?.label||'',/Full traversal completed/);
+});

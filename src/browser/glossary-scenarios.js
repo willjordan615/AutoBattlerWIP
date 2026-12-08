@@ -32,7 +32,7 @@ const notes={
  backstep:'An enemy is about to release a committed melee attack. Watch the retreat without invulnerability.',
  dash:'The opponent starts beyond attack range. Watch for the positioning burst.',
  intercept:'The ally is threatened by a nearby enemy. Watch the equipped fighter intervene.',
- followthrough:'Watch the blue fighter push forward on a landed attack; a completed traversal can grant a bonus attack.',
+ followthrough:'Watch the blue fighter pass entirely through the defender and clear its far side before the bonus attack.',
  disengage:'The blue ranged fighter attacks under close pressure. Watch for an advantageous retreat.',
  knockback:'Watch the struck opponent move away from the attacker on contact.',
  momentum:'The blue fighter approaches before attacking, building damage from recent movement.',
@@ -97,7 +97,8 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(['bulwark','repulsion','anchor','retaliation'].includes(k)){place(hero,315,260,k==='retaliation'?.65:.25);place(foes[0],352,260,0);commit(foes[0],hero,.23);}
  if(k==='haste'){place(hero,220,260,1);place(foes[0],405,260,1);}
  if(k==='fortify'||k==='steadfast'){place(hero,315,260,0);place(foes[0],360,260,.45);}
- if(k==='followthrough'||k==='knockback'){place(hero,315,260,0);place(foes[0],360,260,.6);}
+ if(k==='knockback'){place(hero,315,260,0);place(foes[0],360,260,.6);}
+ if(k==='followthrough'){place(hero,315,260,0);place(foes[0],352,260,.9);}
  if(k==='flank'){place(hero,300,260,.6);place(foes[0],350,260,1);}
  if(k==='disengage'){place(hero,315,260,0);place(foes[0],365,260,.3);}
  if(k==='ricochet'&&t==='ranged'){

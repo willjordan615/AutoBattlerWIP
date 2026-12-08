@@ -208,3 +208,39 @@ test('Knockback moves eight arena units per stack and respects Steadfast and wal
  assert.match(DETAILS['attack:knockback'],/8 arena units/);
  assert.match(SUMMARIES['attack:knockback'],/\+8 units/);
 });
+
+function productionCrossingFixture(type='rogue',offset=0){
+ const b=spawn([{hp:100,squad:[makeChassis(type)]},{hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],601);
+ const [u,t]=b.units;Object.assign(u,{x:200,y:200,cd:.8});Object.assign(t,{x:240,y:200+offset,cd:100});
+ u.chassis.mods.followthrough=1;return {b,u,t};
+}
+test('Follow Through bonus requires both full original travel and current far-side base clearance',()=>{
+ const {b,u,t}=productionCrossingFixture();const gap=radiusOf(u)+radiusOf(t)+5;
+ assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:200}));
+ const attacks=[],c=u.followthroughCommit;
+ u.x=t.x-5;assert.equal(finishFollowthrough(b,u,attacks),false);
+ u.x=t.x+gap*.6;u.y=t.y+gap*.8;assert.equal(finishFollowthrough(b,u,attacks),false,'partial diagonal clearance is not enough');
+ assert.equal(attacks.length,0);
+ u.x=t.x+gap;u.y=t.y;assert.equal(finishFollowthrough(b,u,attacks),true);
+ assert.equal(attacks.length,1);assert.ok(attacks[0].followthroughBonus);
+ assert.equal(finishFollowthrough(b,u,attacks),false);
+});
+test('Follow Through cannot phase when its budget does not fully clear or when the path merely grazes the defender',()=>{
+ for(const [type,offset] of [['bruiser',0],['rogue',25]]){
+  const {b,u,t}=productionCrossingFixture(type,offset);
+  assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:201}));
+  assert.equal(u.followthroughCommit.phaseTargetId,null);
+  const attacks=completeMove(b,u);assert.equal(attacks.length,0);
+ }
+});
+test('Follow Through cannot earn a bonus by having the defender move past the attacker',()=>{
+ const {b,u,t}=productionCrossingFixture();assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:202}));
+ const attacks=[];u.x=235;finishFollowthrough(b,u,attacks);
+ t.x=190;assert.equal(finishFollowthrough(b,u,attacks),false);
+ assert.equal(attacks.length,0);
+});
+test('A defender displaced before entry can invalidate the traversal budget',()=>{
+ const {b,u,t}=productionCrossingFixture();assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:203}));
+ t.x=300;b.time+=STEP;advanceFollowthrough(b,u,STEP);
+ assert.equal(u.followthroughCommit.phaseTargetId,null);
+});

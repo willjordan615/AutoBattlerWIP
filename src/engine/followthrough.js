@@ -45,13 +45,13 @@ export function applyFollowthrough(state,hit){
   const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
   const along=rx*dx+ry*dy,lateral=Math.abs(rx*dy-ry*dx);
   if(along<=0||lateral>=gap)return false;
-  const exit=along+Math.sqrt(gap*gap-lateral*lateral);
+  const exit=along+gap;
   // Phase only the struck token when the available push could clear it.
   // Collision with other tokens and all terrain remains active.
   u.followthroughCommit={impulse:true,x:dx,y:dy,until:state.time+duration,started:state.time,
    attackId:hit.attackId,speedFactor,remaining:budget,targetId:target.id,
-   phaseTargetId:budget>=exit?target.id:null,startX:u.x,startY:u.y,along,exit,
-   entered:false,bonusDone:false};
+   phaseTargetId:budget>=exit&&lateral<=radiusOf(target)?target.id:null,startX:u.x,startY:u.y,along,exit,
+   entered:false,coreCrossed:false,bonusDone:false,entryPoint:null};
   u.followthroughAt=state.time+1;u.lastFollowthroughAttackId=hit.attackId;
   u.navigation=null;u.navProgress=null;
   if(u.chassis.mods.disengage&&u.disengageUntil>state.time){u.disengageUntil=0;u.disengagePlan=null;}
@@ -87,6 +87,15 @@ export function advanceFollowthrough(state,u,dt){
   const active=Math.min(dt,Math.max(0,c.until-(state.time-dt)));
   const step=Math.min(c.remaining,stats(u).speed*c.speedFactor*active),r=radiusOf(u)+3;
   const before={x:u.x,y:u.y},next={x:u.x+c.x*step,y:u.y+c.y*step};
+  // Recheck the remaining budget before the first overlap: the defender may
+  // have moved or been knocked back since the landed attack.
+  if(target&&c.phaseTargetId===target.id&&!c.entered){
+   const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
+   const along=rx*c.x+ry*c.y,lateral=Math.abs(rx*c.y-ry*c.x);
+   const available=Math.min(c.remaining,stats(u).speed*c.speedFactor*Math.max(0,c.until-(state.time-dt)));
+   if(along<=0||lateral>radiusOf(target)||available+1e-6<along+gap)c.phaseTargetId=null;
+   else if(distance(u,target)>=gap-1e-6)c.entryPoint=before;
+  }
   if(step<=1e-8||!clearLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||state.arena.obstacles.some(o=>rectHit(next.x,next.y,r,o))){
    c.until=state.time;return false;
   }
@@ -124,32 +133,42 @@ export function finishFollowthrough(state,u,attacks){
   const traveled=(u.x-c.startX)*c.x+(u.y-c.startY)*c.y;
   const beyond=t?(u.x-t.x)*c.x+(u.y-t.y)*c.y:0;
   const lateral=t?Math.abs((u.x-t.x)*c.y-(u.y-t.y)*c.x):Infinity;
-  // Reward the actual crossing, not a promised landing. The push continues
-  // on its original vector after the bonus release.
+  // A chord or sideways exit is not a completed traversal. The attacker's
+  // center must pass through the defender's body, and its whole base must
+  // clear the far-side tangent plane, including normal collision spacing.
   let awarded=false;
-  if(t&&c.phaseTargetId===t.id&&distance(u,t)<gap-1e-6)c.entered=true;
-  if(t&&c.entered&&!c.bonusDone&&c.phaseTargetId===t.id&&u.hp>0&&traveled>=c.along&&beyond>=gap*.5&&
-    distance(u,t)>=gap-1e-6&&lateral<gap&&distance(u,t)<=stats(u).range&&clearLine(u,t,state.arena)&&!(u.followthroughBonusAt>state.time)){
-   c.bonusDone=true;c.phaseTargetId=null;c.crossed=true;
+  if(t&&c.phaseTargetId===t.id&&distance(u,t)<gap-1e-6){
+   if(beyond<=0)c.entered=true;
+   if(c.entered&&distance(u,t)<=radiusOf(t)+1e-6)c.coreCrossed=true;
+  }
+  if(t&&c.entered&&distance(u,t)>=gap-1e-6){
+   // Normal collision resumes immediately on separation. An early retreat
+   // or lateral escape cannot turn into a later traversal reward.
+   if(beyond<=0||lateral>=gap||!c.coreCrossed)c.crossingFailed=true;
+   c.phaseTargetId=null;
+  }
+  const cleared=t&&c.entered&&c.coreCrossed&&!c.crossingFailed&&
+   traveled+1e-6>=c.exit&&beyond+1e-6>=gap&&distance(u,t)>=gap-1e-6;
+  if(cleared)c.crossed=true;
+  if(cleared&&!c.bonusDone&&u.hp>0&&distance(u,t)<=stats(u).range&&clearLine(u,t,state.arena)&&!(u.followthroughBonusAt>state.time)){
    const prior=u.attack,cd=u.cd;
    u.attack=null;u.cd=0;
    if(startAttack(state,u,t)){
     u.attack.followthroughBonus=true;advanceAttack(state,u,t,stats(u),attackWindup(u),attacks);
+    c.bonusDone=true;
     if(u.combatStats)u.combatStats.followthroughBonus=(u.combatStats.followthroughBonus||0)+1;
     u.followthroughBonusAt=state.time+1;awarded=true;
    }
    u.attack=prior;u.cd=cd;
   }
-  // Once the pair separates, normal collision resumes regardless of
-  // whether the crossing earned a bonus. No extended collision exemption.
-  if(t&&c.entered&&distance(u,t)>=gap-1e-6){
-   if(beyond>=gap*.5&&traveled>=c.along)c.crossed=true;
-   c.phaseTargetId=null;
-  }
   if(c.until<=state.time||c.remaining<=1e-8||u.hp<=0){
    const overlap=t&&distance(u,t)<gap-1e-6;
    u.followthroughCommit=null;
-   if(overlap)resolveCollision(state);
+   if(overlap){
+    // Do not let end-of-commit collision ejection finish an incomplete crossing.
+    if(c.entered&&!c.crossed&&c.entryPoint){u.x=c.entryPoint.x;u.y=c.entryPoint.y;bound(u,state.arena);}
+    resolveCollision(state);
+   }
    // Reassess from the new position: the previous front-line target is
    // not an artificial leash after a successful penetration.
    if(c.crossed){u.focus=null;u.navigation=null;u.navProgress=null;}
