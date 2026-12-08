@@ -1,0 +1,62 @@
+/* Lightweight scene controls: no backdrop sampling, redundant material layers,
+   or new layout geometry. Shared by the main interface and Armory. */
+:root{
+ --ui-plate:#202a2a;--ui-control:#303b38;--ui-selected:#494837;
+ --ui-line:#77735d;--ui-divider:#424942;--ui-gold:#dfc693;--ui-text:#f1eadc;
+ --ui-muted:#c3c6b9
+}
+#layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options],[data-phase=over])>#decision,
+#layout[data-phase=over]>#resultsPanel,.armory-page>.armory-panel{
+ background:var(--ui-plate);border-color:var(--ui-line);border-radius:7px;box-shadow:none
+}
+#layout[data-phase=mode] #decision::before{border-color:var(--ui-line)}
+#layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options]) #phaseInfo{color:var(--ui-muted)}
+#layout[data-phase=mode] #choices>.mode-choice:not(:disabled),
+#layout[data-phase=start] #choices>.chassis-choice:not(:disabled),
+#layout[data-phase=queue] #queueReady:not(:disabled){
+ background:var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;
+ box-shadow:none;color:var(--ui-text)
+}
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled){
+ background:#d3b780;color:#222820;border-color:var(--ui-gold);box-shadow:none
+}
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo] span{color:#30342a}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo]):not(:disabled) span{color:var(--ui-muted)}
+#layout[data-phase=mode] #choices>.mode-choice:disabled{
+ background:transparent;border-color:var(--ui-divider);box-shadow:none;border-radius:6px;color:#adb2a8
+}
+#layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled),
+#layout[data-phase=queue] #queueReady[aria-pressed=true]{
+ background:var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px
+}
+#layout[data-phase=options] .option-group{background:transparent;border-color:var(--ui-divider);box-shadow:none}
+#layout[data-phase=options] .option-group[open]{border-color:var(--ui-line)}
+#layout[data-phase=options] .option-group>summary{color:var(--ui-text)}
+#layout[data-phase=options] .option-group[open]>summary,#layout[data-phase=options] #settingsPanel>p>a{color:var(--ui-gold)}
+#layout[data-phase=over] .placement-row{border-color:var(--ui-divider)}
+body:has(>.armory-page){background:#172021}
+.armory-page .armory-header,.armory-page .armory-team{border-color:var(--ui-divider)}
+.armory-page .armory-stage{
+ background:radial-gradient(ellipse at 39% 55%,#77705b,#303a37 75%);
+ border-color:var(--ui-line);border-radius:7px;box-shadow:none
+}
+.armory-page .armory-nudge,.armory-page .armory-personal{
+ background:#202a2a;border-color:var(--ui-divider);border-radius:5px
+}
+.armory-page .armory-nudge h2,.armory-page .armory-piece-scale output{color:var(--ui-gold)}
+.armory-page .armory-tabs button,.armory-page .armory-gear .armory-item,
+.armory-page #choices.armory-roles>.chassis-choice{
+ background:var(--ui-control);border-color:var(--ui-line);border-radius:5px;box-shadow:none
+}
+.armory-page .armory-tabs button[aria-pressed=true],
+.armory-page .armory-gear .armory-item[aria-pressed=true],
+.armory-page #choices.armory-roles>.chassis-choice[aria-pressed=true]{
+ background:var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px
+}
+.armory-page .armory-browse-tools input{border-color:var(--ui-line);border-radius:5px}
+.armory-page .armory-status{color:var(--ui-muted)}
+@media(hover:hover) and (pointer:fine){
+ #layout[data-phase=mode] #choices>.mode-choice:not(:disabled):hover,
+ #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):hover,
+ .armory-page .armory-gear .armory-item:not(:disabled):hover{border-color:var(--ui-gold)}
+}

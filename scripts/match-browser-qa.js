@@ -21,6 +21,8 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
+ assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(211, 183, 128)','flat primary play material');
+ assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isDisabled(),'ranked remains disabled');
  // Fullscreen is optional; exercise the real browser API where available.
  const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
  if(fullscreenSupported){
@@ -300,6 +302,7 @@ try{
  assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'round two uniform combat backing');
  // Capture the actual Armory and its browsing controls in the same browser run.
  await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
+ assert.ok(await page.locator('link[href*="interface-polish.css"]').count(),'Armory shares interface materials');
  await page.waitForFunction(()=>!document.getElementById('equip').disabled);
  for(const [name,width,height] of [['desktop',1366,768],['portrait',390,844],['landscape',844,390]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(100);

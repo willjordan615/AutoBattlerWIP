@@ -1,14 +1,14 @@
-import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-07-hud-polish-560';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-07-hud-polish-560';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-07-hud-polish-560';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-hud-polish-560';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-hud-polish-560';
-import {ARMORY} from './armory-data.js?v=2026-12-07-hud-polish-560';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-07-hud-polish-560';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-07-hud-polish-560';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-07-hud-polish-560';
-import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-07-hud-polish-560';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-07-hud-polish-560';
+import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-07-lightweight-ui-561';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-07-lightweight-ui-561';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-07-lightweight-ui-561';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-07-lightweight-ui-561';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-lightweight-ui-561';
+import {ARMORY} from './armory-data.js?v=2026-12-07-lightweight-ui-561';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-07-lightweight-ui-561';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-07-lightweight-ui-561';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-07-lightweight-ui-561';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-07-lightweight-ui-561';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-07-lightweight-ui-561';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
