@@ -26,7 +26,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
  function paint(){
   const prior=select.value;
   const eligible=data?.enabled?data.recent.filter(o=>!o.kind):[];
-  select.replaceChildren(node('option',eligible.length?'Choose a rival':'No recent rivals'));
+  select.replaceChildren(node('option',eligible.length?'Choose a rival':!data?.account?'Account needed':!data.enabled?'Honors disabled':'No recent rivals'));
   select.firstChild.value='';
   for(const o of eligible){const opt=node('option',o.name);opt.value=o.handle;select.append(opt);}
   if(eligible.some(o=>o.handle===prior))select.value=prior;
@@ -34,6 +34,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
   select.disabled=busy||!eligible.length;
   gg.disabled=more.disabled=busy||!select.value;
   profile.disabled=!data?.account||busy;
+  select.title=!data?.account?'Create an account in Options to participate.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
   prefs.hidden=!data?.account;
   enabled.checked=!!data?.enabled;publicHighlights.checked=!!data?.publicHighlights;
   enabled.disabled=busy||!data?.account;publicHighlights.disabled=busy||!data?.enabled;
@@ -91,11 +92,11 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
   if(view==='mode'||view==='options')refresh(true);
  }
  function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
- const timer=globalThis.setInterval?.(()=>{
+ globalThis.setInterval?.(()=>{
   if(doc.hidden||phase!=='mode')return;
   if(feed.length>1){index=(index+1)%feed.length;drawBanner();}
   refresh();
  },10000);
- globalThis.addEventListener?.('pagehide',()=>{if(timer)globalThis.clearInterval(timer);});
+ doc.addEventListener?.('visibilitychange',()=>{if(!doc.hidden&&phase==='mode')refresh();});
  return {sync,identityChanged};
 }
