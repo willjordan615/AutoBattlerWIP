@@ -834,3 +834,36 @@ main:has(>#layout[data-phase=fight])>#gameHud{
  #layout[data-phase=fight] .portrait-team-roster[data-compact=true]{max-height:70%}
 }
 #combatEventTray[data-static=true]{animation:none!important}
+
+
+/* Carry the HUD's material language into the preparation and results scene.
+   The contested card art, controls and authoritative results remain intact. */
+#layout:is([data-phase=draft],[data-phase=results])>.standings-panel{
+ background:var(--hud-smoke);border-color:var(--hud-edge);box-shadow:none
+}
+#layout[data-phase=draft]>#decision,
+#layout[data-phase=results]>#resultsPanel,
+#layout[data-phase=results]>#decision{
+ background:var(--hud-smoke);border-color:var(--hud-edge);border-radius:6px;box-shadow:none
+}
+#layout[data-phase=draft] #squadDock{
+ border-color:var(--hud-edge);background:var(--hud-rail)
+}
+#layout[data-phase=draft] .draft-assignment-preview,
+#layout[data-phase=draft] .draft-turn-clock{color:var(--hud-gold)}
+#layout[data-phase=results] #arenaHeading{
+ background:linear-gradient(180deg,#202c2ce8,#151e20d9);
+ border-color:var(--hud-edge)
+}
+#layout[data-phase=results] .placement-row{
+ border-color:var(--hud-separator);padding-left:5px;padding-right:5px
+}
+#layout[data-phase=results] .placement-row[data-local=true]{
+ background:linear-gradient(90deg,#c6a66c17,#c6a66c06);
+ box-shadow:inset 2px 0 var(--hud-gold)
+}
+#layout[data-phase=results] .placement-row span{font-variant-numeric:tabular-nums;color:var(--hud-ink)}
+#layout[data-phase=results] #resultDetails{
+ border-color:var(--hud-separator)
+}
+#layout[data-phase=results] #resultDetails>summary{color:var(--hud-gold)}
