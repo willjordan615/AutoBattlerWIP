@@ -138,4 +138,5 @@ export async function startArmory(){
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw(true);};
  clips();gear();draw(true);
 }
+if(typeof document!=='undefined'){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-08-ticker-581').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined')startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});
