@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
+import {openDraftInsights} from './draft-insights.js';
 import {openRecognition} from './recognition.js';
 import {openAccounts} from './accounts.js';
 import {summarizeMatch} from '../src/match-summary.js';
@@ -23,6 +24,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
 `);
  const accounts=openAccounts(db,{now});
  const recognition=openRecognition(db,{now});
+ const draftInsights=openDraftInsights(db,{now});
  db.exec('PRAGMA user_version=3');
  const get=db.prepare('SELECT opted_at,matches,wins,rounds FROM guest_history_profiles WHERE guest_id=?');
  const list=db.prepare('SELECT completed_at,placement,rounds,round_wins,damage,prevented FROM guest_match_history WHERE guest_id=? ORDER BY completed_at DESC,match_id DESC LIMIT 100');
@@ -45,5 +47,5 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,accounts,recognition,close:()=>db.close()};
+ return {read,set,record,accounts,recognition,draftInsights,close:()=>db.close()};
 }
