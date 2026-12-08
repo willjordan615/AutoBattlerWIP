@@ -464,7 +464,7 @@ function updateOnlineClock(){
 function connectQuick(type,resume=null){
  healthGeneration++;setHudConnection('checking',null,true);
  if(online)online.stop();onlineState=null;mode='quick';syncArmory();view='queue';connectionMessage='';setConnectionNotice('');render();
- const client=new QuickClient({prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
+ const client=new QuickClient({shareDraftStats:analyticsPreference,prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
   if(online!==client)return;
   setHudConnection('online',client.lastLatencyMs);
   const previous=onlineState,hadError=!!connectionMessage;onlineState=s;syncArmory();onlineObserved=performance.now();connectionMessage='';setConnectionNotice('');
