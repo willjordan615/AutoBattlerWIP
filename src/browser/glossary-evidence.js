@@ -1,4 +1,4 @@
-import {KNOCKBACK_PER_STACK} from '../engine/config.js?v=engine-360-r16';
+import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from '../engine/config.js?v=engine-360-r16';
 // Observed teaching outcomes only. Never synthesize an effect for the presentation.
 import {stats,attackWindup,targetScoreDetails,ATTACK_TIMING,PROJECTILE_SPEED,PROJECTILE_RADIUS} from '../simulation.js?v=engine-360-r16';
 import {TACTIC_DEFINITIONS} from '../engine/module-registry.js?v=engine-360-r16';
@@ -8,6 +8,8 @@ export function initialRule(card,b,control){
  const u=b.units[0],v=control.units[0],s=stats(u),z=stats(v),k=card.key;
  const labels={hp:'Max HP',damage:'Base attack damage',speed:'Movement speed',range:'Reach',defense:'Defense',radius:'Body radius',rate:'Attack interval'};
  const changes=Object.entries(labels).filter(([key])=>Math.abs(s[key]-z[key])>1e-7).map(([key,label])=>label+': '+fmt(z[key])+' → '+fmt(s[key])+(key==='rate'?'s':''));
+ if(k==='anchor'||k==='steadfast')changes.push('Active traversal budget increase: +'+fmt((k==='anchor'?ANCHOR_TRAVERSAL_STABILITY:Math.min(MAX_TRAVERSAL_STABILITY,STEADFAST_PER_STACK*u.chassis.mods.steadfast))*100)+'%');
+ if(k==='followthrough')changes.push('Active Anchor / Steadfast can increase required traversal budget by up to '+fmt(MAX_TRAVERSAL_STABILITY*100)+'%');
  if(k==='knockback')changes.push('Nominal push per hit: '+fmt(z.knockback*KNOCKBACK_PER_STACK)+' → '+fmt(s.knockback*KNOCKBACK_PER_STACK)+' units');
  if(k==='velocity')changes.push(u.type==='ranged'?'Projectile speed: '+PROJECTILE_SPEED+' → '+fmt(PROJECTILE_SPEED*(1+.25*u.chassis.mods.velocity)):'Windup: '+fmt(attackWindup(v))+'s → '+fmt(attackWindup(u))+'s');
  if(k==='projectiles')changes.push('Attack lanes: '+z.projectiles+' → '+s.projectiles);
@@ -58,9 +60,9 @@ export function observeBenefit(card,b,previous=null){
  if(k==='inspiration'&&tele.cooldownSecondsSaved>0)return result(fmt(tele.cooldownSecondsSaved)+' seconds of ally cooldown saved',tele.cooldownSecondsSaved);
  if(k==='coordinated'&&u.livingAllies>0)return result('Ally alive: HP, damage, speed, attack frequency and reach boosted');
  if(k==='resolve'&&tele.slowFractionSecondsAvoided>0)return result('Active slow reduced by 80% · defense '+s.defense,tele.slowFractionSecondsAvoided);
- if(k==='steadfast'&&u.steadfastUntil>b.time)return result('Displacement resistance active: '+fmt((u.steadfastStrength||0)*100)+'%'+(tele.nominalKnockbackAvoided?' · '+fmt(tele.nominalKnockbackAvoided)+' units of knockback avoided':''),1+(tele.nominalKnockbackAvoided||0));
+ if(k==='steadfast'&&tele.traversalsPrevented)return result('Steadfast blocked traversal · '+fmt(tele.extraTraversalBudget)+' extra budget required',tele.traversalsPrevented);
  if(k==='fortify'&&u.fortifyUntil>b.time)return result('Defense rose to '+s.defense);
- if(k==='anchor'&&u.anchorUntil>b.time)return result('Holding defense rose to '+s.defense);
+ if(k==='anchor'&&tele.traversalsPrevented)return result('Anchor blocked traversal · '+fmt(tele.extraTraversalBudget)+' extra budget required',tele.traversalsPrevented);
  if(k==='bulwark'&&u.bulwarkUntil>b.time)return result('Reactive defense rose to '+s.defense);
  if(k==='haste'&&u.hasteUntil>b.time)return result('Pursuit speed rose to '+fmt(s.speed));
  if(k==='focus'&&u.focusUntil>b.time)return result('Attack interval fell to '+fmt(s.rate)+'s');

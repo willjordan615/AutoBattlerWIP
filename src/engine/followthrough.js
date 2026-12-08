@@ -1,10 +1,25 @@
 // Engine subsystem: followthrough. See AGENTS.md for ownership and test routes.
 import {resolveCollision} from './collision.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {radiusOf} from './config.js?v=engine-360-r16';
+import {radiusOf,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
 import {startAttack,advanceAttack,attackWindup} from './combat.js?v=engine-360-r16';
 import {bound,distance,clearLine,rectHit} from './geometry.js?v=engine-360-r16';
 import {movementOpportunity} from './movement-opportunity.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
+
+export function traversalStability(target,now){
+ return Math.min(MAX_TRAVERSAL_STABILITY,(target.anchorUntil>now?ANCHOR_TRAVERSAL_STABILITY:0)+(target.steadfastUntil>now?Math.max(0,target.steadfastStrength||0):0));
+}
+export function traversalRequirement(baseDistance,target,now){return baseDistance*(1+traversalStability(target,now));}
+function traversalDenied(state,source,target,base,budget){
+ const required=traversalRequirement(base,target,state.time);
+ if(budget+1e-6<base||budget+1e-6>=required)return;
+ for(const key of ['anchor','steadfast'])if(target[key+'Until']>state.time){
+  measure(state,target,key,'traversalsPrevented');
+  measure(state,target,key,'extraTraversalBudget',required-base);
+ }
+ measure(state,source,'followthrough','stabilityDenied');
+}
 
 // Destination-based movement. A bounded commitment prefers the opposite side
 // at two copies, and never moves through terrain or unrelated units.
@@ -45,12 +60,13 @@ export function applyFollowthrough(state,hit){
   const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
   const along=rx*dx+ry*dy,lateral=Math.abs(rx*dy-ry*dx);
   if(along<=0||lateral>=gap)return false;
-  const exit=along+gap;
+  const exit=along+gap,required=traversalRequirement(exit,target,state.time);
+  if(lateral<=radiusOf(target))traversalDenied(state,u,target,exit,budget);
   // Phase only the struck token when the available push could clear it.
   // Collision with other tokens and all terrain remains active.
   u.followthroughCommit={impulse:true,x:dx,y:dy,until:state.time+duration,started:state.time,
    attackId:hit.attackId,speedFactor,remaining:budget,targetId:target.id,
-   phaseTargetId:budget>=exit&&lateral<=radiusOf(target)?target.id:null,startX:u.x,startY:u.y,along,exit,
+   phaseTargetId:budget+1e-6>=required&&lateral<=radiusOf(target)?target.id:null,startX:u.x,startY:u.y,along,exit,
    entered:false,coreCrossed:false,bonusDone:false,entryPoint:null};
   u.followthroughAt=state.time+1;u.lastFollowthroughAttackId=hit.attackId;
   u.navigation=null;u.navProgress=null;
@@ -93,7 +109,11 @@ export function advanceFollowthrough(state,u,dt){
    const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
    const along=rx*c.x+ry*c.y,lateral=Math.abs(rx*c.y-ry*c.x);
    const available=Math.min(c.remaining,stats(u).speed*c.speedFactor*Math.max(0,c.until-(state.time-dt)));
-   if(along<=0||lateral>radiusOf(target)||available+1e-6<along+gap)c.phaseTargetId=null;
+   const required=traversalRequirement(along+gap,target,state.time);
+   if(along<=0||lateral>radiusOf(target)||available+1e-6<required){
+    if(along>0&&lateral<=radiusOf(target))traversalDenied(state,u,target,along+gap,available);
+    c.phaseTargetId=null;
+   }
    else if(distance(u,target)>=gap-1e-6)c.entryPoint=before;
   }
   if(step<=1e-8||!clearLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||state.arena.obstacles.some(o=>rectHit(next.x,next.y,r,o))){

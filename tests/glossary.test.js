@@ -51,3 +51,13 @@ test('Follow Through lesson demonstrates the real bonus, not merely activation',
  for(let i=0;i<210&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
  assert.ok(b.units[0].combatStats.followthroughBonus>0);assert.match(evidence?.label||'',/Full traversal completed/);
 });
+
+test('Anchor and Steadfast Codex examples show a real prevented traversal',()=>{
+ for(const key of ['anchor','steadfast']){
+  const card=entries.find(c=>c.key===key),b=createGlossaryBattle(card),control=createGlossaryBattle(card,{enabled:false});let evidence;
+  for(let i=0;i<210&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
+  assert.match(evidence?.label||'',/blocked traversal/,key);
+  for(let i=0;i<90;i++)advanceDemo(control);
+  assert.ok(control.units.find(u=>u.owner===1).combatStats.followthroughBonus>0,key+' control traverses without defensive module');
+ }
+});

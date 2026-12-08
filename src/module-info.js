@@ -1,4 +1,4 @@
-import {KNOCKBACK_PER_STACK} from './engine/config.js?v=engine-360-r16';
+import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './engine/config.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r16';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
@@ -10,13 +10,13 @@ export const DETAILS={
  "attack:resonance":"Gain 1.5 bonus raw damage per stack (max 4 stacks) if a different ally hit the target within 1.5s.",
  "attack:fortify":"Landed attacks grant 1 defense per stack (max 4) for 1s.",
  "attack:siphon":"Restore 6% of actual direct damage as combat HP per stack, capped at 24%.",
- "attack:steadfast":"Landed attacks grant 25% displacement stability per stack, max 100%, for 1s.",
+ "attack:steadfast":`Landed attacks grant ${STEADFAST_PER_STACK*100}% displacement stability per stack, max 100%, for 1s. While active, increases the movement budget an enemy needs for Follow Through by the same percentage. Combines with Anchor, capped at +${MAX_TRAVERSAL_STABILITY*100}% traversal cost.`,
  "attack:patience":"Increase the existing valid holding-position preference by 30% per stack, max 100%. Does not reward idle time or add damage.",
  "attack:resolve":"Reduce movement slows by 80% at any HP and gain +2 defense (total defense capped at 10). Unique per fighter; does not occupy a utility slot.",
  "attack:ricochet":"Ranged projectiles can bounce off terrain or boundaries once per stack (max 2), renewing the full original travel range (including Range upgrades) at each bounce. Hazardous and Chain may each activate once per volley at a bounce; Chain adds auxiliary damage without reducing the projectile. Melee hits slide the target sideways by 16 arena units per stack (max 4 stacks), reduced by displacement resistance. Combines with Knockback into one movement. Collision with terrain or another fighter stuns the sliding fighter for 1s, with 5s target-specific stun immunity.",
  "passive:aegis":"Grant a threatened nearby ally a 12 HP temporary shield for 2s. Cooldown 6s.",
  "passive:inspiration":"Allies within 220 units recover utility cooldowns 35% faster.",
- "passive:anchor":"When threatened in a valid holding position, gain 4 defense for 1.5s. Cooldown 6s.",
+ "passive:anchor":`When threatened in a valid holding position, gain 4 defense and increase the movement budget needed to traverse this fighter with Follow Through by ${ANCHOR_TRAVERSAL_STABILITY*100}% for 1.5s. Combines with Steadfast, capped at +${MAX_TRAVERSAL_STABILITY*100}% traversal cost. Cooldown 6s.`,
  "passive:wake":"Movement leaves short-lived slowing patches, 18% movement slow. One patch per 0.5s, lasts 1.2s.",
  "passive:repulsion":"When threatened, push nearby opponents away. Cooldown 6s.",
  "utility:coordinated":"While at least one other teammate is alive, gain 10% HP, damage, movement speed, attack frequency and reach. On losing the last teammate, the bonus expires and current HP scales to preserve its percentage. Defense and physical size unchanged. Allies prefer loose formation when not productively engaged. Unique per fighter; uses one utility slot.",
@@ -47,7 +47,7 @@ export const DETAILS={
  'attack:burning':'On a qualifying landed attack, apply a 2-second burn dealing 2 damage per second per stack (maximum 12 DPS), ignoring defense. Each fighter can activate Burning once per second; all eligible targets struck by that attack receive it, including later impacts from the same volley. Hits while the activation is on cooldown do not refresh the burn. Burn ticks cannot trigger on-hit effects.',
  'attack:hazardous':'On a qualifying landed attack, leave a damaging patch at each struck enemy\'s position for 2.5 seconds. Each fighter can activate Hazardous once per second; all eligible targets of the same attack can create a patch, including later impacts from that volley. Enemies standing in patches take 2 damage per second per stack (maximum 10 DPS), ignoring defense. Each fighter can maintain up to two patches, and overlapping patches can both deal damage. Patch damage cannot trigger on-hit effects.',
  'attack:restless':'For 3 seconds after landing a hit, lower the priority of targeting that same enemy again. Stacks strengthen this preference for switching; other targeting weights can counteract it.',
- "attack:followthrough":"On a landed attack, push forward along the attack direction. Displace a blocking fighter or traverse the struck fighter only if the movement can fully clear both bases. A bonus basic attack requires crossing through the defender and clearing its far side with the attacker's own movement (at most once per second); partial or glancing crossings do not qualify. Momentum continues. Terrain and other pieces remain solid. Extra copies increase push distance and speed.",
+ "attack:followthrough":"On a landed attack, push forward along the attack direction. Displace a blocking fighter or traverse the struck fighter only if the movement can fully clear both bases. A bonus basic attack requires crossing through the defender and clearing its far side with the attacker's own movement (at most once per second); partial or glancing crossings do not qualify. Active Anchor and Steadfast increase the required traversal budget, up to double; extra speed or stacks can overcome stability. Momentum continues. Terrain and other pieces remain solid. Extra copies increase push distance and speed.",
  'attack:disengage':'After an attack releases, retreat for up to 0.5 seconds when a reachable position meaningfully reduces exposure without sacrificing the next attack. Extra copies increase retreat speed by 10% each (up to 35%).',
  'target:sentinel':'Prefer effective nearby engagements and hold productive positions when safe. +5 base maximum HP per copy.',
  'target:opener':'Favor accessible opponents whose attack is recovering, weighted by damage opportunity. +0.5 base damage per copy.',
@@ -78,13 +78,13 @@ export const SUMMARIES={
  "attack:resonance":"Bonus damage following an ally hit",
  "attack:fortify":"Temporary defense after a hit",
  "attack:siphon":"Recover HP from landed attacks",
- "attack:steadfast":"Resist displacement after hitting",
+ "attack:steadfast":"Resist displacement and traversal after hitting",
  "attack:patience":"Favor advantageous holds",
  "attack:resolve":"80% slow resistance · +2 defense · unique",
  "attack:ricochet":"Renewed terrain bounce / lateral slide and collision stun",
  "passive:aegis":"Shield threatened ally",
  "passive:inspiration":"Ally cooldown recovery +35% within 220 units",
- "passive:anchor":"Defend an advantageous position",
+ "passive:anchor":"Hold ground · +50% traversal cost",
  "passive:wake":"Leave slowing patches while moving",
  "passive:repulsion":"Reactive space creation",
  "utility:coordinated":"+10% general stats while an ally lives · unique",

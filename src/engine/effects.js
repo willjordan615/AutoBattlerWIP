@@ -2,7 +2,7 @@
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
-import {CHASSIS,radiusOf,KNOCKBACK_PER_STACK} from './config.js?v=engine-360-r16';
+import {CHASSIS,radiusOf,KNOCKBACK_PER_STACK,STEADFAST_PER_STACK} from './config.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -153,7 +153,7 @@ export function resolveAttackModules(state,attacks){
   }
   target.lastAllyHit={owner:source.owner,sourceId:source.id,time:state.time};
   if(mods.fortify){measure(state,source,'fortify','landedHits');source.fortifyUntil=state.time+1;source.fortifyStrength=Math.min(4,mods.fortify);}
-  if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*.25);}
+  if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*STEADFAST_PER_STACK);}
   source.lastAttacked=target.id;source.lastAttackAt=state.time;
  }
  if(state.zones.length>60)state.zones.splice(0,state.zones.length-60);

@@ -244,3 +244,37 @@ test('A defender displaced before entry can invalidate the traversal budget',()=
  t.x=300;b.time+=STEP;advanceFollowthrough(b,u,STEP);
  assert.equal(u.followthroughCommit.phaseTargetId,null);
 });
+
+import {traversalStability,traversalRequirement} from '../src/engine/followthrough.js';
+test('Growth Bruiser stability thresholds require one through four Rogue Follow Through stacks',()=>{
+ for(const [strength,minimum] of [[0,1],[.25,2],[.5,2],[.75,3],[1,4]]){
+  for(let stacks=1;stacks<=4;stacks++){
+   const {b,u,t}=productionCrossingFixture();t.chassis.mods.growth=1;t.x=260;u.chassis.mods.followthrough=stacks;
+   t.steadfastUntil=b.time+1;t.steadfastStrength=strength;b.moduleTelemetry={};
+   assert.ok(Math.abs(traversalRequirement(92.8,t,b.time)-92.8*(1+strength))<1e-6);
+   assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:300}));
+   assert.equal(u.followthroughCommit.phaseTargetId===t.id,stacks>=minimum,`stability ${strength}, stacks ${stacks}`);
+   if(stacks<minimum)assert.equal(b.moduleTelemetry[t.id].steadfast.traversalsPrevented,1);
+   const attacks=completeMove(b,u);
+   assert.equal(attacks.length,stacks>=minimum?1:0,`actual crossing stability ${strength}, stacks ${stacks}`);
+  }
+ }
+});
+test('Anchor adds 50% traversal budget, stacks with Steadfast and expires',()=>{
+ const {b,u,t}=productionCrossingFixture();t.chassis.mods.growth=1;t.x=260;b.moduleTelemetry={};
+ t.anchorUntil=b.time+1;assert.equal(traversalStability(t,b.time),.5);
+ t.steadfastUntil=b.time+1;t.steadfastStrength=.75;assert.equal(traversalStability(t,b.time),1);
+ assert.equal(traversalStability(t,b.time+1),0);
+ assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:301}));
+ assert.equal(u.followthroughCommit.phaseTargetId,null);
+ assert.equal(b.moduleTelemetry[t.id].anchor.traversalsPrevented,1);
+ assert.equal(b.moduleTelemetry[t.id].steadfast.traversalsPrevented,1);
+});
+test('Stability activated before physical entry can cancel a previously eligible crossing',()=>{
+ const {b,u,t}=productionCrossingFixture();t.x=260;b.moduleTelemetry={};
+ assert.ok(applyFollowthrough(b,{source:u,target:t,attackDirection:0,attackId:302}));
+ assert.equal(u.followthroughCommit.phaseTargetId,t.id);
+ t.anchorUntil=b.time+1;b.time+=STEP;advanceFollowthrough(b,u,STEP);
+ assert.equal(u.followthroughCommit.phaseTargetId,null);
+ assert.equal(b.moduleTelemetry[t.id].anchor.traversalsPrevented,1);
+});

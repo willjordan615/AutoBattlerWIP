@@ -25,6 +25,7 @@ export const ATTACK_TIMING={bruiser:{windup:.30,recovery:.22,lock:.5,windupMove:
 // Utility movement only; attack-driven Follow Through remains unchanged.
 export const UTILITY_MOVE_SCALE=1.3;
 export const KNOCKBACK_PER_STACK=8;
+export const STEADFAST_PER_STACK=.25,ANCHOR_TRAVERSAL_STABILITY=.5,MAX_TRAVERSAL_STABILITY=1;
 export const PROJECTILE_SPEED=320;
 export const PROJECTILE_RADIUS=3;
 
