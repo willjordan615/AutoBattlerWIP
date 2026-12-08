@@ -1,18 +1,18 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-08-living-menu-566';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-08-living-menu-566';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-08-living-menu-566';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-08-living-menu-566';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-08-living-menu-566';
-import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-08-living-menu-566';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-08-living-menu-566';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-08-living-menu-566';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-08-living-menu-566';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-08-living-menu-566';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-08-living-menu-566';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-08-living-menu-566';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-08-living-menu-566';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-08-living-menu-566';
-import {drawFadingTrail} from './mobility-visual.js?v=2026-12-08-living-menu-566';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-08-withered-menu-567';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-08-withered-menu-567';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-08-withered-menu-567';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-08-withered-menu-567';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,setArmoryBody,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-08-withered-menu-567';
+import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-08-withered-menu-567';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-08-withered-menu-567';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-08-withered-menu-567';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-08-withered-menu-567';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-08-withered-menu-567';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-08-withered-menu-567';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-08-withered-menu-567';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-08-withered-menu-567';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-08-withered-menu-567';
+import {drawFadingTrail} from './mobility-visual.js?v=2026-12-08-withered-menu-567';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -63,7 +63,12 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
- const armoryOutfit=p=>armoryEnabled&&Number.isInteger(p?.id)?resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type):null;
+ function armoryOutfit(p){
+  if(!armoryEnabled||!Number.isInteger(p?.id))return null;
+  const fit=resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type);
+  return p.bodyModOverride?setArmoryBody(fit,p.bodyModOverride):fit;
+ }
+ function renderedBodyStyle(p){const fit=armoryOutfit(p);if(!fit||!armory.ready())return null;const id=bodyModId(fit);return armory.bodyReady(id)?id:'default';}
  function emotesFor(p,group){return equippedEmotes(armoryOutfit(p),group);}
  function groupEmotesFor(p){return emotesFor(p,'group');}
  function emoteFor(p,group,round,occurrence=0){return selectEmote(armoryOutfit(p),group,appearanceSeed,p.id,round,occurrence);}
@@ -177,5 +182,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {emoteFor,emotesFor,groupEmotesFor,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

@@ -1,16 +1,16 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-living-menu-566';
-import {createMenuEncounter,readMenuSquad} from './menu-encounter.js?v=2026-12-08-living-menu-566';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-living-menu-566';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-living-menu-566';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-living-menu-566';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-living-menu-566';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-living-menu-566';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-living-menu-566';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-withered-menu-567';
+import {createMenuEncounter,readMenuSquad,MENU_ENEMY_BODY} from './menu-encounter.js?v=2026-12-08-withered-menu-567';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-withered-menu-567';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-withered-menu-567';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-withered-menu-567';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-withered-menu-567';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-withered-menu-567';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-withered-menu-567';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-living-menu-566';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-living-menu-566';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-withered-menu-567';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-withered-menu-567';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,onPlaybackChange=()=>{}}){
@@ -35,11 +35,11 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   attacks+=b.visualEvents.filter(e=>e.kind==='attackRelease').length;defeats+=dead.length;
   visual=motion.decorate(b);
   effects=effects.filter(e=>b.time-e.born<e.duration);
-  for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,x:u.x,y:u.y,
+  for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,bodyModOverride:u.bodyModOverride,x:u.x,y:u.y,
    facing:u.facing,direction:Math.cos(u.facing||0)>=0?-1:1,variant:defeatVariant(u.id,b.tick,1),born:b.time,duration:DEFEAT_DURATION});
   for(const e of b.visualEvents){
    if(!durations[e.kind]||e.kind==='damage'||e.kind==='dotDamage'||e.kind==='mobility'&&!p.afterimages)continue;
-   effects.push({...e,born:b.time,duration:durations[e.kind]});
+   effects.push({...e,...(e.owner===1&&e.kind==='mobility'?{bodyModOverride:MENU_ENEMY_BODY}:{}),born:b.time,duration:durations[e.kind]});
   }
   if(effects.length>p.effectLimit)effects=effects.slice(-p.effectLimit);
   const standeeActive=illustratedFor();
@@ -64,10 +64,12 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   standees.setAppearanceSeed(seed);
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
+  const enemyBodies=[];
   drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,defeats:effects,
-   onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;},
+   onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;if(piece.bodyModOverride===MENU_ENEMY_BODY)enemyBodies.push(standees.renderedBodyStyle(piece)||'loading');},
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{if(!settings.reducedMotion&&profile.qualityFps>20)drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
+  canvas.dataset.menuEnemyBodies=enemyBodies.join(',');
   canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }

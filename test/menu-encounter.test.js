@@ -18,11 +18,12 @@ test('menu encounter stays bounded and active beyond the ordinary round',()=>{
  const saved=JSON.stringify(original),e=createMenuEncounter(original,2026);
  let defeated=0,seen=new Set();
  for(let i=0;i<1800;i++){
-  defeated+=e.step().length;
+  const dead=e.step();defeated+=dead.length;assert.ok(dead.every(u=>u.bodyModOverride==='withered'));
   const b=e.battle,heroes=b.units.filter(u=>u.owner===0),enemies=b.units.filter(u=>u.owner===1);
   assert.equal(heroes.length,3);assert.ok(heroes.every(u=>u.hp===u.maxHp&&Number.isFinite(u.x+u.y)));
   assert.ok(enemies.length<=MENU_ENEMY_CAP);assert.equal(new Set(b.units.map(u=>u.id)).size,b.units.length);
-  enemies.forEach(u=>seen.add(u.type));
+  enemies.forEach(u=>{seen.add(u.type);assert.equal(u.bodyModOverride,'withered');});
+  assert.ok(heroes.every(u=>u.bodyModOverride===undefined));
   assert.equal(b.events.length,0);assert.equal(b.eliminations.length,0);
  }
  assert.ok(e.battle.time>59);assert.ok(defeated>0);assert.ok(seen.size>=2);

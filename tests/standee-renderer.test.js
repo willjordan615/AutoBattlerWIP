@@ -7,7 +7,7 @@ import {normalizeSettings} from '../src/performance-settings.js';
 function harness(){
  const canvases=[],calls=[],loads=[],gradient={addColorStop(){}};
  const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(target,k)=>target[k]??((...args)=>calls.push([k,...args]))});
- const loadArmory=async name=>{loads.push(name);return {naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384};};
+ const loadArmory=async name=>{loads.push(name);return {naturalWidth:name==='armory-base.webp'||name==='armory-body-withered.svg'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'||name==='armory-body-withered.svg'?276:name.startsWith('miniature-')?240:384};};
  const renderer=createStandeeRenderer({loadArmory,makeCanvas:(width,height)=>{const c={width,height,getContext:()=>ctx};canvases.push(c);return c;}});
  const prepare=async()=>{renderer.setArmoryEnabled(true);await new Promise(resolve=>setImmediate(resolve));assert.ok(renderer.armoryReady());};
  return {renderer,canvases,calls,ctx,loads,prepare};
@@ -66,4 +66,18 @@ test('full size standees fit rear wall headroom at maximum growth',()=>{
  for(const [type,r] of [['bruiser',16.8],['rogue',12.32],['ranged',12.32]]){
   const y=20+r,s=artScale(r,y,2,type);assert.equal(s,artScale(r,250,0,type));assert.ok(y-112*s-2>=-112);assert.ok(y-91*s-28>=-112);
  }
+});
+
+test('explicit presentation body style uses the shared withered atlas without changing ordinary outfits',async()=>{
+ const {renderer,ctx,calls,loads,prepare}=harness();await prepare();
+ const profile=defaultArmoryProfile();renderer.setArmoryOutfits([profile,profile],0);
+ for(const type of ARMORY_CHASSIS){
+  const normal=actor(type,{id:100}),enemy={...normal,bodyModOverride:'withered'};
+  renderer.piece(ctx,normal,0,false);const regularFrame=calls.filter(c=>c[0]==='drawImage').at(-1)[1];
+  renderer.piece(ctx,enemy,0,false);await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(renderer.renderedBodyStyle(enemy),'withered');assert.equal(renderer.renderedBodyStyle(normal),'default');
+  renderer.piece(ctx,enemy,0,false);assert.notEqual(calls.filter(c=>c[0]==='drawImage').at(-1)[1],regularFrame);
+  renderer.piece(ctx,normal,0,false);assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],regularFrame);
+ }
+ assert.equal(loads.filter(n=>n==='armory-body-withered.svg').length,1);
 });

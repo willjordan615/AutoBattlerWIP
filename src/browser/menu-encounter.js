@@ -4,6 +4,7 @@ import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf,ATTACK_TIM
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
 export const MENU_ENEMY_CAP=5;
+export const MENU_ENEMY_BODY='withered';
 const copy=v=>JSON.parse(JSON.stringify(v));
 const fallback=()=>TYPES.map(makeChassis);
 export function menuSquad(squad){
@@ -53,7 +54,7 @@ export function createMenuEncounter(squad,seed=1){
   // Reuse the ordinary unit initializer rather than duplicating engine fields.
   const enemy=spawn([{name:'You',hp:100,squad:[makeChassis('bruiser')]},
    {name:'Challengers',hp:100,squad:[chassis]}],battle.arena,Math.floor(random()*0x100000000),1).units[1];
-  enemy.id=slot;enemy.hp=enemy.maxHp=22+Math.floor(random()*16);
+  enemy.id=slot;enemy.bodyModOverride=MENU_ENEMY_BODY;enemy.hp=enemy.maxHp=22+Math.floor(random()*16);
   // Leave visible approach space around every hero, including after boundary clamping.
   const allies=battle.units.filter(u=>u.owner===0&&u.hp>0);
   if(!allies.length)return false;
