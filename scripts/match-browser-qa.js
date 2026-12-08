@@ -102,7 +102,7 @@ try{
   await page.waitForFunction(()=>!!document.fullscreenElement);
   assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   await page.clock.fastForward(61000);
-  await page.waitForFunction(()=>document.documentElement.dataset.ambientDim==='true');
+  await page.waitForFunction(()=>document.documentElement.dataset.ambientDim==='true',null,{timeout:10000}).catch(async e=>{throw Error('Ambient dim failed: '+JSON.stringify(await page.evaluate(()=>({fullscreen:!!document.fullscreenElement,hidden:document.hidden,phase:document.querySelector('#layout').dataset.phase,settings:localStorage.getItem('ab-performance-v1'),dim:document.documentElement.dataset.ambientDim}))),{cause:e});});
   await page.mouse.move(10,10);
   assert.equal(await page.locator('html').getAttribute('data-ambient-dim'),'false');
   await page.clock.fastForward(61000);
@@ -118,7 +118,9 @@ try{
   assert.ok(Math.abs(geometry.canvas-geometry.css)<.025,name+' native world projection '+JSON.stringify(geometry));
   assert.ok(geometry.w>=540&&geometry.h>=390,name+' full field backing');
   const menuBox=await page.locator('#decision').boundingBox();
-  assert.ok(menuBox.height<200,name+' compact menu '+menuBox.height);
+  assert.ok(menuBox.height<240,name+' compact menu with recognition '+menuBox.height);
+   await inViewport('#recognitionMenu',name+' recognition');
+   assert.ok(await page.locator('#recognitionGG').isVisible(),name+' commendation access');
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');
   await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
  await page.setViewportSize({width:390,height:580});
