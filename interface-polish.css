@@ -177,6 +177,10 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #layout[data-phase=queue] #recognitionMenu :is(.recognition-bar,#recognitionStatus){display:none!important}
 #layout[data-phase=queue] #recognitionMenu{margin:0 0 7px;}
 
-/* Four secondary destinations fit the same two menu rows. */
-#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;}
+/* Four secondary destinations in a single row, preserving menu height. */
+#layout[data-phase=mode] #choices{grid-template-columns:repeat(12,minmax(0,1fr));}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;padding:4px;align-items:center;text-align:center;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;white-space:normal;}
+#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
 #layout[data-phase=mode] #choices>.mode-choice[data-art=guide]::before{content:'▤';display:grid;place-items:center;color:var(--ui-muted);font-size:20px;background:none;}

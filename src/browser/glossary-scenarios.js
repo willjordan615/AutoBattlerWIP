@@ -106,7 +106,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
   place(hero,95,260,0);place(foes[0],45,260,2);commit(hero,foes[0],.12);place(foes[0],170,260,2);
  }
  if(k==='ricochet'&&t!=='ranged'){place(hero,315,260,0);place(foes[0],360,260,.8);}
- if(k==='piercing'){place(hero,250,260,0);place(foes[0],t==='ranged'?345:285,260,1);place(foes[1],t==='ranged'?385:320,260,1);}
+ if(k==='piercing'){place(hero,250,260,0);place(foes[0],285,260,1);place(foes[1],320,260,1);if(t==='ranged'){commit(hero,foes[0],.22);for(const foe of foes)commit(foe,hero,.01);}}
  if(k==='range'){place(hero,250,260,0);place(foes[0],250+(t==='ranged'?173:78),260,1);commit(hero,foes[0],.15);}
  if(k==='area'){place(hero,250,260,0);place(foes[0],t==='ranged'?375:329,t==='ranged'?277:260,1);commit(hero,{...foes[0],y:260},.15);}
  if(k==='projectiles'){place(hero,250,260,0);place(foes[0],t==='ranged'?365:295,260,1);place(foes[1],t==='ranged'?365:260,t==='ranged'?286:318,1);commit(hero,foes[0],.1);}
