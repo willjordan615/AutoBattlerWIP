@@ -78,19 +78,20 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  }
  function hideTicker(){
   if(tickerTimer!==null)clearTimeout(tickerTimer);
-  tickerTimer=null;ticker.hidden=true;banner.textContent='';activeFallback=false;
+  tickerTimer=null;ticker.dataset.active='false';banner.textContent='';activeFallback=false;
  }
  function playTicker(){
   if(phase!=='mode'||doc.hidden||tickerTimer!==null)return;
   const event=queue.take(),text=event||quiet.take();
   if(!text){hideTicker();return;}
   activeFallback=!event;
-  const still=reducedMotion()||!!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const still=reducedMotion();
   ticker.dataset.static=String(still);banner.textContent=text;
-  ticker.hidden=false;
   const width=ticker.clientWidth,duration=still?Math.max(5000,Math.min(12000,text.length*55)):marqueeDuration(width,banner.scrollWidth);
   banner.style.setProperty('--ticker-duration',duration+'ms');
   banner.style.setProperty('--ticker-travel',width+'px');
+  // Measure while inactive, then start a fresh animation on this message only.
+  ticker.dataset.active='true';
   tickerTimer=setTimeout(()=>{
    hideTicker();quiet.defer();
    tickerTimer=setTimeout(()=>{tickerTimer=null;playTicker();},1000);
@@ -122,7 +123,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&!ticker.hidden&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
+   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}

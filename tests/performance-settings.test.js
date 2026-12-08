@@ -44,3 +44,9 @@ test('ambient mode is a persistent opt-in',()=>{
  assert.equal(normalizeSettings({ambientMode:true}).ambientMode,true);
  assert.equal(normalizeSettings({ambientMode:'true'}).ambientMode,false);
 });
+
+test('news ticker motion is independent of combat motion and has its own opt-out',()=>{
+ assert.equal(normalizeSettings({reducedMotion:true}).tickerMotion,true);
+ assert.equal(normalizeSettings({tickerMotion:false,reducedMotion:false}).tickerMotion,false);
+ assert.equal(normalizeSettings(null).tickerMotion,true);
+});
