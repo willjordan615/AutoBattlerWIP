@@ -59,12 +59,12 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
  function read(header){const token=cookieValue(header);return TOKEN.test(token||'')?bySession.get(digest(token),now())||null:null;}
  // Only a valid signed guest credential can reach ensureDevice from HTTP.
  // The same id owns all persistent data; upgrading revokes guest-cookie access.
- function ensureDevice(guest){
+ function ensureDevice(guest,{renew=false}={}){
   if(!guest)return null;
   const existing=byId.get(guest.id),marker=device.get(guest.id),t=now();
   if(existing){
    if(!marker)return null;
-   if(t-marker.last_seen>=86400000)touchDevice.run(t,guest.id);
+   if(renew||t-marker.last_seen>=86400000)touchDevice.run(t,guest.id);
    return {id:guest.id,name:existing.name};
   }
   return transaction(()=>{
@@ -91,7 +91,7 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
  function rename(id,value){
   const validation=validateDisplayName(value);if(!validation.ok)return {status:400,error:validation.error};
   return transaction(()=>{
-   const a=byId.get(id);if(!a)return {status:401,error:'Sign in first'};
+   const a=byId.get(id);if(!a||device.get(id))return {status:401,error:'Sign in first'};
    const prior=tagFor.get(id),t=now();
    if(prior&&a.name===validation.name+'#'+String(prior.tag).padStart(4,'0'))return {status:200,name:a.name};
    if(prior&&t-prior.changed_at<RENAME_INTERVAL)return {status:429,error:'You can change your name once every 24 hours.'};
