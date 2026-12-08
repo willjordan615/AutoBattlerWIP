@@ -47,6 +47,7 @@ function renderList(){
  $('count').textContent=matching.length?(index+1)+' / '+matching.length+' modules':'No matching modules';
  $('prevEntry').disabled=$('nextEntry').disabled=matching.length<2;
  for(const button of $('category').children)button.setAttribute('aria-pressed',String(button.dataset.category===category));
+ ring.dataset.reducedMotion=String(settings.reducedMotion);
  const focusInside=ring.contains(document.activeElement);
  const offsets=matching.length>=5?[-2,-1,0,1,2]:matching.length===4?[-1,0,1,2]:matching.length===3?[-1,0,1]:matching.length===2?[0,1]:matching.length?[0]:[];
  const buttons=offsets.map(offset=>{
@@ -72,7 +73,7 @@ $('entries').addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||even
 $('entries').addEventListener('touchstart',event=>{const t=event.changedTouches[0];swipeStart={x:t.clientX,y:t.clientY};},{passive:true});
 $('entries').addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true});
 $('entries').addEventListener('touchend',event=>{if(!swipeStart)return;const t=event.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.3){ignoreClickUntil=performance.now()+350;rotate(dx<0?1:-1);}},{passive:true});
-$('search').oninput=renderList;$('replay').onclick=()=>{if(paused){paused=false;syncPause();}reset();onPlaybackChange();};$('compare').onclick=()=>{enabled=!enabled;$('compare').textContent=enabled?'Without module':'With module';$('compare').setAttribute('aria-pressed',String(!enabled));reset();};$('chassis').onchange=reset;
+$('search').oninput=()=>{const exact=entries.find(x=>x.title.toLowerCase()===$('search').value.trim().toLowerCase()&&(category==='all'||x.kind===category));if(exact&&exact!==selected)select(exact);else renderList();};$('replay').onclick=()=>{if(paused){paused=false;syncPause();}reset();onPlaybackChange();};$('compare').onclick=()=>{enabled=!enabled;$('compare').textContent=enabled?'Without module':'With module';$('compare').setAttribute('aria-pressed',String(!enabled));reset();};$('chassis').onchange=reset;
 function syncPause(){$('codexPause').textContent=paused?'Play':'Pause';$('codexPause').setAttribute('aria-pressed',String(paused));}
 $('codexPause').onclick=()=>{paused=!paused;syncPause();if(paused){cancelAnimationFrame(frame);frame=0;}else{last=performance.now();schedule();}onPlaybackChange();};
 function refresh(){if(!active)return;last=performance.now();nextDraw=0;draw();schedule();}

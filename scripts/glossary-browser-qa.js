@@ -42,11 +42,17 @@ try{
  assert.equal(embedded.url(),original);
  assert.deepEqual(await arena.boundingBox(),before,'same courtyard rectangle');
  assert.equal(await arena.evaluate(el=>el.codexIdentity),true,'same arena element');
+ await embedded.locator('#nextEntry').click();assert.notEqual(await embedded.locator('#name').textContent(),'Chain');
+ await embedded.locator('#prevEntry').click();assert.equal(await embedded.locator('#name').textContent(),'Chain');
+ await embedded.locator('#entries [aria-current=true]').focus();await embedded.keyboard.press('ArrowRight');assert.notEqual(await embedded.locator('#name').textContent(),'Chain');await embedded.keyboard.press('ArrowLeft');assert.equal(await embedded.locator('#name').textContent(),'Chain');
+ await embedded.locator('#category [data-category=utility]').click();assert.equal(await embedded.locator('#category [data-category=utility]').getAttribute('aria-pressed'),'true');
  await embedded.locator('#search').fill('Dodge');
  await embedded.locator('#entries [aria-label=Dodge]').click();
  assert.equal(await embedded.locator('#entries [aria-current=true]').getAttribute('aria-label'),'Dodge');
  assert.equal(await embedded.locator('#entrySelect').count(),0);
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexMobilityFrames)>0);
+ await embedded.screenshot({path:'qa-artifacts/codex-ring-portrait.png',fullPage:true});
+ await embedded.locator('#search').fill('zzzzzzzzzzz');assert.equal(await embedded.locator('#nextEntry').isDisabled(),true);assert.equal(await embedded.locator('#count').textContent(),'No matching modules');
  await embedded.locator('#codexClose').click();
  assert.equal(await embedded.locator('#codexPanel').isVisible(),false);
  assert.equal(embedded.url(),original);
