@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-combat-tray-551';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-07-hud-polish-560';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
