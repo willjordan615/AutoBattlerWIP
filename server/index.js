@@ -84,6 +84,8 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     }
     return json(res,404,{error:'Unknown endpoint'});
    }
+   // Public aggregate only: no identities, session references or queue deadline.
+   if(path==='/api/recognition/queue'&&req.method==='GET')return json(res,200,{queued:service.counts().queued});
    if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),tips:history.draftInsights.tips()});}
    if(path==='/api/recognition'||path==='/api/recognition/award'){
     const a=identity(req);

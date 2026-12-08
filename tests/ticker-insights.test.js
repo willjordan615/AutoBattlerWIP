@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createPresence} from '../server/presence.js';
 import {openDraftInsights,liveDraftTips,benchmarkTips} from '../server/draft-insights.js';
-import {createQuietTicker,marqueeDuration} from '../src/browser/recognition-ui.js';
+import {createQuietTicker,marqueeDuration,createQueueNotice} from '../src/browser/recognition-ui.js';
 test('population deduplicates profiles, expires idle sessions, and excludes missing identity',()=>{
  let t=0;const p=createPresence({now:()=>t,ttl:90,max:3});
  p.touch('a');p.touch('a');p.touch(null);p.touch('b');assert.equal(p.count(),2);
@@ -44,4 +44,13 @@ test('default quiet gap is eight seconds and marquee duration scales with travel
  let t=0;const q=createQuietTicker({now:()=>t});q.update({population:1,tips:['Research']});
  t=7999;assert.equal(q.take(),null);t=8000;assert.equal(q.take(),'1 player is currently connected.');
  assert.equal(marqueeDuration(300,60),6000);assert.equal(marqueeDuration(300,600),15000);assert.equal(marqueeDuration(600,600),20000);
+});
+
+test('live queue notices announce changes, throttle repeats and expire',()=>{
+ let t=0;const q=createQueueNotice({now:()=>t});
+ assert.equal(q.take(),null);q.update(1);assert.match(q.take(),/^1 player waiting/);assert.equal(q.take(),null);
+ t=5000;q.update(2);assert.match(q.take(),/^2 players waiting/);
+ t=10000;q.update(0);assert.equal(q.current(),0);assert.equal(q.take(),null);
+ q.update(1);assert.match(q.take(),/^1 player waiting/);t=22000;assert.equal(q.take(),null);assert.equal(q.current(),0);
+ q.update(1);assert.match(q.take(),/^1 player waiting/);t=32000;q.update(1);assert.equal(q.take(),null);t=42000;q.update(1);t=52000;q.update(1);assert.match(q.take(),/^1 player waiting/);q.clear();assert.equal(q.take(),null);
 });

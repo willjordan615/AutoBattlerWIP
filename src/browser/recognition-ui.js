@@ -59,6 +59,24 @@ export function createQuietTicker({now=Date.now,gap=8000,ttl=90000}={}){
  function defer(){next=now()+gap;}
  return {update,take,defer};
 }
+// Live matchmaking notices are short-lived and independent of historical highlights.
+export function createQueueNotice({now=Date.now,ttl=12000,repeat=30000}={}){
+ let count=0,updated=-Infinity,last=-Infinity,announced=0;
+ function update(value){
+  const next=Number.isSafeInteger(value)&&value>0?value:0;
+  if(!next||now()-updated>=ttl){announced=0;last=-Infinity;}
+  count=next;updated=now();
+ }
+ function current(){return now()-updated<ttl?count:0;}
+ function take(){
+  const n=current();
+  if(!n||n===announced&&now()-last<repeat)return null;
+  announced=n;last=now();
+  return n===1?'1 player waiting in Quick Play. Matchmaking is open.':n+' players waiting in Quick Play. Matchmaking is open.';
+ }
+ function clear(){count=announced=0;updated=last=-Infinity;}
+ return {update,current,take,clear};
+}
 // Keep a consistent reading speed across short announcements and long research tips.
 export function marqueeDuration(viewportWidth,textWidth){return Math.max(6000,Math.ceil((Math.max(0,viewportWidth)+Math.max(0,textWidth))/60*1000));}
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
@@ -66,7 +84,8 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  if(!root)return null;
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
- const queue=createAchievementQueue(),quiet=createQuietTicker();
+ const queue=createAchievementQueue(),quiet=createQuietTicker(),waiting=createQueueNotice();
+ let queueRefreshAt=0,queueLoading=false,queueRevision=0,activeNotice=false;
  const tickerPhase=()=>phase==='mode'||phase==='queue';
  let activeFallback=false;
  let courtyardMilestone=0;
@@ -79,13 +98,13 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  }
  function hideTicker(){
   if(tickerTimer!==null)clearTimeout(tickerTimer);
-  tickerTimer=null;ticker.dataset.active='false';banner.textContent='';activeFallback=false;
+  tickerTimer=null;ticker.dataset.active='false';banner.textContent='';activeFallback=false;activeNotice=false;
  }
  function playTicker(){
   if(!tickerPhase()||doc.hidden||tickerTimer!==null)return;
-  const event=queue.take(),text=event||quiet.take();
+  const notice=phase==='mode'?waiting.take():null,event=notice||queue.take(),text=event||quiet.take();
   if(!text){hideTicker();return;}
-  activeFallback=!event;
+  activeFallback=!event;activeNotice=!!notice;
   const still=reducedMotion();
   ticker.dataset.static=String(still);banner.textContent=text;
   const width=ticker.clientWidth,duration=still?Math.max(5000,Math.min(12000,text.length*55)):marqueeDuration(width,banner.scrollWidth);
@@ -124,10 +143,26 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
+   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&!activeNotice&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
+ }
+ async function refreshQueue(){
+  if(phase!=='mode'||doc.hidden||queueLoading||Date.now()<queueRefreshAt)return;
+  const token=queueRevision;queueLoading=true;queueRefreshAt=Date.now()+5000;
+  try{
+   const result=await api('/queue');
+   if(token!==queueRevision||phase!=='mode'||doc.hidden)return;
+   waiting.update(result?.queued);
+   if(activeNotice&&!waiting.current())hideTicker();
+   playTicker();
+  }catch{/* A failed refresh cannot extend a notice's freshness. */}
+  finally{if(token===queueRevision)queueLoading=false;}
+ }
+ function clearQueueNotice(){
+  queueRevision++;queueLoading=false;queueRefreshAt=0;waiting.clear();
+  if(activeNotice)hideTicker();
  }
  async function award(kind){
   if(busy||!select.value||!data?.enabled)return;
@@ -164,16 +199,18 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  function sync(view){
   if(view===phase)return;
   const wasTicker=tickerPhase();phase=view;root.hidden=!tickerPhase();
+  if(view!=='mode')clearQueueNotice();else refreshQueue();
   if(!tickerPhase()){hideTicker();queue.clear();courtyardMilestone=0;}
   else if(!wasTicker)quiet.defer();
   if(tickerPhase()||view==='options'){refresh(true);playTicker();}
  }
- function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options')refresh(true);}
+ function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options')refresh(true);}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||!tickerPhase())return;
-  refresh();playTicker();
+  if(activeNotice&&!waiting.current())hideTicker();
+  refreshQueue();refresh();playTicker();
  },1000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();quiet.defer();}else if(tickerPhase())refresh(true);});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){clearQueueNotice();hideTicker();queue.clear();quiet.defer();}else if(tickerPhase()){refreshQueue();refresh(true);}});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;

@@ -238,3 +238,13 @@ test('bounded fit adjustments survive the seat snapshot without entering match s
  for(const type of ['rogue','ranged','bruiser']){q.join(type);plain.join(type);}
  const s=q.get(a.token);assert.deepEqual(s.outfits[0],fit);assert.deepEqual(s.match,plain.get(b.token).match);
 });
+
+test('public matchmaking notice exposes only the live aggregate queue count',async()=>{
+ const {q}=setup(),server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ try{
+  const count=async()=>await (await fetch(base+'/api/recognition/queue')).json();
+  assert.deepEqual(await count(),{queued:0});
+  const a=q.join('rogue',{id:'test-a',name:'A'}),b=q.join('ranged',{id:'test-b',name:'B'});
+  assert.deepEqual(await count(),{queued:2});q.leave(a.token,'test-a');assert.deepEqual(await count(),{queued:1});q.ready(b.token,{ready:true},'test-b');assert.deepEqual(await count(),{queued:0});
+ }finally{await new Promise(r=>server.close(r));}
+});
