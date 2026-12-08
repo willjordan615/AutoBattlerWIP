@@ -13,6 +13,11 @@ try{
  await page.goto(url+'/glossary.html');
  await page.waitForFunction(()=>document.querySelector('#demo').dataset.codexDemoPhase==='in');
  assert.equal(await page.locator('#demo').getAttribute('data-codex-tick'),'0','no combat ticks during summon');
+ const opening=await page.evaluate(()=>new Promise(resolve=>{const canvas=document.querySelector('#demo'),started=performance.now(),frames=[];function sample(){const d=canvas.dataset;if(d.codexDemoPhase==='play'){resolve({frames,elapsed:performance.now()-started,tick:Number(d.codexTick)});return;}frames.push([Number(d.codexDemoLift),Number(d.codexDemoOpacity)]);requestAnimationFrame(sample);}sample();}));
+ assert.ok(opening.frames.some(([lift,opacity])=>lift>1&&opacity>.1),'visible descent while materializing');
+ assert.ok(opening.frames.at(-1)[0]<opening.frames[0][0],'miniatures settle toward the court');
+ assert.ok(opening.tick>=1,'no opaque tick-zero hold');
+ assert.ok(opening.elapsed<600,'short arrival on test browser');
  await page.waitForFunction(()=>Number(document.querySelector('#demo')?.dataset.tick)>5);
  await page.waitForFunction(()=>document.querySelector('#outcome')?.textContent.includes('Chain transferred'));
  assert.equal(await page.locator('#name').textContent(),'Chain');

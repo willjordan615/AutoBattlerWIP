@@ -1,15 +1,15 @@
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-08-codex-586';
-import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-08-codex-586';
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-08-codex-586';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-08-codex-586';
-import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-586';
-import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-08-codex-586';
-import {ARMORY} from './armory-data.js?v=2026-12-08-codex-586';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-08-codex-586';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-08-codex-586';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-08-codex-586';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-08-codex-586';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-08-codex-586';
+import {faceSlotVisible} from './armory-face-data.js?v=2026-12-08-codex-587';
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-08-codex-587';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-08-codex-587';
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-08-codex-587';
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-587';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-08-codex-587';
+import {ARMORY} from './armory-data.js?v=2026-12-08-codex-587';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-08-codex-587';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-08-codex-587';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-08-codex-587';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-08-codex-587';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-08-codex-587';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -23,7 +23,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-08-codex-586',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-08-codex-587',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){

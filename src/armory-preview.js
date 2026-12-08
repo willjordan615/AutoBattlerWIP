@@ -1,14 +1,14 @@
-import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-08-codex-586';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-08-codex-586';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-08-codex-586';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-586';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-codex-586';
-import {ARMORY} from './armory-data.js?v=2026-12-08-codex-586';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-08-codex-586';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-08-codex-586';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-08-codex-586';
-import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-08-codex-586';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-08-codex-586';
+import {SKIN_TONES,skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-08-codex-587';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-08-codex-587';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-08-codex-587';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-08-codex-587';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-codex-587';
+import {ARMORY} from './armory-data.js?v=2026-12-08-codex-587';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,ARMORY_CHASSIS,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-08-codex-587';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-08-codex-587';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-08-codex-587';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-08-codex-587';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-08-codex-587';
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
@@ -138,5 +138,5 @@ export async function startArmory(){
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw(true);};
  clips();gear();draw(true);
 }
-if(typeof document!=='undefined'){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-08-codex-586').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
+if(typeof document!=='undefined'){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-08-codex-587').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined')startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});
