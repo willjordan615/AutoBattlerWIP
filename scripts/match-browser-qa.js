@@ -97,7 +97,18 @@ try{
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
  await page.locator('#speed').selectOption('0.5');
  const tray=page.locator('#combatTrayToggle');
+ const eventTray=page.locator('#eventTrayToggle');
+ await inViewport('#eventTrayToggle','independent event control');
+ const beforeEventTray=await page.locator('#arena').boundingBox();
+ await eventTray.click();
+ assert.equal(await eventTray.getAttribute('aria-expanded'),'true');
+ assert.ok(await page.locator('#combatEventTray').isVisible(),'event tray opens');
+ const afterEventTray=await page.locator('#arena').boundingBox();
+ for(const key of ['x','y','width','height'])assert.ok(Math.abs(beforeEventTray[key]-afterEventTray[key])<=1,'event overlay preserves arena '+key);
  await tray.click();
+ assert.ok(await page.locator('#combatEventTray').isVisible(),'event tray remains open independently');
+ await eventTray.click();
+ assert.equal(await page.locator('#combatEventTray').isVisible(),false);
  assert.equal(await tray.getAttribute('aria-expanded'),'false');
  assert.equal(await page.locator('#portraitFighters').isVisible(),false,'collapsed portrait tray');
  assert.equal(await page.locator('#standings').isVisible(),true,'essential team standings retained');
@@ -275,6 +286,7 @@ try{
  await phase('fight');
  assert.equal(await page.locator('#battlePanel #arena').count(),1);
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
+ await page.waitForFunction(()=>{const el=document.querySelector('#arena');return el.clientHeight>0&&Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02;},{},{timeout:2000});
  assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'round two uniform combat backing');
  // Capture the actual Armory and its browsing controls in the same browser run.
  await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
