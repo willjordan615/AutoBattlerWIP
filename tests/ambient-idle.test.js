@@ -15,3 +15,20 @@ test('ambient timer dims after the last input, restores immediately, and cancels
  c.update(false);assert.equal(c.dimmed,false);assert.equal(tasks.size,0);advance(AMBIENT_IDLE_MS);assert.equal(c.dimmed,false);
  c.update(true);advance(AMBIENT_IDLE_MS-1);c.update(false);assert.equal(tasks.size,0);advance(2);assert.deepEqual(changes,[true,false,true,false]);
 });
+
+test('ambient timers use the current scheduler when the browser clock is replaced after construction',t=>{
+ let time=0;
+ const idle=createAmbientIdle({now:()=>time});
+ t.mock.timers.enable({apis:['setTimeout']});
+ try{
+  idle.update(true);
+  time+=AMBIENT_IDLE_MS;
+  t.mock.timers.tick(AMBIENT_IDLE_MS);
+  assert.equal(idle.dimmed,true);
+  idle.activity();
+  assert.equal(idle.dimmed,false);
+  time+=AMBIENT_IDLE_MS;
+  t.mock.timers.tick(AMBIENT_IDLE_MS);
+  assert.equal(idle.dimmed,true);
+ }finally{idle.update(false);t.mock.timers.reset();}
+});

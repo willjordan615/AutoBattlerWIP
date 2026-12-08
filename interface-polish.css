@@ -129,3 +129,42 @@ html:not([data-ambient-dim=true])::after{transition:none;}
 html[data-ambient-dim=true] #layout[data-phase=mode]>#decision{opacity:.65;}
 html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:none;}
 @media(prefers-reduced-motion:reduce){html::after,#layout[data-phase=mode]>#decision{transition:none!important}}
+
+/* Engraved community notice, not a second gameplay panel. */
+#recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden],#recognitionNext[hidden]{display:none!important}
+#recognitionMenu{margin:0 0 7px;min-width:0;color:var(--ui-muted)}
+.recognition-banner{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--ui-line);border-radius:4px;background:linear-gradient(100deg,#373d31,#252f2d 58%,#343b32);box-shadow:inset 0 0 0 2px #1d2626}
+.recognition-banner>div{min-width:0;flex:1}
+.recognition-banner strong{font:600 9px/1.15 system-ui;letter-spacing:.13em;color:var(--ui-gold)}
+.recognition-banner p{font-size:12px;line-height:1.3;color:#e9d9b5;margin:3px 0 0;overflow-wrap:anywhere}
+.recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:4px;margin-top:4px}
+#recognitionMenu button,#recognitionOpponent{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui}
+#recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:#222d2c;border:1px solid var(--ui-line);border-radius:4px}
+#recognitionStatus{font-size:10px;line-height:1.2;margin:3px 0 0;color:var(--ui-gold)}
+#recognitionStatus:empty{display:none}
+#recognitionDialog{width:min(90vw,340px);max-height:80dvh;overflow:auto;color:#e9d9b5;background:#25312f;border:1px solid var(--ui-line);border-radius:7px}
+#recognitionDialog::backdrop{background:#121918b8}
+.recognition-honor{display:flex;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--ui-line)}
+#recognitionChoices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#recognitionChoices button{margin:0;min-height:42px}
+#recognitionPreferences{padding:8px 0}
+@media(orientation:landscape) and (max-height:360px){
+ #recognitionMenu{margin-bottom:4px}
+ .recognition-banner{padding:4px 5px}
+ .recognition-banner strong{font-size:8px}
+ .recognition-banner p{font-size:10px;margin-top:1px}
+ #recognitionMenu button,#recognitionOpponent{min-height:27px;padding:3px 4px;font-size:10px}
+ #layout[data-phase=mode] #phaseTitle{display:none}
+}
+
+/* Two-row play controls leave room for the recognition strip on wide displays. */
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=mode]>#decision{padding:4px;}
+ #layout[data-phase=mode] #phaseTitle{display:none;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:44px;padding:5px 4px 5px 28px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:14px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
+ .recognition-banner{padding:5px 7px;}
+ #recognitionMenu{margin-bottom:5px;}
+}
