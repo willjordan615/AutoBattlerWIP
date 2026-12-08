@@ -8,6 +8,7 @@ import {resolve,sep,extname} from 'node:path';
 import {createQuickPlay,QuickError} from './quick-play.js';
 import {createPlaytestSink} from './playtest.js';
 import {createGuests} from './guest.js';
+import {createPresence} from './presence.js';
 import {openHistory} from './history.js';
 import {mkdirSync} from 'node:fs';
 const gzipAsync=promisify(gzip);
@@ -21,9 +22,9 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>history.recognition.record(e),onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
- const accounts=history.accounts;
+ const accounts=history.accounts,presence=createPresence();
  const accountFor=req=>accounts.read(req.headers.cookie);
  const identity=req=>{
   const a=accountFor(req);
@@ -83,7 +84,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     }
     return json(res,404,{error:'Unknown endpoint'});
    }
-   if(path==='/api/recognition/feed'&&req.method==='GET')return json(res,200,{highlights:history.recognition.feed()});
+   if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),tips:history.draftInsights.tips()});}
    if(path==='/api/recognition'||path==='/api/recognition/award'){
     const a=identity(req);
     if(!a)throw new QuickError(401,'Profile required');
@@ -113,12 +114,12 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     budget('guest');
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
     await body(req);
-    const account=accountFor(req);if(account)return json(res,200,{name:account.name,account:true});
+    const account=accountFor(req);if(account){presence.touch(account.id);return json(res,200,{name:account.name,account:true});}
     const previous=guests.read(req.headers.cookie);
     const existing=accounts.ensureDevice(previous,{renew:true});
     const {profile,cookie}=guests.issue(existing?previous:null);
     if(!existing&&!accounts.ensureDevice(profile,{renew:true}))throw new QuickError(503,'Profile capacity reached');
-    res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});
+    presence.touch(profile.id);res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});
    }
    if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST'){
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
@@ -128,8 +129,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
     const guest=identity(req);
     if(!guest)throw new QuickError(401,'Guest profile required. Reload the game and allow first-party cookies.');
+    presence.touch(guest.id);
     const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
-    if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.join(v.type,guest,v.outfit??null));}
+    if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');if(v.shareDraftStats!==undefined&&typeof v.shareDraftStats!=='boolean')throw new QuickError(400,'Invalid draft statistics preference');return json(res,200,service.join(v.type,guest,v.outfit??null,v.shareDraftStats===true));}
     if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
     if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));
@@ -138,7 +140,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     if(path==='/api/quick/leave'&&req.method==='POST')return json(res,200,service.leave(id,guest.id));
     return json(res,404,{error:'Unknown endpoint'});
    }
-   if(path==='/health'&&req.method==='GET')return json(res,200,{ok:true});
+   if(path==='/health'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{ok:true});}
    if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
    const p=decodeURIComponent(path==='/'?'/index.html':path);
    if(!/^\/(?:index\.html|armory\.html|style\.css|presentation\.css|game-shell\.css|interface-polish\.css|armory-layout\.css|assets\/art\/(?:(?:keep|grain|arena-surround|bruiser|rogue|ranged|armory-body-(?:withered|skeletal|furry|spectral|construct))\.svg|(?:miniature-frames|armory-(?:base|head|armor|outer))\.webp|(?:miniature-fabric|armory-(?:head|armor|outer)-mask|armory-face-(?:hair|eyes|mouth|beard|crew))\.png)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
