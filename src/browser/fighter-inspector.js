@@ -68,7 +68,8 @@ export function renderPortraitFighters({root,match,view,inspected,battle,localSe
  root.hidden=view!=='fight'||!match;root.replaceChildren();
  if(root.hidden)return;
  const roster=document.createElement('div');roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
- roster.dataset.dense=String(match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0)>8);
+ const deployedCount=match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0);
+ roster.dataset.dense=String(deployedCount>8);roster.dataset.compact=String(deployedCount<=4);
  for(const [owner,player] of match.players.entries()){
   if(player.hp<=0)continue;
   const team=document.createElement('section');team.className='portrait-team-row';team.dataset.local=String(owner===localSeat);
