@@ -724,3 +724,57 @@ main:has(>#layout[data-phase=fight])>#gameHud{
  #layout[data-phase=fight] #combatTrayToggle::before{background:none;border:1px solid ButtonText}
  #layout[data-phase=fight] .portrait-fighter-card[aria-pressed=true]{outline:2px solid Highlight}
 }
+
+/* Independent event tray: a right-edge overlay, not a new layout column.
+   The roster, camera, and authoritative world retain their measured slots. */
+#eventTrayToggle[hidden],#combatEventTray[hidden]{display:none!important}
+#layout[data-phase=fight] #eventTrayToggle{
+ position:absolute;z-index:4;right:5px;top:clamp(35px,8%,52px);
+ width:32px;height:32px;min-height:32px;margin:0;padding:0;
+ display:grid;place-items:center;background:var(--hud-control);
+ border:1px solid var(--hud-edge);border-radius:5px;color:var(--hud-ink)
+}
+#layout[data-phase=fight] #eventTrayToggle::before{
+ content:"";width:16px;height:14px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M1 2h3v2H1zm5 0h13v2H6zM1 7h3v2H1zm5 0h13v2H6zM1 12h3v2H1zm5 0h13v2H6z'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#layout[data-phase=fight] #eventTrayToggle[aria-expanded=true]{
+ color:var(--hud-gold);border-color:var(--hud-gold)
+}
+#layout[data-phase=fight] #combatEventTray{
+ position:absolute;z-index:4;right:5px;top:calc(clamp(35px,8%,52px) + 36px);
+ width:min(250px,74%);max-height:min(176px,40%);min-height:0;
+ display:flex;flex-direction:column;gap:4px;padding:7px 8px;
+ border:1px solid var(--hud-edge);border-radius:6px;
+ background:var(--hud-smoke);box-shadow:0 4px 12px #10171955;
+ color:var(--hud-ink);overflow:hidden;
+ animation:event-tray-reveal 160ms ease-out
+}
+@keyframes event-tray-reveal{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.event-tray-heading{
+ flex:none;color:var(--hud-gold);font-size:11px;letter-spacing:.04em
+}
+#combatEventFeed{
+ display:flex;flex-direction:column;gap:3px;min-height:0;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:11px
+}
+#layout[data-phase=fight] .combat-event-row{
+ display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;
+ align-items:baseline;line-height:1.3;padding:3px 0;
+ border-bottom:1px solid var(--hud-separator)
+}
+#layout[data-phase=fight] .combat-event-time{
+ color:var(--hud-gold);font-size:10px;font-variant-numeric:tabular-nums;
+ white-space:nowrap
+}
+#layout[data-phase=fight] .combat-event-message{overflow-wrap:anywhere}
+#layout[data-phase=fight] .combat-event-empty{color:var(--hud-muted);font-size:11px}
+#layout[data-phase=fight] .portrait-team-row[data-local=true] .portrait-team-name{
+ font-weight:800;text-shadow:0 0 5px #64b3ff40
+}
+#layout[data-phase=fight][data-event-tray=open] .portrait-event-list{
+ opacity:.6
+}
+@media(prefers-reduced-motion:reduce){
+ #layout[data-phase=fight] #combatEventTray{animation:none}
+}
