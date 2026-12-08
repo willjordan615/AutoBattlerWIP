@@ -1,13 +1,13 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-withered-menu-567';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-survival-menu-568';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-08-withered-menu-567';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-08-withered-menu-567';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-08-withered-menu-567';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-08-withered-menu-567';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-08-withered-menu-567';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-08-withered-menu-567';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-08-withered-menu-567';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-08-survival-menu-568';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-08-survival-menu-568';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-08-survival-menu-568';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-08-survival-menu-568';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-08-survival-menu-568';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-08-survival-menu-568';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-08-survival-menu-568';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -35,7 +35,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
     const matched=candidates.filter(u=>u.visualMobility?.ability===e.ability&&u.visualMobility?.toX===e.toX&&u.visualMobility?.toY===e.toY);
     const id=e.id??(matched.length===1?matched[0].id:candidates.length===1?candidates[0].id:undefined);
     const actor=candidates.find(u=>u.id===id);
-    if(!standeeActive||!standees.ghost(ctx,{...e,id,facing:actor?.facing,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
+    if(!standeeActive||!standees.ghost(ctx,{...e,id,menuOutfitOverride:actor?.menuOutfitOverride||e.menuOutfitOverride,facing:actor?.facing,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
     if(animate)drawMovementAccent(ctx,e,t,trail,pal.highlight);
    }
    else{
@@ -46,7 +46,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-08-withered-menu-567';
+import {healingLabel} from './healing-readouts.js?v=2026-12-08-survival-menu-568';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];

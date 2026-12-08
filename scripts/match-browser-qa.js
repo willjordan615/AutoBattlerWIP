@@ -26,6 +26,8 @@ try{
  assert.equal(await page.locator('canvas#arena').count(),1,'one physical arena canvas');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  await page.waitForFunction(()=>{const d=document.querySelector('#arena').dataset,bodies=d.menuEnemyBodies.split(',').filter(Boolean);return bodies.length>0&&bodies.length===Number(d.visibleEnemies)&&bodies.every(id=>id==='withered');},null,{timeout:15000});
+ assert.equal(await living.getAttribute('data-menu-wave'),'1');
+ assert.equal(await living.getAttribute('data-menu-finished'),'false');
  await page.screenshot({path:'qa-artifacts/menu-withered-portrait.png'});
  const signature=await living.getAttribute('data-pose-signature');
  const pixels=await living.evaluate(el=>el.toDataURL());

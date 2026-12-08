@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-withered-menu-567';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-survival-menu-568';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
