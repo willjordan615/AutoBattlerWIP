@@ -1,5 +1,6 @@
 const HONORS={'well-played':'Well Played','clever-build':'Clever Build','worthy-rival':'Worthy Rival','looking-sharp':'Looking Sharp'};
 export function highlightText(h){
+ if(typeof h?.kind!=='string')return '';
  if(h.kind.startsWith('props-')){
   const label=HONORS[h.kind.slice(6)];
   if(!label||!Number.isInteger(h.value)||h.value<1)return '';
@@ -24,19 +25,20 @@ export function highlightText(h){
 // A highlight passes once per page visit, not on a perpetual loop.
 export function createAchievementQueue({limit=256}={}){
  const seen=new Set();
- let pending=[];
+ let pending=[],local=[];
  function replace(highlights){
   pending=highlights.filter(h=>highlightText(h)).map(h=>highlightText(h)).filter((text,i,all)=>!seen.has(text)&&all.indexOf(text)===i);
  }
  function take(){
-  const text=pending.shift();
+  const text=local.shift()||pending.shift();
   if(!text)return null;
   seen.add(text);
   if(seen.size>limit)seen.delete(seen.values().next().value);
   return text;
  }
- function add(h){const message=highlightText(h);if(message&&!seen.has(message)&&!pending.includes(message))pending.push(message);}
- return {replace,take,add};
+ function add(h){const message=highlightText(h);if(message&&!seen.has(message)&&!local.includes(message))local.push(message);}
+ function clear(){pending=[];local=[];}
+ return {replace,take,add,clear};
 }
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
@@ -93,7 +95,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){const entries=results[0].value?.highlights||[];queue.replace(entries);if(!ticker.hidden&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
+   if(results[0].status==='fulfilled'){const entries=results[0].value?.highlights||[];queue.replace(entries);if(!ticker.hidden&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
@@ -119,7 +121,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    if(token!==revision)return;
    if(!result)throw Error('Sign in again');
    data=result;refreshAt=0;privacyStatus.textContent=value.enabled?'Recognition preferences saved.':'Recognition disabled and saved honors removed.';
-   queue.replace([]);hideTicker();
+   queue.clear();hideTicker();
   }catch(e){if(token===revision)privacyStatus.textContent=e.message;}
   finally{if(token===revision){busy=false;paint();}}
  }
@@ -132,15 +134,15 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  hideTicker();paint();
  function sync(view){
   if(view===phase)return;phase=view;root.hidden=view!=='mode';
-  if(view!=='mode'){hideTicker();queue.replace([]);courtyardMilestone=0;}
+  if(view!=='mode'){hideTicker();queue.clear();courtyardMilestone=0;}
   if(view==='mode'||view==='options')refresh(true);
  }
- function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.replace([]);status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
+ function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||phase!=='mode')return;
   refresh();
  },10000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.replace([]);}else if(phase==='mode')refresh(true);});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();}else if(phase==='mode')refresh(true);});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;
