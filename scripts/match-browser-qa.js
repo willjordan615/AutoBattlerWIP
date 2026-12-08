@@ -13,7 +13,7 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});
- for(const [asset,mime] of [['game-shell.css','text/css'],['assets/art/arena-surround.svg','image/svg+xml']]){
+ for(const [asset,mime] of [['game-shell.css','text/css'],['interface-polish.css','text/css'],['assets/art/arena-surround.svg','image/svg+xml']]){
   const res=await page.request.get('http://127.0.0.1:'+server.address().port+'/'+asset);
   assert.equal(res.status(),200,asset+' served');
   assert.ok(res.headers()['content-type'].startsWith(mime),asset+' content type');
@@ -21,7 +21,9 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
- assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(211, 183, 128)','flat primary play material');
+ assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(197, 166, 110)','primary brass base');
+ assert.ok((await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'primary play uses static material depth');
+ assert.notEqual(await page.locator('#choices .mode-choice[data-art=quick]').evaluate(el=>getComputedStyle(el).backgroundImage),await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage),'primary and secondary actions distinct');
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isDisabled(),'ranked remains disabled');
  // Fullscreen is optional; exercise the real browser API where available.
  const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
@@ -36,11 +38,11 @@ try{
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
  }else assert.equal(await page.locator('#fullscreenToggle').isVisible(),false);
  const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
- for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');}
+ for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .mode-choice').first().click();
  await phase('start');
- for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');}
+ for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');await page.screenshot({path:'qa-artifacts/chassis-'+name+'.png'});}
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();
  await phase('draft');

@@ -1,40 +1,47 @@
-/* Lightweight scene controls: no backdrop sampling, redundant material layers,
-   or new layout geometry. Shared by the main interface and Armory. */
+/* Engraved fantasy UI: authored static materials, clear action hierarchy,
+   selective depth and no backdrop sampling. Shared by menu and Armory. */
 :root{
- --ui-plate:#202a2a;--ui-control:#303b38;--ui-selected:#494837;
- --ui-line:#77735d;--ui-divider:#424942;--ui-gold:#dfc693;--ui-text:#f1eadc;
+ --ui-plate:linear-gradient(155deg,#303c3b,#202a2c 58%,#1b2427);
+ --ui-control:linear-gradient(165deg,#404c48,#293438 60%,#232d30);
+ --ui-selected:linear-gradient(155deg,#62543b,#3b4037);
+ --ui-primary:linear-gradient(165deg,#f0d9a4,#c5a66e 58%,#a2824d);
+ --ui-bevel:inset 0 1px #ffffff19,inset 0 -2px #10171955;
+ --ui-panel-depth:inset 0 1px #cfb78438,inset 0 0 0 2px #151f22,0 3px 9px #0c131640;
+ --ui-line:#8d7c58;--ui-divider:#424942;--ui-gold:#dfc693;--ui-text:#f1eadc;
  --ui-muted:#c3c6b9
 }
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options],[data-phase=over])>#decision,
 #layout[data-phase=over]>#resultsPanel,.armory-page>.armory-panel{
- background:var(--ui-plate);border-color:var(--ui-line);border-radius:7px;box-shadow:none
+ background:var(--ui-plate);border-color:var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)
 }
 #layout[data-phase=mode] #decision::before{border-color:var(--ui-line)}
+#layout[data-phase=mode] #phaseTitle{color:#f3dfb3;text-shadow:0 1px #101719}
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options]) #phaseInfo{color:var(--ui-muted)}
 #layout[data-phase=mode] #choices>.mode-choice:not(:disabled),
 #layout[data-phase=start] #choices>.chassis-choice:not(:disabled),
 #layout[data-phase=queue] #queueReady:not(:disabled){
  background:var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;
- box-shadow:none;color:var(--ui-text)
+ box-shadow:var(--ui-bevel);color:var(--ui-text)
 }
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled){
- background:#d3b780;color:#222820;border-color:var(--ui-gold);box-shadow:none
+ background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold);
+ box-shadow:inset 0 1px #fff2cb88,inset 0 -2px #70552b88,0 2px 3px #10171955
 }
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo] span{color:#30342a}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo]):not(:disabled) span{color:var(--ui-muted)}
 #layout[data-phase=mode] #choices>.mode-choice:disabled{
- background:transparent;border-color:var(--ui-divider);box-shadow:none;border-radius:6px;color:#adb2a8
+ background:#232b2d;border-color:var(--ui-divider);box-shadow:none;border-radius:6px;color:#adb2a8
 }
 #layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled),
 #layout[data-phase=queue] #queueReady[aria-pressed=true]{
- background:var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px
+ background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22
 }
 #layout[data-phase=options] .option-group{background:transparent;border-color:var(--ui-divider);box-shadow:none}
 #layout[data-phase=options] .option-group[open]{border-color:var(--ui-line)}
 #layout[data-phase=options] .option-group>summary{color:var(--ui-text)}
 #layout[data-phase=options] .option-group[open]>summary,#layout[data-phase=options] #settingsPanel>p>a{color:var(--ui-gold)}
 #layout[data-phase=over] .placement-row{border-color:var(--ui-divider)}
-body:has(>.armory-page){background:#172021}
+body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172021 72%)}
 .armory-page .armory-header,.armory-page .armory-team{border-color:var(--ui-divider)}
 .armory-page .armory-stage{
  background:radial-gradient(ellipse at 39% 55%,#77705b,#303a37 75%);
@@ -46,7 +53,7 @@ body:has(>.armory-page){background:#172021}
 .armory-page .armory-nudge h2,.armory-page .armory-piece-scale output{color:var(--ui-gold)}
 .armory-page .armory-tabs button,.armory-page .armory-gear .armory-item,
 .armory-page #choices.armory-roles>.chassis-choice{
- background:var(--ui-control);border-color:var(--ui-line);border-radius:5px;box-shadow:none
+ background:var(--ui-control);border-color:var(--ui-line);border-radius:5px;box-shadow:var(--ui-bevel)
 }
 .armory-page .armory-tabs button[aria-pressed=true],
 .armory-page .armory-gear .armory-item[aria-pressed=true],
@@ -59,4 +66,16 @@ body:has(>.armory-page){background:#172021}
  #layout[data-phase=mode] #choices>.mode-choice:not(:disabled):hover,
  #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):hover,
  .armory-page .armory-gear .armory-item:not(:disabled):hover{border-color:var(--ui-gold)}
+}
+
+/* Familiar tactile action feedback, with stable layout and reduced-motion support. */
+#layout[data-phase=mode] #choices>.mode-choice:not(:disabled):active,
+#layout[data-phase=start] #choices>.chassis-choice:not(:disabled):active,
+.armory-page .armory-tabs button:not(:disabled):active,
+.armory-page .armory-gear .armory-item:not(:disabled):active{
+ box-shadow:inset 0 2px 4px #10171999;border-color:var(--ui-gold)
+}
+@media(forced-colors:active){
+ #layout[data-phase=start] #choices>.chassis-choice.selected,
+ .armory-page button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
 }

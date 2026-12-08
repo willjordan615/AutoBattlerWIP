@@ -2,14 +2,14 @@
    the viewport; only the arena renderer owns world coordinates and hit testing. */
 :root{
  --scene-surface:#202827;--scene-overlay:#202829e8;--scene-edge:#817453;
- /* Flat HUD materials: a single readable plate, transparent child rows. */
+ /* Static fantasy HUD materials: intentional depth, no backdrop sampling. */
  --hud-ink:#f1eadc;--hud-muted:#c3c6b9;--hud-gold:#dfc693;
  --hud-edge:#b3a17b65;--hud-separator:#b3a17b24;
- --hud-plate:#202a2a;
- --hud-rail:#202a2a;
- --hud-dock:#192424ed;
- --hud-control:#303b38;
- --hud-selected:#494837
+ --hud-plate:linear-gradient(155deg,#303b3a,#202a2c 62%,#1c2528);
+ --hud-rail:linear-gradient(110deg,#263230,#1e282a);
+ --hud-dock:linear-gradient(180deg,#24312ee8,#1b2528f5);
+ --hud-control:linear-gradient(165deg,#414c46,#283336);
+ --hud-selected:linear-gradient(155deg,#61543a,#363e35)
 }
 body:has(>main>#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue],[data-phase=options])){
  min-height:100dvh;background:var(--scene-surface) url("./assets/art/arena-surround.svg") center/cover fixed no-repeat
@@ -59,7 +59,7 @@ main:has(>#layout[data-phase])>#gameHud{
  }
  #layout[data-phase=fight] #fighterInfo>summary{color:#e1cb98}
  #layout[data-phase=fight] #arenaSurface{
-  box-shadow:0 0 0 1px #726e5c
+  box-shadow:0 0 0 1px #94866a,0 0 0 3px #232a28
  }
  #layout[data-phase=fight] #squad>.fighter{
   border:0;border-bottom:1px solid var(--hud-separator);border-radius:3px;
@@ -746,7 +746,7 @@ main:has(>#layout[data-phase=fight])>#gameHud{
  width:min(250px,74%);max-height:min(176px,40%);min-height:0;
  display:flex;flex-direction:column;gap:4px;padding:7px 8px;
  border:1px solid var(--hud-edge);border-radius:6px;
- background:var(--hud-plate);box-shadow:none;
+ background:var(--hud-plate);box-shadow:0 2px 6px #10171955;
  color:var(--hud-ink);overflow:hidden;
  animation:event-tray-reveal 160ms ease-out
 }
@@ -868,10 +868,10 @@ main:has(>#layout[data-phase=fight])>#gameHud{
 }
 #layout[data-phase=results] #resultDetails>summary{color:var(--hud-gold)}
 
-/* Transparent empty framing, one backing per information region. */
+/* Transparent empty framing, one styled backing per information region. */
 #layout[data-phase=fight] #arenaStage,#layout[data-phase=fight] #battlePanel{background:transparent}
 #layout[data-phase=fight] .portrait-team-row[data-local=true] .portrait-team-name{text-shadow:none}
-#layout[data-phase=fight] :is(#combatTrayToggle,#cameraToggle,.round-playback #speed,.portrait-clear-fighter){box-shadow:none}
+#layout[data-phase=fight] :is(#combatTrayToggle,#cameraToggle,.round-playback #speed,.portrait-clear-fighter){box-shadow:inset 0 1px #ffffff18,inset 0 -1px #10171966}
 @media(orientation:landscape) and (min-width:500px){
- #layout[data-phase=fight]::before{border-color:transparent;border-radius:0;box-shadow:none}
+ #layout[data-phase=fight]::before{border-color:var(--hud-separator);border-radius:5px;box-shadow:inset 1px 0 #b3a17b22}
 }
