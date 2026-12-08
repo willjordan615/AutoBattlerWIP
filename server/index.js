@@ -21,7 +21,7 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>history.recognition.record(e),onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts;
  const accountFor=req=>accounts.read(req.headers.cookie);
@@ -77,6 +77,23 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
      res.setHeader('Set-Cookie',accounts.signOut(req.headers.cookie));return json(res,200,{account:false});
     }
     return json(res,404,{error:'Unknown endpoint'});
+   }
+   if(path==='/api/recognition/feed'&&req.method==='GET')return json(res,200,{highlights:history.recognition.feed()});
+   if(path==='/api/recognition'||path==='/api/recognition/award'){
+    const a=accountFor(req);
+    if(!a)throw new QuickError(401,'Account required');
+    if(path==='/api/recognition'&&req.method==='GET')return json(res,200,history.recognition.read(a.id));
+    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
+    budget('account');const v=await body(req);
+    if(accountFor(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
+    if(path==='/api/recognition'){
+     if(Object.keys(v).length!==2||typeof v.enabled!=='boolean'||typeof v.publicHighlights!=='boolean')throw new QuickError(400,'Invalid recognition preference');
+     return json(res,200,history.recognition.set(a.id,v));
+    }
+    if(Object.keys(v).length!==2||!Object.hasOwn(v,'kind')||!Object.hasOwn(v,'handle'))throw new QuickError(400,'Invalid commendation');
+    const result=history.recognition.award(a.id,v);
+    if(result.status!==200)throw new QuickError(result.status,result.error);
+    return json(res,200,result.value);
    }
    if(path==='/api/history'){
     const guest=identity(req);if(!guest)throw new QuickError(401,'Guest profile required');
