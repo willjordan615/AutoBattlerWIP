@@ -130,13 +130,9 @@ html[data-ambient-dim=true] #layout[data-phase=mode]>#decision{opacity:.65;}
 html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:none;}
 @media(prefers-reduced-motion:reduce){html::after,#layout[data-phase=mode]>#decision{transition:none!important}}
 
-/* Engraved community notice, not a second gameplay panel. */
-#recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden],#recognitionNext[hidden]{display:none!important}
+/* Plain community controls; no decorative borders or filigree. */
+#recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden]{display:none!important}
 #recognitionMenu{margin:0 0 7px;min-width:0;color:var(--ui-muted)}
-.recognition-banner{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--ui-line);border-radius:4px;background:linear-gradient(100deg,#373d31,#252f2d 58%,#343b32);box-shadow:inset 0 0 0 2px #1d2626}
-.recognition-banner>div{min-width:0;flex:1}
-.recognition-banner strong{font:600 9px/1.15 system-ui;letter-spacing:.13em;color:var(--ui-gold)}
-.recognition-banner p{font-size:12px;line-height:1.3;color:#e9d9b5;margin:3px 0 0;overflow-wrap:anywhere}
 .recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:4px;margin-top:4px}
 #recognitionMenu button,#recognitionOpponent{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui}
 #recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:#222d2c;border:1px solid var(--ui-line);border-radius:4px}
@@ -150,10 +146,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #recognitionPreferences{padding:8px 0}
 @media(orientation:landscape) and (max-height:360px){
  #recognitionMenu{margin-bottom:4px}
- .recognition-banner{padding:4px 5px}
- .recognition-banner strong{font-size:8px}
- .recognition-banner p{font-size:10px;margin-top:1px}
- #recognitionMenu button,#recognitionOpponent{min-height:27px;padding:3px 4px;font-size:10px}
+    #recognitionMenu button,#recognitionOpponent{min-height:27px;padding:3px 4px;font-size:10px}
  #layout[data-phase=mode] #phaseTitle{display:none}
 }
 
@@ -165,6 +158,16 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:14px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
- .recognition-banner{padding:5px 7px;}
- #recognitionMenu{margin-bottom:5px;}
+  #recognitionMenu{margin-bottom:5px;}
 }
+
+#recognitionMenu{border:0;background:none;box-shadow:none;}
+#recognitionMenu button,#recognitionOpponent{border:0;border-radius:3px;background:#273331;box-shadow:none;color:#e6e5db}
+#recognitionMenu button:disabled,#recognitionOpponent:disabled{opacity:.55}
+#recognitionMenu button:focus-visible,#recognitionOpponent:focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
+#achievementTicker[hidden]{display:none!important}
+#achievementTicker{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:min(100%,720px);overflow:hidden;container-type:inline-size;pointer-events:none;background:#182322e6;color:#e7e5d8;border:0;box-shadow:none;padding:5px 0;font:600 12px/1.4 system-ui;}
+#recognitionBanner{display:block;width:max-content;white-space:nowrap;animation:achievement-pass 12s linear both;}
+@keyframes achievement-pass{from{transform:translateX(100cqw)}to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){#recognitionBanner{animation:none;white-space:normal;width:auto;text-align:center;padding:0 8px}}
+#achievementTicker[data-static=true] #recognitionBanner{animation:none;white-space:normal;width:auto;text-align:center;padding:0 8px}

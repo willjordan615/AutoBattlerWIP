@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {openRecognition} from '../server/recognition.js';
-import {highlightText} from '../src/browser/recognition-ui.js';
+import {highlightText,createAchievementQueue} from '../src/browser/recognition-ui.js';
 const DAY=86400000;
 function fixture(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
@@ -68,4 +68,55 @@ test('account removal cascades; public feed contains only display aliases and ve
 });
 test('unfinished matches never generate recognition',t=>{
  const {r,match,record}=fixture(t);match.phase='draft';assert.equal(record(),false);assert.deepEqual(r.read('a').recent,[]);assert.deepEqual(r.feed(),[]);
+});
+
+test('ordinary victories and three-round streaks do not populate the achievement ticker',t=>{
+ const {r,match,record}=fixture(t);
+ match.players[0].hp=42;
+ match.history=Array.from({length:10},(_,i)=>({round:i+1,ranking:i%2?[0,1,2,3]:[3,0,1,2],remaining:i===9?[42,0,0,0]:[42,20,20,20]}));
+ record();
+ assert.deepEqual(r.feed(),[]);
+});
+test('one-HP victories and five-round streaks qualify independently of quick victories',t=>{
+ const {r,match,record}=fixture(t);
+ match.history=Array.from({length:10},(_,i)=>({round:i+1,ranking:i<5?[3,0,1,2]:[0,3,1,2],remaining:i===9?[1,0,0,0]:[42,20,20,20]}));
+ record();
+ assert.equal(r.feed().find(x=>x.name==='Player a')?.kind,'close-victory');
+ assert.equal(r.feed().some(x=>x.kind==='victory'),false);
+});
+test('ticker only queues verified text once and drops withdrawn pending highlights',()=>{
+ const q=createAchievementQueue(),a={name:'MellowHeron',kind:'victory',value:8},b={name:'Player B',kind:'round-streak',value:5};
+ assert.equal(q.take(),null);
+ q.replace([a,a,b,{name:'Other',kind:'unknown'}]);
+ assert.equal(q.take(),highlightText(a));
+ q.replace([a]);assert.equal(q.take(),null);
+ q.replace([a,b]);assert.equal(q.take(),highlightText(b));assert.equal(q.take(),null);
+ q.replace([a,b]);assert.equal(q.take(),null);
+});
+
+test('public commendations stack by recipient and kind without revealing senders',t=>{
+ const {r,record,advance}=fixture(t);record();
+ for(const id of ['a','c']){
+  const handle=r.read(id).recent.find(o=>o.name==='Player b').handle;
+  assert.equal(r.award(id,{handle,kind:'well-played'}).status,200);
+ }
+ assert.deepEqual(r.feed().find(h=>h.kind==='props-well-played'),{name:'Player b',kind:'props-well-played',value:2});
+ assert.equal(highlightText(r.feed().find(h=>h.kind==='props-well-played')),'Player b received 2 GGs.');
+ r.set('b',{enabled:true,publicHighlights:false});
+ assert.equal(r.feed().some(h=>h.name==='Player b'),false);
+ assert.equal(r.read('b').honors['well-played'],2);
+ advance(DAY);assert.deepEqual(r.feed(),[]);
+});
+test('legacy highlight schema upgrades without losing existing entries',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE accounts(id TEXT PRIMARY KEY,name TEXT NOT NULL); INSERT INTO accounts VALUES('a','Player a'); CREATE TABLE recognition_highlights(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN('victory','close-victory','round-streak')),value INTEGER NOT NULL,achieved_at INTEGER NOT NULL,PRIMARY KEY(account_id,kind)); INSERT INTO recognition_highlights VALUES('a','victory',7,1000)");
+ const r=openRecognition(db,{now:()=>2000});
+ assert.deepEqual(r.feed(),[{name:'Player a',kind:'victory',value:7}]);
+ db.prepare('INSERT INTO recognition_highlights VALUES(?,?,?,?)').run('a','solo-victory',7,2000);
+ assert.ok(r.feed().some(h=>h.kind==='solo-victory'));
+});
+test('local courtyard announcements survive public refresh without being sent to server',()=>{
+ const q=createAchievementQueue();q.add({kind:'courtyard',value:60});q.replace([]);
+ assert.equal(q.take(),'Your company defeated 60 Withered in the courtyard.');
+ q.add({kind:'courtyard',value:60});assert.equal(q.take(),null);
 });

@@ -24,13 +24,15 @@ try{
  await phase('mode');
  const living=page.locator('#menuArena #arena');
  assert.ok(await living.isVisible(),'living menu canvas visible');
+ assert.equal(await page.locator('#achievementTicker').isVisible(),false,'no ticker without a qualifying achievement');
+ assert.equal(await page.locator('#recognitionMenu').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','plain commendations');
  assert.equal(await page.locator('canvas#arena').count(),1,'one physical arena canvas');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Compare actual menu pixels to the exact shared match terrain/ambient pass.
  // Keep the sample above the playable floor except for the isolated torch spill.
  const sampleTorch=()=>page.evaluate(async()=>{
-  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-ambient-mode-570');
-  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-ambient-mode-570');
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-ticker-581');
+  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-ticker-581');
   const {ARENAS,STEP}=await import('/src/simulation.js?v=engine-360-r16');
   const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
   const time=Number(canvas.dataset.renderedTick)*STEP,scale=canvas.width/720;

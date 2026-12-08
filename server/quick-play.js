@@ -54,7 +54,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   while(types.length<4)types.push(Object.keys(CHASSIS)[Math.floor(random()*3)]);
   const m=createMatch(types,s),humans=Array.from({length:4},(_,i)=>group[i]||null);
   m.players.forEach((p,i)=>{p.name=humans[i]?(humans[i].guestName||'Player '+(i+1)):'Bot '+(i+1);});
-  const g={id,match:m,humans,types,missed:humans.map(()=>0),phase:'draft',revision:1,turnStart:null,deadline:null,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
+  const g={id,match:m,humans,types,missed:humans.map(()=>0),phase:'draft',draftChoices:[],revision:1,turnStart:null,deadline:null,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
   games.set(id,g);
   group.forEach((p,i)=>{p.game=id;p.seat=i;});
   draftPool(m);advanceDraft(g,t);return g;
@@ -74,7 +74,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    else if(g.phase==='combat'&&t>=g.deadline){
     g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
-    if(g.phase==='finished'){g.finishedAt=t;try{onMatchFinished({matchId:g.id,match:g.match,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined}]:[])});}catch{console.error('Match recognition write failed');}for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
+    if(g.phase==='finished'){g.finishedAt=t;try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
    }else if(g.phase==='results'&&t>=g.deadline){
     g.phase='draft';g.turnStart=null;g.revision++;advanceDraft(g,t);
    }
@@ -91,14 +91,14 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   return out;
  }
  function hasActiveGuest(id){return [...sessions.values()].some(s=>s.guestId===id&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));}
- function join(type,guest,outfit=null){
+ function join(type,guest,outfit=null,shareDraftStats=false){
   const cosmetics=outfit===null?null:validateSeatOutfits(outfit);
   if(outfit!==null&&!cosmetics)fail(400,'Invalid cosmetic outfit');
   if(!Object.hasOwn(CHASSIS,type))fail(400,'Unknown starting chassis');
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,cosmetics,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,shareDraftStats:shareDraftStats===true,cosmetics,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
   return {token:id,...state(s)};
  }
@@ -131,7 +131,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   // A timely intentional skip resets the missed-turn streak just like a pick.
   if(t>=g.turnStart+allowance(g,s.seat)){advanceDraft(g,t);fail(409,'Draft clock expired');}
   if(skipping)skipDraft(g.match,s.seat);
-  else{assign(g.match,s.seat,card.uid,input.slot,input.passiveSlot);g.match.draft.picks.at(-1).passiveSlot=input.passiveSlot;}
+  else{assign(g.match,s.seat,card.uid,input.slot,input.passiveSlot);g.match.draft.picks.at(-1).passiveSlot=input.passiveSlot;if(s.shareDraftStats&&card.kind!=='unit')g.draftChoices.push({seat:s.seat,module:card.kind+':'+card.key});}
   g.missed[s.seat]=0;g.turnStart=null;g.revision++;advanceDraft(g,t);
   return state(s);
  }
