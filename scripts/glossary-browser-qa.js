@@ -14,7 +14,10 @@ try{
  await page.waitForFunction(()=>Number(document.querySelector('#demo')?.dataset.tick)>5);
  await page.waitForFunction(()=>document.querySelector('#outcome')?.textContent.includes('Chain transferred'));
  assert.equal(await page.locator('#name').textContent(),'Chain');
- await page.locator('#pause').click();const tick=await page.locator('#demo').getAttribute('data-tick');
+ await page.locator('#nextEntry').click();assert.notEqual(await page.locator('#name').textContent(),'Chain');
+ await page.locator('#prevEntry').click();assert.equal(await page.locator('#name').textContent(),'Chain');
+ await page.waitForFunction(()=>Number(document.querySelector('#demo')?.dataset.tick)>5);
+ await page.locator('#codexPause').click();const tick=await page.locator('#demo').getAttribute('data-tick');
  await page.waitForTimeout(200);assert.equal(await page.locator('#demo').getAttribute('data-tick'),tick);
  await page.locator('#search').fill('Piercing');await page.locator('#entries button').filter({hasText:'Piercing'}).click();
  await page.locator('#replay').click();await page.waitForFunction(()=>document.querySelector('#outcome')?.textContent.includes('damage delivered'));
@@ -39,7 +42,10 @@ try{
  assert.equal(embedded.url(),original);
  assert.deepEqual(await arena.boundingBox(),before,'same courtyard rectangle');
  assert.equal(await arena.evaluate(el=>el.codexIdentity),true,'same arena element');
- await embedded.locator('#entrySelect').selectOption({label:'Dodge'});
+ await embedded.locator('#search').fill('Dodge');
+ await embedded.locator('#entries [aria-label=Dodge]').click();
+ assert.equal(await embedded.locator('#entries [aria-current=true]').getAttribute('aria-label'),'Dodge');
+ assert.equal(await embedded.locator('#entrySelect').count(),0);
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexMobilityFrames)>0);
  await embedded.locator('#codexClose').click();
  assert.equal(await embedded.locator('#codexPanel').isVisible(),false);
