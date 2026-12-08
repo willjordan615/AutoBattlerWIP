@@ -67,6 +67,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
  const queue=createAchievementQueue(),quiet=createQuietTicker();
+ const tickerPhase=()=>phase==='mode'||phase==='queue';
  let activeFallback=false;
  let courtyardMilestone=0;
  const node=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
@@ -81,7 +82,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   tickerTimer=null;ticker.dataset.active='false';banner.textContent='';activeFallback=false;
  }
  function playTicker(){
-  if(phase!=='mode'||doc.hidden||tickerTimer!==null)return;
+  if(!tickerPhase()||doc.hidden||tickerTimer!==null)return;
   const event=queue.take(),text=event||quiet.take();
   if(!text){hideTicker();return;}
   activeFallback=!event;
@@ -161,16 +162,18 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  enabled.onchange=save;publicHighlights.onchange=save;
  hideTicker();paint();
  function sync(view){
-  if(view===phase)return;phase=view;root.hidden=view!=='mode';
-  if(view!=='mode'){hideTicker();queue.clear();courtyardMilestone=0;}else quiet.defer();
-  if(view==='mode'||view==='options')refresh(true);
+  if(view===phase)return;
+  const wasTicker=tickerPhase();phase=view;root.hidden=!tickerPhase();
+  if(!tickerPhase()){hideTicker();queue.clear();courtyardMilestone=0;}
+  else if(!wasTicker)quiet.defer();
+  if(tickerPhase()||view==='options'){refresh(true);playTicker();}
  }
- function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
+ function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options')refresh(true);}
  globalThis.setInterval?.(()=>{
-  if(doc.hidden||phase!=='mode')return;
+  if(doc.hidden||!tickerPhase())return;
   refresh();playTicker();
  },1000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();quiet.defer();}else if(phase==='mode')refresh(true);});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();quiet.defer();}else if(tickerPhase())refresh(true);});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;

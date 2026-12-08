@@ -12,8 +12,10 @@ try{
  // The actual menu controller must animate even when combat motion is reduced.
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
  await tickerPage.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true})));
+ await mkdir('qa-artifacts',{recursive:true});
+ let queueFeed=false;
  let releaseFeed;const feedGate=new Promise(resolve=>{releaseFeed=resolve;});
- await tickerPage.route('**/api/recognition/feed',async route=>{await feedGate;await route.fulfill({json:{highlights:[{kind:'victory',name:'Test Rival',value:6},{kind:'props-well-played',name:'Another Rival',value:3}],population:2,tips:[]}});});
+ await tickerPage.route('**/api/recognition/feed',async route=>{await feedGate;await route.fulfill({json:{highlights:[{kind:'victory',name:'Test Rival',value:6},{kind:'props-well-played',name:'Another Rival',value:3},...(queueFeed?[{kind:'solo-victory',name:'Queue Rival',value:9}]:[])],population:2,tips:['Test draft insight.']}});});
  await tickerPage.goto('http://127.0.0.1:'+server.address().port);
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode'&&document.querySelector('#achievementTicker').clientWidth>0);
  const layoutSnapshot=()=>tickerPage.evaluate(()=>['#achievementTicker','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
@@ -29,6 +31,23 @@ try{
  await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('Another Rival'),null,{timeout:30000});
  const secondX=await textX();await tickerPage.waitForTimeout(400);assert.ok(await textX()<secondX-5,'next live announcement restarts scrolling');
  assert.deepEqual(await layoutSnapshot(),tickerBefore,'consecutive ticker messages keep layout stable');
+ queueFeed=true;
+ await tickerPage.locator('#choices [data-art=quick]').click();
+ await tickerPage.locator('#choices .chassis-choice').first().click();
+ await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='queue'&&!document.querySelector('#queueReady').disabled);
+ assert.ok(await tickerPage.locator('#achievementTicker').isVisible(),'ticker remains visible while finding players');
+ assert.equal(await tickerPage.locator('.recognition-bar').isVisible(),false,'commendations remain menu only');
+ await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('Queue Rival'),null,{timeout:20000});
+ const queueGeometry=()=>tickerPage.evaluate(()=>['#achievementTicker','#phaseTitle','#phaseInfo','#queueReady','#restart'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
+ const queueBefore=await queueGeometry(),queueX=await textX();
+ await tickerPage.waitForTimeout(400);
+ assert.ok(await textX()<queueX-5,'queue ticker scrolls right to left');
+ assert.deepEqual(await queueGeometry(),queueBefore,'ticker does not move queue countdown or controls');
+ await tickerPage.screenshot({path:'qa-artifacts/queue-live-ticker.png'});
+ await tickerPage.locator('#queueReady').click();
+ await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='draft',null,{timeout:20000});
+ assert.equal(await tickerPage.locator('#achievementTicker').isVisible(),false,'ticker hidden once drafting begins');
+ await tickerPage.locator('#restart').click();
  await tickerPage.close();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  await page.addInitScript(()=>{if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
