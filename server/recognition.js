@@ -4,7 +4,8 @@ import {summarizeMatch} from '../src/match-summary.js';
 export const HONORS=Object.freeze(['well-played','clever-build','worthy-rival','looking-sharp']);
 const DAY=86400000;
 const empty=()=>Object.fromEntries(HONORS.map(kind=>[kind,0]));
-// Recoverable accounts only. Recognition is independent of private match history.
+// Device profiles and recoverable accounts; recognition is independent of private match history.
+export const QUICK_VICTORY_ROUNDS=8,ROUND_STREAK_MIN=5;
 export function openRecognition(db,{now=Date.now}={}){
  db.exec(`
  CREATE TABLE IF NOT EXISTS recognition_preferences(
@@ -61,7 +62,7 @@ export function openRecognition(db,{now=Date.now}={}){
  const setKind=q('UPDATE recognition_opponents SET kind=? WHERE handle=? AND kind IS NULL');
  const increment=q('INSERT INTO recognition_totals VALUES(?,?,1) ON CONFLICT(account_id,kind) DO UPDATE SET count=count+1');
  const addHighlight=q('INSERT INTO recognition_highlights VALUES(?,?,?,?) ON CONFLICT(account_id,kind) DO UPDATE SET value=excluded.value,achieved_at=excluded.achieved_at');
- const highlights=q('SELECT a.name,h.kind,h.value FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60');
+ const highlights=q('SELECT a.name,h.kind,h.value FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? AND ((h.kind=\'victory\' AND h.value BETWEEN 1 AND 8) OR (h.kind=\'close-victory\' AND h.value=1) OR (h.kind=\'round-streak\' AND h.value>=5)) ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60');
  const oldRecent=q('DELETE FROM recognition_recent WHERE completed_at<=?');
  const oldCooldown=q('DELETE FROM recognition_cooldowns WHERE awarded_at<=?');
  const oldHighlights=q('DELETE FROM recognition_highlights WHERE achieved_at<=?');
@@ -96,12 +97,12 @@ export function openRecognition(db,{now=Date.now}={}){
     if(!profile.get(person.id).public_highlights)continue;
     const report=summarizeMatch(match,person.seat);
     if(report.placement===1&&report.totalRounds>0){
-     addHighlight.run(person.id,'victory',report.totalRounds,t);
+     if(report.totalRounds<=QUICK_VICTORY_ROUNDS)addHighlight.run(person.id,'victory',report.totalRounds,t);
      if(match.players[person.seat].hp===1)addHighlight.run(person.id,'close-victory',1,t);
     }
     let streak=0,best=0;
     for(const round of match.history||[]){streak=round.ranking[0]===person.seat?streak+1:0;best=Math.max(streak,best);}
-    if(best>=3)addHighlight.run(person.id,'round-streak',best,t);
+    if(best>=ROUND_STREAK_MIN)addHighlight.run(person.id,'round-streak',best,t);
    }
    return true;
   });
