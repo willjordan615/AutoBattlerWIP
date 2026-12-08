@@ -9,23 +9,30 @@ import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=202
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-living-combat-563';
 import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-living-combat-563';
 
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-living-combat-563';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-living-combat-563';
+
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,control,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
  let active=false,encounter=null,seed=0,timer=null,last=0,acc=0,visual=null,previous=null,camera=null,effects=[],pausedOverride=null,attacks=0,defeats=0;
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
+ const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint});
  const reduced=()=>settingsFor().reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const showcaseEnabled=()=>illustratedFor()&&!reduced();
  const paused=()=>pausedOverride??reduced();
  const updateControl=()=>{if(!control)return;const stop=paused();control.textContent=stop?'Play arena':'Pause arena';control.setAttribute('aria-pressed',String(stop));canvas.dataset.paused=String(stop);};
  const menuProfile=()=>{const p=profileFor();return {...p,fps:Math.min(30,p.fps),scale:Math.min(1,p.scale),effectLimit:Math.min(64,p.effectLimit),damageNumbers:false};};
  function reset(){
   seed=seedFor();encounter=createMenuEncounter(readMenuSquad(storage),seed);
-  attacks=0;defeats=0;motion.reset();visual=motion.decorate(encounter.battle);previous=null;camera=null;effects=[];particles.clear();acc=0;last=performance.now();
+  attacks=0;defeats=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;camera=null;effects=[];particles.clear();acc=0;last=performance.now();
  }
  function cancel(){if(timer!==null)clearTimeout(timer);timer=null;}
  function step(p){
   previous=motionSnapshot(visual);
-  const dead=encounter.step(),b=encounter.battle;
+  const enabled=showcaseEnabled();
+  const dead=encounter.step({holdSpawns:showcase.holdSpawns(encounter.battle.time,enabled)}),b=encounter.battle;
+  showcase.update(b,enabled);
   attacks+=b.visualEvents.filter(e=>e.kind==='attackRelease').length;defeats+=dead.length;
   visual=motion.decorate(b);
   effects=effects.filter(e=>b.time-e.born<e.duration);
@@ -43,12 +50,14 @@ export function createMenuScene({canvas,control,standees,settingsFor,profileFor,
  }
  function draw(alpha=1){
   if(!active||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
-  const settings={...settingsFor(),reducedMotion:reduced()},profile=menuProfile(),standeeActive=illustratedFor();
+  const settings={...settingsFor(),reducedMotion:reduced()},baseProfile=menuProfile(),standeeActive=illustratedFor(),profile=showcase.active&&!settings.reducedMotion?{...baseProfile,qualityFps:Math.max(30,baseProfile.qualityFps)}:baseProfile;
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
-  const battle=liveRenderBattle(previous,visual,alpha);
+  const sampled=liveRenderBattle(previous,visual,alpha),battle=showcaseEnabled()?showcase.pose(sampled):sampled;
   camera=menuCamera({aspect:rect.width/rect.height,headroom:standeeActive?ARENA_HEADROOM:0,units:battle.units,previous:camera,staticView:settings.reducedMotion});
   canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);
+  canvas.dataset.celebrations=String(showcase.started);
+  canvas.dataset.menuEmotes=battle.units.filter(u=>u.owner===0&&u.visualEmote?.id&&u.x>=camera.left&&u.x<=camera.left+camera.width&&u.y>=camera.top&&u.y<=camera.top+camera.height).map(u=>u.visualEmote.id).join(',');
   canvas.dataset.visibleEnemies=String(battle.units.filter(u=>u.owner===1&&u.hp>0&&u.x>=camera.left&&u.x<=camera.left+camera.width&&u.y>=camera.top&&u.y<=camera.top+camera.height).length);
   const w=Math.max(1,Math.round(camera.width*profile.scale)),h=Math.max(1,Math.round(camera.height*profile.scale));
   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;

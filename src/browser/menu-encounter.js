@@ -74,10 +74,10 @@ export function createMenuEncounter(squad,seed=1){
   battle.units.push(enemy);return true;
  }
  addEnemy(true);addEnemy(true);nextSpawn=.65;
- function step(){
+ function step({holdSpawns=false}={}){
   // The regular tick retains its ordinary fixed timestep. Its round result is
   // deliberately discarded; this state never enters match orchestration.
-  if(battle.time>=nextSpawn){
+  if(!holdSpawns&&battle.time>=nextSpawn){
    addEnemy();nextSpawn=battle.time+.55+random()*.65;
   }
   tick(battle,STEP);

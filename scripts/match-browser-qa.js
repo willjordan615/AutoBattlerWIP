@@ -26,6 +26,11 @@ try{
  assert.ok(Number(await living.getAttribute('data-visible-enemies'))>0,'initial portrait shot contains visible challengers');
  await page.waitForFunction(()=>Number(document.querySelector('#menuArena').dataset.attacks)>0,null,{timeout:15000});
  await page.waitForFunction(()=>Number(document.querySelector('#menuArena').dataset.defeats)>0,null,{timeout:20000});
+ await page.waitForFunction(()=>{const d=document.querySelector('#menuArena').dataset;return Number(d.celebrations)>0&&!!d.menuEmotes&&d.visibleEnemies==='0';},null,{timeout:45000});
+ assert.ok((await living.getAttribute('data-menu-emotes')).length>0,'actual equipped cosmetic clip visible in a quiet wave break');
+ await page.screenshot({path:'qa-artifacts/menu-celebration-portrait.png'});
+ await page.waitForFunction(()=>Number(document.querySelector('#menuArena').dataset.visibleEnemies)>0,null,{timeout:15000});
+
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.waitForFunction(()=>document.querySelector('#menuArena').dataset.paused==='true');
  const stopped=await living.getAttribute('data-tick');await page.waitForTimeout(400);
