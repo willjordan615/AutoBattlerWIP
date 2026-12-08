@@ -156,3 +156,15 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #recognitionMenu button,#recognitionOpponent{min-height:27px;padding:3px 4px;font-size:10px}
  #layout[data-phase=mode] #phaseTitle{display:none}
 }
+
+/* Two-row play controls leave room for the recognition strip on wide displays. */
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=mode]>#decision{padding:4px;}
+ #layout[data-phase=mode] #phaseTitle{display:none;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:44px;padding:5px 4px 5px 28px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:14px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
+ .recognition-banner{padding:5px 7px;}
+ #recognitionMenu{margin-bottom:5px;}
+}
