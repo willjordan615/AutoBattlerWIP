@@ -1,14 +1,14 @@
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-08-menu-showcase-564';
-import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-08-menu-showcase-564';
-import {animationFields} from './animation-motion.js?v=2026-12-08-menu-showcase-564';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-08-shared-menu-565';
+import {summonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-08-shared-menu-565';
+import {animationFields} from './animation-motion.js?v=2026-12-08-shared-menu-565';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-08-menu-showcase-564';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-08-menu-showcase-564';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-08-menu-showcase-564';
-import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-08-menu-showcase-564';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-menu-showcase-564';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-08-shared-menu-565';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-08-shared-menu-565';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-08-shared-menu-565';
+import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-08-shared-menu-565';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-shared-menu-565';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r16';
-import {teamFill} from '../mobility-visual.js?v=2026-12-08-menu-showcase-564';
+import {teamFill} from '../mobility-visual.js?v=2026-12-08-shared-menu-565';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.

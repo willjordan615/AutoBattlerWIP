@@ -1,6 +1,6 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-menu-showcase-564';
-import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-08-menu-showcase-564';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-shared-menu-565';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-08-shared-menu-565';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},

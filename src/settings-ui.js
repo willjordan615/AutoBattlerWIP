@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-menu-showcase-564';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-shared-menu-565';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
