@@ -25,7 +25,12 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts;
  const accountFor=req=>accounts.read(req.headers.cookie);
- const identity=req=>{const a=accountFor(req);return a?{...guests.describe(a.id),name:a.name,account:true}:guests.read(req.headers.cookie);};
+ const identity=req=>{
+  const a=accountFor(req);
+  if(a)return {...guests.describe(a.id),name:a.name,account:true};
+  const guest=guests.read(req.headers.cookie),device=accounts.ensureDevice(guest);
+  return device?{...guest,name:device.name,account:false}:null;
+ };
  const requireIdle=id=>{if(id&&service.hasActiveGuest?.(id))throw new QuickError(409,'Finish or leave Quick Play before switching profiles.');};
  function budget(kind){const t=Date.now();if(t-limitStart>=60000){limitStart=t;guestRequests=historyWrites=accountWrites=0;}if(kind==='guest'?++guestRequests>120:kind==='account'?++accountWrites>60:++historyWrites>120)throw new QuickError(429,'Try again shortly');}
  const server=createServer(async(req,res)=>{
@@ -48,7 +53,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
      if(!guest)throw new QuickError(401,'Guest profile required');
      requireIdle(guest.id);
      const result=accounts.create(guest);if(!result)throw new QuickError(503,'Account capacity reached');
-     res.setHeader('Set-Cookie',result.cookie);return json(res,201,{account:true,name:result.account.name,recoveryCode:result.code});
+     res.setHeader('Set-Cookie',[result.cookie,guests.clear()]);return json(res,201,{account:true,name:result.account.name,recoveryCode:result.code});
     }
     if(path==='/api/account/sign-in'){
      if(!exact(['code'])||typeof v.code!=='string')throw new QuickError(400,'Expected a recovery code');
@@ -80,12 +85,12 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
    }
    if(path==='/api/recognition/feed'&&req.method==='GET')return json(res,200,{highlights:history.recognition.feed()});
    if(path==='/api/recognition'||path==='/api/recognition/award'){
-    const a=accountFor(req);
-    if(!a)throw new QuickError(401,'Account required');
+    const a=identity(req);
+    if(!a)throw new QuickError(401,'Profile required');
     if(path==='/api/recognition'&&req.method==='GET')return json(res,200,history.recognition.read(a.id));
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     budget('account');const v=await body(req);
-    if(accountFor(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
+    if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
     if(path==='/api/recognition'){
      if(Object.keys(v).length!==2||typeof v.enabled!=='boolean'||typeof v.publicHighlights!=='boolean')throw new QuickError(400,'Invalid recognition preference');
      return json(res,200,history.recognition.set(a.id,v));
@@ -109,8 +114,11 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
     await body(req);
     const account=accountFor(req);if(account)return json(res,200,{name:account.name,account:true});
-    const {profile,cookie}=guests.issue(guests.read(req.headers.cookie));
-    res.setHeader('Set-Cookie',cookie);return json(res,200,{name:profile.name});
+    const previous=guests.read(req.headers.cookie);
+    const existing=accounts.ensureDevice(previous,{renew:true});
+    const {profile,cookie}=guests.issue(existing?previous:null);
+    if(!existing&&!accounts.ensureDevice(profile,{renew:true}))throw new QuickError(503,'Profile capacity reached');
+    res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});
    }
    if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST'){
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
