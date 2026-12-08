@@ -39,7 +39,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
    resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  }
  function draw(alpha=1){
-  if(!active||!encounter||document.hidden||!ctx)return;
+  if(!active||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
   const settings={...settingsFor(),reducedMotion:reduced()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
@@ -63,7 +63,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   timer=setTimeout(frame,Math.max(4,1000/p.fps-(performance.now()-now)));
  }
  function refresh(){
-  cancel();if(!active||document.hidden)return;
+  cancel();if(!active||document.hidden||!canvas.ownerDocument)return;
   if(!encounter)reset();
   last=performance.now();acc=0;draw();
   if(!reduced())timer=setTimeout(frame,1000/menuProfile().fps);
@@ -73,7 +73,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   if(active)return;
   active=true;canvas.hidden=false;reset();refresh();
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else refresh();});
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden)cancel();else refresh();});
  globalThis.addEventListener?.('pagehide',cancel);
  globalThis.addEventListener?.('pageshow',refresh);
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
