@@ -62,3 +62,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Codex glyph tiles use the draft category palette, square icon frames and one non-wrapping category strip. Use unused vertical surround for the lesson without moving the arena. Browser QA must assert actual computed carousel styles, successful stylesheet delivery, visible square glyphs and lesson heading/result; DOM presence alone is insufficient.
 
 - Codex rotation uses a bounded virtual ellipse with persistent glyph buttons, sampled angular keyframes, depth-based scale/stacking, and interruptible movement. Reduced motion selects immediately; no independent continuous animation loop. Verify actual intermediate motion and node identity, not only selected text.
+
+- Each Codex teaching loop summons the actors before the first fixed step and desummons them after a brief result beat, using the shared scene handoff pose. Keep observed result text through the automatic exit and next arrival. Reduced motion skips fades and uses a brief static result beat. Pause, replay, module changes, visibility and menu handoffs must not add simulation steps or independent animation loops.

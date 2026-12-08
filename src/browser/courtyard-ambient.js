@@ -1,8 +1,8 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-585';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-586';
 // Decoration only: independent of combat RNG, unit effects and particle budgets.
 // Low contrast, behind characters, with static alternatives on Saver/reduced motion.
-import {paintBanner} from '../courtyard-art.js?v=2026-12-08-codex-585';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-585';
+import {paintBanner} from '../courtyard-art.js?v=2026-12-08-codex-586';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-586';
 export const BANNERS=Object.freeze([116,360,604]);
 export const TORCHES=Object.freeze([238,482]);
 const cache=createVfxSpriteCache(2);
