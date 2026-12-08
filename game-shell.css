@@ -778,3 +778,59 @@ main:has(>#layout[data-phase=fight])>#gameHud{
 @media(prefers-reduced-motion:reduce){
  #layout[data-phase=fight] #combatEventTray{animation:none}
 }
+
+
+/* Landscape and desktop already have a dedicated information rail. Place the
+   event stream in that spare space, never over the fitted battlefield. */
+@media(min-width:1101px), (orientation:landscape) and (min-width:500px){
+ #layout[data-phase=fight] #eventTrayToggle{
+  position:static;flex:none;width:30px;height:30px;min-height:30px
+ }
+ #layout[data-phase=fight][data-event-tray=open]{
+  grid-template-areas:"arena head" "arena squad" "arena inspector" "arena events";
+  grid-template-rows:auto minmax(0,max-content) minmax(24px,1fr) minmax(42px,30%)
+ }
+ #layout[data-phase=fight][data-event-tray=open][data-combat-tray=closed]{
+  grid-template-areas:"arena head" "arena events";
+  grid-template-rows:auto minmax(0,1fr)
+ }
+ #layout[data-phase=fight] #combatEventTray{
+  grid-area:events;position:static;inset:auto;align-self:stretch;
+  width:100%;max-height:100%;min-height:0;padding:5px 7px;
+  border-radius:0;border:0;border-top:1px solid var(--hud-separator);
+  background:transparent;box-shadow:none;animation:none
+ }
+ #layout[data-phase=fight] #combatEventFeed{flex:1}
+ #layout[data-phase=fight][data-event-tray=open] #fighterInfo:not([open]){
+  align-self:start
+ }
+ #layout[data-phase=fight] #decision>#restart{
+  background:transparent;border-color:var(--hud-separator);color:var(--hud-muted)
+ }
+}
+@media(orientation:landscape) and (min-width:500px) and (max-height:600px){
+ #layout[data-phase=fight][data-event-tray=open]{
+  grid-template-rows:auto minmax(0,max-content) minmax(20px,1fr) minmax(38px,28%)
+ }
+ #layout[data-phase=fight][data-event-tray=open][data-combat-tray=closed]{
+  grid-template-rows:auto minmax(0,1fr)
+ }
+ #layout[data-phase=fight][data-event-tray=open] #fighterInfo[open]{
+  grid-area:1/2/4/3
+ }
+ #layout[data-phase=fight] #eventTrayToggle{width:27px;height:27px;min-height:27px}
+ #layout[data-phase=fight] #combatEventTray{gap:2px;padding:3px 5px}
+ #layout[data-phase=fight] #combatEventFeed{font-size:10px}
+}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] .battle-head>h2{display:none}
+ #layout[data-phase=fight] .round-playback{justify-content:flex-start}
+ #layout[data-phase=fight] #combatTrayToggle{margin-left:auto}
+}
+@media(orientation:portrait) and (min-height:780px) and (max-width:1100px){
+ #layout[data-phase=fight][data-portrait-camera=follow][data-combat-tray=open]:has(.portrait-team-roster[data-compact=true])>#battlePanel{
+  --combat-dock-height:clamp(164px,24dvh,220px)
+ }
+ #layout[data-phase=fight] .portrait-team-roster[data-compact=true]{max-height:70%}
+}
+#combatEventTray[data-static=true]{animation:none!important}
