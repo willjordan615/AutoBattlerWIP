@@ -144,6 +144,12 @@ try{
  assert.ok((await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'primary play uses static material depth');
  assert.notEqual(await page.locator('#choices .mode-choice[data-art=quick]').evaluate(el=>getComputedStyle(el).backgroundImage),await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage),'primary and secondary actions distinct');
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isDisabled(),'ranked remains disabled');
+ const secondaryStyles=await page.locator('#choices .mode-choice:is([data-art=armory],[data-art=guide],[data-art=options])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el),icon=getComputedStyle(el,'::before'),label=getComputedStyle(el.querySelector('strong'));return {height:s.height,padding:s.padding,background:s.backgroundColor,border:s.borderColor,iconSize:icon.width+' '+icon.height,iconColor:icon.backgroundColor,iconDisplay:icon.display,iconPosition:icon.position,mask:icon.maskImage,labelFont:label.fontFamily+' '+label.fontSize+' '+label.fontWeight,content:icon.content};}));
+ assert.equal(secondaryStyles.length,3);
+ const {mask:armoryMask,...armoryStyle}=secondaryStyles[0],{mask:guideMask,...guideStyle}=secondaryStyles[1],{mask:optionsMask,...optionsStyle}=secondaryStyles[2];
+ assert.deepEqual(guideStyle,armoryStyle,'Field Guide shares secondary button and glyph styling');
+ assert.deepEqual(guideStyle,optionsStyle,'Field Guide matches Options');
+ assert.ok(guideMask.startsWith('url(')&&guideMask!==armoryMask&&guideMask!==optionsMask,'Field Guide has its own outlined glyph');
  // Fullscreen is optional; exercise the real browser API where available.
  const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
  if(fullscreenSupported){

@@ -183,4 +183,3 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;white-space:normal;}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
-#layout[data-phase=mode] #choices>.mode-choice[data-art=guide]::before{content:'▤';display:grid;place-items:center;color:var(--ui-muted);font-size:20px;background:none;}
