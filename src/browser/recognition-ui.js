@@ -7,11 +7,28 @@ export function highlightText(h){
   default:return '';
  }
 }
-export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{}}={}){
+// A highlight passes once per page visit, not on a perpetual loop.
+export function createAchievementQueue({limit=256}={}){
+ const seen=new Set();
+ let pending=[];
+ function replace(highlights){
+  pending=highlights.filter(h=>highlightText(h)).map(h=>highlightText(h)).filter((text,i,all)=>!seen.has(text)&&all.indexOf(text)===i);
+ }
+ function take(){
+  const text=pending.shift();
+  if(!text)return null;
+  seen.add(text);
+  if(seen.size>limit)seen.delete(seen.values().next().value);
+  return text;
+ }
+ return {replace,take};
+}
+export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
- const banner=$('recognitionBanner'),next=$('recognitionNext'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
- let phase=null,data=null,feed=[],index=0,revision=0,busy=false,loading=false,refreshAt=0;
+ const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
+ let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
+ const queue=createAchievementQueue();
  const node=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
  async function api(path,body){
   const res=await request('/api/recognition'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -19,9 +36,20 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||'Recognition unavailable');}
   return res.json();
  }
- function drawBanner(){
-  banner.textContent=feed.length?highlightText(feed[index%feed.length]):'The arena awaits its next tale.';
-  next.hidden=feed.length<2;
+ function hideTicker(){
+  if(tickerTimer!==null)clearTimeout(tickerTimer);
+  tickerTimer=null;ticker.hidden=true;banner.textContent='';
+ }
+ function playTicker(){
+  if(phase!=='mode'||doc.hidden||tickerTimer!==null)return;
+  const text=queue.take();
+  if(!text){hideTicker();return;}
+  ticker.dataset.static=String(reducedMotion());banner.textContent=text;
+  ticker.hidden=false;
+  tickerTimer=setTimeout(()=>{
+   hideTicker();
+   tickerTimer=setTimeout(()=>{tickerTimer=null;playTicker();},2000);
+  },12000);
  }
  function paint(){
   const prior=select.value;
@@ -49,7 +77,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){feed=(results[0].value?.highlights||[]).filter(highlightText);index%=Math.max(feed.length,1);drawBanner();}
+   if(results[0].status==='fulfilled'){const entries=results[0].value?.highlights||[];queue.replace(entries);if(!ticker.hidden&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
@@ -75,28 +103,27 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    if(token!==revision)return;
    if(!result)throw Error('Sign in again');
    data=result;refreshAt=0;privacyStatus.textContent=value.enabled?'Recognition preferences saved.':'Recognition disabled and saved honors removed.';
-   feed=[];drawBanner();
+   queue.replace([]);hideTicker();
   }catch(e){if(token===revision)privacyStatus.textContent=e.message;}
   finally{if(token===revision){busy=false;paint();}}
  }
- next.onclick=()=>{index=(index+1)%Math.max(feed.length,1);drawBanner();};
  select.onchange=()=>{gg.disabled=more.disabled=busy||!select.value;};
  gg.onclick=()=>award('well-played');
  more.onclick=()=>{choices.hidden=false;rows.hidden=true;$('recognitionDialogTitle').textContent='Commend '+select.selectedOptions[0].textContent;dialog.showModal();};
  profile.onclick=()=>{choices.hidden=true;rows.hidden=false;$('recognitionDialogTitle').textContent='Your honors';dialog.showModal();};
  for(const [kind,label] of Object.entries(HONORS)){const b=node('button',label);b.type='button';b.className='secondary';b.onclick=()=>award(kind);choices.append(b);}
  enabled.onchange=save;publicHighlights.onchange=save;
- drawBanner();paint();
+ hideTicker();paint();
  function sync(view){
   if(view===phase)return;phase=view;root.hidden=view!=='mode';
+  if(view!=='mode'){hideTicker();queue.replace([]);}
   if(view==='mode'||view==='options')refresh(true);
  }
- function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
+ function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.replace([]);status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||phase!=='mode')return;
-  if(feed.length>1){index=(index+1)%feed.length;drawBanner();}
   refresh();
  },10000);
- doc.addEventListener?.('visibilitychange',()=>{if(!doc.hidden&&phase==='mode')refresh();});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.replace([]);}else if(phase==='mode')refresh(true);});
  return {sync,identityChanged};
 }
