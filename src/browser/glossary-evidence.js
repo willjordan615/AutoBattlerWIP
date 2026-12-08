@@ -1,3 +1,4 @@
+import {KNOCKBACK_PER_STACK} from '../engine/config.js?v=engine-360-r16';
 // Observed teaching outcomes only. Never synthesize an effect for the presentation.
 import {stats,attackWindup,targetScoreDetails,ATTACK_TIMING,PROJECTILE_SPEED,PROJECTILE_RADIUS} from '../simulation.js?v=engine-360-r16';
 import {TACTIC_DEFINITIONS} from '../engine/module-registry.js?v=engine-360-r16';
@@ -7,6 +8,7 @@ export function initialRule(card,b,control){
  const u=b.units[0],v=control.units[0],s=stats(u),z=stats(v),k=card.key;
  const labels={hp:'Max HP',damage:'Base attack damage',speed:'Movement speed',range:'Reach',defense:'Defense',radius:'Body radius',rate:'Attack interval'};
  const changes=Object.entries(labels).filter(([key])=>Math.abs(s[key]-z[key])>1e-7).map(([key,label])=>label+': '+fmt(z[key])+' → '+fmt(s[key])+(key==='rate'?'s':''));
+ if(k==='knockback')changes.push('Nominal push per hit: '+fmt(z.knockback*KNOCKBACK_PER_STACK)+' → '+fmt(s.knockback*KNOCKBACK_PER_STACK)+' units');
  if(k==='velocity')changes.push(u.type==='ranged'?'Projectile speed: '+PROJECTILE_SPEED+' → '+fmt(PROJECTILE_SPEED*(1+.25*u.chassis.mods.velocity)):'Windup: '+fmt(attackWindup(v))+'s → '+fmt(attackWindup(u))+'s');
  if(k==='projectiles')changes.push('Attack lanes: '+z.projectiles+' → '+s.projectiles);
  if(k==='piercing')changes.push('Additional possible contacts per lane: '+z.piercing+' → '+s.piercing);
@@ -73,7 +75,7 @@ export function observeBenefit(card,b,previous=null){
   const penalty=Math.min(2.4,.9*u.chassis.mods.restless)*Math.max(0,1-(b.time-u.lastAttackAt)/3);
   if(penalty>0)return result('Previously struck opponent targeting score reduced by '+fmt(penalty),penalty);
  }
- if(k==='knockback'&&ev('damage',e=>e.owner===1)&&u.combatStats.damage>0)return result('Landed hit with '+fmt(4*u.chassis.mods.knockback)+' units of nominal knockback');
+ if(k==='knockback'&&tele.actualDisplacement>0)return result(fmt(tele.actualDisplacement)+' total units of actual knockback · '+fmt(KNOCKBACK_PER_STACK*u.chassis.mods.knockback)+' nominal per hit',tele.actualDisplacement);
  if(['area','range','piercing','projectiles'].includes(k)){
   if(delivered>0)return result(fmt(delivered)+' damage delivered by the expanded attack geometry',delivered+1);
   const shots=b.projectiles.filter(p=>p.source===u);

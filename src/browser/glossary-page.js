@@ -1,15 +1,15 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-codex-589';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-codex-589';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-knockback-590';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-knockback-590';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-589';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-codex-589';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-589';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-589';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-589';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-589';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-589';
-import {moduleMask} from './module-glyphs.js?v=2026-12-08-codex-589';
-import {sceneSummonPose} from './summoning.js?v=2026-12-08-codex-589';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-knockback-590';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-knockback-590';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-knockback-590';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-knockback-590';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-knockback-590';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-knockback-590';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-knockback-590';
+import {moduleMask} from './module-glyphs.js?v=2026-12-08-knockback-590';
+import {sceneSummonPose} from './summoning.js?v=2026-12-08-knockback-590';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

@@ -1,3 +1,4 @@
+import {KNOCKBACK_PER_STACK} from './engine/config.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r16';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
@@ -34,7 +35,7 @@ export const DETAILS={
  'attack:projectiles':'Add one attack lane per stack, spreading attacks across additional directions. Ranged fighters fire extra projectiles; melee fighters gain additional attack lanes. Each enemy can be hit only once per ranged volley or melee release.',
  'attack:piercing':'Each stack allows a projectile to pass through one more enemy, or a melee attack to hit one additional enemy within its committed footprint. Terrain still stops projectiles; each enemy can be hit only once per release.',
  'attack:area':'Each stack adds 9 units of melee reach and 12° of melee arc, or 3 units of projectile collision radius for ranged attacks. It does not increase projectile travel distance.',
- 'attack:knockback':'Each stack pushes an enemy 4 arena units away from the attacker on a landed hit, subject to walls and arena boundaries.',
+ 'attack:knockback':`Each stack pushes an enemy ${KNOCKBACK_PER_STACK} arena units away from the attacker on a landed hit, subject to walls and arena boundaries.`,
  'attack:taunt':'A landed hit forces a surviving target to focus this fighter for 0.25 seconds per stack. Further hits refresh the effect; it ends early if the attacker is defeated.',
  'attack:range':'Each stack adds 8 units of attack range or projectile travel distance. It does not widen melee arcs or projectiles.',
  'attack:sunder':'A landed hit reduces the target\'s defense against subsequent attacks for 2 seconds, by 1 per stack (maximum 3). New hits refresh the effect rather than stacking beyond the cap; the applying hit does not benefit.',
@@ -102,7 +103,7 @@ export const SUMMARIES={
  'attack:projectiles':'+1 spread attack lane · each enemy hit once per release',
  'attack:piercing':'+1 enemy hit through the attack footprint',
  'attack:area':'Melee: +9 reach, +12° arc · Ranged: +3 hit radius',
- 'attack:knockback':'Push struck enemies +4 units per stack',
+ 'attack:knockback':`Push struck enemies +${KNOCKBACK_PER_STACK} units per stack`,
  'attack:taunt':'Force struck enemy to target you · +0.25s per stack',
  'attack:range':'+8 reach or projectile travel per stack',
  'attack:sunder':'Lower defense for subsequent hits · max −3',

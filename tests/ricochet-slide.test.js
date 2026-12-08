@@ -16,7 +16,7 @@ function fixture({offset=0,stacks=1,resolve=0,arena=ARENAS[0]}={}){
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} differs from ${b}`);
 test('Melee Ricochet respects footprint side, stacks, cap, Resolve and combined Knockback',()=>{
  for(const [offset,stacks,knockback,resolve,x,y] of [
- [10,1,0,0,250,226],[-10,1,0,0,250,174],[0,2,2,0,258,232],[0,9,0,0,250,264],[0,1,0,1,250,203.2]]){
+ [10,1,0,0,250,226],[-10,1,0,0,250,174],[0,2,2,0,266,232],[0,9,0,0,250,264],[0,1,0,1,250,203.2]]){
   const {state,target,hit}=fixture({offset,stacks,resolve});
   assert.equal(applyRicochetSlide(state,{...hit,knockback}),true);
   near(target.x,x);near(target.y,y);

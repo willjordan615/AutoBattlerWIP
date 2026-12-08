@@ -11,7 +11,7 @@ import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} fr
 import {resolveCollision} from './collision.js?v=engine-360-r16';
 import {flankAccess} from './utility-revisions.js?v=engine-360-r16';
 import {advanceProjectiles} from './projectiles.js?v=engine-360-r16';
-import {resolveAttackModules,environmentalAttacks,applyRicochetSlide} from './effects.js?v=engine-360-r16';
+import {resolveAttackModules,environmentalAttacks,applyRicochetSlide,applyKnockback} from './effects.js?v=engine-360-r16';
 
 // Presentation-only outcomes, derived from existing evasion-filtered contacts.
 // A volley remains unresolved until its final lane expires; one successful
@@ -259,7 +259,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // Multiple simultaneous taunts resolve deterministically in attack processing order.
  for(const a of resolved){if(a.taunt>0&&a.source.hp>0&&a.target.hp>0){a.target.tauntedBy=a.source.id;a.target.tauntedUntil=state.time+.25*a.taunt}}
  const slideContacts=new Set();
- for(const a of resolved){const key=a.attackId==null?a:a.source.id+':'+a.attackId+':'+a.target.id;if(slideContacts.has(key))continue;if(applyRicochetSlide(state,a)){slideContacts.add(key);continue;}if(a.knockback&&a.target.hp>0){if(a.target.steadfastUntil>state.time)measure(state,a.target,'steadfast','nominalKnockbackAvoided',a.knockback*4*(1-1/(1+(a.target.steadfastStrength||0))));const d=Math.max(1,distance(a.source,a.target));a.target.x+=(a.target.x-a.source.x)/d*a.knockback*4/(a.target.steadfastUntil>state.time?1+(a.target.steadfastStrength||0):1);a.target.y+=(a.target.y-a.source.y)/d*a.knockback*4/(a.target.steadfastUntil>state.time?1+(a.target.steadfastStrength||0):1);bound(a.target,state.arena)}}
+ for(const a of resolved){const key=a.attackId==null?a:a.source.id+':'+a.attackId+':'+a.target.id;if(slideContacts.has(key))continue;if(applyRicochetSlide(state,a)){slideContacts.add(key);continue;}applyKnockback(state,a);}
  for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;state.events.push(state.players[u.owner].name+' '+CHASSIS[u.type].name+' defeated');}
  const nowAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated')}
  if(nowAlive.size<=1||state.time>=DURATION)return [...nowAlive];return null}

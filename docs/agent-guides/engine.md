@@ -25,3 +25,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Baseline maneuver: safely hold for an actually approaching opponent when neither current attack access nor incoming exposure demands action. Drafted local maneuvers broaden situational holding and withdrawal. The baseline has a separate matched legacy-control audit; do not equate reduced movement with better combat.
 
 - Draft bots use Horizon Hybrid: profile evaluation plus bounded learned multi-round correction, skill-scaled for live bots. Full-strength `horizonBlend` is the explicit audit policy for matched module/build testing; `candidate` is the profile-only control. Preserve varied competence and seeded personalities, not universal optimum play. See docs/bot-profiles.md and docs/empirical-draft.md.
+
+- Knockback has an eight-arena-unit radial push per stack; use the shared engine constant for plain hits, Ricochet combinations, resistance telemetry and player-facing descriptions. Repulsion, Ricochet lateral distance, Follow Through and personal mobility distances remain independent.

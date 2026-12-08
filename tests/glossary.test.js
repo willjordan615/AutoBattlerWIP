@@ -38,3 +38,10 @@ test('all codex examples exhibit their named mechanic',()=>{
  }
  assert.deepEqual(missed,[],'Unobserved teaching examples must be tuned before release');
 });
+
+test('Knockback Codex reports real displacement and the new per-hit value',()=>{
+ const card=entries.find(c=>c.key==='knockback'),b=createGlossaryBattle(card),control=createGlossaryBattle(card,{enabled:false});
+ assert.ok(initialRule(card,b,control).some(s=>s.includes('0 → 8 units')));
+ let evidence;for(let i=0;i<120&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
+ assert.ok(evidence?.value>0);assert.match(evidence.label,/actual knockback.*8 nominal per hit/);
+});

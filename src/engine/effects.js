@@ -1,8 +1,8 @@
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
-import {distance,clearLine} from './geometry.js?v=engine-360-r16';
+import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {CHASSIS,radiusOf,KNOCKBACK_PER_STACK} from './config.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -29,6 +29,18 @@ function traveledRecently(u,now){
 }
 // Credit directly measurable damage without pretending the engine can isolate the
 // counterfactual value of positioning, CC, attack range, target choice or mobility.
+// Knockback uses the same radial distance for ordinary and Ricochet-combined impacts.
+export function applyKnockback(state,{source,target,knockback}){
+ if(!knockback||target.hp<=0)return 0;
+ const nominal=knockback*KNOCKBACK_PER_STACK,stability=target.steadfastUntil>state.time?1+(target.steadfastStrength||0):1;
+ const push=nominal/stability;
+ if(stability>1)measure(state,target,'steadfast','nominalKnockbackAvoided',nominal-push);
+ const x=target.x,y=target.y,d=Math.max(1,distance(source,target));
+ target.x+=(x-source.x)/d*push;target.y+=(y-source.y)/d*push;bound(target,state.arena);
+ const moved=Math.hypot(target.x-x,target.y-y);
+ measure(state,source,'knockback','actualDisplacement',moved);
+ return moved;
+}
 // Melee Ricochet uses the committed attack footprint, not the actor's later facing.
 export function applyRicochetSlide(state,hit){
  const {source,target}=hit;
@@ -41,7 +53,7 @@ export function applyRicochetSlide(state,hit){
  const sign=side< -1e-8?-1:1;
  const stability=target.steadfastUntil>state.time?1+(target.steadfastStrength||0):1;
  const lateral=16*stacks*(1-resolveResistance(target))/stability;
- const radial=(hit.knockback||0)*4/stability;
+ const radial=(hit.knockback||0)*KNOCKBACK_PER_STACK/stability;
  const dx=lx*sign*lateral+fx*radial,dy=ly*sign*lateral+fy*radial;
  const before={x:target.x,y:target.y},r=radiusOf(target)+3;
  const length=Math.hypot(dx,dy);
@@ -71,7 +83,7 @@ export function applyRicochetSlide(state,hit){
    state.visualEvents.push({kind:'reaction',ability:'ricochet',owner:target.owner,x:target.x,y:target.y});
   }else measure(state,source,'ricochet','immuneCollisions');
  }
- if(radial&&stability>1)measure(state,target,'steadfast','nominalKnockbackAvoided',hit.knockback*4-radial);
+ if(radial&&stability>1)measure(state,target,'steadfast','nominalKnockbackAvoided',hit.knockback*KNOCKBACK_PER_STACK-radial);
  if(resolveResistance(target))measure(state,target,'resolve','nominalSlideDistanceAvoided',16*stacks*resolveResistance(target)/stability);
  if(moved>1e-8){
   target.navigation=null;target.navProgress=null;

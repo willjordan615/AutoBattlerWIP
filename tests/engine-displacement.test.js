@@ -192,3 +192,19 @@ test('production Disengage can decline a retreat with no meaningful incoming pre
  assert.ok(startAttack(b,u,t));advanceAttack(b,u,t,stats(u),1,[]);
  assert.equal(u.disengageUntil||0,0);
 });
+
+import {applyKnockback} from '../src/engine/effects.js';
+test('Knockback moves eight arena units per stack and respects Steadfast and walls',()=>{
+ const b=spawn(players(),ARENAS[0],4519),source=b.units[0],target=b.units[1];b.units=[source,target];b.time=1;b.moduleTelemetry={};
+ source.x=200;source.y=220;target.x=250;target.y=220;
+ assert.equal(applyKnockback(b,{source,target,knockback:1}),8);assert.equal(target.x,258);
+ assert.equal(applyKnockback(b,{source,target,knockback:2}),16);assert.equal(target.x,274);
+ target.steadfastUntil=2;target.steadfastStrength=1;
+ assert.equal(applyKnockback(b,{source,target,knockback:2}),8);assert.equal(target.x,282);
+ assert.equal(b.moduleTelemetry[target.id].steadfast.nominalKnockbackAvoided,8);
+ target.steadfastUntil=0;target.x=700-radiusOf(target)-3-2;
+ assert.equal(applyKnockback(b,{source,target,knockback:1}),2);
+ assert.equal(b.moduleTelemetry[source.id].knockback.actualDisplacement,34);
+ assert.match(DETAILS['attack:knockback'],/8 arena units/);
+ assert.match(SUMMARIES['attack:knockback'],/\+8 units/);
+});
