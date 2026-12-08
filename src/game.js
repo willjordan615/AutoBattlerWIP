@@ -175,6 +175,8 @@ function checkpoint(){if(!online&&mode==='solo'&&match&&['draft','combat'].inclu
 function resumeSolo(){const saved=loadSolo();if(!saved||view!=='mode')return;mode='solo';match=saved.match;initialTypes=saved.initialTypes;draftArchive=saved.draftArchive;view='draft';chosen=null;try{processBots();render();}catch{clearSolo();reset();$('historyStatus').textContent='Saved match could not be restored.';}}
 const analytics=createPlayAnalytics();
 analytics.enable(analyticsPreference());
+const draftStatsPreference=()=>{try{return localStorage.getItem('ab-share-draft-stats-v1')==='yes';}catch{return false;}};
+const draftConsent=$('draftStatsConsent');draftConsent.checked=draftStatsPreference();draftConsent.onchange=()=>{try{localStorage.setItem('ab-share-draft-stats-v1',draftConsent.checked?'yes':'no');}catch{draftConsent.checked=false;}};
 const consent=$('playtestConsent');consent.checked=analyticsPreference();
 consent.onchange=()=>analytics.enable(consent.checked);
 document.addEventListener?.('visibilitychange',()=>analytics.visibility());
@@ -464,7 +466,7 @@ function updateOnlineClock(){
 function connectQuick(type,resume=null){
  healthGeneration++;setHudConnection('checking',null,true);
  if(online)online.stop();onlineState=null;mode='quick';syncArmory();view='queue';connectionMessage='';setConnectionNotice('');render();
- const client=new QuickClient({shareDraftStats:analyticsPreference,prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
+ const client=new QuickClient({shareDraftStats:draftStatsPreference,prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
   if(online!==client)return;
   setHudConnection('online',client.lastLatencyMs);
   const previous=onlineState,hadError=!!connectionMessage;onlineState=s;syncArmory();onlineObserved=performance.now();connectionMessage='';setConnectionNotice('');
