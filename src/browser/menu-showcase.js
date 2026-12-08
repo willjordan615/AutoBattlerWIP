@@ -1,6 +1,6 @@
 // Menu-only animation showcase. Never alters a real match or chooses un-equipped clips.
-import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-08-shared-menu-565';
-import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-08-shared-menu-565';
+import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-08-living-menu-566';
+import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-08-living-menu-566';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 const ORDER=['victory','group','victory','taunt','victory','idle','victory','entrance'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -64,6 +64,7 @@ export function createMenuShowcase({emotesFor,handPoint,firstBreak=6,interval=10
   if(!menuQuiet(b)){if(stage)finish(b.time);return;}
   if(!stage&&b.time<next)return;
   const units=alive(b);
+  if(!stage&&units.some(u=>u.attack?.phase==='recovery'))return;
   // There are no opponents or outstanding projectiles: settle completed actions
   // before playing a clip. These are isolated menu units, not authoritative units.
   for(const u of units){u.attack=null;u.focus=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.followthroughCommit=null;u.disengageUntil=0;}

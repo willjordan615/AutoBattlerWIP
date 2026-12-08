@@ -1,31 +1,31 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-shared-menu-565';
-import {createMenuEncounter,readMenuSquad} from './menu-encounter.js?v=2026-12-08-shared-menu-565';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-shared-menu-565';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-shared-menu-565';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-shared-menu-565';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-shared-menu-565';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-shared-menu-565';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-shared-menu-565';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-living-menu-566';
+import {createMenuEncounter,readMenuSquad} from './menu-encounter.js?v=2026-12-08-living-menu-566';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-living-menu-566';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-living-menu-566';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-living-menu-566';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-living-menu-566';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-living-menu-566';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-living-menu-566';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-shared-menu-565';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-shared-menu-565';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-living-menu-566';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-living-menu-566';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
-export function createMenuScene({canvas,control,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,onPlaybackChange=()=>{}}){
+export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,onPlaybackChange=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
- let active=false,encounter=null,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],pausedOverride=null,attacks=0,defeats=0;
+ let active=false,encounter=null,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint});
  const reduced=()=>settingsFor().reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- const showcaseEnabled=()=>illustratedFor()&&!reduced();
- const paused=()=>pausedOverride??reduced();
- const updateControl=()=>{if(!control)return;const stop=paused();control.textContent=stop?'Play arena':'Pause arena';control.setAttribute('aria-pressed',String(stop));canvas.dataset.paused=String(stop);};
+ const paused=()=>settingsFor().livingMenu===false;
+ const showcaseEnabled=()=>illustratedFor()&&!paused();
+ const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
  const menuProfile=()=>{const p=profileFor();return {...p,fps:Math.min(30,p.fps),scale:Math.min(1,p.scale),effectLimit:Math.min(64,p.effectLimit),damageNumbers:false};};
  function reset(){
   seed=seedFor();encounter=createMenuEncounter(readMenuSquad(storage),seed);
-  attacks=0;defeats=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
+  attacks=0;defeats=0;animatedAttackFrames=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
  }
  function step(p){
   previous=motionSnapshot(visual);
@@ -43,13 +43,13 @@ export function createMenuScene({canvas,control,standees,settingsFor,profileFor,
   }
   if(effects.length>p.effectLimit)effects=effects.slice(-p.effectLimit);
   const standeeActive=illustratedFor();
-  particles.sync(visual,p,{battleIdentity:b,standeeActive,reducedMotion:false,
-   appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,
+  particles.sync(visual,p,{battleIdentity:b,standeeActive,reducedMotion:reduced(),
+   animate:!reduced()&&p.qualityFps>20,appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,
    resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  }
  function draw(alpha=1){
   if(!active||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
-  const settings={...settingsFor(),reducedMotion:reduced()},profile=menuProfile(),standeeActive=illustratedFor();
+  const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
   const sampled=liveRenderBattle(previous,visual,alpha),battle=showcaseEnabled()?showcase.pose(sampled):sampled;
@@ -64,10 +64,11 @@ export function createMenuScene({canvas,control,standees,settingsFor,profileFor,
   standees.setAppearanceSeed(seed);
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
-  drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!settings.reducedMotion,appearance,defeats:effects,
+  drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,defeats:effects,
+   onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;},
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{if(!settings.reducedMotion&&profile.qualityFps>20)drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
-  canvas.dataset.renderedTick=String(battle.tick);
+  canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }
  function frame(now){
@@ -82,15 +83,14 @@ export function createMenuScene({canvas,control,standees,settingsFor,profileFor,
   if(!active||document.hidden)return;
   if(!encounter)reset();
   last=performance.now();nextDraw=0;acc=0;
-  updateControl();draw();onPlaybackChange();
+  updatePlayback();draw();onPlaybackChange();
  }
  function sync(enabled){
-  if(!enabled){active=false;encounter=null;particles.clear();if(control)control.hidden=true;return;}
+  if(!enabled){active=false;encounter=null;particles.clear();return;}
   if(active)return;
-  active=true;if(control)control.hidden=false;reset();refresh();
+  active=true;reset();refresh();
  }
- if(control)control.onclick=()=>{pausedOverride=!paused();refresh();};
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
- globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{pausedOverride=null;refresh();});
+ globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>refresh());
  return {sync,refresh,draw,frame,get playing(){return active&&!paused();}};
 }

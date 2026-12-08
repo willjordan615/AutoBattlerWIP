@@ -36,3 +36,16 @@ test('opening shot has visible opponents and promptly produces combat across var
   assert.ok(attacks>0&&defeats>0,type+' combat and defeats '+seed);
  }
 });
+
+test('menu challengers have visible approach space around the squad',()=>{
+ for(const seed of [1,19,72,2026,918231]){
+  const e=createMenuEncounter(['bruiser','rogue','ranged'].map(makeChassis),seed);
+  const b=e.battle,heroes=b.units.filter(u=>u.owner===0),enemies=b.units.filter(u=>u.owner===1);
+  assert.equal(enemies.length,2);
+  for(const enemy of enemies)for(const hero of heroes)assert.ok(Math.hypot(hero.x-enemy.x,hero.y-enemy.y)>=128);
+  for(let i=0;i<600;i++){
+   const existing=new Set(b.units.map(u=>u.id));e.step();
+   for(const enemy of b.units.filter(u=>u.owner===1&&!existing.has(u.id)))for(const hero of b.units.filter(u=>u.owner===0))assert.ok(Math.hypot(hero.x-enemy.x,hero.y-enemy.y)>=116,'new enemy has approach space after one tick');
+  }
+ }
+});

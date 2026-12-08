@@ -38,3 +38,11 @@ test('endless menu clears a wave, celebrates, then resumes fighting',()=>{
  }
  assert.ok(s.started>1);assert.ok(resumed);assert.ok(s.seen.includes('highfive')||s.seen.includes('syncDance'));
 });
+
+test('quiet break waits for the last released attack to recover',()=>{
+ const u=hero(0,337);u.attack={phase:'recovery',elapsed:0};
+ const b={time:1,units:[u],projectiles:[],zones:[],arena:{obstacles:[]}};
+ const s=createMenuShowcase({emotesFor:(_,g)=>available[g]||[],handPoint,firstBreak:0});
+ s.update(b);assert.equal(s.started,0);assert.equal(u.attack.phase,'recovery');
+ u.attack=null;s.update(b);assert.equal(s.started,1);
+});

@@ -1,5 +1,5 @@
 // Presentation-only encounter: no match object, authoritative RNG, draft or scoring.
-import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf} from '../simulation.js?v=engine-360-r16';
+import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf,ATTACK_TIMING,attackTimeScale,attackWindup} from '../simulation.js?v=engine-360-r16';
 
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
@@ -40,7 +40,7 @@ export function createMenuEncounter(squad,seed=1){
  const battle=spawn(players,ARENAS[0],seed,1);
  battle.units=battle.units.filter(u=>u.owner===0);
  for(const [i,u] of battle.units.entries()){
-  u.x=360+(i-(heroes.length-1)/2)*44;u.y=190;
+  u.x=360+(i-(heroes.length-1)/2)*64;u.y=270;
   bound(u,battle.arena);
  }
  const retired=new Map();let nextSpawn=0;
@@ -54,19 +54,19 @@ export function createMenuEncounter(squad,seed=1){
   const enemy=spawn([{name:'You',hp:100,squad:[makeChassis('bruiser')]},
    {name:'Challengers',hp:100,squad:[chassis]}],battle.arena,Math.floor(random()*0x100000000),1).units[1];
   enemy.id=slot;enemy.hp=enemy.maxHp=22+Math.floor(random()*16);
-  // Feed opponents into the current action, not an invisible arena edge.
+  // Leave visible approach space around every hero, including after boundary clamping.
   const allies=battle.units.filter(u=>u.owner===0&&u.hp>0);
   if(!allies.length)return false;
   const cx=allies.reduce((n,u)=>n+u.x,0)/allies.length,cy=allies.reduce((n,u)=>n+u.y,0)/allies.length;
   const anchor=allies.reduce((best,u)=>Math.hypot(u.x-cx,u.y-cy)<Math.hypot(best.x-cx,best.y-cy)?u:best);
   let placed=false;
-  for(let attempt=0;attempt<12;attempt++){
+  for(let attempt=0;attempt<36;attempt++){
    // Opening challengers arrive from the upper part of the visible scene.
    const angle=opening?-Math.PI/2+(slot===100?-.55:.55)+(random()-.5)*.2:random()*Math.PI*2;
-   const distance=opening?50+random()*8:72+random()*35;
+   const distance=opening?172+random()*28:155+random()*85;
    enemy.x=anchor.x+Math.cos(angle)*distance;enemy.y=anchor.y+Math.sin(angle)*distance;
    bound(enemy,battle.arena);
-   if(battle.units.some(u=>u.hp>0&&Math.hypot(u.x-enemy.x,u.y-enemy.y)<radiusOf(u)+radiusOf(enemy)+7))continue;
+   if(battle.units.some(u=>u.hp>0&&Math.hypot(u.x-enemy.x,u.y-enemy.y)<(u.owner===0?Math.max(128,radiusOf(u)+radiusOf(enemy)+12):radiusOf(u)+radiusOf(enemy)+12)))continue;
    enemy.facing=Math.atan2(anchor.y-enemy.y,anchor.x-enemy.x);placed=true;break;
   }
   if(!placed)return false;
@@ -79,7 +79,15 @@ export function createMenuEncounter(squad,seed=1){
   if(!holdSpawns&&battle.time>=nextSpawn){
    addEnemy();nextSpawn=battle.time+.55+random()*.65;
   }
+  const noOpponents=!battle.units.some(u=>u.owner===1&&u.hp>0);
   tick(battle,STEP);
+  // Finish recovery when the ordinary engine has no remaining opponents.
+  if(noOpponents)for(const u of battle.units){
+   if(u.owner!==0||!u.attack)continue;
+   if(u.attack.phase!=='recovery'){u.attack=null;continue;}
+   const p=ATTACK_TIMING[u.type],duration=(p.windup+p.recovery)*attackTimeScale(u)-attackWindup(u);
+   u.attack.elapsed+=STEP;if(u.attack.elapsed+1e-8>=duration)u.attack=null;
+  }
   for(const u of battle.units)if(u.owner===0){u.hp=u.maxHp;u.reported=false;}
   const defeated=battle.units.filter(u=>u.owner===1&&u.hp<=0);
   for(const u of defeated)retired.set(u.id,battle.time+1.2);

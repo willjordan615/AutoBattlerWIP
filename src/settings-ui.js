@@ -1,9 +1,9 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-shared-menu-565';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-08-living-menu-566';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
  function show(){
-  $('soundEnabled').checked=settings.soundEnabled;$('musicEnabled').checked=settings.musicEnabled;$('musicVolume').value=String(settings.musicVolume);$('musicVolumeValue').textContent=settings.musicVolume+'%';$('combatVolume').value=String(settings.combatVolume);$('interfaceVolume').value=String(settings.interfaceVolume);$('combatVolumeValue').textContent=settings.combatVolume+'%';$('interfaceVolumeValue').textContent=settings.interfaceVolume+'%';$('previewSound').disabled=!settings.soundEnabled||(!settings.interfaceVolume&&!settings.combatVolume);$('visualTheme').value=settings.theme;$('graphicsPreset').value=settings.preset;$('frameRate').value=settings.frameRate===null?'auto':String(settings.frameRate);$('reducedMotion').checked=settings.reducedMotion;$('keepAwake').checked=settings.keepAwake;
+  $('soundEnabled').checked=settings.soundEnabled;$('musicEnabled').checked=settings.musicEnabled;$('musicVolume').value=String(settings.musicVolume);$('musicVolumeValue').textContent=settings.musicVolume+'%';$('combatVolume').value=String(settings.combatVolume);$('interfaceVolume').value=String(settings.interfaceVolume);$('combatVolumeValue').textContent=settings.combatVolume+'%';$('interfaceVolumeValue').textContent=settings.interfaceVolume+'%';$('previewSound').disabled=!settings.soundEnabled||(!settings.interfaceVolume&&!settings.combatVolume);$('visualTheme').value=settings.theme;$('graphicsPreset').value=settings.preset;$('frameRate').value=settings.frameRate===null?'auto':String(settings.frameRate);$('reducedMotion').checked=settings.reducedMotion;$('keepAwake').checked=settings.keepAwake;$('livingMenu').checked=settings.livingMenu;
   const p=renderProfile(settings);
   $('settingsDescription').textContent=p.fps+' FPS target · '+Math.round(p.scale*100)+'% arena resolution · '+(p.afterimages?'standard':'minimal')+' effects';
   $('settingsRecommendation').textContent=recommended?'Rendering is struggling. Consider '+(recommended==='fps30'?'30 FPS':recommended==='saver'?'Battery saver':'Balanced')+'.':'Performance recommendations appear after sustained slow rendering.';
@@ -18,6 +18,7 @@ export function createSettingsUI({onChange,onPreview}={}){
  $('visualTheme').onchange=()=>update({...settings,theme:$('visualTheme').value});
  $('graphicsPreset').onchange=()=>update({...settings,preset:$('graphicsPreset').value});
  $('frameRate').onchange=()=>update({...settings,frameRate:$('frameRate').value==='auto'?null:Number($('frameRate').value)});
+ $('livingMenu').onchange=()=>update({...settings,livingMenu:$('livingMenu').checked});
  $('keepAwake').onchange=()=>update({...settings,keepAwake:$('keepAwake').checked});
  $('reducedMotion').onchange=()=>update({...settings,reducedMotion:$('reducedMotion').checked});
  $('applyRecommendation').onclick=()=>{if(recommended)update(recommended==='fps30'?{...settings,frameRate:30}:{...settings,preset:recommended});};

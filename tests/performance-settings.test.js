@@ -31,3 +31,10 @@ test('frame rate is independent of visual quality and defaults preserve old pref
  const q=renderProfile({preset:'high',frameRate:30});assert.equal(q.fps,30);assert.equal(q.qualityFps,60);assert.equal(q.scale,1.5);
  const s=renderProfile({preset:'saver',frameRate:60});assert.equal(s.fps,60);assert.equal(s.qualityFps,20);assert.equal(s.afterimages,false);
 });
+
+test('living menu defaults on for old and reduced-motion preferences and honors persistent opt-out',()=>{
+ assert.equal(normalizeSettings(null).livingMenu,true);
+ assert.equal(normalizeSettings({reducedMotion:true}).livingMenu,true);
+ assert.equal(normalizeSettings({livingMenu:false}).livingMenu,false);
+ assert.equal(normalizeSettings({livingMenu:'false'}).livingMenu,true);
+});

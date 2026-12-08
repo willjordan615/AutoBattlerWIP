@@ -1,6 +1,6 @@
 // Round result presentation; match transitions remain in game.js.
 import {CHASSIS,ARENAS} from '../simulation.js?v=engine-360-r16';
-import {renderMatchSummary} from '../match-summary.js?v=2026-12-08-shared-menu-565';
+import {renderMatchSummary} from '../match-summary.js?v=2026-12-08-living-menu-566';
 // Only display a completed local replay of this exact round. Reconnecting
 // clients still get authoritative results, never a fabricated final formation.
 export function confirmedResultScene(battle,result){

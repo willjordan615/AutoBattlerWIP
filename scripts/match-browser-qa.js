@@ -21,7 +21,7 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
  await phase('mode');
- const living=page.locator('#menuArena #arena'),playback=page.locator('#menuArenaControl');
+ const living=page.locator('#menuArena #arena');
  assert.ok(await living.isVisible(),'living menu canvas visible');
  assert.equal(await page.locator('canvas#arena').count(),1,'one physical arena canvas');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
@@ -31,6 +31,7 @@ try{
  await page.waitForFunction(p=>document.querySelector('#arena').toDataURL()!==p,pixels,{timeout:10000});
  assert.ok(Number(await living.getAttribute('data-visible-enemies'))>0,'initial portrait shot contains visible challengers');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.attacks)>0,null,{timeout:15000});
+ await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.animatedAttackFrames)>0,null,{timeout:15000});
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.defeats)>0,null,{timeout:20000});
  await page.waitForFunction(()=>{const d=document.querySelector('#arena').dataset;return Number(d.celebrations)>0&&!!d.menuEmotes&&d.visibleEnemies==='0';},null,{timeout:45000});
  assert.ok((await living.getAttribute('data-menu-emotes')).length>0,'actual equipped cosmetic clip visible in a quiet wave break');
@@ -38,18 +39,21 @@ try{
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.visibleEnemies)>0,null,{timeout:15000});
 
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.waitForFunction(()=>document.querySelector('#arena').dataset.paused==='true');
- const stopped=await living.getAttribute('data-tick');await page.waitForTimeout(400);
- assert.equal(await living.getAttribute('data-tick'),stopped,'reduced motion pauses actual simulation');
- await playback.click();
- await page.waitForFunction(previous=>Number(document.querySelector('#arena').dataset.tick)>Number(previous),stopped,{timeout:5000});
+ const priorTick=Number(await living.getAttribute('data-tick')),priorAttacks=Number(await living.getAttribute('data-animated-attack-frames'));
+ await page.waitForFunction(t=>Number(document.querySelector('#arena').dataset.tick)>t,priorTick);
+ await page.waitForFunction(n=>Number(document.querySelector('#arena').dataset.animatedAttackFrames)>n,priorAttacks,{timeout:25000});
+ assert.equal(await living.getAttribute('data-paused'),'false','menu motion has its own opt-out');
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.waitForFunction(()=>document.querySelector('#arena').dataset.paused==='false');
- await playback.click();
- const manuallyPaused=await living.getAttribute('data-tick');await page.waitForTimeout(300);
- assert.equal(await living.getAttribute('data-tick'),manuallyPaused,'manual pause stops playback');
- await playback.click();
- await page.waitForFunction(previous=>Number(document.querySelector('#arena').dataset.tick)>Number(previous),manuallyPaused,{timeout:5000});
+ await page.locator('#choices [data-art=options]').click();await phase('options');
+ await page.locator('#livingMenu').evaluate(el=>{el.closest('details').open=true;});
+ await page.locator('#livingMenu').uncheck();await page.locator('#restart').click();await phase('mode');
+ assert.equal(await living.getAttribute('data-paused'),'true');
+ const stopped=await living.getAttribute('data-tick');await page.waitForTimeout(400);assert.equal(await living.getAttribute('data-tick'),stopped);
+ await page.reload();await phase('mode');assert.equal(await living.getAttribute('data-paused'),'true','opt-out persists');
+ await page.locator('#choices [data-art=options]').click();await phase('options');
+ await page.locator('#livingMenu').evaluate(el=>{el.closest('details').open=true;});await page.locator('#livingMenu').check();
+ await page.locator('#restart').click();await phase('mode');
+ await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.tick)>0);
  assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(197, 166, 110)','primary brass base');
  assert.ok((await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'primary play uses static material depth');
  assert.notEqual(await page.locator('#choices .mode-choice[data-art=quick]').evaluate(el=>getComputedStyle(el).backgroundImage),await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage),'primary and secondary actions distinct');
@@ -91,7 +95,7 @@ try{
  const currentArena=await page.locator('#arena').elementHandle();
  await page.locator('#choices .mode-choice').first().click();
  await phase('start');
- assert.equal(await living.count(),0,'arena leaves menu mount');assert.ok(await currentArena.evaluate(el=>el===document.querySelector('#arena')&&el.parentElement.id==='arenaSurface'),'same canvas restored to combat surface');assert.equal(await playback.isVisible(),false,'menu playback control hidden outside opening menu');
+ assert.equal(await living.count(),0,'arena leaves menu mount');assert.ok(await currentArena.evaluate(el=>el===document.querySelector('#arena')&&el.parentElement.id==='arenaSurface'),'same canvas restored to combat surface');assert.equal(await page.locator('#menuArenaControl').count(),0,'no menu playback button');
  for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');await page.screenshot({path:'qa-artifacts/chassis-'+name+'.png'});}
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();
