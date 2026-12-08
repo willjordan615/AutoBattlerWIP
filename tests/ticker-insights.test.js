@@ -48,9 +48,9 @@ test('default quiet gap is eight seconds and marquee duration scales with travel
 
 test('live queue notices announce changes, throttle repeats and expire',()=>{
  let t=0;const q=createQueueNotice({now:()=>t});
- assert.equal(q.take(),null);q.update(1);assert.match(q.take(),/^1 player waiting/);assert.equal(q.take(),null);
- t=5000;q.update(2);assert.match(q.take(),/^2 players waiting/);
+ assert.equal(q.take(),null);q.update(1);assert.equal(q.take(),'There is 1 player waiting in the Quick Play lobby.');assert.equal(q.take(),null);
+ t=5000;q.update(2);assert.equal(q.take(),'There are 2 players waiting in the Quick Play lobby.');
  t=10000;q.update(0);assert.equal(q.current(),0);assert.equal(q.take(),null);
- q.update(1);assert.match(q.take(),/^1 player waiting/);t=22000;assert.equal(q.take(),null);assert.equal(q.current(),0);
- q.update(1);assert.match(q.take(),/^1 player waiting/);t=32000;q.update(1);assert.equal(q.take(),null);t=42000;q.update(1);t=52000;q.update(1);assert.match(q.take(),/^1 player waiting/);q.clear();assert.equal(q.take(),null);
+ q.update(1);assert.equal(q.take(),'There is 1 player waiting in the Quick Play lobby.');t=22000;assert.equal(q.take(),null);assert.equal(q.current(),0);
+ q.update(1);assert.equal(q.take(),'There is 1 player waiting in the Quick Play lobby.');t=32000;q.update(1);assert.equal(q.take(),null);t=42000;q.update(1);t=52000;q.update(1);assert.equal(q.take(),'There is 1 player waiting in the Quick Play lobby.');q.clear();assert.equal(q.take(),null);
 });

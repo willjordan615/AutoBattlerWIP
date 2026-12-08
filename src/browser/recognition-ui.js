@@ -72,7 +72,7 @@ export function createQueueNotice({now=Date.now,ttl=12000,repeat=30000}={}){
   const n=current();
   if(!n||n===announced&&now()-last<repeat)return null;
   announced=n;last=now();
-  return n===1?'1 player waiting in Quick Play. Matchmaking is open.':n+' players waiting in Quick Play. Matchmaking is open.';
+  return n===1?'There is 1 player waiting in the Quick Play lobby.':'There are '+n+' players waiting in the Quick Play lobby.';
  }
  function clear(){count=announced=0;updated=last=-Infinity;}
  return {update,current,take,clear};

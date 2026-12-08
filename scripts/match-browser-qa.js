@@ -37,12 +37,12 @@ try{
  await joiningPage.locator('#choices [data-art=quick]').click();
  await joiningPage.locator('#choices .chassis-choice').first().click();
  await joiningPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='queue'&&!document.querySelector('#queueReady').disabled);
- await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('1 player waiting in Quick Play'),null,{timeout:30000});
+ await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('There is 1 player waiting in the Quick Play lobby.'),null,{timeout:30000});
  assert.equal(await tickerPage.locator('#layout').getAttribute('data-phase'),'mode','spectator is not automatically queued');
  assert.deepEqual(await layoutSnapshot(),tickerBefore,'queue announcement preserves courtyard geometry');
  const noticeX=await textX();await tickerPage.waitForTimeout(400);assert.ok(await textX()<noticeX-5,'matchmaking notice scrolls right to left');
  await joiningPage.locator('#restart').click();
- await tickerPage.waitForFunction(()=>!document.querySelector('#recognitionBanner').textContent.includes('player waiting in Quick Play'),null,{timeout:12000});
+ await tickerPage.waitForFunction(()=>!document.querySelector('#recognitionBanner').textContent.includes('player waiting in the Quick Play lobby'),null,{timeout:12000});
  await joiningPage.close();
  queueFeed=true;
  await tickerPage.locator('#choices [data-art=quick]').click();
