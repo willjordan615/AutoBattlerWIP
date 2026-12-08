@@ -4,7 +4,6 @@ import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf} from '../
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
 export const MENU_ENEMY_CAP=5;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const copy=v=>JSON.parse(JSON.stringify(v));
 const fallback=()=>TYPES.map(makeChassis);
 export function menuSquad(squad){
@@ -91,16 +90,4 @@ export function createMenuEncounter(squad,seed=1){
   return defeated;
  }
  return {battle,step};
-}
-export function menuCamera({aspect,headroom=0,units,previous=null,staticView=false}){
- aspect=Number.isFinite(aspect)&&aspect>0?aspect:720/(520+headroom);
- const fullHeight=520+headroom,viewHeight=aspect<.9?Math.min(fullHeight,460):fullHeight,width=Math.min(720,viewHeight*aspect),height=Math.min(viewHeight,720/aspect);
- const squad=units.filter(u=>u.owner===0&&u.hp>0);
- const x=squad.length?squad.reduce((s,u)=>s+u.x,0)/squad.length:360;
- const y=squad.length?squad.reduce((s,u)=>s+u.y,0)/squad.length:260;
- const left=clamp(x-width*(aspect>1.2?.37:.5),0,720-width);
- const top=clamp(y-height*(aspect>1.2?.58:.36),-headroom,520-height);
- const smooth=(a,b)=>staticView||!Number.isFinite(a)?b:a+(b-a)*.09;
- return {width,height,zoom:1,left:clamp(smooth(previous?.left,left),0,720-width),
-  top:clamp(smooth(previous?.top,top),-headroom,520-height)};
 }
