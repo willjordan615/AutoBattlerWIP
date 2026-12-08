@@ -48,3 +48,10 @@ export function drawSummonMotes(ctx,p,pose){
  }
  ctx.restore();
 }
+
+// Scene handoffs are cosmetic and use wall-clock progress, never simulation ticks.
+export const SCENE_SUMMON_MS=480;
+export function sceneSummonPose(progress,direction='in',{saver=false}={}){
+ const t=clamp(progress),p=direction==='out'?1-t:t;
+ return {opacity:smooth(p),glow:.72*Math.sin(Math.PI*t),progress:direction==='out'?t:1-t,motes:saver?2:6};
+}

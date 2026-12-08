@@ -53,12 +53,12 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
    animate:!reduced()&&p.qualityFps>20,appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,
    resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  }
- function draw(alpha=1){
+ function draw(alpha=1,sceneSummon=null){
   if(!active||suspended||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
   const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
-  const sampled=liveRenderBattle(previous,visual,alpha),battle=showcaseEnabled()?showcase.pose(sampled):sampled;
+  const sampled=liveRenderBattle(previous,visual,alpha),posed=showcaseEnabled()?showcase.pose(sampled):sampled,battle=sceneSummon?{...posed,projectiles:[],zones:[]}:posed;
   // Exact same full-world projection as the normal overview. CSS fits it uniformly.
   const headroom=standeeActive?ARENA_HEADROOM:0;
   canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);
@@ -72,10 +72,10 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
   const enemyBodies=[];
-  drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,defeats:effects,
+  drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
    onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;if(piece.bodyModOverride===MENU_ENEMY_BODY)enemyBodies.push(standees.renderedBodyStyle(piece)||'loading');},
-   drawMovementEffects:()=>drawMovementEffects(args),
-   drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
+   drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},
+   drawEffects:()=>{if(sceneSummon)return;if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
   canvas.dataset.menuEnemyBodies=enemyBodies.join(',');
   canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
