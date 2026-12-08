@@ -60,32 +60,32 @@ export function createQuietTicker({now=Date.now,gap=8000,ttl=90000}={}){
  return {update,take,defer};
 }
 // Live matchmaking notices are short-lived and independent of historical highlights.
-export function createQueueNotice({now=Date.now,ttl=12000,repeat=30000}={}){
- let count=0,updated=-Infinity,last=-Infinity,announced=0;
+export function createQueueNotice(){
+ let count=0,pending=false;
  function update(value){
   const next=Number.isSafeInteger(value)&&value>0?value:0;
-  if(!next||now()-updated>=ttl){announced=0;last=-Infinity;}
-  count=next;updated=now();
+  if(next>count)pending=true;
+  else if(next<count)pending=false;
+  count=next;
  }
- function current(){return now()-updated<ttl?count:0;}
+ function current(){return count;}
  function take(){
-  const n=current();
-  if(!n||n===announced&&now()-last<repeat)return null;
-  announced=n;last=now();
-  return n===1?'There is 1 player waiting in the Quick Play lobby.':'There are '+n+' players waiting in the Quick Play lobby.';
+  if(!pending||!count)return null;
+  pending=false;
+  return count===1?'There is 1 player waiting in the Quick Play lobby.':'There are '+count+' players waiting in the Quick Play lobby.';
  }
- function clear(){count=announced=0;updated=last=-Infinity;}
+ function clear(){count=0;pending=false;}
  return {update,current,take,clear};
 }
 // Keep a consistent reading speed across short announcements and long research tips.
 export function marqueeDuration(viewportWidth,textWidth){return Math.max(6000,Math.ceil((Math.max(0,viewportWidth)+Math.max(0,textWidth))/60*1000));}
-export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
+export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false,openQueueStream=url=>new EventSource(url)}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
  const queue=createAchievementQueue(),quiet=createQuietTicker(),waiting=createQueueNotice();
- let queueRefreshAt=0,queueLoading=false,queueRevision=0,activeNotice=false;
+ let queueStream=null,activeNotice=false;
  const tickerPhase=()=>phase==='mode'||phase==='queue';
  let activeFallback=false;
  let courtyardMilestone=0;
@@ -148,20 +148,27 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
  }
- async function refreshQueue(){
-  if(phase!=='mode'||doc.hidden||queueLoading||Date.now()<queueRefreshAt)return;
-  const token=queueRevision;queueLoading=true;queueRefreshAt=Date.now()+5000;
-  try{
-   const result=await api('/queue');
-   if(token!==queueRevision||phase!=='mode'||doc.hidden)return;
-   waiting.update(result?.queued);
-   if(activeNotice&&!waiting.current())hideTicker();
+ function connectQueueNotice(){
+  if(phase!=='mode'||doc.hidden||queueStream)return;
+  let stream;
+  try{stream=openQueueStream('/api/recognition/queue');}catch{return;}
+  queueStream=stream;
+  stream.onmessage=event=>{
+   if(stream!==queueStream||phase!=='mode'||doc.hidden)return;
+   let value;try{value=JSON.parse(event.data).queued;}catch{return;}
+   const before=waiting.current();waiting.update(value);
+   if(activeNotice&&waiting.current()!==before)hideTicker();
    playTicker();
-  }catch{/* A failed refresh cannot extend a notice's freshness. */}
-  finally{if(token===queueRevision)queueLoading=false;}
+  };
+  stream.onerror=()=>{
+   if(stream!==queueStream)return;
+   waiting.clear();if(activeNotice)hideTicker();
+   // EventSource reconnects automatically after transport interruption.
+   if(stream.readyState===2){stream.close();queueStream=null;}
+  };
  }
  function clearQueueNotice(){
-  queueRevision++;queueLoading=false;queueRefreshAt=0;waiting.clear();
+  queueStream?.close();queueStream=null;waiting.clear();
   if(activeNotice)hideTicker();
  }
  async function award(kind){
@@ -199,18 +206,18 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  function sync(view){
   if(view===phase)return;
   const wasTicker=tickerPhase();phase=view;root.hidden=!tickerPhase();
-  if(view!=='mode')clearQueueNotice();else refreshQueue();
+  if(view!=='mode')clearQueueNotice();else connectQueueNotice();
   if(!tickerPhase()){hideTicker();queue.clear();courtyardMilestone=0;}
   else if(!wasTicker)quiet.defer();
   if(tickerPhase()||view==='options'){refresh(true);playTicker();}
  }
- function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options')refresh(true);}
+ function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options'){connectQueueNotice();refresh(true);}}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||!tickerPhase())return;
   if(activeNotice&&!waiting.current())hideTicker();
-  refreshQueue();refresh();playTicker();
+  refresh();playTicker();
  },1000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){clearQueueNotice();hideTicker();queue.clear();quiet.defer();}else if(tickerPhase()){refreshQueue();refresh(true);}});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){clearQueueNotice();hideTicker();queue.clear();quiet.defer();}else if(tickerPhase()){connectQueueNotice();refresh(true);}});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;

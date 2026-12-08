@@ -25,6 +25,23 @@ async function body(req){
 export function createApp({history=openHistory(),service=createQuickPlay({onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
+ // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
+ const queueListeners=new Set();let lastQueueCount=service.counts().queued,lastQueuePing=Date.now();
+ function writeQueueEvent(res,chunk){if(res.destroyed||res.writableEnded||res.writableLength>4096){res.destroy();queueListeners.delete(res);return;}res.write(chunk);}
+ function broadcastQueue(){
+  const count=service.counts().queued,t=Date.now(),changed=count!==lastQueueCount;
+  if(changed){lastQueueCount=count;for(const res of queueListeners)writeQueueEvent(res,'data: '+JSON.stringify({queued:count})+'\n\n');}
+  if(t-lastQueuePing>=25000){lastQueuePing=t;for(const res of queueListeners)writeQueueEvent(res,': keepalive\n\n');}
+ }
+ function queueStream(req,res){
+  // Compatibility snapshot for older clients during rolling deployment.
+  if(!req.headers.accept?.includes('text/event-stream'))return json(res,200,{queued:service.counts().queued});
+  if(queueListeners.size>=256)return json(res,503,{error:'News stream busy'});
+  res.writeHead(200,{...headers,'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no','Connection':'keep-alive'});
+  res.flushHeaders();queueListeners.add(res);
+  res.on('close',()=>queueListeners.delete(res));res.on('error',()=>queueListeners.delete(res));
+  writeQueueEvent(res,'retry: 10000\ndata: '+JSON.stringify({queued:service.counts().queued})+'\n\n');
+ }
  const accountFor=req=>accounts.read(req.headers.cookie);
  const identity=req=>{
   const a=accountFor(req);
@@ -85,7 +102,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     return json(res,404,{error:'Unknown endpoint'});
    }
    // Public aggregate only: no identities, session references or queue deadline.
-   if(path==='/api/recognition/queue'&&req.method==='GET')return json(res,200,{queued:service.counts().queued});
+   if(path==='/api/recognition/queue'&&req.method==='GET')return queueStream(req,res);
    if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),tips:history.draftInsights.tips()});}
    if(path==='/api/recognition'||path==='/api/recognition/award'){
     const a=identity(req);
@@ -160,7 +177,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
    res.writeHead(200,{...staticHeaders,'Content-Length':data.length});res.end(req.method==='HEAD'?undefined:data);
   }catch(e){if(e instanceof QuickError)return json(res,e.status,{error:e.message});console.error('Request processing failed');json(res,500,{error:'Service temporarily unavailable'});}
  });
- const timer=setInterval(()=>{try{service.pump();}catch(e){console.error(e);}},pulseMs);timer.unref();server.on('close',()=>{clearInterval(timer);history.close();});
+ const timer=setInterval(()=>{try{service.pump();broadcastQueue();}catch(e){console.error(e);}},pulseMs);timer.unref();server.on('close',()=>{clearInterval(timer);history.close();});
  server.requestTimeout=10000;server.headersTimeout=10000;
  return server;
 }

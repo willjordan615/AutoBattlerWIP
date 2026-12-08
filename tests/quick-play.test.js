@@ -248,3 +248,25 @@ test('public matchmaking notice exposes only the live aggregate queue count',asy
   assert.deepEqual(await count(),{queued:2});q.leave(a.token,'test-a');assert.deepEqual(await count(),{queued:1});q.ready(b.token,{ready:true},'test-b');assert.deepEqual(await count(),{queued:0});
  }finally{await new Promise(r=>server.close(r));}
 });
+
+test('queue stream pushes initial snapshot, joins and departures without client polling',async()=>{
+ const {q}=setup(),server=createApp({service:q,pulseMs:10});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const controller=new AbortController();let reader;
+ try{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/recognition/queue',{headers:{Accept:'text/event-stream'},signal:controller.signal});
+  assert.match(response.headers.get('content-type'),/^text\/event-stream/);reader=response.body.getReader();
+  const decoder=new TextDecoder();let buffer='';
+  async function next(){
+   for(;;){const end=buffer.indexOf('\n\n');if(end>=0){const frame=buffer.slice(0,end);buffer=buffer.slice(end+2);const line=frame.split('\n').find(l=>l.startsWith('data: '));if(line)return JSON.parse(line.slice(6));}
+    const item=await reader.read();assert.equal(item.done,false);buffer+=decoder.decode(item.value,{stream:true});}
+  }
+  const timeout=setTimeout(()=>controller.abort(),5000);
+  try{
+   assert.deepEqual(await next(),{queued:0});
+   const a=q.join('rogue',{id:'stream-a',name:'A'});assert.deepEqual(await next(),{queued:1});
+   const b=q.join('ranged',{id:'stream-b',name:'B'});assert.deepEqual(await next(),{queued:2});
+   q.leave(a.token,'stream-a');assert.deepEqual(await next(),{queued:1});
+   q.ready(b.token,{ready:true},'stream-b');assert.deepEqual(await next(),{queued:0});
+  }finally{clearTimeout(timeout);}
+ }finally{controller.abort();await reader?.cancel().catch(()=>{});await new Promise(r=>server.close(r));}
+});
