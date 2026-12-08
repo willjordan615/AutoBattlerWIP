@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalog} from '../src/headless.js';
 import {DETAILS} from '../src/module-info.js';
+import {observeBenefit,initialRule} from '../src/browser/glossary-evidence.js';
 import {entries,DUAL,createGlossaryBattle,advanceDemo,demoStats} from '../src/browser/glossary-scenarios.js';
 test('glossary covers every current draft card exactly once with authoritative text',()=>{
  assert.deepEqual(entries.map(x=>x.id),catalog.map(x=>x.kind+':'+x.key));
@@ -19,4 +20,21 @@ test('all glossary fixtures run in isolation, including both delivery modes and 
   assert.deepEqual(snapshot(b),snapshot(c),card.id);
   const s=demoStats(b);assert.ok(Number.isFinite(s.damage)&&Number.isFinite(s.hp),card.id);
  }
+});
+
+// Explicit coverage gate: every rendered example must demonstrate its named effect.
+test('all field guide examples exhibit their named mechanic',()=>{
+ const missed=[];
+ for(const card of entries)for(const type of DUAL.has(card.key)?['ranged','bruiser']:[null]){
+  const b=createGlossaryBattle(card,{type}),control=createGlossaryBattle(card,{enabled:false,type});
+  initialRule(card,b,control);
+  let observed=null;
+  for(let i=0;i<210;i++){
+   const result=advanceDemo(b);
+   observed=observeBenefit(card,b,observed)||observed;
+   if(observed||result)break;
+  }
+  if(!observed)missed.push(card.id+(type?' ('+type+')':''));
+ }
+ assert.deepEqual(missed,[],'Unobserved teaching examples must be tuned before release');
 });
