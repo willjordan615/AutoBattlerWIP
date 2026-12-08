@@ -95,6 +95,12 @@ try{
  const rapid=await animated.evaluate(()=>{const count=document.querySelector('#count'),before=Number(count.textContent.split('/')[0]);const button=document.querySelector('#nextEntry');button.click();button.click();button.click();return {before,after:Number(count.textContent.split('/')[0]),nodes:document.querySelectorAll('#entries button').length};});
  assert.equal(rapid.after,rapid.before+3);assert.ok(rapid.nodes<=12);
  await animated.waitForFunction(()=>!document.querySelector('#entries').dataset.rotating);
+ await animated.locator('#category [data-category=unit]').click();
+ assert.match(await animated.locator('#count').textContent(),/^1 \/ 3/);
+ await animated.locator('#prevEntry').click();assert.match(await animated.locator('#count').textContent(),/^3 \/ 3/);
+ await animated.locator('#nextEntry').click();assert.match(await animated.locator('#count').textContent(),/^1 \/ 3/);
+ await animated.waitForFunction(()=>!document.querySelector('#entries').dataset.rotating);
+ assert.equal(await animated.locator('#entries button').count(),3,'small ring has no duplicate glyphs');
  await animated.locator('#codexClose').click();
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='out');
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='in');

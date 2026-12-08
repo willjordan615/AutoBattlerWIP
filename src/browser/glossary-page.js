@@ -68,8 +68,8 @@ function makeRingNode(card){
 // Front-facing square tiles follow an actual ellipse; depth controls size, opacity and stacking.
 // For a long catalogue only the nearby seven slots are mounted, not all 55 modules.
 function ringPose(slot,center,n){
- const offset=slot-center,angle=offset*2*Math.PI/Math.max(5,Math.min(RING_SLOTS,n)),x=Math.sin(angle),depth=(1+Math.cos(angle))/2;
- const edge=Math.min(1,Math.max(0,(3.55-Math.abs(offset))*2));
+ const offset=slot-center,angle=offset*2*Math.PI/Math.min(RING_SLOTS,n),x=Math.sin(angle),depth=(1+Math.cos(angle))/2;
+ const edge=n<=RING_SLOTS?1:Math.min(1,Math.max(0,(3.55-Math.abs(offset))*2));
  const scale=.62+.38*depth,opacity=(.22+.78*depth)*edge;
  return {left:'calc('+(50+50*x).toFixed(3)+'% - '+(31*x).toFixed(3)+'px)',top:(3+30*depth).toFixed(3)+'px',transform:'translateX(-50%) scale('+scale.toFixed(4)+')',opacity:opacity.toFixed(4),zIndex:String(1+Math.round(20*depth))};
 }
