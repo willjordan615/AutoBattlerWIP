@@ -15,7 +15,7 @@ import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-ticker-581'
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
- let active=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
+ let active=false,suspended=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint});
  // Use the same saved graphics preference as the regular combat renderer.
@@ -54,7 +54,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
    resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  }
  function draw(alpha=1){
-  if(!active||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
+  if(!active||suspended||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
   const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
@@ -81,7 +81,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }
  function frame(now){
-  if(!active||document.hidden||paused()||!canvas.ownerDocument)return;
+  if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
   acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
@@ -90,16 +90,16 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   draw(acc/STEP);
  }
  function refresh(){
-  if(!active||document.hidden)return;
+  if(!active||suspended||document.hidden)return;
   if(!encounter)reset();
   last=performance.now();nextDraw=0;acc=0;
   updatePlayback();draw();onPlaybackChange();
  }
  function sync(enabled){
-  if(!enabled){if(active)flushRecord();active=false;encounter=null;particles.clear();return;}
+  if(!enabled){if(active)flushRecord();active=false;suspended=false;encounter=null;particles.clear();return;}
   if(active)return;
   active=true;reset();refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
- return {sync,refresh,draw,frame,flushRecord,get playing(){return active&&!paused();}};
+ return {sync,refresh,draw,frame,flushRecord,suspend(){suspended=true;},resume(){suspended=false;refresh();},get playing(){return active&&!suspended&&!paused();}};
 }

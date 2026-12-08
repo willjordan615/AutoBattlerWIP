@@ -27,5 +27,24 @@ try{
   const canvas=await page.locator('#demo').boundingBox();assert.ok(canvas.width>100&&canvas.height>100,name+' rendered canvas');
   await page.screenshot({path:'qa-artifacts/glossary-'+name+'.png',fullPage:true});
  }
+ const embedded=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ embedded.on('pageerror',e=>errors.push(e.message));
+ await embedded.goto(url+'/');
+ await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.tick)>5);
+ const original=embedded.url(),arena=embedded.locator('#arena');
+ await arena.evaluate(el=>{el.codexIdentity=true;});
+ const before=await arena.boundingBox();
+ await embedded.locator('#choices [data-art=guide]').click();
+ await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexAttackFrames)>0);
+ assert.equal(embedded.url(),original);
+ assert.deepEqual(await arena.boundingBox(),before,'same courtyard rectangle');
+ assert.equal(await arena.evaluate(el=>el.codexIdentity),true,'same arena element');
+ await embedded.locator('#entrySelect').selectOption({label:'Dodge'});
+ await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexMobilityFrames)>0);
+ await embedded.locator('#codexClose').click();
+ assert.equal(await embedded.locator('#codexPanel').isVisible(),false);
+ assert.equal(embedded.url(),original);
+ assert.deepEqual(await arena.boundingBox(),before);
+ await embedded.close();
  assert.deepEqual(errors,[]);console.log('Glossary browser playback, controls and four viewport checks passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

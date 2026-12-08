@@ -183,3 +183,23 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;white-space:normal;}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
+
+/* Codex replaces controls without changing the courtyard's fitted rectangle. */
+#codexPanel[hidden]{display:none!important}
+#layout[data-codex=true]>#decision{position:relative}
+#layout[data-codex=true]>#decision>:not(#codexPanel){visibility:hidden;pointer-events:none}
+#codexPanel{position:absolute;z-index:5;left:0;right:0;bottom:0;min-height:min(210px,40dvh);height:100%;max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#292d30,#1d2125);border:1px solid #817453;border-radius:6px;padding:6px;color:#f3ead8;font:12px/1.35 system-ui,sans-serif;box-sizing:border-box}
+#codexPanel .codex-head{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#252b2d;padding:3px 4px;color:#e4c184}
+#codexPanel .codex-head strong{font:700 17px Georgia,serif}
+#codexPanel .codex-fields{display:grid;grid-template-columns:1fr 1fr;gap:3px;align-items:center}
+#codexPanel :is(input,select,button){min-width:0;min-height:30px;padding:3px 6px;font-size:12px;width:auto;margin:0}
+#codexPanel #entrySelect{grid-column:1/-1;width:100%}
+#codexPanel #count{grid-column:1/-1;font-size:10px}
+#codexPanel #kind{color:#e4c184;margin-right:5px;text-transform:uppercase}
+#codexPanel #name{font-size:15px}
+#codexPanel .codex-controls{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
+#codexPanel .codex-lesson p{margin:5px 0}
+#codexPanel .codex-outcome{color:#ffe3a8;font-weight:600}
+#codexPanel #stats{display:flex;flex-wrap:wrap;gap:4px}
+#codexPanel #stats span{padding:2px 4px;background:#171b20;border:1px solid #504b40;border-radius:3px}
+@media(orientation:landscape){#codexPanel{height:min(78dvh,430px);max-height:none;bottom:50%;transform:translateY(50%);min-height:0}}

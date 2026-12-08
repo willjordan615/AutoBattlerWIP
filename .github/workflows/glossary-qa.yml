@@ -1,7 +1,7 @@
 name: Glossary QA
 on:
   push:
-    branches: [animated-glossary]
+    branches: [animated-glossary, codex-in-place]
   workflow_dispatch:
 jobs:
   lessons:
