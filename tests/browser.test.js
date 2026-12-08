@@ -34,7 +34,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  globalThis.window={innerHeight:800,scrollTo(options){scrollOptions=options}};
  const $=id=>document.getElementById(id);$('speed').value='1';
  assert.equal($('phaseTitle').textContent,'Play');
- assert.equal($('layout')['data-phase'],'mode');assert.equal($('menuArena').hidden,false);
+ assert.equal($('layout')['data-phase'],'mode');assert.equal($('menuArena').hidden,false);assert.equal($('arena').parentElement,$('menuArena'));
  const menu=$('choices').children;assert.deepEqual(menu.map(b=>b.children[0].textContent),['Solo','Quick Play','Ranked','Armory','Options']);assert.deepEqual(menu.map(b=>b.disabled),[false,false,true,false,false]);assert.equal(menu[2].onclick,null);window.location={href:''};menu[3].onclick();assert.equal(window.location.href,'./armory.html');menu[4].onclick();assert.equal($('layout')['data-phase'],'options');assert.equal($('phaseTitle').textContent,'Options');assert.equal($('restart').textContent,'Back');$('restart').onclick();assert.equal($('layout')['data-phase'],'mode');
  menu[1].onclick();assert.equal($('layout')['data-phase'],'start');assert.match($('phaseInfo').textContent,/Quick Play/);$('restart').onclick();assert.equal($('layout')['data-phase'],'mode');
  $('choices').children[0].onclick();
@@ -53,7 +53,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.ok($('phaseInfo').children.some(x=>x.className==='draft-turn-order'));
  $('advance').onclick();
  assert.equal($('phaseTitle').textContent,'Combat in progress');
- assert.equal($('layout')['data-phase'],'fight');assert.equal($('menuArena').hidden,true);
+ assert.equal($('layout')['data-phase'],'fight');assert.equal($('menuArena').hidden,true);assert.equal($('arena').parentElement,$('arenaSurface'));
  assert.equal(panel.parentElement,surface);
  assert.equal(stage.parentElement,$('battlePanel'));
  assert.equal($('draftScene').hidden,true);
