@@ -93,3 +93,30 @@ test('ticker only queues verified text once and drops withdrawn pending highligh
  q.replace([a,b]);assert.equal(q.take(),highlightText(b));assert.equal(q.take(),null);
  q.replace([a,b]);assert.equal(q.take(),null);
 });
+
+test('public commendations stack by recipient and kind without revealing senders',t=>{
+ const {r,record,advance}=fixture(t);record();
+ for(const id of ['a','c']){
+  const handle=r.read(id).recent.find(o=>o.name==='Player b').handle;
+  assert.equal(r.award(id,{handle,kind:'well-played'}).status,200);
+ }
+ assert.deepEqual(r.feed().find(h=>h.kind==='props-well-played'),{name:'Player b',kind:'props-well-played',value:2});
+ assert.equal(highlightText(r.feed().find(h=>h.kind==='props-well-played')),'Player b received 2 GGs.');
+ r.set('b',{enabled:true,publicHighlights:false});
+ assert.equal(r.feed().some(h=>h.name==='Player b'),false);
+ assert.equal(r.read('b').honors['well-played'],2);
+ advance(DAY);assert.deepEqual(r.feed(),[]);
+});
+test('legacy highlight schema upgrades without losing existing entries',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE accounts(id TEXT PRIMARY KEY,name TEXT NOT NULL); INSERT INTO accounts VALUES('a','Player a'); CREATE TABLE recognition_highlights(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN('victory','close-victory','round-streak')),value INTEGER NOT NULL,achieved_at INTEGER NOT NULL,PRIMARY KEY(account_id,kind)); INSERT INTO recognition_highlights VALUES('a','victory',7,1000)");
+ const r=openRecognition(db,{now:()=>2000});
+ assert.deepEqual(r.feed(),[{name:'Player a',kind:'victory',value:7}]);
+ db.prepare('INSERT INTO recognition_highlights VALUES(?,?,?,?)').run('a','solo-victory',7,2000);
+ assert.ok(r.feed().some(h=>h.kind==='solo-victory'));
+});
+test('local courtyard announcements survive public refresh without being sent to server',()=>{
+ const q=createAchievementQueue();q.add({kind:'courtyard',value:60});q.replace([]);
+ assert.equal(q.take(),'Your company defeated 60 Withered in the courtyard.');
+ q.add({kind:'courtyard',value:60});assert.equal(q.take(),null);
+});
