@@ -1,12 +1,12 @@
-import {animationFields} from './animation-motion.js?v=2026-12-08-codex-587';
+import {animationFields} from './animation-motion.js?v=2026-12-08-codex-588';
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-587';
-import {poseFor} from '../standee-renderer.js?v=2026-12-08-codex-587';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-codex-588';
+import {poseFor} from '../standee-renderer.js?v=2026-12-08-codex-588';
 import {radiusOf,CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {defeatPose} from './defeat-visual.js?v=2026-12-08-codex-587';
-import {victoryHop} from './victory-replay.js?v=2026-12-08-codex-587';
-import {projectileStyle} from './vfx-particles.js?v=2026-12-08-codex-587';
+import {defeatPose} from './defeat-visual.js?v=2026-12-08-codex-588';
+import {victoryHop} from './victory-replay.js?v=2026-12-08-codex-588';
+import {projectileStyle} from './vfx-particles.js?v=2026-12-08-codex-588';
 const COLORS={shadow:'28,25,24',ember:'255,151,72',frost:'127,219,255',arcane:'173,133,255',lightning:'147,180,255'};
 const cache=createVfxSpriteCache(5);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -51,7 +51,7 @@ export function groundLights(battle,appearance=()=>0,limit=24){
  }
  return lights;
 }
-export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats=[],defeatTime=battle?.time,appearance=()=>0}={}){
+export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats=[],defeatTime=battle?.time,appearance=()=>0,actorAlpha=1}={}){
  if(!battle)return;
  const quality=profile?.qualityFps??profile?.fps,animate=!settings?.reducedMotion&&quality>20;
  // Clip to playable stone, excluding obstacles; never tint the back wall.
@@ -62,7 +62,7 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
   if(u.hp<=0)continue;
   const jump=celebration&&u.owner===celebration.winner?victoryHop(u.id,celebration.elapsed):0;
   const p=groundShadow(u,battle.time,{animate:standeeActive&&animate,jump});
-  pool(ctx,'shadow',p.x,p.y,p.rx,p.ry,p.alpha);
+  pool(ctx,'shadow',p.x,p.y,p.rx,p.ry,p.alpha*actorAlpha);
  }
  for(const e of defeats){
   if(e.kind!=='defeat'||defeatTime-e.born<0||defeatTime-e.born>=e.duration)continue;
@@ -73,6 +73,6 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
  // Standard alpha compositing keeps lights subtle and cheaper than a full
  // additive offscreen lighting pass; the pools lie beneath all miniatures.
  const limit=quality<=20?10:quality>=60?32:24;
- for(const light of groundLights(battle,appearance,limit))pool(ctx,light.kind,light.x,light.y,light.r,light.r*.72,light.alpha);
+ for(const light of groundLights(battle,appearance,limit))pool(ctx,light.kind,light.x,light.y,light.r,light.r*.72,light.alpha*actorAlpha);
  ctx.restore();
 }

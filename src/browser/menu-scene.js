@@ -1,16 +1,16 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-587';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty} from './menu-encounter.js?v=2026-12-08-codex-587';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-587';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-587';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-587';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-587';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-587';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-codex-587';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-588';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty} from './menu-encounter.js?v=2026-12-08-codex-588';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-588';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-588';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-588';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-588';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-588';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-08-codex-588';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-codex-587';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-codex-587';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-08-codex-588';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-08-codex-588';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){

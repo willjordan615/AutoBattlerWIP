@@ -1,15 +1,15 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-codex-587';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-codex-587';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-08-codex-588';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-08-codex-588';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-587';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-codex-587';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-587';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-587';
-import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-587';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-587';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-587';
-import {moduleMask} from './module-glyphs.js?v=2026-12-08-codex-587';
-import {sceneSummonPose,SCENE_SUMMON_MS} from './summoning.js?v=2026-12-08-codex-587';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-588';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-08-codex-588';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-08-codex-588';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-08-codex-588';
+import {drawArena} from './arena-renderer.js?v=2026-12-08-codex-588';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-08-codex-588';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-08-codex-588';
+import {moduleMask} from './module-glyphs.js?v=2026-12-08-codex-588';
+import {sceneSummonPose} from './summoning.js?v=2026-12-08-codex-588';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -17,21 +17,23 @@ const profile=renderProfile(settings),illustrated=settings.theme!=='classic',COL
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>draw()}),motion=createAnimationMotion(),particles=createParticles();
 const durations={damage:.85,heal:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3,repulsion:.35};
 let selected=entries.find(x=>x.key==='chain')||entries[0],enabled=true,active=false,paused=false,battle=null,visual=null,previous=null,effects=[],last=0,acc=0,nextDraw=0,frame=0,ended=false,lastStats=-1,observed=null,firstObserved=null,attackFrames=0,mobilityFrames=0;
-const DEMO_SETTLE_MS=100,REDUCED_SETTLE_MS=360,DEMO_ARRIVAL_MS=260;
+const DEMO_SETTLE_MS=100,DEMO_ARRIVAL_MS=420,DEMO_EXIT_MS=620,DEMO_EMPTY_MS=220,REDUCED_FADE_MS=320;
 let demoPhase='play',phaseElapsed=0,demoCycle=0,initialHostArrival=false,pendingOutcome=null,presentationTime=0;
 function phasePose(){
- if(settings.reducedMotion||!['in','out'].includes(demoPhase))return null;
- const t=Math.min(1,phaseElapsed/(demoPhase==='in'?DEMO_ARRIVAL_MS:SCENE_SUMMON_MS));
+ if(demoPhase==='empty')return {opacity:0,glow:0,motes:0,progress:1};
+ if(!['in','out'].includes(demoPhase))return null;
+ const t=Math.min(1,phaseElapsed/(settings.reducedMotion?REDUCED_FADE_MS:demoPhase==='in'?DEMO_ARRIVAL_MS:DEMO_EXIT_MS));
+ if(settings.reducedMotion)return {opacity:demoPhase==='in'?t:1-t,glow:0,motes:0,progress:t};
  const pose=sceneSummonPose(t,demoPhase,{saver:profile.qualityFps<=20});
  // A short descending materialization is visibly active even before tick zero advances.
- return demoPhase==='in'?{...pose,actorLift:18*Math.pow(1-t,2),opacity:1-Math.pow(1-t,2)}:pose;
+ return demoPhase==='in'?{...pose,actorLift:24*Math.pow(1-t,2)}:{...pose,actorLift:24*t*t};
 }
 function updateStats(){if(!battle)return;const s=demoStats(battle),n=v=>Number(v.toFixed(1));const rows=['HP '+n(s.hp)+' / '+n(s.maxHp),'Damage '+n(s.damage),'Defense '+n(s.defense),'Speed '+n(s.speed),'Reach '+n(s.range),'Target '+s.target];if(selected.key==='inspiration'&&s.cooldown!==null)rows.push('Ally cooldown '+n(s.cooldown)+'s');$('stats').replaceChildren(...rows.map(value=>{const el=document.createElement('span');el.textContent=value;return el;}));}
 function draw(alpha=1,sceneSummon=null){if(!active||!battle||document.hidden||!ctx)return;
  const ownPose=phasePose();sceneSummon=sceneSummon?(ownPose?{...sceneSummon,opacity:Math.min(sceneSummon.opacity,ownPose.opacity)}:sceneSummon):ownPose;
  canvas.dataset.codexDemoPhase=demoPhase;canvas.dataset.codexDemoCycle=String(demoCycle);canvas.dataset.codexDemoOpacity=String(sceneSummon?.opacity??1);canvas.dataset.codexDemoLift=String(sceneSummon?.actorLift??0);standees.setAppearanceSeed(716);const headroom=illustrated?ARENA_HEADROOM:0;
  const w=Math.round(720*profile.scale),h=Math.round((520+headroom)*profile.scale);if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;if(!external)canvas.style.aspectRatio='720 / '+(520+headroom);
- const sampled=liveRenderBattle(previous,visual,alpha),b=sceneSummon?{...sampled,projectiles:[],zones:[]}:sampled,appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
+ const sampled=liveRenderBattle(previous,visual,alpha),b=sceneSummon?{...sampled,units:sceneSummon.opacity<=0?[]:sampled.units,projectiles:[],zones:[]}:sampled,appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
  const args={battle:b,ctx,effects,standeeActive:illustrated,standees,COLORS,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion};
  canvas.dataset.tick=String(battle.tick);canvas.dataset.codexTick=String(battle.tick);drawArena({...args,profile,presentationTime:settings.reducedMotion?null:presentationTime,localSeat:0,inspected:null,settings,sceneSummon,animatePieces:true,onPieceRendered:(piece,animated)=>{if(animated&&standees.armoryReady()){if(piece.attackPhase)attackFrames++;if(piece.visualMobility)mobilityFrames++;}},drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},drawEffects:()=>{if(sceneSummon)return;if(!settings.reducedMotion&&particles.active.length&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
  canvas.dataset.codexAttackFrames=String(attackFrames);canvas.dataset.codexMobilityFrames=String(mobilityFrames);
@@ -46,7 +48,7 @@ function reset({automatic=false,hostArrival=initialHostArrival}={}){
   $('rule').textContent=initialRule(selected,equipped,comparison).join(' · ');
  }observed=null;firstObserved=null;
  pendingOutcome=enabled?'Waiting for the module’s effect…':'Control: module not equipped.';
- demoPhase=settings.reducedMotion||paused||hostArrival?'play':'in';phaseElapsed=0;demoCycle++;
+ demoPhase=paused||hostArrival?'play':'in';phaseElapsed=0;demoCycle++;
  // Keep the observed result visible across the automatic exit and the next arrival.
  if(!automatic||demoPhase==='play'){$('outcome').textContent=pendingOutcome;pendingOutcome=null;}
  visual=motion.decorate(battle);previous=null;ended=false;last=performance.now();acc=0;nextDraw=0;lastStats=-1;draw();schedule();
@@ -67,21 +69,24 @@ function loop(now){
  if(demoPhase!=='play'){
   phaseElapsed+=elapsed;
   if(demoPhase==='in'){
-   if(phaseElapsed>=DEMO_ARRIVAL_MS){
-    const overrun=phaseElapsed-DEMO_ARRIVAL_MS;demoPhase='play';phaseElapsed=0;acc=overrun/1000;
+   const duration=settings.reducedMotion?REDUCED_FADE_MS:DEMO_ARRIVAL_MS;
+   if(phaseElapsed>=duration){
+    const overrun=phaseElapsed-duration;demoPhase='play';phaseElapsed=0;acc=overrun/1000;
     if(pendingOutcome!==null){$('outcome').textContent=pendingOutcome;pendingOutcome=null;}
     // Start the real opening on this render, rather than holding a fully opaque tick-zero pose.
     step();acc=Math.max(0,acc-STEP);if(ended){demoPhase='settle';previous=null;acc=0;}
    }
    draw(1);
   }else if(demoPhase==='settle'){
-   if(phaseElapsed>=(settings.reducedMotion?REDUCED_SETTLE_MS:DEMO_SETTLE_MS)){
-    if(settings.reducedMotion){reset({automatic:true});return;}
+   if(phaseElapsed>=DEMO_SETTLE_MS){
     demoPhase='out';phaseElapsed=0;
    }
    draw(1);
   }else if(demoPhase==='out'){
-   if(phaseElapsed>=SCENE_SUMMON_MS){phaseElapsed=SCENE_SUMMON_MS;draw(1);reset({automatic:true});return;}
+   if(phaseElapsed>=(settings.reducedMotion?REDUCED_FADE_MS:DEMO_EXIT_MS)){demoPhase='empty';phaseElapsed=0;}
+   draw(1);
+  }else if(demoPhase==='empty'){
+   if(phaseElapsed>=DEMO_EMPTY_MS){reset({automatic:true});return;}
    draw(1);
   }
  }else{

@@ -1,14 +1,14 @@
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-08-codex-587';
-import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-08-codex-587';
-import {animationFields} from './animation-motion.js?v=2026-12-08-codex-587';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-08-codex-588';
+import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-08-codex-588';
+import {animationFields} from './animation-motion.js?v=2026-12-08-codex-588';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-08-codex-587';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-08-codex-587';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-08-codex-587';
-import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-08-codex-587';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-587';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-08-codex-588';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-08-codex-588';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-08-codex-588';
+import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-08-codex-588';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-codex-588';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r16';
-import {teamFill} from '../mobility-visual.js?v=2026-12-08-codex-587';
+import {teamFill} from '../mobility-visual.js?v=2026-12-08-codex-588';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
@@ -29,7 +29,7 @@ export function drawArena({ctx,profile,standeeActive,standees,battle,COLORS,loca
  if(z.slow){ctx.globalAlpha=Math.max(0,Math.min(.55,(z.until-battle.time)*.65));ctx.strokeStyle='#a8e9f4';ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;ctx.moveTo(z.x-Math.cos(a)*z.radius*.53,z.y-Math.sin(a)*z.radius*.53);ctx.lineTo(z.x+Math.cos(a)*z.radius*.53,z.y+Math.sin(a)*z.radius*.53);}ctx.stroke();}
  ctx.restore();
 }
- drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats,defeatTime,appearance});
+ drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats,defeatTime,appearance,actorAlpha:fullSummon?.opacity??1});
  if(summon)drawSummonGround(ctx,battle,COLORS,summon);
  drawMovementEffects();
  const depthItems=[];

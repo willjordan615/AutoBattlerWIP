@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {createApp} from '../server/index.js';
 const server=createApp();
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -22,6 +22,41 @@ try{
  await page.waitForFunction(()=>document.querySelector('#outcome')?.textContent.includes('Chain transferred'));
  assert.equal(await page.locator('#name').textContent(),'Chain');
  const demo=page.locator('#demo');
+ // Capture actual canvas pixels in the live loop, not just phase flags.
+ // Team-colored miniature pixels disappear completely in the empty courtyard.
+ async function captureCycle(page,selector,prefix){
+  const samples=await page.evaluate(({selector})=>new Promise((resolve,reject)=>{
+   const c=document.querySelector(selector),ctx=c.getContext('2d'),samples={},deadline=performance.now()+18000;
+   function take(key){
+    const d=c.dataset,pixels=ctx.getImageData(0,0,c.width,c.height).data;let team=0;
+    for(let i=0;i<pixels.length;i+=4){const r=pixels[i],g=pixels[i+1],b=pixels[i+2];if((r>110&&r-g>40&&r-b>28)||(b>135&&b-r>55&&b-g>25))team++;}
+    samples[key]={team,tick:Number(d.codexTick),opacity:Number(d.codexDemoOpacity),lift:Number(d.codexDemoLift),image:c.toDataURL('image/png').split(',')[1]};
+   }
+   function sample(){
+    const d=c.dataset,phase=d.codexDemoPhase,opacity=Number(d.codexDemoOpacity);
+    if(phase==='out'&&opacity>.9&&!samples.exit)take('exit');
+    if(samples.exit&&phase==='out'&&opacity<.55&&opacity>.15&&!samples.fade)take('fade');
+    if(samples.fade&&phase==='empty'&&!samples.empty)take('empty');
+    if(samples.empty&&phase==='in'&&opacity>.2&&opacity<.75&&!samples.arrival)take('arrival');
+    if(samples.arrival&&phase==='play'){take('play');resolve(samples);return;}
+    if(performance.now()>deadline){reject(new Error('Missing pixel samples: '+Object.keys(samples)));return;}
+    requestAnimationFrame(sample);
+   }sample();
+  }),{selector});
+  assert.ok(samples.exit.team>100,'visible team colored fighters before fade');
+  assert.ok(samples.empty.team<samples.exit.team*.2,'actual canvas loses team pixels in empty phase');
+  assert.ok(samples.fade.team<samples.exit.team,'actual desummon changes rendered team pixels');
+  assert.ok(samples.play.team>samples.empty.team+100,'actual canvas restores fighters on next arrival');
+  assert.equal(samples.exit.tick,samples.empty.tick,'empty frame holds final simulation tick');
+  assert.equal(samples.arrival.tick,0,'no hidden combat before arrival');
+  for(const [key,v] of Object.entries(samples))await writeFile('qa-artifacts/'+prefix+'-'+key+'.png',Buffer.from(v.image,'base64'));
+  console.log(prefix+' pixel samples',Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,{team:v.team,opacity:v.opacity,lift:v.lift,tick:v.tick}])));
+  return samples;
+ }
+ await mkdir('qa-artifacts',{recursive:true});
+ const pixels=await captureCycle(page,'#demo','summon-normal');
+ assert.ok(pixels.arrival.lift>0);
+
  await page.waitForFunction(()=>{const d=document.querySelector('#demo').dataset;return d.codexDemoPhase==='out'&&Number(d.codexDemoOpacity)>.45;});
  const finalTick=await demo.getAttribute('data-codex-tick'),cycle=await demo.getAttribute('data-codex-demo-cycle'),result=await page.locator('#outcome').textContent();
  await page.waitForFunction(()=>{const d=document.querySelector('#demo').dataset;return d.codexDemoPhase==='out'&&Number(d.codexDemoOpacity)<.35;});
@@ -58,7 +93,8 @@ try{
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexAttackFrames)>0);
  assert.equal(await embedded.locator('#entries').evaluate(el=>getComputedStyle(el).display),'grid','carousel CSS delivered');
  assert.equal(await embedded.locator('#entries').evaluate(el=>el.querySelector('[aria-current=true]').getAnimations().length),0,'reduced motion is instant');
- assert.equal(await arena.getAttribute('data-codex-demo-opacity'),'1','reduced motion skips actor fades');
+ const reducedPixels=await captureCycle(embedded,'#arena','summon-reduced');
+ assert.equal(reducedPixels.arrival.lift,0,'reduced motion retains a static opacity-only transition');
  assert.equal(await embedded.locator('#category').evaluate(el=>getComputedStyle(el).flexWrap),'nowrap');
  const activeIcon=embedded.locator('#entries [aria-current=true] .codex-icon');const box=await activeIcon.boundingBox();assert.ok(box.width>=32&&Math.abs(box.width-box.height)<=2,'square glyph tile');
  const glyph=activeIcon.locator('.codex-glyph');assert.notEqual(await glyph.evaluate(el=>getComputedStyle(el).maskImage),'none');
