@@ -68,7 +68,7 @@ export function openRecognition(db,{now=Date.now}={}){
  const pref=q('INSERT INTO recognition_preferences VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET enabled=excluded.enabled,public_highlights=excluded.public_highlights,changed_at=excluded.changed_at');
  const clearHighlights=q('DELETE FROM recognition_highlights WHERE account_id=?');
  const clearProps=q('DELETE FROM recognition_public_props WHERE account_id=?');
- const addProps=q('INSERT INTO recognition_public_props VALUES(?,?,1,?) ON CONFLICT(account_id,kind) DO UPDATE SET count=count+1,achieved_at=excluded.achieved_at');
+ const addProps=q('INSERT INTO recognition_public_props VALUES(?,?,1,?) ON CONFLICT(account_id,kind) DO UPDATE SET count=CASE WHEN CAST(achieved_at/86400000 AS INTEGER)=CAST(excluded.achieved_at/86400000 AS INTEGER) THEN count+1 ELSE 1 END,achieved_at=excluded.achieved_at');
  const oldProps=q('DELETE FROM recognition_public_props WHERE achieved_at<=?');
  const publicProps=q("SELECT a.name,'props-'||h.kind AS kind,h.count AS value,h.achieved_at FROM recognition_public_props h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON a.id=p.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? ORDER BY h.achieved_at DESC LIMIT 60");
  const compositionCounts=q('SELECT composition,SUM(count) AS count FROM recognition_compositions WHERE day>=? GROUP BY composition');
