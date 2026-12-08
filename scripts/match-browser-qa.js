@@ -103,6 +103,7 @@ try{
  await eventTray.click();
  assert.equal(await eventTray.getAttribute('aria-expanded'),'true');
  assert.ok(await page.locator('#combatEventTray').isVisible(),'event tray opens');
+ await page.screenshot({path:'qa-artifacts/combat-event-tray-portrait.png'});
  const afterEventTray=await page.locator('#arena').boundingBox();
  for(const key of ['x','y','width','height'])assert.ok(Math.abs(beforeEventTray[key]-afterEventTray[key])<=1,'event overlay preserves arena '+key);
  await tray.click();
@@ -124,7 +125,16 @@ try{
   await page.waitForTimeout(150);
   await phase('fight');
   if(name==='landscape'){
+   assert.equal(await page.locator('#combatEventTray').isVisible(),true,'landscape events use information rail');
+   assert.equal(await page.locator('#layout > #combatEventTray').count(),1,'wide event tray mounted in rail');
+   const beforeEvents=await page.locator('#arena').boundingBox();
+   await page.locator('#eventTrayToggle').click();
+   assert.equal(await page.locator('#combatEventTray').isVisible(),false,'wide event tray closes');
+   const afterEvents=await page.locator('#arena').boundingBox();
+   for(const key of ['x','y','width','height'])assert.ok(Math.abs(beforeEvents[key]-afterEvents[key])<=1,'wide event tray preserves arena '+key);
+   await page.locator('#eventTrayToggle').click();
    await tray.click();
+   assert.equal(await page.locator('#combatEventTray').isVisible(),true,'wide event tray stays open independently');
    assert.equal(await page.locator('#fighterInfo').isVisible(),false,'collapsed wide inspector');
    assert.equal(await page.locator('#squad').isVisible(),false,'collapsed wide squad');
    await inViewport('#combatTrayToggle','wide restore control');
