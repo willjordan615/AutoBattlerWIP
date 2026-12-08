@@ -3,7 +3,7 @@ export const AMBIENT_IDLE_MS=60000;
 export function ambientEligible({enabled,livingMenu,fullscreen,hidden,phase}){
  return !!enabled&&livingMenu!==false&&!!fullscreen&&!hidden&&phase==='mode';
 }
-export function createAmbientIdle({onDim=()=>{},now=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout,delay=AMBIENT_IDLE_MS}={}){
+export function createAmbientIdle({onDim=()=>{},now=()=>performance.now(),schedule=(cb,ms)=>globalThis.setTimeout(cb,ms),cancel=id=>globalThis.clearTimeout(id),delay=AMBIENT_IDLE_MS}={}){
  let active=false,dimmed=false,timer=null,deadline=0;
  function dim(value){if(value!==dimmed){dimmed=value;onDim(value);}}
  function stop(){if(timer!==null)cancel(timer);timer=null;}
