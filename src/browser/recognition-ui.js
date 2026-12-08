@@ -40,12 +40,32 @@ export function createAchievementQueue({limit=256}={}){
  function clear(){pending=[];local=[];}
  return {replace,take,add,clear};
 }
+export function createQuietTicker({now=Date.now,gap=25000,ttl=90000}={}){
+ let population=null,tips=[],updated=-Infinity,next=now()+gap,index=0,turn=0;
+ function update(feed){
+  population=Number.isSafeInteger(feed?.population)&&feed.population>=0?feed.population:null;
+  tips=Array.isArray(feed?.tips)?feed.tips.filter(t=>typeof t==='string'&&t.length<=280).slice(0,20):[];
+  updated=now();
+ }
+ function take(){
+  const t=now();if(t<next||t-updated>=ttl)return null;
+  const pop=population===null?null:population===1?'1 player is currently connected.':population+' players are currently connected.';
+  const tip=tips.length?tips[index%tips.length]:null;
+  const result=(turn%2===0?pop||tip:tip||pop);
+  if(!result)return null;
+  if(result===tip)index++;
+  turn++;next=t+gap;return result;
+ }
+ function defer(){next=now()+gap;}
+ return {update,take,defer};
+}
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
- const queue=createAchievementQueue();
+ const queue=createAchievementQueue(),quiet=createQuietTicker();
+ let activeFallback=false;
  let courtyardMilestone=0;
  const node=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
  async function api(path,body){
@@ -56,16 +76,17 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  }
  function hideTicker(){
   if(tickerTimer!==null)clearTimeout(tickerTimer);
-  tickerTimer=null;ticker.hidden=true;banner.textContent='';
+  tickerTimer=null;ticker.hidden=true;banner.textContent='';activeFallback=false;
  }
  function playTicker(){
   if(phase!=='mode'||doc.hidden||tickerTimer!==null)return;
-  const text=queue.take();
+  const event=queue.take(),text=event||quiet.take();
   if(!text){hideTicker();return;}
+  activeFallback=!event;
   ticker.dataset.static=String(reducedMotion());banner.textContent=text;
   ticker.hidden=false;
   tickerTimer=setTimeout(()=>{
-   hideTicker();
+   hideTicker();quiet.defer();
    tickerTimer=setTimeout(()=>{tickerTimer=null;playTicker();},2000);
   },12000);
  }
@@ -95,7 +116,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){const entries=results[0].value?.highlights||[];queue.replace(entries);if(!ticker.hidden&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
+   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&!ticker.hidden&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
@@ -134,15 +155,15 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  hideTicker();paint();
  function sync(view){
   if(view===phase)return;phase=view;root.hidden=view!=='mode';
-  if(view!=='mode'){hideTicker();queue.clear();courtyardMilestone=0;}
+  if(view!=='mode'){hideTicker();queue.clear();courtyardMilestone=0;}else quiet.defer();
   if(view==='mode'||view==='options')refresh(true);
  }
  function identityChanged(){revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(phase==='mode'||phase==='options')refresh(true);}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||phase!=='mode')return;
-  refresh();
- },10000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();}else if(phase==='mode')refresh(true);});
+  refresh();playTicker();
+ },5000);
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();quiet.defer();}else if(phase==='mode')refresh(true);});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;
