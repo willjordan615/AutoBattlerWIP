@@ -1,48 +1,49 @@
-import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-08-courtyard-parity-569';
-import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-08-courtyard-parity-569';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-08-ambient-mode-570';
+import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-08-ambient-mode-570';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
-import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-08-courtyard-parity-569';
-import {QuickClient,savedSession} from './quick-client.js?v=2026-12-08-courtyard-parity-569';
-import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-08-courtyard-parity-569';
-import {loadGuest} from './guest-client.js?v=2026-12-08-courtyard-parity-569';
-import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-08-courtyard-parity-569';
-import {setupHistory} from './history-client.js?v=2026-12-08-courtyard-parity-569';
-import {setupAccounts} from './account-client.js?v=2026-12-08-courtyard-parity-569';
-import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-08-courtyard-parity-569';
-import {createSettingsUI} from './settings-ui.js?v=2026-12-08-courtyard-parity-569';
-import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-08-courtyard-parity-569';
-import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-08-courtyard-parity-569';
-import {createAudioManager} from './audio-manager.js?v=2026-12-08-courtyard-parity-569';
-import {createMusicManager} from './music-manager.js?v=2026-12-08-courtyard-parity-569';
-import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-08-courtyard-parity-569';
-import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-08-courtyard-parity-569';
-import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-08-courtyard-parity-569';
-import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-08-courtyard-parity-569';
-import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-08-courtyard-parity-569';
-import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-08-courtyard-parity-569';
-import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-08-courtyard-parity-569';
-import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-08-courtyard-parity-569';
-import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-08-courtyard-parity-569';
-import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-08-courtyard-parity-569';
-import {summonWarmTasks} from './browser/summoning.js?v=2026-12-08-courtyard-parity-569';
-import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-08-courtyard-parity-569';
-import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-08-courtyard-parity-569';
-import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-08-courtyard-parity-569';
-import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-08-courtyard-parity-569';
-import {createHealthTrails} from './browser/health-trail.js?v=2026-12-08-courtyard-parity-569';
-import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-08-courtyard-parity-569';
-import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-08-courtyard-parity-569';
-import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-08-courtyard-parity-569';
-import {drawArena} from './browser/arena-renderer.js?v=2026-12-08-courtyard-parity-569';
-import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-08-courtyard-parity-569';
-import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-08-courtyard-parity-569';
-import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-08-courtyard-parity-569';
-import {renderDraftView,renderSquadView,renderOpponentBuilds} from './browser/draft-view.js?v=2026-12-08-courtyard-parity-569';
-import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-08-courtyard-parity-569';
-import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-08-courtyard-parity-569';
-import {createMenuScene} from './browser/menu-scene.js?v=2026-12-08-courtyard-parity-569';
+import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-08-ambient-mode-570';
+import {QuickClient,savedSession} from './quick-client.js?v=2026-12-08-ambient-mode-570';
+import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-08-ambient-mode-570';
+import {loadGuest} from './guest-client.js?v=2026-12-08-ambient-mode-570';
+import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-08-ambient-mode-570';
+import {setupHistory} from './history-client.js?v=2026-12-08-ambient-mode-570';
+import {setupAccounts} from './account-client.js?v=2026-12-08-ambient-mode-570';
+import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-08-ambient-mode-570';
+import {createSettingsUI} from './settings-ui.js?v=2026-12-08-ambient-mode-570';
+import {ambientEligible,createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-08-ambient-mode-570';
+import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-08-ambient-mode-570';
+import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-08-ambient-mode-570';
+import {createAudioManager} from './audio-manager.js?v=2026-12-08-ambient-mode-570';
+import {createMusicManager} from './music-manager.js?v=2026-12-08-ambient-mode-570';
+import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-08-ambient-mode-570';
+import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-08-ambient-mode-570';
+import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-08-ambient-mode-570';
+import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-08-ambient-mode-570';
+import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-08-ambient-mode-570';
+import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-08-ambient-mode-570';
+import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-08-ambient-mode-570';
+import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-08-ambient-mode-570';
+import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-08-ambient-mode-570';
+import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-08-ambient-mode-570';
+import {summonWarmTasks} from './browser/summoning.js?v=2026-12-08-ambient-mode-570';
+import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-08-ambient-mode-570';
+import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-08-ambient-mode-570';
+import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-08-ambient-mode-570';
+import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-08-ambient-mode-570';
+import {createHealthTrails} from './browser/health-trail.js?v=2026-12-08-ambient-mode-570';
+import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-08-ambient-mode-570';
+import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-08-ambient-mode-570';
+import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-08-ambient-mode-570';
+import {drawArena} from './browser/arena-renderer.js?v=2026-12-08-ambient-mode-570';
+import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-08-ambient-mode-570';
+import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-08-ambient-mode-570';
+import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-08-ambient-mode-570';
+import {renderDraftView,renderSquadView,renderOpponentBuilds} from './browser/draft-view.js?v=2026-12-08-ambient-mode-570';
+import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-08-ambient-mode-570';
+import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-08-ambient-mode-570';
+import {createMenuScene} from './browser/menu-scene.js?v=2026-12-08-ambient-mode-570';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null;
 const menuStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)};
@@ -135,9 +136,12 @@ document.addEventListener?.('visibilitychange',()=>{audio.visibility(document.hi
 globalThis.addEventListener?.('pagehide',()=>{audio.visibility(true);music.visibility(true);});
 globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);music.visibility(document.hidden);try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();});
 document.addEventListener?.('click',e=>{const b=e.target?.closest?.('button');const draftAdvance=b?.id==='advance'&&view==='draft';if(b&&!b.disabled&&b.id!=='previewSound')audio.unlock().then(ok=>{if(ok)audio.play(b.id==='advance'&&!draftAdvance?'confirm':'click');});},true);
-const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
-function syncWake(retry=false){wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false}),{retry});}
+const ambient=createAmbientIdle({onDim:dimmed=>{document.documentElement.dataset.ambientDim=String(dimmed);}});
+const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking, or in fullscreen Ambient Mode.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
+function syncWake(retry=false){const fullscreen=!!document.fullscreenElement,eligible=ambientEligible({enabled:settings.ambientMode,livingMenu:settings.livingMenu,fullscreen,hidden:document.hidden,phase:view});ambient.update(eligible);wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false,ambient:eligible}),{retry});}
+for(const event of ['pointerdown','pointermove','keydown','wheel','touchstart'])document.addEventListener?.(event,()=>ambient.activity(),{capture:true,passive:true});
 document.addEventListener?.('pointerdown',()=>syncWake(true));
+document.addEventListener?.('fullscreenchange',()=>syncWake());
  // Fullscreen is explicit, orientation-neutral, and never changes engine state.
  const fullscreenToggle=$('fullscreenToggle');
  const fullscreenRoot=document.documentElement;
@@ -153,7 +157,7 @@ document.addEventListener?.('pointerdown',()=>syncWake(true));
   };
   updateFullscreen();
  }
-globalThis.addEventListener?.('pagehide',()=>wakeLock.update(false));
+globalThis.addEventListener?.('pagehide',()=>{ambient.update(false);wakeLock.update(false);});
 globalThis.addEventListener?.('pageshow',()=>syncWake());
 function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion||settings.livingMenu!==value.livingMenu;settings=value;if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';portraitCamera.invalidate();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();menuDemo?.refresh();syncWake();prepareGraphics(true);}
 function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
@@ -424,7 +428,7 @@ function syncPortraitCamera(renderBattle,enabled,externalBacking=false){const en
 function draw(alpha=1){if(view==='mode'){menuDemo?.draw();return;}if(finale)return;if(view==='results'){syncPortraitCamera(null,false);standees.setAppearanceSeed(match?.seed);const scene=confirmedResultScene(battle,lastResult);drawArena({ctx,profile,standeeActive,standees,battle:scene.battle,COLORS,localSeat,inspected:scene.confirmed?inspected:null,settings:{...settings,reducedMotion:true},appearance:appearanceFor,drawEffects:()=>{}});return;}if(view==='draft'){syncPortraitCamera(null,false,true);standees.setAppearanceSeed(match?.seed);const tableau=draftTableau(match,localSeat),camera=draftSceneCamera(canvas,profile.scale);const recipient=Array.from($('squad').children).find(n=>n.dataset.recipient==='true');const selection=recipient?{owner:localSeat,slot:Number(recipient.dataset.draftSlot)}:null;drawArena({ctx,profile,standeeActive,standees,battle:tableau,COLORS,localSeat,inspected:selection,settings:{...settings,reducedMotion:true},appearance:appearanceFor,camera,drawEffects:()=>{}});drawDraftSlotLabels(ctx,tableau,camera,profile.scale,selection,COLORS);return;}standees.setAppearanceSeed(match?.seed);const artBattle=battle&&visualBattle?.tick===battle.tick?visualBattle:battle;const renderBattle=view==='fight'&&!replayDone&&!settings.reducedMotion?liveRenderBattle(previousMotion,artBattle,alpha):artBattle;const camera=syncPortraitCamera(renderBattle,view==='fight'&&!replayDone);drawArena({ctx,profile,standeeActive,standees,battle:renderBattle,COLORS,localSeat,inspected:camera?.focus||inspected,settings,camera,entrance:entranceElapsed(),summoning:view==='fight'&&!replayDone&&(!battle||battle.tick===0||battle.time<.35)&&(!online?localCombatStart===0||settings.reducedMotion||entranceElapsed()!==null:entranceElapsed()!==null),appearance:appearanceFor,healthTrails:healthTrails.poses,defeats:effects,drawEffects:()=>drawEffects(renderBattle),drawMovementEffects:()=>drawMovement(renderBattle)});}
 function step(){if(view!=='fight'||replayDone||finale)return;previousMotion=motionSnapshot(visualBattle||battle);const result=tick(battle,STEP);visualBattle=animationMotion.decorate(battle);healthTrails.sync(battle);collectEffects(result!==null);if(!settings.reducedMotion||result!==null)finishBuffer.capture(visualBattle,settings.reducedMotion?effects.filter(e=>e.kind==='defeat'):effects,settings.reducedMotion?[]:particles.active,result!==null,healthTrails.poses);for(const event of battle.events.splice(0)){log(event);recentCombatEvents.unshift(battle.time.toFixed(1)+'s · '+event);if(recentCombatEvents.length>24)recentCombatEvents.pop();}if(result!==null){$('timer').textContent=battle.time.toFixed(1)+'s';}if(result!==null){if(online)replayDone=true;else endCombat();}else if(battle.tick%6===0){if(eventTrayOpen)refreshCombatEvents($('combatEventFeed'),recentCombatEvents);if(combatTrayOpen){refreshPortraitDashboard({root:$('portraitFighters'),match,inspected,battle,events:recentCombatEvents});if(inspected&&$('fighterInfo').open)refreshInspectorLive({root:$('inspector'),match,inspected,battle});}}}
 function loop(now){if(view==='mode'){if(menuDemo?.playing&&!document.hidden){try{menuDemo.frame(now);}finally{scheduleFrame();}}return;}if(document.hidden||view!=='fight'||replayDone)return;const elapsed=Math.max(0,now-last),dt=Math.min(.08,elapsed/1000),workStart=performance.now();last=now;if(entranceElapsed()!==null){$('round').textContent='Round '+match.round+' · Ready';if(frameGate.due(now,profile.fps))draw();scheduleFrame();return;}if(battle?.tick===0)$('round').textContent='Round '+match.round;if(view==='fight'&&!replayDone){if(online){const target=Math.max(0,Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000)));let count=0;while(battle.tick<target&&count++<30&&!replayDone&&view==='fight')step();}else{acc+=dt*Number($('speed').value||1);let count=0;while(acc>=STEP&&count++<12&&view==='fight'){step();acc-=STEP}}}if(view!=='fight'||replayDone||frameGate.due(now,profile.fps)){const timer=$('timer'),value=battle.time.toFixed(1)+'s';if(timer.textContent!==value)timer.textContent=value;const alpha=online?(estimatedServerTime()-onlineState.startedAt)/(STEP*1000)-battle.tick:acc/STEP;draw(alpha);}if(view==='fight'&&!replayDone&&!finale){if(settingsUI&&Number($('speed').value||1)===1)settingsUI.recommend(advisor.observe({elapsed,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset}));scheduleFrame();}}
-$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.6.9',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';render();}};$('restart').onclick=reset;
+$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.7.0',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';render();}};$('restart').onclick=reset;
 const menuMount=document.createElement('div');menuMount.id='menuArena';menuMount.hidden=true;$('layout').prepend(menuMount);
 menuDemo=createMenuScene({canvas,standees,settingsFor:()=>settings,profileFor:()=>profile,illustratedFor:()=>standeeActive,colors:COLORS,storage:menuStorage,seedFor:freshSeed,particleGPU,onPlaybackChange:()=>{if(view==='mode')restartFrame();}});
 globalThis.addEventListener?.('pagehide',()=>{if(view==='mode'){menuDemo.flushRecord();stopFrame();}});

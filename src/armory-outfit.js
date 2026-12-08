@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-08-courtyard-parity-569';
-import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-08-courtyard-parity-569';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-08-courtyard-parity-569';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-08-courtyard-parity-569';
-import {ARMORY} from './armory-data.js?v=2026-12-08-courtyard-parity-569';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-08-courtyard-parity-569';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-08-ambient-mode-570';
+import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-08-ambient-mode-570';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-08-ambient-mode-570';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-08-ambient-mode-570';
+import {ARMORY} from './armory-data.js?v=2026-12-08-ambient-mode-570';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-08-ambient-mode-570';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

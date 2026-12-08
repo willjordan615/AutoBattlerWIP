@@ -29,3 +29,10 @@ test('unsupported or denied wake lock is nonfatal',async()=>{
  const states=[],unsupported=createScreenWakeLock({request:null,onStatus:s=>states.push(s)});unsupported.update(true);assert.equal(states.at(-1),'unsupported');
  const denied=createScreenWakeLock({request:async()=>{throw Error('denied');},onStatus:s=>states.push(s)});denied.update(true);await settle();assert.equal(states.at(-1),'unavailable');
 });
+
+test('ambient wake lock is scoped to a visible menu and is independent of match preference',()=>{
+ assert.equal(shouldKeepAwake({enabled:false,phase:'mode',ambient:true}),true);
+ assert.equal(shouldKeepAwake({enabled:true,phase:'mode',ambient:false}),false);
+ assert.equal(shouldKeepAwake({enabled:true,phase:'mode',ambient:true,hidden:true}),false);
+ assert.equal(shouldKeepAwake({enabled:false,phase:'options',ambient:true}),false);
+});

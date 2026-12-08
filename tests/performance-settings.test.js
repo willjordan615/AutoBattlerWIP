@@ -38,3 +38,9 @@ test('living menu defaults on for old and reduced-motion preferences and honors 
  assert.equal(normalizeSettings({livingMenu:false}).livingMenu,false);
  assert.equal(normalizeSettings({livingMenu:'false'}).livingMenu,true);
 });
+
+test('ambient mode is a persistent opt-in',()=>{
+ assert.equal(normalizeSettings(null).ambientMode,false);
+ assert.equal(normalizeSettings({ambientMode:true}).ambientMode,true);
+ assert.equal(normalizeSettings({ambientMode:'true'}).ambientMode,false);
+});

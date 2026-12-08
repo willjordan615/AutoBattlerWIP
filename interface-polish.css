@@ -120,3 +120,12 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:38px;}
  #layout[data-phase=mode] #phaseTitle{font-size:16px;margin-bottom:3px;}
 }
+
+/* Fullscreen idle presentation. The shared arena continues at normal quality. */
+html::after{content:"";position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2147483646;transition:opacity 1.5s ease;}
+html[data-ambient-dim=true]::after{opacity:.60;}
+html:not([data-ambient-dim=true])::after{transition:none;}
+#layout[data-phase=mode]>#decision{transition:opacity 1.5s ease;}
+html[data-ambient-dim=true] #layout[data-phase=mode]>#decision{opacity:.65;}
+html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:none;}
+@media(prefers-reduced-motion:reduce){html::after,#layout[data-phase=mode]>#decision{transition:none!important}}

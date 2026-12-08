@@ -29,8 +29,8 @@ try{
  // Compare actual menu pixels to the exact shared match terrain/ambient pass.
  // Keep the sample above the playable floor except for the isolated torch spill.
  const sampleTorch=()=>page.evaluate(async()=>{
-  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-courtyard-parity-569');
-  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-courtyard-parity-569');
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-ambient-mode-570');
+  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-ambient-mode-570');
   const {ARENAS,STEP}=await import('/src/simulation.js?v=engine-360-r16');
   const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
   const time=Number(canvas.dataset.renderedTick)*STEP,scale=canvas.width/720;
@@ -93,12 +93,24 @@ try{
  if(fullscreenSupported){
   const toggle=page.locator('#fullscreenToggle');
   assert.ok(await toggle.isVisible(),'fullscreen opt-in visible');
+  await page.locator('#choices [data-art=options]').click();await phase('options');
+  await page.locator('#ambientMode').evaluate(el=>{el.closest('details').open=true;});
+  assert.equal(await page.locator('#ambientMode').isChecked(),false);
+  await page.locator('#ambientMode').check();await page.locator('#restart').click();await phase('mode');
+  await page.clock.install();
   await toggle.click();
   await page.waitForFunction(()=>!!document.fullscreenElement);
   assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  await page.clock.fastForward(61000);
+  await page.waitForFunction(()=>document.documentElement.dataset.ambientDim==='true');
+  await page.mouse.move(10,10);
+  assert.equal(await page.locator('html').getAttribute('data-ambient-dim'),'false');
+  await page.clock.fastForward(61000);
+  await page.waitForFunction(()=>document.documentElement.dataset.ambientDim==='true');
   await toggle.click();
   await page.waitForFunction(()=>!document.fullscreenElement);
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('html').getAttribute('data-ambient-dim'),'false');
  }else assert.equal(await page.locator('#fullscreenToggle').isVisible(),false);
  const inViewport=async(selector,name)=>{const b=await page.locator(selector).boundingBox();const v=page.viewportSize();assert.ok(b&&b.y>=-1&&b.y+b.height<=v.height+1,name+' '+selector+' within viewport')};
  for(const [name,width,height] of [['small-portrait',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#choices .mode-choice:last-child',name+' menu');

@@ -1,6 +1,6 @@
 // Use the native Screen Wake Lock API, never media playback or a network heartbeat.
-export function shouldKeepAwake({enabled,hidden,phase,paused}){
- return !!enabled&&!hidden&&(['queue','draft','results'].includes(phase)||phase==='fight'&&!paused);
+export function shouldKeepAwake({enabled,hidden,phase,paused,ambient=false}){
+ return !hidden&&(phase==='mode'&&ambient||!!enabled&&(['queue','draft','results'].includes(phase)||phase==='fight'&&!paused));
 }
 export function createScreenWakeLock({request=globalThis.navigator?.wakeLock?.request?.bind(globalThis.navigator.wakeLock),onStatus=()=>{},now=Date.now}={}){
  let wanted=false,held=null,pending=false,generation=0,lastAttempt=-Infinity;
