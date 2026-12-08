@@ -1,5 +1,5 @@
 // Read-only fighter inspection and diagnostics.
-import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-07-combat-tray-551';
+import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-07-hud-polish-560';
 import {CHASSIS,stats,METRICS,positionScore,targetScoreDetails,morphologyTier} from '../simulation.js?v=engine-360-r16';
 const LABELS={kill:'Kill Opportunity',damage:'Damage Opportunity',threat:'Threat',distance:'Target Distance',allyProximity:'Ally Proximity',safety:'Safety',protection:'Protection',ability:'Ability Readiness',isolation:'Isolation',preferredRange:'Preferred Range',coordinated:'Coordinated',independent:'Independent',opportunist:'Opportunist',pursuer:'Pursuer',challenger:'Challenger',matchElimination:'Match Elimination',roundElimination:'Round Elimination',underdog:'Underdog'};
 const UTILITY_COOLDOWNS={dash:5,dodge:5,backstep:4.5,flank:4,intercept:5};
@@ -14,6 +14,24 @@ export function refreshInspectorLive({root,match,inspected,battle}){
  const values=fighterInspectionStats(match,inspected,battle);if(!values)return;
  for(const node of root.querySelectorAll?.('[data-live-stat]')||[]){const value=values[node.dataset.liveStat];if(value!==undefined&&node.textContent!==value)node.textContent=value;}
  root.refreshDiagnostics?.();
+}
+// One bounded, read-only event renderer for the tactical preview and event tray.
+export function refreshCombatEvents(root,events=[]){
+ if(!root)return;
+ const signature=JSON.stringify(events);
+ if(root.dataset.events===signature)return;
+ root.dataset.events=signature;root.replaceChildren();
+ for(const event of events){
+  const row=document.createElement('div');row.className='combat-event-row';
+  const parts=/^(\d+(?:\.\d+)?s) · (.*)$/.exec(event);
+  if(parts){
+   const time=document.createElement('span');time.className='combat-event-time';time.textContent=parts[1];
+   const message=document.createElement('span');message.className='combat-event-message';message.textContent=parts[2];
+   row.append(time,message);
+  }else row.textContent=event;
+  root.append(row);
+ }
+ if(!events.length){const row=document.createElement('div');row.className='combat-event-empty';row.textContent='Combat underway · events will appear here.';root.append(row);}
 }
 // Portrait roster is a normal layout region, independent of the desktop disclosure.
 export function draftedModuleEntries(ch){
@@ -42,15 +60,7 @@ export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}
   if(card.dataset.defeated!==defeated)card.dataset.defeated=defeated;
  }
  if(inspected)refreshInspectorLive({root,match,inspected,battle});
- const log=root.querySelector?.('.portrait-event-list');
- if(log){
-  const signature=JSON.stringify(events);
-  if(log.dataset.events!==signature){
-   log.dataset.events=signature;log.replaceChildren();
-   for(const event of events){const row=document.createElement('div');row.textContent=event;log.append(row);}
-   if(!events.length){const row=document.createElement('div');row.textContent='Combat underway · events will appear here.';log.append(row);}
-  }
- }
+ refreshCombatEvents(root.querySelector?.('.portrait-event-list'),events.slice(0,8));
 }
 export function renderPortraitFighters({root,match,view,inspected,battle,localSeat,COLORS,selectFighter,clearFighter,events=[]}){
  const previousRoster=root.querySelector?.('.portrait-team-roster'),rosterScroll=previousRoster?.scrollTop||0;
@@ -58,10 +68,11 @@ export function renderPortraitFighters({root,match,view,inspected,battle,localSe
  root.hidden=view!=='fight'||!match;root.replaceChildren();
  if(root.hidden)return;
  const roster=document.createElement('div');roster.className='portrait-team-roster';roster.setAttribute('role','group');roster.setAttribute('aria-label','All deployed fighter builds');
- roster.dataset.dense=String(match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0)>8);
+ const deployedCount=match.players.filter(p=>p.hp>0).reduce((total,p)=>total+p.squad.length,0);
+ roster.dataset.dense=String(deployedCount>8);roster.dataset.compact=String(deployedCount<=4);
  for(const [owner,player] of match.players.entries()){
   if(player.hp<=0)continue;
-  const team=document.createElement('section');team.className='portrait-team-row';
+  const team=document.createElement('section');team.className='portrait-team-row';team.dataset.local=String(owner===localSeat);
   const teamName=document.createElement('strong');teamName.className='portrait-team-name';teamName.textContent=owner===localSeat?'You':player.name;teamName.style.color=COLORS[owner];teamName.title=player.name;team.append(teamName);
   const fighters=document.createElement('div');fighters.className='portrait-team-fighters';fighters.style.setProperty?.('--fighter-count',String(player.squad.length));
   for(const [slot,ch] of player.squad.entries()){

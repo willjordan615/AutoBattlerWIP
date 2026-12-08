@@ -88,6 +88,7 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
  let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1,opening=false;
+ let lastClientWidth=0,lastClientHeight=0,lastDockHeight=0;
  const dock=layout.querySelector?.('#portraitFighters');
  const invalidate=()=>{dirty=true;};
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);if(dock)observer.observe(dock);}
@@ -106,7 +107,13 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
   // The draft tableau owns its own small backing store. Never allocate a
   // full arena just to replace it immediately with the preparation crop.
   if(externalBacking){dimensions=null;dirty=true;}
-  else if(dirty||!dimensions){
+  // The phase handoff can change CSS dimensions before ResizeObserver delivers.
+  // Verify the measured slot on follow frames so the first redraw is proportional.
+  if(!externalBacking&&mode==='follow'){
+   const w=canvas.clientWidth,h=canvas.clientHeight,d=dock&&!dock.hidden?dock.offsetHeight:0;
+   if(w!==lastClientWidth||h!==lastClientHeight||d!==lastDockHeight){dirty=true;lastClientWidth=w;lastClientHeight=h;lastDockHeight=d;}
+  }
+  if(!externalBacking&&(dirty||!dimensions)){
    dirty=false;
    if(mode==='follow'&&canvas.clientWidth>0&&canvas.clientHeight>0){
     dimensions=portraitBacking(canvas.clientWidth/canvas.clientHeight,scale,headroom);
