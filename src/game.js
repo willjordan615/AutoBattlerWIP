@@ -353,13 +353,13 @@ function openCodex(){
  panel.hidden=false;$('layout').dataset.codex='true';
  for(const child of $('decision').children)if(child!==panel)child.inert=true;
  codexPlayer=createGlossaryPlayer({root:panel,canvas,sharedStandees:standees,graphics:settings,external:true,particleGPU,onPlaybackChange:restartFrame});
- codexPlayer.start();$('codexClose').focus();syncWake();restartFrame();
+ codexPlayer.start();$('codexClose').focus({preventScroll:true});syncWake();restartFrame();
 }
 function closeCodex(resume=true){
  if(!codexPlayer?.active)return;
  stopFrame();codexPlayer.stop();codexPlayer=null;$('codexPanel').hidden=true;delete $('layout').dataset.codex;
  for(const child of $('decision').children)child.inert=false;
- if(resume){menuDemo.resume();syncWake();codexFocus?.focus?.();}
+ if(resume){menuDemo.resume();syncWake();codexFocus?.focus?.({preventScroll:true});}
  codexFocus=null;
 }
 function syncMenuViewport(){

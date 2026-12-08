@@ -69,12 +69,12 @@ try{
  animated.on('pageerror',e=>errors.push(e.message));
  await animated.goto(url+'/');
  await animated.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.tick)>5);
- const a=animated.locator('#arena'),rect=await a.boundingBox();
+ const a=animated.locator('#arena');await animated.locator('#choices [data-art=guide]').scrollIntoViewIfNeeded();const rect=await a.boundingBox();
  await animated.locator('#choices [data-art=guide]').click();
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='out');
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='in');
  await animated.waitForFunction(()=>!document.querySelector('#arena').dataset.sceneSummon);
- assert.deepEqual(await a.boundingBox(),rect);
+ assert.deepEqual(await a.boundingBox(),rect,'animated handoff keeps the courtyard in place; scrollY='+await animated.evaluate(()=>scrollY));
  const track=await animated.evaluate(()=>{
   const ring=document.querySelector('#entries'),old=ring.querySelector('[aria-current=true]');
   const neighbor=ring.querySelector('[data-offset="1"]'),id=neighbor.dataset.moduleId;
