@@ -7,7 +7,7 @@ export function highlightText(h){
   default:return '';
  }
 }
-export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
+export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{}}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
  const banner=$('recognitionBanner'),next=$('recognitionNext'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
@@ -26,7 +26,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
  function paint(){
   const prior=select.value;
   const eligible=data?.enabled?data.recent.filter(o=>!o.kind):[];
-  select.replaceChildren(node('option',eligible.length?'Choose a rival':!data?.account?'Account needed':!data.enabled?'Honors disabled':'No recent rivals'));
+  select.replaceChildren(node('option',eligible.length?'Choose a rival':!data?.account?'Profile unavailable':!data.enabled?'Honors disabled':'No recent rivals'));
   select.firstChild.value='';
   for(const o of eligible){const opt=node('option',o.name);opt.value=o.handle;select.append(opt);}
   if(eligible.some(o=>o.handle===prior))select.value=prior;
@@ -34,7 +34,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
   select.disabled=busy||!eligible.length;
   gg.disabled=more.disabled=busy||!select.value;
   profile.disabled=!data?.account||busy;
-  select.title=!data?.account?'Create an account in Options to participate.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
+  select.title=!data?.account?'Your online profile is unavailable.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
   prefs.hidden=!data?.account;
   enabled.checked=!!data?.enabled;publicHighlights.checked=!!data?.publicHighlights;
   enabled.disabled=busy||!data?.account;publicHighlights.disabled=busy||!data?.enabled;
@@ -47,7 +47,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
   if(loading||busy||!force&&Date.now()<refreshAt)return;
   const token=revision;loading=true;
   try{
-   const results=await Promise.allSettled([api('/feed'),api('')]);
+   const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
    if(results[0].status==='fulfilled'){feed=(results[0].value?.highlights||[]).filter(highlightText);index%=Math.max(feed.length,1);drawBanner();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
@@ -60,7 +60,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch}={}){
   try{
    const result=await api('/award',{handle,kind});
    if(token!==revision)return;
-   if(!result)throw Error('Sign in again');
+   if(!result)throw Error('Reconnect to your profile');
    data=result;status.textContent=HONORS[kind]+' sent.';
    if(dialog.open)dialog.close();
   }catch(e){if(token===revision)status.textContent=e.message;}
