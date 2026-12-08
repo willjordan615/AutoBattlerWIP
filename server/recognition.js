@@ -1,11 +1,12 @@
 import {randomBytes} from 'node:crypto';
-import {summarizeMatch} from '../src/match-summary.js';
+import {ACHIEVEMENT_KINDS,QUICK_VICTORY_ROUNDS,ROUND_STREAK_MIN,compositionKey,matchAchievements} from './achievement-rules.js';
 
 export const HONORS=Object.freeze(['well-played','clever-build','worthy-rival','looking-sharp']);
 const DAY=86400000;
 const empty=()=>Object.fromEntries(HONORS.map(kind=>[kind,0]));
 // Device profiles and recoverable accounts; recognition is independent of private match history.
-export const QUICK_VICTORY_ROUNDS=8,ROUND_STREAK_MIN=5;
+const kinds=ACHIEVEMENT_KINDS.map(k=>"'"+k+"'").join(',');
+const highlightTable=`CREATE TABLE recognition_highlights(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN(${kinds})),value INTEGER NOT NULL,achieved_at INTEGER NOT NULL,PRIMARY KEY(account_id,kind));`;
 export function openRecognition(db,{now=Date.now}={}){
  db.exec(`
  CREATE TABLE IF NOT EXISTS recognition_preferences(
@@ -37,16 +38,42 @@ export function openRecognition(db,{now=Date.now}={}){
  CREATE INDEX IF NOT EXISTS recognition_cooldown_time ON recognition_cooldowns(awarded_at);
  CREATE TABLE IF NOT EXISTS recognition_highlights(
   account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK(kind IN('victory','close-victory','round-streak')),
+  kind TEXT NOT NULL CHECK(kind IN(${kinds})),
   value INTEGER NOT NULL, achieved_at INTEGER NOT NULL,
   PRIMARY KEY(account_id,kind)
  );
- CREATE INDEX IF NOT EXISTS recognition_highlights_time ON recognition_highlights(achieved_at);
+ CREATE TABLE IF NOT EXISTS recognition_compositions(
+  day INTEGER NOT NULL, composition TEXT NOT NULL, count INTEGER NOT NULL,
+  PRIMARY KEY(day,composition)
+ );
+ CREATE TABLE IF NOT EXISTS recognition_public_props(
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN('well-played','clever-build','worthy-rival','looking-sharp')),
+  count INTEGER NOT NULL, achieved_at INTEGER NOT NULL,
+  PRIMARY KEY(account_id,kind)
+ );
  `);
+ // Widen the legacy CHECK constraint, retaining existing events.
+ const schema=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='recognition_highlights'").get().sql;
+ if(!schema.includes("'solo-victory'")){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   db.exec('ALTER TABLE recognition_highlights RENAME TO recognition_highlights_legacy;'+highlightTable+
+    'INSERT INTO recognition_highlights SELECT * FROM recognition_highlights_legacy;DROP TABLE recognition_highlights_legacy;COMMIT;');
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ db.exec('CREATE INDEX IF NOT EXISTS recognition_highlights_time ON recognition_highlights(achieved_at);CREATE INDEX IF NOT EXISTS recognition_public_props_time ON recognition_public_props(achieved_at)');
  const q=s=>db.prepare(s);
  const profile=q('SELECT COALESCE(p.enabled,1) AS enabled,COALESCE(p.public_highlights,1) AS public_highlights,COALESCE(p.changed_at,0) AS changed_at FROM accounts a LEFT JOIN recognition_preferences p ON a.id=p.account_id WHERE a.id=?');
  const pref=q('INSERT INTO recognition_preferences VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET enabled=excluded.enabled,public_highlights=excluded.public_highlights,changed_at=excluded.changed_at');
  const clearHighlights=q('DELETE FROM recognition_highlights WHERE account_id=?');
+ const clearProps=q('DELETE FROM recognition_public_props WHERE account_id=?');
+ const addProps=q('INSERT INTO recognition_public_props VALUES(?,?,1,?) ON CONFLICT(account_id,kind) DO UPDATE SET count=count+1,achieved_at=excluded.achieved_at');
+ const oldProps=q('DELETE FROM recognition_public_props WHERE achieved_at<=?');
+ const publicProps=q("SELECT a.name,'props-'||h.kind AS kind,h.count AS value,h.achieved_at FROM recognition_public_props h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON a.id=p.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? ORDER BY h.achieved_at DESC LIMIT 60");
+ const compositionCounts=q('SELECT composition,SUM(count) AS count FROM recognition_compositions WHERE day>=? GROUP BY composition');
+ const incrementComposition=q('INSERT INTO recognition_compositions VALUES(?,?,1) ON CONFLICT(day,composition) DO UPDATE SET count=count+1');
+ const oldCompositions=q('DELETE FROM recognition_compositions WHERE day<?');
  const clearTotals=q('DELETE FROM recognition_totals WHERE account_id=?');
  const clearIncoming=q('DELETE FROM recognition_opponents WHERE recipient=?');
  const totals=q('SELECT kind,count FROM recognition_totals WHERE account_id=?');
@@ -62,12 +89,12 @@ export function openRecognition(db,{now=Date.now}={}){
  const setKind=q('UPDATE recognition_opponents SET kind=? WHERE handle=? AND kind IS NULL');
  const increment=q('INSERT INTO recognition_totals VALUES(?,?,1) ON CONFLICT(account_id,kind) DO UPDATE SET count=count+1');
  const addHighlight=q('INSERT INTO recognition_highlights VALUES(?,?,?,?) ON CONFLICT(account_id,kind) DO UPDATE SET value=excluded.value,achieved_at=excluded.achieved_at');
- const highlights=q(`SELECT a.name,h.kind,h.value FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? AND ((h.kind='victory' AND h.value BETWEEN 1 AND ${QUICK_VICTORY_ROUNDS}) OR (h.kind='close-victory' AND h.value=1) OR (h.kind='round-streak' AND h.value>=${ROUND_STREAK_MIN})) ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60`);
+ const highlights=q(`SELECT a.name,h.kind,h.value,h.achieved_at FROM recognition_highlights h JOIN accounts a ON a.id=h.account_id LEFT JOIN recognition_preferences p ON p.account_id=h.account_id WHERE COALESCE(p.enabled,1)=1 AND COALESCE(p.public_highlights,1)=1 AND h.achieved_at>? AND ((h.kind='victory' AND h.value BETWEEN 1 AND ${QUICK_VICTORY_ROUNDS}) OR (h.kind='close-victory' AND h.value=1) OR (h.kind='round-streak' AND h.value>=${ROUND_STREAK_MIN}) OR h.kind NOT IN('victory','close-victory','round-streak')) ORDER BY h.achieved_at DESC,h.account_id,h.kind LIMIT 60`);
  const oldRecent=q('DELETE FROM recognition_recent WHERE completed_at<=?');
  const oldCooldown=q('DELETE FROM recognition_cooldowns WHERE awarded_at<=?');
  const oldHighlights=q('DELETE FROM recognition_highlights WHERE achieved_at<=?');
  function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const value=fn();db.exec('COMMIT');return value;}catch(e){db.exec('ROLLBACK');throw e;}}
- function prune(t){oldRecent.run(t-DAY);oldCooldown.run(t-DAY);oldHighlights.run(t-DAY);}
+ function prune(t){oldRecent.run(t-DAY);oldCooldown.run(t-DAY);oldHighlights.run(t-DAY);oldProps.run(t-DAY);oldCompositions.run(Math.floor(t/DAY)-29);}
  function read(id){
   const p=profile.get(id),t=now(),counts=empty(),r=last.get(id);
   if(p?.enabled)for(const row of totals.all(id))counts[row.kind]=row.count;
@@ -80,7 +107,7 @@ export function openRecognition(db,{now=Date.now}={}){
    const p=profile.get(id);
    pref.run(id,Number(enabled),Number(enabled&&publicHighlights),p.enabled===Number(enabled)&&p.public_highlights===Number(enabled&&publicHighlights)?p.changed_at:now());
    if(!enabled){clearTotals.run(id);clearRecent.run(id);clearIncoming.run(id);}
-   if(!enabled||!publicHighlights)clearHighlights.run(id);
+   if(!enabled||!publicHighlights){clearHighlights.run(id);clearProps.run(id);}
    return read(id);
   });
  }
@@ -90,19 +117,17 @@ export function openRecognition(db,{now=Date.now}={}){
   return transaction(()=>{
    prune(t);
    const people=participants.filter(p=>{const r=profile.get(p.id);return r?.enabled&&r.changed_at<=p.joinedAt;});
+   const day=Math.floor(t/DAY),counts=compositionCounts.all(day-29),sample=counts.reduce((sum,row)=>sum+row.count,0);
+   const frequency=new Map(counts.map(row=>[row.composition,row.count]));
    for(const person of people){
     if(last.get(person.id)?.match_id===matchId)continue;
     clearRecent.run(person.id);setRecent.run(person.id,matchId,t);
     for(const other of people)if(other.id!==person.id)addOpponent.run(randomBytes(16).toString('hex'),person.id,other.id);
     if(!profile.get(person.id).public_highlights)continue;
-    const report=summarizeMatch(match,person.seat);
-    if(report.placement===1&&report.totalRounds>0){
-     if(report.totalRounds<=QUICK_VICTORY_ROUNDS)addHighlight.run(person.id,'victory',report.totalRounds,t);
-     if(match.players[person.seat].hp===1)addHighlight.run(person.id,'close-victory',1,t);
-    }
-    let streak=0,best=0;
-    for(const round of match.history||[]){streak=round.ranking[0]===person.seat?streak+1:0;best=Math.max(streak,best);}
-    if(best>=ROUND_STREAK_MIN)addHighlight.run(person.id,'round-streak',best,t);
+    const composition=compositionKey(match.players[person.seat]?.squad);
+    const uncommon=!!composition&&sample>=100&&(frequency.get(composition)||0)/sample<=.03;
+    for(const event of matchAchievements(match,person.seat,{uncommon}))addHighlight.run(person.id,event.kind,event.value,t);
+    if(composition)incrementComposition.run(day,composition);
    }
    return true;
   });
@@ -118,13 +143,20 @@ export function openRecognition(db,{now=Date.now}={}){
    if(cooldown.get(id,row.recipient)||senderCount.get(id,t-DAY).n>=20)return {status:429,error:'Commendation limit reached for today'};
    if(!setKind.run(kind,handle).changes)return {status:409,error:'Already commended'};
    setCooldown.run(id,row.recipient,t);increment.run(row.recipient,kind);
+   if(profile.get(row.recipient).public_highlights)addProps.run(row.recipient,kind,t);
    return {status:200,value:read(id)};
   });
  }
  function feed(){
-  // One entry per alias per refresh, to avoid crowding the feed with prolific players.
-  const seen=new Set();
-  return highlights.all(now()-DAY).filter(h=>{if(seen.has(h.name))return false;seen.add(h.name);return true;}).slice(0,12);
+  // Stack repeated honors by recipient and kind; mix with distinct match feats.
+  const cutoff=now()-DAY;
+  const entries=[...publicProps.all(cutoff),...highlights.all(cutoff)].sort((a,b)=>b.achieved_at-a.achieved_at);
+  const seen=new Set(),perAlias=new Map();
+  return entries.filter(h=>{
+   const key=h.name+'|'+h.kind,n=perAlias.get(h.name)||0;
+   if(seen.has(key)||n>=4)return false;
+   seen.add(key);perAlias.set(h.name,n+1);return true;
+  }).slice(0,20).map(({name,kind,value})=>({name,kind,value}));
  }
  return {read,set,record,award,feed};
 }
