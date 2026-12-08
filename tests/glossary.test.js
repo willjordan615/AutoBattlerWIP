@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalog} from '../src/headless.js';
+import {DETAILS} from '../src/module-info.js';
+import {entries,DUAL,createGlossaryBattle,advanceDemo,demoStats} from '../src/browser/glossary-scenarios.js';
+test('glossary covers every current draft card exactly once with authoritative text',()=>{
+ assert.deepEqual(entries.map(x=>x.id),catalog.map(x=>x.kind+':'+x.key));
+ assert.equal(new Set(entries.map(x=>x.id)).size,entries.length);
+ for(const card of entries)assert.ok(DETAILS[card.id],card.id);
+});
+test('all glossary fixtures run in isolation, including both delivery modes and control',()=>{
+ for(const card of entries)for(const type of DUAL.has(card.key)?['ranged','bruiser']:[null])for(const enabled of [true,false]){
+  const b=createGlossaryBattle(card,{enabled,type}),c=createGlossaryBattle(card,{enabled,type});
+  const snapshot=state=>state.units.map(u=>[u.id,u.x,u.y,u.hp,u.focus]);
+  assert.deepEqual(snapshot(b),snapshot(c),card.id);
+  if(card.kind==='unit')assert.equal(b.players[0].squad.length,enabled?2:1,card.id);
+  else assert.equal(b.units[0].chassis.modules.length,enabled?1:0,card.id);
+  for(let i=0;i<90;i++){advanceDemo(b);advanceDemo(c);}
+  assert.deepEqual(snapshot(b),snapshot(c),card.id);
+  const s=demoStats(b);assert.ok(Number.isFinite(s.damage)&&Number.isFinite(s.hp),card.id);
+ }
+});
