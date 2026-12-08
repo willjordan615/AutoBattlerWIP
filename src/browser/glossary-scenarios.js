@@ -1,8 +1,8 @@
 // Isolated teaching fixtures; use the same legal draft assignment and fixed-step combat as a match.
 import {catalog,createMatch,assign} from '../headless.js?v=engine-360-r16';
-import {ARENAS,makeChassis,spawn,stats,tick,STEP,bound,startAttack,attackWindup} from '../simulation.js?v=engine-360-r16';
+import {ARENAS,makeChassis,spawn,stats,tick,STEP,bound,startAttack} from '../simulation.js?v=engine-360-r16';
 import {spawnProjectileVolley} from '../engine/projectiles.js?v=engine-360-r16';
-import {cardDetail,cardSummary} from '../module-info.js?v=2026-12-08-ticker-581';
+import {cardDetail,cardSummary} from '../module-info.js?v=engine-360-r16';
 export const GROUPS={unit:'Recruits',attack:'Attack',utility:'Active utility',passive:'Passive utility',target:'Tactics',morphology:'Morphology'};
 export const entries=catalog.map(card=>({...card,id:card.kind+':'+card.key,title:card.name.replace(/^(Attack|Utility|Tactics|Morphology): /,''),summary:cardSummary(card),detail:cardDetail(card)}));
 export const DUAL=new Set(['projectiles','piercing','area','range','velocity','ricochet']);
@@ -45,7 +45,7 @@ const notes={
  projectiles:'Look for extra lanes leaving the blue fighter in a single release.',
  piercing:'Watch for one release contacting more than one red fighter.',
  area:'Compare the width of the attack or projectile footprint.',
- ricochet:'Ranged: watch the projectile rebound from the obstacle. Melee: watch for lateral movement on contact.',
+ ricochet:'Ranged: watch the projectile rebound from the wall. Melee: watch for lateral movement on contact.',
  regen:'The blue fighter begins below full HP. Watch green healing and its health bar.',
  siphon:'The blue fighter begins wounded so it can recover health on a hit.',
  inspiration:'The blue ally starts with a utility on cooldown. Compare its remaining cooldown.',
@@ -68,7 +68,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  const blue=match.players[0],red=match.players[1];
  if(support.has(k))blue.squad.push(makeChassis('rogue'));
  if(crowd.has(k)||card.kind==='target')red.squad.push(makeChassis('rogue'));
- if(k==='dodge'||k==='backstep')red.squad[0]=makeChassis('ranged');
+ if(k==='dodge')red.squad[0]=makeChassis('ranged');
  if(k==='steadfast')red.squad[0].mods.knockback=4;
  if(k==='inspiration'){blue.squad[1].mods.dash=1;blue.squad[1].passives.push('dash');}
  if(enabled)equip(match,card);

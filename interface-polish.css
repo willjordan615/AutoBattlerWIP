@@ -176,3 +176,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 /* Share the same fixed news lane while matchmaking; props stay on the main menu. */
 #layout[data-phase=queue] #recognitionMenu :is(.recognition-bar,#recognitionStatus){display:none!important}
 #layout[data-phase=queue] #recognitionMenu{margin:0 0 7px;}
+
+/* Four secondary destinations fit the same two menu rows. */
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;}
+#layout[data-phase=mode] #choices>.mode-choice[data-art=guide]::before{content:'▤';display:grid;place-items:center;color:var(--ui-muted);font-size:20px;background:none;}

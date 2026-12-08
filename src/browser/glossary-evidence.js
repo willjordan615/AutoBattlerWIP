@@ -24,7 +24,7 @@ export function observeBenefit(card,b,previous=null){
  const ev=(kind,pred=()=>true)=>b.visualEvents.find(e=>e.kind===kind&&pred(e));
  const enemies=units(b),allies=b.units.filter(a=>a.owner===0&&a!==u);
  const result=(label,value=1)=>({label,value,tick:b.tick});
- const cue=ev('moduleCue',e=>e.sourceId===u.id&&e.cues?.includes(k));
+ 
  if(card.kind==='unit')return result('Additional recruit deployed: '+card.title,b.players[0].squad.length-1);
  if(card.kind==='morphology')return result('Body radius '+fmt(s.radius)+' · max HP '+fmt(s.hp)+' · speed '+fmt(s.speed));
  if(card.kind==='target'){
@@ -73,7 +73,7 @@ export function observeBenefit(card,b,previous=null){
   const penalty=Math.min(2.4,.9*u.chassis.mods.restless)*Math.max(0,1-(b.time-u.lastAttackAt)/3);
   if(penalty>0)return result('Previously struck opponent targeting score reduced by '+fmt(penalty),penalty);
  }
- if(k==='knockback'&&ev('damage',e=>e.owner===1)&&u.combatStats.hits>0)return result('Landed hit with '+fmt(4*u.chassis.mods.knockback)+' units of nominal knockback');
+ if(k==='knockback'&&ev('damage',e=>e.owner===1)&&u.combatStats.damage>0)return result('Landed hit with '+fmt(4*u.chassis.mods.knockback)+' units of nominal knockback');
  if(['area','range','piercing','projectiles'].includes(k)){
   if(delivered>0)return result(fmt(delivered)+' damage delivered by the expanded attack geometry',delivered+1);
   const shots=b.projectiles.filter(p=>p.source===u);
