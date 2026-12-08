@@ -166,7 +166,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #recognitionMenu button:disabled,#recognitionOpponent:disabled{opacity:.55}
 #recognitionMenu button:focus-visible,#recognitionOpponent:focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
 #achievementTicker[hidden]{display:none!important}
-#achievementTicker{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:min(100%,720px);overflow:hidden;container-type:inline-size;pointer-events:none;background:#182322e6;color:#e7e5d8;border:0;box-shadow:none;padding:5px 0;font:600 12px/1.4 system-ui;}
+#achievementTicker{position:relative;width:100%;min-width:0;overflow:hidden;container-type:inline-size;pointer-events:none;background:#182322e6;color:#e7e5d8;border:0;box-shadow:none;padding:5px 0;font:600 12px/1.4 system-ui;}
 #recognitionBanner{display:block;width:max-content;white-space:nowrap;animation:achievement-pass 12s linear both;}
 @keyframes achievement-pass{from{transform:translateX(100cqw)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){#recognitionBanner{animation:none;white-space:normal;width:auto;text-align:center;padding:0 8px}}

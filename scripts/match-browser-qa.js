@@ -123,6 +123,16 @@ try{
   assert.ok(menuBox.height<240,name+' compact menu with recognition '+menuBox.height);
    await inViewport('#recognitionMenu',name+' recognition');
    assert.ok(await page.locator('#recognitionGG').isVisible(),name+' commendation access');
+   const ticker=page.locator('#recognitionMenu > #achievementTicker');
+   assert.equal(await ticker.count(),1,name+' ticker belongs to recognition panel');
+   assert.equal(await ticker.evaluate(el=>el.nextElementSibling?.classList.contains('recognition-bar')),true,name+' ticker directly above props');
+   const original=await ticker.evaluate(el=>{const was={hidden:el.hidden,text:el.firstElementChild.textContent};el.hidden=false;el.firstElementChild.textContent='Test announcement';return was;});
+   try{
+    await inViewport('#achievementTicker',name+' visible ticker');
+    const strip=await ticker.boundingBox(),props=await page.locator('.recognition-bar').boundingBox();
+    assert.ok(strip&&props&&strip.y+strip.height<=props.y+1,name+' ticker does not overlap props');
+    await inViewport('#choices .mode-choice:last-child',name+' menu with ticker active');
+   }finally{await ticker.evaluate((el,was)=>{el.hidden=was.hidden;el.firstElementChild.textContent=was.text;},original);}
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');
   await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
  await page.setViewportSize({width:390,height:580});
