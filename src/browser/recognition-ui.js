@@ -40,7 +40,7 @@ export function createAchievementQueue({limit=256}={}){
  function clear(){pending=[];local=[];}
  return {replace,take,add,clear};
 }
-export function createQuietTicker({now=Date.now,gap=25000,ttl=90000}={}){
+export function createQuietTicker({now=Date.now,gap=8000,ttl=90000}={}){
  let population=null,tips=[],updated=-Infinity,next=now()+gap,index=0,turn=0;
  function update(feed){
   population=Number.isSafeInteger(feed?.population)&&feed.population>=0?feed.population:null;
@@ -59,6 +59,8 @@ export function createQuietTicker({now=Date.now,gap=25000,ttl=90000}={}){
  function defer(){next=now()+gap;}
  return {update,take,defer};
 }
+// Keep a consistent reading speed across short announcements and long research tips.
+export function marqueeDuration(viewportWidth,textWidth){return Math.max(6000,Math.ceil((Math.max(0,viewportWidth)+Math.max(0,textWidth))/60*1000));}
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
@@ -83,12 +85,16 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   const event=queue.take(),text=event||quiet.take();
   if(!text){hideTicker();return;}
   activeFallback=!event;
-  ticker.dataset.static=String(reducedMotion());banner.textContent=text;
+  const still=reducedMotion()||!!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  ticker.dataset.static=String(still);banner.textContent=text;
   ticker.hidden=false;
+  const width=ticker.clientWidth,duration=still?Math.max(5000,Math.min(12000,text.length*55)):marqueeDuration(width,banner.scrollWidth);
+  banner.style.setProperty('--ticker-duration',duration+'ms');
+  banner.style.setProperty('--ticker-travel',width+'px');
   tickerTimer=setTimeout(()=>{
    hideTicker();quiet.defer();
-   tickerTimer=setTimeout(()=>{tickerTimer=null;playTicker();},2000);
-  },12000);
+   tickerTimer=setTimeout(()=>{tickerTimer=null;playTicker();},1000);
+  },duration+150);
  }
  function paint(){
   const prior=select.value;
@@ -162,7 +168,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  globalThis.setInterval?.(()=>{
   if(doc.hidden||phase!=='mode')return;
   refresh();playTicker();
- },5000);
+ },1000);
  doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){hideTicker();queue.clear();quiet.defer();}else if(phase==='mode')refresh(true);});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;

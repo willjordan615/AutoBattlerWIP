@@ -131,6 +131,21 @@ try{
     await inViewport('#achievementTicker',name+' visible ticker');
     const strip=await ticker.boundingBox(),props=await page.locator('.recognition-bar').boundingBox();
     assert.ok(strip&&props&&strip.y+strip.height<=props.y+1,name+' ticker does not overlap props');
+    const motion=await ticker.evaluate(el=>{
+     const text=el.firstElementChild;
+     const saved={static:el.dataset.static,duration:text.style.getPropertyValue('--ticker-duration'),travel:text.style.getPropertyValue('--ticker-travel')};
+     el.dataset.static='false';text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');
+     const animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
+     if(!animation)return null;
+     animation.pause();const start=el.getBoundingClientRect();
+     const position=t=>{animation.currentTime=t;return text.getBoundingClientRect();};
+     const a=position(0).left,b=position(6000).left,c=position(12000).right;
+     animation.play();
+     if(saved.static===undefined)delete el.dataset.static;else el.dataset.static=saved.static;
+     text.style.setProperty('--ticker-duration',saved.duration);text.style.setProperty('--ticker-travel',saved.travel);
+     return {a,b,c,left:start.left,right:start.right};
+    });
+    assert.ok(motion&&motion.a>=motion.right-1&&motion.b<motion.a&&motion.c<=motion.left+1,name+' marquee travels completely right to left '+JSON.stringify(motion));
     await inViewport('#choices .mode-choice:last-child',name+' menu with ticker active');
    }finally{await ticker.evaluate((el,was)=>{el.hidden=was.hidden;el.firstElementChild.textContent=was.text;},original);}
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createPresence} from '../server/presence.js';
 import {openDraftInsights,liveDraftTips,benchmarkTips} from '../server/draft-insights.js';
-import {createQuietTicker} from '../src/browser/recognition-ui.js';
+import {createQuietTicker,marqueeDuration} from '../src/browser/recognition-ui.js';
 test('population deduplicates profiles, expires idle sessions, and excludes missing identity',()=>{
  let t=0;const p=createPresence({now:()=>t,ttl:90,max:3});
  p.touch('a');p.touch('a');p.touch(null);p.touch('b');assert.equal(p.count(),2);
@@ -38,4 +38,10 @@ test('aggregate stats count opted-in manually picked modules once per player-mat
  assert.deepEqual(rows.map(x=>({...x})),[{module:'attack:burning',picks:2,games:1,points:3}]);
  time+=31*86400000;stats.record({match,participants:[],draftChoices:[]});
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM draft_insight_daily').get().n,0);
+});
+
+test('default quiet gap is eight seconds and marquee duration scales with travel distance',()=>{
+ let t=0;const q=createQuietTicker({now:()=>t});q.update({population:1,tips:['Research']});
+ t=7999;assert.equal(q.take(),null);t=8000;assert.equal(q.take(),'1 player is currently connected.');
+ assert.equal(marqueeDuration(300,60),6000);assert.equal(marqueeDuration(300,600),15000);assert.equal(marqueeDuration(600,600),20000);
 });
