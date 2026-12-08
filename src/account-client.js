@@ -20,7 +20,7 @@ export function setupAccounts({onIdentityChange,onNameChange,onBeforeChange,onBu
   $('displayNameCurrent').textContent=signed?current.name:'';
  }
  function hideRecovery(){recovery.value='';$('accountRecovery').hidden=true;}
- async function refresh(){if(busy)return;try{invalidateGuest();current=await loadGuest();tell(current.name+' · '+(current.account?'Account':'Guest'));}catch{current=null;tell('Account service unavailable. Guest Solo remains available.');}render();}
+ async function refresh(){if(busy)return;try{invalidateGuest();current=await loadGuest();tell(current.name+' · '+(current.account?'Account':'Device profile'));}catch{current=null;tell('Account service unavailable. Guest Solo remains available.');}render();}
  async function change(action,data={}){
   if(busy||!current||!canChange())return;
   busy=true;onBusy?.(true);render();hideRecovery();input.value='';
@@ -32,8 +32,8 @@ export function setupAccounts({onIdentityChange,onNameChange,onBeforeChange,onBu
    // Immediately discard counters and cached identity from the old profile.
    onIdentityChange?.(current);
    if(!current){try{current=await loadGuest();}catch{}}
-   if(result.recoveryCode){recovery.value=result.recoveryCode;$('accountRecovery').hidden=false;tell('Account created. Save your recovery code before leaving this page.');}
-   else tell(current?current.name+' · '+(current.account?'Account':'Guest'):'Profile changed. Reload if unavailable.');
+   if(result.recoveryCode){recovery.value=result.recoveryCode;$('accountRecovery').hidden=false;tell('Profile upgraded. Save your recovery code before leaving this page.');}
+   else tell(current?current.name+' · '+(current.account?'Account':'Device profile'):'Profile changed. Reload if unavailable.');
   }catch(e){tell(e.message||'Account request failed.');}
   finally{busy=false;onBusy?.(false);render();}
  }
@@ -50,7 +50,7 @@ export function setupAccounts({onIdentityChange,onNameChange,onBeforeChange,onBu
   }catch(e){tell(e.message||'Name change failed.');}
   finally{busy=false;onBusy?.(false);render();}
  };
- create.onclick=()=>{if(globalThis.confirm('Create an optional account and move any saved Quick Play history into it?'))change('create');};
+ create.onclick=()=>{if(globalThis.confirm('Upgrade this device profile? Your name, honors and any saved online history will stay with it. Save the private recovery code to sign in elsewhere.'))change('create');};
  signIn.onclick=()=>{const value=code();if(value)change('sign-in',{code:value});};
  signOut.onclick=()=>change('sign-out');
  remove.onclick=()=>{const value=code();if(value&&globalThis.confirm('Permanently delete this account, its saved online history and all signed-in sessions?'))change('delete',{code:value});};
