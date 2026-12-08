@@ -9,6 +9,27 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
  browser=await chromium.launch({headless:true});
+ // The actual menu controller must animate even when combat motion is reduced.
+ const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
+ await tickerPage.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true})));
+ let releaseFeed;const feedGate=new Promise(resolve=>{releaseFeed=resolve;});
+ await tickerPage.route('**/api/recognition/feed',async route=>{await feedGate;await route.fulfill({json:{highlights:[{kind:'victory',name:'Test Rival',value:6},{kind:'props-well-played',name:'Another Rival',value:3}],population:2,tips:[]}});});
+ await tickerPage.goto('http://127.0.0.1:'+server.address().port);
+ await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode'&&document.querySelector('#achievementTicker').clientWidth>0);
+ const layoutSnapshot=()=>tickerPage.evaluate(()=>['#achievementTicker','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
+ // Allow graphics initialization to finish before comparing layout.
+ await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
+ const tickerBefore=await layoutSnapshot();releaseFeed();
+ await tickerPage.waitForFunction(()=>document.querySelector('#achievementTicker').dataset.active==='true');
+ const textX=()=>tickerPage.locator('#recognitionBanner').evaluate(el=>el.getBoundingClientRect().x);
+ const firstX=await textX();await tickerPage.waitForTimeout(400);const nextX=await textX();
+ assert.ok(nextX<firstX-5,'real ticker moves right to left with combat motion reduced');
+ assert.deepEqual(await layoutSnapshot(),tickerBefore,'real ticker does not disturb layout');
+ await tickerPage.screenshot({path:'qa-artifacts/menu-live-ticker.png'});
+ await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('Another Rival'),null,{timeout:30000});
+ const secondX=await textX();await tickerPage.waitForTimeout(400);assert.ok(await textX()<secondX-5,'next live announcement restarts scrolling');
+ assert.deepEqual(await layoutSnapshot(),tickerBefore,'consecutive ticker messages keep layout stable');
+ await tickerPage.close();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  await page.addInitScript(()=>{if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
  const errors=[];
@@ -24,7 +45,8 @@ try{
  await phase('mode');
  const living=page.locator('#menuArena #arena');
  assert.ok(await living.isVisible(),'living menu canvas visible');
- assert.equal(await page.locator('#achievementTicker').isVisible(),false,'no ticker without a qualifying achievement');
+ assert.equal(await page.locator('#achievementTicker').isVisible(),true,'stable reserved ticker lane');
+ assert.equal(await page.locator('#achievementTicker').getAttribute('data-active'),'false','no announcement initially');
  assert.equal(await page.locator('#recognitionMenu').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','plain commendations');
  assert.equal(await page.locator('canvas#arena').count(),1,'one physical arena canvas');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
@@ -126,28 +148,29 @@ try{
    const ticker=page.locator('#recognitionMenu > #achievementTicker');
    assert.equal(await ticker.count(),1,name+' ticker belongs to recognition panel');
    assert.equal(await ticker.evaluate(el=>el.nextElementSibling?.classList.contains('recognition-bar')),true,name+' ticker directly above props');
-   const original=await ticker.evaluate(el=>{const was={hidden:el.hidden,text:el.firstElementChild.textContent};el.hidden=false;el.firstElementChild.textContent='Test announcement';return was;});
+   const original=await ticker.evaluate(el=>{const text=el.firstElementChild,was={active:el.dataset.active,static:el.dataset.static,text:text.textContent,duration:text.style.getPropertyValue('--ticker-duration'),travel:text.style.getPropertyValue('--ticker-travel')};el.dataset.active='false';return was;});
    try{
+    const geometry=()=>page.evaluate(()=>['#achievementTicker','#recognitionMenu','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
+    const before=await geometry();
+    await ticker.evaluate(el=>{const text=el.firstElementChild;el.dataset.static='false';text.textContent='Test announcement with a long description that must not resize the menu or move the controls.';text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');el.dataset.active='true';});
     await inViewport('#achievementTicker',name+' visible ticker');
-    const strip=await ticker.boundingBox(),props=await page.locator('.recognition-bar').boundingBox();
-    assert.ok(strip&&props&&strip.y+strip.height<=props.y+1,name+' ticker does not overlap props');
+    assert.deepEqual(await geometry(),before,name+' fixed lane leaves arena and all menu controls unchanged');
     const motion=await ticker.evaluate(el=>{
-     const text=el.firstElementChild;
-     const saved={static:el.dataset.static,duration:text.style.getPropertyValue('--ticker-duration'),travel:text.style.getPropertyValue('--ticker-travel')};
-     el.dataset.static='false';text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');
-     const animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
+     const text=el.firstElementChild,animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
      if(!animation)return null;
      animation.pause();const start=el.getBoundingClientRect();
      const position=t=>{animation.currentTime=t;return text.getBoundingClientRect();};
      const a=position(0).left,b=position(6000).left,c=position(12000).right;
      animation.play();
-     if(saved.static===undefined)delete el.dataset.static;else el.dataset.static=saved.static;
-     text.style.setProperty('--ticker-duration',saved.duration);text.style.setProperty('--ticker-travel',saved.travel);
      return {a,b,c,left:start.left,right:start.right};
     });
     assert.ok(motion&&motion.a>=motion.right-1&&motion.b<motion.a&&motion.c<=motion.left+1,name+' marquee travels completely right to left '+JSON.stringify(motion));
-    await inViewport('#choices .mode-choice:last-child',name+' menu with ticker active');
-   }finally{await ticker.evaluate((el,was)=>{el.hidden=was.hidden;el.firstElementChild.textContent=was.text;},original);}
+    await ticker.evaluate(el=>{el.dataset.static='true';});
+    assert.deepEqual(await geometry(),before,name+' stationary announcement leaves geometry unchanged');
+    await ticker.evaluate(el=>{el.dataset.active='false';});
+    assert.deepEqual(await geometry(),before,name+' idle announcement leaves geometry unchanged');
+    await inViewport('#choices .mode-choice:last-child',name+' menu with fixed ticker');
+   }finally{await ticker.evaluate((el,was)=>{const text=el.firstElementChild;el.dataset.active=was.active;if(was.static===undefined)delete el.dataset.static;else el.dataset.static=was.static;text.textContent=was.text;text.style.setProperty('--ticker-duration',was.duration);text.style.setProperty('--ticker-travel',was.travel);},original);}
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');
   await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
  await page.setViewportSize({width:390,height:580});
