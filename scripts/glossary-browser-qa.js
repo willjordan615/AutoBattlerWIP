@@ -40,6 +40,7 @@ try{
  await embedded.locator('#choices [data-art=guide]').click();
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.codexAttackFrames)>0);
  assert.equal(await embedded.locator('#entries').evaluate(el=>getComputedStyle(el).display),'grid','carousel CSS delivered');
+ assert.equal(await embedded.locator('#entries').evaluate(el=>el.querySelector('[aria-current=true]').getAnimations().length),0,'reduced motion is instant');
  assert.equal(await embedded.locator('#category').evaluate(el=>getComputedStyle(el).flexWrap),'nowrap');
  const activeIcon=embedded.locator('#entries [aria-current=true] .codex-icon');const box=await activeIcon.boundingBox();assert.ok(box.width>=32&&Math.abs(box.width-box.height)<=2,'square glyph tile');
  const glyph=activeIcon.locator('.codex-glyph');assert.notEqual(await glyph.evaluate(el=>getComputedStyle(el).maskImage),'none');
@@ -74,6 +75,26 @@ try{
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='in');
  await animated.waitForFunction(()=>!document.querySelector('#arena').dataset.sceneSummon);
  assert.deepEqual(await a.boundingBox(),rect);
+ const track=await animated.evaluate(()=>{
+  const ring=document.querySelector('#entries'),old=ring.querySelector('[aria-current=true]');
+  const neighbor=ring.querySelector('[data-offset="1"]'),id=neighbor.dataset.moduleId;
+  const initial=neighbor.getBoundingClientRect();document.querySelector('#nextEntry').click();
+  const same=ring.querySelector('[aria-current=true]')===neighbor,animations=[...ring.querySelectorAll('button')].flatMap(b=>b.getAnimations());
+  const moving=neighbor.getAnimations()[0];if(!moving)return {same,animated:false};
+  for(const animation of animations){animation.pause();animation.currentTime=0;}
+  const start=neighbor.getBoundingClientRect();for(const animation of animations)animation.currentTime=160;
+  const mid=neighbor.getBoundingClientRect();for(const animation of animations)animation.finish();
+  const end=neighbor.getBoundingClientRect();
+  return {same,animated:true,id,initialX:initial.x,startX:start.x,midX:mid.x,endX:end.x,startY:start.y,midY:mid.y,endY:end.y,startWidth:start.width,endWidth:end.width,oldStillMounted:ring.contains(old)};
+ });
+ assert.ok(track.same&&track.animated&&track.oldStillMounted,'persistent glyph nodes animate');
+ assert.ok(Math.abs(track.startX-track.initialX)<3&&track.startX>track.midX&&track.midX>track.endX,'continuous horizontal rotation');
+ assert.ok(track.startY<track.midY&&track.midY<track.endY&&track.endWidth>track.startWidth,'ellipse descends and scales toward front');
+ await animated.waitForFunction(()=>!document.querySelector('#entries').dataset.rotating);
+ await animated.screenshot({path:'qa-artifacts/codex-ellipse-front.png',fullPage:true});
+ const rapid=await animated.evaluate(()=>{const count=document.querySelector('#count'),before=Number(count.textContent.split('/')[0]);const button=document.querySelector('#nextEntry');button.click();button.click();button.click();return {before,after:Number(count.textContent.split('/')[0]),nodes:document.querySelectorAll('#entries button').length};});
+ assert.equal(rapid.after,rapid.before+3);assert.ok(rapid.nodes<=12);
+ await animated.waitForFunction(()=>!document.querySelector('#entries').dataset.rotating);
  await animated.locator('#codexClose').click();
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='out');
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='in');

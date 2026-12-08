@@ -60,3 +60,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Codex navigation uses a bounded glyph/name ring, a prominent front selection, category chips, search, arrow keys and swipe. Keep filtering, selection, replay and comparison inside the persistent arena scene. No module dropdown or scrolling wall of module cards.
 
 - Codex glyph tiles use the draft category palette, square icon frames and one non-wrapping category strip. Use unused vertical surround for the lesson without moving the arena. Browser QA must assert actual computed carousel styles, successful stylesheet delivery, visible square glyphs and lesson heading/result; DOM presence alone is insufficient.
+
+- Codex rotation uses a bounded virtual ellipse with persistent glyph buttons, sampled angular keyframes, depth-based scale/stacking, and interruptible movement. Reduced motion selects immediately; no independent continuous animation loop. Verify actual intermediate motion and node identity, not only selected text.
