@@ -7,7 +7,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,attackLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
-import {opportunitiesEnabled,conservativeOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,conservativeOpportunities,refinedOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -126,10 +126,12 @@ export function reactToThreat(state,u,target,st,context){
  }
  // Re-evaluate after any displacement: do not spend defensive cooldowns on
  // the stale position we just left, or on rivals engaged elsewhere.
- const imminent=recognition?(u.evadingUntil>now?0:balancedThreat(state,u,stats(u),u,.35)):context.incoming;
+ const refined=recognition&&refinedOpportunities(state);
+ const imminent=recognition&&!refined?(u.evadingUntil>now?0:balancedThreat(state,u,stats(u),u,.35)):context.incoming;
+ const defenseIncoming=refined?(u.evadingUntil>now?0:balancedThreat(state,u,stats(u),u,.55)):imminent;
  const threatening=recognition?context.close.filter(e=>e.focus===u.id&&attackLine(e,u,state.arena,stats(e))&&distance(e,u)<=stats(e).range+12):context.close;
  if(u.chassis.passives.includes('bulwark')&&ready('bulwark')&&(!recognition||u.evadingUntil<=now)&&
-  (imminent>=Math.max(8,u.hp*.055)||threatening.length>=2)){
+  (defenseIncoming>=Math.max(8,u.hp*.055)||threatening.length>=2)){
   activate('bulwark',2,6);
  }
  if(u.chassis.passives.includes('haste')&&ready('haste')&&(context.engaging||context.retreating||recognition&&needsEngagementRoute(state,u,target,st)&&distance(u,target)>st.range+35&&u.navigation?.path?.length)&&(!recognition||!['observe','utility-bait','wake-wait','rally-wait'].includes(u.objectivePlan?.kind))){
@@ -137,7 +139,7 @@ export function reactToThreat(state,u,target,st,context){
  }
  if(u.chassis.passives.includes('aegis')&&ready('aegis')){const eligible=context.endangeredAllies.filter(a=>distance(a,u)<=120);
  const risk=a=>{const es=stats(a);const incoming=balancedThreat(state,a,es,a,.65);const pursuing=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&e.focus===a.id&&distance(e,a)<=stats(e).range+12&&attackLine(e,a,state.arena,stats(e))).reduce((n,e)=>n+Math.max(1,stats(e).damage-es.defense),0);return Math.max(incoming,pursuing)-(a.shieldUntil>now+.35?a.shield||0:0);};
- const ally=recognition?eligible.map(a=>({a,r:risk(a)})).filter(x=>x.r>2).sort((a,b)=>b.r/Math.max(10,b.a.hp)-a.r/Math.max(10,a.a.hp)||a.a.id-b.a.id)[0]?.a:eligible.sort((a,b)=>healthFraction(a)-healthFraction(b)||a.id-b.id)[0];if(ally){ally.shield=Math.max(ally.shieldUntil>now?ally.shield||0:0,12);ally.shieldUntil=now+2;ally.shieldSource=u.id;measure(state,u,'aegis','shieldApplications');activate('aegis',0,6);state.visualEvents.push({kind:'moduleCue',cue:'aegisTransfer',x:u.x,y:u.y,toX:ally.x,toY:ally.y,owner:u.owner,sourceId:u.id,targetId:ally.id});}}
+ const ally=recognition?eligible.filter(a=>!refined||!(a.shieldUntil>now+.55&&a.shield>=8)).map(a=>({a,r:risk(a)})).filter(x=>x.r>2).sort((a,b)=>b.r/Math.max(10,b.a.hp)-a.r/Math.max(10,a.a.hp)||a.a.id-b.a.id)[0]?.a:eligible.sort((a,b)=>healthFraction(a)-healthFraction(b)||a.id-b.id)[0];if(ally){ally.shield=Math.max(ally.shieldUntil>now?ally.shield||0:0,12);ally.shieldUntil=now+2;ally.shieldSource=u.id;measure(state,u,'aegis','shieldApplications');activate('aegis',0,6);state.visualEvents.push({kind:'moduleCue',cue:'aegisTransfer',x:u.x,y:u.y,toX:ally.x,toY:ally.y,owner:u.owner,sourceId:u.id,targetId:ally.id});}}
  if(u.chassis.passives.includes('anchor')&&ready('anchor')&&imminent>0&&holdingOpportunity(state,u,target,st,state.units.filter(e=>e.hp>0&&e.owner!==u.owner))>0)activate('anchor',1.5,6);
  if(u.chassis.passives.includes('repulsion')&&ready('repulsion')){const close=context.close.filter(e=>distance(e,u)<55);if(close.length&&(imminent>0||close.some(e=>terrainPushValue(state,u,e,14)>.5))){for(const e of close){const d=Math.max(1,distance(e,u));const ox=e.x,oy=e.y;e.x+=(e.x-u.x)/d*14;e.y+=(e.y-u.y)/d*14;bound(e,state.arena);measure(state,u,'repulsion','actualDisplacement',Math.hypot(e.x-ox,e.y-oy));}activate('repulsion',0,6);}}
  if(u.chassis.passives.includes('focus')&&ready('focus')&&context.finish){
