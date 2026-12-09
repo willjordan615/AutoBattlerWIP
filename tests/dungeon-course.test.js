@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STEP,bound,distance,stats} from '../src/simulation.js';
 import {createCourse,stepCourse,courseGoal,courseSummary,COURSE_ARENA,COURSE_ENEMIES,COURSE_CHECKPOINTS,COURSE_BRIDGES} from '../src/dungeon-course.js';
-import {physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
+import {recoverClearance,physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
 import {defineTerrain,terrainActive} from '../src/engine/terrain.js?v=engine-360-r16';
 import {perceivedOpponents} from '../src/engine/exploration.js?v=engine-360-r16';
 test('expedition has all resident enemies and all eight terrain tags at tick zero',()=>{
@@ -52,6 +52,16 @@ test('bridge is walkable through the pit using standard movement geometry',()=>{
  const a={x:bridge.x-30,y:mid},b={x:bridge.x+bridge.w+30,y:mid};
  assert.ok(physicalLineClear(a,b,COURSE_ARENA,18,true));
  assert.equal(physicalLineClear({...a,y:45},{...b,y:45},COURSE_ARENA,18,true),false);
+});
+test('shared clearance recovery releases a fighter nudged into a bridge safety margin',()=>{
+ const b=createCourse().battle,u=b.units[2];
+ Object.assign(u,{x:415.2170003292652,y:118.0011619663697});
+ assert.equal(physicalLineClear(u,u,b.arena,14,true),false);
+ const dir=recoverClearance(b,u,stats(u).speed*STEP);
+ assert.ok(dir&&dir.y<0,JSON.stringify(dir));
+ const p={x:u.x+dir.x*stats(u).speed*STEP,y:u.y+dir.y*stats(u).speed*STEP};
+ assert.ok(physicalLineClear(p,p,b.arena,14,true));
+ assert.ok(physicalLineClear(u,p,b.arena,14,false));
 });
 test('traps activate independently using normal periodic terrain rules',()=>{
  const traps=COURSE_ARENA.terrain.filter(z=>z.tags.includes('periodic')).map(defineTerrain);
