@@ -1,7 +1,8 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
 import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
-import {clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
-import {actorClearance,navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {movementLine,clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {actorClearance,navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r16';
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
@@ -13,7 +14,7 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
  const arena=state.arena,r=radiusOf(u),step=st.speed*dt;
  const legal=p=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
-  clearLine(u,p,arena,0)&&arena.obstacles.every(o=>!rectHit(p.x,p.y,r,o));
+  movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  const pressureAt=p=>enemies.reduce((sum,e)=>{
   const es=statsForExposure(e),d=distance(e,p);
   return sum+(attackLine(e,p,arena,es)?Math.max(0,1-d/(es.range+30)):0);
@@ -30,7 +31,7 @@ function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
    const angle=base+i*Math.PI/8,dx=Math.cos(angle),dy=Math.sin(angle);
    for(const length of [Math.max(22,st.speed*.4),Math.max(42,st.speed*.72)]){
     const p={x:clamp(u.x+dx*length,20+r,700-r),y:clamp(u.y+dy*length,20+r,500-r)};
-    if(distance(u,p)<10||!legal(p)||!physicalLineClear(u,p,arena,r))continue;
+    if(distance(u,p)<10||!legal(p)||!physicalLineClear(u,p,arena,r,true))continue;
     const clearance=actorClearance(state,u,p,.3);
     const access=enemies.some(e=>distance(p,e)<=st.range&&attackLine(p,e,arena,st));
     const v=positionScore(state,u,target,p,st,enemies,encirclement)+
@@ -78,7 +79,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
   const enemyStats=statsForExposure(e),intent=e.intent||{x:0,y:0};
   const p={x:clamp(e.x+intent.x*enemyStats.speed*horizon,20+enemyStats.radius,700-enemyStats.radius),
    y:clamp(e.y+intent.y*enemyStats.speed*horizon,20+enemyStats.radius,500-enemyStats.radius)};
-  return {e,st:enemyStats,p:clearLine(e,p,arena,enemyStats.radius)?p:e};
+  return {e,st:enemyStats,p:movementLine(e,p,arena,enemyStats.radius)?p:e};
  });
  const pressureAt=p=>foes.reduce((sum,f)=>{
   const gap=distance(p,f.e),future=distance(p,f.p);
@@ -116,7 +117,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  for(let i=0;i<12;i++){
   const a=base+i*Math.PI/6,dir={x:Math.cos(a),y:Math.sin(a)};
   const p={x:u.x+dir.x*length,y:u.y+dir.y*length};
-  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r))continue;
+  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
   const threat=pressureAt(p),nextRisk=encirclementRisk(encirclement,p);
   const relief=pressure-threat+1.2*(risk-nextRisk);
   if(relief<(profile.tempo?.38:.25)||nextRisk>risk+.08)continue;
@@ -156,7 +157,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  if(u.localEscape&&u.localEscape.targetId!==undefined&&u.localEscape.targetId!==target.id)u.localEscape=null;
  const terrainBlocked=!attackLine(u,target,arena,st);
  const bodyBlocked=distance(u,target)>st.range&&nearBodyBlocker(state,u,target);
- const routeBlocked=recovering||terrainBlocked||(distance(u,target)>st.range&&!clearLine(u,target,arena,r));
+ const terrainCostly=arena.terrain?.length&&distance(u,target)>st.range&&navigationCost(u,[target],arena)>distance(u,target)*1.2;
+ const routeBlocked=recovering||terrainBlocked||terrainCostly||(distance(u,target)>st.range&&!movementLine(u,target,arena,r));
  const actorPressure=actorClearance(state,u,u,dt);
  u.navigationBlocked=routeBlocked;u.navigationActorPressure=actorPressure;
  let nav=u.navigation;
@@ -170,7 +172,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
   if(d>radius+45){
    const p={x:leader.x+(u.x-leader.x)*radius/d,y:leader.y+(u.y-leader.y)*radius/d};
-   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&!arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
+   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
   }
  }
  // Do not choose a fresh support goal that exposes the fighter more than its current position.
@@ -182,7 +184,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   while(nav.path.length>1&&distance(u,nav.path[0])<Math.max(7,step*1.5))nav.path.shift();
   // Skip only if terrain visibility genuinely makes a later waypoint reachable.
   for(let i=nav.path.length-1;i>0;i--){
-   if(clearLine(u,nav.path[i],arena,r)){nav.path.splice(0,i);break}
+   if(!arena.terrain?.length&&movementLine(u,nav.path[i],arena,r)){nav.path.splice(0,i);break}
   }
  }
  // Progress is the remaining route length, not net displacement. Reversals,
@@ -219,12 +221,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   let chosen=null,best=-Infinity;
   for(const p of points){
    if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
-   if(arena.obstacles.some(o=>rectHit(p.x,p.y,r+1,o)))continue;
+   if(terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r+1,o)))continue;
    if(!attackLine(p,target,arena,st,recovering?2:0))continue;
     if(recovering&&distance(p,u.terrainRecovery)<24)continue;
    const route=navigationPath(u,p,arena,r);
    if(!route)continue;
-   const length=route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
+   const length=arena.terrain?.length?navigationCost(u,route,arena):route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
    // Distance is meaningful to avoid massive detours; a clear firing line
    // and tactical positioning still determine the final destination.
    const score=positionScore(state,u,target,p,st,enemies,encirclement)-length*.008;
@@ -255,7 +257,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    for(const a of options){
     const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,700-r),
              y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,500-r)};
-    if(!arena.obstacles.some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
+    if(!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
      const score=positionScore(state,u,target,p,st,enemies,encirclement)-actorClearance(state,u,p,.25)*.05-distance(p,target)*.012;
      if(score>bestEscapeScore){bestEscapeScore=score;bestEscape=p;}
     }
@@ -266,7 +268,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const valid=(dir)=>{
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r
-   &&clearLine(u,p,arena,0)&&arena.obstacles.every(o=>!rectHit(p.x,p.y,r,o));
+   &&movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  };
  const steer=(goal,committed=false)=>{
   const angle=Math.atan2(goal.y-u.y,goal.x-u.x);
@@ -335,7 +337,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // If pathfinding cannot start, try reachable corners, committing to one.
  if(routeBlocked&&hasGoal&&!nav&&state.time>=(u.navNextPlanTime||0)){
   u.navNextPlanTime=state.time+.4;
-  const corners=arena.obstacles.flatMap(o=>[
+  const corners=terrainLayer(arena,'voluntary').flatMap(o=>[
    {x:o.x-r-6,y:o.y-r-6},{x:o.x+o.w+r+6,y:o.y-r-6},
    {x:o.x-r-6,y:o.y+o.h+r+6},{x:o.x+o.w+r+6,y:o.y+o.h+r+6}
   ]).filter(p=>p.x>20+r&&p.x<700-r&&p.y>20+r&&p.y<500-r);
@@ -382,7 +384,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const viabilityLookahead=(dir,p,localScore)=>{
   if(frustration<.65||holdValue>0||u.attack||(!dir.x&&!dir.y))return 0;
   const look={x:clamp(u.x+dir.x*st.speed*.45,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.45,20+r,500-r)};
-  const q=clearLine(u,look,arena,r)||physicalLineClear(u,look,arena,r)?look:p;
+  const q=movementLine(u,look,arena,r)||physicalLineClear(u,look,arena,r,true)?look:p;
   const gain=(distance(u,target)-distance(q,target))/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
   const safetyCost=Math.max(0,encirclementRisk(encirclement,q)-currentRisk)*Math.min(2,safety);
@@ -401,7 +403,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   let projectedRisk=currentRisk;
   if(encirclement&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,500-r)};
-   projectedRisk=encirclementRisk(encirclement,clearLine(u,look,arena,r)?look:p);
+   projectedRisk=encirclementRisk(encirclement,movementLine(u,look,arena,r)?look:p);
   }
   const localScore=positionScore(state,u,target,p,st,enemies,encirclement);
   const score=localScore-pressure*.09
