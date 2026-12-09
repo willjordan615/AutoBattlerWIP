@@ -1,4 +1,5 @@
 // Dungeon progression is a mode rule, not a second combat model.
+import {drawEquipment} from './dungeon-draft.js';
 import {rng,stats} from './engine/stats.js?v=engine-360-r16';
 export function dungeonDifficulty(depth){
  const t=Math.max(0,depth-1);
@@ -7,8 +8,6 @@ export function dungeonDifficulty(depth){
 // Cumulative rewards grow logarithmically; each new reward requires more kills.
 export const rewardCount=kills=>Math.floor(4*Math.log1p(Math.max(0,kills)/6)+1e-9);
 export const nextRewardKills=earned=>Math.ceil(6*Math.expm1((earned+1)/4));
-const modifiers=['damage','hp','speed','rate','resolve','siphon','knockback','dash','backstep','followthrough','hazardous','velocity','range'];
-const passives=['regen','wake','bulwark','repulsion','inspiration'];
 export function grantKillRewards(run){
  const b=run.battle;
  const defeated=b.units.filter(u=>u.owner!==0&&u.hp<=0).length;
@@ -18,15 +17,15 @@ export function grantKillRewards(run){
   const living=b.units.filter(u=>u.owner===0&&u.hp>0);
   if(!living.length)break;
   const random=rng((run.seed^Math.imul(run.earned+1,2654435761))>>>0);
-  const u=living[Math.floor(random()*living.length)];
-  const options=[...modifiers.filter(k=>u.chassis.mods[k]<3),...passives.filter(k=>!u.chassis.passives.includes(k))];
-  if(!options.length)break;
-  const key=options[Math.floor(random()*options.length)],oldMax=u.maxHp;
-  if(passives.includes(key))u.chassis.passives.push(key);
-  else u.chassis.mods[key]++;
+  const party=b.units.filter(u=>u.owner===0),squad=party.map(u=>u.chassis);
+  const choice=drawEquipment(squad,party.map((u,i)=>u.hp>0?i:-1).filter(i=>i>=0),random);
+  if(!choice)break;
+  const u=party[choice.index],oldMax=u.maxHp;
   u.maxHp=stats(u).hp;
-  if(u.maxHp>oldMax)u.hp=Math.min(u.maxHp,u.hp+u.maxHp-oldMax);
+  // Preserve missing absolute HP on a max-HP gain, clamp on a decrease.
+  u.hp=Math.min(u.maxHp,u.hp+Math.max(0,u.maxHp-oldMax));
   run.earned++;
-  run.rewards.push({kill:run.kills,depth:run.depth,fighter:u.id,type:u.type,key});
+  run.rewards.push({kill:run.kills,depth:run.depth,fighter:u.id,type:u.type,key:choice.card.key,kind:choice.card.kind,name:choice.card.name,slot:choice.slot});
+  run.health=party.map(a=>Math.max(0,a.hp)/a.maxHp);
  }
 }
