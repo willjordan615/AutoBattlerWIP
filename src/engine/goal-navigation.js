@@ -1,5 +1,6 @@
 // Shared goal-directed travel: routes use the same static graph and physical
 // clearance as combat. No targeting, attack decisions, or encounter rules.
+import {cooperativeYield} from './cooperative-traffic.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
@@ -25,7 +26,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  // a teammate or cut a costly hazard detour just to shorten the route.
  if(action?.kind==='walk')nav={path:[action.point]};
  while(nav.path.length>1&&distance(u,nav.path[0])<1)nav.path.shift();
- if(arena.terrain?.length){
+ if(arena.terrain?.length||arena.navigationMode==='exact'){
   for(let i=nav.path.length-1;i>0;i--){
    const p=nav.path[i];
    if(!physicalLineClear(u,p,arena,r,true))continue;
@@ -36,14 +37,15 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  }
  const waypoint=nav.path[0],gap=distance(u,waypoint);
  if(gap<1e-8)return false;
- const heading=Math.atan2(waypoint.y-u.y,waypoint.x-u.x);
- const length=Math.min(step,gap);
+ const yielding=cooperativeYield(state,u,waypoint);
+ const heading=yielding?Math.atan2(u.y-yielding.y,u.x-yielding.x):Math.atan2(waypoint.y-u.y,waypoint.x-u.x);
+ const length=Math.min(step,yielding?step:gap);
  let best=null;
  for(const offset of [0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2]){
   const angle=heading+offset,p={x:u.x+Math.cos(angle)*length,y:u.y+Math.sin(angle)*length};
   if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
   // Prefer forward progress; modest local traffic pressure permits yielding.
-  const progress=(gap-distance(p,waypoint))/Math.max(.001,length);
+  const progress=(yielding?distance(p,yielding)-distance(u,yielding):gap-distance(p,waypoint))/Math.max(.001,length);
   const score=progress*3-actorClearance(state,u,p,dt)*.025;
   if(!best||score>best.score)best={p,angle,score};
  }

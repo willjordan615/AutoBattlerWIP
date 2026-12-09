@@ -8,6 +8,7 @@ import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
+import {cooperativeYield,combatYieldDirection} from './cooperative-traffic.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 // Only used after actual exposed inactivity (or a would-be exposed idle).
@@ -172,6 +173,16 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    }
   }
  }
+ // Recover allied traffic jams only when no useful hold or attack is available.
+ // Preserve existing module/recovery decisions and tactical safety weights.
+ if(!u.attack&&holdingOpportunity(state,u,target,st,enemies)===0){
+  const waypoint=u.navigation?.path?.[0]||u.localEscape?.point||target;
+  const ally=cooperativeYield(state,u,waypoint,{kind:'combat',enemies});
+  if(ally){
+   const direction=combatYieldDirection(state,u,ally,st,dt,p=>positionScore(state,u,target,p,st,enemies,encirclement)-2*Math.max(0,encirclementRisk(encirclement,p)-currentRisk));
+   if(direction){u.localEscape=null;u.navProgress=null;measure(state,u,'navigation','combatYieldFrames');return direction;}
+  }
+ }else u.combatYield=null;
  const recovering=terrainRecoveryActive(state,u,target);
  const frustration=engagementPenalty(state,u,target,st);
  const exposed=!u.attack&&!engagementAccess(state,u,target,st)&&exposedAt(state,u,u,enemies);

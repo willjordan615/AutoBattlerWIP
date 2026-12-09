@@ -1,0 +1,102 @@
+// Matched-seed diagnostic matrix. No special movement or combat rules.
+import {performance} from 'node:perf_hooks';
+import {pathToFileURL} from 'node:url';
+import {STEP,stats,distance,radiusOf} from '../src/simulation.js';
+import {navigationPath} from '../src/engine/navigation.js?v=engine-360-r16';
+import {createCourse,stepCourse,courseSummary} from '../src/dungeon-course.js?v=course-1';
+import {generateDungeon} from '../src/dungeon-generator.js';
+import {createDescent,stepDescent} from '../src/dungeon-descent.js';
+const round=n=>Math.round(n*100)/100;
+const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
+const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities'];
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90}={}){
+ if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
+ const layout=generateDungeon(seed,depth),utilities=mode.endsWith('utilities');
+ const run=createCourse(seed,{utilities,layout}),b=run.battle;
+ if(!mode.startsWith('combat')){
+  for(const u of b.units.filter(u=>u.owner!==0)){u.hp=0;u.reported=true;}
+ }
+ if(mode.startsWith('solo')){
+  const type=mode.slice(5);
+  for(const u of b.units.filter(u=>u.owner===0&&u.type!==type)){u.hp=0;u.reported=true;}
+ }
+ const party=b.units.filter(u=>u.owner===0&&u.hp>0);
+ const rows=Object.fromEntries(party.map(u=>[u.id,{type:u.type,startHP:u.hp,referenceDistance:distanceAlong(u,navigationPath(u,layout.goals[u.id],b.arena,radiusOf(u)+3,{damageWeight:0})),terrainDamage:0,terrainHealing:0,lethalEvents:0,frames:0,stationaryFrames:0,waitFrames:0,unexplainedIdleFrames:0,nearAllyIdleFrames:0,missingPathFrames:0,maxStallFrames:0,stallFrames:0,reversals:0,routeChanges:0,focusChanges:0,lastRoute:null,lastFocus:null,lastDirection:null,samples:[]}]));
+ const begin=performance.now();
+ for(let i=0;i<Math.ceil(budget/STEP)&&run.status==='exploring';i++){
+  const before=party.map(u=>({x:u.x,y:u.y,hp:u.hp}));
+  stepCourse(run);
+  for(const [j,u] of party.entries()){
+   const row=rows[u.id],old=before[j],goal=layout.goals[u.id];
+   for(const e of b.visualEvents)if(e.targetId===u.id){
+    if(e.ability==='terrain-damage')row.terrainDamage+=e.value;
+    if(e.ability==='terrain-lethal')row.lethalEvents++;
+    if(e.kind==='heal'&&e.ability==='terrain')row.terrainHealing+=e.value;
+   }
+   if(old.hp<=0||u.hp<=0||distance(u,goal)<=3)continue;
+   row.frames++;
+   const moved=distance(old,u),exploring=u.focus==null&&!u.attack;
+   const next=u.assistedRoute?.steps?.[0];
+   const waiting=exploring&&next?.kind==='dash'&&distance(u,next.from)<=4&&(u.mobilityCd?.dash||0)>b.time;
+   const path=u.navigation?.path||u.terrainGoal?.path||u.assistedRoute?.steps;
+   if(exploring&&moved<.05){
+    row.stationaryFrames++;
+    if(waiting){row.waitFrames++;row.stallFrames=0;}
+    else{
+     row.unexplainedIdleFrames++;row.stallFrames++;
+     if(!path?.length)row.missingPathFrames++;
+     if(party.some(a=>a!==u&&a.hp>0&&distance(a,u)<radiusOf(a)+radiusOf(u)+12))row.nearAllyIdleFrames++;
+    }
+   }else row.stallFrames=0;
+   row.maxStallFrames=Math.max(row.maxStallFrames,row.stallFrames);
+   if(moved>.1){
+    const direction={x:(u.x-old.x)/moved,y:(u.y-old.y)/moved};
+    if(row.lastDirection&&direction.x*row.lastDirection.x+direction.y*row.lastDirection.y<-.5)row.reversals++;
+    row.lastDirection=direction;
+   }
+   const route=u.assistedRoute?.steps?.[0]?.point||u.navigation?.path?.[0]||u.terrainGoal?.path?.[0];
+   const key=route?Math.round(route.x/4)+','+Math.round(route.y/4):null;
+   if(key!==row.lastRoute)row.routeChanges++;
+   if(u.focus!==row.lastFocus)row.focusChanges++;
+   row.lastRoute=key;row.lastFocus=u.focus;
+   if(i%30===0)row.samples.push({t:round(b.time),x:round(u.x),y:round(u.y),hp:round(u.hp),focus:u.focus,goalDistance:round(distance(u,goal)),route:key,waiting});
+  }
+ }
+ const elapsedMs=performance.now()-begin;
+ const fighters=party.map(u=>{
+  const row=rows[u.id],combat=b.diagnostics.units[u.id]||{},progress=run.progress[u.id];
+  const {lastDirection,lastRoute,lastFocus,stallFrames,...rest}=row;
+  return {id:u.id,...rest,endHP:round(u.hp),arrived:u.hp>0&&distance(u,layout.goals[u.id])<=3,checkpoints:progress.checkpoints.length,travelDistance:round(progress.distance),maxStallSeconds:round(row.maxStallFrames*STEP),combatStallSeconds:round((combat.maxPursuitStallFrames||0)*STEP),attackReleases:u.combatStats.attacks,replans:combat.replans||0,collisionLoss:combat.collisionLoss||0,terrainDamage:round(row.terrainDamage),terrainHealing:round(row.terrainHealing),modules:b.moduleTelemetry[u.id]||{}};
+ });
+ const completed=run.status==='complete',allArrived=fighters.every(f=>f.arrived);
+ const flags=[];
+ if(fighters.some(f=>f.lethalEvents))flags.push('lethal-terrain-loss');
+ if(fighters.some(f=>f.maxStallSeconds>=3&&f.nearAllyIdleFrames>=90))flags.push('possible-congestion');
+ if(fighters.some(f=>f.maxStallSeconds>=3&&f.missingPathFrames>=90))flags.push('possible-route-failure');
+ if(fighters.some(f=>f.maxStallSeconds>=3))flags.push('prolonged-travel-idle');
+ if(fighters.some(f=>f.combatStallSeconds>=3))flags.push('prolonged-combat-stall');
+ if(fighters.some(f=>f.endHP<=0))flags.push('casualty');
+ if(!completed)flags.push('not-completed');
+ if(completed&&!allArrived)flags.push('partial-party-completion');
+ return {seed,depth,mode,completed,allArrived,flags,seconds:round(b.time),cpuMs:round(elapsedMs),summary:courseSummary(run),fighters};
+}
+export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90}={}){
+ const results=[];
+ for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget}));
+ const aggregate=Object.fromEntries(cases.map(mode=>{
+  const rows=results.filter(r=>r.mode===mode);
+  return [mode,{runs:rows.length,completed:rows.filter(r=>r.completed).length,allArrived:rows.filter(r=>r.allArrived).length,flagged:rows.filter(r=>r.flags.length).length,avgSeconds:round(rows.reduce((n,r)=>n+r.seconds,0)/rows.length),avgCpuMs:round(rows.reduce((n,r)=>n+r.cpuMs,0)/rows.length),terrainDamage:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.terrainDamage,0)),lethalEvents:rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.lethalEvents,0)}];
+ }));
+ return {config:{seed,seeds,depths,cases,budget},aggregate,results};
+}
+export function runCampaign(seed=8127,maxDepth=8,utilities=true){
+ const run=createDescent(seed,{maxDepth,utilities});
+ for(let i=0;i<Math.ceil(maxDepth*180/STEP)&&run.status==='exploring';i++)stepDescent(run);
+ return {seed,utilities,status:run.status,depth:run.depth,kills:run.kills,rewards:run.rewards,completedFloors:run.completedFloors,lastFloor:courseSummary(run),health:run.health};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const args=Object.fromEntries(process.argv.slice(2).filter(x=>x.includes('=')).map(x=>x.replace(/^--/,'').split('=')));
+ const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90)});
+ if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false),runCampaign(report.config.seed,8,true)];
+ console.log(JSON.stringify(report));
+}
