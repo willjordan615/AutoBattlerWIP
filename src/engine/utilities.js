@@ -56,7 +56,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
  return {shots,melee,incoming,close,engaging,retreating,finish,endangeredAllies,now};
 }
 export function reactToThreat(state,u,target,st,context){
- const cds=u.reactionCd||(u.reactionCd={}),now=state.time,recognition=opportunitiesEnabled(state);
+ const cds=u.reactionCd||(u.reactionCd={}),now=state.time,recognition=opportunitiesEnabled(state,u);
  const ready=k=>(cds[k]||0)<=now;
  const activate=(key,duration,cooldown)=>{
   cds[key]=now+cooldown;u[key+'Until']=now+duration;measure(state,u,key,'activations');
@@ -153,7 +153,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const strength=key=>Math.min(1,st[key]||0);
  if(u.revisedMobilityAt===now||u.evadingUntil>now&&timingMode(state,u,'dodge')==='balanced')return false;
  if(!['dash','backstep','flank','intercept'].some(k=>st[k]&&ready(k)&&timingMode(state,u,k)!=='off'))return false;
- const recognition=opportunitiesEnabled(state),beforeAttack=recognition&&context.opportunityBeforeAttack;
+ const recognition=opportunitiesEnabled(state,u),beforeAttack=recognition&&context.opportunityBeforeAttack;
  if(beforeAttack&&(!st.flank||!ready('flank')||timingMode(state,u,'flank')!=='balanced'||target.hp<=Math.max(1,st.damage-stats(target).defense)))return false;
  const base=positionScore(state,u,target,u,st,enemies);
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
