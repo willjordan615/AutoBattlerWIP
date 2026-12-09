@@ -44,6 +44,7 @@ export const MODULE_GLYPHS=Object.freeze({
  "sentinel":"M4 20h16 M8 20V6l4-4 4 4v14 M8 12h8",
  "opener":"M12 2a10 10 0 1 0 10 10 M12 2v10l6 3 M18 2v6h6",
  "persistence":"M5 8a8 8 0 1 1 0 8 M5 8V2 M5 8h6 M12 8v8 M8 12h8",
+ "pathfinder":"M3 19h5v-8h8V5h5 M17 2l4 3-4 3 M3 15v4l4 3",
  "adaptability":"M3 12h6l6-7h6 M9 12l6 7h6 M17 2l4 3-4 3 M17 16l4 3-4 3",
  "vanguard":"M12 2 3 6v7q0 5 9 9 9-4 9-9V6Z M8 12l4-4 4 4 M12 8v9",
  "coordinator":"M12 3v18 M3 12h18 M6 6l6 6 6-6 M6 18l6-6 6 6",
