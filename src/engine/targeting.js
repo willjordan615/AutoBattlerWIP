@@ -1,5 +1,6 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
@@ -186,6 +187,7 @@ export function targetScoreDetails(state,u,e){
    }
   }
  }
+ situational+=terrainDisplacementValue(state,u,u,e,st);
  return {total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies){
@@ -205,9 +207,11 @@ function selectTarget(state,u,enemies){
  }
  let best=null,score=-Infinity;
  const old=current?targetScoreDetails(state,u,current):null;
+ const accessibleAlternative=(state.aiExperiment??'production')==='production'&&current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
   const detail=targetScoreDetails(state,u,e);
   let value=detail.total;
+  if(accessibleAlternative&&e===current)value-=.85;
   // Frustration alone should not exchange a stalled pursuit for an equally
   // inaccessible one. A normal drafted preference can still choose it.
   if(old&&e!==current&&old.viabilityPenalty>detail.viabilityPenalty&&
@@ -221,7 +225,7 @@ function selectTarget(state,u,enemies){
  // Routing to a target is a commitment. Small score changes should not flip
  // destinations every tick, especially while turning around solid obstacles.
  if(current&&current!==best){
-  const currentScore=old.total;
+  const currentScore=old.total-(accessibleAlternative?.85:0);
   const hysteresis=u.navigation?.path?.length&&engagementPenalty(state,u,current)<.8?.6:.24;
   if(score-currentScore<hysteresis)return current;
  }

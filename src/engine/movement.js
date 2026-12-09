@@ -6,6 +6,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r16';
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
+import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 // Only used after actual exposed inactivity (or a would-be exposed idle).
@@ -146,6 +147,9 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  u.supportingAlly=null;u.supportMode=null;
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
  const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
+ // Recovery and environmental goals use the same movement tick as combat.
+ const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt);
+ if(terrainDirection){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return terrainDirection;}
  const recovering=terrainRecoveryActive(state,u,target);
  const frustration=engagementPenalty(state,u,target,st);
  const exposed=!u.attack&&!engagementAccess(state,u,target,st)&&exposedAt(state,u,u,enemies);
