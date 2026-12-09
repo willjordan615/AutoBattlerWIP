@@ -6,6 +6,8 @@ import {terrainUtilityClear,recordTerrainTransit,groundProtected,wakeSafe,ground
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects,terrainPositionValue} from '../src/engine/terrain-effects.js?v=engine-360-r16';
 import {environmentalAttacks} from '../src/engine/effects.js?v=engine-360-r16';
 import {legalUtilityLanding,legalBalancedLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
+import {planTerrainRoute,forecastWalk,executeRouteDash} from '../src/engine/terrain-route.js?v=engine-360-r16';
+import {moveTowardGoal} from '../src/engine/goal-navigation.js?v=engine-360-r16';
 import {utilityMove,tacticalAssessment} from '../src/engine/utilities.js?v=engine-360-r16';
 const zone=(tags,x=120,y=150,w=30,h=100)=>({x,y,w,h,tags});
 function fixture(...terrain){
@@ -46,6 +48,7 @@ test('ground protection expires and does not suppress an attached burn effect',(
  applyTerrainEffects(state,STEP,origins);assert.equal(u.hp,hp);
  const protectedHits=environmentalAttacks(state,STEP);
  assert.ok(!protectedHits.some(h=>h.target===u&&h.moduleDamage?.hazardous));
+ assert.ok(protectedHits.some(h=>h.target===u&&h.moduleDamage?.burning));
  state.time+=.2;
  assert.equal(groundProtected(state,u),false);
  applyTerrainEffects(state,STEP,prepareTerrainStep(state));assert.ok(u.hp<hp);
@@ -91,4 +94,52 @@ test('production Dash chooses a traversable gap using its actual utility action'
  assert.ok(utilityMove(state,u,e,st,STEP,[e],ctx));
  assert.equal(u.revisedMobilityKey,'dash');assert.ok(u.x>155);
  assert.ok(groundProtected(state,u));
+});
+
+test('Wake carrier ignores fire and Hazardous continuously without needing a patch',()=>{
+ const {state,u,e}=fixture(zone(['damage'],75,150,150,100));
+ u.chassis.passives.push('wake');
+ const hp=u.hp;
+ state.zones=[{x:u.x,y:u.y,radius:30,dps:8,owner:e.owner,source:e,until:5}];
+ state.time=2;
+ applyTerrainEffects(state,STEP,prepareTerrainStep(state));
+ assert.equal(u.hp,hp);assert.equal(groundDanger(state,u),0);
+ assert.ok(!environmentalAttacks(state,STEP).some(h=>h.target===u&&h.moduleDamage?.hazardous));
+ assert.equal(forecastWalk(state,u,[{x:200,y:200}]).damage,0);
+ state.arena.terrain=[zone(['lethal'],75,150,150,100)];
+ applyTerrainEffects(state,STEP,prepareTerrainStep(state));assert.equal(u.hp,0);
+});
+test('walking forecast accounts for Wake expiry at arrival, not planning time',()=>{
+ const {state,u}=fixture(zone(['damage'],75,150,150,100));
+ const p={x:150,y:200};
+ state.zones=[{x:120,y:200,radius:80,slow:true,owner:u.owner,source:u,until:10}];
+ const live=forecastWalk(state,u,[p]);
+ assert.equal(live.damage,0);assert.ok(live.protectedSeconds>0);
+ state.zones[0].until=.1;
+ assert.ok(forecastWalk(state,u,[p]).damage>0);
+});
+test('route planner considers Dash readiness and a legal staging point',()=>{
+ const {state,u}=fixture(zone(['lethal'],125,20,15,480));
+ u.chassis=makeChassis('rogue');u.type='rogue';u.chassis.mods.dash=1;
+ const goal={x:210,y:200};
+ const plan=planTerrainRoute(state,u,goal);
+ assert.ok(plan?.steps.some(s=>s.kind==='dash'));
+ u.mobilityCd.dash=state.time+10;
+ assert.equal(planTerrainRoute(state,u,goal),null);
+ u.mobilityCd.dash=state.time+.5;
+ assert.ok(planTerrainRoute(state,u,goal)?.steps.some(s=>s.kind==='dash'));
+});
+test('goal-directed travel executes a planned Dash with real cooldown and terrain rules',()=>{
+ const {state,u}=fixture(zone(['lethal'],125,20,15,480));
+ u.chassis=makeChassis('rogue');u.type='rogue';u.chassis.mods.dash=1;
+ const goal={x:210,y:200},hp=u.hp;
+ for(let i=0;i<300&&u.x<208;i++){
+  state.time+=STEP;state.tick++;u.stateTime=state.time;
+  const origins=prepareTerrainStep(state);
+  moveTowardGoal(state,u,goal,stats(u).speed,STEP);
+  applyTerrainEffects(state,STEP,origins);
+  assert.equal(u.hp,hp);
+ }
+ assert.ok(u.x>=208);assert.ok(u.mobilityCd.dash>0);
+ assert.equal(u.revisedMobilityKey,'dash');
 });
