@@ -2,16 +2,16 @@
 import {createCourse,stepCourse,courseSummary} from './dungeon-course.js?v=course-1';
 import {grantKillRewards} from './dungeon-progression.js';
 import {generateDungeon} from './dungeon-generator.js';
-export function createDescent(seed=8127,{utilities=true,maxDepth=8,objectivePolicy='unified-v2'}={}){
+export function createDescent(seed=8127,{utilities=true,maxDepth=8,objectivePolicy='unified-v2',loadout=utilities?'drafted':'bare'}={}){
  if(!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>20)throw new RangeError('Invalid maximum depth');
- const run=createCourse(seed,{utilities,layout:generateDungeon(seed,1)});
+ const run=createCourse(seed,{utilities,loadout,layout:generateDungeon(seed,1)});
  run.battle.objectivePolicy=objectivePolicy;
  return Object.assign(run,{descent:true,objectivePolicy,depth:1,maxDepth,completedFloors:[],elapsed:0,kills:0,floorKills:0,earned:0,rewards:[]});
 }
 export function advanceDepth(run){
  if(!run.descent||run.status!=='complete'||run.depth>=run.maxDepth)return false;
  const summary=courseSummary(run),depth=run.depth+1;
- const next=createCourse(run.seed,{utilities:run.utilities,layout:generateDungeon(run.seed,depth),previous:run});
+ const next=createCourse(run.seed,{utilities:run.utilities,loadout:run.loadout,layout:generateDungeon(run.seed,depth),previous:run});
  next.battle.objectivePolicy=run.objectivePolicy;
  Object.assign(run,next,{descent:true,depth,maxDepth:run.maxDepth,completedFloors:[...run.completedFloors,{depth:depth-1,...summary,health:[...run.health]}],elapsed:run.elapsed+summary.seconds,floorKills:0});
  return true;

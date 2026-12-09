@@ -14,17 +14,17 @@ $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 function reset(room=-3,connected=false){
  const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
- run=room===-3?createDescent(seed,{utilities:$('utilities').checked}):room===-2?createCourse(seed,{utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course)startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
+ run=room===-3?createDescent(seed,{utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,{utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course)startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
 function refresh(){
  const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
  $('description').textContent=room.name+' — '+room.description;
  $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
  const allies=b.units.filter(u=>u.owner===0);
- $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);return card}));
+ $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
  const records=Object.values(b.diagnostics.units);
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
- if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.key:'');}
+ if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
   if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){

@@ -31,6 +31,7 @@ function probe(f,seconds){
    if(v.kind==='heal')healed+=v.value;else damage+=v.value;
   }
   if(u.terrainGoal)goals.add(u.terrainGoal.kind);
+  if(u.objectivePlan?.kind==='hazard-position')goals.add('hazard-position');
   if(!clearLine(e,u,s.arena))hidden++;
   if(u.hp<=0)break;
  }
@@ -62,7 +63,8 @@ test('forecasting includes exact pulse overlap and escape before activation',()=
  assert.equal(activeSeconds(pulse,0,12),4);
  const f=fixture([pulse]);
  assert.equal(chooseTerrainGoal(f.s,f.u,f.e,stats(f.u),[f.e])?.kind,'escape');
- const out=probe(f,3);assert.ok(out.goals.has('escape'));assert.ok(out.damage<30);
+ const out=probe(f,3);assert.ok(out.goals.has('escape')||out.goals.has('hazard-position'));assert.ok(out.damage<30);
+ assert.ok(f.u.hp>0);assert.ok(f.u.x<70||f.u.x>140||f.u.y<150||f.u.y>220,'fighter left damaging region');
  assert.equal(forecastGroundDamage(f.s.arena,{x:50,y:180},{x:150,y:180},3,100),0);
 });
 test('knockback position values reflect actual game displacement into lethal terrain',()=>{

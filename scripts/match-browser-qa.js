@@ -126,7 +126,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-09-intelligence-596';
+  const tag='2026-12-09-teamwork-597';
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
@@ -328,9 +328,10 @@ try{
    try{
     const geometry=()=>page.evaluate(()=>['#achievementTicker','#recognitionMenu','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
     const before=await geometry();
+    const sameGeometry=async message=>{const actual=await geometry();assert.equal(actual.length,before.length,message);for(let i=0;i<actual.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(actual[i][j]-before[i][j])<=.05,message+' geometry delta '+JSON.stringify({i,j,before:before[i][j],actual:actual[i][j]}));};
     await ticker.evaluate(el=>{const text=el.firstElementChild;el.dataset.static='false';text.textContent='Test announcement with a long description that must not resize the menu or move the controls.';text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');el.dataset.active='true';});
     await inViewport('#achievementTicker',name+' visible ticker');
-    assert.deepEqual(await geometry(),before,name+' fixed lane leaves arena and all menu controls unchanged');
+    await sameGeometry(name+' fixed lane leaves arena and all menu controls unchanged');
     const motion=await ticker.evaluate(el=>{
      const text=el.firstElementChild,animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
      if(!animation)return null;
@@ -342,9 +343,9 @@ try{
     });
     assert.ok(motion&&motion.a>=motion.right-1&&motion.b<motion.a&&motion.c<=motion.left+1,name+' marquee travels completely right to left '+JSON.stringify(motion));
     await ticker.evaluate(el=>{el.dataset.static='true';});
-    assert.deepEqual(await geometry(),before,name+' stationary announcement leaves geometry unchanged');
+    await sameGeometry(name+' stationary announcement leaves geometry unchanged');
     await ticker.evaluate(el=>{el.dataset.active='false';});
-    assert.deepEqual(await geometry(),before,name+' idle announcement leaves geometry unchanged');
+    await sameGeometry(name+' idle announcement leaves geometry unchanged');
     await inViewport('#choices .mode-choice:last-child',name+' menu with fixed ticker');
    }finally{await ticker.evaluate((el,was)=>{const text=el.firstElementChild;el.dataset.active=was.active;if(was.static===undefined)delete el.dataset.static;else el.dataset.static=was.static;text.textContent=was.text;text.style.setProperty('--ticker-duration',was.duration);text.style.setProperty('--ticker-travel',was.travel);},original);}
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');

@@ -33,7 +33,7 @@ function capture(b){
  }
 }
 function dungeon(seed,depth,build,policy){
- const run=createCourse(seed,{utilities:true,layout:generateDungeon(seed,depth)}),b=run.battle;
+ const run=createCourse(seed,{utilities:false,loadout:'bare',layout:generateDungeon(seed,depth)}),b=run.battle;
  b.objectivePolicy=policy;const party=b.units.filter(u=>u.owner===0);
  applyBuild(party.map(u=>u.chassis),build);
  for(const u of party)u.hp=u.maxHp=stats(u).hp;

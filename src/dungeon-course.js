@@ -1,6 +1,7 @@
 // Continuous dungeon testbed. All opponents exist at tick zero; checkpoints
 // are observations, not scripted movement goals or encounter transitions.
 import {ARENAS,STEP,spawn,makeChassis,stats,distance,bound} from './simulation.js?v=engine-360-r16';
+import {expeditionSquad} from './dungeon-draft.js';
 import {dungeonDifficulty} from './dungeon-progression.js';
 import {dungeonMook} from './dungeon-lab.js';
 import {perceivedOpponents} from './engine/exploration.js?v=engine-360-r16';
@@ -39,13 +40,8 @@ export const COURSE_ENEMIES=Object.freeze([
 ]);
 export const courseGoal=i=>({x:620,y:389+i*42});
 export const FIXED_LAYOUT={arena:COURSE_ARENA,bridges:COURSE_BRIDGES,enemies:COURSE_ENEMIES,checkpoints:COURSE_CHECKPOINTS,starts:[0,1,2].map(i=>({x:80,y:52+i*42})),goals:[0,1,2].map(courseGoal)};
-export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null}={}){
- const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):['bruiser','rogue','ranged'].map(makeChassis);
- if(utilities&&!previous){
-  squad[0].passives.push('wake');squad[0].mods.followthrough=1;
-  squad[1].mods.dash=1;squad[1].mods.backstep=1;
-  squad[2].mods.dodge=1;squad[2].passives.push('dodge');
- }
+export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare'}={}){
+ const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):expeditionSquad(seed,loadout);
  const difficulty=dungeonDifficulty(layout.depth??1);
  const foes=layout.enemies.map(e=>{
   const c=dungeonMook(e.type,layout.enemies.length);
@@ -67,7 +63,7 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   const old={x:u.x,y:u.y};bound(u,b.arena);
   if(distance(old,u)>1e-7)throw Error('Illegal course spawn');
  }
- return {course:true,status:'exploring',seed,utilities,layout,battle:b,
+ return {course:true,status:'exploring',seed,utilities,loadout,layout,battle:b,
   progress:Object.fromEntries(b.units.filter(u=>u.owner===0).map(u=>[u.id,{checkpoints:[],distance:0,combatSeconds:0,stalledSeconds:0}])),
   discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
 }

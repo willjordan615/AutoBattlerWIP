@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Focused terrain teamwork regressions
+        run: node --test tests/engine-terrain-teamwork.test.js tests/dungeon-course.test.js tests/dungeon-draft.test.js tests/dungeon-descent.test.js
+      - name: Matched team and ground decisions
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import {runStress} from './scripts/dungeon-navigation-stress.js';const opts={seed:8137,seeds:3,depths:[1,4,8],cases:['party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'],objectivePolicy:'unified-v2'};const baseline=runStress({...opts,terrainTeamwork:false});const candidate=runStress({...opts,terrainTeamwork:true});fs.writeFileSync('terrain-teamwork-comparison.json',JSON.stringify({baseline,candidate}));console.log('TEAMWORK BASELINE '+JSON.stringify(baseline.aggregate));console.log('TEAMWORK CANDIDATE '+JSON.stringify(candidate.aggregate));"
       - name: Matched navigation probes
         env:
           SEED: ${{ inputs.seed || '8131' }}
@@ -52,6 +57,7 @@ jobs:
         with:
           name: dungeon-navigation-report
           path: |
+            terrain-teamwork-comparison.json
             dungeon-navigation.json
             arena-navigation-comparison.json
             objective-comparison.json
