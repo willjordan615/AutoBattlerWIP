@@ -1,5 +1,6 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {opportunismValue} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
@@ -187,7 +188,7 @@ export function targetScoreDetails(state,u,e){
    }
   }
  }
- situational+=terrainDisplacementValue(state,u,u,e,st);
+ situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
  return {total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies){
