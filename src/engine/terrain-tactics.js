@@ -41,11 +41,15 @@ function pressure(state,p,enemies){
 // Bonus for a plausible game knockback outcome, never a substitute for
 // the authoritative displacement resolver or for ordinary attack access.
 export function terrainDisplacementValue(state,u,p,target,st){
- if(!state.arena.terrain?.length||!target||!st.knockback||distance(p,target)>st.range||!attackLine(p,target,state.arena,st))return 0;
+ if(!target||!st.knockback||distance(p,target)>st.range||!attackLine(p,target,state.arena,st))return 0;
+ const stability=target.steadfastUntil>state.time?1+(target.steadfastStrength||0):1;
+ return terrainPushValue(state,p,target,st.knockback*KNOCKBACK_PER_STACK/stability);
+}
+export function terrainPushValue(state,p,target,push){
+ if((state.aiExperiment??'production')!=='production'||!state.arena.terrain?.length||!push)return 0;
  const d=distance(p,target);
  if(d<1)return 0;
- const stability=target.steadfastUntil>state.time?1+(target.steadfastStrength||0):1;
- const push=st.knockback*KNOCKBACK_PER_STACK/stability,r=radiusOf(target)+3;
+ const r=radiusOf(target)+3;
  const landing={x:clamp(target.x+(target.x-p.x)/d*push,20+r,700-r),y:clamp(target.y+(target.y-p.y)/d*push,20+r,500-r)};
  if(!physicalLineClear(target,landing,state.arena,r))return 0;
  let value=0;
@@ -101,7 +105,8 @@ export function chooseTerrainGoal(state,u,target,st,enemies){
  // On ordinary arenas, cover can buy regeneration time or shift pressure
  // toward an allied fighter who is still able to engage. Never flee simply
  // because injured if nothing can be gained from doing so.
- if((regen||allies.length)&&current>1){
+ const canShed=enemies.some(e=>e.focus===u.id&&state.units.some(a=>a!==u&&a.hp>0&&a.owner!==e.owner&&distance(e,a)<=stats(e).range+65&&clearLine(e,a,arena)));
+ if((regen||allies.length||canShed)&&current>1){
   const cover=layers?.sight||arena.obstacles||[];
   const reliefValue=(p)=>{
    const relief=current-pressure(state,p,enemies);
@@ -136,14 +141,21 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt){
  if(!state.arena.terrain?.length&&u.hp/u.maxHp>.6&&!u.terrainGoal)return null;
  if(u.tauntedUntil>state.time||u.followthroughCommit?.until>state.time||u.disengageUntil>state.time)return null;
  if(state.time>=(u.terrainGoalCheck??0)){
-  const previous=u.terrainGoal;
-  const recoveryHold=previous?.kind==='cover'&&u.chassis.passives.includes('regen')&&
-   u.hp/u.maxHp<.75&&distance(u,previous.point)<5&&pressure(state,u,enemies)<1&&
+  const previous=u.terrainGoal,chosen=chooseTerrainGoal(state,u,target,st,enemies);
+  const arrived=previous&&distance(u,previous.point)<5;
+  const safe=previous&&!terrainAt(state.arena,previous.point,state.time+.5).some(o=>o.damagePerSecond||o.lethal);
+  const recovering=previous&&previous.kind!=='escape'&&u.hp/u.maxHp<.75;
+  // Do not abandon cover simply because pressure decreased on the way there.
+  const keepTravel=recovering&&!arrived&&safe&&state.time<(previous.commitUntil??0)&&
+   physicalLineClear(u,previous.path[0]||previous.point,state.arena,radiusOf(u)+3,true);
+  const hold=arrived&&recovering&&safe&&previous.kind==='cover'&&pressure(state,u,enemies)<1&&
    state.time<(previous.holdUntil??0);
-  if(!recoveryHold){
-   const chosen=chooseTerrainGoal(state,u,target,st,enemies);
-   if(chosen?.kind==='cover')chosen.holdUntil=previous?.kind==='cover'?previous.holdUntil:state.time+6;
+  if(chosen?.kind==='escape'||!(keepTravel||hold)){
+   if(chosen){chosen.commitUntil=state.time+6;chosen.holdUntil=state.time+6;}
    u.terrainGoal=chosen;
+  }
+  if(u.terrainGoal?.kind==='cover'&&arrived&&!previous.arrived){
+   u.terrainGoal.arrived=true;u.terrainGoal.holdUntil=state.time+(u.chassis.passives.includes('regen')?2.5:.8);
   }
   u.terrainGoalCheck=state.time+.35;
  }
@@ -154,7 +166,7 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt){
  if(distance(u,g.point)<Math.max(3,step)){
   if(g.kind==='escape'){u.terrainGoal=null;return null}
   // Pause only while a genuine recovery opportunity remains.
-  if(g.kind==='heal'||u.chassis.passives.includes('regen'))return {x:0,y:0};
+  if(g.kind==='heal'||g.kind==='cover'&&pressure(state,u,enemies)<1&&state.time<(g.holdUntil??0))return {x:0,y:0};
   u.terrainGoal=null;return null;
  }
  const p=g.path[0]||g.point;
