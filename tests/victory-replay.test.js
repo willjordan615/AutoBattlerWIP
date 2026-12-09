@@ -79,3 +79,31 @@ test('group celebrations require shared choices, nearby allies and unobstructed 
  assert.equal(pairGroupCelebrations([a,{...b,x:200}],0,highFiveHandPoint,[],select).size,0);
  assert.equal(pairGroupCelebrations([a,b],0,highFiveHandPoint,[{x:120,y:90,w:5,h:20}],select).size,0);
 });
+
+test('an opted-out nearer ally cannot reserve another pair’s high-five contact',()=>{
+ const a={id:0,owner:0,type:'rogue',x:100,y:100,hp:10,r:11};
+ const b={...a,id:1,x:145,y:90},c={...a,id:2,x:145,y:130};
+ const hand=(u,side)=>({x:u.x+side*20,y:u.y-20});
+ const units=[a,b,c],before=structuredClone(units);
+ assert.equal(pairVictoryHighFives(units,0,hand).get(0).partner,1);
+ const equipped=u=>u.id===1?[]:['highfive'];
+ const pairs=pairGroupCelebrations(units,0,hand,[],equipped);
+ assert.equal(pairs.size,2);
+ assert.equal(pairs.get(0).partner,2);
+ assert.equal(pairs.get(2).partner,0);
+ assert.equal(pairs.has(1),false);
+ const A=pairs.get(0),C=pairs.get(2);
+ assert.deepEqual(hand({...a,x:a.x+A.dx,y:a.y+A.dy},1),hand({...c,x:c.x+C.dx,y:c.y+C.dy},-1));
+ assert.deepEqual(units,before);
+});
+test('group choice is independent of unit and loadout order',()=>{
+ const a={id:0,owner:0,type:'rogue',x:100,y:100,hp:10,r:11};
+ const b={...a,id:1,x:144};
+ const hand=(u,side)=>({x:u.x+side*20,y:u.y-20});
+ const ids=['highfive','syncDance','doubleFlex','groupBow'];
+ for(let round=0;round<8;round++){
+  const p=pairGroupCelebrations([a,b],0,hand,[],()=>ids,round);
+  const q=pairGroupCelebrations([b,a],0,hand,[],()=>[...ids].reverse(),round);
+  assert.deepEqual([...p].sort(),[...q].sort());
+ }
+});
