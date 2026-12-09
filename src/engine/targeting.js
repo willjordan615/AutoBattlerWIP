@@ -2,6 +2,8 @@
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {opportunismValue} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
+import {opportunityTargetBonus,opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
@@ -150,7 +152,7 @@ export function observeEngagement(state,u,enemies){
  const rate=alternate?1.5+(blocked?.65:0):.55+(blocked?.35:0);
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
-export function targetScoreDetails(state,u,e){
+export function targetScoreDetails(state,u,e,enemies=[e]){
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
  const isolated=enemyAllies.length?Math.min(...enemyAllies.map(a=>distance(a,e)))/200:1,nearAllies=allies.length?Math.min(...allies.map(a=>distance(a,e))):250;
@@ -189,7 +191,9 @@ export function targetScoreDetails(state,u,e){
   }
  }
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
- return {total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
+ const recognition=opportunitiesEnabled(state)?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
+ situational+=recognition.bonus;
+ return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
@@ -202,15 +206,15 @@ function selectTarget(state,u,enemies){
  if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
   let alternate=null,value=-Infinity;
   for(const e of enemies)if(engagementAccess(state,u,e,st)){
-   const score=targetScoreDetails(state,u,e).total;if(score>value){alternate=e;value=score;}
+   const score=targetScoreDetails(state,u,e,enemies).total;if(score>value){alternate=e;value=score;}
   }
   if(alternate)return alternate;
  }
  let best=null,score=-Infinity;
- const old=current?targetScoreDetails(state,u,current):null;
+ const old=current?targetScoreDetails(state,u,current,enemies):null;
  const accessibleAlternative=(state.aiExperiment??'production')==='production'&&current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
-  const detail=targetScoreDetails(state,u,e);
+  const detail=targetScoreDetails(state,u,e,enemies);
   let value=detail.total;
   if(accessibleAlternative&&e===current)value-=.85;
   // Frustration alone should not exchange a stalled pursuit for an equally
@@ -238,6 +242,11 @@ export function chooseTarget(state,u,enemies,stage='direct'){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
  const selected=selectTarget(state,u,enemies);
+ if(stage==='action'&&selected&&opportunitiesEnabled(state)&&state.moduleTelemetry&&state.time>=(u.opportunitySampleAt||0)){
+  u.opportunitySampleAt=state.time+.3;
+  const info=opportunityTargetBonus(state,u,selected,stats(u),enemies);
+  for(const [key,value] of Object.entries(info.values))if(value>0)measure(state,u,'opportunity','recognized:'+key);
+ }
  if(stage==='intent'&&current&&selected&&current!==selected&&exposedIdleUrgent(state,u)&&engagementAccess(state,u,selected)&&!(u.tauntedUntil>state.time)){
   u.exposedEngagement={id:selected.id,until:state.time+.65};u.exposedRetargets=(u.exposedRetargets||0)+1;
  }
@@ -245,7 +254,7 @@ export function chooseTarget(state,u,enemies,stage='direct'){
  // the selected-vs-current ordering; no forced target override is involved.
  let recovery=false;
  if(stage==='intent'&&current&&selected&&current!==selected&&!(u.tauntedUntil>state.time)){
-  const old=targetScoreDetails(state,u,current),next=targetScoreDetails(state,u,selected);
+  const old=targetScoreDetails(state,u,current,enemies),next=targetScoreDetails(state,u,selected,enemies);
   const rawHysteresis=u.navigation?.path?.length?.6:.24;
   recovery=old.viabilityPenalty>next.viabilityPenalty&&next.baseTotal-old.baseTotal<rawHysteresis;
   if(recovery)u.engagementRecoveries=(u.engagementRecoveries||0)+1;
@@ -263,7 +272,7 @@ export function chooseTarget(state,u,enemies,stage='direct'){
   row.lastActionTarget=id;
  }
  if(state.tick%(audit.interval||15)===0&&row.targets.length<(audit.limit||128)){
-  const ranked=enemies.map(e=>({id:e.id,...targetScoreDetails(state,u,e)})).sort((a,b)=>b.total-a.total);
+  const ranked=enemies.map(e=>({id:e.id,...targetScoreDetails(state,u,e,enemies)})).sort((a,b)=>b.total-a.total);
   const chosen=ranked.find(e=>e.id===selected?.id);
   const alternative=ranked.find(e=>e.id!==selected?.id);
   const forced=u.tauntedUntil>state.time&&selected?.id===u.tauntedBy;
