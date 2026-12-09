@@ -6,6 +6,7 @@ import {terrainPushValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
+import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -104,7 +105,7 @@ export function reactToThreat(state,u,target,st,context){
     // Covers the roll frame but cannot substitute for an unsafe landing point.
     measure(state,u,'dodge','distance',distance(old,u));
     u.evadingUntil=now+.13;
-    cds.dodge=now+utilityCooldown(timingCooldown('dodge',5,dodgeMode),st.dodge);
+    cds.dodge=now+utilityRechargeSeconds(timingCooldown('dodge',5,dodgeMode),u,'dodge');
     if(dodgeMode==='balanced')resetEmergencyRoute(state,u,'dodge');
     u.combatStats&&(u.combatStats.dodges++);
     state.visualEvents.push({kind:'mobility',ability:'dodge',owner:u.owner,type:u.type,x:old.x,y:old.y,toX:u.x,toY:u.y});
@@ -117,7 +118,7 @@ export function reactToThreat(state,u,target,st,context){
   if(escape){
    const old={x:u.x,y:u.y};u.x=escape.p.x;u.y=escape.p.y;bound(u,state.arena);recordTerrainTransit(state,u,old,'backstep');
    if(escape.cancel){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'backstep','cancelledWindups');}
-   (u.mobilityCd||={}).backstep=now+utilityCooldown(timingCooldown('backstep',4.5,backstepMode),st.backstep);
+   (u.mobilityCd||={}).backstep=now+utilityRechargeSeconds(timingCooldown('backstep',4.5,backstepMode),u,'backstep');
    if(backstepMode==='balanced')resetEmergencyRoute(state,u,'backstep');else resetUtilityRoute(state,u,'backstep');measure(state,u,'backstep','activations');measure(state,u,'backstep','distance',distance(old,u));measure(state,u,'backstep','predictedDamageAvoided',escape.saved);
    state.visualEvents.push({kind:'mobility',ability:'backstep',owner:u.owner,type:u.type,id:u.id,x:old.x,y:old.y,toX:u.x,toY:u.y});
   }
@@ -228,7 +229,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
  if(best.options.route)measure(state,u,best.key,'obstacleRouteActivations');
  if(best.timing){if(best.timing.routed)measure(state,u,best.key,'routeEvaluatedActivations');measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
- cds[best.key]=now+utilityCooldown(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),st[best.key]);
+ cds[best.key]=now+utilityRechargeSeconds(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),u,best.key);
  if(best.options.evade)u.evadingUntil=now+best.options.evade;
  state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key,id:u.id,...(best.key==='intercept'?{allyId:best.options.allyId}: {})});
  return true;
