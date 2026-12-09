@@ -139,3 +139,36 @@ test('default all-faction mobility matches explicit conservative mobility determ
  const snapshot=s=>s.units.map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp,cd:u.cd,focus:u.focus,mobilityCd:u.mobilityCd,reactionCd:u.reactionCd,stats:u.combatStats}));
  assert.deepEqual(snapshot(a),snapshot(b));
 });
+
+test('refinement benchmark keeps production mobility for other factions',()=>{
+ const {b,u,e}=fixture();
+ b.opportunityOwners=[u.owner];b.opportunityBackgroundMobility=true;
+ b.opportunityGroups=['mobility','target'];b.opportunityCalibration='refined';
+ assert.equal(opportunitiesEnabled(b,u,'target'),true);
+ assert.equal(opportunitiesEnabled(b,e,'target'),false);
+ assert.equal(opportunitiesEnabled(b,e,'mobility'),true);
+ assert.equal(conservativeOpportunities(b),true);
+ b.opportunityBackgroundMobility=false;
+ assert.equal(opportunitiesEnabled(b,e,'mobility'),false);
+});
+test('refined target appraisal ignores generic recovery and finish already scored by existing weights',()=>{
+ const {b,u,e,other,enemies}=fixture();
+ b.opportunityCalibration='refined';b.opportunityGroups=['target','mobility'];
+ e.x=u.x+stats(u).range+1;e.hp=1;
+ assert.equal(opportunityTargetBonus(b,u,e,stats(u),enemies).bonus,0);
+});
+test('refined position without opportunities matches the current engine on all factions',()=>{
+ const a=fixture().b,b=fixture().b;
+ a.opportunityGroups=['mobility'];a.opportunityCalibration='conservative';
+ b.opportunityGroups=['mobility','position'];b.opportunityCalibration='refined';
+ for(let i=0;i<180;i++){const x=tick(a,STEP),y=tick(b,STEP);assert.deepEqual(x,y);if(x!=null)break;}
+ const snapshot=s=>s.units.map(u=>({x:u.x,y:u.y,hp:u.hp,focus:u.focus,cd:u.cd,combat:u.combatStats}));
+ assert.deepEqual(snapshot(a),snapshot(b));
+});
+test('refined positioning cannot interrupt a committed attack',()=>{
+ const {b,u,a,e,enemies}=fixture({ally:true,modules:['dash']});
+ equip(a.chassis,'inspiration');u.cd=.8;u.mobilityCd.dash=4;
+ b.opportunityCalibration='refined';u.attack={phase:'windup',elapsed:0};
+ Object.assign(u,{x:300,y:260});Object.assign(a,{x:72,y:260});
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+});
