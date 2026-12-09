@@ -1,13 +1,13 @@
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
-import {terrainLayers,terrainRouteCost} from './terrain.js?v=engine-360-r16';
+import {terrainLayers,terrainRouteCost,terrainLayer} from './terrain.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
 
 // Exact physical clearance is used only to connect a chassis already hugging
 // a corner to the stable terrain graph. Ordinary graph edges remain conservative.
-export function physicalLineClear(a,b,arena,r){
- for(const o of arena.obstacles){
+export function physicalLineClear(a,b,arena,r,voluntary=false){
+ for(const o of terrainLayer(arena,voluntary?'voluntary':'movement')){
   if(segmentRect(a,b,o))return false;
   if(rectHit(a.x,a.y,r,o)||rectHit(b.x,b.y,r,o))return false;
   const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;
