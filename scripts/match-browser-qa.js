@@ -118,6 +118,10 @@ try{
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='draft',null,{timeout:20000});
  assert.equal(await tickerPage.locator('#achievementTicker').isVisible(),false,'ticker hidden once drafting begins');
  await tickerPage.locator('#restart').click();
+ await tickerPage.locator('#draftRestartDialog').waitFor({state:'visible'});
+ assert.equal(await tickerPage.locator('#draftRestartConfirm').textContent(),'Leave match');
+ await tickerPage.locator('#draftRestartConfirm').click();
+ await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await tickerPage.close();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  await page.addInitScript(()=>{if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
@@ -300,6 +304,17 @@ try{
   const card=page.locator('#choices .draft-card:not(:disabled):not([data-kind=unit])').first();
   if(await card.count())await card.click();else await page.locator('#choices .draft-card:not(:disabled)').first().click();
   assert.ok(await page.locator('.draft-assignment-preview').isVisible(),name+' pending assignment');
+  if(name==='portrait'){
+   const selected=await page.locator('#choices .draft-card.selected').textContent();
+   await page.locator('#restart').click();
+   await page.locator('#draftRestartDialog').waitFor({state:'visible'});
+   assert.equal(await page.locator('#draftRestartCancel').evaluate(el=>document.activeElement===el),true,'safe action focused');
+   await page.locator('#draftRestartCancel').click();
+   assert.equal(await page.locator('#layout').getAttribute('data-phase'),'draft');
+   assert.equal(await page.locator('#choices .draft-card.selected').textContent(),selected,'cancel preserves selection');
+   await page.locator('#restart').click();await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#draftRestartDialog').isVisible(),false,'Escape cancels restart');
+  }
   await page.evaluate(()=>window.scrollTo(0,0));
   if(width<1101){
    assert.equal(await page.locator('#draftOpponents').isVisible(),false,name+' compact scouting access');

@@ -781,3 +781,12 @@ button:focus-visible,.armory-back:focus-visible,input[type=search]:focus-visible
  button:not(.choice):not(.fighter):not([data-color]):not(:disabled):hover,.armory-back:hover{filter:brightness(1.12)}
 }
 button:not(.choice):not(.fighter):not([data-color]):not(:disabled):active,.armory-back:active{filter:brightness(.88)}
+
+/* Destructive draft exit: reuse existing modal materials, safe action first. */
+#draftRestartDialog{width:min(360px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:#222b30;border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
+#draftRestartDialog::backdrop{background:#101719b3}
+#draftRestartDialog h2{color:#e4c88c;margin:0 0 8px}
+#draftRestartDialog p{font-size:13px;line-height:1.45;margin:0 0 12px}
+#draftRestartDialog form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#draftRestartDialog button{width:100%;min-height:44px;margin:0;padding:6px;font-size:13px}
+#draftRestartConfirm{color:#f2c6bd;border-color:#a76657;background:#522f2b}

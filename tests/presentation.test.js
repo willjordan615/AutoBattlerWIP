@@ -179,3 +179,14 @@ test('round results share the arena heading and retain a bounded breakdown',()=>
  assert.match(game,/confirmedResultScene\(battle,lastResult\)/);
  assert.match(css,/#layout\[data-phase=results\] #arenaHeading/);
 });
+
+test('draft restart requires explicit confirmation and closes on leaving draft',()=>{
+ const html=read('index.html'),game=read('src/game.js');
+ assert.match(html,/<dialog id="draftRestartDialog"/);
+ assert.match(html,/<button id="draftRestartCancel" type="submit" class="secondary" autofocus>Keep playing/);
+ assert.match(html,/<button id="draftRestartConfirm" type="button"/);
+ assert.ok(game.includes("$('restart').onclick=requestRestart"));
+ assert.ok(game.includes("if(view!=='draft'){reset();return;}"));
+ assert.ok(game.includes("if(view==='draft'&&$('draftRestartDialog').open)"));
+ assert.ok(game.includes("if(view!=='draft'&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
+});
