@@ -1,0 +1,53 @@
+// Experimental encounter controller. Uses the shared deterministic simulation;
+// no accounts, matchmaking, player HP, persistent rewards or new combat rules.
+import {ARENAS,STEP,spawn,tick,makeChassis,bound,distance} from './simulation.js?v=engine-360-r16';
+const wall=(x,y,w,h)=>({x,y,w,h});
+export const DUNGEON_ROOMS=[
+ {name:'Entrance Hall',description:'A baseline engagement with open approaches.',obstacles:[],enemies:['bruiser','ranged'],enemyPositions:[[520,210],[610,300]]},
+ {name:'Broken Gallery',description:'Two barriers require a genuine detour and coordinated movement.',obstacles:[wall(235,20,38,260),wall(425,240,38,260)],enemies:['bruiser','rogue'],enemyPositions:[[565,185],[615,320]]},
+ {name:'Serpentine Vault',description:'Three alternating walls stress global pathfinding, target changes and congestion.',obstacles:[wall(195,20,32,285),wall(355,215,32,285),wall(515,20,32,285)],enemies:['bruiser','rogue','ranged'],enemyPositions:[[610,180],[610,260],[610,340]]}
+];
+export const LAB_REWARDS=[
+ {key:'damage',name:'Power',detail:'+2 base attack damage'},
+ {key:'hp',name:'Vitality',detail:'+20 base maximum HP'},
+ {key:'speed',name:'Fleetness',detail:'+18 base movement speed'}
+];
+export function createExpedition(seed=8127,startRoom=0){
+ if(!Number.isInteger(startRoom)||!DUNGEON_ROOMS[startRoom])throw new RangeError('Invalid room');
+ const squad=['bruiser','rogue','ranged'].map(makeChassis);
+ return {seed,room:startRoom,squad,health:[1,1,1],battle:null,status:'ready',history:[]};
+}
+export function startRoom(run){
+ if(run.status!=='ready')return false;
+ const room=DUNGEON_ROOMS[run.room];
+ const players=[{name:'Adventurers',hp:100,squad:run.squad},{name:'Guardians',hp:100,squad:room.enemies.map(makeChassis)}];
+ const b=spawn(players,ARENAS[0],run.seed+run.room*101,1);
+ b.arena={name:room.name,obstacles:room.obstacles,navigationMode:'exact'};
+ for(const u of b.units){
+  const i=u.id%100;
+  const [x,y]=u.owner===0?[90,190+i*70]:room.enemyPositions[i];
+  u.x=x;u.y=y;u.hp=u.owner===0?u.maxHp*run.health[i]:u.maxHp;
+  if(u.hp===0)u.reported=true;
+  const before={x,y};bound(u,b.arena);
+  if(distance(before,u)>1e-7)throw Error('Invalid encounter spawn');
+ }
+ b.diagnostics={units:{}};
+ run.battle=b;run.status='fighting';return true;
+}
+export function stepExpedition(run){
+ if(run.status!=='fighting')return null;
+ const b=run.battle,result=tick(b,STEP);
+ if(result===null)return null;
+ const party=b.units.filter(u=>u.owner===0),foes=b.units.filter(u=>u.owner===1);
+ run.health=party.map(u=>Math.max(0,u.hp)/u.maxHp);
+ const cleared=party.some(u=>u.hp>0)&&foes.every(u=>u.hp<=0);
+ run.history.push({room:run.room,cleared,seconds:b.time,health:[...run.health],attacks:party.reduce((n,u)=>n+u.combatStats.attacks,0)});
+ run.status=cleared?(run.room===DUNGEON_ROOMS.length-1?'complete':'reward'):'failed';
+ return run.status;
+}
+export function advanceRoom(run,fighter,key){
+ if(run.status!=='reward'||!Number.isInteger(fighter)||!run.squad[fighter]||run.health[fighter]<=0||!LAB_REWARDS.some(r=>r.key===key))return false;
+ // Reward values use the actual existing module stat increments.
+ run.squad[fighter].mods[key]++;
+ run.room++;run.status='ready';return startRoom(run);
+}

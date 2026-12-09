@@ -28,14 +28,14 @@ const cornersOf=(o,r)=>[
  {x:o.x-r,y:o.y+o.h+r},{x:o.x+o.w+r,y:o.y+o.h+r}
 ];
 function terrainGraph(arena,r){
- const signature=JSON.stringify([arena.obstacles,arena.terrain||[]]);
+ const signature=JSON.stringify([arena.obstacles,arena.terrain||[],arena.navigationMode]);
  let entry=graphs.get(arena);
  if(!entry||entry.signature!==signature){
   entry={signature,radii:new Map(),layers:terrainLayers(arena)};
   graphs.set(arena,entry);
  }
  if(entry.radii.has(r))return entry.radii.get(r);
- const tagged=!!arena.terrain?.length,layers=entry.layers;
+ const tagged=!!arena.terrain?.length||arena.navigationMode==='exact',layers=entry.layers;
  const obstacles=tagged?layers.voluntary:arena.obstacles;
  const physical={obstacles};
  // Preserve legacy conservative graph; tagged labyrinths use exact circle clearance.
@@ -62,7 +62,7 @@ export function navigationPath(start,end,arena,r,options=0){
  const viaPenalty=typeof options==='number'?options:options.viaPenalty??0;
  const damageWeight=typeof options==='number'?2:options.damageWeight??2;
  if(!Number.isFinite(viaPenalty)||viaPenalty<0||!Number.isFinite(damageWeight)||damageWeight<0)throw new RangeError('Invalid navigation cost');
- if(!arena.terrain?.length&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
+ if(!arena.terrain?.length&&arena.navigationMode!=='exact'&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
  const graph=terrainGraph(arena,r);
  const {nodes:corners,links,legal,cost,weighted,obstacles,tagged}=graph;
  if(tagged&&(!inBounds(start,r)||!inBounds(end,r)||

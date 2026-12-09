@@ -1,0 +1,54 @@
+import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS} from '../dungeon-lab.js';
+import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
+const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
+const color=['#7bd0b4','#e98673'],labels={bruiser:'B',rogue:'R',ranged:'A'};
+let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
+for(const [i,r] of DUNGEON_ROOMS.entries())$('room').add(new Option(r.name,i));
+function reset(room=0){run=createExpedition(8127,room);startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
+function refresh(){
+ const b=run.battle,room=DUNGEON_ROOMS[run.room];
+ $('description').textContent=room.name+' — '+room.description;
+ $('status').textContent=({fighting:'Encounter in progress',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+b.time.toFixed(1)+'s';
+ const allies=b.units.filter(u=>u.owner===0);
+ $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);return card}));
+ const records=Object.values(b.diagnostics.units);
+ $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
+ if(lastStatus!==run.status){
+  lastStatus=run.status;$('rewards').replaceChildren();
+  if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){
+   const button=document.createElement('button');button.textContent=u.type+' · '+reward.name;button.title=reward.detail;
+   button.addEventListener('click',()=>{if(advanceRoom(run,u.id%100,reward.key)){acc=0;lastStatus='';lastHud=-1;refresh()}});$('rewards').append(button);
+  }
+ }
+}
+function draw(){
+ const b=run.battle;ctx.fillStyle='#24271f';ctx.fillRect(0,0,720,520);
+ ctx.fillStyle='#575743';ctx.fillRect(20,20,680,480);
+ ctx.strokeStyle='#66634d';ctx.lineWidth=1;
+ for(let x=20;x<=700;x+=40){ctx.beginPath();ctx.moveTo(x,20);ctx.lineTo(x,500);ctx.stroke()}
+ for(let y=20;y<=500;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(700,y);ctx.stroke()}
+ for(const o of b.arena.obstacles){ctx.fillStyle='#2b302c';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a39a7c';ctx.strokeRect(o.x+.5,o.y+.5,o.w-1,o.h-1)}
+ for(const u of b.units){
+  if(u.hp<=0)continue;
+  if($('routes').checked&&u.navigation?.path?.length){
+   ctx.strokeStyle=color[u.owner];ctx.globalAlpha=.65;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(u.x,u.y);
+   for(const p of u.navigation.path)ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  }
+  const r=radiusOf(u);
+  ctx.beginPath();ctx.arc(u.x,u.y,r,0,Math.PI*2);ctx.fillStyle=color[u.owner];ctx.fill();ctx.strokeStyle='#181c19';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(u.facing)*(r+5),u.y+Math.sin(u.facing)*(r+5));ctx.stroke();
+  ctx.fillStyle='#17211b';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labels[u.type],u.x,u.y);
+  ctx.fillStyle='#2a211d';ctx.fillRect(u.x-r,u.y-r-9,r*2,4);ctx.fillStyle=color[u.owner];ctx.fillRect(u.x-r,u.y-r-9,r*2*u.hp/u.maxHp,4);
+ }
+ for(const p of b.projectiles){ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);ctx.fillStyle='#eedca0';ctx.fill()}
+}
+function frame(now){
+ const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;
+ if(!paused&&run.status==='fighting'){acc+=elapsed;while(acc>=STEP&&run.status==='fighting'){stepExpedition(run);acc-=STEP}}
+ if(run.battle.tick-lastHud>=6||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
+ draw();requestAnimationFrame(frame);
+}
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
+$('restart').addEventListener('click',()=>reset());
+$('jump').addEventListener('click',()=>reset(Number($('room').value)));
+reset();requestAnimationFrame(frame);
