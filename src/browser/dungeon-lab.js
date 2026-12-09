@@ -1,5 +1,5 @@
 import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS} from '../dungeon-lab.js';
-import {STEP,radiusOf} from '../simulation.js';
+import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const color=['#7bd0b4','#e98673'],labels={bruiser:'B',rogue:'R',ranged:'A'};
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
