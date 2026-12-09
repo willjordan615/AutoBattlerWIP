@@ -12,7 +12,7 @@ try{
  // Exercise the real recognition controller in isolation before graphics QA.
  const propsPage=await browser.newPage({viewport:{width:390,height:844}});
  const origin='http://127.0.0.1:'+server.address().port;
- const shell=(await (await propsPage.request.get(origin)).text()).replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,'');
+ const shell=(await (await propsPage.request.get(origin)).text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
  await propsPage.route('**/recognition-test',route=>route.fulfill({contentType:'text/html',body:shell}));
  await propsPage.goto(origin+'/recognition-test');
  await propsPage.evaluate(async()=>{

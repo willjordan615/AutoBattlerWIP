@@ -90,7 +90,7 @@ export function renderOpponentBuilds({root,match,localSeat,COLORS,view,showDetai
  root.append(grid);
 }
 export function renderDraftView({view,completedDraft,match,status,phase,info,online,onlineState,localSeat,root,button,choose,chosen,COLORS,advance,skip,selection,pending=false,showDetails}){
- if(view==='draft'||view==='fight'||view==='results'||view==='over'){const draft=view==='results'||view==='over'?completedDraft:match.draft;status.textContent='Shared draft';phase.textContent='Round '+match.round+' draft';info.textContent=view==='draft'?(online?(onlineState?.turn===localSeat?'Your turn · choose an upgrade or skip.':'Waiting for '+(match.players[onlineState?.turn]?.name||'other players')+'.'):'Choose an upgrade or skip.'):'Round picks';for(const card of draft.originalPool){
+ if(view==='draft'||view==='fight'||view==='results'||view==='over'){const draft=view==='results'||view==='over'?completedDraft:match.draft;status.textContent='Shared draft';phase.textContent='Round '+match.round+' draft';info.textContent=view==='draft'?(online?(onlineState?.turn===localSeat?'Your turn · highlighted upgrade locks in at timeout.':'Waiting for '+(match.players[onlineState?.turn]?.name||'other players')+'.'):'Choose an upgrade or skip.'):'Round picks';for(const card of draft.originalPool){
  const pick=draft.picks.find(p=>p.uid===card.uid);
  const available=draft.pool.some(p=>p.uid===card.uid);
  const allowed=view==='draft'&&!pending&&available&&legal(match.players[localSeat],card)&&(!online||onlineState?.turn===localSeat);

@@ -270,3 +270,43 @@ test('queue stream pushes initial snapshot, joins and departures without client 
   }finally{clearTimeout(timeout);}
  }finally{controller.abort();await reader?.cancel().catch(()=>{});await new Promise(r=>server.close(r));}
 });
+
+test('timeout honors latest staged legal card without a missed turn, hides intent from other seats',()=>{
+ const {q,advance}=setup(),a=join4(q);let s=q.get(a[0].token);
+ const player=s.match.players[0],cards=s.match.draft.pool.filter(c=>legal(player,c));
+ const input=card=>({uid:card.uid,slot:card.kind==='unit'?0:player.squad.findIndex(u=>canEquip(u,card)),passiveSlot:0,revision:s.revision});
+ const first=input(cards[0]),last=input(cards[1]);
+ assert.equal(q.stage(a[0].token,{...first,seq:1}).ok,true);
+ assert.equal(q.stage(a[0].token,{...last,seq:3}).ok,true);
+ assert.equal(q.stage(a[0].token,{...first,seq:2}).seq,3);
+ assert.equal(q.get(a[0].token).draftIntent.uid,last.uid);
+ assert.equal(q.get(a[1].token).draftIntent,undefined);
+ assert.equal(q.get(a[0].token).revision,s.revision);
+ advance(20000);s=q.get(a[0].token);
+ assert.equal(s.match.draft.picks[0].uid,last.uid);
+ assert.equal(s.match.draft.picks[0].automatic,undefined);
+ assert.equal(s.missed[0],0);assert.equal(s.clocks[0],20000);
+ assert.equal(s.turn,1);assert.equal(q.get(a[1].token).draftIntent,null);
+ assert.throws(()=>q.stage(a[0].token,{...last,seq:4}),/Not your draft turn/);
+});
+test('clearing a staged module retains ordinary timeout bot choice and penalty; invalid stages cannot replace it',()=>{
+ const {q,advance}=setup(),a=join4(q);let s=q.get(a[0].token);
+ const p=s.match.players[0],card=s.match.draft.pool.find(c=>legal(p,c));
+ const intent={uid:card.uid,slot:card.kind==='unit'?0:p.squad.findIndex(u=>canEquip(u,card)),passiveSlot:0,revision:s.revision,seq:1};
+ assert.throws(()=>q.stage(a[1].token,intent),/Not your draft turn/);
+ q.stage(a[0].token,intent);
+ assert.throws(()=>q.stage(a[0].token,{...intent,uid:'bad',seq:2}),/Illegal pick/);
+ assert.equal(q.get(a[0].token).draftIntent.uid,card.uid);
+ q.stage(a[0].token,{clear:true,revision:s.revision,seq:3});
+ assert.equal(q.get(a[0].token).draftIntent,null);
+ advance(20000);s=q.get(a[0].token);
+ assert.equal(s.match.draft.picks[0].automatic,true);assert.equal(s.missed[0],1);
+});
+test('explicit confirmation overrides staged intent and it never leaks to the next turn',()=>{
+ const {q}=setup(),a=join4(q);const s=q.get(a[0].token),p=s.match.players[0],cards=s.match.draft.pool.filter(c=>legal(p,c));
+ const pick=card=>({uid:card.uid,slot:card.kind==='unit'?0:p.squad.findIndex(u=>canEquip(u,card)),passiveSlot:0,revision:s.revision});
+ q.stage(a[0].token,{...pick(cards[0]),seq:1});
+ const result=q.pick(a[0].token,pick(cards[1]));
+ assert.equal(result.match.draft.picks[0].uid,cards[1].uid);
+ assert.equal(q.get(a[1].token).draftIntent,null);
+});

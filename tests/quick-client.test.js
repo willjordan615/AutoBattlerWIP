@@ -89,3 +89,18 @@ test('Quick Play records real successful request latency without additional requ
  let calls=0;const client=new QuickClient({pollMs:1e9,fetcher:async()=>{calls++;return response({token:'secret',status:'matched',revision:1});}});
  try{assert.equal(client.lastLatencyMs,null);await client.start('rogue');assert.ok(Number.isFinite(client.lastLatencyMs)&&client.lastLatencyMs>=0);assert.equal(calls,1);}finally{client.stop(false);}
 });
+
+test('highlight changes stage private revision-bound intent without submitting a pick',async()=>{
+ const calls=[];
+ const c=new QuickClient({pollMs:1e9,fetcher:async(path,opts)=>{
+  calls.push({path,body:opts.body&&JSON.parse(opts.body)});
+  return path.endsWith('join')?response({token:'seat',status:'matched',phase:'draft',revision:4,seat:0,turn:0,draftIntentSeq:7}):response({ok:true});
+ }});
+ try{
+  await c.start('rogue');
+  c.stageDraft({uid:'1-0',slot:0,passiveSlot:1});c.stageDraft(null);
+  assert.deepEqual(calls.slice(1).map(x=>x.body),[{uid:'1-0',slot:0,passiveSlot:1,revision:4,seq:8},{clear:true,revision:4,seq:9}]);
+  assert.ok(calls.slice(1).every(x=>x.path.endsWith('/stage')));
+  assert.equal(c.revision,4);
+ }finally{c.stop(false);}
+});

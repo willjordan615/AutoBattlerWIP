@@ -9,7 +9,7 @@ const reason=e=>e?.status===401?'auth':e?.status>=500?'server':e?.name==='Timeou
 const temporary=e=>!e?.status||e.status===408||e.status===429||e.status>=500;
 export class QuickClient{
  constructor({onState,onError,prepare=async()=>{},fetcher=(...args)=>globalThis.fetch(...args),pollMs=500,shareDraftStats=()=>false,getOutfit=()=>{try{return readArmoryProfile(globalThis.localStorage);}catch{return null;}}}={}){
-  this.getOutfit=getOutfit;this.shareDraftStats=shareDraftStats;this.joinOutfit=undefined;this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;this.lastLatencyMs=null;
+  this.getOutfit=getOutfit;this.shareDraftStats=shareDraftStats;this.joinOutfit=undefined;this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;this.lastLatencyMs=null;this.intentRevision=null;this.intentSeq=0;this.intentPending=null;
  }
  async request(path,method='GET',data,token=this.token){
   const headers={Accept:'application/json'};
@@ -25,7 +25,15 @@ export class QuickClient{
  adopt(token){this.token=token;this.revision=null;save(token);}
  accept(s){
   if(this.closed)return;
-  this.status=s.status;this.onState?.(s);if(s.revision!==undefined)this.revision=s.revision;
+  this.status=s.status;
+  if(s.revision!==undefined){
+   if(this.intentRevision!==s.revision){this.intentRevision=s.revision;this.intentSeq=0;this.intentPending=null;}
+   this.intentSeq=Math.max(this.intentSeq,s.draftIntentSeq||0);
+   this.revision=s.revision;
+   if(this.intentPending&&s.draftIntentSeq>=this.intentPending.body.seq)this.intentPending=null;
+  }
+  this.onState?.(s);
+  if(this.intentPending&&!this.intentPending.sending&&s.phase==='draft'&&s.turn===s.seat)this.sendIntent(this.intentPending);
   const failure=this.failure;this.failure=null;this.failures=0;this.authFailures=0;
   if(failure&&this.token)this.request('connection','POST',{reason:failure.reason,durationMs:Math.min(86400000,Math.max(0,Date.now()-failure.since))}).catch(()=>{});
  }
@@ -85,6 +93,22 @@ export class QuickClient{
   try{if(this.polling)await this.polling.catch(()=>{});if(this.closed||this.status!=='queued'||this.failure)return false;clearTimeout(this.timer);this.busy=true;this.accept(await this.request('ready','POST',{ready}));return true;}
   catch(e){if(!this.closed){if(temporary(e)||e.status===401)this.interrupted(e);else this.onError?.(e,false);}return false;}
   finally{this.busy=false;this.pendingPick=false;this.schedule();}
+ }
+ stageDraft(input,revision=this.revision){
+  if(this.closed||!this.token||revision==null||revision!==this.intentRevision)return;
+  const body={...(input||{clear:true}),revision,seq:++this.intentSeq};
+  const pending={body,sending:false};this.intentPending=pending;
+  this.sendIntent(pending);
+ }
+ async sendIntent(pending){
+  if(this.closed||this.intentPending!==pending||pending.sending)return;
+  pending.sending=true;
+  try{
+   await this.request('stage','POST',pending.body);
+   if(this.intentPending===pending)this.intentPending=null;
+  }catch(e){
+   if(this.intentPending===pending&&e.status&&!temporary(e))this.intentPending=null;
+  }finally{pending.sending=false;}
  }
  skip(){return this.submitDraft({skip:true});}
  pick(uid,slot,passiveSlot){return this.submitDraft({uid,slot,passiveSlot});}
