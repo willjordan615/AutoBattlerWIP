@@ -1,6 +1,9 @@
 // Experimental encounter controller. Uses the shared deterministic simulation;
 // no accounts, matchmaking, player HP, persistent rewards or new combat rules.
 import {ARENAS,CHASSIS,STEP,squadStatMultiplier,spawn,tick,makeChassis,bound,distance,stats,resolveCollision} from './simulation.js?v=engine-360-r16';
+import {expeditionSquad,applyDraftCard,moduleCards} from './dungeon-draft.js';
+import {canEquip} from './headless.js?v=engine-360-r16';
+import {cardDetail} from './module-info.js?v=engine-360-r16';
 import {moveTowardGoal} from './engine/goal-navigation.js?v=engine-360-r16';
 import {prepareTerrainStep,applyTerrainEffects} from './engine/terrain-effects.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>({x,y,w,h});
@@ -35,19 +38,10 @@ export const CONNECTED_ROOMS=[
 ];
 export const corridorGoal=i=>({x:530,y:155+i*100});
 export const expeditionRooms=run=>run.connected?CONNECTED_ROOMS:DUNGEON_ROOMS;
-export const LAB_REWARDS=[
- {key:'damage',name:'Power',detail:'+2 base attack damage'},
- {key:'hp',name:'Vitality',detail:'+20 base maximum HP'},
- {key:'speed',name:'Fleetness',detail:'+18 base movement speed'}
-];
+export const LAB_REWARDS=['precision','vanguard','skirmish'].map(key=>{const card=moduleCards.find(c=>c.key===key);return {...card,detail:cardDetail(card)};});
 export function createExpedition(seed=8127,startRoom=0,{connected=false}={}){
  if(!Number.isInteger(startRoom)||!(connected?CONNECTED_ROOMS:DUNGEON_ROOMS)[startRoom])throw new RangeError('Invalid room');
- const squad=['bruiser','rogue','ranged'].map(makeChassis);
- if(!connected&&DUNGEON_ROOMS[startRoom].utilityTrial){
-  squad[0].passives.push('wake');squad[0].mods.followthrough=1;
-  squad[1].mods.dash=1;squad[1].mods.backstep=1;
-  squad[2].mods.dodge=1;squad[2].passives.push('dodge');
- }
+ const squad=expeditionSquad(seed,!connected&&DUNGEON_ROOMS[startRoom].utilityTrial?'utility':'bare');
  return {seed,room:startRoom,connected,squad,health:[1,1,1],battle:null,status:'ready',history:[]};
 }
 // Same soft opening profile as the living-menu challengers. Compensate
@@ -94,8 +88,9 @@ export function stepExpedition(run){
 }
 export function advanceRoom(run,fighter,key){
  if(run.status!=='reward'||!Number.isInteger(fighter)||!run.squad[fighter]||run.health[fighter]<=0||!LAB_REWARDS.some(r=>r.key===key))return false;
- // Reward values use the actual existing module stat increments.
- run.squad[fighter].mods[key]++;
+ const card=LAB_REWARDS.find(r=>r.key===key);
+ if(!canEquip(run.squad[fighter],card))return false;
+ applyDraftCard(run.squad,fighter,card);
  run.room++;
  if(run.connected){
   run.status='traveling';run.travelSeconds=0;
