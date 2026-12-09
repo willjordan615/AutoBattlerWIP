@@ -25,7 +25,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  // a teammate or cut a costly hazard detour just to shorten the route.
  if(action?.kind==='walk')nav={path:[action.point]};
  while(nav.path.length>1&&distance(u,nav.path[0])<1)nav.path.shift();
- if(arena.terrain?.length){
+ if(arena.terrain?.length||arena.navigationMode==='exact'){
   for(let i=nav.path.length-1;i>0;i--){
    const p=nav.path[i];
    if(!physicalLineClear(u,p,arena,r,true))continue;
