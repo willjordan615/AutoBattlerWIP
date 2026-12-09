@@ -43,10 +43,9 @@ export const TACTIC_MODULES=Object.freeze({
 // Candidates are assignable through the ordinary draft API for tests, but
 // remain outside the live offer catalog until their valuation is verified.
 export const EXPERIMENTAL_TACTICS=Object.freeze({
- recuperation:{name:'Recuperation',weights:{},stats:{},maneuver:{}},
- opportunism:{name:'Opportunism',weights:{},stats:{},maneuver:{}}
+ recuperation:{name:'Recuperation',weights:{},stats:{},maneuver:{}}
 });
-export const TACTIC_DEFINITIONS=Object.freeze({...TACTIC_MODULES,...EXPERIMENTAL_TACTICS});
+export const TACTIC_DEFINITIONS=Object.freeze({...TACTIC_MODULES,...EXPERIMENTAL_TACTICS,opportunist:{name:'Opportunist',weights:{opportunist:1,roundElimination:2},stats:{},maneuver:{}}});
 export function tacticCopies(chassis,key){return chassis.tactics?.[key]||0;}
 export const TARGET_MODULES={
  executioner:{kill:1,matchElimination:2},guardian:{protection:1},skirmisher:{preferredRange:1},
