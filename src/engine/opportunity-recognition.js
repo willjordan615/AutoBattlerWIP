@@ -1,5 +1,6 @@
 // Shared opportunity recognition for the game simulation. Bounded proposals,
 // no new effects, invented knowledge, or forced rival activations.
+import {staticAttackContacts} from './attack-geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
 import {distance,clamp,attackLine,clearLine,inRearSector} from './geometry.js?v=engine-360-r16';
@@ -40,6 +41,11 @@ export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
  if(mark?.owner===u.owner&&mark.sourceId!==u.id&&mark.until>at)add('expose',Math.min(.55,2*mark.stacks/raw*.8));
  if(m.resonance&&e.lastAllyHit?.owner===u.owner&&e.lastAllyHit.sourceId!==u.id&&e.lastAllyHit.time+1.5>at)add('resonance',Math.min(.45,Math.min(4,m.resonance)*1.5/raw*.75));
  if(e.effects?.sunderUntil>at)add('sunder',Math.min(.25,Math.min(es.defense,e.effects.sunder||0)/raw*.6));
+ if(access(s,p,e,st)&&(st.projectiles>1||st.piercing>0||st.area>0)){
+  const known=enemies.filter(a=>knows(s,u,a));
+  const hits=staticAttackContacts(s,u,p,e,st,known);
+  if(hits.length>1)add('multiContact',Math.min(.6,(hits.length-1)*.23));
+ }
  if(m.chain&&enemies.some(a=>a!==e&&a.hp>0&&knows(s,u,a)&&distance(a,e)<=95&&clearLine(e,a,s.arena)))add('chain',Math.min(.45,.12*m.chain));
  if(m.burning&&e.hp>raw&&!(e.effects?.burn?.until>at+.7))add('burning',Math.min(.2,.05*m.burning));
  if(inRearSector(e,p.x-e.x,p.y-e.y)&&access(s,p,e,st))add('rear',.10);
