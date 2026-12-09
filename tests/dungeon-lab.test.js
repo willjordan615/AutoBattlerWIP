@@ -29,10 +29,11 @@ test('reward applies to surviving fighter and carries health fractions and casua
  party[0].hp=party[0].maxHp*.6;party[1].hp=0;
  for(const e of run.battle.units.filter(u=>u.owner===1))e.hp=0;
  stepExpedition(run);assert.equal(run.status,'reward');
- assert.equal(advanceRoom(run,1,'damage'),false);
+ assert.equal(advanceRoom(run,1,'precision'),false);
  assert.equal(advanceRoom(run,0,'invalid'),false);
- assert.equal(advanceRoom(run,0,'hp'),true);assert.equal(run.room,1);
- assert.equal(run.squad[0].mods.hp,1);
+ assert.equal(advanceRoom(run,0,'vanguard'),true);assert.equal(run.room,1);
+ assert.equal(run.squad[0].mods.hp,.35);
+ assert.equal(run.squad[0].tactics.vanguard,1);
  const next=run.battle.units.filter(u=>u.owner===0);
  assert.ok(Math.abs(next[0].hp/next[0].maxHp-.6)<1e-9);
  assert.equal(next[1].hp,0);
@@ -49,7 +50,7 @@ test('connected expedition physically traverses the corridor before the next enc
  party[0].hp=party[0].maxHp*.6;
  for(const e of run.battle.units.filter(u=>u.owner===1))e.hp=0;
  stepExpedition(run);assert.equal(run.status,'reward');
- assert.ok(advanceRoom(run,0,'damage'));assert.equal(run.status,'traveling');
+ assert.ok(advanceRoom(run,0,'precision'));assert.equal(run.status,'traveling');
  const before=party.map(u=>({x:u.x,y:u.y}));
  const crossed=new Set(),maxStep=15;
  let ticks=0;
@@ -72,14 +73,15 @@ test('connected expedition physically traverses the corridor before the next enc
   assert.ok(distance(u,before[i])>250);
  }
  assert.ok(Math.abs(next[0].hp/next[0].maxHp-.6)<1e-9);
- assert.equal(run.squad[0].mods.damage,1);
+ assert.equal(run.squad[0].mods.precision,1);
+ assert.ok(run.squad[0].modules.some(m=>m.key==='precision'));
 });
 test('connected expedition does not move or revive defeated party members',()=>{
  const run=createExpedition(8127,0,{connected:true});startRoom(run);
  const party=run.battle.units.filter(u=>u.owner===0);
  party[1].hp=0;const dead={x:party[1].x,y:party[1].y};
  for(const e of run.battle.units.filter(u=>u.owner===1))e.hp=0;
- stepExpedition(run);assert.ok(advanceRoom(run,0,'hp'));
+ stepExpedition(run);assert.ok(advanceRoom(run,0,'vanguard'));
  for(let i=0;i<1800&&run.status==='traveling';i++)stepExpedition(run);
  assert.equal(run.status,'fighting');assert.equal(distance(party[1],dead),0);
  assert.equal(run.battle.units.find(u=>u.id===1).hp,0);
