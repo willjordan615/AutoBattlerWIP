@@ -1,5 +1,5 @@
 import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
-import {createCourse,stepCourse,courseSummary,courseGoal,COURSE_CHECKPOINTS} from '../dungeon-course.js?v=course-1';
+import {createCourse,stepCourse,courseSummary,courseGoal,COURSE_CHECKPOINTS,COURSE_BRIDGES} from '../dungeon-course.js?v=course-1';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
@@ -14,7 +14,7 @@ function reset(room=-2,connected=false){
 function refresh(){
  const b=run.battle,room=run.course?{name:'Expedition Circuit',description:'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
  $('description').textContent=room.name+' — '+room.description;
- $('status').textContent=({exploring:'Exploring the dungeon',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
+ $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);return card}));
  const records=Object.values(b.diagnostics.units);
@@ -61,6 +61,7 @@ function draw(){
  for(let y=20;y<=500;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(700,y);ctx.stroke()}
  for(const o of b.arena.obstacles){ctx.fillStyle='#2b302c';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a39a7c';ctx.strokeRect(o.x+.5,o.y+.5,o.w-1,o.h-1)}
  drawTerrain(b);
+ if(run.course)for(const bridge of COURSE_BRIDGES){const {x,y,w,h}=bridge;ctx.fillStyle='#ad9263';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#e4c68c';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=1;for(let i=x+5;i<x+w;i+=5){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+h);ctx.stroke();}}
  if(run.course){ctx.fillStyle='#a9ce9c';ctx.strokeStyle='#d0edbb';ctx.lineWidth=2;ctx.strokeRect(595,365,70,123);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',630,375);for(const u of b.units.filter(u=>u.owner===0)){const g=courseGoal(u.id);ctx.beginPath();ctx.arc(g.x,g.y,6,0,Math.PI*2);ctx.stroke();}}
  for(const z of b.zones||[]){
   if(z.until<=b.time)continue;
