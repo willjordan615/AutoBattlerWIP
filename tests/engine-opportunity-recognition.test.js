@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,tick,STEP,ARENAS,distance} from '../src/simulation.js';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
-import {targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,conservativeOpportunities,targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
 import {chooseTarget,targetScoreDetails} from '../src/engine/targeting.js?v=engine-360-r16';
 import {staticAttackContacts} from '../src/engine/attack-geometry.js?v=engine-360-r16';
 import {reactToThreat,tacticalAssessment} from '../src/engine/utilities.js?v=engine-360-r16';
@@ -113,4 +113,19 @@ test('isolated diagnostic arms preserve other opportunity behavior',()=>{
  b.opportunityGroups=['target'];
  assert.ok(targetOpportunities(b,u,e,stats(u),u,enemies).defensiveWindow>0);
  assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+});
+
+test('production selects only validated conservative mobility; explicit controls remain intact',()=>{
+ const {b,u}=fixture();
+ delete b.opportunityRecognition;
+ assert.equal(opportunitiesEnabled(b,u,'mobility'),true);
+ assert.equal(conservativeOpportunities(b),true);
+ for(const group of ['target','position','reaction'])assert.equal(opportunitiesEnabled(b,u,group),false);
+ b.opportunityRecognition=false;assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
+ b.opportunityRecognition=true;assert.equal(opportunitiesEnabled(b,u,'target'),true);
+ assert.equal(conservativeOpportunities(b),false);
+ b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
+ assert.equal(opportunitiesEnabled(b,u,'target'),false);
+ assert.equal(conservativeOpportunities(b),true);
+ b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
 });
