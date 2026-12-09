@@ -8,16 +8,23 @@ import {placementGroups} from '../src/engine/round.js';
 const arms={baseline:{enabled:false},original:{enabled:true},conservative:{enabled:true,calibration:'conservative'},target:{enabled:true,groups:['target'],calibration:'conservative'},position:{enabled:true,groups:['position'],calibration:'conservative'},reaction:{enabled:true,groups:['reaction'],calibration:'conservative'},mobility:{enabled:true,groups:['mobility'],calibration:'conservative'}};
 arms.combined={enabled:true,groups:['target','reaction','mobility'],calibration:'conservative'};
 arms.resource={enabled:true,groups:['reaction','mobility'],calibration:'conservative'};
+// Compare new experimental groups against current 5.9.9 mobility on ALL
+// factions, not against the retired pre-mobility policy.
+arms.live={enabled:true,groups:['mobility'],calibration:'conservative',background:true};
+arms.liveTarget={enabled:true,groups:['mobility','target'],calibration:'refined',background:true};
+arms.liveReaction={enabled:true,groups:['mobility','reaction'],calibration:'refined',background:true};
+arms.livePosition={enabled:true,groups:['mobility','position'],calibration:'refined',background:true};
+arms.liveCombined={enabled:true,groups:['mobility','target','reaction','position'],calibration:'refined',background:true};
 const arm=process.argv[2];
 if(arm&&!arms[arm])throw Error('Unknown opportunity arm '+arm);
 const selected=arm?[arm]:Object.keys(arms);
-const seeds=process.env.OPPORTUNITY_HELD_OUT==='1'?[9371,9372,9373,9374,9375,9376]:[8241,8242,8243,8244,8245,8246];
+const seeds=process.env.OPPORTUNITY_HELD_OUT==='2'?[10471,10472,10473,10474,10475,10476]:process.env.OPPORTUNITY_HELD_OUT==='1'?[9371,9372,9373,9374,9375,9376]:[8241,8242,8243,8244,8245,8246];
 const mean=(a,fn)=>a.reduce((n,r)=>n+fn(r),0)/Math.max(1,a.length);
 function arenaTrial(seed,arena,arm,loadout){
- const {enabled,groups=null,calibration=null}=arms[arm];
+ const {enabled,groups=null,calibration=null,background=false}=arms[arm];
  const players=Array.from({length:4},(_,i)=>({name:'Team '+i,hp:100,squad:expeditionSquad(seed+i*100,loadout)}));
- const owner=process.env.OPPORTUNITY_HELD_OUT==='1'?(seed+ARENAS.indexOf(arena))%4:0;
- const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;b.opportunityOwners=[owner];b.opportunityGroups=groups;b.opportunityCalibration=calibration;
+ const owner=process.env.OPPORTUNITY_HELD_OUT==='1'||process.env.OPPORTUNITY_HELD_OUT==='2'?(seed+ARENAS.indexOf(arena))%4:0;
+ const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;b.opportunityOwners=[owner];b.opportunityGroups=groups;b.opportunityCalibration=calibration;b.opportunityBackgroundMobility=background;
  const party=b.units.filter(u=>u.owner===owner),max=party.reduce((n,u)=>n+u.maxHp,0),start=performance.now();
  for(let i=0;i<900;i++){const end=tick(b,STEP);if(end!=null)break;}
  const ranks=placementGroups(b);let placement=1;for(const group of ranks){if(group.includes(owner)){placement+=(group.length-1)/2;break;}placement+=group.length;}
@@ -27,8 +34,8 @@ function arenaTrial(seed,arena,arm,loadout){
 }
 const results={dungeon:[],arena:[]};
 for(const arm of selected)for(const seed of seeds){
- const {enabled,groups=null,calibration=null}=arms[arm];
- for(const depth of [1,4,8])for(const mode of ['combat-utilities','combat-drafted'])results.dungeon.push({...runScenario({seed,depth,mode,objectivePolicy:'unified-v2',opportunityRecognition:enabled,opportunityGroups:groups,opportunityCalibration:calibration}),enabled,arm});
+ const {enabled,groups=null,calibration=null,background=false}=arms[arm];
+ for(const depth of [1,4,8])for(const mode of ['combat-utilities','combat-drafted'])results.dungeon.push({...runScenario({seed,depth,mode,objectivePolicy:'unified-v2',opportunityRecognition:enabled,opportunityGroups:groups,opportunityCalibration:calibration,opportunityBackgroundMobility:background}),enabled,arm});
  for(const arena of ARENAS)for(const loadout of ['drafted','utility'])results.arena.push(arenaTrial(seed,arena,arm,loadout));
 }
 function sumMetrics(rows,get){
