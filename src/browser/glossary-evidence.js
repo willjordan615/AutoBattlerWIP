@@ -1,6 +1,8 @@
 import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from '../engine/config.js?v=engine-360-r16';
 // Observed teaching outcomes only. Never synthesize an effect for the presentation.
 import {stats,attackWindup,targetScoreDetails,ATTACK_TIMING,PROJECTILE_SPEED,PROJECTILE_RADIUS} from '../simulation.js?v=engine-360-r16';
+import {utilityRechargeSeconds,utilityRechargeCopies} from '../engine/tactical-appraisal.js?v=engine-360-r16';
+import {timingCooldown} from '../engine/utility-timing.js?v=engine-360-r16';
 import {TACTIC_DEFINITIONS} from '../engine/module-registry.js?v=engine-360-r16';
 const fmt=n=>String(Number(n.toFixed(2)));
 const units=b=>b.units.filter(u=>u.owner!==0);
@@ -16,6 +18,10 @@ export function initialRule(card,b,control){
  if(k==='piercing')changes.push('Additional possible contacts per lane: '+z.piercing+' → '+s.piercing);
  if(k==='area')changes.push(u.type==='ranged'?'Projectile radius: '+PROJECTILE_RADIUS+' → '+fmt(PROJECTILE_RADIUS+3*s.area):'Melee arc: '+ATTACK_TIMING[u.type].arc+'° → '+fmt(ATTACK_TIMING[u.type].arc+12*s.area)+'°; extra reach: '+fmt(9*s.area));
  if(card.kind==='unit')changes.unshift('Squad size: '+control.players[0].squad.length+' → '+b.players[0].squad.length);
+ if(k==='pathfinder'){
+  const base=timingCooldown('dash',5,'balanced');
+  changes.push('Dash recharge: '+fmt(utilityRechargeSeconds(base,v,'dash'))+'s → '+fmt(utilityRechargeSeconds(base,u,'dash'))+'s');
+ }
  if(card.kind==='target'){
   const tactic=TACTIC_DEFINITIONS[k];
   if(tactic&&Object.keys(tactic.weights).length)changes.push('AI weight adjustments: '+Object.entries(tactic.weights).map(([name,val])=>name.replace(/([A-Z])/g,' $1').toLowerCase()+' +'+val).join(' · '));
@@ -31,6 +37,12 @@ export function observeBenefit(card,b,previous=null){
  
  if(card.kind==='unit')return result('Additional recruit deployed: '+card.title,b.players[0].squad.length-1);
  if(card.kind==='morphology')return result('Body radius '+fmt(s.radius)+' · max HP '+fmt(s.hp)+' · speed '+fmt(s.speed));
+ if(k==='pathfinder'){
+  const remaining=Math.max(0,(u.mobilityCd.dash||0)-b.time),activated=b.moduleTelemetry?.[u.id]?.dash?.activations||0;
+  const base=timingCooldown('dash',5,'balanced'),normal=base/Math.max(1,u.chassis.mods.dash||0);
+  if(activated&&utilityRechargeCopies(u,'dash')>u.chassis.mods.dash&&remaining>0&&remaining<=utilityRechargeSeconds(base,u,'dash')+1e-7)return result('Dash activated · '+fmt(remaining)+'s remaining (normal recharge '+fmt(normal)+'s)',normal-utilityRechargeSeconds(base,u,'dash'));
+  return null;
+ }
  if(k==='recuperation'){
   const recovered= b.visualEvents.filter(e=>e.ability==='regen'&&e.targetId===u.id).reduce((n,e)=>n+e.value,0);
   if(u.objectivePlan?.kind==='recuperate'&&recovered>0)return result('Chose safe withdrawal · '+fmt((previous?.value||0)+recovered)+' HP restored by Regeneration',(previous?.value||0)+recovered);

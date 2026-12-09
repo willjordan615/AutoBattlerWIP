@@ -18,7 +18,7 @@ export function createMatch(types=['bruiser','rogue','ranged','bruiser'],seed=12
 export function canEquip(unit,card){
  if(card.kind==='morphology')return MORPHOLOGY_MODULES.includes(card.key)&&(card.key==='growth'?morphologyTier(unit)!==1:morphologyTier(unit)!==-1);
   if(card.kind==='utility')return (unit.mods[card.key]||0)<(card.key==='coordinated'?1:2);
- if(card.kind==='target')return Object.hasOwn(TARGET_MODULES,card.key);
+ if(card.kind==='target')return Object.hasOwn(TARGET_MODULES,card.key)&&(card.key!=='pathfinder'||!(unit.tactics?.pathfinder>0));
  if(card.kind==='passive')return !unit.passives.includes(card.key);
  if(card.kind==='attack'&&card.key==='resolve')return !(unit.mods.resolve>0);
  return true;

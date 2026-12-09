@@ -15,7 +15,7 @@ test('all glossary fixtures run in isolation, including both delivery modes and 
   const snapshot=state=>state.units.map(u=>[u.id,u.x,u.y,u.hp,u.focus]);
   assert.deepEqual(snapshot(b),snapshot(c),card.id);
   if(card.kind==='unit')assert.equal(b.players[0].squad.length,enabled?2:1,card.id);
-  else assert.equal(b.units[0].chassis.modules.length,enabled?1:0,card.id);
+  else assert.equal(b.units[0].chassis.modules.length,(enabled?1:0)+(card.key==='pathfinder'?1:0),card.id);
   for(let i=0;i<90;i++){advanceDemo(b);advanceDemo(c);}
   assert.deepEqual(snapshot(b),snapshot(c),card.id);
   const s=demoStats(b);assert.ok(Number.isFinite(s.damage)&&Number.isFinite(s.hp),card.id);
@@ -60,4 +60,12 @@ test('Anchor and Steadfast Codex examples show a real prevented traversal',()=>{
   for(let i=0;i<90;i++)advanceDemo(control);
   assert.ok(control.units.find(u=>u.owner===1).combatStats.followthroughBonus>0,key+' control traverses without defensive module');
  }
+});
+
+test('Pathfinder Codex demonstrates real reduced Dash cooldown using identical equipped abilities',()=>{
+ const card=entries.find(c=>c.key==='pathfinder'),b=createGlossaryBattle(card),control=createGlossaryBattle(card,{enabled:false});
+ assert.equal(b.units[0].chassis.mods.dash,1);assert.equal(control.units[0].chassis.mods.dash,1);
+ assert.ok(initialRule(card,b,control).some(s=>s.startsWith('Dash recharge:')));
+ let evidence;for(let i=0;i<210&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
+ assert.ok(evidence?.value>0);assert.match(evidence.label,/Dash activated/);
 });

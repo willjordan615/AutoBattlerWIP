@@ -1,4 +1,5 @@
 // Matched-seed diagnostic matrix. No special movement or combat rules.
+import {createMatch,assign} from '../src/headless.js';
 import {performance} from 'node:perf_hooks';
 import {pathToFileURL} from 'node:url';
 import {STEP,stats,distance,radiusOf} from '../src/simulation.js';
@@ -11,11 +12,16 @@ import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
 const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'];
-export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true}={}){
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
  const layout=generateDungeon(seed,depth),utilities=!mode.endsWith('walk')&&!mode.startsWith('solo');
  const loadout=mode.endsWith('drafted')?'drafted':utilities?'utility':'bare';
- const run=createCourse(seed,{utilities,loadout,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;b.terrainTeamwork=terrainTeamwork;
+ const run=createCourse(seed,{utilities,loadout,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;b.terrainTeamwork=terrainTeamwork;b.utilityRouteAppraisal=utilityRouteAppraisal;
+ if(extraDraftCard){
+  const party=b.units.filter(u=>u.owner===0),m=createMatch(['bruiser'],seed);
+  m.players[0].squad=party.map(u=>u.chassis);m.draft={pool:[{...extraDraftCard,uid:'candidate'}],order:[0],turn:0,picks:[]};
+  assign(m,0,'candidate',1);for(const u of party)u.hp=u.maxHp=stats(u).hp;
+ }
  if(!mode.startsWith('combat')){
   for(const u of b.units.filter(u=>u.owner!==0)){u.hp=0;u.reported=true;}
  }
@@ -101,14 +107,14 @@ export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90
  if(completed&&!allArrived)flags.push('partial-party-completion');
  return {seed,depth,mode,completed,allArrived,flags,healthAt,healthAtDeadline,completionHealth,meanHealthOverBudget,seconds:round(b.time),cpuMs:round(elapsedMs),summary:courseSummary(run),fighters};
 }
-export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy',terrainTeamwork=true}={}){
+export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true}={}){
  const results=[];
- for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget,objectivePolicy,terrainTeamwork}));
+ for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget,objectivePolicy,terrainTeamwork,utilityRouteAppraisal}));
  const aggregate=Object.fromEntries(cases.map(mode=>{
   const rows=results.filter(r=>r.mode===mode);
   return [mode,{runs:rows.length,completed:rows.filter(r=>r.completed).length,allArrived:rows.filter(r=>r.allArrived).length,flagged:rows.filter(r=>r.flags.length).length,avgSeconds:round(rows.reduce((n,r)=>n+r.seconds,0)/rows.length),meanCompletionHealth:round(100*rows.reduce((n,r)=>n+r.completionHealth,0)/rows.length),meanHealthAtDeadline:round(100*rows.reduce((n,r)=>n+r.healthAtDeadline,0)/rows.length),meanHealthOverBudget:round(100*rows.reduce((n,r)=>n+r.meanHealthOverBudget,0)/rows.length),meanHealthByTime:Object.fromEntries(Object.keys(rows[0]?.healthAt||{}).map(t=>[t,round(100*rows.reduce((n,r)=>n+r.healthAt[t],0)/rows.length)])),avgCpuMs:round(rows.reduce((n,r)=>n+r.cpuMs,0)/rows.length),terrainDamage:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.terrainDamage,0)),lethalEvents:rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.lethalEvents,0),harmfulEngagementSeconds:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.harmfulEngagementFrames,0)*STEP),protectedGroundSeconds:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.protectedGroundFrames,0)*STEP),separatedSeconds:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.separatedFrames,0)*STEP),cooperativeWaitSeconds:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.cooperativeWaitFrames,0)*STEP)}];
  }));
- return {config:{seed,seeds,depths,cases,budget,objectivePolicy,terrainTeamwork},aggregate,results};
+ return {config:{seed,seeds,depths,cases,budget,objectivePolicy,terrainTeamwork,utilityRouteAppraisal},aggregate,results};
 }
 export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy='legacy'){
  const run=createDescent(seed,{maxDepth,utilities,objectivePolicy});
@@ -117,7 +123,7 @@ export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy=
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=Object.fromEntries(process.argv.slice(2).filter(x=>x.includes('=')).map(x=>x.replace(/^--/,'').split('=')));
- const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy',terrainTeamwork:args.teamwork!=='false'});
+ const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy',terrainTeamwork:args.teamwork!=='false',utilityRouteAppraisal:args.utilityRoutes!=='false'});
  if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false,report.config.objectivePolicy),runCampaign(report.config.seed,8,true,report.config.objectivePolicy)];
  console.log(JSON.stringify(report));
 }

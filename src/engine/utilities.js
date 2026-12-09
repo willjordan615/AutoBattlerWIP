@@ -1,10 +1,12 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
 import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {routeAppraisalEnabled,needsEngagementRoute,routeBurstPoints} from './engagement-route.js?v=engine-360-r16';
 import {terrainUtilityClear,recordTerrainTransit,terrainTransitBenefit,groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {terrainPushValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
+import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -71,8 +73,9 @@ export function reactToThreat(state,u,target,st,context){
    const heading=(dodgeMode==='balanced'?urgent.shot:imminent.length)?{x:threat.vx,y:threat.vy}:
     {x:(u.x-threat.x)/Math.max(1,distance(u,threat)),y:(u.y-threat.y)/Math.max(1,distance(u,threat))};
    const travel=unimpededTerrainSpeed(u,st.speed)*.4*.85*UTILITY_MOVE_SCALE,r=radiusOf(u)+3;
-   const candidates=[1,-1].flatMap(sign=>(dodgeMode==='balanced'?[1,.75]:[1]).map(fraction=>{
-    const p={x:u.x-heading.y*sign*travel*fraction,y:u.y+heading.x*sign*travel*fraction};
+   const candidates=[1,-1].flatMap(sign=>(dodgeMode==='balanced'&&routeAppraisalEnabled(state)&&terrainLayer(state.arena,'voluntary').length?[[1,0],[.75,0],[.6,.45],[.6,-.45],[.45,0]]:(dodgeMode==='balanced'?[[1,0],[.75,0]]:[[1,0]])).map(([fraction,offset])=>{
+    const a=Math.atan2(heading.x*sign,-heading.y*sign)+offset;
+    const p=offset===0?{x:u.x-heading.y*sign*travel*fraction,y:u.y+heading.x*sign*travel*fraction}:{x:u.x+Math.cos(a)*travel*fraction,y:u.y+Math.sin(a)*travel*fraction};
     const valid=p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
      terrainUtilityClear(state,u,p,'dodge');
     if(!valid||dodgeMode==='balanced'&&!legalBalancedLanding(state,u,p,'dodge'))return {valid:false,score:-Infinity};
@@ -102,7 +105,7 @@ export function reactToThreat(state,u,target,st,context){
     // Covers the roll frame but cannot substitute for an unsafe landing point.
     measure(state,u,'dodge','distance',distance(old,u));
     u.evadingUntil=now+.13;
-    cds.dodge=now+utilityCooldown(timingCooldown('dodge',5,dodgeMode),st.dodge);
+    cds.dodge=now+utilityRechargeSeconds(timingCooldown('dodge',5,dodgeMode),u,'dodge');
     if(dodgeMode==='balanced')resetEmergencyRoute(state,u,'dodge');
     u.combatStats&&(u.combatStats.dodges++);
     state.visualEvents.push({kind:'mobility',ability:'dodge',owner:u.owner,type:u.type,x:old.x,y:old.y,toX:u.x,toY:u.y});
@@ -115,7 +118,7 @@ export function reactToThreat(state,u,target,st,context){
   if(escape){
    const old={x:u.x,y:u.y};u.x=escape.p.x;u.y=escape.p.y;bound(u,state.arena);recordTerrainTransit(state,u,old,'backstep');
    if(escape.cancel){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'backstep','cancelledWindups');}
-   (u.mobilityCd||={}).backstep=now+utilityCooldown(timingCooldown('backstep',4.5,backstepMode),st.backstep);
+   (u.mobilityCd||={}).backstep=now+utilityRechargeSeconds(timingCooldown('backstep',4.5,backstepMode),u,'backstep');
    if(backstepMode==='balanced')resetEmergencyRoute(state,u,'backstep');else resetUtilityRoute(state,u,'backstep');measure(state,u,'backstep','activations');measure(state,u,'backstep','distance',distance(old,u));measure(state,u,'backstep','predictedDamageAvoided',escape.saved);
    state.visualEvents.push({kind:'mobility',ability:'backstep',owner:u.owner,type:u.type,id:u.id,x:old.x,y:old.y,toX:u.x,toY:u.y});
   }
@@ -155,7 +158,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
   if(!(state.arena.terrain?.length?terrainUtilityClear(state,u,p,key):movementLine(u,p,state.arena,radiusOf(u)+3))||mode==='balanced'&&!legalBalancedLanding(state,u,p,key))return;
   const score=positionScore(state,u,target,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
-  if(mode!=='legacy'&&!(key==='dash'&&revisedMode(mode))){
+  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
    const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
@@ -177,6 +180,20 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
  if(!revisedMode(timingMode(state,u,'flank'))&&d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
+ // Route-aware Dash and Intercept can use the accessible side of a wall,
+ // including partial bursts near corners. Preserve ability ranges and costs.
+ if(routeAppraisalEnabled(state)&&now>=(u.utilityRouteCheck||0)){
+  u.utilityRouteCheck=now+.20;
+  if(st.dash&&ready('dash')&&timingMode(state,u,'dash')==='balanced'&&d<st.range+220){
+   const range=unimpededTerrainSpeed(u,burst)*1.35;
+   for(const p of routeBurstPoints(state,u,target,st,range))offer('dash',p,burst*1.35,5,{route:true});
+  }
+  if(st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
+   for(const pair of candidates.filter(p=>p.explicit).slice(0,2))
+    for(const p of routeBurstPoints(state,u,pair.enemy,st,burst).slice(0,6))
+     offer('intercept',p,burst,5,{route:true,urgent:true,allyId:pair.ally.id,ally:pair.ally,aggressor:pair.enemy});
+  }
+ }
  // A dash may be worth spending on a safer route even without an imminent
  // attack. Keep the same cooldown, range, collision and landing restrictions.
  if(st.dash&&ready('dash')&&timingMode(state,u,'dash')!=='off'&&(state.arena.terrain?.length||groundDanger(state,u)>0)){
@@ -210,8 +227,9 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  }
  measure(state,u,best.key,'activations');
  measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
- if(best.timing){measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
- cds[best.key]=now+utilityCooldown(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),st[best.key]);
+ if(best.options.route)measure(state,u,best.key,'obstacleRouteActivations');
+ if(best.timing){if(best.timing.routed)measure(state,u,best.key,'routeEvaluatedActivations');measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
+ cds[best.key]=now+utilityRechargeSeconds(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),u,best.key);
  if(best.options.evade)u.evadingUntil=now+best.options.evade;
  state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key,id:u.id,...(best.key==='intercept'?{allyId:best.options.allyId}: {})});
  return true;
@@ -226,7 +244,10 @@ export function disengageDirection(state,u,enemies){
   const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))return dir;
-  u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};
+  if(!routeAppraisalEnabled(state)){u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};}
+  // The committed direction is blocked; find a legal alternate for the
+  // remaining retreat window instead of giving up or walking into the wall.
+  u.disengagePlan=null;
  }
  const candidates=[];
  const nearby=enemies.slice().sort((a,b)=>distance(u,a)-distance(u,b));
@@ -247,7 +268,8 @@ export function disengageDirection(state,u,enemies){
    const distanceTo=distance(end,v),buffer=radiusOf(u)+radiusOf(v)+8;
    return p+Math.max(0,buffer-distanceTo)*.04;
   },0);
-  candidates.push({dir,score:pressure-collision+Math.cos(offset)*.001});
+  const hazard=routeAppraisalEnabled(state)?groundDanger(state,u,end,.5)/Math.max(5,u.hp):0;
+  candidates.push({dir,score:pressure-collision-hazard+Math.cos(offset)*.001});
  }
  return candidates.sort((a,b)=>b.score-a.score)[0]?.dir||{x:0,y:0};
 }

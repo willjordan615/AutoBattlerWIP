@@ -1,7 +1,7 @@
 // Bounded time-aware overlay on the static graph: walk or one deliberate
 // Dash. Reactive Backstep/Dodge remain contingent on an actual threat.
 import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
-import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
+import {objectiveCompetence,utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
@@ -37,7 +37,7 @@ export function forecastWalk(state,u,path,from=u,start=state.time){
  }
  return {seconds,damage,protectedSeconds};
 }
-const cost=(u,f,refined=false)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp))+(refined?objectiveCompetence(u).recovery*2:0));
+const cost=(u,f,refined=false)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp))+(refined?objectiveCompetence(u).recovery*2+objectiveCompetence(u).routePlanning*.8:0));
 const walk=path=>path.map(point=>({kind:'walk',point:copy(point)}));
 const eligible=(state,u)=>u.chassis.mods.dash>0&&!state.mobilityTimingExperiment&&timingMode(state,u,'dash')==='balanced';
 export function planTerrainRoute(state,u,goal){
@@ -56,6 +56,9 @@ export function planTerrainRoute(state,u,goal){
  const offerWalk=p=>{if(p)offer(walk(p),forecastWalk(state,u,p));};
  const baseline=path(u,goal);
  offerWalk(baseline);
+ if(refined&&skill.routePlanning&&layers){
+  for(const damageWeight of [0,4+skill.routePlanning])offerWalk(navigationPath(u,goal,arena,r,{damageWeight:u.chassis.passives.includes('wake')?0:damageWeight}));
+ }
  const direct=physicalLineClear(u,goal,arena,r,true);
  if(direct)offerWalk([goal]);
  // Compare a bounded number of delayed departures through periodic hazards.
@@ -67,7 +70,7 @@ export function planTerrainRoute(state,u,goal){
   for(const p of paths){
    const now=forecastWalk(state,u,p);
    if(now.damage<1)continue;
-   for(let wait=.25;wait<=1+skill.recovery+skill.adaptation+1e-8;wait+=.25){
+   for(let wait=.25;wait<=1+skill.recovery+skill.adaptation+skill.routePlanning*.4+1e-8;wait+=.25){
     const f=forecastWalk(state,u,p,u,state.time+wait);
     if(f.damage>=now.damage-1)continue;
     offer([{kind:'wait',point:copy(u),until:state.time+wait},...walk(p)],{...f,seconds:f.seconds+wait},.1);
@@ -113,7 +116,7 @@ export function executeRouteDash(state,u,step){
  if(distance(u,step.from)>4||distance(u,step.point)>dashRange(u)+1e-6||!legalBalancedLanding(state,u,step.point,'dash')||groundDanger(state,u,step.point)>.01)return false;
  const old=copy(u);u.x=step.point.x;u.y=step.point.y;bound(u,state.arena);
  recordTerrainTransit(state,u,old,'dash');
- (u.mobilityCd||={}).dash=state.time+timingCooldown('dash',5,'balanced')/Math.min(2,u.chassis.mods.dash);
+ (u.mobilityCd||={}).dash=state.time+utilityRechargeSeconds(timingCooldown('dash',5,'balanced'),u,'dash');
  u.revisedMobilityAt=state.time;u.revisedMobilityKey='dash';u.navigation=null;u.navProgress=null;u.localEscape=null;u.terrainGoalCheck=state.time;
  measure(state,u,'dash','activations');measure(state,u,'dash','distance',distance(old,u));measure(state,u,'dash','routeCrossings');
  state.visualEvents.push({kind:'mobility',ability:'dash',owner:u.owner,type:u.type,id:u.id,x:old.x,y:old.y,toX:u.x,toY:u.y});

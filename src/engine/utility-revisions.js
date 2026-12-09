@@ -1,5 +1,6 @@
 // Experimental second pass: preserve ordinary Dash pursuit, add positioning
 // escapes, award one legitimate Flank release, and reactively Backstep.
+import {routeAppraisalEnabled,needsEngagementRoute,cachedEngagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
 import {groundDanger,terrainTransitBenefit,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
 import {distance,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
@@ -29,6 +30,7 @@ export function flankDestinations(state,u,target,st,enemies,mode){
    const dest=polar(e,angle(u,e)+offset,orbit),d=distance(u,dest);
    const p=d>burst?polar(u,Math.atan2(dest.y-u.y,dest.x-u.x),burst):dest;
    if(!landing(state,u,p,mode,'flank')||!flankAccess(state,u,u,p,e,st,mode))continue;
+   if(mode==='balanced'&&routeAppraisalEnabled(state)&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))continue;
    const gain=positionScore(state,u,e,p,st,enemies)-base;
    const harm=pressure(state,u,p,st,enemies)-before;
    if(harm>.13||gain<-.75)continue;
@@ -79,9 +81,12 @@ export function backstepDestination(state,u,target,st,context,mode){
   if(!landing(state,u,p,mode,'backstep'))continue;
   const after=incoming(state,u,st,p,.38,mode)+groundDanger(state,u,p,.5),saved=danger-after;
   if(saved<=0||(!lethal&&saved<=Math.max(1,cost)))continue;
-  const reentry=Math.max(0,distance(p,target)-st.range)/Math.max(1,st.speed);
-  const old=Math.max(0,distance(u,target)-st.range)/Math.max(1,st.speed);
-  const lost=Math.max(0,reentry-Math.max(old,u.cd||0));
+  const routed=mode==='balanced'&&routeAppraisalEnabled(state)&&(needsEngagementRoute(state,u,target,st)||needsEngagementRoute(state,u,target,st,p));
+  const reference=routed?cachedEngagementRoute(state,u,target,st):null;
+  const reentry=routed?routeReachTime(state,u,p,target,st,reference):Math.max(0,distance(p,target)-st.range)/Math.max(1,st.speed);
+  const old=routed?routeReachTime(state,u,u,target,st,reference):Math.max(0,distance(u,target)-st.range)/Math.max(1,st.speed);
+  if(!Number.isFinite(reentry)&&!lethal)continue;
+  const lost=Number.isFinite(reentry)?Math.max(0,reentry-Math.max(Number.isFinite(old)?old:reentry,u.cd||0)):lethal?0:Infinity;
   const gain=positionScore(state,u,target,p,st,enemies)-positionScore(state,u,target,u,st,enemies);
   const score=saved-cost+terrainTransitBenefit(state,u,p,'backstep')+Math.max(-1,Math.min(1,gain))*3-lost*3+(mode==='balanced'?fraction*.3:0);
   if((lethal||score>0)&&(!best||score>best.score))best={p,score,saved,cancel:u.attack?.phase==='windup'};

@@ -70,6 +70,8 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
   const type=unit.type,m=unit.mods,w=unit.weights,slots=unit.passives;
   const has=k=>slots.includes(k),stack=k=>m[k]||0;
   add(parts,'Base usefulness',BASE[card.kind]?.[card.key]??21);
+  if(card.key==='pathfinder')add(parts,'Equipped movement utility recharge',Math.min(8,slots.filter(k=>['dash','dodge','backstep','flank','intercept'].includes(k)).length*5)-2);
+  if(card.kind==='utility'&&card.key!=='coordinated'&&unit.tactics?.pathfinder)add(parts,'Pathfinder recharge synergy',4);
   if(card.key==='recuperation')add(parts,'Regeneration recovery synergy',has('regen')?5:-4);
   if(card.key==='regen'&&unit.tactics?.recuperation)add(parts,'Recuperation synergy',5);
   if(COOPERATIVE_KEYS.has(card.key))add(parts,'Available allies',count>1?3:-8);

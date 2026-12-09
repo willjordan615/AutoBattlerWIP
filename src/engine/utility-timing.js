@@ -1,6 +1,7 @@
 // Production movement utility policy and explicit historical benchmark controls.
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
-import {terrainUtilityClear} from './terrain-mobility.js?v=engine-360-r16';
+import {routeAppraisalEnabled,needsEngagementRoute,cachedEngagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
+import {groundDanger,terrainUtilityClear} from './terrain-mobility.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,movementLine,projectileLine,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -50,7 +51,12 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
  const t=key==='intercept'&&aggressor?aggressor:target;
  const future=forecast(state,t,horizon);
  const cooldown=Math.max(0,u.cd||0);
- const beforeTime=reachTime(state,u,future,st),afterTime=reachTime(state,p,future,st);
+ const routed=mode==='balanced'&&routeAppraisalEnabled(state)&&(needsEngagementRoute(state,u,t,st)||needsEngagementRoute(state,u,t,st,p));
+ const reference=routed?cachedEngagementRoute(state,u,t,st):null;
+ const beforeTime=routed?routeReachTime(state,u,u,t,st,reference):reachTime(state,u,future,st);
+ const afterTime=routed?routeReachTime(state,u,p,t,st,reference):reachTime(state,p,future,st);
+ if(routed&&(!Number.isFinite(afterTime)||!Number.isFinite(beforeTime)))return {accepted:false,reason:'unreachable'};
+ if(mode==='balanced'&&routeAppraisalEnabled(state)&&groundDanger(state,u,p,.8)>Math.max(groundDanger(state,u,u,.8)*.5,u.hp*.06,1))return {accepted:false,reason:'harmful landing'};
  const saved=Math.max(cooldown,beforeTime)-Math.max(cooldown,afterTime);
  const beforeAccess=enemies.some(e=>access(state,u,e,st)),afterAccess=enemies.some(e=>access(state,p,e,st));
  const before=pressure(state,u,u,st,enemies),after=pressure(state,u,p,st,enemies),relief=before-after;
@@ -65,7 +71,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
  let accepted=false,reason='wait',support=0;
  if(key==='dash'){
   accepted=safe&&(actionable||saved>(patient?.30:.13))&&
-    (!lostAccess||saved>.28)&&(!finish||newAccess)&&gain>-(patient?.10:.45);
+    (!lostAccess||saved>.28)&&(!finish||newAccess)&&gain>-(routed&&saved>.45?.45:patient?.10:.45);
   if(accepted)reason='engagement';
  }else if(key==='backstep'){
   accepted=relief>(patient?.065:.030)&&reentryCost<(patient?.15:.30)&&
@@ -82,7 +88,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
   const es=stats(aggressor),ap=forecast(state,aggressor,horizon);
   const danger=aggressor.focus===ally.id&&
    (distance(aggressor,ally)<=es.range+25||distance(ap,ally)<=es.range+15)&&attackLine(aggressor,ally,state.arena,es);
-  const progress=distance(u,aggressor)-distance(p,aggressor);
+  const progress=routed?(beforeTime-afterTime)*st.speed:distance(u,aggressor)-distance(p,aggressor);
   const allyRisk=Math.max(1,es.damage-stats(ally).defense)/Math.max(15,ally.hp);
   support=danger?Math.min(.4,allyRisk*Math.max(0,progress)/Math.max(20,es.speed*.35)):0;
   accepted=danger&&safe&&progress>10&&
@@ -91,7 +97,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
   if(accepted)reason='ally danger';
  }
  const priority=gain+Math.max(0,saved)*.45+relief*2+support+(newAccess?.15:0)-reentryCost*.25;
- return {accepted,reason,priority,saved,relief,newAccess,lostAccess,reentryCost};
+ return {accepted,reason,priority,saved,relief,newAccess,lostAccess,reentryCost,routed};
 }
 
 function shotThreat(state,u,st,p,shot,horizon,evade=0){
@@ -121,6 +127,7 @@ function meleeThreat(state,u,st,p,e,horizon,evade=0){
 }
 export function evaluateDodgeWindow(state,u,target,st,p,mode='window'){
  if(!legalUtilityLanding(state,u,p,'dodge'))return {accepted:false,reason:'landing',value:-Infinity};
+ if(mode==='balanced'&&routeAppraisalEnabled(state)&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return {accepted:false,reason:'harmful landing',value:-Infinity};
  const patient=mode==='patient'||mode==='balanced';
  const horizon=patient?.14:.20;
  const danger=(point,evade)=>state.projectiles.reduce((n,s)=>n+shotThreat(state,u,st,point,s,horizon,evade),0)+
