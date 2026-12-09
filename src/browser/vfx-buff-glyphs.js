@@ -1,9 +1,9 @@
-import {modulePath} from './module-glyphs.js?v=2026-12-08-player-menu-594';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-player-menu-594';
+import {modulePath} from './module-glyphs.js?v=2026-12-08-tutorial-595';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-08-tutorial-595';
 // Small deterministic buff glyph streams. No per-unit emitter allocations,
 // simulation RNG, or dependency on pooled combat particle capacity.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-player-menu-594';
-import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-08-player-menu-594';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-08-tutorial-595';
+import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-08-tutorial-595';
 const TAU=Math.PI*2,cache=createVfxSpriteCache(24);
 function paintBuffGlyph(ctx,kind,x,y,s,alpha,pal){
  if(alpha<=0)return;
