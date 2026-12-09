@@ -1,6 +1,6 @@
 // Experimental encounter controller. Uses the shared deterministic simulation;
 // no accounts, matchmaking, player HP, persistent rewards or new combat rules.
-import {ARENAS,STEP,spawn,tick,makeChassis,bound,distance,stats,resolveCollision} from './simulation.js?v=engine-360-r16';
+import {ARENAS,CHASSIS,STEP,squadStatMultiplier,spawn,tick,makeChassis,bound,distance,stats,resolveCollision} from './simulation.js?v=engine-360-r16';
 import {moveTowardGoal} from './engine/goal-navigation.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>({x,y,w,h});
 export const DUNGEON_ROOMS=[
@@ -30,10 +30,21 @@ export function createExpedition(seed=8127,startRoom=0,{connected=false}={}){
  const squad=['bruiser','rogue','ranged'].map(makeChassis);
  return {seed,room:startRoom,connected,squad,health:[1,1,1],battle:null,status:'ready',history:[]};
 }
+// Same soft opening profile as the living-menu challengers. Compensate
+// for the shared squad multiplier so every enemy has the intended HP/damage.
+export function dungeonMook(type,count){
+ const c=makeChassis(type),base=CHASSIS[type],mult=squadStatMultiplier(count);
+ c.mods.hp=(10-base.hp*mult)/20;
+ c.mods.damage=(1-base.damage*mult)/2;
+ c.mods.speed=(24-base.speed)/18;
+ c.mods.rate=-2;
+ if(type==='ranged')c.mods.range=-5;
+ return c;
+}
 export function startRoom(run){
  if(run.status!=='ready')return false;
  const room=expeditionRooms(run)[run.room];
- const players=[{name:'Adventurers',hp:100,squad:run.squad},{name:'Guardians',hp:100,squad:room.enemies.map(makeChassis)}];
+ const players=[{name:'Adventurers',hp:100,squad:run.squad},{name:'Guardians',hp:100,squad:room.enemies.map(type=>dungeonMook(type,room.enemies.length))}];
  const b=spawn(players,ARENAS[0],run.seed+run.room*101,1);
  b.arena={name:room.name,obstacles:room.obstacles,navigationMode:'exact'};
  for(const u of b.units){
@@ -41,6 +52,7 @@ export function startRoom(run){
   const arrival=run.arrival?.[i]||(run.connected&&run.room===1?corridorGoal(i):{x:90,y:190+i*70});
   const [x,y]=u.owner===0?[arrival.x,arrival.y]:room.enemyPositions[i];
   u.x=x;u.y=y;u.hp=u.owner===0?u.maxHp*run.health[i]:u.maxHp;
+  if(u.owner===1)u.bodyModOverride='withered';
   if(u.hp===0)u.reported=true;
   const before={x,y};bound(u,b.arena);
   if(distance(before,u)>1e-7)throw Error('Invalid encounter spawn');
