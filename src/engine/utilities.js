@@ -7,7 +7,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,attackLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
-import {opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,conservativeOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -170,7 +170,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   if(recognition&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return;
   const aimed=options.aimTarget||target;
   const score=positionScore(state,u,aimed,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
-  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||recognition&&state.opportunityCalibration!=='conservative'&&mode==='balanced'||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
+  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||recognition&&!conservativeOpportunities(state)&&mode==='balanced'||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
    const result=evaluateUtilityWindow(state,u,aimed,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
