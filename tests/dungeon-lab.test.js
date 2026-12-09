@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DUNGEON_ROOMS,createExpedition,startRoom,stepExpedition,advanceRoom} from '../src/dungeon-lab.js';
-import {STEP,bound,radiusOf} from '../src/simulation.js';
+import {DUNGEON_ROOMS,CONNECTED_ROOMS,corridorGoal,createExpedition,startRoom,stepExpedition,advanceRoom} from '../src/dungeon-lab.js';
+import {STEP,bound,radiusOf,distance} from '../src/simulation.js';
 test('all dungeon diagnostic rooms spawn legal two-faction encounters',()=>{
  for(let i=0;i<DUNGEON_ROOMS.length;i++){
   const run=createExpedition(8127,i);assert.ok(startRoom(run));
@@ -40,4 +40,47 @@ test('reward applies to surviving fighter and carries health fractions and casua
 test('timeout is not misreported as a room clear',()=>{
  const run=createExpedition(1,2);startRoom(run);run.battle.time=30;
  stepExpedition(run);assert.equal(run.status,'failed');
+});
+
+test('connected expedition physically traverses the corridor before the next encounter',()=>{
+ const run=createExpedition(8127,0,{connected:true});assert.ok(startRoom(run));
+ assert.equal(run.battle.arena.obstacles,CONNECTED_ROOMS[0].obstacles);
+ const party=run.battle.units.filter(u=>u.owner===0);
+ party[0].hp=party[0].maxHp*.6;
+ for(const e of run.battle.units.filter(u=>u.owner===1))e.hp=0;
+ stepExpedition(run);assert.equal(run.status,'reward');
+ assert.ok(advanceRoom(run,0,'damage'));assert.equal(run.status,'traveling');
+ const before=party.map(u=>({x:u.x,y:u.y}));
+ const crossed=new Set(),maxStep=15;
+ let ticks=0;
+ for(;ticks<1800&&run.status==='traveling';ticks++){
+  const old=party.map(u=>({x:u.x,y:u.y}));
+  stepExpedition(run);
+  for(const [i,u] of party.entries()){
+   if(u.x>325&&u.x<395)crossed.add(i);
+   assert.ok(distance(old[i],u)<maxStep,'no transition teleport');
+   const copy={...u};bound(copy,run.battle.arena);
+   assert.ok(distance(copy,u)<1e-6,'physical position is legal');
+  }
+ }
+ assert.equal(run.status,'fighting');assert.equal(run.room,1);
+ assert.equal(crossed.size,3);assert.ok(ticks>30&&ticks<1800);
+ const next=run.battle.units.filter(u=>u.owner===0);
+ for(const [i,u] of next.entries()){
+  assert.ok(distance(u,party[i])<1e-7,'next encounter retains arrival position');
+  assert.ok(distance(u,corridorGoal(i))<=2);
+  assert.ok(distance(u,before[i])>250);
+ }
+ assert.ok(Math.abs(next[0].hp/next[0].maxHp-.6)<1e-9);
+ assert.equal(run.squad[0].mods.damage,1);
+});
+test('connected expedition does not move or revive defeated party members',()=>{
+ const run=createExpedition(8127,0,{connected:true});startRoom(run);
+ const party=run.battle.units.filter(u=>u.owner===0);
+ party[1].hp=0;const dead={x:party[1].x,y:party[1].y};
+ for(const e of run.battle.units.filter(u=>u.owner===1))e.hp=0;
+ stepExpedition(run);assert.ok(advanceRoom(run,0,'hp'));
+ for(let i=0;i<1800&&run.status==='traveling';i++)stepExpedition(run);
+ assert.equal(run.status,'fighting');assert.equal(distance(party[1],dead),0);
+ assert.equal(run.battle.units.find(u=>u.id===1).hp,0);
 });
