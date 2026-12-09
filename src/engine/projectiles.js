@@ -1,4 +1,5 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
+import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
 import {claimAttackEffect} from './effects.js?v=engine-360-r16';
@@ -10,13 +11,12 @@ import {stats} from './stats.js?v=engine-360-r16';
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.
 
 export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false){
- const count=Math.min(st.projectiles,9),spacing=.22;
  const angle=aimAngle??Math.atan2(t.y-u.y,t.x-u.x);
  const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus,...(flankBonus?{flankBonus:true}:{})};
  state.projectiles ||= [];
- for(let i=0;i<count;i++){
-  const offset=i===0?0:(i%2?1:-1)*Math.ceil(i/2)*spacing;
-  const heading=angle+offset;
+ const headings=volleyHeadings(angle,st.projectiles);
+ for(let i=0;i<headings.length;i++){
+  const heading=headings[i];
   u.combatStats&&(u.combatStats.shots++);if(u.chassis.mods.velocity)measure(state,u,'velocity','projectilesLaunched');
   state.projectiles.push({
    id:state.nextProjectileId++,owner:u.owner,source:u,aimedAtId:t.id,lane:i,landedCount:0,

@@ -11,6 +11,7 @@ import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from '.
 import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
 import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
+import {opportunitiesEnabled,settleOpportunityObservation} from './opportunity-recognition.js?v=engine-360-r16';
 import {selectObjective} from './objectives.js?v=engine-360-r16';
 import {tacticalProfilesEnabled,profileCopies} from './tactical-profiles.js?v=engine-360-r16';
 import {chooseMovement} from './movement.js?v=engine-360-r16';
@@ -38,7 +39,7 @@ export function emitAttackOutcomes(state,landed,before){
  }
 }
 
-export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
+export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  for(const unit of state.units){
   if(unit.hp<=0)continue;
@@ -72,9 +73,17 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
- const profilePlan=(groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
- const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
- if(!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
+ const profilePlan=(opportunitiesEnabled(state,u)||groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
+ // A useful bonus-release Flank should not be preempted by an ordinary
+ // windup. Other utility actions retain their normal cooldown window.
+ if(opportunitiesEnabled(state,u)&&!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
+  if(utilityMove(state,u,t,activeStats,dt,enemies,{...awareness,opportunityBeforeAttack:true})){
+   t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
+   d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
+  }
+ }
+ if(!tacticalPause&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
  if(!tacticalPause&&!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){

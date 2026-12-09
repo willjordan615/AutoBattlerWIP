@@ -9,24 +9,8 @@ import {conditionalDisengage} from './movement-opportunity.js?v=engine-360-r16';
 // Each firing cycle fans out into independent lanes. A lane can pierce deeper,
 // but an enemy can only be hit once across all lanes in that cycle.
 // Melee shape is locked during windup, then evaluated at the actual release.
-export function meleeAttackTargets(state,u,angle,st){
- const profile=ATTACK_TIMING[u.type],wide=(profile.arc+st.area*12)*Math.PI/180;
- const laneCount=Math.min(9,Math.max(1,st.projectiles));
- const laneSpacing=(profile.arc*.7)*Math.PI/180;
- const lanes=Array.from({length:laneCount},(_,i)=>angle+(i===0?0:(i%2?1:-1)*Math.ceil(i/2)*laneSpacing));
- const candidates=[];
- for(const enemy of state.units){
-  if(enemy.owner===u.owner||enemy.hp<=0||!clearLine(u,enemy,state.arena))continue;
-  const d=distance(u,enemy),reach=st.range+st.area*9+radiusOf(enemy);
-  if(d>reach||d<1e-7)continue;
-  const bearing=Math.atan2(enemy.y-u.y,enemy.x-u.x);
-  const within=lanes.some(lane=>Math.abs(Math.atan2(Math.sin(bearing-lane),Math.cos(bearing-lane)))<=
-   wide/2+Math.asin(Math.min(.98,radiusOf(enemy)/Math.max(1,d))));
-  if(within)candidates.push({enemy,d});
- }
- candidates.sort((a,b)=>a.d-b.d||a.enemy.id-b.enemy.id);
- return candidates.slice(0,1+Math.max(0,st.piercing)).map(c=>c.enemy);
-}
+import {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
+export {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
 
 export function attackWindup(u){const base=ATTACK_TIMING[u.type].windup*attackTimeScale(u);return u.type==='ranged'?base:base/ (1+.176470588*(u.chassis.mods.velocity||0));}
 export function startAttack(state,u,target){
