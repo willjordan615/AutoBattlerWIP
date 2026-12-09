@@ -1,5 +1,6 @@
 // Seeded, bounded dungeon layouts. Depth increases geometric complexity,
-// never enemy stats. All geometry is ordinary engine terrain.
+// using ordinary engine terrain and bounded enemy density.
+import {dungeonDifficulty} from './dungeon-progression.js';
 import {rng} from './engine/stats.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './engine/navigation.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>Object.freeze({x,y,w,h});
@@ -48,6 +49,11 @@ export function generateDungeon(seed,depth=1){
   enemies.push({type:types[integer(0,2)],...point(enemyX,mid)});
   if(i===0&&depth>=2)enemies.push({type:'ranged',...point(570,mid)});
   if(i===lanes-1&&depth>=4&&i!==0)enemies.push({type:'rogue',...point(forward?570:150,mid)});
+  // Additional residents use known-clear staging bands, not hazard interiors.
+  if(i<dungeonDifficulty(depth).extraEnemies){
+   const extra=point(i===0?480:i===1?560:i===2?600:100,mid);
+   if(!enemies.some(e=>Math.hypot(e.x-extra.x,e.y-extra.y)<40))enemies.push({type:types[integer(0,2)],...extra});
+  }
   const threshold=forward?520:200;
   checkpoints.push({name:'Hall '+(i+1),passed:p=>p.y>=y&&p.y<=y+h&&(forward?flipX(p.x)>threshold:flipX(p.x)<threshold)});
  }
