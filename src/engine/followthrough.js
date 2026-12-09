@@ -3,7 +3,8 @@ import {resolveCollision} from './collision.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
 import {startAttack,advanceAttack,attackWindup} from './combat.js?v=engine-360-r16';
-import {bound,distance,clearLine,rectHit} from './geometry.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {bound,distance,movementLine,clearLine,rectHit} from './geometry.js?v=engine-360-r16';
 import {movementOpportunity} from './movement-opportunity.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -32,7 +33,7 @@ function destination(state,u,target,heading,farSide,budget){
  for(const a of angles){
   const p={x:target.x+Math.cos(a)*gap,y:target.y+Math.sin(a)*gap};
   if(distance(u,p)<2||distance(u,p)>budget+1e-6||p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
-  if(!clearLine(u,p,state.arena)||state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))continue;
+  if(!movementLine(u,p,state.arena)||terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))continue;
   if(state.units.some(v=>v!==u&&v!==target&&v.hp>0&&distance(p,v)<radiusOf(u)+radiusOf(v)+5))continue;
   if(!conditional)return {angle:a,point:p};
   const travel=distance(u,p)/(budget/.75);
@@ -116,7 +117,7 @@ export function advanceFollowthrough(state,u,dt){
    }
    else if(distance(u,target)>=gap-1e-6)c.entryPoint=before;
   }
-  if(step<=1e-8||!clearLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||state.arena.obstacles.some(o=>rectHit(next.x,next.y,r,o))){
+  if(step<=1e-8||!movementLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||terrainLayer(state.arena,'voluntary').some(o=>rectHit(next.x,next.y,r,o))){
    c.until=state.time;return false;
   }
   // Stop at unrelated bodies rather than phase through them. The struck
@@ -137,7 +138,7 @@ export function advanceFollowthrough(state,u,dt){
  const before={x:u.x,y:u.y};c.x=(p.x-u.x)/d;c.y=(p.y-u.y)/d;
  u.followthroughStepStart=before;
  const next={x:u.x+c.x*step,y:u.y+c.y*step},r=radiusOf(u)+3;
- if(!clearLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||state.arena.obstacles.some(o=>rectHit(next.x,next.y,r,o))){c.until=state.time;return true;}
+ if(!movementLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||terrainLayer(state.arena,'voluntary').some(o=>rectHit(next.x,next.y,r,o))){c.until=state.time;return true;}
  u.x=next.x;u.y=next.y;
  if(step>=d-1e-7)c.arrived=true;
  if(state.diagnostics){state.diagnostics.followthroughAttempted=(state.diagnostics.followthroughAttempted||0)+step;state.diagnostics.followthroughMoved=(state.diagnostics.followthroughMoved||0)+distance(before,u);}
