@@ -73,7 +73,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
  const profilePlan=(groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
- const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
+ const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  if(!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
