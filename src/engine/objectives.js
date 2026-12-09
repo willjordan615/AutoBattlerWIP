@@ -113,7 +113,8 @@ function recoveryTrade(state,u,ally,enemy,st,f){
  const lostAllyHP=Math.min(ally.hp,enemyDps*wait),gainedHP=Math.min(u.maxHp-u.hp,2*wait);
  return combinedTime<allyLife+.4&&enemyHP/allyDps>allyLife*.85&&lostAllyHP>gainedHP*1.5;
 }
-const refinedCover=s=>s.coverReentry===true&&s.coverReentryPolicy!=='initial';
+const coverEnabled=s=>s.coverReentry!==false&&(s.aiExperiment??'production')==='production';
+const refinedCover=s=>coverEnabled(s)&&s.coverReentryPolicy!=='initial';
 function liveCoverCommit(state,u){
  const c=u.coverReentryCommit;
  if(!c)return null;
@@ -127,7 +128,7 @@ function liveCoverCommit(state,u){
 // Experimental dynamic reappraisal of an existing cover commitment. The
 // initial retreat remains unchanged; a real allied engagement can reopen it.
 export function coverReentry(state,u,st,enemies){
- if(state.coverReentry!==true||!refinedObjectives(state)||locked(state,u))return null;
+ if(!coverEnabled(state)||!refinedObjectives(state)||locked(state,u))return null;
  const old=u.objectivePlan,prior=u.terrainGoal;
  const commit=refinedCover(state)?liveCoverCommit(state,u):null;
  const continuing=!!commit||old?.kind==='rejoin'&&state.time<old.started+2.6;

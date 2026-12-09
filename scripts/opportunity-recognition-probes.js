@@ -18,6 +18,7 @@ arms.liveCombined={enabled:true,groups:['mobility','target','reaction','position
 arms.liveReady={enabled:true,groups:['mobility','target','reaction'],calibration:'refined',background:true};
 arms.liveAll={enabled:true,groups:['mobility'],calibration:'conservative',all:true};
 arms.readyAll={enabled:true,groups:['mobility','target','reaction'],calibration:'refined',all:true};
+arms.productionAll={...arms.readyAll,cover:true};
 const arm=process.argv[2];
 if(arm&&!arms[arm])throw Error('Unknown opportunity arm '+arm);
 const selected=arm?[arm]:Object.keys(arms);
@@ -39,10 +40,10 @@ function probeSquad(seed,loadout){
  return squad;
 }
 function arenaTrial(seed,arena,arm,loadout){
- const {enabled,groups=null,calibration=null,background=false,all=false}=arms[arm];
+ const {enabled,groups=null,calibration=null,background=false,all=false,cover=false}=arms[arm];
  const owner=process.env.OPPORTUNITY_HELD_OUT==='1'||process.env.OPPORTUNITY_HELD_OUT==='2'?(seed+ARENAS.indexOf(arena))%4:0;
  const players=Array.from({length:4},(_,i)=>({name:'Team '+i,hp:100,squad:probeSquad(seed+i*100,loadout==='solo-rogue'&&i!==owner?'drafted':loadout)}));
- const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;if(!all)b.opportunityOwners=[owner];b.opportunityGroups=groups;b.opportunityCalibration=calibration;b.opportunityBackgroundMobility=background;
+ const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.coverReentry=cover;b.opportunityRecognition=enabled;if(!all)b.opportunityOwners=[owner];b.opportunityGroups=groups;b.opportunityCalibration=calibration;b.opportunityBackgroundMobility=background;
  const party=b.units.filter(u=>u.owner===owner),max=party.reduce((n,u)=>n+u.maxHp,0),start=performance.now();
  for(let i=0;i<900;i++){const end=tick(b,STEP);if(end!=null)break;}
  const ranks=placementGroups(b);let placement=1;for(const group of ranks){if(group.includes(owner)){placement+=(group.length-1)/2;break;}placement+=group.length;}
@@ -52,8 +53,8 @@ function arenaTrial(seed,arena,arm,loadout){
 }
 const results={dungeon:[],arena:[]};
 for(const arm of selected)for(const seed of seeds){
- const {enabled,groups=null,calibration=null,background=false}=arms[arm];
- for(const depth of [1,4,8])for(const mode of ['combat-utilities','combat-drafted'])results.dungeon.push({...runScenario({seed,depth,mode,objectivePolicy:'unified-v2',opportunityRecognition:enabled,opportunityGroups:groups,opportunityCalibration:calibration,opportunityBackgroundMobility:background}),enabled,arm});
+ const {enabled,groups=null,calibration=null,background=false,cover=false}=arms[arm];
+ for(const depth of [1,4,8])for(const mode of ['combat-utilities','combat-drafted'])results.dungeon.push({...runScenario({seed,depth,mode,objectivePolicy:'unified-v2',opportunityRecognition:enabled,opportunityGroups:groups,opportunityCalibration:calibration,opportunityBackgroundMobility:background,coverReentry:cover}),enabled,arm});
  for(const arena of ARENAS)for(const loadout of ['drafted','utility','synergy','solo-rogue'])results.arena.push(arenaTrial(seed,arena,arm,loadout));
 }
 function sumMetrics(rows,get){
@@ -70,7 +71,7 @@ for(const arm of selected){
  }
  for(const loadout of ['drafted','utility','synergy','solo-rogue']){
   const rows=results.arena.filter(r=>r.arm===arm&&r.loadout===loadout);
-  aggregate.push({arm,enabled,loadout,runs:rows.length,arenaHealth:mean(rows,r=>r.hp)*100,placement:mean(rows,r=>r.placement),damageDealt:mean(rows,r=>r.damageDealt),damageTaken:mean(rows,r=>r.damageTaken),attacks:mean(rows,r=>r.attacks),firstPlaceCredit:rows.reduce((n,r)=>n+r.first,0),wins:rows.filter(r=>r.won).length,timeouts:rows.filter(r=>r.seconds>=29.99).length,cpuMs:mean(rows,r=>r.cpuMs),opportunities:sumMetrics(rows,r=>r.telemetry.map(t=>t.modules)),allOpportunities:sumMetrics(rows,r=>Object.values(r.allTelemetry))});
+  aggregate.push({arm,enabled,loadout,runs:rows.length,arenaHealth:mean(rows,r=>r.hp)*100,placement:mean(rows,r=>r.placement),damageDealt:mean(rows,r=>r.damageDealt),damageTaken:mean(rows,r=>r.damageTaken),attacks:mean(rows,r=>r.attacks),firstPlaceCredit:rows.reduce((n,r)=>n+r.first,0),wins:rows.filter(r=>r.won).length,timeouts:rows.filter(r=>r.seconds>=29.99).length,cpuMs:mean(rows,r=>r.cpuMs),opportunities:sumMetrics(rows,r=>r.telemetry.map(t=>t.modules)),allOpportunities:sumMetrics(rows,r=>Object.values(r.allTelemetry)),coverReentries:rows.reduce((n,r)=>n+Object.values(r.allTelemetry).reduce((m,v)=>m+(v?.objective?.coverReentry||0),0),0)});
  }
 }
 console.log(JSON.stringify({aggregate,results}));

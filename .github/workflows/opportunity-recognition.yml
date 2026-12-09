@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [live, liveReady, liveAll, readyAll]
+        arm: [liveAll, readyAll, productionAll]
         seedset: ['1', '2']
     env:
       OPPORTUNITY_HELD_OUT: ${{ matrix.seedset }}
@@ -33,7 +33,7 @@ jobs:
           node scripts/opportunity-recognition-probes.js ${{ matrix.arm }} > opportunity-probes.json
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('opportunity-probes.json')).aggregate)console.log('OPPORTUNITY '+JSON.stringify(row));"
       - name: Matched pillar cover reentry probes
-        if: matrix.arm == 'readyAll' && matrix.seedset == '1'
+        if: matrix.arm == 'productionAll' && matrix.seedset == '1'
         run: |
           node scripts/cover-reentry-probes.js > cover-reentry-probes.json
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('cover-reentry-probes.json')).aggregate)console.log('COVER '+JSON.stringify(row));"

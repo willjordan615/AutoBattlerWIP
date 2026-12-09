@@ -156,3 +156,10 @@ test('regen appraises opportunity cost when the allied fighter cannot win alone'
  b.coverReentryPolicy='initial';
  assert.equal(coverReentry(b,u,stats(u),[e]),null);
 });
+
+test('production cover reentry is enabled without diagnostic flags; explicit disable remains intact',()=>{
+ const a=coverFixture(),b=coverFixture(false);delete a.b.coverReentry;
+ a.u.chassis.passives.push('regen');
+ assert.equal(selectObjective(a.b,a.u,a.e,stats(a.u),[a.e]).kind,'rejoin');
+ assert.equal(selectObjective(b.b,b.u,b.e,stats(b.u),[b.e]).kind,'recover');
+});
