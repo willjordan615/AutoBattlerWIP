@@ -10,7 +10,10 @@ export const COURSE_ARENA=Object.freeze({
  obstacles:Object.freeze([wall(20,165,520,30),wall(180,325,520,30)]),
  terrain:Object.freeze([
   zone(225,20,76,145,['damage']),
-  zone(405,20,25,90,['lethal']),
+  // The bridge is real safe geometry: two pit regions leave a traversable gap.
+  zone(405,20,25,48,['lethal']),
+  zone(405,132,25,33,['lethal']),
+  zone(510,195,30,130,['damage','periodic'],{damagePerSecond:16},{period:3.5,active:1.25,offset:.5}),
   zone(400,195,100,130,['slow']),
   zone(270,195,75,130,['obscure']),
   zone(75,220,95,78,['beneficial']),
@@ -19,8 +22,10 @@ export const COURSE_ARENA=Object.freeze({
   zone(485,355,42,70,['solid'])
  ])
 });
+export const COURSE_BRIDGES=Object.freeze([{x:405,y:68,w:25,h:64}]);
 export const COURSE_CHECKPOINTS=Object.freeze([
  {name:'Fire hall',passed:p=>p.x>301&&p.y<165},
+ {name:'Bridge crossing',passed:p=>p.x>430&&p.y<165},
  {name:'Eastern doorway',passed:p=>p.x>540&&p.y>=195},
  {name:'Slow and fog gallery',passed:p=>p.x<270&&p.y>195&&p.y<325},
  {name:'Western doorway',passed:p=>p.x<180&&p.y>=355},
