@@ -96,3 +96,21 @@ test('live ticks keep opportunity recognition bounded and preserve legal shared 
  assert.ok(Object.values(b.moduleTelemetry).some(m=>Object.keys(m.opportunity||{}).some(k=>k.startsWith('recognized:'))));
  for(const a of b.units)assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.hp));
 });
+
+test('calibrated opportunities cannot abandon immediate access for a speculative target',()=>{
+ const {b,u,e,other,enemies}=fixture({rivalModules:['dodge']});
+ b.opportunityCalibration='conservative';e.x=u.x+stats(u).range+10;e.reactionCd.dodge=3;
+ other.x=u.x+stats(u).range*.7;other.y=u.y;
+ assert.ok(targetOpportunities(b,u,e,stats(u),u,enemies).defensiveWindow>0);
+ assert.equal(opportunityTargetBonus(b,u,e,stats(u),enemies).bonus,0);
+ assert.ok(opportunityTargetBonus(b,u,other,stats(u),enemies).bonus<=.32);
+});
+test('isolated diagnostic arms preserve other opportunity behavior',()=>{
+ const {b,u,e,enemies}=fixture({rivalModules:['dodge']});
+ e.reactionCd.dodge=3;b.opportunityGroups=['reaction'];
+ assert.deepEqual(targetOpportunities(b,u,e,stats(u),u,enemies),{});
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+ b.opportunityGroups=['target'];
+ assert.ok(targetOpportunities(b,u,e,stats(u),u,enemies).defensiveWindow>0);
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+});
