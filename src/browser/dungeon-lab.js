@@ -1,5 +1,6 @@
 import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
 import {createCourse,stepCourse,courseSummary} from '../dungeon-course.js?v=course-1';
+import {nextRewardKills} from '../dungeon-progression.js';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
@@ -12,7 +13,7 @@ $('room').add(new Option('Expedition circuit','-2'));
 $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 function reset(room=-3,connected=false){
- const seed=Number($('seed').value)||8127;
+ const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
  run=room===-3?createDescent(seed,{utilities:$('utilities').checked}):room===-2?createCourse(seed,{utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course)startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
 function refresh(){
  const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
@@ -23,6 +24,7 @@ function refresh(){
  const records=Object.values(b.diagnostics.units);
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
+ if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.key:'');}
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
   if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){
