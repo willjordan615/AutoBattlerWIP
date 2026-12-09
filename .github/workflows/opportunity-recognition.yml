@@ -1,0 +1,29 @@
+name: Opportunity recognition probes
+on:
+  pull_request:
+    paths:
+      - 'src/engine/**'
+      - 'scripts/opportunity-recognition-probes.js'
+      - 'scripts/dungeon-navigation-stress.js'
+      - 'tests/engine-opportunity-recognition.test.js'
+      - '.github/workflows/opportunity-recognition.yml'
+  workflow_dispatch:
+jobs:
+  probes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Focused opportunity regressions
+        run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js
+      - name: Matched arena and dungeon opportunity probes
+        run: |
+          node scripts/opportunity-recognition-probes.js > opportunity-probes.json
+          node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('opportunity-probes.json')).aggregate)console.log('OPPORTUNITY '+JSON.stringify(row));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opportunity-probes
+          path: opportunity-probes.json
