@@ -16,7 +16,7 @@ export function engagementPoints(u,target,st,{dense=false}={}){
  for(let i=0;i<n;i++){
   // Check the near side first, then other sides of the opponent.
   const offset=i===0?0:(i%2?1:-1)*Math.ceil(i/2)*Math.PI*2/n;
-  const a=heading+offset;
+  const a=dense?i*Math.PI/8:heading+offset;
   for(const scale of dense?[1,.75]:[1])points.push({x:target.x+Math.cos(a)*ideal*scale,y:target.y+Math.sin(a)*ideal*scale});
  }
  return points;
