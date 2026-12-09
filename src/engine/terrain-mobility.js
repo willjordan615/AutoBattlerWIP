@@ -38,8 +38,9 @@ export function unprotectedTerrainSegments(state,u,before){
  return segments;
 }
 export function groundProtected(state,u){return (u.groundProtectedUntil||0)>state.time}
-export function wakeSafe(state,u,p=u){
- return (state.zones||[]).some(z=>z.slow&&z.owner===u.owner&&z.until>state.time&&distance(p,z)<=z.radius);
+export function wakeSafe(state,u,p=u,time=state.time){
+ if(u.chassis?.passives?.includes('wake'))return true;
+ return (state.zones||[]).some(z=>z.slow&&z.owner===u.owner&&z.until>time&&distance(p,z)<=z.radius);
 }
 export function groundDanger(state,u,p=u,horizon=.5){
  const safe=wakeSafe(state,u,p);
@@ -61,7 +62,7 @@ export function terrainTransitBenefit(state,u,p,key){
  for(const o of runtimeTerrainLayers(state.arena)?.regions||[]){
   if(!terrainInterval(u,p,o))continue;
   if(o.lethal)crossing+=2.2;
-  else if(terrainActive(o,state.time))crossing+=Math.min(1,o.damagePerSecond/24);
+  else if(!u.chassis.passives.includes('wake')&&terrainActive(o,state.time))crossing+=Math.min(1,o.damagePerSecond/24);
  }
  return Math.min(3,crossing+Math.max(0,start-end)/Math.max(5,u.hp)*4);
 }
