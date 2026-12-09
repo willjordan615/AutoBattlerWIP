@@ -1,5 +1,6 @@
 // Shared ground effects. Geometry is independent from ground activation.
 import {runtimeTerrainLayers,terrainAt,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {groundProtected,wakeSafe,unprotectedTerrainSegments} from './terrain-mobility.js?v=engine-360-r16';
 import {resolveResistance} from './stats.js?v=engine-360-r16';
 
 export function prepareTerrainStep(state){
@@ -31,7 +32,8 @@ export function checkLethalTerrain(state,origins){
  for(const u of state.units){
   if(u.hp<=0)continue;
   const before=origins.get(u.id)||u;
-  if(pits.some(o=>inside(u,o)||inside(before,o)||terrainInterval(before,u,o)))damage(state,u,u.hp,'terrain-lethal');
+  const segments=unprotectedTerrainSegments(state,u,before);
+  if(pits.some(o=>segments.some(([a,b])=>inside(a,o)||inside(b,o)||terrainInterval(a,b,o))))damage(state,u,u.hp,'terrain-lethal');
   origins.set(u.id,{x:u.x,y:u.y});
  }
 }
@@ -42,7 +44,7 @@ export function applyTerrainEffects(state,dt,origins){
   if(u.hp<=0)continue;
   const zones=terrainAt(state.arena,u,state.time);
   const d=zones.reduce((v,o)=>v+o.damagePerSecond,0)*dt;
-  damage(state,u,d,'terrain-damage');
+  if(!groundProtected(state,u)&&!wakeSafe(state,u))damage(state,u,d,'terrain-damage');
   if(u.hp<=0)continue;
   const h=Math.min(u.maxHp-u.hp,zones.reduce((v,o)=>v+o.healingPerSecond,0)*dt);
   if(h>0){
