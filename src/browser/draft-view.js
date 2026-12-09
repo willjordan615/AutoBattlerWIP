@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-08-traversal-591';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-08-props-592';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip,assign} from '../headless.js?v=engine-360-r16';
 import {stats} from '../engine/stats.js?v=engine-360-r16';
