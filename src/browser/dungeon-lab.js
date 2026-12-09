@@ -1,14 +1,14 @@
-import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS} from '../dungeon-lab.js';
+import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const color=['#7bd0b4','#e98673'],labels={bruiser:'B',rogue:'R',ranged:'A'};
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
 for(const [i,r] of DUNGEON_ROOMS.entries())$('room').add(new Option(r.name,i));
-function reset(room=0){run=createExpedition(8127,room);startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
+function reset(room=0,connected=true){run=createExpedition(8127,room,{connected});startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
 function refresh(){
- const b=run.battle,room=DUNGEON_ROOMS[run.room];
+ const b=run.battle,room=expeditionRooms(run)[run.room];
  $('description').textContent=room.name+' — '+room.description;
- $('status').textContent=({fighting:'Encounter in progress',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+b.time.toFixed(1)+'s';
+ $('status').textContent=({fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);return card}));
  const records=Object.values(b.diagnostics.units);
@@ -44,11 +44,11 @@ function draw(){
 }
 function frame(now){
  const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;
- if(!paused&&run.status==='fighting'){acc+=elapsed;while(acc>=STEP&&run.status==='fighting'){stepExpedition(run);acc-=STEP}}
- if(run.battle.tick-lastHud>=6||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
+ if(!paused&&['fighting','traveling'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling'].includes(run.status)){stepExpedition(run);acc-=STEP}}
+ if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  draw();requestAnimationFrame(frame);
 }
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>reset());
-$('jump').addEventListener('click',()=>reset(Number($('room').value)));
+$('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 reset();requestAnimationFrame(frame);
