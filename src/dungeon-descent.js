@@ -2,7 +2,7 @@
 import {createCourse,stepCourse,courseSummary} from './dungeon-course.js?v=course-1';
 import {grantKillRewards} from './dungeon-progression.js';
 import {generateDungeon} from './dungeon-generator.js';
-export function createDescent(seed=8127,{utilities=true,maxDepth=8,objectivePolicy='legacy'}={}){
+export function createDescent(seed=8127,{utilities=true,maxDepth=8,objectivePolicy='unified-v2'}={}){
  if(!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>20)throw new RangeError('Invalid maximum depth');
  const run=createCourse(seed,{utilities,layout:generateDungeon(seed,1)});
  run.battle.objectivePolicy=objectivePolicy;
