@@ -1,4 +1,5 @@
 // Engine subsystem: followthrough. See AGENTS.md for ownership and test routes.
+import {unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {resolveCollision} from './collision.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
@@ -57,7 +58,7 @@ export function applyFollowthrough(state,hit){
  // Prototype the original impulse semantics independently of the legacy
  // destination policy and the conditional-activation experiment.
  if(u.chassis.utilityExperiment?.impulse??!u.chassis.utilityExperiment){
-  const dx=Math.cos(heading),dy=Math.sin(heading),budget=stats(u).speed*speedFactor*duration;
+  const dx=Math.cos(heading),dy=Math.sin(heading),budget=unimpededTerrainSpeed(u,stats(u).speed)*speedFactor*duration;
   const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
   const along=rx*dx+ry*dy,lateral=Math.abs(rx*dy-ry*dx);
   if(along<=0||lateral>=gap)return false;
@@ -76,7 +77,7 @@ export function applyFollowthrough(state,hit){
   state.visualEvents.push({kind:'reaction',ability:'followthrough',x:u.x,y:u.y,owner:u.owner});
   return true;
  }
- const choice=destination(state,u,target,heading,stacks>0,stats(u).speed*speedFactor*duration);
+ const choice=destination(state,u,target,heading,stacks>0,unimpededTerrainSpeed(u,stats(u).speed)*speedFactor*duration);
  if(!choice)return false;
  const d=distance(u,choice.point);
  const startDistance=distance(u,target);
@@ -102,14 +103,14 @@ export function advanceFollowthrough(state,u,dt){
  const target=state.units.find(v=>v.id===c.targetId&&v.hp>0);
  if(c.impulse){
   const active=Math.min(dt,Math.max(0,c.until-(state.time-dt)));
-  const step=Math.min(c.remaining,stats(u).speed*c.speedFactor*active),r=radiusOf(u)+3;
+  const step=Math.min(c.remaining,unimpededTerrainSpeed(u,stats(u).speed)*c.speedFactor*active),r=radiusOf(u)+3;
   const before={x:u.x,y:u.y},next={x:u.x+c.x*step,y:u.y+c.y*step};
   // Recheck the remaining budget before the first overlap: the defender may
   // have moved or been knocked back since the landed attack.
   if(target&&c.phaseTargetId===target.id&&!c.entered){
    const gap=radiusOf(u)+radiusOf(target)+5,rx=target.x-u.x,ry=target.y-u.y;
    const along=rx*c.x+ry*c.y,lateral=Math.abs(rx*c.y-ry*c.x);
-   const available=Math.min(c.remaining,stats(u).speed*c.speedFactor*Math.max(0,c.until-(state.time-dt)));
+   const available=Math.min(c.remaining,unimpededTerrainSpeed(u,stats(u).speed)*c.speedFactor*Math.max(0,c.until-(state.time-dt)));
    const required=traversalRequirement(along+gap,target,state.time);
    if(along<=0||lateral>radiusOf(target)||available+1e-6<required){
     if(along>0&&lateral<=radiusOf(target))traversalDenied(state,u,target,along+gap,available);
@@ -133,7 +134,7 @@ export function advanceFollowthrough(state,u,dt){
  }
  if(!target){c.until=state.time-dt;return false;}
  const gap=radiusOf(u)+radiusOf(target)+5,p={x:target.x+Math.cos(c.landingAngle)*gap,y:target.y+Math.sin(c.landingAngle)*gap};
- const d=distance(u,p),active=Math.min(dt,Math.max(0,c.until-(state.time-dt))),step=Math.min(d,stats(u).speed*c.speedFactor*active);
+ const d=distance(u,p),active=Math.min(dt,Math.max(0,c.until-(state.time-dt))),step=Math.min(d,unimpededTerrainSpeed(u,stats(u).speed)*c.speedFactor*active);
  if(d<1e-7){c.arrived=true;return false;}
  const before={x:u.x,y:u.y};c.x=(p.x-u.x)/d;c.y=(p.y-u.y)/d;
  u.followthroughStepStart=before;
