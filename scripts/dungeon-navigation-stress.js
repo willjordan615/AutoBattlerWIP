@@ -87,7 +87,7 @@ export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90
  if(completed&&!allArrived)flags.push('partial-party-completion');
  return {seed,depth,mode,completed,allArrived,flags,seconds:round(b.time),cpuMs:round(elapsedMs),summary:courseSummary(run),fighters};
 }
-export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy'}={}){
+export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy',terrainTeamwork=true}={}){
  const results=[];
  for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget,objectivePolicy,terrainTeamwork}));
  const aggregate=Object.fromEntries(cases.map(mode=>{
@@ -103,7 +103,7 @@ export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy=
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=Object.fromEntries(process.argv.slice(2).filter(x=>x.includes('=')).map(x=>x.replace(/^--/,'').split('=')));
- const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy'});
+ const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy',terrainTeamwork:args.teamwork!=='false'});
  if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false,report.config.objectivePolicy),runCampaign(report.config.seed,8,true,report.config.objectivePolicy)];
  console.log(JSON.stringify(report));
 }
