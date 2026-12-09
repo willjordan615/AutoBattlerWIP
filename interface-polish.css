@@ -244,10 +244,19 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #tutorialInvite>p.muted{margin:0;color:var(--ui-muted);font-size:12px;text-align:center}
 #settingsPanel #replayTutorial{margin:0 0 4px}
 #settingsPanel #replayTutorial+p{margin:0 0 12px;color:var(--ui-muted)}
-#phaseInfo .tutorial-prompt,#results>p.muted{display:block;margin:0 0 5px;padding:4px 7px;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);background:#151e2055;font-size:12px;line-height:1.35;text-align:left}
-#results>p.muted{margin:8px 0 0}
+#phaseInfo .tutorial-prompt{display:block;margin:0 0 5px;padding:4px 7px;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);background:#151e2055;font-size:12px;line-height:1.35;text-align:left}
+
 @media(max-height:440px) and (orientation:landscape){
  #tutorialInvite{padding:12px 16px;gap:7px}
  #tutorialInviteTitle{font-size:21px;padding-bottom:6px}
  #tutorialInviteBody{font-size:13px}
+}
+
+/* Round recaps sit inside the existing results plate, not a separate overlay. */
+.tutorial-recap{margin:8px 0 0;padding:6px 8px;border-inline-start:2px solid var(--ui-line);background:#151e2055;color:var(--ui-text);text-align:left}
+.tutorial-recap>strong{font:600 14px/1.2 var(--heading);color:var(--ui-gold)}
+.tutorial-recap>p{margin:3px 0 0;font-size:12px;line-height:1.35}
+@media(max-height:440px) and (orientation:landscape){
+ .tutorial-recap{padding:4px 6px;margin-top:5px}
+ .tutorial-recap>p,#phaseInfo .tutorial-prompt{font-size:11px;line-height:1.25}
 }

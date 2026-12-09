@@ -65,6 +65,28 @@ try{
  await tutorialPage.locator('#choices [data-art=options]').click();
  await tutorialPage.locator('#replayTutorial').click();
  await tutorialPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
+ // Play the whole tutorial through its real UI, without changing normal saves.
+ await tutorialPage.setViewportSize({width:390,height:844});
+ const trainingPhase=key=>tutorialPage.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key,{timeout:60000});
+ await tutorialPage.locator('#choices .chassis-choice[data-art=bruiser]').click();
+ for(let round=1;round<=4;round++){
+  await trainingPhase('draft');
+  assert.match(await tutorialPage.locator('#phaseTitle').textContent(),new RegExp('Training '+round+'/4'));
+  const card=round===2?tutorialPage.locator('#choices .draft-card[data-kind=unit]:not(:disabled)').first():tutorialPage.locator('#choices .draft-card:not(:disabled)').first();
+  await card.click();
+  await tutorialPage.screenshot({path:'qa-artifacts/training-draft-'+round+'.png'});
+  await tutorialPage.locator('#advance').click();
+  await trainingPhase('fight');
+  await tutorialPage.locator('#speed').selectOption('4');
+  await trainingPhase('results');
+  const recap=await tutorialPage.locator('.tutorial-recap').textContent();
+  if(round===1)assert.match(recap,/A round loss is not a match loss.*You draft/);
+  if(round===2)assert.match(recap,/You recruited/);
+  if(round===4)assert.match(recap,/Tutorial complete/);
+  await tutorialPage.screenshot({path:'qa-artifacts/training-results-'+round+'.png'});
+  await tutorialPage.locator('#advance').click();
+ }
+ await trainingPhase('mode');
  await tutorialPage.close();
  // The actual menu controller must animate even when combat motion is reduced.
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});

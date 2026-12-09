@@ -5,10 +5,10 @@ import {makeChassis} from './simulation.js?v=engine-360-r16';
 export const TUTORIAL_SEED=417;
 export const TUTORIAL_ROUNDS=4;
 const lessons=[
- {title:'1 · An uphill battle',draft:'Your fighter acts on their own. Choose one module, assign it and confirm. These veteran squads are intentionally far ahead of you; watch how the fight plays out.',result:'A round loss is not a match loss. Your fighters return next round; only match HP is lost. Lower placements draft earlier, so you get a chance to adapt.'},
- {title:'2 · Build a squad',draft:'Recruit adds another fighter (up to three). A ranged fighter can support a melee ally, or you can specialize one fighter instead. The veteran squads are replaced with fresh training opponents.',result:'More fighters offer more coverage, but each has less base HP and damage as squad size grows. You only get one draft pick per round, so choose between recruiting and upgrading.'},
- {title:'3 · Survive pressure',draft:'One rival has powerful opening damage. Inspect opposing builds. Consider defense, healing, avoidance, or a recruit; there is no single correct answer.',result:'Rounds end when one or fewer teams remain, or after 30 seconds. At the time limit, surviving teams rank by damage dealt, then remaining health. Inspect your combat breakdown to see what worked.'},
- {title:'4 · Find a counterplay',draft:'One rival now has a durable bruiser. Sunder lowers defense; Burning ignores defense. Mobility or another teammate may also help. Inspect the builds and choose your own plan.',result:'In normal matches, the last player with match HP wins. First place loses no match HP; losses become more costly later. Keep scouting, drafting and adapting. You are ready for Solo or Quick Play.'}
+ {title:'An uphill battle',draft:'Pick a module, choose its recipient and confirm. Your fighter acts automatically. The veteran rivals are deliberately stronger; winning is not the objective.',result:'A round loss is not a match loss. Fighter health resets before the next battle; match HP carries over.'},
+ {title:'Build your squad',draft:'The veterans have been replaced for this exercise. Recruit a second fighter or improve your first. Melee and ranged fighters can complement each other.',result:'You can recruit up to three fighters. Each extra fighter reduces individual base HP and damage, so recruiting trades individual strength for team coverage.'},
+ {title:'Survive pressure',draft:'Bot 2 has stacked Precision for strong opening hits. Use All builds to scout. Consider defense, avoidance or healing; choose the fighter that needs it most.',result:'A battle ends with one or fewer surviving teams, or after 30 seconds. At timeout, survivors rank by damage dealt, then remaining health.'},
+ {title:'Find a counterplay',draft:'Bot 1 has a durable bruiser. Sunder reduces defense; Burning ignores it. Inspect All builds, then choose a counter or strengthen your own plan.',result:'First place costs no match HP; later losses cost more. In a real match, the last player with match HP wins.'}
 ];
 const offers=[
  ['attack:precision','attack:burning','utility:dodge','passive:regen','attack:range','attack:sunder'],
@@ -53,9 +53,30 @@ export function tutorialBotPick(match,index){
  return {card,chassisIndex:player.squad.findIndex(u=>canEquip(u,card)),passiveSlot:0};
 }
 export function tutorialLesson(round){return lessons[round-1]||null;}
-export function tutorialResult(result){
+// Recap observed results without claiming a particular module caused a win.
+export function tutorialResult(result,draft=null,match=null){
  const lesson=tutorialLesson(result.round);
  if(!lesson)return '';
- if(result.round===1)return (result.damage[0]>0?'You lost '+result.damage[0]+' match HP, but you still have '+result.remaining[0]+'. ':'You survived the exhibition! Even a loss would only cost match HP. ')+lesson.result;
- return lesson.result;
+ const own=result.combatReport?.filter(u=>u.owner===0)||[];
+ const pick=draft?.picks?.find(p=>p.player===0);
+ const card=draft?.originalPool?.find(c=>c.uid===pick?.uid);
+ const position=match?.draft?.order?.indexOf(0);
+ if(result.round===1){
+  const recovery=result.damage[0]>0?'You lost '+result.damage[0]+' match HP, with '+result.remaining[0]+' left. ':'You survived the exhibition! ';
+  const nextPick=position>=0?' You draft '+['first','second','third','fourth'][position]+' next round.':'';
+  return recovery+lesson.result+' Lower placements draft earlier.'+nextPick;
+ }
+ if(result.round===2){
+  const opening=card?.kind==='unit'?'You recruited '+card.name.replace('Recruit ','')+'. ':pick?.skipped?'You kept your current squad. ':pick?'You invested in an existing fighter. ':'';
+  return opening+lesson.result;
+ }
+ if(result.round===3){
+  const prevented=Math.round(own.reduce((n,u)=>n+(u.prevented||0),0));
+  const evaded=own.reduce((n,u)=>n+(u.evaded||0),0);
+  const observations=[prevented>0?prevented+' damage blocked':'',evaded>0?evaded+' attacks evaded':''].filter(Boolean);
+  return (observations.length?'Your squad: '+observations.join(' · ')+'. ':'')+lesson.result+' See Combat breakdown for your squad’s performance.';
+ }
+ const placement=result.ranking.indexOf(0);
+ const observed=placement===0?'You won the final exercise. ':placement>=0?'You finished '+['first','second','third','fourth'][placement]+'. ':'';
+ return observed+lesson.result+' You can now try Solo or Quick Play. Replay this training in Options anytime.';
 }

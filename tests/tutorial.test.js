@@ -33,3 +33,13 @@ test('ordinary match has no scripted opponents or draft overrides',()=>{
  const m=createMatch(undefined,TUTORIAL_SEED);draftPool(m);
  assert.ok(m.players.every(p=>p.squad.length===1));assert.equal(m.draft.pool.length,6);
 });
+
+test('recaps explain actual match HP, draft priority, recruitment and completion',()=>{
+ const result={round:1,ranking:[1,2,3,0],damage:[9,0,3,6],remaining:[91,100,97,94]};
+ assert.match(tutorialResult(result,null,{draft:{order:[0,3,2,1]}}),/9 match HP.*91 left.*draft first/);
+ const recruit={picks:[{player:0,uid:'2-0'}],originalPool:[{uid:'2-0',kind:'unit',name:'Recruit Ranged'}]};
+ assert.match(tutorialResult({...result,round:2},recruit),/You recruited Ranged/);
+ assert.match(tutorialResult({...result,round:2},{picks:[{player:0,skipped:true}],originalPool:[]}),/kept your current squad/);
+ assert.match(tutorialResult({...result,round:3,combatReport:[{owner:0,prevented:12,evaded:2},{owner:1,prevented:99}]}),/12 damage blocked · 2 attacks evaded/);
+ assert.match(tutorialResult({...result,round:4,ranking:[0,1,2,3]}),/won the final exercise.*Solo or Quick Play/);
+});
