@@ -46,7 +46,7 @@ export function planTerrainRoute(state,u,goal){
  if(!layers&&!patches.length)return null;
  if(!legal(arena,goal,r))return null;
  const path=(a,b)=>distance(a,b)<.01?[]:navigationPath(a,b,arena,r,{damageWeight:u.chassis.passives.includes('wake')?0:2});
- const refined=state.objectivePolicy==='unified-v2',skill=objectiveCompetence(u);
+ const refined=(state.objectivePolicy??'unified-v2')==='unified-v2',skill=objectiveCompetence(u);
  let best=null;
  const offer=(steps,f,extra=0)=>{
   const value=cost(u,f,refined)+extra;
