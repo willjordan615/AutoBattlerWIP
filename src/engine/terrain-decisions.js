@@ -50,7 +50,16 @@ export function hazardPosition(state,u,target,st,enemies){
   const rank=(canAttack?2.2:0)-f.seconds*.85-f.damage/Math.max(5,u.hp)*4;
   if(!best||rank>best.rank)best={point:p,rank,canAttack,forecastDamage:f.damage};
  }
- if(!best)return null;
+ if(!best){
+  // If no safe attack position exists, a brief hold may draw a pursuing
+  // enemy out of harmful terrain. Never wait under an available attack.
+  const old=u.objectivePlan,started=old?.kind==='hazard-hold'?old.started:state.time;
+  if(current<1&&targetHarm>=1&&target.focus===u.id&&
+     !enemies.some(e=>access(state,e,e,u,stats(e)))&&
+     !(u.hazardHoldCooldown>state.time)&&state.time-started<1.25)
+   return {kind:'hazard-hold',point:copy(u),started,score:2.2};
+  return null;
+ }
  // Escaping damage is a high priority; safe attack positions also compete
  // with ordinary pursuit rather than overriding a useful attack.
  return {kind:'hazard-position',point:best.point,score:current>=1?5+Math.min(4,current/Math.max(5,u.hp)*12)+best.rank:2.5+best.rank,forecastDamage:best.forecastDamage};
@@ -66,8 +75,9 @@ export function wakeTeamProposal(state,u,st,enemies,goal){
  if(!allies.length)return null;
  const r=radiusOf(u)+3,path=physicalLineClear(u,goal,state.arena,r,true)?[goal]:navigationPath(u,goal,state.arena,r);
  if(!path?.length)return null;
- const next=lookAhead(u,path),d=distance(u,next);
- if(d<5||forecastWalk(state,u,[next]).damage<1)return null;
+ const next=lookAhead(u,[path[0]]),d=distance(u,next);
+ const damage=forecastWalk(state,u,[next]).damage;
+ if(d<5||!Number.isFinite(damage)||damage<1)return null;
  const dx=(next.x-u.x)/d,dy=(next.y-u.y)/d;
  const along=p=>(p.x-u.x)*dx+(p.y-u.y)*dy;
  const across=p=>Math.abs((p.x-u.x)*dy-(p.y-u.y)*dx);
@@ -90,10 +100,35 @@ export function wakeTeamProposal(state,u,st,enemies,goal){
  const started=old?.kind==='wake-wait'?old.started:state.time;
  if(state.time-started>=1.35)return null;
  // Only wait at the crossing itself, not for a distant speculative hazard.
- const near=lookAhead(u,path,32);
+ const near=lookAhead(u,[path[0]],32);
  if(forecastWalk(state,u,[near]).damage<.4)return null;
  return {kind:'wake-wait',point:copy(u),allyId:ally.id,started,score:2.25};
 }
+// Shared goal-following context, not an imposed formation. A leading
+// fighter can briefly let a visible traveling ally catch up.
+export function rallyTravelProposal(state,u,st,enemies,goal){
+ if(!terrainTeamworkEnabled(state)||!goal||enemies.length||distance(u,goal)<70||
+    groundDanger(state,u,u,1)>=.5||u.rallyTravelCooldown>state.time)return null;
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(u,a)>95&&distance(u,a)<150&&clearLine(u,a,state.arena));
+ if(!allies.length)return null;
+ const r=radiusOf(u)+3,route=physicalLineClear(u,goal,state.arena,r,true)?[goal]:navigationPath(u,goal,state.arena,r);
+ if(!route?.length)return null;
+ const d=distance(u,route[0]);if(d<10)return null;
+ const dx=(route[0].x-u.x)/d,dy=(route[0].y-u.y)/d;
+ const ally=allies.find(a=>{
+  const ag=a.objectivePlan?.contextGoal||a.navigation?.travelGoal||state.exploration?.goals?.[a.id];
+  const along=(a.x-u.x)*dx+(a.y-u.y)*dy;
+  const across=Math.abs((a.x-u.x)*dy-(a.y-u.y)*dx);
+  return ag&&distance(ag,goal)<100&&along<-80&&across<70&&
+   (a.objectivePlan?.kind==='travel'||a.objectivePlan?.kind==='recover'||a.navigation?.travelGoal);
+ });
+ if(!ally)return null;
+ const started=u.objectivePlan?.kind==='rally-wait'?u.objectivePlan.started:state.time;
+ if(state.time-started>=.9)return null;
+ return {kind:'rally-wait',point:copy(u),allyId:ally.id,started,score:1.45};
+}
 export function teamTerrainEnded(state,u,previous,next){
+ if(previous?.kind==='hazard-hold'&&next?.kind!=='hazard-hold')u.hazardHoldCooldown=state.time+2;
+ if(previous?.kind==='rally-wait'&&next?.kind!=='rally-wait')u.rallyTravelCooldown=state.time+2.5;
  if(previous?.kind==='wake-wait'&&next?.kind!=='wake-wait'&&next?.kind!=='wake-follow')u.wakeWaitCooldown=state.time+2.5;
 }
