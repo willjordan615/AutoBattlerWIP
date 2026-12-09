@@ -57,9 +57,10 @@ function draw(){
  drawTerrain(b);
  for(const u of b.units){
   if(u.hp<=0)continue;
-  if($('routes').checked&&u.navigation?.path?.length){
+  const path=u.terrainGoal?.path||u.navigation?.path;
+  if($('routes').checked&&path?.length){
    ctx.strokeStyle=color[u.owner];ctx.globalAlpha=.65;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(u.x,u.y);
-   for(const p of u.navigation.path)ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+   for(const p of path)ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   }
   const r=radiusOf(u);
   ctx.beginPath();ctx.arc(u.x,u.y,r,0,Math.PI*2);ctx.fillStyle=color[u.owner];ctx.fill();ctx.strokeStyle='#181c19';ctx.lineWidth=2;ctx.stroke();
