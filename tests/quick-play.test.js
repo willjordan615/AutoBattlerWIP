@@ -310,3 +310,16 @@ test('explicit confirmation overrides staged intent and it never leaks to the ne
  assert.equal(result.match.draft.picks[0].uid,cards[1].uid);
  assert.equal(q.get(a[1].token).draftIntent,null);
 });
+
+test('match profile lookup is session-bound, excludes self, bots and departed seats, and resolves privacy on demand',()=>{
+ const {q}=setup();const guest=id=>({id,name:'Player '+id});
+ const a=q.join('bruiser',guest('a')),b=q.join('rogue',guest('b')),c=q.join('ranged',guest('c'));
+ const h='a'.repeat(32);let publicB=true;
+ const resolve=id=>id==='b'&&publicB?h:null;
+ assert.throws(()=>q.profiles(a.token,'a',resolve),/No active match/);
+ q.ready(a.token,{ready:true},'a');q.ready(b.token,{ready:true},'b');q.ready(c.token,{ready:true},'c');
+ assert.throws(()=>q.profiles(a.token,'b',resolve),/Session expired/);
+ assert.deepEqual(q.profiles(a.token,'a',resolve),{players:[{seat:1,name:'Player b',profile:h},{seat:2,name:'Player c',profile:null}]});
+ publicB=false;assert.equal(q.profiles(a.token,'a',resolve).players[0].profile,null);
+ q.leave(b.token,'b');assert.deepEqual(q.profiles(a.token,'a',resolve).players,[{seat:2,name:'Player c',profile:null}]);
+});

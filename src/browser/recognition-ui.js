@@ -309,5 +309,5 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(threshold<60||threshold<=courtyardMilestone)return;
   courtyardMilestone=threshold;queue.add({kind:'courtyard',value:threshold});playTicker();
  }
- return {sync,identityChanged,courtyard};
+ return {sync,identityChanged,courtyard,openPublic};
 }

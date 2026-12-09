@@ -119,7 +119,10 @@ try{
  assert.equal(await tickerPage.locator('#achievementTicker').isVisible(),false,'ticker hidden once drafting begins');
  assert.equal(await tickerPage.locator('#restart').isVisible(),false);
  await tickerPage.locator('#matchMenu').click();
- await tickerPage.locator('#draftRestartDialog').waitFor({state:'visible'});
+    await tickerPage.locator('#matchMenuDialog').waitFor({state:'visible'});
+    assert.equal(await tickerPage.locator('#draftRestartDialog').isVisible(),false,'menu opens without exit warning');
+    await tickerPage.locator('#matchMenuExit').click();
+    await tickerPage.locator('#draftRestartDialog').waitFor({state:'visible'});
  assert.equal(await tickerPage.locator('#draftRestartConfirm').textContent(),'Leave match');
  await tickerPage.locator('#draftRestartConfirm').click();
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
@@ -311,13 +314,17 @@ try{
    const menuBounds=await page.locator('#matchMenu').boundingBox(),confirmBounds=await page.locator('#advance').boundingBox();
    assert.ok(menuBounds.y+menuBounds.height<confirmBounds.y,'match menu physically separated from confirm');
    await page.locator('#matchMenu').click();
-   await page.locator('#draftRestartDialog').waitFor({state:'visible'});
+    await page.locator('#matchMenuDialog').waitFor({state:'visible'});
+    assert.equal(await page.locator('#draftRestartDialog').isVisible(),false,'menu opens without exit warning');
+    await page.locator('#matchMenuExit').click();
+    await page.locator('#draftRestartDialog').waitFor({state:'visible'});
    assert.equal(await page.locator('#draftRestartCancel').evaluate(el=>document.activeElement===el),true,'safe action focused');
    await page.locator('#draftRestartCancel').click();
    assert.equal(await page.locator('#layout').getAttribute('data-phase'),'draft');
    assert.equal(await page.locator('#choices .draft-card.selected').textContent(),selected,'cancel preserves selection');
    await page.locator('#matchMenu').click();await page.keyboard.press('Escape');
-   assert.equal(await page.locator('#draftRestartDialog').isVisible(),false,'Escape cancels restart');
+   assert.equal(await page.locator('#matchMenuDialog').isVisible(),false,'Escape closes match menu');
+    assert.equal(await page.locator('#draftRestartDialog').isVisible(),false,'Escape never initiates restart');
   }
   await page.evaluate(()=>window.scrollTo(0,0));
   if(width<1101){

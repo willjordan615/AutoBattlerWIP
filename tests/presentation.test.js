@@ -187,7 +187,8 @@ test('active match exit lives in a separate HUD menu and requires confirmation',
  assert.match(html,/<button id="draftRestartConfirm" type="button"/);
  assert.ok(game.includes("$('restart').onclick=requestRestart"));
  assert.ok(game.includes("if(!activeMatchView()){reset();return;}"));
- assert.ok(game.includes("$('matchMenu').onclick=requestRestart"));
+ assert.ok(game.includes("$('matchMenu').onclick=openMatchMenu"));assert.ok(game.includes("$('matchMenuExit').onclick=requestRestart"));
+ assert.match(html,/<dialog id="matchMenuDialog"/);assert.match(html,/id="matchMenuSelf"/);assert.match(html,/id="matchMenuRoster"/);
  assert.ok(game.includes("$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()"));
  assert.match(html,/<button id="matchMenu"[^>]*aria-haspopup="dialog" hidden>/);
  assert.ok(read('presentation.css').includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));

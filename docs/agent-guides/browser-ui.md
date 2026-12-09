@@ -70,3 +70,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Restart/Leave match during module selection requires a native confirmation dialog with Keep playing focused by default; cancellation preserves the current choice and assignment. Quick Play timing continues unchanged and leaving the draft phase closes the dialog. Explicitly confirming uses the ordinary reset path; other phases retain their existing controls.
 
 - All active match phases (draft, combat, round results) expose Restart/Leave only through a separate ellipsis Match menu in the functional HUD; never place the destructive action next to draft or progression controls. Keep the safe-first confirmation and dismiss it on phase changes. Queue cancellation, Back and final results remain unchanged.
+
+- The ellipsis opens a real Match menu with Keep playing, Your profile, current Quick Play human opponent profile lookups, and a separately labeled destructive Leave/Restart match action at the bottom. Only the latter opens the confirmation. Profile actions do not pause authoritative clocks.

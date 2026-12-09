@@ -156,3 +156,10 @@ test('aftermath eligibility is scoped to the exact completed match and shares me
  advance(DAY);assert.equal(r.read('a').recentMatchId,null);
  assert.deepEqual(eligibleRivals(r.read('a'),'next'),[]);
 });
+
+test('match profile handles require current public opt-in and enabled recognition',t=>{
+ const {r}=fixture(t);assert.equal(r.publicProfileHandle('a'),null);
+ r.setPrivate('a',false);const handle=r.publicProfileHandle('a');assert.match(handle,/^[a-f0-9]{32}$/);assert.equal(r.publicProfile(handle).name,'Player a');
+ r.setPrivate('a',true);assert.equal(r.publicProfileHandle('a'),null);assert.equal(r.publicProfile(handle),null);
+ r.setPrivate('a',false);r.set('a',{enabled:false,publicHighlights:false});assert.equal(r.publicProfileHandle('a'),null);
+});

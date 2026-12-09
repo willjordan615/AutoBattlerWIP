@@ -162,6 +162,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({onFini
     if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
     if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));
+    if(path==='/api/quick/profiles'&&req.method==='GET')return json(res,200,service.profiles(id,guest.id,accountId=>history.recognition.publicProfileHandle(accountId)));
     if(path==='/api/quick/ready'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.ready(id,v,guest.id));}
     if(path==='/api/quick/stage'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.stage(id,v,guest.id));}
     if(path==='/api/quick/pick'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.pick(id,v,guest.id));}

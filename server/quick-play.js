@@ -171,6 +171,16 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   intentionalPick(g,s,card,input);advanceDraft(g,t);
   return state(s);
  }
+ // Match-scoped lookup, never exposes account IDs.
+ function profiles(id,guestId,resolvePublicHandle=()=>null){
+  const s=authenticate(id,guestId),g=games.get(s.game);
+  if(!g)fail(409,'No active match');
+  return {players:g.humans.flatMap((human,seat)=>{
+   if(!human||human.left||seat===s.seat)return [];
+   const handle=human.guestId?resolvePublicHandle(human.guestId):null;
+   return [{seat,name:g.match.players[seat].name,profile:typeof handle==='string'&&/^[a-f0-9]{32}$/.test(handle)?handle:null}];
+  })};
+ }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {join,get,recover,connection,ready,stage,pick,leave,pump,hasActiveGuest,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }

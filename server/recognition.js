@@ -129,6 +129,7 @@ export function openRecognition(db,{now=Date.now}={}){
    return read(id);
   });
  }
+ function publicProfileHandle(id){return profile.get(id)?.enabled?publicHandle.get(id)?.handle||null:null;}
  function publicProfile(handle){
   if(typeof handle!=='string'||!/^[a-f0-9]{32}$/.test(handle))return null;
   const a=publicAccount.get(handle);
@@ -203,5 +204,5 @@ export function openRecognition(db,{now=Date.now}={}){
    return entry;
   });
  }
- return {read,set,setPrivate,publicProfile,record,award,feed};
+ return {read,set,setPrivate,publicProfile,publicProfileHandle,record,award,feed};
 }
