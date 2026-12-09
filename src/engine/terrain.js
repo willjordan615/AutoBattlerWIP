@@ -1,5 +1,4 @@
-// Renderer-independent rectangular terrain definitions. No simulation effects
-// are applied here: consumers explicitly choose movement, sight or projectile rules.
+// Renderer-independent rectangular terrain definitions and spatial layers.
 export const TERRAIN_TAGS=Object.freeze(Object.fromEntries(Object.entries({
  damage:{damagePerSecond:12},
  slow:{speedMultiplier:.5},
@@ -37,7 +36,7 @@ export function defineTerrain(region){
   }else finite(value,key,key==='speedMultiplier'?Number.EPSILON:0);
   resolved[key]=value;
  }
- // Cycle is metadata only until the time-aware terrain effects phase.
+ // Cycles affect ground effects only; geometry remains static.
  let schedule=null;
  if(cycle!==null){
   const period=finite(cycle.period,'period',Number.EPSILON),active=finite(cycle.active,'active');
@@ -100,4 +99,30 @@ export function terrainRouteCost(a,b,regions,{damageWeight=2}={}){
   cost+=length*span*(1+damageWeight*damage/12)/Math.max(.01,speed);
  }
  return cost;
+}
+
+// Fast path for the old maps. Cache only immutable layouts; mutable
+// diagnostic geometry remains immediately observable.
+const layerCache=new WeakMap();
+export function runtimeTerrainLayers(arena){
+ if(!arena.terrain?.length)return null;
+ if(!Object.isFrozen(arena.terrain)||!arena.terrain.every(Object.isFrozen))return terrainLayers(arena);
+ let entry=layerCache.get(arena);
+ if(!entry||entry.terrain!==arena.terrain||entry.obstacles!==arena.obstacles){
+  entry={terrain:arena.terrain,obstacles:arena.obstacles,layers:terrainLayers(arena)};
+  layerCache.set(arena,entry);
+ }
+ return entry.layers;
+}
+export function terrainLayer(arena,key){
+ return runtimeTerrainLayers(arena)?.[key]||arena.obstacles||[];
+}
+export function terrainActive(region,time){
+ if(!region.cycle)return true;
+ const {period,active,offset}=region.cycle;
+ return ((time-offset)%period+period)%period<active;
+}
+export function terrainAt(arena,p,time=0){
+ const regions=runtimeTerrainLayers(arena)?.regions||[];
+ return regions.filter(o=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h&&terrainActive(o,time));
 }
