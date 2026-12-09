@@ -35,7 +35,10 @@ function recoveryProposal(state,u,st,enemies,n){
  // endlessly from the sole opponent or preserve an unproductive last survivor.
  const contested=enemies.some(e=>e.focus!=null&&e.focus!==u.id&&state.units.some(a=>a.id===e.focus&&a.hp>0));
  const allies=state.units.some(a=>a!==u&&a.hp>0&&a.owner===u.owner);
- if(!contested&&!allies&&(!active||exposed(state,u,u,enemies,.6)))return null;
+ // A faster fighter can also shed an opponent's attention when a different
+ // hostile faction is already approaching that pursuer.
+ const relief=enemies.some(e=>e.focus===u.id&&st.speed>stats(e).speed*1.12&&enemies.some(a=>a!==e&&a.owner!==e.owner&&a.focus===e.id&&distance(a,e)<stats(a).range+stats(a).speed*1.2&&clearLine(a,e,state.arena)));
+ if(!contested&&!allies&&!relief&&(!active||exposed(state,u,u,enemies,.6)))return null;
  if((u.recuperationCooldown||0)>state.time)return null;
  if(state.time>=((active?old.started:state.time)+7))return null;
  if(active&&safePoint(state,u,old.point,enemies)){
@@ -58,10 +61,10 @@ function recoveryProposal(state,u,st,enemies,n){
 // is insufficient. The profile cannot invent knowledge outside perception.
 function opportunismProposal(state,u,st,enemies,n){
  const engaged=enemies.filter(e=>enemies.some(other=>other!==e&&other.owner!==e.owner&&
-   e.focus===other.id&&distance(e,other)<=stats(e).range+10&&attackLine(e,other,state.arena,stats(e))&&
+   e.focus===other.id&&distance(e,other)<=stats(e).range+Math.max(10,stats(e).speed*.85)&&attackLine(e,other,state.arena,stats(e))&&
    (e.attack||other.focus===e.id)));
  if(!engaged.length||exposed(state,u,u,enemies,.6)||groundDanger(state,u)>0)return null;
- if(enemies.some(e=>e.focus===u.id&&distance(u,e)<=stats(e).range+stats(e).speed*.8))return null;
+ if(enemies.some(e=>e.focus===u.id&&distance(u,e)<=stats(e).range+stats(e).speed*.8&&attackLine(e,u,state.arena,stats(e))))return null;
  // The window closes when a target is weak or when any safe productive
  // attack becomes available. It never delays an isolated duel.
  if(engaged.some(e=>e.hp/e.maxHp<=.45||e.hp<=Math.max(1,st.damage-stats(e).defense)))return null;
