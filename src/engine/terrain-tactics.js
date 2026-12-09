@@ -41,7 +41,7 @@ function pressure(state,p,enemies){
 // Bonus for a plausible game knockback outcome, never a substitute for
 // the authoritative displacement resolver or for ordinary attack access.
 export function terrainDisplacementValue(state,u,p,target,st){
- if(!target||!st.knockback||distance(p,target)>st.range||!attackLine(p,target,state.arena,st))return 0;
+ if(!state.arena.terrain?.length||!target||!st.knockback||distance(p,target)>st.range||!attackLine(p,target,state.arena,st))return 0;
  const stability=target.steadfastUntil>state.time?1+(target.steadfastStrength||0):1;
  return terrainPushValue(state,p,target,st.knockback*KNOCKBACK_PER_STACK/stability);
 }
