@@ -8,17 +8,17 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-// Matched calibration supports conservative mobility as the shared default.
+// Release candidate: refined target and reaction recognition plus conservative mobility.
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
  if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production')return false;
  if(s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return s.opportunityBackgroundMobility===true&&group==='mobility';
  if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
- return !group||group==='mobility';
+ return !group||['mobility','target','reaction'].includes(group);
 };
 export const conservativeOpportunities=s=>['conservative','refined'].includes(s.opportunityCalibration)||s.opportunityRecognition!==true;
 const calibrated=conservativeOpportunities;
-export const refinedOpportunities=s=>s.opportunityCalibration==='refined';
+export const refinedOpportunities=s=>s.opportunityCalibration==='refined'||s.opportunityRecognition==null&&s.opportunityCalibration==null;
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);

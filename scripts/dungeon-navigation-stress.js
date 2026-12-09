@@ -12,7 +12,7 @@ import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
 const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'];
-export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null,opportunityRecognition=false,opportunityGroups=null,opportunityCalibration=null,opportunityBackgroundMobility=false}={}){
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null,opportunityRecognition=undefined,opportunityGroups=null,opportunityCalibration=null,opportunityBackgroundMobility=false}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
  const layout=generateDungeon(seed,depth),utilities=!mode.endsWith('walk')&&!mode.startsWith('solo');
  const loadout=mode.endsWith('drafted')?'drafted':utilities?'utility':'bare';

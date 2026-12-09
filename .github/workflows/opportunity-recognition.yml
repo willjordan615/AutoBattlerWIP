@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [live, liveTarget, liveReaction, livePosition, liveCombined]
+        arm: [live, liveReady, liveAll, readyAll]
         seedset: ['1', '2']
     env:
       OPPORTUNITY_HELD_OUT: ${{ matrix.seedset }}
