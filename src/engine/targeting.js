@@ -207,7 +207,7 @@ function selectTarget(state,u,enemies){
  }
  let best=null,score=-Infinity;
  const old=current?targetScoreDetails(state,u,current):null;
- const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
+ const accessibleAlternative=(state.aiExperiment??'production')==='production'&&current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
   const detail=targetScoreDetails(state,u,e);
   let value=detail.total;
