@@ -120,3 +120,21 @@ test('local courtyard announcements survive public refresh without being sent to
  assert.equal(q.take(),'Your company defeated 60 Withered in the courtyard.');
  q.add({kind:'courtyard',value:60});assert.equal(q.take(),null);
 });
+
+test('public profile and sender attribution require explicit opt-in; privacy revokes links and attribution',t=>{
+ const {r,record,advance}=fixture(t);record();
+ assert.equal(r.read('a').private,true);
+ r.setPrivate('a',false);r.setPrivate('b',false);
+ const handle=r.feed().find(h=>h.name==='Player a').profile;
+ assert.equal(r.publicProfile(handle).name,'Player a');
+ for(const id of ['a','c'])assert.equal(r.award(id,{handle:r.read(id).recent.find(o=>o.name==='Player b').handle,kind:'well-played'}).status,200);
+ let event=r.feed().find(h=>h.kind==='props-well-played');
+ assert.deepEqual(event.senders,[{name:'Player a',profile:handle}]);
+ assert.equal(highlightText(event),'Player b received 2 GGs from Player a, a private player.');
+ assert.equal(r.publicProfile(event.profile).honors['well-played'],2);
+ r.setPrivate('a',true);assert.equal(r.publicProfile(handle),null);
+ event=r.feed().find(h=>h.kind==='props-well-played');assert.equal(event.senders,undefined);assert.equal(event.value,2);
+ r.setPrivate('a',false);assert.equal(r.feed().find(h=>h.kind==='props-well-played').senders,undefined);
+ r.setPrivate('b',true);assert.equal(r.publicProfile(event.profile),null);
+ advance(DAY);assert.deepEqual(r.feed(),[]);
+});

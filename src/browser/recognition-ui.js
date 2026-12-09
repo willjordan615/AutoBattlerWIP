@@ -4,7 +4,13 @@ export function highlightText(h){
  if(h.kind.startsWith('props-')){
   const label=HONORS[h.kind.slice(6)];
   if(!label||!Number.isInteger(h.value)||h.value<1)return '';
-  return h.name+' received '+h.value+' '+(label==='Well Played'?(h.value===1?'GG':'GGs'):label+(h.value===1?' commendation':' commendations'))+'.';
+  const award=label==='Well Played'?(h.value===1?'GG':'GGs'):label+(h.value===1?' commendation':' commendations');
+  const senders=Array.isArray(h.senders)?h.senders.filter(s=>typeof s?.name==='string').slice(0,h.value):[];
+  const unknown=h.value-senders.length;
+  if(!senders.length)return h.name+' received '+h.value+' '+award+'.';
+  const names=senders.map(s=>s.name);
+  if(unknown)names.push(unknown===1?'a private player':unknown+' private players');
+  return h.name+' received '+(h.value===1?(label==='Well Played'?'a GG':'a '+award):h.value+' '+award)+' from '+names.join(', ')+'.';
  }
  switch(h.kind){
   case 'victory':return h.name+' won a match in '+h.value+' rounds.';
@@ -82,7 +88,9 @@ export function marqueeDuration(viewportWidth,textWidth){return Math.max(6000,Ma
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false,openQueueStream=url=>new EventSource(url)}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
- const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),gg=$('recognitionGG'),more=$('recognitionMore'),profile=$('recognitionProfile'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
+ const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),more=$('recognitionMore'),profile=$('guestName'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
+ const self=$('recognitionSelf'),privateCheck=$('recognitionPrivate'),selfStatus=$('recognitionSelfStatus'),stats=$('recognitionStats');
+ let profileMode=null,profileRequest=0,feedEntries=new Map();
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
  const queue=createAchievementQueue(),quiet=createQuietTicker(),waiting=createQueueNotice();
  let queueStream=null,activeNotice=false;
@@ -96,6 +104,43 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||'Recognition unavailable');}
   return res.json();
  }
+ function renderHonors(honors){
+  rows.replaceChildren();
+  for(const [kind,label] of Object.entries(HONORS)){
+   const row=node('div','');row.className='recognition-honor';row.append(node('span',label),node('strong',String(honors?.[kind]||0)));rows.append(row);
+  }
+ }
+ function openDialog(mode,title){
+  profileMode=mode;choices.hidden=mode!=='award';rows.hidden=mode==='award';self.hidden=mode!=='self';
+  $('recognitionDialogTitle').textContent=title;
+  if(!dialog.open)dialog.showModal();
+ }
+ async function openPublic(handle){
+  const token=++profileRequest;
+  openDialog('public','Player profile');rows.textContent='Loading profile…';
+  try{
+   const value=await api('/profile?handle='+encodeURIComponent(handle));
+   if(token!==profileRequest||profileMode!=='public'||!dialog.open)return;
+   if(!value)throw Error('Profile unavailable');
+   $('recognitionDialogTitle').textContent=value.name;renderHonors(value.honors);
+  }catch{if(token===profileRequest&&profileMode==='public'&&dialog.open)rows.textContent='Profile private or unavailable.';}
+ }
+ function renderTicker(text){
+  banner.replaceChildren();
+  const entry=feedEntries.get(text);
+  const people=entry?[entry,...(entry.senders||[])]:[];
+  let offset=0;
+  for(const person of people){
+   const i=text.indexOf(person.name,offset);
+   if(i<0)continue;
+   banner.append(doc.createTextNode(text.slice(offset,i)));
+   if(person.profile){
+    const b=node('button',person.name);b.type='button';b.className='ticker-profile-link';b.onclick=()=>openPublic(person.profile);banner.append(b);
+   }else banner.append(doc.createTextNode(person.name));
+   offset=i+person.name.length;
+  }
+  banner.append(doc.createTextNode(text.slice(offset)));
+ }
  function hideTicker(){
   if(tickerTimer!==null)clearTimeout(tickerTimer);
   tickerTimer=null;ticker.dataset.active='false';banner.textContent='';activeFallback=false;activeNotice=false;
@@ -106,7 +151,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(!text){hideTicker();return;}
   activeFallback=!event;activeNotice=!!notice;
   const still=reducedMotion();
-  ticker.dataset.static=String(still);banner.textContent=text;
+  ticker.dataset.static=String(still);renderTicker(text);
   const width=ticker.clientWidth,duration=still?Math.max(5000,Math.min(12000,text.length*55)):marqueeDuration(width,banner.scrollWidth);
   banner.style.setProperty('--ticker-duration',duration+'ms');
   banner.style.setProperty('--ticker-travel',width+'px');
@@ -126,15 +171,14 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(eligible.some(o=>o.handle===prior))select.value=prior;
   else if(eligible.length===1)select.value=eligible[0].handle;
   select.disabled=busy||!eligible.length;
-  gg.disabled=more.disabled=busy||!select.value;
-  profile.disabled=!data?.account||busy;
+  more.disabled=busy||!select.value;
+  privateCheck.checked=data?.private!==false;privateCheck.disabled=busy||!data?.account||!data.enabled;
   select.title=!data?.account?'Your online profile is unavailable.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
   prefs.hidden=!data?.account;
   enabled.checked=!!data?.enabled;publicHighlights.checked=!!data?.publicHighlights;
   enabled.disabled=busy||!data?.account;publicHighlights.disabled=busy||!data?.enabled;
-  rows.replaceChildren();
-  if(data?.account)for(const [kind,label] of Object.entries(HONORS)){
-   const row=node('div','');row.className='recognition-honor';row.append(node('span',label),node('strong',String(data.honors[kind]||0)));rows.append(row);
+  if(profileMode==='self'){
+   if(data?.account)renderHonors(data.honors);else rows.textContent='Online profile unavailable.';
   }
  }
  async function refresh(force=false){
@@ -143,7 +187,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const results=await Promise.allSettled([api('/feed'),prepare().then(()=>api(''))]);
    if(token!==revision)return;
-   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);queue.replace(entries);if(!activeFallback&&!activeNotice&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
+   if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);feedEntries=new Map(entries.map(h=>[highlightText(h),h]));queue.replace(entries);if(!activeFallback&&!activeNotice&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
    refreshAt=Date.now()+60000;
   }finally{if(token===revision)loading=false;}
@@ -196,10 +240,35 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   }catch(e){if(token===revision)privacyStatus.textContent=e.message;}
   finally{if(token===revision){busy=false;paint();}}
  }
- select.onchange=()=>{gg.disabled=more.disabled=busy||!select.value;};
- gg.onclick=()=>award('well-played');
- more.onclick=()=>{choices.hidden=false;rows.hidden=true;$('recognitionDialogTitle').textContent='Commend '+select.selectedOptions[0].textContent;dialog.showModal();};
- profile.onclick=()=>{choices.hidden=true;rows.hidden=false;$('recognitionDialogTitle').textContent='Your honors';dialog.showModal();};
+ select.onchange=()=>{more.disabled=busy||!select.value;};
+ more.onclick=()=>openDialog('award','Give props to '+select.selectedOptions[0].textContent);
+ profile.onclick=async()=>{
+  const token=++profileRequest;
+  openDialog('self',profile.textContent+' · Your profile');stats.textContent='Loading your Quick Play stats…';selfStatus.textContent='';paint();
+  await refresh(true);
+  if(token!==profileRequest||profileMode!=='self'||!dialog.open)return;
+  paint();
+  try{
+   const response=await request('/api/history',{cache:'no-store'});
+   if(!response.ok)throw Error();
+   const history=await response.json();
+   if(token===profileRequest&&profileMode==='self'&&dialog.open)stats.textContent=history.enabled?history.totals.matches+' matches · '+history.totals.wins+' wins · '+history.totals.rounds+' rounds':'Quick Play history off (enable in Options).';
+  }catch{if(token===profileRequest&&profileMode==='self'&&dialog.open)stats.textContent='Match statistics unavailable.';}
+ };
+ privateCheck.onchange=async()=>{
+  if(busy||!data?.account)return;
+  const token=revision,value=privateCheck.checked;
+  busy=true;paint();selfStatus.textContent='Saving…';
+  try{
+   const result=await api('/privacy',{private:value});
+   if(token!==revision)return;
+   if(!result)throw Error('Profile unavailable');
+   data=result;selfStatus.textContent=value?'Profile private.':'Profile public. New props may show your name.';
+   queue.clear();feedEntries.clear();hideTicker();refreshAt=0;
+  }catch(e){if(token===revision)selfStatus.textContent=e.message;}
+  finally{if(token===revision){busy=false;paint();refresh(true);}}
+ };
+ dialog.addEventListener('close',()=>{profileMode=null;profileRequest++;});
  for(const [kind,label] of Object.entries(HONORS)){const b=node('button',label);b.type='button';b.className='secondary';b.onclick=()=>award(kind);choices.append(b);}
  enabled.onchange=save;publicHighlights.onchange=save;
  hideTicker();paint();
@@ -211,7 +280,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   else if(!wasTicker)quiet.defer();
   if(tickerPhase()||view==='options'){refresh(true);playTicker();}
  }
- function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();paint();if(tickerPhase()||phase==='options'){connectQueueNotice();refresh(true);}}
+ function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();profileMode=null;profileRequest++;feedEntries.clear();paint();if(tickerPhase()||phase==='options'){connectQueueNotice();refresh(true);}}
  globalThis.setInterval?.(()=>{
   if(doc.hidden||!tickerPhase())return;
   if(activeNotice&&!waiting.current())hideTicker();

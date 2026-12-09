@@ -133,7 +133,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 /* Plain community controls; no decorative borders or filigree. */
 #recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden]{display:none!important}
 #recognitionMenu{margin:0 0 7px;min-width:0;color:var(--ui-muted)}
-.recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:4px;margin-top:4px}
+.recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-top:4px}
 #recognitionMenu button,#recognitionOpponent{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui}
 #recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:#222d2c;border:1px solid var(--ui-line);border-radius:4px}
 #recognitionStatus{font-size:10px;line-height:1.2;margin:3px 0 0;color:var(--ui-gold)}
@@ -166,7 +166,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #recognitionMenu button:disabled,#recognitionOpponent:disabled{opacity:.55}
 #recognitionMenu button:focus-visible,#recognitionOpponent:focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
 /* A permanent, isolated news lane: text never participates in menu layout. */
-#achievementTicker{position:relative;display:block;width:100%;min-width:0;height:26px;min-height:26px;max-height:26px;overflow:hidden;contain:layout paint size;pointer-events:none;background:transparent;color:#e7e5d8;border:0;box-shadow:none;padding:0;font:600 12px/26px system-ui;}
+#achievementTicker{position:relative;display:block;width:100%;min-width:0;height:26px;min-height:26px;max-height:26px;overflow:hidden;contain:layout paint size;pointer-events:auto;background:transparent;color:#e7e5d8;border:0;box-shadow:none;padding:0;font:600 12px/26px system-ui;}
 #achievementTicker[data-active=true]{background:#182322e6}
 #recognitionBanner{position:absolute;display:block;top:0;left:0;width:max-content;max-width:none;height:26px;line-height:26px;white-space:nowrap;visibility:hidden;transform:translateX(var(--ticker-travel,0px));}
 #achievementTicker[data-active=true][data-static=false] #recognitionBanner{visibility:visible;animation:achievement-pass var(--ticker-duration,12s) linear both;}
@@ -206,3 +206,10 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #codexPanel #stats{display:flex;flex-wrap:wrap;gap:4px}
 #codexPanel #stats span{padding:2px 4px;background:#171b20;border:1px solid #504b40;border-radius:3px}
 @media(orientation:landscape){#codexPanel{height:min(100dvh - 64px,560px);bottom:50%;transform:translateY(50%);min-height:0}}
+
+/* Profile links are text-sized controls; never change the fixed marquee lane. */
+#gameHud #guestName{font:inherit;color:inherit;background:none;box-shadow:none;border:0;padding:0;margin:0;width:auto;min-height:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#recognitionMenu #recognitionBanner .ticker-profile-link{display:inline;font:inherit;color:inherit;background:none;border:0;box-shadow:none;padding:0;margin:0;min-height:0;min-width:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#recognitionSelf[hidden]{display:none!important}
+#recognitionSelf{margin-top:12px}
+#recognitionSelfStatus:empty{display:none}

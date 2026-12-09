@@ -207,7 +207,7 @@ try{
   const menuBox=await page.locator('#decision').boundingBox();
   assert.ok(menuBox.height<240,name+' compact menu with recognition '+menuBox.height);
    await inViewport('#recognitionMenu',name+' recognition');
-   assert.ok(await page.locator('#recognitionGG').isVisible(),name+' commendation access');
+   assert.ok(await page.locator('#recognitionMore').isVisible(),name+' commendation access');
    const ticker=page.locator('#recognitionMenu > #achievementTicker');
    assert.equal(await ticker.count(),1,name+' ticker belongs to recognition panel');
    assert.equal(await ticker.evaluate(el=>el.nextElementSibling?.classList.contains('recognition-bar')),true,name+' ticker directly above props');
