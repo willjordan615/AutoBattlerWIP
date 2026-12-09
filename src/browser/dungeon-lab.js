@@ -1,5 +1,6 @@
 import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
-import {createCourse,stepCourse,courseSummary,courseGoal,COURSE_CHECKPOINTS,COURSE_BRIDGES} from '../dungeon-course.js?v=course-1';
+import {createCourse,stepCourse,courseSummary} from '../dungeon-course.js?v=course-1';
+import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
@@ -8,18 +9,20 @@ let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
 for(const [i,r] of DUNGEON_ROOMS.entries())$('room').add(new Option(r.name,i));
 $('room').add(new Option('Connected chambers','-1'));
 $('room').add(new Option('Expedition circuit','-2'));
-$('room').value='-2';
-function reset(room=-2,connected=false){
- run=room===-2?createCourse(8127,{utilities:$('utilities').checked}):createExpedition(8127,Math.max(0,room),{connected:room===-1||connected});if(!run.course)startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
+$('room').add(new Option('Procedural descent','-3'));
+$('room').value='-3';
+function reset(room=-3,connected=false){
+ const seed=Number($('seed').value)||8127;
+ run=room===-3?createDescent(seed,{utilities:$('utilities').checked}):room===-2?createCourse(seed,{utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course)startRoom(run);paused=false;acc=0;lastStatus='';lastHud=-1;$('pause').textContent='Pause';refresh()}
 function refresh(){
- const b=run.battle,room=run.course?{name:'Expedition Circuit',description:'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
+ const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
  $('description').textContent=room.name+' — '+room.description;
  $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);return card}));
  const records=Object.values(b.diagnostics.units);
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
- if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+COURSE_CHECKPOINTS.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches;}
+ if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
   if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){
@@ -61,8 +64,8 @@ function draw(){
  for(let y=20;y<=500;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(700,y);ctx.stroke()}
  for(const o of b.arena.obstacles){ctx.fillStyle='#2b302c';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a39a7c';ctx.strokeRect(o.x+.5,o.y+.5,o.w-1,o.h-1)}
  drawTerrain(b);
- if(run.course)for(const bridge of COURSE_BRIDGES){const {x,y,w,h}=bridge;ctx.fillStyle='#ad9263';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#e4c68c';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=1;for(let i=x+5;i<x+w;i+=5){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+h);ctx.stroke();}}
- if(run.course){ctx.fillStyle='#a9ce9c';ctx.strokeStyle='#d0edbb';ctx.lineWidth=2;ctx.strokeRect(595,365,70,123);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',630,375);for(const u of b.units.filter(u=>u.owner===0)){const g=courseGoal(u.id);ctx.beginPath();ctx.arc(g.x,g.y,6,0,Math.PI*2);ctx.stroke();}}
+ if(run.course)for(const bridge of run.layout.bridges){const {x,y,w,h}=bridge;ctx.fillStyle='#ad9263';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#e4c68c';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=1;for(let i=x+5;i<x+w;i+=5){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+h);ctx.stroke();}}
+ if(run.course){ctx.fillStyle='#a9ce9c';ctx.strokeStyle='#d0edbb';ctx.lineWidth=2;const goals=run.layout.goals;const minX=Math.min(...goals.map(g=>g.x))-20,minY=Math.min(...goals.map(g=>g.y))-20;ctx.strokeRect(minX,minY,Math.max(...goals.map(g=>g.x))-minX+20,Math.max(...goals.map(g=>g.y))-minY+20);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(run.descent?'DESCEND':'EXIT',goals[1].x,minY+8);for(const u of b.units.filter(u=>u.owner===0)){const g=goals[u.id];ctx.beginPath();ctx.arc(g.x,g.y,6,0,Math.PI*2);ctx.stroke();}}
  for(const z of b.zones||[]){
   if(z.until<=b.time)continue;
   ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);
@@ -88,11 +91,12 @@ function draw(){
 }
 function frame(now){
  const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;
- if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){(run.course?stepCourse:stepExpedition)(run);acc-=STEP}}
+ if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);acc-=STEP}}
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  draw();requestAnimationFrame(frame);
 }
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
+$('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 reset();requestAnimationFrame(frame);
