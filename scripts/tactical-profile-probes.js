@@ -2,14 +2,14 @@
 // draft budget. Track behavior, not just victory. Shared 30 Hz simulation.
 import {ARENAS,STEP,makeChassis,spawn,tick,stats,distance} from '../src/simulation.js';
 import {createMatch,assign,catalog} from '../src/headless.js';
-import {EXPERIMENTAL_TACTICS} from '../src/engine/module-registry.js?v=engine-360-r16';
+import {TACTIC_DEFINITIONS} from '../src/engine/module-registry.js?v=engine-360-r16';
 const equip=(c,kind,key)=>{
  const m=createMatch([c.type],8127);m.players[0].squad=[c];
- const card=catalog.find(c=>c.kind===kind&&c.key===key)||{kind,key,name:EXPERIMENTAL_TACTICS[key]?.name};
+ const card=catalog.find(c=>c.kind===kind&&c.key===key)||{kind,key,name:TACTIC_DEFINITIONS[key]?.name};
  m.phase='draft';m.draft={order:[0],turn:0,picks:[],pool:[{...card,uid:'probe'}]};
  assign(m,0,'probe');return c;
 };
-const cases=['recuperation','opportunism','combatsense'];
+const cases=['recuperation','opportunist','combatsense'];
 function run(seed,arena,key){
  const c=equip(makeChassis('rogue'),'target',key);
  equip(c,'passive','regen');
