@@ -55,6 +55,7 @@ export const MODULE_GLYPHS=Object.freeze({
  "duelist": "M4 4l16 16 M20 4 4 20 M3 8V3h5 M16 3h5v5 M3 16v5h5 M16 21h5v-5",
  "hunter": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 10v4 M10 12h4",
  "aggressor": "M3 21 21 3 M14 3h7v7 M3 13l8 8 M4 4l5 5 M3 9V4h5",
+ "recuperation":"M3 12h7 M7 8l-4 4 4 4 M16 5v14 M10 12h12 M16 5l-3 3 M16 5l3 3",
  "opportunist": "M6 3h12 M6 21h12 M7 3q0 6 5 9-5 3-5 9 M17 3q0 6-5 9 5 3 5 9 M12 13v4",
  "pursuer": "M2 12h17 M14 7l5 5-5 5 M3 5l5 7-5 7 M21 5v14",
  "challenger": "M12 20 4 12q-5-7 2-9 4-1 6 3 2-4 6-3 7 2 2 9Z M8 11h8 M12 7v8",
