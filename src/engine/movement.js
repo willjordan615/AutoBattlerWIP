@@ -158,8 +158,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const objective=unified?selectObjective(state,u,target,st,enemies,state.exploration?.goals?.[u.id]):null;
  if(unified){
   adoptTerrainObjective(state,u,objective);
-  if(objective.kind==='travel'||objective.kind==='recuperate')return goalDirection(state,u,objective.point,st.speed,dt);
-  if(objective.kind==='observe'){u.navigation=null;u.holdingPosition=true;return {x:0,y:0};}
+  if(['travel','recuperate','hazard-position','wake-follow'].includes(objective.kind))return goalDirection(state,u,objective.point,st.speed,dt);
+  if(objective.kind==='observe'||objective.kind==='wake-wait'){u.navigation=null;u.holdingPosition=true;return {x:0,y:0};}
   if(u.navigation?.travelGoal)u.navigation=null;
   if(objective.kind==='engage')u.supportNavigation=null;
  }
