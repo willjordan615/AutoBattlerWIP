@@ -6,19 +6,19 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
 import {navigationPath,navigationCost,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
 
-export function moveTowardGoal(state,u,goal,speed,dt){
+export function goalDirection(state,u,goal,speed,dt){
  const r=radiusOf(u)+3,arena=state.arena;
  const step=Math.max(0,speed*dt);
- if(distance(u,goal)<=2){u.navigation=null;return true}
+ if(distance(u,goal)<=2){u.navigation=null;return {x:0,y:0}}
  const action=routeAction(state,u,goal,dt);
- if(action?.kind==='used'||action?.kind==='wait')return distance(u,goal)<=2;
+ if(action?.kind==='used'||action?.kind==='wait')return {x:0,y:0};
  let nav=u.navigation;
  // A route can be invalidated by body collision or a changed goal. Replan
  // only on invalidation, not every tick, and preserve valid commitments.
  if(!action&&(!nav||!nav.travelGoal||distance(nav.travelGoal,goal)>1e-7||
     !nav.path.length||!physicalLineClear(u,nav.path[0],arena,r,true))){
   const path=navigationPath(u,goal,arena,r);
-  if(!path){u.navigation=null;return false}
+  if(!path){u.navigation=null;return {x:0,y:0}}
   nav=u.navigation={travelGoal:{...goal},path:[...path]};
  }
  // A collision may push a fighter past its waypoint. Allow a later waypoint
@@ -36,7 +36,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
   }
  }
  const waypoint=nav.path[0],gap=distance(u,waypoint);
- if(gap<1e-8)return false;
+ if(gap<1e-8)return {x:0,y:0};
  const yielding=cooperativeYield(state,u,waypoint);
  const heading=yielding?Math.atan2(u.y-yielding.y,u.x-yielding.x):Math.atan2(waypoint.y-u.y,waypoint.x-u.x);
  const length=Math.min(step,yielding?step:gap);
@@ -49,7 +49,11 @@ export function moveTowardGoal(state,u,goal,speed,dt){
   const score=progress*3-actorClearance(state,u,p,dt)*.025;
   if(!best||score>best.score)best={p,angle,score};
  }
- if(best){u.x=best.p.x;u.y=best.p.y;u.facing=best.angle;u.move={x:Math.cos(best.angle),y:Math.sin(best.angle)};u.intent=u.move}
- else{u.move={x:0,y:0};u.intent=u.move}
+ return best&&step>0?{x:(best.p.x-u.x)/step,y:(best.p.y-u.y)/step}:{x:0,y:0};
+}
+export function moveTowardGoal(state,u,goal,speed,dt){
+ const dir=goalDirection(state,u,goal,speed,dt),step=Math.max(0,speed*dt);
+ if(dir.x||dir.y){u.x+=dir.x*step;u.y+=dir.y*step;u.facing=Math.atan2(dir.y,dir.x);}
+ u.move=dir;u.intent=dir;
  return distance(u,goal)<=2;
 }
