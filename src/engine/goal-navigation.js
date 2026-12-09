@@ -4,12 +4,14 @@ import {cooperativeYield} from './cooperative-traffic.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
-import {navigationPath,navigationCost,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
+import {navigationPath,navigationCost,physicalLineClear,actorClearance,recoverClearance} from './navigation.js?v=engine-360-r16';
 
 export function goalDirection(state,u,goal,speed,dt){
  const r=radiusOf(u)+3,arena=state.arena;
  const step=Math.max(0,speed*dt);
  if(distance(u,goal)<=2){u.navigation=null;return {x:0,y:0}}
+ const recovery=recoverClearance(state,u,step);
+ if(recovery){u.navigation=null;u.assistedRoute=null;return recovery;}
  const action=routeAction(state,u,goal,dt);
  if(action?.kind==='used'||action?.kind==='wait')return {x:0,y:0};
  let nav=u.navigation;
