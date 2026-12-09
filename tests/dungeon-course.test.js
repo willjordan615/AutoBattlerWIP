@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STEP,bound,distance,stats} from '../src/simulation.js';
-import {createCourse,stepCourse,courseGoal,courseSummary,COURSE_ARENA,COURSE_ENEMIES,COURSE_CHECKPOINTS} from '../src/dungeon-course.js';
+import {createCourse,stepCourse,courseGoal,courseSummary,COURSE_ARENA,COURSE_ENEMIES,COURSE_CHECKPOINTS,COURSE_BRIDGES} from '../src/dungeon-course.js';
+import {physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
+import {defineTerrain,terrainActive} from '../src/engine/terrain.js?v=engine-360-r16';
 import {perceivedOpponents} from '../src/engine/exploration.js?v=engine-360-r16';
 test('expedition has all resident enemies and all eight terrain tags at tick zero',()=>{
  const run=createCourse(),b=run.battle;
@@ -43,4 +45,18 @@ test('continuous expedition traverses all halls using real combat without resett
  assert.equal(summary.checkpoints,COURSE_CHECKPOINTS.length,detail);
  assert.ok(summary.wakePatches>0,detail);
  for(const u of b.units.filter(u=>u.owner===0&&u.hp>0))assert.ok(distance(u,courseGoal(u.id))<=3);
+});
+
+test('bridge is walkable through the pit using standard movement geometry',()=>{
+ const bridge=COURSE_BRIDGES[0],mid=bridge.y+bridge.h/2;
+ const a={x:bridge.x-30,y:mid},b={x:bridge.x+bridge.w+30,y:mid};
+ assert.ok(physicalLineClear(a,b,COURSE_ARENA,18,true));
+ assert.equal(physicalLineClear({...a,y:45},{...b,y:45},COURSE_ARENA,18,true),false);
+});
+test('traps activate independently using normal periodic terrain rules',()=>{
+ const traps=COURSE_ARENA.terrain.filter(z=>z.tags.includes('periodic')).map(defineTerrain);
+ assert.equal(traps.length,2);
+ assert.notEqual(traps[0].cycle.period,traps[1].cycle.period);
+ assert.ok(terrainActive(traps[0],1));assert.equal(terrainActive(traps[1],1),false);
+ assert.equal(terrainActive(traps[0],3),false);assert.ok(terrainActive(traps[1],3));
 });
