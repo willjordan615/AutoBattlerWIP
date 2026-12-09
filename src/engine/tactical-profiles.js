@@ -6,7 +6,7 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
-export const tacticalProfilesEnabled=s=>s.objectivePolicy==='unified-v2'&&s.experimentalTactics===true&&(s.aiExperiment??'production')==='production';
+export const tacticalProfilesEnabled=s=>(s.objectivePolicy??'unified-v2')==='unified-v2'&&s.experimentalTactics!==false&&(s.aiExperiment??'production')==='production';
 export const profileCopies=(u,k)=>Math.min(3,u.chassis.tactics?.[k]||(k==='opportunist'?u.chassis.weights?.opportunist||0:0));
 const exposed=(state,u,p,enemies,forecast=0)=>enemies.some(e=>{
  const st=stats(e);
