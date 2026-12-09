@@ -12,7 +12,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  // A route can be invalidated by body collision or a changed goal. Replan
  // only on invalidation, not every tick, and preserve valid commitments.
  if(!nav||!nav.travelGoal||distance(nav.travelGoal,goal)>1e-7||
-    !nav.path.length||!physicalLineClear(u,nav.path[0],arena,r)){
+    !nav.path.length||!physicalLineClear(u,nav.path[0],arena,r,true)){
   const path=navigationPath(u,goal,arena,r);
   if(!path){u.navigation=null;return false}
   nav=u.navigation={travelGoal:{...goal},path:[...path]};
@@ -26,7 +26,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  let best=null;
  for(const offset of [0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2]){
   const angle=heading+offset,p={x:u.x+Math.cos(angle)*length,y:u.y+Math.sin(angle)*length};
-  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r))continue;
+  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
   // Prefer forward progress; modest local traffic pressure permits yielding.
   const progress=(gap-distance(p,waypoint))/Math.max(.001,length);
   const score=progress*3-actorClearance(state,u,p,dt)*.025;
