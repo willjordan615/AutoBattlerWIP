@@ -6,6 +6,7 @@ on:
       - 'src/dungeon-*.js'
       - 'scripts/dungeon-navigation-stress.js'
       - 'scripts/tactical-build-probes.js'
+      - 'scripts/tactical-profile-probes.js'
       - '.github/workflows/dungeon-navigation-stress.yml'
   workflow_dispatch:
     inputs:
@@ -42,6 +43,10 @@ jobs:
         run: |
           node scripts/tactical-build-probes.js > tactical-build-probes.json
           node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('tactical-build-probes.json'));for(const row of r.aggregate)console.log(JSON.stringify(row));"
+      - name: Candidate tactical profile probes
+        run: |
+          node scripts/tactical-profile-probes.js > tactical-profile-probes.json
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('tactical-profile-probes.json'));for(const row of r.aggregate)console.log(JSON.stringify(row));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,3 +56,4 @@ jobs:
             arena-navigation-comparison.json
             objective-comparison.json
             tactical-build-probes.json
+            tactical-profile-probes.json
