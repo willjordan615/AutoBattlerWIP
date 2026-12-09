@@ -88,7 +88,7 @@ export function coverReentry(state,u,st,enemies){
   const enemyDps=Math.max(1,stats(enemy).damage-stats(ally).defense)/Math.max(.3,stats(enemy).rate);
   const allyWindow=ally.hp/enemyDps;
   if(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)||groundDanger(state,u,route.point,1)>=1)continue;
-  const otherThreat=enemies.some(e=>e!==enemy&&usable(state,e,route.point,stats(e))&&e.focus!==ally.id);
+  const otherThreat=enemies.some(e=>e!==enemy&&distance(e,route.point)<=stats(e).range&&attackLine(e,route.point,state.arena,stats(e))&&e.focus!==ally.id);
   if(otherThreat)continue;
   const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35;
   if(!best||score>best.score)best={kind:'rejoin',point:route.point,targetId:enemy.id,allyId:ally.id,started:continuing?old.started:state.time,score};
