@@ -71,7 +71,7 @@ export function terrainPositionValue(state,u,p){
   if(o.blocksMovement)continue;
   const f=influence(p,o);
   if(!f)continue;
-  value+=f*(o.healingPerSecond/8*missing*3+o.interest*.15-o.damagePerSecond/12*(1+missing*2)-Number(o.lethal)*8);
+  value+=f*(o.healingPerSecond/8*missing*3+o.interest*.15-(wakeSafe(state,u,p)?0:o.damagePerSecond/12*(1+missing*2))-Number(o.lethal)*8);
  }
  return value;
 }
