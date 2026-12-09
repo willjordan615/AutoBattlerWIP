@@ -1,6 +1,6 @@
 // Shared goal-directed travel: routes use the same static graph and physical
 // clearance as combat. No targeting, attack decisions, or encounter rules.
-import {measure} from './telemetry.js?v=engine-360-r16';
+import {cooperativeYield} from './cooperative-traffic.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
@@ -37,20 +37,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  }
  const waypoint=nav.path[0],gap=distance(u,waypoint);
  if(gap<1e-8)return false;
- // A stopped traveler yields briefly to an allied traveler closer to its
- // next waypoint. Use observed net motion, not intended velocity, and a
- // deterministic tie-break. Ordinary combat and enemy collisions are unchanged.
- const recent=u.motion?.find(p=>p.time>=state.time-.65);
- const jammed=recent&&state.time-recent.time>.5&&distance(u,recent)<2;
- const ally=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.navigation?.travelGoal&&distance(u,a)<radiusOf(u)+radiusOf(a)+14&&a.navigation.path?.length).sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id)[0];
- if(jammed&&ally&&!(u.travelYield?.until>state.time)&&!(ally.travelYield?.until>state.time)){
-  const ag=distance(ally,ally.navigation.path[0]),ug=distance(u,waypoint);
-  if(ug>ag+1||Math.abs(ug-ag)<=1&&u.id>ally.id){
-   u.travelYield={id:ally.id,until:state.time+.8};
-   measure(state,u,'navigation','yieldCommitments');
-  }
- }
- const yielding=u.travelYield?.until>state.time&&state.units.find(a=>a.id===u.travelYield.id&&a.hp>0&&a.owner===u.owner&&a.navigation?.travelGoal);
+ const yielding=cooperativeYield(state,u,waypoint);
  const heading=yielding?Math.atan2(u.y-yielding.y,u.x-yielding.x):Math.atan2(waypoint.y-u.y,waypoint.x-u.x);
  const length=Math.min(step,yielding?step:gap);
  let best=null;
