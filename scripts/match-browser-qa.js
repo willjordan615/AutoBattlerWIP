@@ -60,6 +60,7 @@ try{
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
   const standees=createStandeeRenderer();
+  standees.setArmoryEnabled(true);
   const deadline=performance.now()+10000;
   while(!standees.armoryReady()){if(performance.now()>deadline)throw Error('real atlas not ready');await new Promise(r=>requestAnimationFrame(r));}
   const c=document.createElement('canvas');c.width=720;c.height=632;

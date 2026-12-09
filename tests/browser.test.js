@@ -13,6 +13,7 @@ class FakeNode{
  addEventListener(){}
  scrollIntoView(options){this.scrollOptions=options}
  getBoundingClientRect(){return {top:0,bottom:400,width:400,height:400,left:0}}
+ focus(){this.focused=true}
  showModal(){this.open=true}
  close(){this.open=false}
  getContext(){return new Proxy({},{get:()=>()=>{}})}
@@ -100,5 +101,9 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal(claimed.length,cards.filter(x=>x['data-owner']!==undefined).length);
  for(const card of claimed){assert.equal(card.disabled,true);assert.ok(card.children.some(child=>child.className==='draft-owner'&&/^Bot [123]$/.test(child.textContent)),'Claimed card has a bot superscript')}
  $('skipDraft').onclick();assert.equal($('advance').textContent,'Confirm skip');$('advance').onclick();assert.equal($('layout')['data-phase'],'fight');assert.ok($('draftHistoryItems').children.some(row=>row.children[0].textContent==='Skipped draft'));assert.equal($('skipDraft').style.display,'none');assert.equal($('draftFeedback').textContent,'Draft skipped');
- $('restart').onclick();assert.equal($('draftFeedback').hidden,true);delete globalThis.window;
+ assert.equal($('restart').hidden,true);assert.equal($('matchMenu').hidden,false);
+ await $('matchMenu').onclick();assert.equal($('matchMenuDialog').open,true);assert.notEqual($('draftRestartDialog').open,true);assert.equal($('matchMenuClose').focused,true);
+ $('matchMenuExit').onclick();assert.equal($('matchMenuDialog').open,false);assert.equal($('draftRestartDialog').open,true);assert.equal($('draftRestartCancel').focused,true);assert.equal($('layout')['data-phase'],'fight');
+ $('draftRestartDialog').close();assert.equal($('layout')['data-phase'],'fight');
+ await $('matchMenu').onclick();$('matchMenuExit').onclick();$('draftRestartConfirm').onclick();assert.equal($('layout')['data-phase'],'mode');assert.equal($('draftFeedback').hidden,true);delete globalThis.window;
 });
