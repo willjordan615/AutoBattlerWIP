@@ -62,8 +62,8 @@ export function terrainPushValue(state,p,target,push){
  }
  return Math.min(3,value);
 }
-export function chooseTerrainGoal(state,u,target,st,enemies){
- if(u.hp<=0||!enemies.length)return null;
+export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=false}={}){
+ if(u.hp<=0||!enemies.length&&!allowUnopposed)return null;
  const arena=state.arena,layers=runtimeTerrainLayers(arena),r=radiusOf(u)+3;
  const missing=1-u.hp/Math.max(1,u.maxHp),speed=Math.max(1,st.speed);
  const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
@@ -138,11 +138,11 @@ export function chooseTerrainGoal(state,u,target,st,enemies){
 }
 // Reconsider periodically, preserve a short commitment, and use the ordinary
 // movement/collision step. No teleporting or independent AI simulation.
-export function terrainGoalDirection(state,u,target,st,enemies,dt){
+export function terrainGoalDirection(state,u,target,st,enemies,dt,{selected=false}={}){
  if((state.aiExperiment??'production')!=='production')return null;
  if(!state.arena.terrain?.length&&u.hp/u.maxHp>.6&&!u.terrainGoal)return null;
  if(u.tauntedUntil>state.time||u.followthroughCommit?.until>state.time||u.disengageUntil>state.time)return null;
- if(state.time>=(u.terrainGoalCheck??0)){
+ if(!selected&&state.time>=(u.terrainGoalCheck??0)){
   const previous=u.terrainGoal,chosen=chooseTerrainGoal(state,u,target,st,enemies);
   const arrived=previous&&distance(u,previous.point)<5;
   const safe=previous&&!terrainAt(state.arena,previous.point,state.time+.5).some(o=>o.damagePerSecond||o.lethal);
@@ -167,6 +167,7 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt){
  while(g.path.length>1&&distance(u,g.path[0])<Math.max(2,step))g.path.shift();
  if(distance(u,g.point)<Math.max(3,step)){
   if(g.kind==='escape'){u.terrainGoal=null;return null}
+  if(selected&&g.kind==='cover'&&!g.arrived){g.arrived=true;g.holdUntil=state.time+(u.chassis.passives.includes('regen')?2.5:.8);}
   // Pause only while a genuine recovery opportunity remains.
   if(g.kind==='heal'||g.kind==='cover'&&pressure(state,u,enemies)<1&&state.time<(g.holdUntil??0))return {x:0,y:0};
   u.terrainGoal=null;return null;
