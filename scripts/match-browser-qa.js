@@ -41,9 +41,34 @@ try{
   if(!aftermath.hidden)throw Error('solo props visible');
  });
  await propsPage.close();
+ // Fresh browsers see the invitation; test the real dialog and its responsive materials.
+ await mkdir('qa-artifacts',{recursive:true});
+ const tutorialPage=await browser.newPage({viewport:{width:390,height:844}});
+ await tutorialPage.goto(origin);
+ await tutorialPage.locator('#tutorialInvite[open]').waitFor();
+ for(const [name,width,height] of [['compact',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
+  await tutorialPage.setViewportSize({width,height});
+  const geometry=await tutorialPage.locator('#tutorialInvite').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   return {fits:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+    scroll:el.scrollHeight>el.clientHeight+1,texture:s.backgroundImage.includes('grain.svg'),
+    actions:[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44)};
+  });
+  assert.ok(geometry.fits&&geometry.texture&&geometry.actions&&!geometry.scroll,name+' tutorial invitation '+JSON.stringify(geometry));
+  await tutorialPage.screenshot({path:'qa-artifacts/tutorial-invite-'+name+'.png'});
+ }
+ await tutorialPage.locator('#tutorialLater').click();
+ await tutorialPage.reload();
+ await tutorialPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
+ assert.equal(await tutorialPage.evaluate(()=>localStorage.getItem('ab-tutorial-invited-v1')),'yes');
+ assert.equal(await tutorialPage.locator('#tutorialInvite[open]').count(),0);
+ await tutorialPage.locator('#choices [data-art=options]').click();
+ await tutorialPage.locator('#replayTutorial').click();
+ await tutorialPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
+ await tutorialPage.close();
  // The actual menu controller must animate even when combat motion is reduced.
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
- await tickerPage.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true})));
+ await tickerPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true}));});
  await mkdir('qa-artifacts',{recursive:true});
  let queueFeed=false;
  let releaseFeed;const feedGate=new Promise(resolve=>{releaseFeed=resolve;});
@@ -91,6 +116,7 @@ try{
  assert.deepEqual(await layoutSnapshot(),tickerBefore,'consecutive ticker messages keep layout stable');
  // A separate client waiting for a match is visible to a courtyard spectator.
  const joiningPage=await browser.newPage({viewport:{width:390,height:844}});
+ await joiningPage.addInitScript(()=>localStorage.setItem('ab-tutorial-invited-v1','yes'));
  await joiningPage.goto('http://127.0.0.1:'+server.address().port);
  await joiningPage.locator('#choices [data-art=quick]').click();
  await joiningPage.locator('#choices .chassis-choice').first().click();
@@ -129,7 +155,7 @@ try{
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await tickerPage.close();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
- await page.addInitScript(()=>{if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
+ await page.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});

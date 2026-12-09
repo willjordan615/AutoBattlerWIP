@@ -222,3 +222,32 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #recognitionAftermath select{width:100%;max-width:100%}
 #recognitionAftermath :is(button,select):disabled{opacity:.55}
 #recognitionAftermath :is(button,select):focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
+
+
+/* Tutorial: the same engraved, grained plates and brass actions as the menu. */
+#tutorialInvite{
+ width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+ overflow:auto;overscroll-behavior:contain;margin:auto;padding:clamp(14px,4vw,22px);
+ border:1px solid var(--ui-line);border-radius:7px;
+ background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);
+ box-shadow:var(--ui-panel-depth),0 8px 22px #10171980;
+}
+#tutorialInvite::backdrop{background:#101719b8}
+#tutorialInvite[open]{display:grid;gap:10px}
+#tutorialInviteTitle{margin:0;padding:0 0 10px;border-bottom:1px solid var(--ui-line);font:600 clamp(21px,5vw,27px)/1.15 var(--heading);color:var(--ui-gold);text-align:center;text-shadow:0 1px #101719}
+#tutorialInviteBody{font-size:14px;line-height:1.5;margin:0;color:var(--ui-text);text-align:center}
+#tutorialInvite .tutorial-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+#tutorialInvite form{margin:0;min-width:0}
+#tutorialInvite :is(button,#tutorialLater),#replayTutorial{min-height:44px;margin:0;width:100%;padding:8px 10px;border:1px solid var(--ui-line);border-radius:5px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-weight:650}
+#tutorialInvite #tutorialStart{background:var(--surface-grain),var(--ui-primary);border-color:var(--ui-gold);color:#222820;box-shadow:inset 0 1px #fff2cb88,inset 0 -2px #70552b88,0 2px 3px #10171955}
+#tutorialInvite :is(button):focus-visible,#replayTutorial:focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#tutorialInvite>p.muted{margin:0;color:var(--ui-muted);font-size:12px;text-align:center}
+#settingsPanel #replayTutorial{margin:0 0 4px}
+#settingsPanel #replayTutorial+p{margin:0 0 12px;color:var(--ui-muted)}
+#phaseInfo .tutorial-prompt,#results>p.muted{display:block;margin:0 0 5px;padding:4px 7px;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);background:#151e2055;font-size:12px;line-height:1.35;text-align:left}
+#results>p.muted{margin:8px 0 0}
+@media(max-height:440px) and (orientation:landscape){
+ #tutorialInvite{padding:12px 16px;gap:7px}
+ #tutorialInviteTitle{font-size:21px;padding-bottom:6px}
+ #tutorialInviteBody{font-size:13px}
+}
