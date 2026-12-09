@@ -136,7 +136,15 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt){
  if(!state.arena.terrain?.length&&u.hp/u.maxHp>.6&&!u.terrainGoal)return null;
  if(u.tauntedUntil>state.time||u.followthroughCommit?.until>state.time||u.disengageUntil>state.time)return null;
  if(state.time>=(u.terrainGoalCheck??0)){
-  u.terrainGoal=chooseTerrainGoal(state,u,target,st,enemies);
+  const previous=u.terrainGoal;
+  const recoveryHold=previous?.kind==='cover'&&u.chassis.passives.includes('regen')&&
+   u.hp/u.maxHp<.75&&distance(u,previous.point)<5&&pressure(state,u,enemies)<1&&
+   state.time<(previous.holdUntil??0);
+  if(!recoveryHold){
+   const chosen=chooseTerrainGoal(state,u,target,st,enemies);
+   if(chosen?.kind==='cover')chosen.holdUntil=previous?.kind==='cover'?previous.holdUntil:state.time+6;
+   u.terrainGoal=chosen;
+  }
   u.terrainGoalCheck=state.time+.35;
  }
  const g=u.terrainGoal;
