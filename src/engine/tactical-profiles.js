@@ -6,12 +6,8 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
-export const EXPERIMENTAL_TACTICS=Object.freeze({
- recuperation:{name:'Recuperation',weights:{},stats:{},maneuver:{}},
- opportunism:{name:'Opportunism',weights:{},stats:{},maneuver:{}}
-});
-export const tacticalProfilesEnabled=s=>s.objectivePolicy==='unified-v2'&&s.experimentalTactics===true;
-const copies=(u,k)=>Math.min(3,u.chassis.tactics?.[k]||0);
+export const tacticalProfilesEnabled=s=>s.objectivePolicy==='unified-v2'&&s.experimentalTactics===true&&(s.aiExperiment??'production')==='production';
+export const profileCopies=(u,k)=>Math.min(3,u.chassis.tactics?.[k]||0);
 const exposed=(state,u,p,enemies,forecast=0)=>enemies.some(e=>{
  const st=stats(e);
  const d=distance(p,e);
@@ -78,7 +74,7 @@ function opportunismProposal(state,u,st,enemies,n){
 }
 export function tacticalProfileProposals(state,u,st,enemies){
  if(!tacticalProfilesEnabled(state))return [];
- const result=[],rec=copies(u,'recuperation'),opp=copies(u,'opportunism');
+ const result=[],rec=profileCopies(u,'recuperation'),opp=profileCopies(u,'opportunism');
  if(rec){const p=recoveryProposal(state,u,st,enemies,rec);if(p)result.push(p);}
  if(opp){const p=opportunismProposal(state,u,st,enemies,opp);if(p)result.push(p);}
  return result;
