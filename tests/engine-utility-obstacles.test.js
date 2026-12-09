@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,STEP,distance,tick} from '../src/simulation.js';
-import {createMatch,assign,catalog} from '../src/headless.js';
-import {objectiveCompetence} from '../src/engine/tactical-appraisal.js?v=engine-360-r16';
+import {createMatch,assign,catalog,canEquip} from '../src/headless.js';
+import {objectiveCompetence,utilityRechargeCopies,utilityRechargeSeconds,RECHARGE_UTILITIES} from '../src/engine/tactical-appraisal.js?v=engine-360-r16';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
 import {engagementRoute,routeReachTime,routeBurstPoints} from '../src/engine/engagement-route.js?v=engine-360-r16';
 import {evaluateUtilityWindow,legalBalancedLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
@@ -58,13 +58,40 @@ test('blocked Disengage chooses another legal direction rather than ending the c
  assert.ok(physicalLineClear(u,p,b.arena,st.radius+3,true));assert.equal(u.disengageUntil,1);
 });
 
-test('Pathfinder is an assignable candidate, not a premature live offer or stat buff',()=>{
+test('Pathfinder is draftable, expands legal options and does not change base stats',()=>{
  const {b,u,e,st}=fixture(),base=routeBurstPoints(b,u,e,st,65);
  const m=createMatch(['rogue'],1);m.players[0].squad=[u.chassis];
  m.draft={pool:[{kind:'target',key:'pathfinder',name:'Tactics: Pathfinder',uid:'p'}],order:[0],turn:0,picks:[]};
  assign(m,0,'p');u.utilityEngagementRoute=null;
  assert.equal(objectiveCompetence(u).routePlanning,1);
  assert.deepEqual(stats(u),st);
- assert.ok(!catalog.some(c=>c.key==='pathfinder'));
+ assert.ok(catalog.some(c=>c.key==='pathfinder'));
+ assert.equal(canEquip(u.chassis,catalog.find(c=>c.key==='pathfinder')),false);
+ assert.equal(utilityRechargeCopies(u,'dash'),2);
+ assert.deepEqual(u.chassis.passives,['dash']);
  assert.ok(routeBurstPoints(b,u,e,st,65).length>base.length);
+});
+
+test('Pathfinder adds one recharge tier to each equipped active utility, never a missing ability',()=>{
+ const u={chassis:makeChassis('rogue')};
+ const pathfinder=catalog.find(c=>c.key==='pathfinder');
+ applyDraftCard([u.chassis],0,pathfinder);
+ for(const key of RECHARGE_UTILITIES){
+  assert.equal(utilityRechargeCopies(u,key),0);
+  applyDraftCard([u.chassis],0,moduleCards.find(c=>c.key===key),0);
+  assert.equal(utilityRechargeCopies(u,key),2);
+  assert.equal(utilityRechargeSeconds(6,u,key),3);
+  applyDraftCard([u.chassis],0,moduleCards.find(c=>c.key===key),0);
+  assert.equal(utilityRechargeCopies(u,key),3);
+  assert.equal(utilityRechargeSeconds(6,u,key),2);
+ }
+ assert.ok(u.chassis.passives.length<=2);
+ assert.equal(u.chassis.mods.coordinated,0);
+});
+test('real obstacle-route Dash uses the shorter Pathfinder recharge',()=>{
+ const {b,u,e,st}=fixture();
+ applyDraftCard([u.chassis],0,catalog.find(c=>c.key==='pathfinder'));
+ assert.ok(utilityMove(b,u,e,st,STEP,[e],tacticalAssessment(b,u,e,st,[e])));
+ assert.ok(b.moduleTelemetry[u.id].dash.activations>0);
+ assert.equal(u.mobilityCd.dash-b.time,utilityRechargeSeconds(5,u,'dash'));
 });
