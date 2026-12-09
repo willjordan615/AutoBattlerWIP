@@ -1,5 +1,6 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
 import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {terrainUtilityClear,recordTerrainTransit,terrainTransitBenefit,groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {terrainPushValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
@@ -69,12 +70,12 @@ export function reactToThreat(state,u,target,st,context){
   if(threat){
    const heading=(dodgeMode==='balanced'?urgent.shot:imminent.length)?{x:threat.vx,y:threat.vy}:
     {x:(u.x-threat.x)/Math.max(1,distance(u,threat)),y:(u.y-threat.y)/Math.max(1,distance(u,threat))};
-   const travel=st.speed*.4*.85*UTILITY_MOVE_SCALE,r=radiusOf(u)+3;
+   const travel=unimpededTerrainSpeed(u,st.speed)*.4*.85*UTILITY_MOVE_SCALE,r=radiusOf(u)+3;
    const candidates=[1,-1].flatMap(sign=>(dodgeMode==='balanced'?[1,.75]:[1]).map(fraction=>{
     const p={x:u.x-heading.y*sign*travel*fraction,y:u.y+heading.x*sign*travel*fraction};
     const valid=p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
-     movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o));
-    if(!valid||dodgeMode==='balanced'&&!legalBalancedLanding(state,u,p))return {valid:false,score:-Infinity};
+     terrainUtilityClear(state,u,p,'dodge');
+    if(!valid||dodgeMode==='balanced'&&!legalBalancedLanding(state,u,p,'dodge'))return {valid:false,score:-Infinity};
     const projectileRisk=context.shots.filter(({shot})=>{
      const horizon=Math.min(.26,shot.remaining/Math.max(1,shot.speed));
      const end={x:shot.x+shot.vx*shot.speed*horizon,y:shot.y+shot.vy*shot.speed*horizon};
@@ -97,7 +98,7 @@ export function reactToThreat(state,u,target,st,context){
     if(safest.timing)measure(state,u,'dodge','predictedDamageAvoided',safest.timing.saved);
     // Evasion sacrifices an uncommitted attack windup, never grants an instant retry.
     if(u.attack?.phase==='windup'){u.attack=null;u.cd=Math.max(u.cd,.18)}
-    const old={x:u.x,y:u.y};u.x=safest.p.x;u.y=safest.p.y;bound(u,state.arena);
+    const old={x:u.x,y:u.y};u.x=safest.p.x;u.y=safest.p.y;bound(u,state.arena);recordTerrainTransit(state,u,old,'dodge');
     // Covers the roll frame but cannot substitute for an unsafe landing point.
     measure(state,u,'dodge','distance',distance(old,u));
     u.evadingUntil=now+.13;
@@ -112,7 +113,7 @@ export function reactToThreat(state,u,target,st,context){
  if(revisedMode(backstepMode)&&st.backstep&&(u.mobilityCd?.backstep||0)<=now){
   const escape=backstepDestination(state,u,target,st,context,backstepMode);
   if(escape){
-   const old={x:u.x,y:u.y};u.x=escape.p.x;u.y=escape.p.y;bound(u,state.arena);
+   const old={x:u.x,y:u.y};u.x=escape.p.x;u.y=escape.p.y;bound(u,state.arena);recordTerrainTransit(state,u,old,'backstep');
    if(escape.cancel){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'backstep','cancelledWindups');}
    (u.mobilityCd||={}).backstep=now+utilityCooldown(timingCooldown('backstep',4.5,backstepMode),st.backstep);
    if(backstepMode==='balanced')resetEmergencyRoute(state,u,'backstep');else resetUtilityRoute(state,u,'backstep');measure(state,u,'backstep','activations');measure(state,u,'backstep','distance',distance(old,u));measure(state,u,'backstep','predictedDamageAvoided',escape.saved);
@@ -150,10 +151,10 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   if(mode==='off'||!st[key]||!ready(key))return;
   const length=distance(u,point);
   if(length<1)return;
-  const step=Math.min(dist,length);
+  const step=Math.min(['dash','backstep','dodge'].includes(key)?unimpededTerrainSpeed(u,dist):dist,length);
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
-  if(!movementLine(u,p,state.arena,radiusOf(u)+3)||mode==='balanced'&&!legalBalancedLanding(state,u,p))return;
-  const score=positionScore(state,u,target,p,st,enemies);
+  if(!(state.arena.terrain?.length?terrainUtilityClear(state,u,p,key):movementLine(u,p,state.arena,radiusOf(u)+3))||mode==='balanced'&&!legalBalancedLanding(state,u,p,key))return;
+  const score=positionScore(state,u,target,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
   if(mode!=='legacy'&&!(key==='dash'&&revisedMode(mode))){
    const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
@@ -176,6 +177,21 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
  if(!revisedMode(timingMode(state,u,'flank'))&&d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
+ // A dash may be worth spending on a safer route even without an imminent
+ // attack. Keep the same cooldown, range, collision and landing restrictions.
+ if(st.dash&&ready('dash')&&timingMode(state,u,'dash')!=='off'&&(state.arena.terrain?.length||groundDanger(state,u)>0)){
+  const travel=unimpededTerrainSpeed(u,burst)*1.35;
+  const goal=u.terrainGoal?.path?.[0]||u.terrainGoal?.point||target;
+  const heading=Math.atan2(goal.y-u.y,goal.x-u.x);
+  for(const offset of [0,.5,-.5,1,-1,Math.PI]){
+   const p={x:u.x+Math.cos(heading+offset)*travel,y:u.y+Math.sin(heading+offset)*travel};
+   if(!legalBalancedLanding(state,u,p,'dash'))continue;
+   const benefit=terrainTransitBenefit(state,u,p,'dash');
+   if(benefit<=.1)continue;
+   if(groundDanger(state,u)<=0&&distance(p,goal)>=distance(u,goal))continue;
+   proposals.push({key:'dash',p,score:base+benefit,cooldown:5,options:{revision:true,terrain:true}});
+  }
+ }
  const dashMode=timingMode(state,u,'dash'),flankMode=timingMode(state,u,'flank');
  if(st.dash&&ready('dash')&&revisedMode(dashMode))for(const v of dashEscapeDestinations(state,u,target,st,enemies,dashMode))proposals.push({key:'dash',p:v.p,score:base+v.score,cooldown:5,options:{revision:true,escape:true}});
  if(st.flank&&ready('flank')&&revisedMode(flankMode))for(const v of flankDestinations(state,u,target,st,enemies,flankMode))proposals.push({key:'flank',p:v.p,score:base+v.score,cooldown:4,options:{revision:true,bonusTargetId:v.targetId}});
@@ -186,7 +202,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const threshold=Math.max(base,positionScore(state,u,target,walk,st,enemies))+.015;
  const best=proposals.sort((a,b)=>b.score-a.score)[0];
  if(!best||(!best.timing&&!best.options.urgent&&best.score<=threshold))return false;
- const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);
+ const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);recordTerrainTransit(state,u,{x:ox,y:oy},best.key);
  if(revisedMode(timingMode(state,u,best.key))){
   resetUtilityRoute(state,u,best.key);
   if(best.key==='flank')u.flankBonusPending={origin:{x:ox,y:oy},targetId:best.options.bonusTargetId,mode:timingMode(state,u,'flank')};
