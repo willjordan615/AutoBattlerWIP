@@ -71,7 +71,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
  let accepted=false,reason='wait',support=0;
  if(key==='dash'){
   accepted=safe&&(actionable||saved>(patient?.30:.13))&&
-    (!lostAccess||saved>.28)&&(!finish||newAccess)&&gain>-(patient?.10:.45);
+    (!lostAccess||saved>.28)&&(!finish||newAccess)&&gain>-(routed&&saved>.45?.45:patient?.10:.45);
   if(accepted)reason='engagement';
  }else if(key==='backstep'){
   accepted=relief>(patient?.065:.030)&&reentryCost<(patient?.15:.30)&&
@@ -88,7 +88,7 @@ export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='win
   const es=stats(aggressor),ap=forecast(state,aggressor,horizon);
   const danger=aggressor.focus===ally.id&&
    (distance(aggressor,ally)<=es.range+25||distance(ap,ally)<=es.range+15)&&attackLine(aggressor,ally,state.arena,es);
-  const progress=distance(u,aggressor)-distance(p,aggressor);
+  const progress=routed?(beforeTime-afterTime)*st.speed:distance(u,aggressor)-distance(p,aggressor);
   const allyRisk=Math.max(1,es.damage-stats(ally).defense)/Math.max(15,ally.hp);
   support=danger?Math.min(.4,allyRisk*Math.max(0,progress)/Math.max(20,es.speed*.35)):0;
   accepted=danger&&safe&&progress>10&&
@@ -127,6 +127,7 @@ function meleeThreat(state,u,st,p,e,horizon,evade=0){
 }
 export function evaluateDodgeWindow(state,u,target,st,p,mode='window'){
  if(!legalUtilityLanding(state,u,p,'dodge'))return {accepted:false,reason:'landing',value:-Infinity};
+ if(mode==='balanced'&&routeAppraisalEnabled(state)&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return {accepted:false,reason:'harmful landing',value:-Infinity};
  const patient=mode==='patient'||mode==='balanced';
  const horizon=patient?.14:.20;
  const danger=(point,evade)=>state.projectiles.reduce((n,s)=>n+shotThreat(state,u,st,point,s,horizon,evade),0)+
