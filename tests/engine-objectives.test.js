@@ -116,3 +116,19 @@ test('cover reentry uses normal movement and keeps attack access and obstacle le
  assert.ok(Math.hypot(u.x-start.x,u.y-start.y)>10||u.combatStats.attacks>0);
  assert.ok(Number.isFinite(u.x)&&Number.isFinite(u.y)&&Number.isFinite(u.hp));
 });
+
+test('low combined team health can justify leaving valuable regeneration for a credible last-enemy finish',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');
+ a.hp=a.maxHp*.34;a.cd=.1;e.hp=22;e.cd=1.1;
+ const proposal=coverReentry(b,u,stats(u),[e]);
+ assert.ok(proposal?.closing,JSON.stringify(proposal));
+ assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
+ e.hp=e.maxHp;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ e.hp=22;e.shield=25;e.shieldUntil=5;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+test('team urgency cannot invent a finishing window after an ally is already too weak to contribute',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');a.hp=1;a.cd=1;e.hp=22;e.cd=0;
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
