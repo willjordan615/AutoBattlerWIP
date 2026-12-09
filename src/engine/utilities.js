@@ -126,9 +126,9 @@ export function reactToThreat(state,u,target,st,context){
  }
  // Re-evaluate after any displacement: do not spend defensive cooldowns on
  // the stale position we just left, or on rivals engaged elsewhere.
- const imminent=recognition?balancedThreat(state,u,stats(u),u,.35):context.incoming;
+ const imminent=recognition?(u.evadingUntil>now?0:balancedThreat(state,u,stats(u),u,.35)):context.incoming;
  const threatening=recognition?context.close.filter(e=>e.focus===u.id&&attackLine(e,u,state.arena,stats(e))&&distance(e,u)<=stats(e).range+12):context.close;
- if(u.chassis.passives.includes('bulwark')&&ready('bulwark')&&
+ if(u.chassis.passives.includes('bulwark')&&ready('bulwark')&&(!recognition||u.evadingUntil<=now)&&
   (imminent>=Math.max(8,u.hp*.055)||threatening.length>=2)){
   activate('bulwark',2,6);
  }
@@ -194,7 +194,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  if(!revisedMode(timingMode(state,u,'flank'))&&d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
  // Route-aware Dash and Intercept can use the accessible side of a wall,
  // including partial bursts near corners. Preserve ability ranges and costs.
- if(routeAppraisalEnabled(state)&&now>=(u.utilityRouteCheck||0)){
+ if(!beforeAttack&&routeAppraisalEnabled(state)&&now>=(u.utilityRouteCheck||0)){
   u.utilityRouteCheck=now+.20;
   if(!beforeAttack&&st.dash&&ready('dash')&&timingMode(state,u,'dash')==='balanced'&&d<st.range+220){
    const range=unimpededTerrainSpeed(u,burst)*1.35;
