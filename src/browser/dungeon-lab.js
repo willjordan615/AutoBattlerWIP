@@ -17,7 +17,7 @@ function refresh(){
   lastStatus=run.status;$('rewards').replaceChildren();
   if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){
    const button=document.createElement('button');button.textContent=u.type+' · '+reward.name;button.title=reward.detail;
-   button.addEventListener('click',()=>{if(advanceRoom(run,u.id%100,reward.key)){acc=0;lastStatus='';refresh()}});$('rewards').append(button);
+   button.addEventListener('click',()=>{if(advanceRoom(run,u.id%100,reward.key)){acc=0;lastStatus='';lastHud=-1;refresh()}});$('rewards').append(button);
   }
  }
 }
