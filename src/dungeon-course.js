@@ -1,6 +1,7 @@
 // Continuous dungeon testbed. All opponents exist at tick zero; checkpoints
 // are observations, not scripted movement goals or encounter transitions.
 import {ARENAS,STEP,spawn,makeChassis,stats,distance,bound} from './simulation.js?v=engine-360-r16';
+import {dungeonDifficulty} from './dungeon-progression.js';
 import {dungeonMook} from './dungeon-lab.js';
 import {perceivedOpponents} from './engine/exploration.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>Object.freeze({x,y,w,h});
@@ -45,7 +46,12 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   squad[1].mods.dash=1;squad[1].mods.backstep=1;
   squad[2].mods.dodge=1;squad[2].passives.push('dodge');
  }
- const foes=layout.enemies.map(e=>dungeonMook(e.type,layout.enemies.length));
+ const difficulty=dungeonDifficulty(layout.depth??1);
+ const foes=layout.enemies.map(e=>{
+  const c=dungeonMook(e.type,layout.enemies.length);
+  c.mods.hp+=(difficulty.hp-10)/20;c.mods.damage+=(difficulty.damage-1)/2;c.mods.speed+=(difficulty.speed-24)/18;
+  return c;
+ });
  const b=spawn([{name:'Adventurers',hp:100,squad},{name:'Guardians',hp:100,squad:foes}],ARENAS[0],seed,1);
  b.arena=layout.arena;b.diagnostics={units:{}};b.moduleTelemetry={};
  b.exploration={partyOwner:0,awarenessDistance:200,goals:Object.fromEntries(squad.map((_,i)=>[i,layout.goals[i]]))};
