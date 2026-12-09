@@ -72,6 +72,30 @@ try{
  for(let round=1;round<=4;round++){
   await trainingPhase('draft');
   assert.match(await tutorialPage.locator('#phaseTitle').textContent(),new RegExp('Training '+round+'/4'));
+  const briefing=tutorialPage.locator('#tutorialBriefing[open]');
+  await briefing.waitFor();
+  assert.equal(await briefing.locator('[aria-current=step]').textContent(),String(round));
+  assert.equal(await briefing.locator('.tutorial-briefing-body section').count(),3);
+  assert.ok((await briefing.locator('#tutorialBriefingRules').textContent()).length>90);
+  for(const [name,width,height] of [['compact',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
+   await tutorialPage.setViewportSize({width,height});
+   const bounds=await briefing.evaluate(el=>{
+    const r=el.getBoundingClientRect(),b=el.querySelector('#tutorialBriefingContinue').getBoundingClientRect(),body=el.querySelector('.tutorial-briefing-body');
+    return {fits:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+     action:b.top>=r.top&&b.bottom<=r.bottom&&b.height>=44,
+     texture:getComputedStyle(el).backgroundImage.includes('grain.svg'),
+     body:body.clientHeight>0&&body.scrollWidth<=body.clientWidth+1};
+   });
+   assert.ok(bounds.fits&&bounds.action&&bounds.texture&&bounds.body,name+' briefing '+JSON.stringify(bounds));
+   await tutorialPage.screenshot({path:'qa-artifacts/training-briefing-'+round+'-'+name+'.png'});
+  }
+  await tutorialPage.setViewportSize({width:390,height:844});
+  await tutorialPage.locator('#tutorialBriefingContinue').click();
+  assert.equal(await briefing.count(),0);
+  await tutorialPage.locator('.tutorial-briefing-button').click();
+  await briefing.waitFor();
+  await tutorialPage.locator('#tutorialBriefingContinue').click();
+
   const card=round===2?tutorialPage.locator('#choices .draft-card[data-kind=unit]:not(:disabled)').first():tutorialPage.locator('#choices .draft-card:not(:disabled)').first();
   await card.click();
   await tutorialPage.screenshot({path:'qa-artifacts/training-draft-'+round+'.png'});

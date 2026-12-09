@@ -43,3 +43,12 @@ test('recaps explain actual match HP, draft priority, recruitment and completion
  assert.match(tutorialResult({...result,round:3,combatReport:[{owner:0,prevented:12,evaded:2},{owner:1,prevented:99}]}),/12 damage blocked · 2 attacks evaded/);
  assert.match(tutorialResult({...result,round:4,ranking:[0,1,2,3]}),/won the final exercise.*Solo or Quick Play/);
 });
+
+test('all four lessons retain a full objective, rules and observation section',()=>{
+ for(let i=1;i<=TUTORIAL_ROUNDS;i++){
+  const l=tutorialLesson(i);
+  assert.ok(l.objective.length>60&&l.rules.length>90&&l.observe.length>60);
+ }
+ assert.match(tutorialLesson(2).rules,/85%.*70%.*two slots/);
+ assert.match(tutorialLesson(4).rules,/Piercing.*does not reduce defense/);
+});
