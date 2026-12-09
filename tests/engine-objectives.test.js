@@ -118,7 +118,7 @@ test('cover reentry uses normal movement and keeps attack access and obstacle le
 });
 
 test('low combined team health can justify leaving valuable regeneration for a credible last-enemy finish',()=>{
- const {b,u,a,e}=coverFixture();
+ const {b,u,a,e}=coverFixture();b.coverReentryPolicy='initial';
  u.chassis.passives.push('regen');
  a.hp=a.maxHp*.34;a.cd=.1;e.hp=22;e.cd=1.1;
  const proposal=coverReentry(b,u,stats(u),[e]);
@@ -147,5 +147,12 @@ test('regen reentry remains committed through a transient loss of ally focus',()
 test('regen cover remains useful when ally is positioned to finish independently',()=>{
  const {b,u,a,e}=coverFixture();
  u.chassis.passives.push('regen');e.hp=2;a.cd=0;
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+
+test('regen appraises opportunity cost when the allied fighter cannot win alone',()=>{
+ const {b,u,a,e}=coverFixture();u.chassis.passives.push('regen');
+ assert.ok(coverReentry(b,u,stats(u),[e])?.trade);
+ b.coverReentryPolicy='initial';
  assert.equal(coverReentry(b,u,stats(u),[e]),null);
 });

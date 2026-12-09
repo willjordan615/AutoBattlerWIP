@@ -131,7 +131,7 @@ export function coverReentry(state,u,st,enemies){
  const old=u.objectivePlan,prior=u.terrainGoal;
  const commit=refinedCover(state)?liveCoverCommit(state,u):null;
  const continuing=!!commit||old?.kind==='rejoin'&&state.time<old.started+2.6;
- if(refinedCover(state)&&!continuing&&u.coverReentryRetryAt>state.time)return null;
+ if(refinedCover(state)&&!commit&&u.coverReentryRetryAt>state.time)return null;
  if(prior?.kind!=='cover'&&!continuing)return null;
  const recovering=u.chassis.passives.includes('regen')&&u.hp/u.maxHp<.72;
  if(groundDanger(state,u,u,1)>=1)return null;
@@ -159,7 +159,7 @@ export function coverReentry(state,u,st,enemies){
   // Preserve ordinary individual safety until a credible team-winning
   // window exists; then tolerate limited cost, never an impossible route.
   if(!closing&&!committed&&(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)))continue;
-  if(committed&&(f.seconds>Math.max(.25,commit.until-state.time)||f.damage>=u.hp*.5))continue;
+  if(committed&&(f.seconds>Math.max(.25,commit.until-state.time)||f.damage>=u.hp*(commit.closing?.8:.5)))continue;
   const otherThreat=enemies.some(e=>e!==enemy&&distance(e,route.point)<=stats(e).range&&attackLine(e,route.point,state.arena,stats(e))&&e.focus!==ally.id);
   if(otherThreat)continue;
   const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35+(closing?1.2:0)+(committed?1.25:0);

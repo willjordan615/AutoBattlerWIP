@@ -30,7 +30,7 @@ function run(seed,policy,regen,offset,closing=false){
 const rows=[];
 for(const policy of ['off','initial','refined'])for(const regen of [false,true])for(const closing of [false,true])for(let i=0;i<6;i++)for(const offset of [-12,12])rows.push(run(11231+i,policy,regen,offset,closing));
 const aggregate=[];
-for(const enabled of [false,true])for(const regen of [false,true])for(const closing of [false,true]){
+for(const policy of ['off','initial','refined'])for(const regen of [false,true])for(const closing of [false,true]){
  const cases=rows.filter(r=>r.policy===policy&&r.regen===regen&&r.closing===closing),mean=f=>cases.reduce((s,r)=>s+f(r),0)/cases.length;
  aggregate.push({policy,regen,closing,runs:cases.length,rejoin:cases.filter(r=>r.initial==='rejoin').length,exitSeconds:mean(r=>r.firstExit??28),attackSeconds:mean(r=>r.firstAttack??28),attacked:cases.filter(r=>r.firstAttack!==null).length,partyHP:mean(r=>r.partyHP)*100,damage:mean(r=>r.damage),first:cases.filter(r=>r.first).length,eliminationWins:cases.filter(r=>r.first&&r.enemyHP<=0).length,timeouts:cases.filter(r=>r.timeout).length});
 }
