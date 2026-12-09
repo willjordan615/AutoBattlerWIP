@@ -1,6 +1,6 @@
 // Experimental encounter controller. Uses the shared deterministic simulation;
 // no accounts, matchmaking, player HP, persistent rewards or new combat rules.
-import {ARENAS,STEP,spawn,tick,makeChassis,bound,distance} from './simulation.js';
+import {ARENAS,STEP,spawn,tick,makeChassis,bound,distance} from './simulation.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>({x,y,w,h});
 export const DUNGEON_ROOMS=[
  {name:'Entrance Hall',description:'A baseline engagement with open approaches.',obstacles:[],enemies:['bruiser','ranged'],enemyPositions:[[520,210],[610,300]]},
