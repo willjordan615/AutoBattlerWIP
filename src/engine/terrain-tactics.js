@@ -1,5 +1,7 @@
 // Shared environmental and recovery tactics. This is combat policy, not a
 // dungeon-specific controller. All distances and effects are game simulation values.
+import {routeAction,forecastWalk} from './terrain-route.js?v=engine-360-r16';
+import {wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {radiusOf,KNOCKBACK_PER_STACK} from './config.js?v=engine-360-r16';
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -76,13 +78,13 @@ export function chooseTerrainGoal(state,u,target,st,enemies){
   if(!path)return;
   const travel=length(u,path)/speed;
   if(travel>6)return;
-  const harm=routeDamage(arena,u,path,state.time,speed);
+  const harm=forecastWalk(state,u,path).damage;
   if(harm>=u.hp*.8)return;
   const value=benefit-travel*2-harm-pressure(state,p,enemies)*.45;
   if(value>0&&(!best||value>best.value))best={point:p,path:[...path],kind,value};
  };
  for(const o of layers?.regions||[]){
-  if(!inside(u,o)||!o.damagePerSecond||o.blocksMovement)continue;
+  if(!inside(u,o)||!o.damagePerSecond||o.blocksMovement||wakeSafe(state,u,u,state.time+.5))continue;
   const harm=o.damagePerSecond*activeSeconds(o,state.time,2);
   if(harm<Math.min(5,u.hp*.12))continue;
   const pad=r+3;
@@ -169,7 +171,9 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt){
   if(g.kind==='heal'||g.kind==='cover'&&pressure(state,u,enemies)<1&&state.time<(g.holdUntil??0))return {x:0,y:0};
   u.terrainGoal=null;return null;
  }
- const p=g.path[0]||g.point;
+ const action=routeAction(state,u,g.point,dt);
+ if(action?.kind==='used'||action?.kind==='wait')return {x:0,y:0};
+ const p=action?.point||g.path[0]||g.point;
  const a=Math.atan2(p.y-u.y,p.x-u.x);
  let best=null;
  for(const off of [0,.25,-.25,.5,-.5,.9,-.9,1.4,-1.4]){
