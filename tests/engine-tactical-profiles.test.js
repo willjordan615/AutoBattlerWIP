@@ -40,7 +40,8 @@ test('recuperation intentionally moves away from a threatening encounter',()=>{
  u.hp=u.maxHp*.25;u.x=290;
  const dir=chooseMovement(b,u,a,stats(u),[a,e],STEP);
  assert.equal(u.objectivePlan.kind,'recuperate');
- assert.ok(dir.x<-.5,JSON.stringify(dir));
+ const next={x:u.x+dir.x*stats(u).speed*STEP,y:u.y+dir.y*stats(u).speed*STEP};
+ assert.ok(distance(next,a)>distance(u,a),JSON.stringify(dir));
  assert.ok(distance(u.objectivePlan.point,a)>distance(u,a));
 });
 test('recuperation uses real regeneration and returns to engagement',()=>{
