@@ -6,6 +6,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r16';
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
+import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -150,6 +151,27 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // Recovery and environmental goals use the same movement tick as combat.
  const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt);
  if(terrainDirection){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return terrainDirection;}
+ if(!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)&&((state.aiExperiment??'production')==='production')){
+  const d=distance(u,target),gap=Math.max(st.range*.75,r+radiusOf(target)+3);
+  const goal={x:target.x+(u.x-target.x)/d*gap,y:target.y+(u.y-target.y)/d*gap};
+  const action=routeAction(state,u,goal,dt);
+  if(action?.kind==='used'||action?.kind==='wait')return {x:0,y:0};
+  if(action?.kind==='walk'){
+   const len=distance(u,action.point),scale=Math.min(1,len/Math.max(.001,step));
+   if(len>1e-6){
+    const angle=Math.atan2(action.point.y-u.y,action.point.x-u.x);
+    let best=null;
+    for(const off of [0,.25,-.25,.5,-.5,.9,-.9]){
+     const dir={x:Math.cos(angle+off)*scale,y:Math.sin(angle+off)*scale};
+     const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
+     if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
+     const score=(len-distance(p,action.point))/Math.max(.001,step)*3-actorClearance(state,u,p,dt)*.035;
+     if(!best||score>best.score)best={...dir,score};
+    }
+    if(best)return {x:best.x,y:best.y};
+   }
+  }
+ }
  const recovering=terrainRecoveryActive(state,u,target);
  const frustration=engagementPenalty(state,u,target,st);
  const exposed=!u.attack&&!engagementAccess(state,u,target,st)&&exposedAt(state,u,u,enemies);

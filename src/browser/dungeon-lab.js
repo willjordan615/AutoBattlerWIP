@@ -55,6 +55,12 @@ function draw(){
  for(let y=20;y<=500;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(700,y);ctx.stroke()}
  for(const o of b.arena.obstacles){ctx.fillStyle='#2b302c';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a39a7c';ctx.strokeRect(o.x+.5,o.y+.5,o.w-1,o.h-1)}
  drawTerrain(b);
+ for(const z of b.zones||[]){
+  if(z.until<=b.time)continue;
+  ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);
+  ctx.fillStyle=z.slow?'rgba(116,204,224,.28)':'rgba(230,115,70,.45)';ctx.fill();
+  ctx.strokeStyle=z.slow?'#99e9ec':'#ed9b70';ctx.lineWidth=1.5;ctx.stroke();
+ }
  for(const u of b.units){
   if(u.hp<=0)continue;
   const path=u.terrainGoal?.path||u.navigation?.path;

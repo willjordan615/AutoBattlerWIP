@@ -20,7 +20,8 @@ export const DUNGEON_ROOMS=[
  {name:'Entrance Hall',description:'A baseline engagement with open approaches.',obstacles:[],enemies:['bruiser','ranged'],enemyPositions:[[520,210],[610,300]]},
  {name:'Broken Gallery',description:'Two barriers require a genuine detour and coordinated movement.',obstacles:[wall(235,20,38,260),wall(425,240,38,260)],enemies:['bruiser','rogue'],enemyPositions:[[565,185],[615,320]]},
  {name:'Serpentine Vault',description:'Three alternating walls stress global pathfinding, target changes and congestion.',obstacles:[wall(195,20,32,285),wall(355,215,32,285),wall(515,20,32,285)],enemies:['bruiser','rogue','ranged'],enemyPositions:[[610,180],[610,260],[610,340]]},
- {name:'Terrain Gallery',description:'All eight tags in one arena. Watch the party choose routes through and around labeled terrain.',obstacles:[],terrain:GALLERY_TERRAIN,enemies:['bruiser','rogue','ranged'],enemyPositions:[[610,180],[610,260],[610,340]]}
+ {name:'Terrain Gallery',description:'All eight tags in one arena. Watch the party choose routes through and around labeled terrain.',obstacles:[],terrain:GALLERY_TERRAIN,enemies:['bruiser','rogue','ranged'],enemyPositions:[[610,180],[610,260],[610,340]]},
+ {name:'Utility Trial',description:'Bruiser: Wake + Follow Through; Rogue: Dash + Backstep; Ranged: Dodge. Blue Wake patches shelter allies from damaging ground.',obstacles:[],terrain:Object.freeze([zone(185,120,110,300,['damage']),zone(330,120,36,160,['lethal']),zone(400,280,110,130,['slow'])]),enemies:['bruiser','rogue','ranged'],enemyPositions:[[610,180],[610,260],[610,340]],utilityTrial:true}
 ];
 // Two rooms on the same continuous map. The offset doors are connected by
 // a bent corridor; no portal, transition teleport or per-room world reset.
@@ -42,6 +43,11 @@ export const LAB_REWARDS=[
 export function createExpedition(seed=8127,startRoom=0,{connected=false}={}){
  if(!Number.isInteger(startRoom)||!(connected?CONNECTED_ROOMS:DUNGEON_ROOMS)[startRoom])throw new RangeError('Invalid room');
  const squad=['bruiser','rogue','ranged'].map(makeChassis);
+ if(!connected&&DUNGEON_ROOMS[startRoom].utilityTrial){
+  squad[0].passives.push('wake');squad[0].mods.followthrough=1;
+  squad[1].mods.dash=1;squad[1].mods.backstep=1;
+  squad[2].mods.dodge=1;squad[2].passives.push('dodge');
+ }
  return {seed,room:startRoom,connected,squad,health:[1,1,1],battle:null,status:'ready',history:[]};
 }
 // Same soft opening profile as the living-menu challengers. Compensate

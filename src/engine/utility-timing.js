@@ -1,5 +1,6 @@
 // Production movement utility policy and explicit historical benchmark controls.
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
+import {terrainUtilityClear} from './terrain-mobility.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,movementLine,projectileLine,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -12,10 +13,10 @@ export function timingMode(state,u,key){
  return spec.policies?.[key]??((spec.key==='all'||spec.key===key)?spec.mode:'legacy');
 }
 const angleDiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-export function legalUtilityLanding(state,u,p){
+export function legalUtilityLanding(state,u,p,key){
  const r=radiusOf(u)+3;
  return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
-  movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&
+  terrainUtilityClear(state,u,p,key)&&
   !state.units.some(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+2&&distance(a,p)<distance(a,u)-2);
 }
 const access=(state,p,e,st)=>distance(p,e)<=st.range&&attackLine(p,e,state.arena,st);
@@ -44,7 +45,7 @@ function rear(p,e){
 // that only arrives a frame earlier, while the target is already approaching,
 // has little value unless it also improves safety or useful attack geometry.
 export function evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode='window',positionGain=0,ally=null,aggressor=null}={}){
- if(!legalUtilityLanding(state,u,p))return {accepted:false,reason:'landing'};
+ if(!legalUtilityLanding(state,u,p,key))return {accepted:false,reason:'landing'};
  const patient=mode==='patient'||mode==='balanced',horizon=.35;
  const t=key==='intercept'&&aggressor?aggressor:target;
  const future=forecast(state,t,horizon);
@@ -119,7 +120,7 @@ function meleeThreat(state,u,st,p,e,horizon,evade=0){
  return 0;
 }
 export function evaluateDodgeWindow(state,u,target,st,p,mode='window'){
- if(!legalUtilityLanding(state,u,p))return {accepted:false,reason:'landing',value:-Infinity};
+ if(!legalUtilityLanding(state,u,p,'dodge'))return {accepted:false,reason:'landing',value:-Infinity};
  const patient=mode==='patient'||mode==='balanced';
  const horizon=patient?.14:.20;
  const danger=(point,evade)=>state.projectiles.reduce((n,s)=>n+shotThreat(state,u,st,point,s,horizon,evade),0)+
@@ -144,8 +145,8 @@ export function imminentUtilityDamage(state,u,st,p,horizon=.20){
 // amplify distance. Keep old arms exactly reproducible.
 export const BALANCED_COOLDOWNS=Object.freeze({dash:5,dodge:5,backstep:5.5,flank:6,intercept:5});
 export function timingCooldown(key,base,mode){return mode==='balanced'?(BALANCED_COOLDOWNS[key]??base):base;}
-export function legalBalancedLanding(state,u,p){
- if(!legalUtilityLanding(state,u,p))return false;
+export function legalBalancedLanding(state,u,p,key){
+ if(!legalUtilityLanding(state,u,p,key))return false;
  return !state.units.some(a=>{
   if(a===u||a.hp<=0)return false;
   const r=radiusOf(u)+radiusOf(a)+2,old=distance(u,a),next=distance(p,a);
