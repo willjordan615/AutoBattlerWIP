@@ -1,4 +1,5 @@
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
+import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
@@ -173,6 +174,7 @@ export function environmentalAttacks(state,dt){
  for(const z of state.zones)for(const u of state.units){
   if(u.hp>0&&u.owner!==z.owner&&distance(u,z)<z.radius+radiusOf(u)){
    if(z.slow){measure(state,z.source,'wake','enemyPatchSeconds',dt);u.effects||={};if(!(u.effects.slowUntil>state.time&&u.effects.slowStrength>.18)){u.effects.slowStrength=.18;u.effects.slowUntil=state.time+.15;}continue;}
+   if(groundProtected(state,u)||wakeSafe(state,u))continue;
    hits.push({source:z.source,target:u,rawDamage:z.dps*dt,damage:z.dps*dt,indirect:true,moduleDamage:{hazardous:z.dps*dt}});
   }
  }
