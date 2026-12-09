@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP} from '../src/simulation.js';
 import {objectiveProposals,selectObjective,objectiveCompetence} from '../src/engine/objectives.js?v=engine-360-r16';
+import {planTerrainRoute,routeAction,forecastWalk} from '../src/engine/terrain-route.js?v=engine-360-r16';
 import {exploreWithoutTarget} from '../src/engine/exploration.js?v=engine-360-r16';
 function fixture(){
  const b=spawn([{name:'A',hp:100,squad:[makeChassis('bruiser')]},{name:'B',hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],8127);
@@ -54,4 +55,27 @@ test('production combat tick invokes opt-in evaluator, default remains control',
  assert.ok(u.objectivePlan);assert.equal(u.objectivePlan.kind,'recover');
  const f=fixture();delete f.b.objectivePolicy;tick(f.b,STEP);
  assert.equal(f.u.objectivePlan,undefined);
+});
+
+test('refined objective memory penalizes failed approaches, not useful attacks',()=>{
+ const {b,u,e}=fixture();b.objectivePolicy='unified-v2';u.hp=u.maxHp;
+ for(const t of [1,1.5,2,2.5,3]){b.time=t;selectObjective(b,u,e,stats(u),[e]);}
+ assert.ok(u.objectiveMemory.entries['engage:'+e.id]?.penalty>0);
+ const attacks=u.combatStats.attacks;u.combatStats.attacks=attacks+1;b.time=4;
+ selectObjective(b,u,e,stats(u),[e]);
+ assert.equal(u.objectiveMemory.entries['engage:'+e.id],undefined);
+});
+test('refined planner can wait safely for a periodic hazard instead of crossing active ground',()=>{
+ const {b,u,e}=fixture();b.objectivePolicy='unified-v2';b.time=0;
+ u.hp=u.maxHp*.4;u.x=100;u.y=260;e.x=650;e.y=260;
+ // First .8s of a four-second cycle is harmful. At ordinary bruiser
+ // speed the crossing starts .21s after departure. Waiting .75s is safe.
+ b.arena={obstacles:[],terrain:[{x:110,y:20,w:40,h:480,tags:['damage','periodic'],properties:{damagePerSecond:45},cycle:{period:4,active:.8,offset:0}}]};
+ const goal={x:220,y:260},plan=planTerrainRoute(b,u,goal);
+ assert.ok(forecastWalk(b,u,[goal]).damage>1);
+ assert.ok(plan?.steps.some(s=>s.kind==='wait'),JSON.stringify(plan));
+ assert.equal(routeAction(b,u,goal,STEP)?.kind,'wait');
+ // The wait must not persist if an opponent can attack this fighter.
+ e.x=140;
+ assert.notEqual(routeAction(b,u,goal,STEP)?.kind,'wait');
 });
