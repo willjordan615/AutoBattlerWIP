@@ -27,7 +27,7 @@ export function projectileLine(a,b,arena=ARENAS[0],pad=0){
 // Clearance agrees with the actual game projectile collision radius.
 export function attackLine(a,b,arena,st,extra=0){
  const pad=st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area||0)*3+extra:0;
- return clearLine(a,b,arena,pad)&&(st.delivery!=='projectile'||projectileLine(a,b,arena,pad));
+ return clearLine(a,b,arena,pad)&&(!arena.terrain?.length||st.delivery!=='projectile'||projectileLine(a,b,arena,pad));
 }
 export function nearBodyBlocker(state,u,target){
  const d=distance(u,target);if(d<1e-8)return false;
