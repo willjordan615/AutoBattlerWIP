@@ -42,14 +42,14 @@ export function wakeSafe(state,u,p=u){
  return (state.zones||[]).some(z=>z.slow&&z.owner===u.owner&&z.until>state.time&&distance(p,z)<=z.radius);
 }
 export function groundDanger(state,u,p=u,horizon=.5){
- if(wakeSafe(state,u,p))return 0;
+ const safe=wakeSafe(state,u,p);
  const terrain=terrainAt(state.arena,p,state.time);
  const future=terrainAt(state.arena,p,state.time+horizon);
  const zones=new Set([...terrain,...future]);
  // Use a single region's damage only once (mutable maps may re-resolve it).
  const seen=new Set();let result=0;
- for(const o of zones){const k=[o.x,o.y,o.w,o.h,o.damagePerSecond,o.lethal].join(',');if(seen.has(k))continue;seen.add(k);result+=o.lethal?u.hp+1:o.damagePerSecond*horizon;}
- for(const z of state.zones||[])if(!z.slow&&z.owner!==u.owner&&z.until>state.time&&distance(p,z)<z.radius+radiusOf(u))result+=z.dps*horizon;
+ for(const o of zones){const k=[o.x,o.y,o.w,o.h,o.damagePerSecond,o.lethal].join(',');if(seen.has(k))continue;seen.add(k);result+=o.lethal?u.hp+1:safe?0:o.damagePerSecond*horizon;}
+ for(const z of state.zones||[])if(!safe&&!z.slow&&z.owner!==u.owner&&z.until>state.time&&distance(p,z)<z.radius+radiusOf(u))result+=z.dps*horizon;
  return result;
 }
 export function terrainTransitBenefit(state,u,p,key){
