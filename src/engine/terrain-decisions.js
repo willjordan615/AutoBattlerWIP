@@ -1,0 +1,99 @@
+// Shared environmental objective candidates. Assess actual ground exposure,
+// attack access and allied capability, not just distance to a destination.
+import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
+import {radiusOf} from './config.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
+import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
+import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
+import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
+const copy=p=>({x:p.x,y:p.y});
+export const terrainTeamworkEnabled=s=>s.terrainTeamwork!==false&&(s.objectivePolicy??'unified-v2')==='unified-v2'&&(s.aiExperiment??'production')==='production';
+const dangerousMap=s=>s.arena.terrain?.some(o=>o.tags?.includes('damage')||o.properties?.damagePerSecond>0)||s.zones?.some(z=>!z.slow&&z.dps>0);
+const access=(s,u,p,e,st)=>e&&e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
+const legal=(s,u,p)=>{const r=radiusOf(u)+3;return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,s.arena,r,true);};
+const inReach=(s,u,enemies)=>enemies.some(e=>access(s,u,u,e,stats(u)));
+export function hazardPosition(state,u,target,st,enemies){
+ if(!terrainTeamworkEnabled(state)||!target||!dangerousMap(state))return null;
+ const current=groundDanger(state,u,u,1),targetHarm=groundDanger(state,u,target,1);
+ if(current<1&&targetHarm<1)return null;
+ const ownAccess=access(state,u,u,target,st);
+ if(current<1&&ownAccess)return null;
+ // A quick finishing attack can be a rational cost, but not at critical HP.
+ if(current>=1&&ownAccess&&u.cd<=0&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&current<u.hp*.12)return null;
+ const r=radiusOf(u)+3,points=[];
+ const offer=(x,y)=>points.push({x:clamp(x,20+r,700-r),y:clamp(y,20+r,500-r)});
+ if(current>=1){
+  for(const o of runtimeTerrainLayers(state.arena)?.regions||[]){
+   if(!o.damagePerSecond||u.x<o.x||u.x>o.x+o.w||u.y<o.y||u.y>o.y+o.h)continue;
+   const pad=3;
+   offer(o.x-pad,u.y);offer(o.x+o.w+pad,u.y);offer(u.x,o.y-pad);offer(u.x,o.y+o.h+pad);
+  }
+  for(const gap of [24,50,90])for(let i=0;i<8;i++){const a=i*Math.PI/4;offer(u.x+Math.cos(a)*gap,u.y+Math.sin(a)*gap);}
+ }
+ // Search legal positions with actual attack access around the chosen
+ // opponent. Ranged units should fire from the bank instead of entering fire.
+ for(const reach of [st.range*.82,st.range*.97]){
+  const a=Math.atan2(u.y-target.y,u.x-target.x);
+  for(const off of [0,.45,-.45,.9,-.9,1.5,-1.5,Math.PI])offer(target.x+Math.cos(a+off)*reach,target.y+Math.sin(a+off)*reach);
+ }
+ let best=null;
+ for(const p of points){
+  if(!legal(state,u,p)||groundDanger(state,u,p,1.2)>=.5)continue;
+  const canAttack=access(state,u,p,target,st);
+  if(current<1&&!canAttack)continue;
+  if(distance(u,p)>st.speed*3+10)continue;
+  const path=physicalLineClear(u,p,state.arena,r,true)?[p]:navigationPath(u,p,state.arena,r);
+  if(!path)continue;
+  const f=forecastWalk(state,u,path);
+  if(!Number.isFinite(f.seconds)||f.seconds>3||f.damage>=u.hp*.7)continue;
+  const rank=(canAttack?2.2:0)-f.seconds*.85-f.damage/Math.max(5,u.hp)*4;
+  if(!best||rank>best.rank)best={point:p,rank,canAttack,forecastDamage:f.damage};
+ }
+ if(!best)return null;
+ // Escaping damage is a high priority; safe attack positions also compete
+ // with ordinary pursuit rather than overriding a useful attack.
+ return {kind:'hazard-position',point:best.point,score:current>=1?5+Math.min(4,current/Math.max(5,u.hp)*12)+best.rank:2.5+best.rank,forecastDamage:best.forecastDamage};
+}
+function lookAhead(u,path,max=85){
+ let a=u,left=max;
+ for(const b of path){const d=distance(a,b);if(d>left)return {x:a.x+(b.x-a.x)*left/d,y:a.y+(b.y-a.y)*left/d};left-=d;a=b;}
+ return a;
+}
+export function wakeTeamProposal(state,u,st,enemies,goal){
+ if(!terrainTeamworkEnabled(state)||!goal||distance(u,goal)<48||!dangerousMap(state)||u.chassis.passives.includes('wake')||inReach(state,u,enemies))return null;
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&a.chassis.passives.includes('wake')&&distance(a,u)<125&&clearLine(a,u,state.arena));
+ if(!allies.length)return null;
+ const r=radiusOf(u)+3,path=physicalLineClear(u,goal,state.arena,r,true)?[goal]:navigationPath(u,goal,state.arena,r);
+ if(!path?.length)return null;
+ const next=lookAhead(u,path),d=distance(u,next);
+ if(d<5||forecastWalk(state,u,[next]).damage<1)return null;
+ const dx=(next.x-u.x)/d,dy=(next.y-u.y)/d;
+ const along=p=>(p.x-u.x)*dx+(p.y-u.y)*dy;
+ const across=p=>Math.abs((p.x-u.x)*dy-(p.y-u.y)*dx);
+ const old=u.objectivePlan;
+ // Only use real, unexpired trails that can be reached in time. Follow
+ // a progressing carrier rather than treating it as an unconditional shield.
+ const patches=(state.zones||[]).filter(z=>z.slow&&z.owner===u.owner&&allies.includes(z.source)&&along(z)>5&&along(z)<70&&across(z)<34&&legal(state,u,z)&&physicalLineClear(u,z,state.arena,r,true)&&z.until>state.time+distance(u,z)/Math.max(1,st.speed)+.08&&distance(z,z.source)>radiusOf(u)+radiusOf(z.source)+3);
+ patches.sort((a,b)=>along(b)-along(a));
+ if(patches.length){
+  const p=patches[0],f=forecastWalk(state,u,[p]);
+  if(f.damage<Math.min(3,u.hp*.1))return {kind:'wake-follow',allyId:p.source.id,point:copy(p),score:2.4,forecastDamage:f.damage};
+ }
+ // A short safe wait lets a slower carrier pass. No circular waiting:
+ // Wake carriers never wait for their own trail, and failed waits cool down.
+ if(groundDanger(state,u,u,1)>=.5||enemies.some(e=>access(state,e,e,u,stats(e)))||(u.wakeWaitCooldown||0)>state.time)return null;
+ const ally=allies.filter(a=>along(a)<-8&&along(a)>-85&&across(a)<45&&
+  (a.navigation?.travelGoal||a.objectivePlan?.kind==='travel'||a.objectivePlan?.kind==='engage')&&
+  distance(a,next)<distance(u,next)+85).sort((a,b)=>distance(a,u)-distance(b,u)||a.id-b.id)[0];
+ if(!ally)return null;
+ const started=old?.kind==='wake-wait'?old.started:state.time;
+ if(state.time-started>=1.35)return null;
+ // Only wait at the crossing itself, not for a distant speculative hazard.
+ const near=lookAhead(u,path,32);
+ if(forecastWalk(state,u,[near]).damage<.4)return null;
+ return {kind:'wake-wait',point:copy(u),allyId:ally.id,started,score:2.25};
+}
+export function teamTerrainEnded(state,u,previous,next){
+ if(previous?.kind==='wake-wait'&&next?.kind!=='wake-wait'&&next?.kind!=='wake-follow')u.wakeWaitCooldown=state.time+2.5;
+}
