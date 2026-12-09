@@ -1,0 +1,20 @@
+// Roguelite-style depth progression, kept outside the combat engine.
+import {createCourse,stepCourse,courseSummary} from './dungeon-course.js?v=course-1';
+import {generateDungeon} from './dungeon-generator.js';
+export function createDescent(seed=8127,{utilities=true,maxDepth=8}={}){
+ if(!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>20)throw new RangeError('Invalid maximum depth');
+ const run=createCourse(seed,{utilities,layout:generateDungeon(seed,1)});
+ return Object.assign(run,{descent:true,depth:1,maxDepth,completedFloors:[],elapsed:0});
+}
+export function advanceDepth(run){
+ if(!run.descent||run.status!=='complete'||run.depth>=run.maxDepth)return false;
+ const summary=courseSummary(run),depth=run.depth+1;
+ const next=createCourse(run.seed,{utilities:run.utilities,layout:generateDungeon(run.seed,depth),previous:run});
+ Object.assign(run,next,{descent:true,depth,maxDepth:run.maxDepth,completedFloors:[...run.completedFloors,{depth:depth-1,...summary,health:[...run.health]}],elapsed:run.elapsed+summary.seconds});
+ return true;
+}
+export function stepDescent(run){
+ const result=stepCourse(run);
+ if(result==='complete'&&run.depth<run.maxDepth)advanceDepth(run);
+ return run.status;
+}
