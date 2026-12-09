@@ -129,3 +129,13 @@ test('production selects only validated conservative mobility; explicit controls
  assert.equal(conservativeOpportunities(b),true);
  b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
 });
+
+test('default all-faction mobility matches explicit conservative mobility deterministically',()=>{
+ const make=()=>fixture({type:'ranged',modules:['dash','flank'],rivalModules:['dash']}).b;
+ const a=make(),b=make();
+ delete a.opportunityRecognition;
+ b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
+ for(let i=0;i<300;i++){const x=tick(a,STEP),y=tick(b,STEP);assert.deepEqual(x,y);if(x!=null)break;}
+ const snapshot=s=>s.units.map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp,cd:u.cd,focus:u.focus,mobilityCd:u.mobilityCd,reactionCd:u.reactionCd,stats:u.combatStats}));
+ assert.deepEqual(snapshot(a),snapshot(b));
+});
