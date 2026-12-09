@@ -6,6 +6,8 @@ on:
       - 'scripts/opportunity-recognition-probes.js'
       - 'scripts/dungeon-navigation-stress.js'
       - 'tests/engine-opportunity-recognition.test.js'
+      - 'tests/engine-objectives.test.js'
+      - 'scripts/cover-reentry-probes.js'
       - '.github/workflows/opportunity-recognition.yml'
   workflow_dispatch:
 jobs:
@@ -25,7 +27,7 @@ jobs:
         with:
           node-version: 22
       - name: Focused opportunity regressions
-        run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js
+        run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js tests/engine-objectives.test.js
       - name: Matched arena and dungeon opportunity probes
         run: |
           node scripts/opportunity-recognition-probes.js ${{ matrix.arm }} > opportunity-probes.json
