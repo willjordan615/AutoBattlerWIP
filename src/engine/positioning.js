@@ -1,6 +1,7 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
@@ -139,7 +140,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  }
  // Small inertial preference avoids jitter and keeps neutral weights functional.
  score+=.08*(d<old?1:0)-.03*distance(u,point)/Math.max(1,st.speed);
- return score+terrainPositionValue(state,u,point);
+ return score+terrainPositionValue(state,u,point)+terrainDisplacementValue(state,u,point,target,st);
 }
 // Deliberate holding is a tactical option, not an inactivity timer.
 // Only favor it when combat is available here or an opponent is actually
