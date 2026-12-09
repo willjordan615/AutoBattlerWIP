@@ -115,12 +115,13 @@ test('isolated diagnostic arms preserve other opportunity behavior',()=>{
  assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
 });
 
-test('production selects only validated conservative mobility; explicit controls remain intact',()=>{
+test('release candidate selects refined targeting, reactions and conservative mobility; position stays experimental',()=>{
  const {b,u}=fixture();
  delete b.opportunityRecognition;
  assert.equal(opportunitiesEnabled(b,u,'mobility'),true);
  assert.equal(conservativeOpportunities(b),true);
- for(const group of ['target','position','reaction'])assert.equal(opportunitiesEnabled(b,u,group),false);
+ for(const group of ['target','reaction'])assert.equal(opportunitiesEnabled(b,u,group),true);
+ assert.equal(opportunitiesEnabled(b,u,'position'),false);
  b.opportunityRecognition=false;assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
  b.opportunityRecognition=true;assert.equal(opportunitiesEnabled(b,u,'target'),true);
  assert.equal(conservativeOpportunities(b),false);
@@ -130,12 +131,45 @@ test('production selects only validated conservative mobility; explicit controls
  b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
 });
 
-test('default all-faction mobility matches explicit conservative mobility deterministically',()=>{
+test('default all-faction release candidate matches explicit refined policy deterministically',()=>{
  const make=()=>fixture({type:'ranged',modules:['dash','flank'],rivalModules:['dash']}).b;
  const a=make(),b=make();
  delete a.opportunityRecognition;
- b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
+ b.opportunityGroups=['mobility','target','reaction'];b.opportunityCalibration='refined';
  for(let i=0;i<300;i++){const x=tick(a,STEP),y=tick(b,STEP);assert.deepEqual(x,y);if(x!=null)break;}
  const snapshot=s=>s.units.map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp,cd:u.cd,focus:u.focus,mobilityCd:u.mobilityCd,reactionCd:u.reactionCd,stats:u.combatStats}));
  assert.deepEqual(snapshot(a),snapshot(b));
+});
+
+test('refinement benchmark keeps production mobility for other factions',()=>{
+ const {b,u,e}=fixture();
+ b.opportunityOwners=[u.owner];b.opportunityBackgroundMobility=true;
+ b.opportunityGroups=['mobility','target'];b.opportunityCalibration='refined';
+ assert.equal(opportunitiesEnabled(b,u,'target'),true);
+ assert.equal(opportunitiesEnabled(b,e,'target'),false);
+ assert.equal(opportunitiesEnabled(b,e,'mobility'),true);
+ assert.equal(conservativeOpportunities(b),true);
+ b.opportunityBackgroundMobility=false;
+ assert.equal(opportunitiesEnabled(b,e,'mobility'),false);
+});
+test('refined target appraisal ignores generic recovery and finish already scored by existing weights',()=>{
+ const {b,u,e,other,enemies}=fixture();
+ b.opportunityCalibration='refined';b.opportunityGroups=['target','mobility'];
+ e.x=u.x+stats(u).range+1;e.hp=1;
+ assert.equal(opportunityTargetBonus(b,u,e,stats(u),enemies).bonus,0);
+});
+test('refined position without opportunities matches the current engine on all factions',()=>{
+ const a=fixture().b,b=fixture().b;
+ a.opportunityGroups=['mobility'];a.opportunityCalibration='conservative';
+ b.opportunityGroups=['mobility','position'];b.opportunityCalibration='refined';
+ for(let i=0;i<180;i++){const x=tick(a,STEP),y=tick(b,STEP);assert.deepEqual(x,y);if(x!=null)break;}
+ const snapshot=s=>s.units.map(u=>({x:u.x,y:u.y,hp:u.hp,focus:u.focus,cd:u.cd,combat:u.combatStats}));
+ assert.deepEqual(snapshot(a),snapshot(b));
+});
+test('refined positioning cannot interrupt a committed attack',()=>{
+ const {b,u,a,e,enemies}=fixture({ally:true,modules:['dash']});
+ equip(a.chassis,'inspiration');u.cd=.8;u.mobilityCd.dash=4;
+ b.opportunityCalibration='refined';u.attack={phase:'windup',elapsed:0};
+ Object.assign(u,{x:300,y:260});Object.assign(a,{x:72,y:260});
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
 });

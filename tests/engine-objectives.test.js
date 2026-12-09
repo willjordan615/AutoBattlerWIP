@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP} from '../src/simulation.js';
-import {objectiveProposals,selectObjective,objectiveCompetence} from '../src/engine/objectives.js?v=engine-360-r16';
+import {objectiveProposals,selectObjective,objectiveCompetence,coverReentry} from '../src/engine/objectives.js?v=engine-360-r16';
 import {planTerrainRoute,routeAction,forecastWalk} from '../src/engine/terrain-route.js?v=engine-360-r16';
 import {exploreWithoutTarget} from '../src/engine/exploration.js?v=engine-360-r16';
 function fixture(){
@@ -78,4 +78,88 @@ test('refined planner can wait safely for a periodic hazard instead of crossing 
  // The wait must not persist if an opponent can attack this fighter.
  e.x=140;
  assert.notEqual(routeAction(b,u,goal,STEP)?.kind,'wait');
+});
+
+function coverFixture(enabled=true){
+ const arena={name:'Pillar relief',obstacles:[{x:280,y:200,w:40,h:80}],terrain:[],navigationMode:'exact'};
+ const b=spawn([{name:'A',hp:100,squad:[makeChassis('rogue'),makeChassis('ranged')]},{name:'B',hp:100,squad:[makeChassis('ranged')]}],ARENAS[0],8249);
+ b.arena=arena;b.coverReentry=enabled;b.moduleTelemetry={};b.time=2;
+ const [u,a,e]=b.units;
+ Object.assign(u,{x:258,y:240,hp:u.maxHp*.28,cd:0,focus:e.id});
+ Object.assign(a,{x:410,y:355,hp:a.maxHp,focus:e.id,lastAttackAt:1.9});
+ Object.assign(e,{x:375,y:240,focus:a.id,cd:.7});
+ u.terrainGoal={kind:'cover',point:{x:u.x,y:u.y},path:[{x:u.x,y:u.y}],value:24,commitUntil:8,holdUntil:2.8,arrived:true};
+ return {b,u,a,e};
+}
+test('injured rogue reappraises cover after its healthy ranged ally draws the ranged enemy',()=>{
+ const {b,u,a,e}=coverFixture();
+ assert.ok(coverReentry(b,u,stats(u),[e]),'reachable ally engagement must be recognized');
+ assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
+ const baseline=coverFixture(false);
+ assert.equal(selectObjective(baseline.b,baseline.u,baseline.e,stats(baseline.u),[baseline.e]).kind,'recover');
+});
+test('reentry preserves cover when an ally is not engaged, a threat returns, or regeneration has value',()=>{
+ const {b,u,a,e}=coverFixture();
+ a.focus=null;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ a.focus=e.id;e.focus=u.id;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ e.focus=a.id;u.chassis.passives.push('regen');b.coverReentryPolicy='initial';assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ u.chassis.passives=[];u.tauntedUntil=3;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+test('cover reentry uses normal movement and keeps attack access and obstacle legality',()=>{
+ const {b,u,e}=coverFixture();
+ const start={x:u.x,y:u.y};const plan=coverReentry(b,u,stats(u),[e]);
+ assert.ok(plan);
+ // Start from the real objective then run the shared simulation.
+ selectObjective(b,u,e,stats(u),[e]);
+ for(let i=0;i<120;i++){if(tick(b,STEP)!=null)break;}
+ assert.ok(b.moduleTelemetry[u.id].objective.coverReentry>=1);
+ assert.ok(Math.hypot(u.x-start.x,u.y-start.y)>10||u.combatStats.attacks>0);
+ assert.ok(Number.isFinite(u.x)&&Number.isFinite(u.y)&&Number.isFinite(u.hp));
+});
+
+test('low combined team health can justify leaving valuable regeneration for a credible last-enemy finish',()=>{
+ const {b,u,a,e}=coverFixture();b.coverReentryPolicy='initial';
+ u.chassis.passives.push('regen');
+ a.hp=a.maxHp*.34;a.cd=.1;e.hp=22;e.cd=1.1;
+ const proposal=coverReentry(b,u,stats(u),[e]);
+ assert.ok(proposal?.closing,JSON.stringify(proposal));
+ assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
+ u.coverReentryCommit=null;u.objectivePlan=null; e.hp=e.maxHp;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ e.hp=22;e.shield=25;e.shieldUntil=5;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+test('team urgency cannot invent a finishing window after an ally is already too weak to contribute',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');a.hp=1;a.cd=1;e.hp=22;e.cd=0;
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+
+test('regen reentry remains committed through a transient loss of ally focus',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');a.hp=a.maxHp*.34;a.cd=.1;e.hp=22;e.cd=1.1;
+ assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
+ assert.ok(u.coverReentryCommit);
+ b.time+=.15;a.focus=null;
+ assert.ok(coverReentry(b,u,stats(u),[e]),'do not abandon a valid route just because focus briefly changes');
+ u.combatStats.attacks++;
+ coverReentry(b,u,stats(u),[e]);
+ assert.equal(u.coverReentryCommit,null);
+});
+test('regen cover remains useful when ally is positioned to finish independently',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');e.hp=2;a.cd=0;
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+
+test('regen appraises opportunity cost when the allied fighter cannot win alone',()=>{
+ const {b,u,a,e}=coverFixture();u.chassis.passives.push('regen');
+ assert.ok(coverReentry(b,u,stats(u),[e])?.trade);
+ b.coverReentryPolicy='initial';
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+
+test('production cover reentry is enabled without diagnostic flags; explicit disable remains intact',()=>{
+ const a=coverFixture(),b=coverFixture(false);delete a.b.coverReentry;
+ a.u.chassis.passives.push('regen');
+ assert.equal(selectObjective(a.b,a.u,a.e,stats(a.u),[a.e]).kind,'rejoin');
+ assert.equal(selectObjective(b.b,b.u,b.e,stats(b.u),[b.e]).kind,'recover');
 });

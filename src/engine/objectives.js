@@ -7,9 +7,11 @@ import {chooseTerrainGoal} from './terrain-tactics.js?v=engine-360-r16';
 import {cooperativeEngagement,holdingOpportunity} from './positioning.js?v=engine-360-r16';
 import {engagementPenalty} from './targeting.js?v=engine-360-r16';
 import {terrainAt} from './terrain.js?v=engine-360-r16';
-import {radiusOf} from './config.js?v=engine-360-r16';
+import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
+import {engagementRoute} from './engagement-route.js?v=engine-360-r16';
+import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
@@ -65,6 +67,107 @@ function riskAdjusted(state,u,p,skill,w){
  const risk=(forecast.damage+groundDanger(state,u,p.point,1))/Math.max(10,u.hp);
  return {...p,score:p.score-Math.min(2,risk*(1.7+.4*w.safety+skill.recovery)),forecastDamage:forecast.damage};
 }
+// Bounded end-of-round estimate, not a guarantee of future hits. Count
+// only an accessible ally's next impact and the rejoining unit's next
+// impact; include remaining shield and the enemy's next attack window.
+function closingWindow(state,u,ally,enemy,st,route,f,teamFraction){
+ if(teamFraction>.45||state.units.some(e=>e.hp>0&&e.owner!==u.owner&&e!==enemy))return false;
+ const ast=stats(ally),es=stats(enemy);
+ const contact=(a,s,p,travel=0)=>{
+  const windup=ATTACK_TIMING[a.type].windup*attackTimeScale(a);
+  const ready=Math.max(travel,Math.max(0,a.cd||0));
+  const release=a.attack?.phase==='windup'&&travel===0?Math.max(0,windup-(a.attack.elapsed||0)):ready+windup;
+  return release+(s.delivery==='projectile'?distance(p,enemy)/(PROJECTILE_SPEED*(1+.25*(a.chassis.mods.velocity||0))):0);
+ };
+ const ownTime=contact(u,st,route.point,f.seconds),allyTime=contact(ally,ast,ally);
+ const end=Math.max(ownTime,allyTime);
+ if(end>2.4||Math.abs(ownTime-allyTime)>1.6||state.time+end>30)return false;
+ const ownHit=Math.max(1,st.damage-es.defense),allyHit=Math.max(1,ast.damage-es.defense);
+ const hp=enemy.hp+(enemy.shieldUntil>state.time+Math.min(ownTime,allyTime)?enemy.shield||0:0)+(enemy.chassis.passives.includes('regen')?2*end:0);
+ if(hp>ownHit+allyHit||hp<=allyHit)return false;
+ const incoming=Math.max(1,es.damage-ast.defense);
+ const firstEnemy=Math.max(0,enemy.cd||0);
+ // A committed enemy windup can release immediately. Assume one shot is
+ // enough to remove a fragile ally rather than counting a posthumous hit.
+ const first=enemy.attack?.phase==='windup'?0:firstEnemy;
+ const attacksBefore=t=>Math.max(0,1+Math.floor((t-first)/Math.max(.3,es.rate)));
+ const allyShield=ally.shieldUntil>state.time+allyTime?ally.shield||0:0;
+ if(attacksBefore(allyTime)*incoming>=ally.hp+allyShield)return false;
+ // The rejoining fighter must still be able to contribute after ground cost.
+ return f.damage<u.hp*.8;
+}
+// A regenerating fighter should compare the health actually gained while
+// waiting with the chance of losing an ally's contribution during that wait.
+function recoveryTrade(state,u,ally,enemy,st,f){
+ const ast=stats(ally),es=stats(enemy);
+ const allyDps=Math.max(1,ast.damage-es.defense)/Math.max(.3,ast.rate);
+ const enemyDps=Math.max(1,es.damage-ast.defense)/Math.max(.3,es.rate);
+ const ownDps=Math.max(1,st.damage-es.defense)/Math.max(.3,st.rate);
+ const enemyHP=enemy.hp+(enemy.shieldUntil>state.time?enemy.shield||0:0);
+ const allyLife=ally.hp/enemyDps;
+ const wait=Math.min(2.5,Math.max(.5,(u.maxHp*.72-u.hp)/2));
+ // Do not interrupt useful recovery if the ally can plausibly finish alone.
+ if(enemyHP/allyDps<Math.min(allyLife,wait+f.seconds))return false;
+ const beforeArrival=Math.max(0,enemyHP-allyDps*f.seconds);
+ const combinedTime=f.seconds+beforeArrival/(allyDps+ownDps);
+ const lostAllyHP=Math.min(ally.hp,enemyDps*wait),gainedHP=Math.min(u.maxHp-u.hp,2*wait);
+ return combinedTime<allyLife+.4&&enemyHP/allyDps>allyLife*.85&&lostAllyHP>gainedHP*1.5;
+}
+const coverEnabled=s=>s.coverReentry!==false&&(s.aiExperiment??'production')==='production';
+const refinedCover=s=>coverEnabled(s)&&s.coverReentryPolicy!=='initial';
+function liveCoverCommit(state,u){
+ const c=u.coverReentryCommit;
+ if(!c)return null;
+ const target=state.units.find(e=>e.id===c.targetId&&e.hp>0);
+ const ally=state.units.find(a=>a.id===c.allyId&&a.hp>0);
+ if(state.time>=c.until||!target||!ally||(u.combatStats?.attacks||0)>c.attacks){
+  u.coverReentryCommit=null;u.coverReentryRetryAt=state.time+.8;return null;
+ }
+ return c;
+}
+// Experimental dynamic reappraisal of an existing cover commitment. The
+// initial retreat remains unchanged; a real allied engagement can reopen it.
+export function coverReentry(state,u,st,enemies){
+ if(!coverEnabled(state)||!refinedObjectives(state)||locked(state,u))return null;
+ const old=u.objectivePlan,prior=u.terrainGoal;
+ const commit=refinedCover(state)?liveCoverCommit(state,u):null;
+ const continuing=!!commit||old?.kind==='rejoin'&&state.time<old.started+2.6;
+ if(refinedCover(state)&&!commit&&u.coverReentryRetryAt>state.time)return null;
+ if(prior?.kind!=='cover'&&!continuing)return null;
+ const recovering=u.chassis.passives.includes('regen')&&u.hp/u.maxHp<.72;
+ if(groundDanger(state,u,u,1)>=1)return null;
+ if(!commit&&enemies.some(e=>usable(state,e,u,stats(e))&&e.focus===u.id))return null;
+ if(commit&&balancedThreat(state,u,st,u,.35)>=u.hp){u.coverReentryCommit=null;u.coverReentryRetryAt=state.time+.8;return null;}
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
+ const team=state.units.filter(a=>a.owner===u.owner);
+ const teamFraction=team.reduce((n,a)=>n+Math.max(0,a.hp),0)/Math.max(1,team.reduce((n,a)=>n+a.maxHp,0));
+ let best=null;
+ for(const enemy of enemies){
+  const committed=commit?.targetId===enemy.id;
+  if(commit&&!committed)continue;
+  const ally=allies.find(a=>committed?a.id===commit.allyId:a.id===enemy.focus&&a.focus===enemy.id&&usable(state,a,enemy,stats(a))&&usable(state,enemy,a,stats(enemy)));
+  if(!ally||!committed&&!ally.attack&&state.time-(ally.lastAttackAt??-100)>1.2)continue;
+  // Require a real, reachable contribution before the ally is likely to fall.
+  const route=engagementRoute(state,u,enemy,st);
+  if(!route)continue;
+  const f=forecastWalk(state,u,route.path);
+  const enemyDps=Math.max(1,stats(enemy).damage-stats(ally).defense)/Math.max(.3,stats(enemy).rate);
+  const allyWindow=ally.hp/enemyDps;
+  if(!Number.isFinite(f.seconds)||!Number.isFinite(f.damage)||groundDanger(state,u,route.point,1)>=1)continue;
+  const closing=closingWindow(state,u,ally,enemy,st,route,f,teamFraction);
+  const trade=refinedCover(state)&&recovering&&recoveryTrade(state,u,ally,enemy,st,f);
+  if(recovering&&!closing&&!trade&&!committed)continue;
+  // Preserve ordinary individual safety until a credible team-winning
+  // window exists; then tolerate limited cost, never an impossible route.
+  if(!closing&&!committed&&(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)))continue;
+  if(committed&&(f.seconds>Math.max(.25,commit.until-state.time)||f.damage>=u.hp*(commit.closing?.8:.5)))continue;
+  const otherThreat=enemies.some(e=>e!==enemy&&distance(e,route.point)<=stats(e).range&&attackLine(e,route.point,state.arena,stats(e))&&e.focus!==ally.id);
+  if(otherThreat)continue;
+  const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35+(closing?1.2:0)+(committed?1.25:0);
+  if(!best||score>best.score)best={kind:'rejoin',point:route.point,targetId:enemy.id,allyId:ally.id,started:commit?.started??(continuing?old.started:state.time),closing:closing||!!commit?.closing,trade,score};
+ }
+ return best;
+}
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
@@ -81,8 +184,10 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  // Existing terrain candidate generator already checks route legality and
  // projected harm. With no opponents, allow healing and environmental escape.
  const prior=u.terrainGoal;
+ const rejoin=coverReentry(state,u,st,enemies);
+ if(rejoin)proposals.push(rejoin);
  const terrain=chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed:true});
- if(terrain){
+ if(terrain&&!(rejoin&&['cover','regroup'].includes(terrain.kind))){
   const escape=terrain.kind==='escape';
   const score=escape?1.5+terrain.value/16+missing*1.4:
    .35+terrain.value/14+missing*.8+w.safety*.16+skill.recovery*missing;
@@ -90,7 +195,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
   // With no threats and healthy HP, ordinary route forecasting can handle it.
   if(!escape||target||!goal)proposals.push({kind:escape?'escape':'recover',point:terrain.point,terrain,score});
  }
- if(prior&&prior.kind!=='escape'&&prior.commitUntil>state.time&&missing>.25&&(!prior.arrived||prior.holdUntil>state.time)&&
+ if(prior&&!(rejoin&&prior.kind==='cover')&&prior.kind!=='escape'&&prior.commitUntil>state.time&&missing>.25&&(!prior.arrived||prior.holdUntil>state.time)&&
    !terrainAt(state.arena,prior.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond)){
   if(!terrain||terrain.kind!=='escape')proposals.push({kind:'recover',point:prior.point,terrain:prior,score:.9+prior.value/14+missing*.8+w.safety*.16});
  }
@@ -105,7 +210,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  const rally=rallyTravelProposal(state,u,st,enemies,goal);
  if(rally)proposals.push(rally);
  proposals.push(...opportunityProposals(state,u,target,st,enemies,goal));
- proposals.push(...tacticalProfileProposals(state,u,st,enemies));
+ proposals.push(...tacticalProfileProposals(state,u,st,enemies).filter(p=>!(refinedCover(state)&&rejoin&&p.kind==='recuperate')));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
  const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score));
@@ -121,7 +226,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
- const teamChoice=['wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
+ const teamChoice=['rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
  if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
@@ -140,6 +245,8 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  profileObjectiveEnded(state,u,previous,plan);
  teamTerrainEnded(state,u,previous,plan);
  opportunityEnded(state,u,previous,plan);
+ if(plan.kind==='rejoin'&&previous?.kind!=='rejoin'){measure(state,u,'objective','coverReentry');if(plan.closing)measure(state,u,'objective','teamClosingReentry');}
+ if(refinedCover(state)&&plan.kind==='rejoin'&&!u.coverReentryCommit){u.coverReentryCommit={targetId:plan.targetId,allyId:plan.allyId,started:state.time,until:state.time+3.1,attacks:u.combatStats?.attacks||0,closing:plan.closing};if(plan.trade)measure(state,u,'objective','regenTeamTrade');}
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
  measure(state,u,'objective','selected:'+plan.kind);

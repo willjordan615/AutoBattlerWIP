@@ -6,6 +6,8 @@ on:
       - 'scripts/opportunity-recognition-probes.js'
       - 'scripts/dungeon-navigation-stress.js'
       - 'tests/engine-opportunity-recognition.test.js'
+      - 'tests/engine-objectives.test.js'
+      - 'scripts/cover-reentry-probes.js'
       - '.github/workflows/opportunity-recognition.yml'
   workflow_dispatch:
 jobs:
@@ -13,9 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [baseline, combined, resource, target, mobility, reaction]
+        arm: [liveAll, readyAll, productionAll]
+        seedset: ['1', '2']
     env:
-      OPPORTUNITY_HELD_OUT: '1'
+      OPPORTUNITY_HELD_OUT: ${{ matrix.seedset }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -24,12 +27,19 @@ jobs:
         with:
           node-version: 22
       - name: Focused opportunity regressions
-        run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js
+        run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js tests/engine-objectives.test.js
       - name: Matched arena and dungeon opportunity probes
         run: |
           node scripts/opportunity-recognition-probes.js ${{ matrix.arm }} > opportunity-probes.json
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('opportunity-probes.json')).aggregate)console.log('OPPORTUNITY '+JSON.stringify(row));"
+      - name: Matched pillar cover reentry probes
+        if: matrix.arm == 'productionAll' && matrix.seedset == '1'
+        run: |
+          node scripts/cover-reentry-probes.js > cover-reentry-probes.json
+          node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('cover-reentry-probes.json')).aggregate)console.log('COVER '+JSON.stringify(row));"
       - uses: actions/upload-artifact@v4
         with:
-          name: opportunity-probes-${{ matrix.arm }}
-          path: opportunity-probes.json
+          name: opportunity-probes-${{ matrix.arm }}-${{ matrix.seedset }}
+          path: |
+            opportunity-probes.json
+            cover-reentry-probes.json
