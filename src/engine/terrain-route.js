@@ -1,7 +1,7 @@
 // Bounded time-aware overlay on the static graph: walk or one deliberate
 // Dash. Reactive Backstep/Dodge remain contingent on an actual threat.
 import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
-import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
+import {objectiveCompetence,utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
@@ -116,7 +116,7 @@ export function executeRouteDash(state,u,step){
  if(distance(u,step.from)>4||distance(u,step.point)>dashRange(u)+1e-6||!legalBalancedLanding(state,u,step.point,'dash')||groundDanger(state,u,step.point)>.01)return false;
  const old=copy(u);u.x=step.point.x;u.y=step.point.y;bound(u,state.arena);
  recordTerrainTransit(state,u,old,'dash');
- (u.mobilityCd||={}).dash=state.time+timingCooldown('dash',5,'balanced')/Math.min(2,u.chassis.mods.dash);
+ (u.mobilityCd||={}).dash=state.time+utilityRechargeSeconds(timingCooldown('dash',5,'balanced'),u,'dash');
  u.revisedMobilityAt=state.time;u.revisedMobilityKey='dash';u.navigation=null;u.navProgress=null;u.localEscape=null;u.terrainGoalCheck=state.time;
  measure(state,u,'dash','activations');measure(state,u,'dash','distance',distance(old,u));measure(state,u,'dash','routeCrossings');
  state.visualEvents.push({kind:'mobility',ability:'dash',owner:u.owner,type:u.type,id:u.id,x:old.x,y:old.y,toX:u.x,toY:u.y});
