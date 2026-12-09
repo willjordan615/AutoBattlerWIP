@@ -11,16 +11,12 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
+import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||state.objectivePolicy==='unified-v2')&&(state.aiExperiment??'production')==='production';
 const weights=u=>({safety:clamp(u.chassis.weights.safety||0,0,3),protection:clamp(u.chassis.weights.protection||0,0,3),distance:clamp(u.chassis.weights.distance||0,0,3)});
-// Tactics modify appraisal, not physical permission or raw module potency.
-export function objectiveCompetence(u){
- const t=u.chassis.tactics||{};
- const stacks=k=>Math.min(3,Math.max(0,t[k]||0));
- return {recovery:Math.min(.6,.18*stacks('skirmish')+.12*stacks('adaptability')+.12*stacks('vanguard')),cooperation:Math.min(.7,.22*stacks('coordinator')+.18*stacks('vanguard')+.1*stacks('sentinel')),opportunity:Math.min(.6,.2*stacks('combatsense')+.15*stacks('opener')+.1*stacks('persistence')),adaptation:Math.min(.45,.15*stacks('adaptability'))};
-}
+export {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 const usable=(state,u,target,st)=>target?.hp>0&&distance(u,target)<=st.range&&attackLine(u,target,state.arena,st);
 const locked=(state,u)=>u.attack||u.tauntedUntil>state.time||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||u.ricochetStunUntil>state.time;
 const same=(a,b)=>a?.kind===b?.kind&&(a?.targetId??null)===(b?.targetId??null)&&(a?.allyId??null)===(b?.allyId??null)&&(!a?.point&&!b?.point||a?.point&&b?.point&&distance(a.point,b.point)<16);
@@ -100,7 +96,9 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
   if(support)proposals.push({kind:'support',allyId:support.allyId,targetId:support.enemyId,point:support.point,support,score:.65+Math.max(0,support.score)*.35+w.protection*.18+skill.cooperation});
  }
  if(!proposals.length)proposals.push({kind:'hold',score:0});
- return refined?proposals.map(p=>riskAdjusted(state,u,p,skill,w)):proposals;
+ if(!refined)return proposals;
+ const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score));
+ return ranked.length?ranked:[{kind:'hold',score:0}];
 }
 export function selectObjective(state,u,target,st,enemies,goal=null){
  if(!unifiedObjectives(state))return null;
