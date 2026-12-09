@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DUNGEON_ROOMS,CONNECTED_ROOMS,corridorGoal,createExpedition,startRoom,stepExpedition,advanceRoom} from '../src/dungeon-lab.js';
-import {STEP,bound,radiusOf,distance} from '../src/simulation.js';
+import {STEP,bound,radiusOf,distance,stats} from '../src/simulation.js';
 test('all dungeon diagnostic rooms spawn legal two-faction encounters',()=>{
  for(let i=0;i<DUNGEON_ROOMS.length;i++){
   const run=createExpedition(8127,i);assert.ok(startRoom(run));
@@ -83,4 +83,24 @@ test('connected expedition does not move or revive defeated party members',()=>{
  for(let i=0;i<1800&&run.status==='traveling';i++)stepExpedition(run);
  assert.equal(run.status,'fighting');assert.equal(distance(party[1],dead),0);
  assert.equal(run.battle.units.find(u=>u.id===1).hp,0);
+});
+
+test('all dungeon enemies use weak menu-style stats without reducing party stats',()=>{
+ for(const connected of [false,true])for(let i=0;i<(connected?CONNECTED_ROOMS:DUNGEON_ROOMS).length;i++){
+  const run=createExpedition(8127,i,{connected});startRoom(run);
+  for(const u of run.battle.units){
+   const st=stats(u);
+   if(u.owner===1){
+    assert.ok(Math.abs(st.hp-10)<1e-8);
+    assert.ok(Math.abs(st.damage-1)<1e-8);
+    assert.ok(Math.abs(st.speed-24)<1e-8);
+    assert.ok(Math.abs(u.hp-10)<1e-8);
+    assert.equal(u.bodyModOverride,'withered');
+   }else{
+    assert.ok(st.hp>50);
+    assert.ok(st.damage>8);
+    assert.ok(st.speed>40);
+   }
+  }
+ }
 });
