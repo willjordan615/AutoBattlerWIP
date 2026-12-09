@@ -104,7 +104,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  if(teamwork)proposals.push(teamwork);
  const rally=rallyTravelProposal(state,u,st,enemies,goal);
  if(rally)proposals.push(rally);
- proposals.push(...opportunityProposals(state,u,target,st,enemies));
+ proposals.push(...opportunityProposals(state,u,target,st,enemies,goal));
  proposals.push(...tacticalProfileProposals(state,u,st,enemies));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
