@@ -7,7 +7,7 @@ import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 export const tacticalProfilesEnabled=s=>s.objectivePolicy==='unified-v2'&&s.experimentalTactics===true&&(s.aiExperiment??'production')==='production';
-export const profileCopies=(u,k)=>Math.min(3,u.chassis.tactics?.[k]||0);
+export const profileCopies=(u,k)=>Math.min(3,u.chassis.tactics?.[k]||(k==='opportunist'?u.chassis.weights?.opportunist||0:0));
 const exposed=(state,u,p,enemies,forecast=0)=>enemies.some(e=>{
  const st=stats(e);
  const d=distance(p,e);
@@ -75,7 +75,7 @@ function opportunismProposal(state,u,st,enemies,n){
 // Prefer a weakened actor who is currently occupied with an independently
 // hostile faction. This augments, never replaces, the drafted target weights.
 export function opportunismValue(state,u,e){
- const n=profileCopies(u,'opportunism');
+ const n=profileCopies(u,'opportunist');
  if(!n||!tacticalProfilesEnabled(state)||e.hp/e.maxHp>.55)return 0;
  const other=state.units.find(a=>a.hp>0&&a.id===e.focus&&a.owner!==e.owner&&a.owner!==u.owner);
  if(!other||!clearLine(u,other,state.arena)||state.exploration&&distance(u,other)>(u.awarenessDistance??state.exploration.awarenessDistance??200))return 0;
@@ -84,7 +84,7 @@ export function opportunismValue(state,u,e){
 }
 export function tacticalProfileProposals(state,u,st,enemies){
  if(!tacticalProfilesEnabled(state))return [];
- const result=[],rec=profileCopies(u,'recuperation'),opp=profileCopies(u,'opportunism');
+ const result=[],rec=profileCopies(u,'recuperation'),opp=profileCopies(u,'opportunist');
  if(rec){const p=recoveryProposal(state,u,st,enemies,rec);if(p)result.push(p);}
  if(opp){const p=opportunismProposal(state,u,st,enemies,opp);if(p)result.push(p);}
  return result;
