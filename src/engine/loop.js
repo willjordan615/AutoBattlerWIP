@@ -73,11 +73,11 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
- const profilePlan=(opportunitiesEnabled(state,u)||groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const profilePlan=(opportunitiesEnabled(state,u,'position')||groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
  const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  // A useful bonus-release Flank should not be preempted by an ordinary
  // windup. Other utility actions retain their normal cooldown window.
- if(opportunitiesEnabled(state,u)&&!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
+ if(opportunitiesEnabled(state,u,'mobility')&&!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
   if(utilityMove(state,u,t,activeStats,dt,enemies,{...awareness,opportunityBeforeAttack:true})){
    t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
    d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
