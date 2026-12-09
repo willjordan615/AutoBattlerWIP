@@ -1,0 +1,37 @@
+name: Dungeon navigation stress
+on:
+  pull_request:
+    paths:
+      - 'src/engine/**'
+      - 'src/dungeon-*.js'
+      - 'scripts/dungeon-navigation-stress.js'
+      - '.github/workflows/dungeon-navigation-stress.yml'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Starting seed
+        default: '8127'
+      seeds:
+        description: Number of consecutive seeds
+        default: '4'
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Matched navigation probes
+        env:
+          SEED: ${{ inputs.seed || '8127' }}
+          SEEDS: ${{ inputs.seeds || '1' }}
+        run: |
+          node scripts/dungeon-navigation-stress.js --seed="$SEED" --seeds="$SEEDS" --depths=1,4,8 --budget=90 > dungeon-navigation.json
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('dungeon-navigation.json'));console.log(JSON.stringify(r.aggregate,null,2));for(const row of r.results)if(row.flags.length)console.log(JSON.stringify({seed:row.seed,depth:row.depth,mode:row.mode,flags:row.flags,seconds:row.seconds,fighters:row.fighters.map(f=>({id:f.id,hp:f.endHP,arrived:f.arrived,stall:f.maxStallSeconds,combatStall:f.combatStallSeconds,reversals:f.reversals,terrainDamage:f.terrainDamage,lethalEvents:f.lethalEvents,last:f.samples.at(-1)}))}));"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dungeon-navigation-report
+          path: dungeon-navigation.json
