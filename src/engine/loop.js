@@ -9,6 +9,8 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r16';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
 import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
+import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
+import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {selectObjective} from './objectives.js?v=engine-360-r16';
 import {tacticalProfilesEnabled,profileCopies} from './tactical-profiles.js?v=engine-360-r16';
 import {chooseMovement} from './movement.js?v=engine-360-r16';
@@ -69,8 +71,9 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // overlapping tokens retain ordinary attack eligibility. Only the legacy
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
- const profilePlan=tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist'))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
- const tacticalPause=profilePlan?.kind==='recuperate'||profilePlan?.kind==='observe';
+ const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
+ const profilePlan=(groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  if(!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
