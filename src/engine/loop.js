@@ -1,4 +1,5 @@
 // Engine subsystem: loop. See AGENTS.md for ownership and test routes.
+import {perceivedOpponents,exploreWithoutTarget} from './exploration.js?v=engine-360-r16';
 import {recordMotion} from './motion-history.js?v=engine-360-r16';
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terrain-effects.js?v=engine-360-r16';
 import {STEP,ATTACK_TIMING,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
@@ -37,7 +38,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.t
  // Snapshot intentions for all units before sequential movement begins.
  for(const unit of state.units){
   if(unit.hp<=0)continue;
-  const opponents=state.units.filter(e=>e.hp>0&&e.owner!==unit.owner);
+  const opponents=perceivedOpponents(state,unit);
   const target=opponents.length?chooseTarget(state,unit,opponents,'intent'):null;
   unit.focus=target?.id??null;
   if(unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
@@ -46,7 +47,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.t
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);}}}
-const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.ricochetStunUntil>state.time){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);if(!enemies.length)continue;let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
+const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.ricochetStunUntil>state.time){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(!enemies.length){if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
  reactToThreat(state,u,t,st,awareness);
  if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;}
  const activeStats=stats(u);
@@ -264,4 +265,5 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  if(terrainOrigins)syncLivingAllies(state);
  for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;state.events.push(state.players[u.owner].name+' '+CHASSIS[u.type].name+' defeated');}
  const nowAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated')}
+ if(state.exploration){if(!state.units.some(u=>u.owner===state.exploration.partyOwner&&u.hp>0))return [...nowAlive];return null;}
  if(nowAlive.size<=1||state.time>=DURATION)return [...nowAlive];return null}
