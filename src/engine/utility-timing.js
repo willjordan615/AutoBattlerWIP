@@ -1,6 +1,7 @@
 // Production movement utility policy and explicit historical benchmark controls.
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
-import {distance,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {distance,movementLine,projectileLine,clearLine,attackLine,clamp,rectHit,segmentCircleHit} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 
 export function timingMode(state,u,key){
@@ -14,14 +15,14 @@ const angleDiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 export function legalUtilityLanding(state,u,p){
  const r=radiusOf(u)+3;
  return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
-  clearLine(u,p,state.arena,r)&&!state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o))&&
+  movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&
   !state.units.some(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+2&&distance(a,p)<distance(a,u)-2);
 }
 const access=(state,p,e,st)=>distance(p,e)<=st.range&&attackLine(p,e,state.arena,st);
 function forecast(state,e,seconds){
  const es=stats(e),dir=e.intent||{x:0,y:0},r=es.radius+3;
  const p={x:clamp(e.x+dir.x*es.speed*seconds,20+r,700-r),y:clamp(e.y+dir.y*es.speed*seconds,20+r,500-r)};
- return clearLine(e,p,state.arena,r)?p:e;
+ return movementLine(e,p,state.arena,r)?p:e;
 }
 function reachTime(state,p,e,st){
  const d=distance(p,e);
@@ -99,7 +100,7 @@ function shotThreat(state,u,st,p,shot,horizon,evade=0){
  const hit=segmentCircleHit(shot,end,p,radiusOf(u)+(shot.radius||3));
  if(hit===null||hit*duration<=evade&&evade>0)return 0;
  const impact={x:shot.x+(end.x-shot.x)*hit,y:shot.y+(end.y-shot.y)*hit};
- return clearLine(shot,impact,state.arena,shot.radius||3)?Math.max(1,shot.damage-st.defense):0;
+ return projectileLine(shot,impact,state.arena,shot.radius||3)?Math.max(1,shot.damage-st.defense):0;
 }
 function meleeThreat(state,u,st,p,e,horizon,evade=0){
  if(e.hp<=0||e.owner===u.owner||e.type==='ranged'||e.attack?.phase!=='windup'||!e.attack.locked)return 0;
