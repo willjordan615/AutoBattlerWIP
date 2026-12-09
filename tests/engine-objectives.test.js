@@ -50,10 +50,10 @@ test('unopposed exploration can select recovery through the same evaluator',()=>
  assert.equal(u.objectivePlan.kind,'recover');assert.ok(u.y>y);
  assert.ok(b.moduleTelemetry[u.id].objective['selected:recover']>0);
 });
-test('production combat tick invokes opt-in evaluator, default remains control',()=>{
+test('production combat tick invokes evaluator and explicit legacy remains control',()=>{
  const {b,u}=fixture();tick(b,STEP);
  assert.ok(u.objectivePlan);assert.equal(u.objectivePlan.kind,'recover');
- const f=fixture();delete f.b.objectivePolicy;tick(f.b,STEP);
+ const f=fixture();f.b.objectivePolicy='legacy';tick(f.b,STEP);
  assert.equal(f.u.objectivePlan,undefined);
 });
 
