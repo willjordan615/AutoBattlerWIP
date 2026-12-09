@@ -1,5 +1,6 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
 import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {routeAppraisalEnabled,needsEngagementRoute,routeBurstPoints} from './engagement-route.js?v=engine-360-r16';
 import {terrainUtilityClear,recordTerrainTransit,terrainTransitBenefit,groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {terrainPushValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
@@ -155,7 +156,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
   if(!(state.arena.terrain?.length?terrainUtilityClear(state,u,p,key):movementLine(u,p,state.arena,radiusOf(u)+3))||mode==='balanced'&&!legalBalancedLanding(state,u,p,key))return;
   const score=positionScore(state,u,target,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
-  if(mode!=='legacy'&&!(key==='dash'&&revisedMode(mode))){
+  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
    const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
@@ -177,6 +178,20 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
  if(!revisedMode(timingMode(state,u,'flank'))&&d>st.range*.7&&d<st.range+100&&clearLine(u,target,state.arena))for(const side of [-1,1])offer('flank',{x:target.x-dx*st.range-side*dy*(35+strength('flank')*12),y:target.y-dy*st.range+side*dx*(35+strength('flank')*12)},burst*(.65+.2*strength('flank')),4);
+ // Route-aware Dash and Intercept can use the accessible side of a wall,
+ // including partial bursts near corners. Preserve ability ranges and costs.
+ if(routeAppraisalEnabled(state)&&now>=(u.utilityRouteCheck||0)){
+  u.utilityRouteCheck=now+.20;
+  if(st.dash&&ready('dash')&&timingMode(state,u,'dash')==='balanced'&&d<st.range+220){
+   const range=unimpededTerrainSpeed(u,burst)*1.35;
+   for(const p of routeBurstPoints(state,u,target,st,range))offer('dash',p,burst*1.35,5,{route:true});
+  }
+  if(st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
+   for(const pair of candidates.filter(p=>p.explicit).slice(0,2))
+    for(const p of routeBurstPoints(state,u,pair.enemy,st,burst).slice(0,6))
+     offer('intercept',p,burst,5,{route:true,urgent:true,allyId:pair.ally.id,ally:pair.ally,aggressor:pair.enemy});
+  }
+ }
  // A dash may be worth spending on a safer route even without an imminent
  // attack. Keep the same cooldown, range, collision and landing restrictions.
  if(st.dash&&ready('dash')&&timingMode(state,u,'dash')!=='off'&&(state.arena.terrain?.length||groundDanger(state,u)>0)){
@@ -210,7 +225,8 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  }
  measure(state,u,best.key,'activations');
  measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
- if(best.timing){measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
+ if(best.options.route)measure(state,u,best.key,'obstacleRouteActivations');
+ if(best.timing){if(best.timing.routed)measure(state,u,best.key,'routeEvaluatedActivations');measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
  cds[best.key]=now+utilityCooldown(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),st[best.key]);
  if(best.options.evade)u.evadingUntil=now+best.options.evade;
  state.visualEvents.push({kind:'mobility',x:ox,y:oy,toX:u.x,toY:u.y,owner:u.owner,type:u.type,ability:best.key,id:u.id,...(best.key==='intercept'?{allyId:best.options.allyId}: {})});
