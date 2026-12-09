@@ -1,5 +1,6 @@
 import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const color=['#7bd0b4','#e98673'],labels={bruiser:'B',rogue:'R',ranged:'A'};
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
@@ -21,6 +22,31 @@ function refresh(){
   }
  }
 }
+const zoneStyle={
+ damage:['#a74b34','#ffd6a1','Damage'],
+ slow:['#69563a','#f1d1a0','Slow'],
+ lethal:['#14151e','#dfc2ed','Lethal'],
+ solid:['#353c3b','#ddd0ae','Wall'],
+ barrier:['#3b7892','#d2f1ff','Low barrier'],
+ obscure:['#768a81','#e5eee5','Fog'],
+ beneficial:['#38684b','#cbf5b4','Healing'],
+ periodic:['#8e557d','#f8cef1','Pulse']
+};
+function drawTerrain(b){
+ for(const o of runtimeTerrainLayers(b.arena)?.regions||[]){
+  const key=o.periodic?'periodic':o.tags[0],style=zoneStyle[key]||zoneStyle.slow;
+  const active=terrainActive(o,b.time);
+  ctx.globalAlpha=active?.84:.35;
+  ctx.fillStyle=style[0];ctx.fillRect(o.x,o.y,o.w,o.h);
+  ctx.globalAlpha=1;ctx.strokeStyle=style[1];ctx.lineWidth=1.5;
+  ctx.setLineDash(o.periodic&&!active?[5,4]:[]);ctx.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2);ctx.setLineDash([]);
+  ctx.fillStyle=style[1];ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 12px system-ui';
+  const text=style[2]+(o.periodic?(active?' ON':' OFF'):'');
+  if(o.w<65&&o.h>o.w){
+   ctx.save();ctx.translate(o.x+o.w/2,o.y+o.h/2);ctx.rotate(-Math.PI/2);ctx.fillText(text,0,0,o.h-6);ctx.restore();
+  }else ctx.fillText(text,o.x+o.w/2,o.y+o.h/2,Math.max(12,o.w-6));
+ }
+}
 function draw(){
  const b=run.battle;ctx.fillStyle='#24271f';ctx.fillRect(0,0,720,520);
  ctx.fillStyle='#575743';ctx.fillRect(20,20,680,480);
@@ -28,6 +54,7 @@ function draw(){
  for(let x=20;x<=700;x+=40){ctx.beginPath();ctx.moveTo(x,20);ctx.lineTo(x,500);ctx.stroke()}
  for(let y=20;y<=500;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(700,y);ctx.stroke()}
  for(const o of b.arena.obstacles){ctx.fillStyle='#2b302c';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a39a7c';ctx.strokeRect(o.x+.5,o.y+.5,o.w-1,o.h-1)}
+ drawTerrain(b);
  for(const u of b.units){
   if(u.hp<=0)continue;
   if($('routes').checked&&u.navigation?.path?.length){
