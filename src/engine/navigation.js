@@ -1,5 +1,6 @@
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
+import {terrainLayers,terrainRouteCost} from './terrain.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
 
@@ -18,24 +19,67 @@ export function physicalLineClear(a,b,arena,r){
  }
  return true;
 }
-export function navigationPath(start,end,arena,r,viaPenalty=0){
- const margin=4;
- const corners=arena.obstacles.flatMap(o=>[
-  {x:o.x-r-margin,y:o.y-r-margin},{x:o.x+o.w+r+margin,y:o.y-r-margin},
-  {x:o.x-r-margin,y:o.y+o.h+r+margin},{x:o.x+o.w+r+margin,y:o.y+o.h+r+margin}
- ]).filter(p=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r
-   &&arena.obstacles.every(o=>!rectHit(p.x,p.y,r+1,o)));
+// Static visibility graphs are shared by all fighters of a given physical
+// radius. Weak arena keys and a small per-arena radius cache bound memory.
+const graphs=new WeakMap();
+const inBounds=(p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r;
+const cornersOf=(o,r)=>[
+ {x:o.x-r,y:o.y-r},{x:o.x+o.w+r,y:o.y-r},
+ {x:o.x-r,y:o.y+o.h+r},{x:o.x+o.w+r,y:o.y+o.h+r}
+];
+function terrainGraph(arena,r){
+ const signature=JSON.stringify([arena.obstacles,arena.terrain||[]]);
+ let entry=graphs.get(arena);
+ if(!entry||entry.signature!==signature){
+  entry={signature,radii:new Map(),layers:terrainLayers(arena)};
+  graphs.set(arena,entry);
+ }
+ if(entry.radii.has(r))return entry.radii.get(r);
+ const tagged=!!arena.terrain?.length,layers=entry.layers;
+ const obstacles=tagged?layers.voluntary:arena.obstacles;
+ const physical={obstacles};
+ // Preserve legacy conservative graph; tagged labyrinths use exact circle clearance.
+ const legal=(a,b,first=false)=>tagged
+  ?physicalLineClear(a,b,physical,r)
+  :clearLine(a,b,physical,r)||(first&&physicalLineClear(a,b,physical,r));
+ const weighted=layers.regions.filter(o=>!o.blocksMovement&&!o.lethal&&(o.speedMultiplier!==1||o.damagePerSecond>0));
+ const cost=(a,b,weight)=>weighted.length?terrainRouteCost(a,b,weighted,{damageWeight:weight}):distance(a,b);
+ const corners=[
+  ...obstacles.flatMap(o=>cornersOf(o,r+(tagged?.5:4))),
+  ...weighted.flatMap(o=>cornersOf(o,.5))
+ ].filter(p=>inBounds(p,r)&&obstacles.every(o=>!rectHit(p.x,p.y,r+(tagged?0:1),o)));
+ const nodes=tagged?corners.filter((p,i)=>corners.findIndex(q=>p.x===q.x&&p.y===q.y)===i):corners;
+ const links=nodes.map((p,i)=>nodes.map((q,j)=>i!==j&&legal(p,q)));
+ const graph={nodes,links,legal,cost,weighted,obstacles,tagged};
+ if(entry.radii.size>=8)entry.radii.delete(entry.radii.keys().next().value);
+ entry.radii.set(r,graph);
+ return graph;
+}
+// Deterministic Dijkstra on a cached visibility graph. Moving actors stay
+// in local steering. Numeric fifth argument retains the first-edge penalty;
+// object form supplies an explicit terrain damage preference.
+export function navigationPath(start,end,arena,r,options=0){
+ const viaPenalty=typeof options==='number'?options:options.viaPenalty??0;
+ const damageWeight=typeof options==='number'?2:options.damageWeight??2;
+ if(!Number.isFinite(viaPenalty)||viaPenalty<0||!Number.isFinite(damageWeight)||damageWeight<0)throw new RangeError('Invalid navigation cost');
+ if(!arena.terrain?.length&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
+ const graph=terrainGraph(arena,r);
+ const {nodes:corners,links,legal,cost,weighted,obstacles,tagged}=graph;
+ if(tagged&&(!inBounds(start,r)||!inBounds(end,r)||
+  obstacles.some(o=>rectHit(start.x,start.y,r,o)||rectHit(end.x,end.y,r,o))))return null;
+ const direct=legal(start,end,true);
+ if(direct&&!weighted.length)return [end];
  const nodes=[start,...corners,end],n=nodes.length,dist=Array(n).fill(Infinity),prev=Array(n).fill(-1),seen=Array(n).fill(false);
- const legal=(p,q,first=false)=>clearLine(p,q,arena,r)||(first&&physicalLineClear(p,q,arena,r));
- if(legal(start,end,true))return [end];
  dist[0]=0;
  for(let k=0;k<n;k++){
   let at=-1;for(let i=0;i<n;i++)if(!seen[i]&&(at===-1||dist[i]<dist[at]))at=i;
   if(at<0||!Number.isFinite(dist[at])||at===n-1)break;
   seen[at]=true;
   for(let j=1;j<n;j++){
-   if(seen[j]||!legal(nodes[at],nodes[j],at===0))continue;
-   const candidate=dist[at]+distance(nodes[at],nodes[j])+(at===0&&j!==n-1?viaPenalty:0);
+   if(seen[j])continue;
+   const connected=at===0?legal(nodes[at],nodes[j],true):j===n-1?legal(nodes[at],end):links[at-1][j-1];
+   if(!connected)continue;
+   const candidate=dist[at]+cost(nodes[at],nodes[j],damageWeight)+(at===0&&j!==n-1?viaPenalty:0);
    if(candidate<dist[j]){dist[j]=candidate;prev[j]=at}
   }
  }
@@ -43,6 +87,11 @@ export function navigationPath(start,end,arena,r,viaPenalty=0){
  const route=[];let at=n-1;
  while(at>0){route.unshift(nodes[at]);at=prev[at];if(at<0)return null}
  return route;
+}
+// Use the same costs when comparing engagement destinations in future AI work.
+export function navigationCost(start,path,arena,options={}){
+ const regions=terrainLayers(arena).regions.filter(o=>!o.blocksMovement&&!o.lethal);
+ return path.reduce((sum,p,i)=>sum+terrainRouteCost(i?path[i-1]:start,p,regions,options),0);
 }
 export function actorClearance(state,u,point,seconds=0){
  let pressure=0;

@@ -1,0 +1,103 @@
+// Renderer-independent rectangular terrain definitions. No simulation effects
+// are applied here: consumers explicitly choose movement, sight or projectile rules.
+export const TERRAIN_TAGS=Object.freeze(Object.fromEntries(Object.entries({
+ damage:{damagePerSecond:12},
+ slow:{speedMultiplier:.5},
+ lethal:{lethal:true},
+ solid:{blocksMovement:true,blocksSight:true,blocksProjectiles:true},
+ barrier:{blocksMovement:true},
+ obscure:{blocksSight:true},
+ beneficial:{healingPerSecond:8,interest:1},
+ periodic:{periodic:true}
+}).map(([key,value])=>[key,Object.freeze(value)])));
+
+const DEFAULTS=Object.freeze({
+ blocksMovement:false,blocksSight:false,blocksProjectiles:false,lethal:false,
+ speedMultiplier:1,damagePerSecond:0,healingPerSecond:0,interest:0,periodic:false
+});
+const finite=(v,label,minimum=0)=>{
+ if(!Number.isFinite(v)||v<minimum)throw new RangeError('Invalid terrain '+label);
+ return v;
+};
+// Combine named presets in order, then apply explicit property overrides.
+// Later tags intentionally override earlier tags for the same property.
+export function defineTerrain(region){
+ const {x,y,w,h,tags=[],properties={},cycle=null}=region;
+ for(const [key,v] of Object.entries({x,y,w,h}))finite(v,key,key==='w'||key==='h'?Number.EPSILON:-Infinity);
+ if(!Array.isArray(tags))throw new TypeError('Terrain tags must be an array');
+ const resolved={...DEFAULTS};
+ for(const tag of tags){
+  if(!Object.hasOwn(TERRAIN_TAGS,tag))throw new RangeError('Unknown terrain tag '+tag);
+  Object.assign(resolved,TERRAIN_TAGS[tag]);
+ }
+ for(const [key,value] of Object.entries(properties)){
+  if(!Object.hasOwn(DEFAULTS,key))throw new RangeError('Unknown terrain property '+key);
+  if(typeof DEFAULTS[key]==='boolean'){
+   if(typeof value!=='boolean')throw new TypeError('Invalid terrain '+key);
+  }else finite(value,key,key==='speedMultiplier'?Number.EPSILON:0);
+  resolved[key]=value;
+ }
+ // Cycle is metadata only until the time-aware terrain effects phase.
+ let schedule=null;
+ if(cycle!==null){
+  const period=finite(cycle.period,'period',Number.EPSILON),active=finite(cycle.active,'active');
+  const offset=finite(cycle.offset??0,'offset',-Infinity);
+  if(active>period)throw new RangeError('Terrain active time exceeds period');
+  schedule=Object.freeze({period,active,offset});
+ }
+ return Object.freeze({x,y,w,h,tags:Object.freeze([...tags]),...resolved,cycle:schedule});
+}
+// Existing obstacles always remain solid. Lethal ground is excluded from
+// voluntary routes, but is deliberately NOT a physical wall.
+export function terrainLayers(arena){
+ const regions=(arena.terrain||[]).map(defineTerrain);
+ const walls=arena.obstacles||[];
+ return {
+  regions,
+  movement:[...walls,...regions.filter(o=>o.blocksMovement)],
+  voluntary:[...walls,...regions.filter(o=>o.blocksMovement||o.lethal)],
+  sight:[...walls,...regions.filter(o=>o.blocksSight)],
+  projectiles:[...walls,...regions.filter(o=>o.blocksProjectiles)],
+  interest:regions.filter(o=>o.interest>0||o.healingPerSecond>0)
+ };
+}
+
+// Exact fraction of a segment inside a rectangle, via slab clipping.
+// Ground exposure is measured at the center of the moving token.
+export function terrainInterval(a,b,o){
+ let lo=0,hi=1;
+ for(const [start,delta,min,max] of [[a.x,b.x-a.x,o.x,o.x+o.w],[a.y,b.y-a.y,o.y,o.y+o.h]]){
+  if(Math.abs(delta)<1e-12){if(start<min||start>max)return null;continue}
+  const t=(min-start)/delta,u=(max-start)/delta;
+  lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));
+  if(lo>=hi)return null;
+ }
+ return [lo,hi];
+}
+// Nonnegative weighted distance. Slow multipliers multiply; damage sums.
+// Benefit is intentionally not a negative edge cost: choosing to seek or
+// occupy a point of interest belongs to the tactical evaluator.
+export function terrainRouteCost(a,b,regions,{damageWeight=2}={}){
+ finite(damageWeight,'damageWeight');
+ const length=Math.hypot(b.x-a.x,b.y-a.y);
+ if(!length)return 0;
+ const cuts=[0,1],overlaps=[];
+ for(const region of regions){
+  if(region.speedMultiplier===1&&!region.damagePerSecond)continue;
+  const interval=terrainInterval(a,b,region);
+  if(!interval)continue;
+  cuts.push(...interval);overlaps.push({region,interval});
+ }
+ cuts.sort((a,b)=>a-b);
+ let cost=0;
+ for(let i=1;i<cuts.length;i++){
+  const span=cuts[i]-cuts[i-1];if(!span)continue;
+  const mid=(cuts[i]+cuts[i-1])/2;
+  let speed=1,damage=0;
+  for(const {region,interval} of overlaps)if(mid>=interval[0]&&mid<=interval[1]){
+   speed*=region.speedMultiplier;damage+=region.damagePerSecond;
+  }
+  cost+=length*span*(1+damageWeight*damage/12)/Math.max(.01,speed);
+ }
+ return cost;
+}
