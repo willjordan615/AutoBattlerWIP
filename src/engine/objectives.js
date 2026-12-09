@@ -10,6 +10,7 @@ import {terrainAt} from './terrain.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
+import {engagementRoute} from './engagement-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
@@ -65,6 +66,35 @@ function riskAdjusted(state,u,p,skill,w){
  const risk=(forecast.damage+groundDanger(state,u,p.point,1))/Math.max(10,u.hp);
  return {...p,score:p.score-Math.min(2,risk*(1.7+.4*w.safety+skill.recovery)),forecastDamage:forecast.damage};
 }
+// Experimental dynamic reappraisal of an existing cover commitment. The
+// initial retreat remains unchanged; a real allied engagement can reopen it.
+export function coverReentry(state,u,st,enemies){
+ if(state.coverReentry!==true||!refinedObjectives(state)||locked(state,u))return null;
+ const old=u.objectivePlan,prior=u.terrainGoal;
+ const continuing=old?.kind==='rejoin'&&state.time<old.started+2.6;
+ if(prior?.kind!=='cover'&&!continuing)return null;
+ if(u.chassis.passives.includes('regen')&&u.hp/u.maxHp<.72)return null;
+ if(groundDanger(state,u,u,1)>=1)return null;
+ if(enemies.some(e=>usable(state,e,u,stats(e))&&e.focus===u.id))return null;
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
+ let best=null;
+ for(const enemy of enemies){
+  const ally=allies.find(a=>a.id===enemy.focus&&a.focus===enemy.id&&usable(state,a,enemy,stats(a))&&usable(state,enemy,a,stats(enemy)));
+  if(!ally||!ally.attack&&state.time-(ally.lastAttackAt??-100)>1.2)continue;
+  // Require a real, reachable contribution before the ally is likely to fall.
+  const route=engagementRoute(state,u,enemy,st);
+  if(!route)continue;
+  const f=forecastWalk(state,u,route.path);
+  const enemyDps=Math.max(1,stats(enemy).damage-stats(ally).defense)/Math.max(.3,stats(enemy).rate);
+  const allyWindow=ally.hp/enemyDps;
+  if(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)||groundDanger(state,u,route.point,1)>=1)continue;
+  const otherThreat=enemies.some(e=>e!==enemy&&usable(state,e,route.point,stats(e))&&e.focus!==ally.id);
+  if(otherThreat)continue;
+  const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35;
+  if(!best||score>best.score)best={kind:'rejoin',point:route.point,targetId:enemy.id,allyId:ally.id,started:continuing?old.started:state.time,score};
+ }
+ return best;
+}
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
@@ -81,8 +111,10 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  // Existing terrain candidate generator already checks route legality and
  // projected harm. With no opponents, allow healing and environmental escape.
  const prior=u.terrainGoal;
+ const rejoin=coverReentry(state,u,st,enemies);
+ if(rejoin)proposals.push(rejoin);
  const terrain=chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed:true});
- if(terrain){
+ if(terrain&&!(rejoin&&['cover','regroup'].includes(terrain.kind))){
   const escape=terrain.kind==='escape';
   const score=escape?1.5+terrain.value/16+missing*1.4:
    .35+terrain.value/14+missing*.8+w.safety*.16+skill.recovery*missing;
@@ -90,7 +122,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
   // With no threats and healthy HP, ordinary route forecasting can handle it.
   if(!escape||target||!goal)proposals.push({kind:escape?'escape':'recover',point:terrain.point,terrain,score});
  }
- if(prior&&prior.kind!=='escape'&&prior.commitUntil>state.time&&missing>.25&&(!prior.arrived||prior.holdUntil>state.time)&&
+ if(prior&&!(rejoin&&prior.kind==='cover')&&prior.kind!=='escape'&&prior.commitUntil>state.time&&missing>.25&&(!prior.arrived||prior.holdUntil>state.time)&&
    !terrainAt(state.arena,prior.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond)){
   if(!terrain||terrain.kind!=='escape')proposals.push({kind:'recover',point:prior.point,terrain:prior,score:.9+prior.value/14+missing*.8+w.safety*.16});
  }
@@ -121,7 +153,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
- const teamChoice=['wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
+ const teamChoice=['rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
  if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
@@ -140,6 +172,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  profileObjectiveEnded(state,u,previous,plan);
  teamTerrainEnded(state,u,previous,plan);
  opportunityEnded(state,u,previous,plan);
+ if(plan.kind==='rejoin'&&previous?.kind!=='rejoin')measure(state,u,'objective','coverReentry');
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
  measure(state,u,'objective','selected:'+plan.kind);
