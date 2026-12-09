@@ -1,6 +1,7 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
 import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
-import {segmentCircleHit,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {segmentCircleHit,movementLine,projectileLine,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
@@ -23,7 +24,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
   const when=horizon*impact;
   // A blocking wall means the shot will not reach this fighter.
   const hitPoint={x:shot.x+(end.x-shot.x)*impact,y:shot.y+(end.y-shot.y)*impact};
-  if(!clearLine(shot,hitPoint,state.arena,shot.radius||PROJECTILE_RADIUS))continue;
+  if(!projectileLine(shot,hitPoint,state.arena,shot.radius||PROJECTILE_RADIUS))continue;
   shots.push({shot,when,damage:Math.max(1,shot.damage-st.defense)});
  }
  shots.sort((a,b)=>a.when-b.when||a.shot.id-b.shot.id);
@@ -71,7 +72,7 @@ export function reactToThreat(state,u,target,st,context){
    const candidates=[1,-1].flatMap(sign=>(dodgeMode==='balanced'?[1,.75]:[1]).map(fraction=>{
     const p={x:u.x-heading.y*sign*travel*fraction,y:u.y+heading.x*sign*travel*fraction};
     const valid=p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
-     clearLine(u,p,state.arena,r)&&!state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o));
+     movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o));
     if(!valid||dodgeMode==='balanced'&&!legalBalancedLanding(state,u,p))return {valid:false,score:-Infinity};
     const projectileRisk=context.shots.filter(({shot})=>{
      const horizon=Math.min(.26,shot.remaining/Math.max(1,shot.speed));
@@ -150,7 +151,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   if(length<1)return;
   const step=Math.min(dist,length);
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
-  if(!clearLine(u,p,state.arena,radiusOf(u)+3)||mode==='balanced'&&!legalBalancedLanding(state,u,p))return;
+  if(!movementLine(u,p,state.arena,radiusOf(u)+3)||mode==='balanced'&&!legalBalancedLanding(state,u,p))return;
   const score=positionScore(state,u,target,p,st,enemies);
   if(mode!=='legacy'&&!(key==='dash'&&revisedMode(mode))){
    const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
@@ -207,7 +208,7 @@ export function disengageDirection(state,u,enemies){
   const dir=u.disengagePlan,r=radiusOf(u)+3;
   const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&clearLine(u,p,state.arena,r)&&!state.arena.obstacles.some(o=>rectHit(p.x,p.y,r,o)))return dir;
+  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))return dir;
   u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};
  }
  const candidates=[];
@@ -219,8 +220,8 @@ export function disengageDirection(state,u,enemies){
   const end={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const r=radiusOf(u)+3;
   if(end.x<20+r||end.x>700-r||end.y<20+r||end.y>500-r)continue;
-  if(!clearLine(u,end,state.arena,r))continue;
-  if(state.arena.obstacles.some(o=>rectHit(end.x,end.y,r,o)))continue;
+  if(!movementLine(u,end,state.arena,r))continue;
+  if(terrainLayer(state.arena,'voluntary').some(o=>rectHit(end.x,end.y,r,o)))continue;
   const pressure=nearby.reduce((value,e)=>{
    const d=distance(u,e),next=distance(end,e);
    return value+(next-d)/(Math.max(35,d)*Math.max(1,Math.sqrt(d/65)));

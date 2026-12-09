@@ -2,6 +2,7 @@
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
 import {claimAttackEffect} from './effects.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 
@@ -58,7 +59,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
   let frameTravel=shot.speed*dt;
   let travel=Math.min(frameTravel,shot.remaining);
   let active=true,iterations=0;
-  while(active&&travel>1e-7&&iterations++<state.units.length+state.arena.obstacles.length+3){
+  while(active&&travel>1e-7&&iterations++<state.units.length+terrainLayer(state.arena,'projectiles').length+3){
    const from={x:shot.x,y:shot.y};
    const to={x:from.x+shot.vx*travel,y:from.y+shot.vy*travel};
    let collision=null;
@@ -69,7 +70,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
      collision={time,kind,unit,wall,pad};
     }
    };
-   for(const o of state.arena.obstacles)consider(segmentBoxHit(from,to,o,shot.radius),'wall',null,o,shot.radius);
+   for(const o of terrainLayer(state.arena,'projectiles'))consider(segmentBoxHit(from,to,o,shot.radius),'wall',null,o,shot.radius);
    // The enclosed arena's playable boundary also absorbs outgoing shots.
    const limits=[{x:20,y:0,w:0,h:520},{x:700,y:0,w:0,h:520},
                  {x:0,y:20,w:720,h:0},{x:0,y:500,w:720,h:0}];

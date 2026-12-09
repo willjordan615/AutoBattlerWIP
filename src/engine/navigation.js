@@ -1,13 +1,13 @@
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
-import {terrainLayers,terrainRouteCost} from './terrain.js?v=engine-360-r16';
+import {terrainLayers,terrainRouteCost,terrainLayer,runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
 
 // Exact physical clearance is used only to connect a chassis already hugging
 // a corner to the stable terrain graph. Ordinary graph edges remain conservative.
-export function physicalLineClear(a,b,arena,r){
- for(const o of arena.obstacles){
+export function physicalLineClear(a,b,arena,r,voluntary=false){
+ for(const o of terrainLayer(arena,voluntary?'voluntary':'movement')){
   if(segmentRect(a,b,o))return false;
   if(rectHit(a.x,a.y,r,o)||rectHit(b.x,b.y,r,o))return false;
   const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;
@@ -90,7 +90,7 @@ export function navigationPath(start,end,arena,r,options=0){
 }
 // Use the same costs when comparing engagement destinations in future AI work.
 export function navigationCost(start,path,arena,options={}){
- const regions=terrainLayers(arena).regions.filter(o=>!o.blocksMovement&&!o.lethal);
+ const regions=(runtimeTerrainLayers(arena)?.regions||[]).filter(o=>!o.blocksMovement&&!o.lethal);
  return path.reduce((sum,p,i)=>sum+terrainRouteCost(i?path[i-1]:start,p,regions,options),0);
 }
 export function actorClearance(state,u,point,seconds=0){

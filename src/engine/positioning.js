@@ -1,6 +1,8 @@
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
-import {distance,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
+import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
 import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
@@ -15,7 +17,7 @@ export function encirclementContext(state,u,enemies){
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,700-es.radius),
    y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,500-es.radius)};
-  return {e,reach:es.range+es.radius+12,future:clearLine(e,future,state.arena,es.radius)?future:e};
+  return {e,reach:es.range+es.radius+12,future:movementLine(e,future,state.arena,es.radius)?future:e};
  });
  return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
 }
@@ -137,7 +139,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  }
  // Small inertial preference avoids jitter and keeps neutral weights functional.
  score+=.08*(d<old?1:0)-.03*distance(u,point)/Math.max(1,st.speed);
- return score;
+ return score+terrainPositionValue(state,u,point);
 }
 // Deliberate holding is a tactical option, not an inactivity timer.
 // Only favor it when combat is available here or an opponent is actually
@@ -230,7 +232,7 @@ export function cooperativeEngagement(state,u,st,enemies){
   }
   const r=st.radius+3;
   point.x=clamp(point.x,20+r,700-r);point.y=clamp(point.y,20+r,500-r);
-  if(state.arena.obstacles.some(o=>rectHit(point.x,point.y,r+2,o)))continue;
+  if(terrainLayer(state.arena,'voluntary').some(o=>rectHit(point.x,point.y,r+2,o)))continue;
   // Avoid forming a pile or abandoning an active personal engagement.
   const crowded=allies.filter(a=>a!==ally&&a.supportingAlly===ally.id&&distance(a,point)<65).length;
   const score=(attacking?3:inReach?2:1)+
