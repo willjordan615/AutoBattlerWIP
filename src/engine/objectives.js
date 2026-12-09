@@ -14,6 +14,7 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainTeamworkEnabled,hazardPosition,wakeTeamProposal,rallyTravelProposal,teamTerrainEnded} from './terrain-decisions.js?v=engine-360-r16';
+import {opportunityProposals,opportunityEnded} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||(state.objectivePolicy??'unified-v2')==='unified-v2')&&(state.aiExperiment??'production')==='production';
@@ -103,6 +104,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  if(teamwork)proposals.push(teamwork);
  const rally=rallyTravelProposal(state,u,st,enemies,goal);
  if(rally)proposals.push(rally);
+ proposals.push(...opportunityProposals(state,u,target,st,enemies));
  proposals.push(...tacticalProfileProposals(state,u,st,enemies));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
@@ -119,7 +121,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
- const teamChoice=['wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait'].includes(previous?.kind);
+ const teamChoice=['wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
  if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
@@ -137,6 +139,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const plan={...best,evaluatedAt:state.time,until:state.time+.30-objectiveCompetence(u).adaptation*.25,contextTarget:target?.id??null,contextGoal:goal?{x:goal.x,y:goal.y}:null};
  profileObjectiveEnded(state,u,previous,plan);
  teamTerrainEnded(state,u,previous,plan);
+ opportunityEnded(state,u,previous,plan);
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
  measure(state,u,'objective','selected:'+plan.kind);
