@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,STEP,distance,tick} from '../src/simulation.js';
+import {createMatch,assign,catalog} from '../src/headless.js';
+import {objectiveCompetence} from '../src/engine/tactical-appraisal.js?v=engine-360-r16';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
 import {engagementRoute,routeReachTime,routeBurstPoints} from '../src/engine/engagement-route.js?v=engine-360-r16';
 import {evaluateUtilityWindow,legalBalancedLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
@@ -54,4 +56,15 @@ test('blocked Disengage chooses another legal direction rather than ending the c
  const dir=disengageDirection(b,u,[e]),p={x:u.x+dir.x*st.speed*STEP,y:u.y+dir.y*st.speed*STEP};
  assert.ok(Math.hypot(dir.x,dir.y)>.5,JSON.stringify(dir));
  assert.ok(physicalLineClear(u,p,b.arena,st.radius+3,true));assert.equal(u.disengageUntil,1);
+});
+
+test('Pathfinder is an assignable candidate, not a premature live offer or stat buff',()=>{
+ const {b,u,e,st}=fixture(),base=routeBurstPoints(b,u,e,st,65);
+ const m=createMatch(['rogue'],1);m.players[0].squad=[u.chassis];
+ m.draft={pool:[{kind:'target',key:'pathfinder',name:'Tactics: Pathfinder',uid:'p'}],order:[0],turn:0,picks:[]};
+ assign(m,0,'p');u.utilityEngagementRoute=null;
+ assert.equal(objectiveCompetence(u).routePlanning,1);
+ assert.deepEqual(stats(u),st);
+ assert.ok(!catalog.some(c=>c.key==='pathfinder'));
+ assert.ok(routeBurstPoints(b,u,e,st,65).length>base.length);
 });
