@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP,chooseMovement,distance} from '../src/simulation.js';
 import {createMatch,assign,catalog} from '../src/headless.js';
-import {EXPERIMENTAL_TACTICS} from '../src/engine/module-registry.js?v=engine-360-r16';
+import {EXPERIMENTAL_TACTICS,TACTIC_DEFINITIONS} from '../src/engine/module-registry.js?v=engine-360-r16';
 import {selectObjective} from '../src/engine/objectives.js?v=engine-360-r16';
 import {opportunismValue} from '../src/engine/tactical-profiles.js?v=engine-360-r16';
 function equip(c,key){
  const m=createMatch([c.type],8127);m.players[0].squad=[c];
- m.phase='draft';m.draft={order:[0],turn:0,picks:[],pool:[{uid:'trial',kind:'target',key,name:'Tactics: '+EXPERIMENTAL_TACTICS[key].name}]};
+ m.phase='draft';m.draft={order:[0],turn:0,picks:[],pool:[{uid:'trial',kind:'target',key,name:'Tactics: '+TACTIC_DEFINITIONS[key].name}]};
  assign(m,0,'trial');return c;
 }
 function fixture(key){
@@ -27,6 +27,13 @@ test('candidate tactics use ordinary draft assignment without altering live offe
   const c=equip(makeChassis('rogue'),key);assert.equal(c.tactics[key],1);
   assert.deepEqual(c.mods,makeChassis('rogue').mods);
  }
+});
+test('Opportunist retains previous weights and recognizes legacy builds',()=>{
+ const c=equip(makeChassis('rogue'),'opportunist');
+ assert.equal(c.weights.opportunist,1);assert.equal(c.weights.roundElimination,2);
+ assert.equal(c.tactics.opportunist,1);
+ const {b,u,a,e}=fixture('opportunist');delete u.chassis.tactics;
+ assert.equal(selectObjective(b,u,a,stats(u),[a,e]).kind,'observe');
 });
 test('recuperation intentionally moves away from a threatening encounter',()=>{
  const {b,u,a,e}=fixture('recuperation');
@@ -53,7 +60,7 @@ test('recuperation is not a free escape from an isolated duel',()=>{
  assert.notEqual(selectObjective(b,u,a,stats(u),[a]).kind,'recuperate');
 });
 test('opportunism observes genuine cross-faction combat then reengages at weakness',()=>{
- const {b,u,a,e}=fixture('opportunism');
+ const {b,u,a,e}=fixture('opportunist');
  assert.equal(selectObjective(b,u,a,stats(u),[a,e]).kind,'observe');
  const dir=chooseMovement(b,u,a,stats(u),[a,e],STEP);assert.deepEqual(dir,{x:0,y:0});
  a.hp=a.maxHp*.35;b.time+=STEP;
@@ -62,12 +69,12 @@ test('opportunism observes genuine cross-faction combat then reengages at weakne
  assert.ok(u.observeCooldown>b.time);
 });
 test('opportunism does not wait on an unengaged or approaching opponent',()=>{
- const {b,u,a,e}=fixture('opportunism');
+ const {b,u,a,e}=fixture('opportunist');
  a.focus=u.id;e.focus=u.id;
  assert.notEqual(selectObjective(b,u,a,stats(u),[a,e]).kind,'observe');
 });
 test('opportunism has bounded observation and cannot override taunt',()=>{
- const {b,u,a,e}=fixture('opportunism');
+ const {b,u,a,e}=fixture('opportunist');
  assert.equal(selectObjective(b,u,a,stats(u),[a,e]).kind,'observe');
  b.time+=4;
  assert.equal(selectObjective(b,u,a,stats(u),[a,e]).kind,'engage');
