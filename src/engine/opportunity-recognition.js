@@ -8,10 +8,15 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-// Diagnostic arms are configuration, not separate combat policies. Keep the
-// default disabled until matched competitive validation supports promotion.
-export const opportunitiesEnabled=(s,u,group=null)=>s.opportunityRecognition===true&&(s.aiExperiment??'production')==='production'&&(!s.opportunityOwners||s.opportunityOwners.includes(u?.owner))&&(!group||!s.opportunityGroups||s.opportunityGroups.includes(group));
-const calibrated=s=>s.opportunityCalibration==='conservative';
+// Matched calibration supports conservative mobility as the shared default.
+// Explicit diagnostic opt-in retains the original full policy for comparison.
+export const opportunitiesEnabled=(s,u,group=null)=>{
+ if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production'||s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return false;
+ if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
+ return !group||group==='mobility';
+};
+export const conservativeOpportunities=s=>s.opportunityCalibration==='conservative'||s.opportunityRecognition!==true;
+const calibrated=conservativeOpportunities;
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);
