@@ -9,6 +9,38 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
  browser=await chromium.launch({headless:true});
+ // Exercise the real recognition controller in isolation before graphics QA.
+ const propsPage=await browser.newPage({viewport:{width:390,height:844}});
+ const origin='http://127.0.0.1:'+server.address().port;
+ const shell=(await (await propsPage.request.get(origin)).text()).replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,'');
+ await propsPage.route('**/recognition-test',route=>route.fulfill({contentType:'text/html',body:shell}));
+ await propsPage.goto(origin+'/recognition-test');
+ await propsPage.evaluate(async()=>{
+  const {createRecognitionUI}=await import('/src/browser/recognition-ui.js');
+  const honors={'well-played':2,'clever-build':1},recent=[{name:'Rival',handle:'a'.repeat(32),kind:null}];
+  let data={account:true,enabled:true,publicHighlights:true,private:true,honors,recent,recentMatchId:'previous'};
+  const request=async(path,options)=>new Response(JSON.stringify(path.endsWith('/feed')?{highlights:[],population:1,tips:[]}:path.endsWith('/award')?(data={...data,recent:[{...recent[0],kind:JSON.parse(options.body).kind}]}):path==='/api/history'?{enabled:false}:data),{status:200});
+  const ui=createRecognitionUI({request,openQueueStream:()=>({close(){}})});
+  const settle=()=>new Promise(r=>setTimeout(r,30));
+  ui.sync('mode');await settle();
+  if(document.querySelector('#recognitionMore').disabled)throw Error('menu props unavailable');
+  ui.sync('over','current');await settle();
+  if(!document.querySelector('#recognitionAftermath').hidden)throw Error('stale previous match shown');
+  ui.sync('mode');await settle();
+  data={...data,recentMatchId:'current'};
+  ui.sync('over','current');await settle();
+  const aftermath=document.querySelector('#recognitionAftermath');
+  if(aftermath.hidden||!aftermath.querySelector('#recognitionMore'))throw Error('current match props missing');
+  aftermath.querySelector('#recognitionMore').click();
+  if(!document.querySelector('#recognitionDialog').open||document.querySelectorAll('#recognitionChoices button').length!==4)throw Error('shared choices missing');
+  document.querySelector('#recognitionChoices button:nth-child(2)').click();await settle();
+  if(!aftermath.querySelector('#recognitionMore').disabled)throw Error('awarded rival remains eligible');
+  ui.sync('mode');await settle();
+  if(!document.querySelector('#recognitionMenu #recognitionMore').disabled)throw Error('menu and aftermath disagree');
+  ui.sync('over',null);await settle();
+  if(!aftermath.hidden)throw Error('solo props visible');
+ });
+ await propsPage.close();
  // The actual menu controller must animate even when combat motion is reduced.
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
  await tickerPage.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true})));

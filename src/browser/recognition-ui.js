@@ -179,7 +179,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   select.disabled=busy||!eligible.length;
   more.disabled=busy||!select.value;
   for(const b of choices.querySelectorAll('button'))b.disabled=busy||!select.value;
-  if(completedMatchId!==null)aftermath.hidden=!data?.enabled||data.recentMatchId!==completedMatchId||!data.recent.length;
+  if(completedMatchId!==null)aftermath.hidden=!data?.enabled||data.recentMatchId!==completedMatchId||(!eligible.length&&!status.textContent);
   privateCheck.checked=data?.private!==false;privateCheck.disabled=busy||!data?.account||!data.enabled;
   select.title=!data?.account?'Your online profile is unavailable.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
   prefs.hidden=!data?.account;
