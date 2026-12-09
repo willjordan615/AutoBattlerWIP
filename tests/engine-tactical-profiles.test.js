@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP,chooseMovement,distance} from '../src/simulation.js';
 import {createMatch,assign,catalog} from '../src/headless.js';
-import {EXPERIMENTAL_TACTICS,TACTIC_DEFINITIONS} from '../src/engine/module-registry.js?v=engine-360-r16';
+import {TACTIC_DEFINITIONS} from '../src/engine/module-registry.js?v=engine-360-r16';
 import {selectObjective} from '../src/engine/objectives.js?v=engine-360-r16';
 import {opportunismValue} from '../src/engine/tactical-profiles.js?v=engine-360-r16';
 function equip(c,key){
@@ -21,11 +21,11 @@ function fixture(key){
  Object.assign(e,{x:385,y:260,focus:a.id,cd:1});
  return {b,u,a,e};
 }
-test('candidate tactics use ordinary draft assignment without altering live offers',()=>{
- for(const key of Object.keys(EXPERIMENTAL_TACTICS)){
-  assert.ok(!catalog.some(c=>c.key===key));
+test('new and restored tactics use ordinary live draft assignment',()=>{
+ for(const key of ['recuperation','opportunist']){
+  assert.ok(catalog.some(c=>c.key===key));
   const c=equip(makeChassis('rogue'),key);assert.equal(c.tactics[key],1);
-  assert.deepEqual(c.mods,makeChassis('rogue').mods);
+  assert.equal(c.mods.hp,key==='recuperation'?.15:0);
  }
 });
 test('Opportunist retains previous weights and recognizes legacy builds',()=>{
