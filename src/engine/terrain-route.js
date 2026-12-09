@@ -37,7 +37,7 @@ export function forecastWalk(state,u,path,from=u,start=state.time){
  }
  return {seconds,damage,protectedSeconds};
 }
-const cost=(u,f,refined=false)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp))+(refined?objectiveCompetence(u).recovery*2:0));
+const cost=(u,f,refined=false)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp))+(refined?objectiveCompetence(u).recovery*2+objectiveCompetence(u).routePlanning*.8:0));
 const walk=path=>path.map(point=>({kind:'walk',point:copy(point)}));
 const eligible=(state,u)=>u.chassis.mods.dash>0&&!state.mobilityTimingExperiment&&timingMode(state,u,'dash')==='balanced';
 export function planTerrainRoute(state,u,goal){
@@ -56,6 +56,9 @@ export function planTerrainRoute(state,u,goal){
  const offerWalk=p=>{if(p)offer(walk(p),forecastWalk(state,u,p));};
  const baseline=path(u,goal);
  offerWalk(baseline);
+ if(refined&&skill.routePlanning&&layers){
+  for(const damageWeight of [0,4+skill.routePlanning])offerWalk(navigationPath(u,goal,arena,r,{damageWeight:u.chassis.passives.includes('wake')?0:damageWeight}));
+ }
  const direct=physicalLineClear(u,goal,arena,r,true);
  if(direct)offerWalk([goal]);
  // Compare a bounded number of delayed departures through periodic hazards.
@@ -67,7 +70,7 @@ export function planTerrainRoute(state,u,goal){
   for(const p of paths){
    const now=forecastWalk(state,u,p);
    if(now.damage<1)continue;
-   for(let wait=.25;wait<=1+skill.recovery+skill.adaptation+1e-8;wait+=.25){
+   for(let wait=.25;wait<=1+skill.recovery+skill.adaptation+skill.routePlanning*.4+1e-8;wait+=.25){
     const f=forecastWalk(state,u,p,u,state.time+wait);
     if(f.damage>=now.damage-1)continue;
     offer([{kind:'wait',point:copy(u),until:state.time+wait},...walk(p)],{...f,seconds:f.seconds+wait},.1);
