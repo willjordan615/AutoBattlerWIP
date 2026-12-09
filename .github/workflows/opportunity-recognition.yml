@@ -13,9 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [baseline, combined, resource, target, mobility, reaction]
+        arm: [live, liveTarget, liveReaction, livePosition, liveCombined]
+        seedset: ['1', '2']
     env:
-      OPPORTUNITY_HELD_OUT: '1'
+      OPPORTUNITY_HELD_OUT: ${{ matrix.seedset }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,5 +32,5 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('opportunity-probes.json')).aggregate)console.log('OPPORTUNITY '+JSON.stringify(row));"
       - uses: actions/upload-artifact@v4
         with:
-          name: opportunity-probes-${{ matrix.arm }}
+          name: opportunity-probes-${{ matrix.arm }}-${{ matrix.seedset }}
           path: opportunity-probes.json
