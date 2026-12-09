@@ -7,6 +7,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
+import {opportunitiesEnabled,targetOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -146,20 +147,25 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const strength=key=>Math.min(1,st[key]||0);
  if(u.revisedMobilityAt===now||u.evadingUntil>now&&timingMode(state,u,'dodge')==='balanced')return false;
  if(!['dash','backstep','flank','intercept'].some(k=>st[k]&&ready(k)&&timingMode(state,u,k)!=='off'))return false;
+ const recognition=opportunitiesEnabled(state),beforeAttack=recognition&&context.opportunityBeforeAttack;
+ if(beforeAttack&&(!st.flank||!ready('flank')||timingMode(state,u,'flank')!=='balanced'||target.hp<=Math.max(1,st.damage-stats(target).defense)))return false;
  const base=positionScore(state,u,target,u,st,enemies);
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
  const proposals=[];
  const offer=(key,point,dist,cooldown,options={})=>{
   const mode=timingMode(state,u,key);
+  if(beforeAttack&&key!=='flank')return;
   if(mode==='off'||!st[key]||!ready(key))return;
   const length=distance(u,point);
   if(length<1)return;
   const step=Math.min(['dash','backstep','dodge'].includes(key)?unimpededTerrainSpeed(u,dist):dist,length);
   const p={x:u.x+(point.x-u.x)/length*step,y:u.y+(point.y-u.y)/length*step};
   if(!(state.arena.terrain?.length?terrainUtilityClear(state,u,p,key):movementLine(u,p,state.arena,radiusOf(u)+3))||mode==='balanced'&&!legalBalancedLanding(state,u,p,key))return;
-  const score=positionScore(state,u,target,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
+  if(recognition&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return;
+  const aimed=options.aimTarget||target;
+  const score=positionScore(state,u,aimed,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
   if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
-   const result=evaluateUtilityWindow(state,u,target,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
+   const result=evaluateUtilityWindow(state,u,aimed,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
   }else proposals.push({key,p,score,cooldown,options});
@@ -184,9 +190,19 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  // including partial bursts near corners. Preserve ability ranges and costs.
  if(routeAppraisalEnabled(state)&&now>=(u.utilityRouteCheck||0)){
   u.utilityRouteCheck=now+.20;
-  if(st.dash&&ready('dash')&&timingMode(state,u,'dash')==='balanced'&&d<st.range+220){
+  if(!beforeAttack&&st.dash&&ready('dash')&&timingMode(state,u,'dash')==='balanced'&&d<st.range+220){
    const range=unimpededTerrainSpeed(u,burst)*1.35;
    for(const p of routeBurstPoints(state,u,target,st,range))offer('dash',p,burst*1.35,5,{route:true});
+   // Search actual accessible alternatives, not just the currently selected target.
+   if(recognition&&!enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st))&&!(u.tauntedUntil>now)){
+    const alternate=enemies.filter(e=>e!==target&&distance(u,e)<=st.range+range+8).sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id).slice(0,2);
+    for(const e of alternate){
+     const gap=distance(u,e);if(gap<1)continue;
+     const length=Math.min(range,Math.max(0,gap-st.range*.82));
+     const p={x:u.x+(e.x-u.x)*length/gap,y:u.y+(e.y-u.y)*length/gap};
+     if(distance(p,e)<=st.range&&attackLine(p,e,state.arena,st))offer('dash',p,burst*1.35,5,{route:true,aimTarget:e,opportunity:true});
+    }
+   }
   }
   if(st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
    for(const pair of candidates.filter(p=>p.explicit).slice(0,2))
@@ -217,7 +233,8 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const normal=u.moveDecision||{x:0,y:0};
  const walk={x:u.x+normal.x*st.speed*dt,y:u.y+normal.y*st.speed*dt};
  const threshold=Math.max(base,positionScore(state,u,target,walk,st,enemies))+.015;
- const best=proposals.sort((a,b)=>b.score-a.score)[0];
+ const eligible=beforeAttack?proposals.filter(p=>p.key==='flank'&&p.options.bonusTargetId!=null&&p.score>base+.08):proposals;
+ const best=eligible.sort((a,b)=>b.score-a.score)[0];
  if(!best||(!best.timing&&!best.options.urgent&&best.score<=threshold))return false;
  const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);recordTerrainTransit(state,u,{x:ox,y:oy},best.key);
  if(revisedMode(timingMode(state,u,best.key))){
@@ -227,6 +244,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  }
  measure(state,u,best.key,'activations');
  measure(state,u,best.key,'distance',Math.hypot(u.x-ox,u.y-oy));
+ if(recognition){measure(state,u,'opportunity','utility:'+best.key);if(beforeAttack)measure(state,u,'opportunity','preAttackFlank');if(best.options.opportunity)measure(state,u,'opportunity','alternateDash');}
  if(best.options.route)measure(state,u,best.key,'obstacleRouteActivations');
  if(best.timing){if(best.timing.routed)measure(state,u,best.key,'routeEvaluatedActivations');measure(state,u,best.key,'estimatedSecondsSaved',best.timing.saved);measure(state,u,best.key,'estimatedPressureRelief',best.timing.relief);if(best.timing.newAccess)measure(state,u,best.key,'gainedAccess');if(best.timing.lostAccess)measure(state,u,best.key,'lostAccess');}
  cds[best.key]=now+utilityRechargeSeconds(timingCooldown(best.key,best.cooldown,timingMode(state,u,best.key)),u,best.key);
