@@ -1,5 +1,6 @@
 // Shared goal-directed travel: routes use the same static graph and physical
 // clearance as combat. No targeting, attack decisions, or encounter rules.
+import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
 import {navigationPath,navigationCost,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
@@ -8,11 +9,13 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  const r=radiusOf(u)+3,arena=state.arena;
  const step=Math.max(0,speed*dt);
  if(distance(u,goal)<=2){u.navigation=null;return true}
+ const action=routeAction(state,u,goal,dt);
+ if(action?.kind==='used'||action?.kind==='wait')return distance(u,goal)<=2;
  let nav=u.navigation;
  // A route can be invalidated by body collision or a changed goal. Replan
  // only on invalidation, not every tick, and preserve valid commitments.
- if(!nav||!nav.travelGoal||distance(nav.travelGoal,goal)>1e-7||
-    !nav.path.length||!physicalLineClear(u,nav.path[0],arena,r,true)){
+ if(!action&&(!nav||!nav.travelGoal||distance(nav.travelGoal,goal)>1e-7||
+    !nav.path.length||!physicalLineClear(u,nav.path[0],arena,r,true))){
   const path=navigationPath(u,goal,arena,r);
   if(!path){u.navigation=null;return false}
   nav=u.navigation={travelGoal:{...goal},path:[...path]};
@@ -20,6 +23,7 @@ export function moveTowardGoal(state,u,goal,speed,dt){
  // A collision may push a fighter past its waypoint. Allow a later waypoint
  // only when clearance and weighted cost both agree; do not backtrack into
  // a teammate or cut a costly hazard detour just to shorten the route.
+ if(action?.kind==='walk')nav={path:[action.point]};
  while(nav.path.length>1&&distance(u,nav.path[0])<1)nav.path.shift();
  if(arena.terrain?.length){
   for(let i=nav.path.length-1;i>0;i--){
