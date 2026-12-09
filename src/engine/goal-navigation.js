@@ -2,7 +2,7 @@
 // clearance as combat. No targeting, attack decisions, or encounter rules.
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
-import {navigationPath,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
+import {navigationPath,navigationCost,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
 
 export function moveTowardGoal(state,u,goal,speed,dt){
  const r=radiusOf(u)+3,arena=state.arena;
@@ -17,8 +17,19 @@ export function moveTowardGoal(state,u,goal,speed,dt){
   if(!path){u.navigation=null;return false}
   nav=u.navigation={travelGoal:{...goal},path:[...path]};
  }
- // Never skip across geometry; keep the actual route segments visible.
+ // A collision may push a fighter past its waypoint. Allow a later waypoint
+ // only when clearance and weighted cost both agree; do not backtrack into
+ // a teammate or cut a costly hazard detour just to shorten the route.
  while(nav.path.length>1&&distance(u,nav.path[0])<1)nav.path.shift();
+ if(arena.terrain?.length){
+  for(let i=nav.path.length-1;i>0;i--){
+   const p=nav.path[i];
+   if(!physicalLineClear(u,p,arena,r,true))continue;
+   if(navigationCost(u,[p],arena)<=navigationCost(u,nav.path.slice(0,i+1),arena)+.1){
+    nav.path.splice(0,i);break;
+   }
+  }
+ }
  const waypoint=nav.path[0],gap=distance(u,waypoint);
  if(gap<1e-8)return false;
  const heading=Math.atan2(waypoint.y-u.y,waypoint.x-u.x);
