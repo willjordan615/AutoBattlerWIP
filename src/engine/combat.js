@@ -1,6 +1,6 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
 import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r16';
-import {clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r16';
+import {attackLine,clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -110,7 +110,7 @@ export function attackMovementMultiplier(u){
 // Follow Through. That module's own cooldown and bonus guard bound the chain.
 export function releaseFlankBonus(state,u,target,attacks,mode='revised'){
  if(u.hp<=0||target?.hp<=0||!target||target.owner===u.owner)return false;
- const st=stats(u);if(distance(u,target)>st.range||!clearLine(u,target,state.arena,st.delivery==='projectile'?3+Math.max(0,st.area||0)*3:0))return false;
+ const st=stats(u);if(distance(u,target)>st.range||!attackLine(u,target,state.arena,st))return false;
  const prior=u.attack,cd=u.cd,facing=u.facing;u.attack=null;u.cd=0;
  if(!startAttack(state,u,target)){u.attack=prior;u.cd=cd;u.facing=facing;return false;}
  u.attack.flankBonus=true;advanceAttack(state,u,target,st,attackWindup(u),attacks);
