@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [baseline, original, conservative, target, position, reaction, mobility]
+        arm: [baseline, combined, resource, target, mobility, reaction]
+    env:
+      OPPORTUNITY_HELD_OUT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
