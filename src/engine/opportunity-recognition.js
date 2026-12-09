@@ -8,7 +8,7 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-export const opportunitiesEnabled=s=>s.opportunityRecognition===true&&(s.aiExperiment??'production')==='production';
+export const opportunitiesEnabled=(s,u)=>s.opportunityRecognition===true&&(s.aiExperiment??'production')==='production'&&(!s.opportunityOwners||s.opportunityOwners.includes(u?.owner));
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);
@@ -23,7 +23,7 @@ function contactTime(s,u,p,e,st){
 // contact time. A distant or occluded target does not receive speculative credit.
 export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
  const values={};
- if(!opportunitiesEnabled(s)||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
+ if(!opportunitiesEnabled(s,u)||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
  const time=contactTime(s,u,p,e,st),gap=Math.max(0,distance(p,e)-st.range);
  if(time>1.8||gap>st.speed*.65)return values;
  const m=u.chassis.mods,es=stats(e),raw=Math.max(1,st.damage-es.defense);
@@ -71,8 +71,9 @@ const safe=(s,u,p,enemies,st)=>{
 const hostileExposure=(s,p,enemies)=>enemies.reduce((sum,e)=>{
  const es=stats(e);return sum+(attackLine(e,p,s.arena,es)?Math.max(0,1-distance(e,p)/(es.range+20))*Math.max(1,es.damage)/Math.max(.3,es.rate):0);
 },0);
-function beneficialPosition(s,u,target,st,enemies){
- if(!target||u.cd<.18&&access(s,u,target,st))return null;
+function beneficialPosition(s,u,target,st,enemies,goal){
+ const destination=target||goal;
+ if(!destination||target&&u.cd<.18&&access(s,u,target,st))return null;
  const allies=s.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(u,a)<=270&&clearLine(u,a,s.arena));
  const cooling=RECHARGE_UTILITIES.some(k=>u.chassis.mods[k]>0&&rechargeAt(u,k)>s.time+.8);
  const currentDanger=hostileExposure(s,u,enemies);
@@ -87,7 +88,7 @@ function beneficialPosition(s,u,target,st,enemies){
   const p={x:ally.x+(u.x-ally.x)*radius/d,y:ally.y+(u.y-ally.y)*radius/d};
   const travel=distance(u,p)/Math.max(1,st.speed);
   if(travel>.65||rally&&!inspiration&&travel>Math.max(0,ATTACK_TIMING[ally.type].windup*attackTimeScale(ally)-ally.attack.elapsed)||!safe(s,u,p,enemies,st))continue;
-  if(access(s,u,target,st)&&!access(s,p,target,st)||hostileExposure(s,p,enemies)>currentDanger+1.5||distance(p,target)>distance(u,target)+st.speed*.25)continue;
+  if(target&&access(s,u,target,st)&&!access(s,p,target,st)||hostileExposure(s,p,enemies)>currentDanger+1.5||distance(p,destination)>distance(u,destination)+st.speed*.25)continue;
   const score=1.8+objectiveCompetence(u).cooperation*.5-travel*.25;
   if(!best||score>best.score)best={kind:'benefit-position',point:p,allyId:ally.id,benefit:inspiration?'inspiration':'rally',score};
  }
@@ -96,7 +97,7 @@ function beneficialPosition(s,u,target,st,enemies){
 // A brief in-game feint is a bounded reposition during an existing cooldown.
 // A rival is never compelled to use a module; success is observed afterwards.
 function baitPosition(s,u,target,st,enemies){
- if(!target||u.cd<.45||u.cd>1.8||u.baitCooldown>s.time||groundDanger(s,u,u,1)>.5||enemies.length>4)return null;
+ if(!target||u.cd<.45||u.cd>1.8||u.baitCooldown>s.time||groundDanger(s,u,u,1)>.5||enemies.filter(e=>e.focus===u.id&&distance(e,u)<=stats(e).range+20&&attackLine(e,u,s.arena,stats(e))).length>1)return null;
  if(target.focus!==u.id||target.attack||!knows(s,u,target)||!ready(s,target,'dash')&&!ready(s,target,'flank'))return null;
  const es=stats(target),d=distance(u,target);
  if(st.speed<es.speed*1.08&&st.range<=es.range||d<es.range*.8||d>es.range+st.speed*.25)return null;
@@ -107,16 +108,16 @@ function baitPosition(s,u,target,st,enemies){
  let best=null;
  for(const off of [0,.5,-.5]){
   const p={x:u.x+Math.cos(a+off)*len,y:u.y+Math.sin(a+off)*len};
-  if(!safe(s,u,p,enemies,st)||distance(p,target)<=d+5||distance(p,target)>st.range+st.speed*Math.max(0,u.cd-.25))continue;
+  if(!safe(s,u,p,enemies,st)||distance(p,target)<=Math.max(d+5,es.range+3)||distance(p,target)>st.range+st.speed*Math.max(0,u.cd-.25))continue;
   if(hostileExposure(s,p,enemies)>hostileExposure(s,u,enemies)+.01)continue;
   const score=2.15+objectiveCompetence(u).opportunity*.35;
   if(!best)best={kind:'utility-bait',point:p,targetId:target.id,started,score,watched:['dash','flank'].filter(k=>ready(s,target,k))};
  }
  return best;
 }
-export function opportunityProposals(s,u,target,st,enemies){
- if(!opportunitiesEnabled(s))return [];
- return [beneficialPosition(s,u,target,st,enemies),baitPosition(s,u,target,st,enemies)].filter(Boolean);
+export function opportunityProposals(s,u,target,st,enemies,goal=null){
+ if(!opportunitiesEnabled(s,u))return [];
+ return [beneficialPosition(s,u,target,st,enemies,goal),baitPosition(s,u,target,st,enemies)].filter(Boolean);
 }
 export function opportunityEnded(s,u,previous,next){
  if(previous?.kind==='utility-bait'&&next?.kind!=='utility-bait'){
