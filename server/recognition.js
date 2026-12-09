@@ -119,7 +119,7 @@ export function openRecognition(db,{now=Date.now}={}){
   const p=profile.get(id),t=now(),counts=empty(),r=last.get(id);
   if(p?.enabled)for(const row of totals.all(id))counts[row.kind]=row.count;
   const recent=p?.enabled&&r&&r.completed_at>t-DAY?opponents.all(id).map(o=>({handle:o.handle,name:o.name,kind:o.kind})): [];
-  return {account:!!p,enabled:!!p?.enabled,publicHighlights:!!p?.enabled&&!!p?.public_highlights,honors:counts,recent,private:!publicHandle.get(id)};
+  return {account:!!p,enabled:!!p?.enabled,publicHighlights:!!p?.enabled&&!!p?.public_highlights,honors:counts,recent,recentMatchId:p?.enabled&&r&&r.completed_at>t-DAY?r.match_id:null,private:!publicHandle.get(id)};
  }
  function setPrivate(id,isPrivate){
   if(!profile.get(id))return null;

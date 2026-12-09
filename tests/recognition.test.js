@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {openRecognition} from '../server/recognition.js';
-import {highlightText,createAchievementQueue} from '../src/browser/recognition-ui.js';
+import {highlightText,createAchievementQueue,eligibleRivals} from '../src/browser/recognition-ui.js';
 const DAY=86400000;
 function fixture(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
@@ -137,4 +137,22 @@ test('public profile and sender attribution require explicit opt-in; privacy rev
  r.setPrivate('a',false);assert.equal(r.feed().find(h=>h.kind==='props-well-played').senders,undefined);
  r.setPrivate('b',true);assert.equal(r.publicProfile(event.profile),null);
  advance(DAY);assert.deepEqual(r.feed(),[]);
+});
+
+test('aftermath eligibility is scoped to the exact completed match and shares menu award state',t=>{
+ const {r,record,advance}=fixture(t);record('first');
+ const prior=r.read('a');
+ assert.equal(prior.recentMatchId,'first');
+ assert.equal(eligibleRivals(prior,'next').length,0);
+ assert.equal(eligibleRivals(prior,'first').length,2);
+ advance(1);record('next');
+ const data=r.read('a');
+ assert.equal(data.recentMatchId,'next');
+ assert.equal(eligibleRivals(data,'first').length,0);
+ const rival=eligibleRivals(data,'next')[0];
+ assert.equal(r.award('a',{handle:rival.handle,kind:'clever-build'}).status,200);
+ assert.deepEqual(eligibleRivals(r.read('a'),'next'),eligibleRivals(r.read('a')));
+ assert.equal(eligibleRivals(r.read('a'),'next').some(o=>o.handle===rival.handle),false);
+ advance(DAY);assert.equal(r.read('a').recentMatchId,null);
+ assert.deepEqual(eligibleRivals(r.read('a'),'next'),[]);
 });

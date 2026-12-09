@@ -85,12 +85,18 @@ export function createQueueNotice(){
 }
 // Keep a consistent reading speed across short announcements and long research tips.
 export function marqueeDuration(viewportWidth,textWidth){return Math.max(6000,Math.ceil((Math.max(0,viewportWidth)+Math.max(0,textWidth))/60*1000));}
+// A completed match can only show its own server-confirmed eligible opponents.
+export function eligibleRivals(data,matchId=null){
+ if(!data?.enabled||!Array.isArray(data.recent)||(matchId!==null&&data.recentMatchId!==matchId))return [];
+ return data.recent.filter(o=>!o.kind);
+}
 export function createRecognitionUI({doc=document,request=globalThis.fetch,prepare=async()=>{},reducedMotion=()=>false,openQueueStream=url=>new EventSource(url)}={}){
  const $=id=>doc.getElementById(id),root=$('recognitionMenu');
  if(!root)return null;
  const ticker=$('achievementTicker'),banner=$('recognitionBanner'),select=$('recognitionOpponent'),more=$('recognitionMore'),profile=$('guestName'),dialog=$('recognitionDialog'),rows=$('recognitionHonors'),choices=$('recognitionChoices'),status=$('recognitionStatus'),enabled=$('recognitionEnabled'),publicHighlights=$('recognitionPublic'),prefs=$('recognitionPreferences'),privacyStatus=$('recognitionPrivacyStatus');
  const self=$('recognitionSelf'),privateCheck=$('recognitionPrivate'),selfStatus=$('recognitionSelfStatus'),stats=$('recognitionStats');
- let profileMode=null,profileRequest=0,feedEntries=new Map();
+ const aftermath=$('recognitionAftermath'),bar=select.parentElement;
+ let completedMatchId=null,profileMode=null,profileRequest=0,feedEntries=new Map();
  let phase=null,data=null,revision=0,busy=false,loading=false,refreshAt=0,tickerTimer=null;
  const queue=createAchievementQueue(),quiet=createQuietTicker(),waiting=createQueueNotice();
  let queueStream=null,activeNotice=false;
@@ -164,7 +170,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  }
  function paint(){
   const prior=select.value;
-  const eligible=data?.enabled?data.recent.filter(o=>!o.kind):[];
+  const eligible=eligibleRivals(data,completedMatchId);
   select.replaceChildren(node('option',eligible.length?'Choose a rival':!data?.account?'Profile unavailable':!data.enabled?'Honors disabled':'No recent rivals'));
   select.firstChild.value='';
   for(const o of eligible){const opt=node('option',o.name);opt.value=o.handle;select.append(opt);}
@@ -172,6 +178,8 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   else if(eligible.length===1)select.value=eligible[0].handle;
   select.disabled=busy||!eligible.length;
   more.disabled=busy||!select.value;
+  for(const b of choices.querySelectorAll('button'))b.disabled=busy||!select.value;
+  if(completedMatchId!==null)aftermath.hidden=!data?.enabled||data.recentMatchId!==completedMatchId||!data.recent.length;
   privateCheck.checked=data?.private!==false;privateCheck.disabled=busy||!data?.account||!data.enabled;
   select.title=!data?.account?'Your online profile is unavailable.':!data.enabled?'Enable commendations in Options.':'Recent eligible opponents';
   prefs.hidden=!data?.account;
@@ -189,7 +197,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    if(token!==revision)return;
    if(results[0].status==='fulfilled'){const feed=results[0].value,entries=feed?.highlights||[];quiet.update(feed);feedEntries=new Map(entries.map(h=>[highlightText(h),h]));queue.replace(entries);if(!activeFallback&&!activeNotice&&ticker.dataset.active==='true'&&!banner.textContent.startsWith('Your company defeated ')&&!entries.some(h=>highlightText(h)===banner.textContent))hideTicker();playTicker();}
    data=results[1].status==='fulfilled'?results[1].value:null;paint();
-   refreshAt=Date.now()+60000;
+   refreshAt=Date.now()+(completedMatchId!==null&&data?.recentMatchId!==completedMatchId?5000:60000);
   }finally{if(token===revision)loading=false;}
  }
  function connectQueueNotice(){
@@ -216,7 +224,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(activeNotice)hideTicker();
  }
  async function award(kind){
-  if(busy||!select.value||!data?.enabled)return;
+  if(busy||!eligibleRivals(data,completedMatchId).some(o=>o.handle===select.value))return;
   const token=revision,handle=select.value;busy=true;paint();status.textContent='Sending commendation…';
   try{
    const result=await api('/award',{handle,kind});
@@ -272,21 +280,29 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  for(const [kind,label] of Object.entries(HONORS)){const b=node('button',label);b.type='button';b.className='secondary';b.onclick=()=>award(kind);choices.append(b);}
  enabled.onchange=save;publicHighlights.onchange=save;
  hideTicker();paint();
- function sync(view){
-  if(view===phase)return;
-  const wasTicker=tickerPhase();phase=view;root.hidden=!tickerPhase();
+ function sync(view,matchId=null){
+  const nextMatch=view==='over'&&typeof matchId==='string'&&matchId?matchId:null;
+  if(view===phase&&nextMatch===completedMatchId)return;
+  const wasTicker=tickerPhase();phase=view;completedMatchId=nextMatch;root.hidden=!tickerPhase();
+  if(nextMatch!==null){
+   aftermath.append(bar,status);aftermath.hidden=true;status.textContent='';select.value='';paint();
+  }else{
+   root.append(bar,status);aftermath.hidden=true;status.textContent='';paint();
+  }
   if(view!=='mode')clearQueueNotice();else connectQueueNotice();
   if(!tickerPhase()){hideTicker();queue.clear();courtyardMilestone=0;}
   else if(!wasTicker)quiet.defer();
-  if(tickerPhase()||view==='options'){refresh(true);playTicker();}
+  if(tickerPhase()||view==='options'||nextMatch!==null){refreshAt=0;refresh(true);playTicker();}
  }
  function identityChanged(){clearQueueNotice();revision++;busy=loading=false;data=null;refreshAt=0;hideTicker();queue.clear();status.textContent='';privacyStatus.textContent='';if(dialog.open)dialog.close();profileMode=null;profileRequest++;feedEntries.clear();paint();if(tickerPhase()||phase==='options'){connectQueueNotice();refresh(true);}}
  globalThis.setInterval?.(()=>{
-  if(doc.hidden||!tickerPhase())return;
+  if(doc.hidden)return;
+  if(completedMatchId!==null){refresh();return;}
+  if(!tickerPhase())return;
   if(activeNotice&&!waiting.current())hideTicker();
   refresh();playTicker();
  },1000);
- doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){clearQueueNotice();hideTicker();queue.clear();quiet.defer();}else if(tickerPhase()){connectQueueNotice();refresh(true);}});
+ doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden){clearQueueNotice();hideTicker();queue.clear();quiet.defer();}else if(tickerPhase()){connectQueueNotice();refresh(true);}else if(completedMatchId!==null)refresh(true);});
  function courtyard(kills){
   if(!data?.enabled||phase!=='mode')return;
   const threshold=Math.floor(kills/60)*60;
