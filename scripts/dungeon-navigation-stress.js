@@ -1,4 +1,5 @@
 // Matched-seed diagnostic matrix. No special movement or combat rules.
+import {createMatch,assign} from '../src/headless.js';
 import {performance} from 'node:perf_hooks';
 import {pathToFileURL} from 'node:url';
 import {STEP,stats,distance,radiusOf} from '../src/simulation.js';
@@ -11,11 +12,16 @@ import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
 const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'];
-export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true}={}){
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
  const layout=generateDungeon(seed,depth),utilities=!mode.endsWith('walk')&&!mode.startsWith('solo');
  const loadout=mode.endsWith('drafted')?'drafted':utilities?'utility':'bare';
  const run=createCourse(seed,{utilities,loadout,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;b.terrainTeamwork=terrainTeamwork;b.utilityRouteAppraisal=utilityRouteAppraisal;
+ if(extraDraftCard){
+  const party=b.units.filter(u=>u.owner===0),m=createMatch(['bruiser'],seed);
+  m.players[0].squad=party.map(u=>u.chassis);m.draft={pool:[{...extraDraftCard,uid:'candidate'}],order:[0],turn:0,picks:[]};
+  assign(m,0,'candidate',1);for(const u of party)u.hp=u.maxHp=stats(u).hp;
+ }
  if(!mode.startsWith('combat')){
   for(const u of b.units.filter(u=>u.owner!==0)){u.hp=0;u.reported=true;}
  }
