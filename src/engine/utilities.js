@@ -7,7 +7,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {segmentCircleHit,movementLine,projectileLine,clearLine,attackLine,distance,rectHit,bound} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
-import {opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,conservativeOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {healthFraction} from './targeting.js?v=engine-360-r16';
 import {holdingOpportunity,positionScore} from './positioning.js?v=engine-360-r16';
@@ -56,7 +56,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
  return {shots,melee,incoming,close,engaging,retreating,finish,endangeredAllies,now};
 }
 export function reactToThreat(state,u,target,st,context){
- const cds=u.reactionCd||(u.reactionCd={}),now=state.time,recognition=opportunitiesEnabled(state,u);
+ const cds=u.reactionCd||(u.reactionCd={}),now=state.time,recognition=opportunitiesEnabled(state,u,'reaction');
  const ready=k=>(cds[k]||0)<=now;
  const activate=(key,duration,cooldown)=>{
   cds[key]=now+cooldown;u[key+'Until']=now+duration;measure(state,u,key,'activations');
@@ -153,7 +153,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  const strength=key=>Math.min(1,st[key]||0);
  if(u.revisedMobilityAt===now||u.evadingUntil>now&&timingMode(state,u,'dodge')==='balanced')return false;
  if(!['dash','backstep','flank','intercept'].some(k=>st[k]&&ready(k)&&timingMode(state,u,k)!=='off'))return false;
- const recognition=opportunitiesEnabled(state,u),beforeAttack=recognition&&context.opportunityBeforeAttack;
+ const recognition=opportunitiesEnabled(state,u,'mobility'),beforeAttack=recognition&&context.opportunityBeforeAttack;
  if(beforeAttack&&(!st.flank||!ready('flank')||timingMode(state,u,'flank')!=='balanced'||target.hp<=Math.max(1,st.damage-stats(target).defense)))return false;
  const base=positionScore(state,u,target,u,st,enemies);
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
@@ -170,7 +170,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   if(recognition&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return;
   const aimed=options.aimTarget||target;
   const score=positionScore(state,u,aimed,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
-  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||recognition&&mode==='balanced'||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
+  if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||recognition&&!conservativeOpportunities(state)&&mode==='balanced'||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
    const result=evaluateUtilityWindow(state,u,aimed,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
    proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});

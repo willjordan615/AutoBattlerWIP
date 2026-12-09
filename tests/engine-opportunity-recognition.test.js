@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,tick,STEP,ARENAS,distance} from '../src/simulation.js';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
-import {targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,conservativeOpportunities,targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
 import {chooseTarget,targetScoreDetails} from '../src/engine/targeting.js?v=engine-360-r16';
 import {staticAttackContacts} from '../src/engine/attack-geometry.js?v=engine-360-r16';
 import {reactToThreat,tacticalAssessment} from '../src/engine/utilities.js?v=engine-360-r16';
@@ -95,4 +95,47 @@ test('live ticks keep opportunity recognition bounded and preserve legal shared 
  assert.ok(u.combatStats.attacks>0);
  assert.ok(Object.values(b.moduleTelemetry).some(m=>Object.keys(m.opportunity||{}).some(k=>k.startsWith('recognized:'))));
  for(const a of b.units)assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.hp));
+});
+
+test('calibrated opportunities cannot abandon immediate access for a speculative target',()=>{
+ const {b,u,e,other,enemies}=fixture({rivalModules:['dodge']});
+ b.opportunityCalibration='conservative';e.x=u.x+stats(u).range+10;e.reactionCd.dodge=3;
+ other.x=u.x+stats(u).range*.7;other.y=u.y;
+ assert.ok(targetOpportunities(b,u,e,stats(u),u,enemies).defensiveWindow>0);
+ assert.equal(opportunityTargetBonus(b,u,e,stats(u),enemies).bonus,0);
+ assert.ok(opportunityTargetBonus(b,u,other,stats(u),enemies).bonus<=.32);
+});
+test('isolated diagnostic arms preserve other opportunity behavior',()=>{
+ const {b,u,e,enemies}=fixture({rivalModules:['dodge']});
+ e.reactionCd.dodge=3;b.opportunityGroups=['reaction'];
+ assert.deepEqual(targetOpportunities(b,u,e,stats(u),u,enemies),{});
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+ b.opportunityGroups=['target'];
+ assert.ok(targetOpportunities(b,u,e,stats(u),u,enemies).defensiveWindow>0);
+ assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
+});
+
+test('production selects only validated conservative mobility; explicit controls remain intact',()=>{
+ const {b,u}=fixture();
+ delete b.opportunityRecognition;
+ assert.equal(opportunitiesEnabled(b,u,'mobility'),true);
+ assert.equal(conservativeOpportunities(b),true);
+ for(const group of ['target','position','reaction'])assert.equal(opportunitiesEnabled(b,u,group),false);
+ b.opportunityRecognition=false;assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
+ b.opportunityRecognition=true;assert.equal(opportunitiesEnabled(b,u,'target'),true);
+ assert.equal(conservativeOpportunities(b),false);
+ b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
+ assert.equal(opportunitiesEnabled(b,u,'target'),false);
+ assert.equal(conservativeOpportunities(b),true);
+ b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
+});
+
+test('default all-faction mobility matches explicit conservative mobility deterministically',()=>{
+ const make=()=>fixture({type:'ranged',modules:['dash','flank'],rivalModules:['dash']}).b;
+ const a=make(),b=make();
+ delete a.opportunityRecognition;
+ b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
+ for(let i=0;i<300;i++){const x=tick(a,STEP),y=tick(b,STEP);assert.deepEqual(x,y);if(x!=null)break;}
+ const snapshot=s=>s.units.map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp,cd:u.cd,focus:u.focus,mobilityCd:u.mobilityCd,reactionCd:u.reactionCd,stats:u.combatStats}));
+ assert.deepEqual(snapshot(a),snapshot(b));
 });

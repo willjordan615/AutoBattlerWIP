@@ -10,6 +10,12 @@ on:
   workflow_dispatch:
 jobs:
   probes:
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, combined, resource, target, mobility, reaction]
+    env:
+      OPPORTUNITY_HELD_OUT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -21,9 +27,9 @@ jobs:
         run: node --test tests/engine-opportunity-recognition.test.js tests/engine-utility-obstacles.test.js tests/engine-terrain-teamwork.test.js
       - name: Matched arena and dungeon opportunity probes
         run: |
-          node scripts/opportunity-recognition-probes.js > opportunity-probes.json
+          node scripts/opportunity-recognition-probes.js ${{ matrix.arm }} > opportunity-probes.json
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('opportunity-probes.json')).aggregate)console.log('OPPORTUNITY '+JSON.stringify(row));"
       - uses: actions/upload-artifact@v4
         with:
-          name: opportunity-probes
+          name: opportunity-probes-${{ matrix.arm }}
           path: opportunity-probes.json

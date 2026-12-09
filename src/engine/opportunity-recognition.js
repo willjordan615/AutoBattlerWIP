@@ -8,7 +8,15 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-export const opportunitiesEnabled=(s,u)=>s.opportunityRecognition===true&&(s.aiExperiment??'production')==='production'&&(!s.opportunityOwners||s.opportunityOwners.includes(u?.owner));
+// Matched calibration supports conservative mobility as the shared default.
+// Explicit diagnostic opt-in retains the original full policy for comparison.
+export const opportunitiesEnabled=(s,u,group=null)=>{
+ if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production'||s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return false;
+ if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
+ return !group||group==='mobility';
+};
+export const conservativeOpportunities=s=>s.opportunityCalibration==='conservative'||s.opportunityRecognition!==true;
+const calibrated=conservativeOpportunities;
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);
@@ -23,7 +31,7 @@ function contactTime(s,u,p,e,st){
 // contact time. A distant or occluded target does not receive speculative credit.
 export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
  const values={};
- if(!opportunitiesEnabled(s,u)||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
+ if(!opportunitiesEnabled(s,u,'target')||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
  const time=contactTime(s,u,p,e,st),gap=Math.max(0,distance(p,e)-st.range);
  if(time>1.8||gap>st.speed*.65)return values;
  const m=u.chassis.mods,es=stats(e),raw=Math.max(1,st.damage-es.defense);
@@ -57,9 +65,19 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
  const values=targetOpportunities(s,u,e,st,u,enemies);
  const skill=objectiveCompetence(u),t=u.chassis.tactics||{};
  const factor=.8+skill.opportunity+.12*Math.min(3,t.opportunist||0)+skill.cooperation*.35;
- const sum=Object.values(values).reduce((n,v)=>n+v,0);
+ // Recovery, finish and defensive openings overlap existing target weights.
+ // Use independent marginal categories, not a sum of correlated cues.
+ const sum=calibrated(s)?Math.max(values.distracted||0,values.defensiveWindow||0,values.recoveryWindow||0,values.finish||0)+Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0,values.retaliation||0,values.siphon||0)+Math.max(values.multiContact||0,values.chain||0,values.burning||0):Object.values(values).reduce((n,v)=>n+v,0);
  // A shielding buff is temporary; do not override a finishing blow.
  const shield=active(s,e,'shield')&&e.shield>0&&e.shieldUntil>s.time+contactTime(s,u,u,e,st)&&e.hp>st.damage&&Object.keys(values).length?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
+ if(calibrated(s)){
+  // Do not trade immediate legal attack access for a speculative opening.
+  const reachable=access(s,u,e,st);
+  const otherReachable=enemies.some(a=>a!==e&&access(s,u,a,st));
+  if(!reachable&&otherReachable)return {bonus:0,values};
+  const scale=reachable?1:.35;
+  return {bonus:clamp((sum*factor*.45-shield*.5)*scale,-.10,.32),values};
+ }
  return {bonus:Math.min(1.15,sum*factor)-shield,values};
 }
 const safe=(s,u,p,enemies,st)=>{
@@ -122,8 +140,12 @@ function baitPosition(s,u,target,st,enemies){
  return best;
 }
 export function opportunityProposals(s,u,target,st,enemies,goal=null){
- if(!opportunitiesEnabled(s,u))return [];
- return [beneficialPosition(s,u,target,st,enemies,goal),baitPosition(s,u,target,st,enemies)].filter(Boolean);
+ if(!opportunitiesEnabled(s,u,'position'))return [];
+ const proposals=[beneficialPosition(s,u,target,st,enemies,goal),baitPosition(s,u,target,st,enemies)].filter(Boolean);
+ if(!calibrated(s))return proposals;
+ // A detour must fit entirely inside an existing attack recovery window.
+ // No delay of a ready attack or abandonment of a reachable target.
+ return proposals.filter(p=>!target||u.cd>distance(u,p.point)/Math.max(1,st.speed)+.25&&(!access(s,u,target,st)||access(s,p.point,target,st))).map(p=>({...p,score:p.score-.25}));
 }
 export function opportunityEnded(s,u,previous,next){
  if(previous?.kind==='utility-bait'&&next?.kind!=='utility-bait'){

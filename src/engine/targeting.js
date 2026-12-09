@@ -191,7 +191,7 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
   }
  }
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
- const recognition=opportunitiesEnabled(state,u)?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
+ const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
  situational+=recognition.bonus;
  return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
@@ -242,7 +242,7 @@ export function chooseTarget(state,u,enemies,stage='direct'){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
  const selected=selectTarget(state,u,enemies);
- if(stage==='action'&&selected&&opportunitiesEnabled(state,u)&&state.moduleTelemetry&&state.time>=(u.opportunitySampleAt||0)){
+ if(stage==='action'&&selected&&opportunitiesEnabled(state,u,'target')&&state.moduleTelemetry&&state.time>=(u.opportunitySampleAt||0)){
   u.opportunitySampleAt=state.time+.3;
   const info=opportunityTargetBonus(state,u,selected,stats(u),enemies);
   for(const [key,value] of Object.entries(info.values))if(value>0)measure(state,u,'opportunity','recognized:'+key);
