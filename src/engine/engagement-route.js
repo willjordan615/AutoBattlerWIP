@@ -38,7 +38,7 @@ export function engagementRoute(state,u,target,st,from=u,{preferred=null}={}){
   if(!legal(arena,p,r)||!attackAccess(state,p,target,st))continue;
   const lower=distance(from,p);
   if(best&&lower>=best.cost)continue;
-  const path=physicalLineClear(from,p,arena,r,true)?[p]:navigationPath(from,p,arena,r);
+  const path=navigationPath(from,p,arena,r,{damageWeight:u.chassis.passives.includes('wake')?0:2});
   if(!path)continue;
   const cost=routeCost(state,u,from,path)+groundDanger(state,u,p,1)*2;
   if(!best||cost<best.cost)best={point:copy(p),path,cost};
@@ -57,9 +57,9 @@ export function cachedEngagementRoute(state,u,target,st){
 }
 export function routeReachTime(state,u,from,target,st,reference=null){
  if(attackAccess(state,from,target,st))return 0;
- if(!needsEngagementRoute(state,u,target,st,from))return Math.max(0,distance(from,target)-st.range)/Math.max(1,st.speed);
+ if(!reference&&!needsEngagementRoute(state,u,target,st,from))return Math.max(0,distance(from,target)-st.range)/Math.max(1,st.speed);
  const route=reference?.point&&attackAccess(state,reference.point,target,st)?
-  (()=>{const path=navigationPath(from,reference.point,state.arena,radiusOf(u)+3,{damageWeight:u.chassis.passives.includes('wake')?0:2});return path?{cost:routeCost(state,u,from,path)}:null;})():engagementRoute(state,u,target,st,from);
+  (()=>{const path=navigationPath(from,reference.point,state.arena,radiusOf(u)+3,{damageWeight:u.chassis.passives.includes('wake')?0:2});return path?{cost:routeCost(state,u,from,path)+groundDanger(state,u,reference.point,1)*2}:null;})():engagementRoute(state,u,target,st,from);
  return route?route.cost/Math.max(1,st.speed):Infinity;
 }
 // Offer bounded bursts towards the next reachable route segment, including
