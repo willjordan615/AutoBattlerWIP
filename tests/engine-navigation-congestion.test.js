@@ -19,12 +19,10 @@ function crossing(gap,opposing){
  }
  return {gap,opposing,seconds:b.time,arrived:b.units.filter(u=>distance(u,goals[u.id])<=3).length};
 }
-test('cost-preserving waypoint skips resolve narrow exact wall-only corridors',()=>{
- for(const gap of [46,54,68])for(const opposing of [false,true]){
+test('allied yielding and waypoint skips resolve narrow exact corridors in both directions',()=>{
+ for(const gap of [40,46,54,68])for(const opposing of [false,true]){
   const result=crossing(gap,opposing);
   assert.equal(result.arrived,3,JSON.stringify(result));
   assert.ok(result.seconds<15,JSON.stringify(result));
  }
- assert.equal(crossing(40,true).arrived,3);
 });
-test.todo('40-unit single-file same-direction congestion needs further yielding policy');
