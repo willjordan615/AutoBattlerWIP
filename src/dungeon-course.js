@@ -37,27 +37,33 @@ export const COURSE_ENEMIES=Object.freeze([
  {type:'rogue',x:105,y:430},{type:'ranged',x:565,y:455}
 ]);
 export const courseGoal=i=>({x:620,y:389+i*42});
-export function createCourse(seed=8127,{utilities=true}={}){
- const squad=['bruiser','rogue','ranged'].map(makeChassis);
- if(utilities){
+export const FIXED_LAYOUT={arena:COURSE_ARENA,bridges:COURSE_BRIDGES,enemies:COURSE_ENEMIES,checkpoints:COURSE_CHECKPOINTS,starts:[0,1,2].map(i=>({x:80,y:52+i*42})),goals:[0,1,2].map(courseGoal)};
+export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null}={}){
+ const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):['bruiser','rogue','ranged'].map(makeChassis);
+ if(utilities&&!previous){
   squad[0].passives.push('wake');squad[0].mods.followthrough=1;
   squad[1].mods.dash=1;squad[1].mods.backstep=1;
   squad[2].mods.dodge=1;squad[2].passives.push('dodge');
  }
- const foes=COURSE_ENEMIES.map(e=>dungeonMook(e.type,COURSE_ENEMIES.length));
+ const foes=layout.enemies.map(e=>dungeonMook(e.type,layout.enemies.length));
  const b=spawn([{name:'Adventurers',hp:100,squad},{name:'Guardians',hp:100,squad:foes}],ARENAS[0],seed,1);
- b.arena=COURSE_ARENA;b.diagnostics={units:{}};b.moduleTelemetry={};
- b.exploration={partyOwner:0,awarenessDistance:200,goals:Object.fromEntries(squad.map((_,i)=>[i,courseGoal(i)]))};
+ b.arena=layout.arena;b.diagnostics={units:{}};b.moduleTelemetry={};
+ b.exploration={partyOwner:0,awarenessDistance:200,goals:Object.fromEntries(squad.map((_,i)=>[i,layout.goals[i]]))};
  for(const u of b.units){
-  const i=u.id%100,p=u.owner===0?{x:80,y:52+i*42}:COURSE_ENEMIES[i];
+  const i=u.id%100,p=u.owner===0?layout.starts[i]:layout.enemies[i];
   u.x=p.x;u.y=p.y;u.awarenessDistance=u.owner===0?200:110;
   if(u.owner!==0)u.bodyModOverride='withered';
+  else if(previous){
+   const old=previous.battle.units.find(a=>a.id===u.id);
+   u.hp=Math.min(u.maxHp,old.hp);u.cd=Math.max(0,old.cd||0);
+   for(const key of ['mobilityCd','reactionCd','effectActivations'])u[key]=Object.fromEntries(Object.entries(old[key]||{}).filter(([,t])=>Number.isFinite(t)).map(([k,t])=>[k,Math.max(0,t-previous.battle.time)]));
+  }
   const old={x:u.x,y:u.y};bound(u,b.arena);
   if(distance(old,u)>1e-7)throw Error('Illegal course spawn');
  }
- return {course:true,status:'exploring',seed,utilities,battle:b,
+ return {course:true,status:'exploring',seed,utilities,layout,battle:b,
   progress:Object.fromEntries(b.units.filter(u=>u.owner===0).map(u=>[u.id,{checkpoints:[],distance:0,combatSeconds:0,stalledSeconds:0}])),
-  discovered:new Set(),history:[],health:[1,1,1]};
+  discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
 }
 export function stepCourse(run){
  if(run.status!=='exploring')return run.status;
@@ -71,23 +77,23 @@ export function stepCourse(run){
   row.distance+=moved;
   if(u.focus!=null)row.combatSeconds+=STEP;
   if(u.hp>0){
-   if(moved<.05&&u.focus==null&&distance(u,courseGoal(u.id))>3)row.stalledSeconds+=STEP;
+   if(moved<.05&&u.focus==null&&distance(u,run.layout.goals[u.id])>3)row.stalledSeconds+=STEP;
    for(const e of perceivedOpponents(b,u))run.discovered.add(e.id);
-   const next=COURSE_CHECKPOINTS[row.checkpoints.length];
+   const next=run.layout.checkpoints[row.checkpoints.length];
    if(next?.passed(u)){row.checkpoints.push(b.time);}
   }
  }
  run.health=party.map(u=>Math.max(0,u.hp)/u.maxHp);
  const living=party.filter(u=>u.hp>0);
  if(!living.length||b.time>=180){run.status='failed';}
- else if(living.every(u=>distance(u,courseGoal(u.id))<=3)){run.status='complete';}
+ else if(living.every(u=>distance(u,run.layout.goals[u.id])<=3)){run.status='complete';}
  return run.status;
 }
 import {tick as tickCourse} from './simulation.js?v=engine-360-r16';
 export function courseSummary(run){
  const b=run.battle,party=b.units.filter(u=>u.owner===0),foes=b.units.filter(u=>u.owner!==0);
  return {seconds:b.time,alive:party.filter(u=>u.hp>0).length,defeated:foes.filter(u=>u.hp<=0).length,
-  totalEnemies:foes.length,discovered:run.discovered.size,checkpoints:Math.min(...party.filter(u=>u.hp>0).map(u=>run.progress[u.id].checkpoints.length),COURSE_CHECKPOINTS.length),
+  totalEnemies:foes.length,discovered:run.discovered.size,checkpoints:Math.min(...party.filter(u=>u.hp>0).map(u=>run.progress[u.id].checkpoints.length),run.layout.checkpoints.length),
   dashCrossings:party.reduce((n,u)=>n+(b.moduleTelemetry?.[u.id]?.dash?.routeCrossings||0),0),
   wakePatches:party.reduce((n,u)=>n+(b.moduleTelemetry?.[u.id]?.wake?.patchesCreated||0),0)};
 }
