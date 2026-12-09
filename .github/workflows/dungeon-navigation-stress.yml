@@ -30,10 +30,14 @@ jobs:
         run: |
           node scripts/dungeon-navigation-stress.js --seed="$SEED" --seeds="$SEEDS" --depths=1,2,4,8 --budget=90 --campaign > dungeon-navigation.json
           node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('dungeon-navigation.json'));console.log(JSON.stringify(r.aggregate,null,2));console.log('CAMPAIGNS '+JSON.stringify(r.campaigns?.map(c=>({seed:c.seed,utilities:c.utilities,status:c.status,depth:c.depth,kills:c.kills,health:c.health}))));for(const row of r.results)if(row.flags.length)console.log(JSON.stringify({seed:row.seed,depth:row.depth,mode:row.mode,flags:row.flags,seconds:row.seconds,fighters:row.fighters.map(f=>({id:f.id,hp:f.endHP,arrived:f.arrived,stall:f.maxStallSeconds,combatStall:f.combatStallSeconds,reversals:f.reversals,terrainDamage:f.terrainDamage,lethalEvents:f.lethalEvents,last:f.samples.at(-1)}))}));"
-      - name: Competitive arena navigation control
-        run: npm run diagnose:navigation -- 4 8131
+      - name: Matched competitive arena comparison
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import {runNavigationDiagnostics} from './scripts/navigation-diagnostics.js';const a=runNavigationDiagnostics({matches:4,seed:8131,cooperativeYield:false});const b=runNavigationDiagnostics({matches:4,seed:8131,cooperativeYield:true});fs.writeFileSync('arena-navigation-comparison.json',JSON.stringify({baseline:a,candidate:b},null,2));for(const r of [a,b])console.log(JSON.stringify({config:r.config,battles:r.battles,timeouts:r.timeouts,flags:r.navigationFlags,causes:r.causes,yields:r.yieldCommitments,fixtures:r.fixtures.map(f=>({scenario:f.scenario,everClear:f.everClear})),defensive:r.defensiveStandoffs.map(f=>({arena:f.arena,firstAttack:f.firstAttack,releases:f.releases,passivity:f.maxMutualPassiveSeconds})),cooperative:r.cooperativeSupport}));if(b.navigationFlags.length>a.navigationFlags.length||b.fixtures.some(f=>!f.everClear)||b.defensiveStandoffs.some(f=>f.prolongedMutualPassivity||f.firstAttack===null)||!b.cooperativeSupport.passed)process.exitCode=1;"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: dungeon-navigation-report
-          path: dungeon-navigation.json
+          path: |
+            dungeon-navigation.json
+            arena-navigation-comparison.json
