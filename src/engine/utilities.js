@@ -74,7 +74,7 @@ export function reactToThreat(state,u,target,st,context){
    const travel=unimpededTerrainSpeed(u,st.speed)*.4*.85*UTILITY_MOVE_SCALE,r=radiusOf(u)+3;
    const candidates=[1,-1].flatMap(sign=>(dodgeMode==='balanced'&&routeAppraisalEnabled(state)&&terrainLayer(state.arena,'voluntary').length?[[1,0],[.75,0],[.6,.45],[.6,-.45],[.45,0]]:(dodgeMode==='balanced'?[[1,0],[.75,0]]:[[1,0]])).map(([fraction,offset])=>{
     const a=Math.atan2(heading.x*sign,-heading.y*sign)+offset;
-    const p={x:u.x+Math.cos(a)*travel*fraction,y:u.y+Math.sin(a)*travel*fraction};
+    const p=offset===0?{x:u.x-heading.y*sign*travel*fraction,y:u.y+heading.x*sign*travel*fraction}:{x:u.x+Math.cos(a)*travel*fraction,y:u.y+Math.sin(a)*travel*fraction};
     const valid=p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
      terrainUtilityClear(state,u,p,'dodge');
     if(!valid||dodgeMode==='balanced'&&!legalBalancedLanding(state,u,p,'dodge'))return {valid:false,score:-Infinity};
