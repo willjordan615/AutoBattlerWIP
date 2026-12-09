@@ -54,6 +54,6 @@ export function goalDirection(state,u,goal,speed,dt){
 export function moveTowardGoal(state,u,goal,speed,dt){
  const dir=goalDirection(state,u,goal,speed,dt),step=Math.max(0,speed*dt);
  if(dir.x||dir.y){u.x+=dir.x*step;u.y+=dir.y*step;u.facing=Math.atan2(dir.y,dir.x);}
- u.move=dir;u.intent=dir;
+ const n=Math.hypot(dir.x,dir.y);u.move=n?{x:dir.x/n,y:dir.y/n}:dir;u.intent=u.move;
  return distance(u,goal)<=2;
 }
