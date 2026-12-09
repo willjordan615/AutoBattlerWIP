@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Focused obstacle utility regressions
+        run: node --test tests/engine-utility-obstacles.test.js
+      - name: Matched obstacle utility appraisal
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import {runStress} from './scripts/dungeon-navigation-stress.js';import {runNavigationDiagnostics} from './scripts/navigation-diagnostics.js';const report={};for(const utilityRouteAppraisal of [false,true]){const dungeon=runStress({seed:8191,seeds:3,depths:[1,4,8],cases:['combat-walk','combat-utilities','combat-drafted'],objectivePolicy:'unified-v2',utilityRouteAppraisal});const arena=runNavigationDiagnostics({seed:8191,matches:4,objectivePolicy:'unified-v2',utilityRouteAppraisal});report[utilityRouteAppraisal]={dungeon,arena};console.log('UTILITY APPRAISAL '+JSON.stringify({utilityRouteAppraisal,dungeon:dungeon.aggregate,arena:{battles:arena.battles,timeouts:arena.timeouts,flags:arena.navigationFlags,routeUtilityActivations:arena.routeUtilityActivations}}));}fs.writeFileSync('utility-route-comparison.json',JSON.stringify(report,null,2));"
       - name: Focused terrain teamwork regressions
         run: node --test tests/engine-terrain-teamwork.test.js tests/dungeon-course.test.js tests/dungeon-draft.test.js tests/dungeon-descent.test.js
       - name: Matched team and ground decisions
@@ -57,6 +62,7 @@ jobs:
         with:
           name: dungeon-navigation-report
           path: |
+            utility-route-comparison.json
             terrain-teamwork-comparison.json
             dungeon-navigation.json
             arena-navigation-comparison.json
