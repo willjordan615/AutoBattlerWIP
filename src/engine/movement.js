@@ -1,7 +1,7 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
 import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
 import {movementLine,clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
-import {actorClearance,navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {actorClearance,navigationPath,navigationCost,physicalLineClear ,recoverClearance} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r16';
@@ -9,6 +9,8 @@ import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {cooperativeYield,combatYieldDirection} from './cooperative-traffic.js?v=engine-360-r16';
+import {unifiedObjectives,selectObjective,adoptTerrainObjective} from './objectives.js?v=engine-360-r16';
+import {goalDirection} from './goal-navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 // Only used after actual exposed inactivity (or a would-be exposed idle).
@@ -148,11 +150,22 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;
  u.supportingAlly=null;u.supportMode=null;
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
+ const clearance=recoverClearance(state,u,step);
+ if(clearance&&!u.attack){u.navigation=null;u.assistedRoute=null;return clearance;}
  const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
  // Recovery and environmental goals use the same movement tick as combat.
- const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt);
+ const unified=unifiedObjectives(state);
+ const objective=unified?selectObjective(state,u,target,st,enemies,state.exploration?.goals?.[u.id]):null;
+ if(unified){
+  adoptTerrainObjective(state,u,objective);
+  if(objective.kind==='travel'||objective.kind==='recuperate')return goalDirection(state,u,objective.point,st.speed,dt);
+  if(objective.kind==='observe'){u.navigation=null;u.holdingPosition=true;return {x:0,y:0};}
+  if(u.navigation?.travelGoal)u.navigation=null;
+  if(objective.kind==='engage')u.supportNavigation=null;
+ }
+ const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt,{selected:unified});
  if(terrainDirection){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return terrainDirection;}
- if(!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)&&((state.aiExperiment??'production')==='production')){
+ if((!unified||objective.kind==='engage')&&!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)&&((state.aiExperiment??'production')==='production')){
   const d=distance(u,target),gap=Math.max(st.range*.75,r+radiusOf(target)+3);
   const goal={x:target.x+(u.x-target.x)/d*gap,y:target.y+(u.y-target.y)/d*gap};
   const action=routeAction(state,u,goal,dt);
@@ -175,7 +188,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  // Recover allied traffic jams only when no useful hold or attack is available.
  // Preserve existing module/recovery decisions and tactical safety weights.
- if(!u.attack&&holdingOpportunity(state,u,target,st,enemies)===0){
+ if((!unified||objective.kind==='engage')&&!u.attack&&holdingOpportunity(state,u,target,st,enemies)===0){
   const waypoint=u.navigation?.path?.[0]||u.localEscape?.point||target;
   const ally=cooperativeYield(state,u,waypoint,{kind:'combat',enemies});
   if(ally){
@@ -200,12 +213,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  u.navigationBlocked=routeBlocked;u.navigationActorPressure=actorPressure;
  let nav=u.navigation;
  const hasGoal=routeBlocked||distance(u,target)>Math.min(st.range*.85,st.range-5);
- let teamSupport=recovering?null:cooperativeEngagement(state,u,st,enemies);
+ let teamSupport=recovering?null:unified?objective.support||null:cooperativeEngagement(state,u,st,enemies);
  const coordinators=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
  const leader=coordinators[0],myWeight=coordinationStacks(u);
  const hasAttackAccess=enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,arena,st));
  // Formation is a fallback, never an override of productive engagement or terrain navigation.
- if(leader&&!teamSupport&&!nav&&!routeBlocked&&!hasAttackAccess&&(coordinationStacks(leader)>myWeight||(coordinationStacks(leader)===myWeight&&leader.id<u.id))){
+ if(!unified&&leader&&!teamSupport&&!nav&&!routeBlocked&&!hasAttackAccess&&(coordinationStacks(leader)>myWeight||(coordinationStacks(leader)===myWeight&&leader.id<u.id))){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
   if(d>radius+45){
    const p={x:leader.x+(u.x-leader.x)*radius/d,y:leader.y+(u.y-leader.y)*radius/d};

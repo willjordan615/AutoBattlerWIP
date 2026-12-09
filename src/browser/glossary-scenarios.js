@@ -58,16 +58,20 @@ const notes={
  opener:'One opponent starts recovering from an attack.',
  persistence:'The blue fighter begins focused on an existing opponent.',
  adaptability:'A barrier makes one opponent less accessible.',
+ recuperation:'The wounded blue fighter has Regeneration in both examples. Watch it leave the encounter, recover HP and reconsider engagement.',
+ opportunist:'Two independently hostile rivals engage each other. Watch the blue fighter wait at a safe distance, then look for an opening.',
  growth:'Compare body size, HP, damage and attack timing.',
  shrink:'Compare body size, HP, movement and attack timing.',
 };
 export function demoNote(card){return notes[card.key]||(card.kind==='unit'?'Compare the squad with and without the additional recruit; squad-size scaling changes all members.':card.kind==='target'?'Compare the blue fighter’s choice of engagement. Tactics bias decisions; they do not force a particular action.':support.has(card.key)?'Watch the two blue allies for a cooperative effect when the conditions are met.':reactive.has(card.key)?'Watch the blue fighter respond when an opponent threatens it.':'Watch the blue fighter’s attacks and compare the identical setup without the module.');}
 function equip(match,card){match.phase='draft';match.draft={pool:[{...card,uid:'lesson'}],order:[0],turn:0,picks:[]};assign(match,0,'lesson',0,0);}
 export function createGlossaryBattle(card,{enabled=true,type=null}={}){
- const k=card.key,t=type|| (ranged.has(k)?'ranged':['flank','backstep','followthrough','dash'].includes(k)?'rogue':'bruiser'),match=createMatch([t,'bruiser'],716);
+ const k=card.key,t=type|| (ranged.has(k)?'ranged':['flank','backstep','followthrough','dash','recuperation','opportunist'].includes(k)?'rogue':'bruiser'),match=createMatch([t,'bruiser'],716);
  const blue=match.players[0],red=match.players[1];
  if(support.has(k))blue.squad.push(makeChassis('rogue'));
- if(crowd.has(k)||card.kind==='target')red.squad.push(makeChassis('rogue'));
+ if(k==='recuperation'||k==='opportunist')match.players.push({name:'Rival',hp:100,squad:[makeChassis('bruiser')]});
+ else if(crowd.has(k)||card.kind==='target')red.squad.push(makeChassis('rogue'));
+ if(k==='recuperation')blue.squad[0].passives.push('regen');
  if(k==='dodge')red.squad[0]=makeChassis('ranged');
  if(k==='anchor')red.squad[0].mods.followthrough=2;
  if(k==='steadfast'){red.squad[0].mods.followthrough=1;red.squad[0].mods.speed=1;}
@@ -117,6 +121,14 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(k==='expose'||k==='resonance'){place(hero,300,265,k==='resonance'?.55:0);place(allies[0],335,220,k==='resonance'?0:.55);place(foes[0],350,260,1.5);}
  if(k==='opener'){place(foes[0],hero.x+48,hero.y,1.1);place(foes[1],hero.x+42,hero.y+35,0);}
  if(k==='restless'){place(hero,300,260,0);place(foes[0],345,260,.9);place(foes[1],345,302,.9);}
+ if(k==='recuperation'||k==='opportunist'){
+  const rival=b.units.find(u=>u.owner===2);
+  place(hero,k==='recuperation'?290:200,260,1);
+  place(foes[0],340,260,1);place(rival,385,260,1);
+  foes[0].focus=rival.id;rival.focus=foes[0].id;
+  if(k==='recuperation')hero.hp=hero.maxHp*.25;
+  commit(foes[0],rival,.05);commit(rival,foes[0],.05);
+ }
  if(k==='adaptability'){place(hero,335,260,.2);place(foes[0],435,235,1);place(foes[1],330,315,1);hero.focus=foes[0].id;}
 
  for(const u of b.units)bound(u,arena);

@@ -1,7 +1,8 @@
 // Bounded time-aware overlay on the static graph: walk or one deliberate
 // Dash. Reactive Backstep/Dodge remain contingent on an actual threat.
 import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
-import {distance,bound} from './geometry.js?v=engine-360-r16';
+import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
+import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -36,7 +37,7 @@ export function forecastWalk(state,u,path,from=u,start=state.time){
  }
  return {seconds,damage,protectedSeconds};
 }
-const cost=(u,f)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp)));
+const cost=(u,f,refined=false)=>f.seconds+f.damage/12*(1.5+2*(1-u.hp/Math.max(1,u.maxHp))+(refined?objectiveCompetence(u).recovery*2:0));
 const walk=path=>path.map(point=>({kind:'walk',point:copy(point)}));
 const eligible=(state,u)=>u.chassis.mods.dash>0&&!state.mobilityTimingExperiment&&timingMode(state,u,'dash')==='balanced';
 export function planTerrainRoute(state,u,goal){
@@ -45,15 +46,35 @@ export function planTerrainRoute(state,u,goal){
  if(!layers&&!patches.length)return null;
  if(!legal(arena,goal,r))return null;
  const path=(a,b)=>distance(a,b)<.01?[]:navigationPath(a,b,arena,r,{damageWeight:u.chassis.passives.includes('wake')?0:2});
+ const refined=(state.objectivePolicy??'unified-v2')==='unified-v2',skill=objectiveCompetence(u);
  let best=null;
  const offer=(steps,f,extra=0)=>{
-  const value=cost(u,f)+extra;
+  const value=cost(u,f,refined)+extra;
   if(f.damage>=u.hp*.8||!Number.isFinite(value))return;
   if(!best||value<best.cost-.08)best={steps,forecast:f,cost:value,goal:copy(goal)};
  };
  const offerWalk=p=>{if(p)offer(walk(p),forecastWalk(state,u,p));};
- offerWalk(path(u,goal));
- if(physicalLineClear(u,goal,arena,r,true))offerWalk([goal]);
+ const baseline=path(u,goal);
+ offerWalk(baseline);
+ const direct=physicalLineClear(u,goal,arena,r,true);
+ if(direct)offerWalk([goal]);
+ // Compare a bounded number of delayed departures through periodic hazards.
+ // A wait is a real action, not immunity: never wait on harmful ground or
+ // inside an opponent's available attack range.
+ if(refined&&layers?.regions.some(o=>o.cycle&&o.damagePerSecond)&&groundDanger(state,u)<=0&&
+    !state.units.some(e=>e.hp>0&&e.owner!==u.owner&&distance(e,u)<=stats(e).range&&attackLine(e,u,arena,stats(e)))){
+  const paths=[baseline,...(direct?[[goal]]:[])].filter(Boolean);
+  for(const p of paths){
+   const now=forecastWalk(state,u,p);
+   if(now.damage<1)continue;
+   for(let wait=.25;wait<=1+skill.recovery+skill.adaptation+1e-8;wait+=.25){
+    const f=forecastWalk(state,u,p,u,state.time+wait);
+    if(f.damage>=now.damage-1)continue;
+    offer([{kind:'wait',point:copy(u),until:state.time+wait},...walk(p)],{...f,seconds:f.seconds+wait},.1);
+   }
+  }
+ }
+
  for(const z of patches.slice().sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,4)){
   if(legal(arena,z,r)&&physicalLineClear(u,z,arena,r,true)&&physicalLineClear(z,goal,arena,r,true))offerWalk([z,goal]);
  }
@@ -78,6 +99,10 @@ export function planTerrainRoute(state,u,goal){
    const f2=forecastWalk(state,u,after,b,state.time+f1.seconds+wait+.13);
    offer([...walk(before),{kind:'dash',from:a,point:b},...walk(after)],{seconds:f1.seconds+wait+.13+f2.seconds,damage:f1.damage+f2.damage,protectedSeconds:f1.protectedSeconds+f2.protectedSeconds},.25);
   }
+ }
+ if(refined&&best&&baseline){
+  const ordinary=forecastWalk(state,u,baseline);
+  best.improvedGroundRoute=best.forecast.damage+1<ordinary.damage;
  }
  return best;
 }
@@ -104,10 +129,16 @@ export function routeAction(state,u,goal,dt){
   if(plan){plan.until=state.time+.4;u.assistedRoute=plan;}
   else{u.assistedRoute=null;return null}
  }
- const special=plan.steps.some(s=>s.kind==='dash')||plan.forecast.protectedSeconds>0;
+ const special=plan.steps.some(s=>s.kind==='dash'||s.kind==='wait')||plan.forecast.protectedSeconds>0||plan.improvedGroundRoute;
  if(!special)return null;
  while(plan.steps[0]?.kind==='walk'&&distance(u,plan.steps[0].point)<Math.max(2,stats(u).speed*dt))plan.steps.shift();
- const step=plan.steps[0];
+ let step=plan.steps[0];
+ if(step?.kind==='wait'){
+  const exposed=state.units.some(e=>e.hp>0&&e.owner!==u.owner&&distance(e,u)<=stats(e).range&&attackLine(e,u,state.arena,stats(e)));
+  if(exposed||distance(u,step.point)>4||groundDanger(state,u)>0){u.assistedRoute=null;return null;}
+  if(state.time<step.until){plan.until=Math.max(plan.until,step.until);measure(state,u,'objective','trapWaitFrames');return {kind:'wait'};}
+  plan.steps.shift();step=plan.steps[0];
+ }
  if(!step)return null;
  if(step.kind==='dash'){
   if(executeRouteDash(state,u,step)){u.assistedRoute=null;return {kind:'used'};}

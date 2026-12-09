@@ -9,6 +9,8 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r16';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
 import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
+import {selectObjective} from './objectives.js?v=engine-360-r16';
+import {tacticalProfilesEnabled,profileCopies} from './tactical-profiles.js?v=engine-360-r16';
 import {chooseMovement} from './movement.js?v=engine-360-r16';
 import {advanceFollowthrough,resolveFollowthroughImpacts,finishFollowthrough} from './followthrough.js?v=engine-360-r16';
 import {resolveCollision} from './collision.js?v=engine-360-r16';
@@ -67,10 +69,12 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // overlapping tokens retain ordinary attack eligibility. Only the legacy
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
- if(!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
+ const profilePlan=tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist'))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const tacticalPause=profilePlan?.kind==='recuperate'||profilePlan?.kind==='observe';
+ if(!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
- if(!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){
+ if(!tacticalPause&&!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){
   t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
   d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   if(!u.flankBonusPending&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);

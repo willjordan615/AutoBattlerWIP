@@ -5,6 +5,8 @@ on:
       - 'src/engine/**'
       - 'src/dungeon-*.js'
       - 'scripts/dungeon-navigation-stress.js'
+      - 'scripts/tactical-build-probes.js'
+      - 'scripts/tactical-profile-probes.js'
       - '.github/workflows/dungeon-navigation-stress.yml'
   workflow_dispatch:
     inputs:
@@ -34,6 +36,17 @@ jobs:
         run: |
           node --input-type=module -e "import fs from 'node:fs';import {runNavigationDiagnostics} from './scripts/navigation-diagnostics.js';const a=runNavigationDiagnostics({matches:4,seed:8131,cooperativeYield:false});const b=runNavigationDiagnostics({matches:4,seed:8131,cooperativeYield:true});fs.writeFileSync('arena-navigation-comparison.json',JSON.stringify({baseline:a,candidate:b},null,2));for(const r of [a,b])console.log(JSON.stringify({config:r.config,battles:r.battles,timeouts:r.timeouts,flags:r.navigationFlags,causes:r.causes,yields:r.yieldCommitments,fixtures:r.fixtures.map(f=>({scenario:f.scenario,everClear:f.everClear})),defensive:r.defensiveStandoffs.map(f=>({arena:f.arena,firstAttack:f.firstAttack,releases:f.releases,passivity:f.maxMutualPassiveSeconds})),cooperative:r.cooperativeSupport}));if(b.navigationFlags.length>a.navigationFlags.length||b.fixtures.some(f=>!f.everClear)||b.defensiveStandoffs.some(f=>f.prolongedMutualPassivity||f.firstAttack===null)||!b.cooperativeSupport.passed)process.exitCode=1;"
 
+      - name: Matched shared objective evaluation
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import {runStress,runCampaign} from './scripts/dungeon-navigation-stress.js';import {runNavigationDiagnostics} from './scripts/navigation-diagnostics.js';const report={};for(const objectivePolicy of ['legacy','unified','unified-v2']){const dungeon=runStress({seed:8131,seeds:2,depths:[1,4,8],cases:['party-walk','party-utilities','combat-walk','combat-utilities'],objectivePolicy});const arena=runNavigationDiagnostics({seed:8131,matches:4,objectivePolicy});const campaigns=[runCampaign(8131,8,false,objectivePolicy),runCampaign(8131,8,true,objectivePolicy)];report[objectivePolicy]={dungeon,arena,campaigns};console.log(JSON.stringify({objectivePolicy,dungeon:dungeon.aggregate,arena:{battles:arena.battles,timeouts:arena.timeouts,flags:arena.navigationFlags,evaluations:arena.objectiveEvaluations},campaigns:campaigns.map(c=>({status:c.status,depth:c.depth,kills:c.kills,health:c.health}))}));}fs.writeFileSync('objective-comparison.json',JSON.stringify(report,null,2));"
+      - name: Equal draft investment build probes
+        run: |
+          node scripts/tactical-build-probes.js > tactical-build-probes.json
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('tactical-build-probes.json'));for(const row of r.aggregate)console.log(JSON.stringify(row));"
+      - name: Candidate tactical profile probes
+        run: |
+          node scripts/tactical-profile-probes.js > tactical-profile-probes.json
+          node --input-type=module -e "import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('tactical-profile-probes.json'));for(const row of r.aggregate)console.log(JSON.stringify(row));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -41,3 +54,6 @@ jobs:
           path: |
             dungeon-navigation.json
             arena-navigation-comparison.json
+            objective-comparison.json
+            tactical-build-probes.json
+            tactical-profile-probes.json

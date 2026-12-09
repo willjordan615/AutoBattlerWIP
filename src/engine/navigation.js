@@ -19,6 +19,27 @@ export function physicalLineClear(a,b,arena,r,voluntary=false){
  }
  return true;
 }
+// Forced movement can leave a living fighter inside the conservative
+// navigation margin of a pit, without its center entering lethal terrain.
+// Escape only by actual walking, never across the pit or through a wall.
+export function recoverClearance(state,u,step){
+ const arena=state.arena,r=radiusOf(u)+3;
+ if(!(step>0)||!arena.terrain?.length)return null;
+ const blocked=terrainLayer(arena,'voluntary'),solid=terrainLayer(arena,'movement');
+ const gap=(p,o)=>Math.hypot(p.x-clamp(p.x,o.x,o.x+o.w),p.y-clamp(p.y,o.y,o.y+o.h));
+ const touching=blocked.filter(o=>gap(u,o)<r);
+ if(!touching.length||touching.some(o=>gap(u,o)<=1e-8||solid.includes(o)))return null;
+ let best=null;
+ for(let i=0;i<16;i++){
+  const angle=i*Math.PI/8,dir={x:Math.cos(angle),y:Math.sin(angle)},p={x:u.x+dir.x*step,y:u.y+dir.y*step};
+  if(!inBounds(p,r)||!physicalLineClear(u,p,arena,r)||blocked.some(o=>segmentRect(u,p,o)))continue;
+  // Do not enter another clearance margin; improve each current overlap.
+  if(blocked.some(o=>gap(p,o)<Math.min(r,gap(u,o))-1e-8))continue;
+  const gain=touching.reduce((sum,o)=>sum+Math.min(r+.1,gap(p,o))-gap(u,o),0);
+  if(gain>1e-6&&(!best||gain>best.gain))best={dir,gain};
+ }
+ return best?.dir||null;
+}
 // Static visibility graphs are shared by all fighters of a given physical
 // radius. Weak arena keys and a small per-arena radius cache bound memory.
 const graphs=new WeakMap();

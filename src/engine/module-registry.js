@@ -38,8 +38,11 @@ export const TACTIC_MODULES=Object.freeze({
  sentinel:{name:'Sentinel',weights:{damage:.7,protection:.5,preferredRange:.4},stats:{hp:.25},maneuver:{hold:true,sentinel:true}},
  opener:{name:'Opening',weights:{damage:.8,kill:.35},stats:{damage:.25},maneuver:{}},
  persistence:{name:'Perseverance',weights:{damage:.6,distance:.3},stats:{hp:.15,damage:.15},maneuver:{}},
- adaptability:{name:'Adaptability',weights:{damage:1,preferredRange:.25},stats:{speed:.15,damage:.15},maneuver:{}}
+ adaptability:{name:'Adaptability',weights:{damage:1,preferredRange:.25},stats:{speed:.15,damage:.15},maneuver:{}},
+ opportunist:{name:'Opportunist',weights:{opportunist:1,roundElimination:2},stats:{},maneuver:{}},
+ recuperation:{name:'Recuperation',weights:{},stats:{hp:.15},maneuver:{}}
 });
+// Historical target keys below remain readable for old saves; only TACTIC_MODULES are offered.
 export const TACTIC_DEFINITIONS=TACTIC_MODULES;
 export function tacticCopies(chassis,key){return chassis.tactics?.[key]||0;}
 export const TARGET_MODULES={

@@ -18,7 +18,7 @@ export function initialRule(card,b,control){
  if(card.kind==='unit')changes.unshift('Squad size: '+control.players[0].squad.length+' → '+b.players[0].squad.length);
  if(card.kind==='target'){
   const tactic=TACTIC_DEFINITIONS[k];
-  if(tactic)changes.push('AI weight adjustments: '+Object.entries(tactic.weights).map(([name,val])=>name.replace(/([A-Z])/g,' $1').toLowerCase()+' +'+val).join(' · '));
+  if(tactic&&Object.keys(tactic.weights).length)changes.push('AI weight adjustments: '+Object.entries(tactic.weights).map(([name,val])=>name.replace(/([A-Z])/g,' $1').toLowerCase()+' +'+val).join(' · '));
   if(tactic&&Object.keys(tactic.maneuver).length)changes.push('Enabled maneuvers: '+Object.entries(tactic.maneuver).filter(([,v])=>v).map(([name])=>name).join(', '));
  }
  return changes;
@@ -31,6 +31,16 @@ export function observeBenefit(card,b,previous=null){
  
  if(card.kind==='unit')return result('Additional recruit deployed: '+card.title,b.players[0].squad.length-1);
  if(card.kind==='morphology')return result('Body radius '+fmt(s.radius)+' · max HP '+fmt(s.hp)+' · speed '+fmt(s.speed));
+ if(k==='recuperation'){
+  const recovered= b.visualEvents.filter(e=>e.ability==='regen'&&e.targetId===u.id).reduce((n,e)=>n+e.value,0);
+  if(u.objectivePlan?.kind==='recuperate'&&recovered>0)return result('Chose safe withdrawal · '+fmt((previous?.value||0)+recovered)+' HP restored by Regeneration',(previous?.value||0)+recovered);
+  return null;
+ }
+ if(k==='opportunist'){
+  if(u.objectivePlan?.kind==='observe')return result('Deliberately observing a separate rival engagement');
+  if(previous&&u.objectivePlan?.kind==='engage')return result('Observation ended · re-engaging');
+  return null;
+ }
  if(card.kind==='target'){
   const e=enemies.find(a=>a.id===u.focus);
   if(!e)return null;

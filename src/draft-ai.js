@@ -29,7 +29,7 @@ const TRAITS_BY_CARD={
  'target:executioner':{focusFire:1},'target:guardian':{teamwork:1},
  'target:skirmisher':{survival:.5,mobility:.3},'target:coward':{survival:1},
  'target:duelist':{mobility:.5,focusFire:.5},'target:hunter':{focusFire:.5},
- 'target:aggressor':{focusFire:1},'target:vanguard':{teamwork:1,survival:.6},'target:coordinator':{teamwork:1,focusFire:.7},'target:skirmish':{mobility:1,survival:.6},'target:combatsense':{focusFire:1,control:.3},'target:sentinel':{survival:1,control:.6},'target:opener':{focusFire:1},'target:persistence':{focusFire:.8,survival:.3},'target:adaptability':{mobility:.8,focusFire:.6}
+ 'target:aggressor':{focusFire:1},'target:vanguard':{teamwork:1,survival:.6},'target:coordinator':{teamwork:1,focusFire:.7},'target:skirmish':{mobility:1,survival:.6},'target:combatsense':{focusFire:1,control:.3},'target:sentinel':{survival:1,control:.6},'target:opener':{focusFire:1},'target:persistence':{focusFire:.8,survival:.3},'target:adaptability':{mobility:.8,focusFire:.6},'target:recuperation':{survival:1,mobility:.4},'target:opportunist':{focusFire:.75,survival:.5}
 };
 const BASE={
  morphology:{growth:21,shrink:21},
@@ -70,6 +70,8 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
   const type=unit.type,m=unit.mods,w=unit.weights,slots=unit.passives;
   const has=k=>slots.includes(k),stack=k=>m[k]||0;
   add(parts,'Base usefulness',BASE[card.kind]?.[card.key]??21);
+  if(card.key==='recuperation')add(parts,'Regeneration recovery synergy',has('regen')?5:-4);
+  if(card.key==='regen'&&unit.tactics?.recuperation)add(parts,'Recuperation synergy',5);
   if(COOPERATIVE_KEYS.has(card.key))add(parts,'Available allies',count>1?3:-8);
   if(['fortify','siphon','steadfast','resolve','anchor','repulsion'].includes(card.key))add(parts,'Survival preference',Math.max(0,w.safety||0)*1.5);
   if(card.key==='velocity')add(parts,'Delivery reliability',type==='ranged'?3:1);

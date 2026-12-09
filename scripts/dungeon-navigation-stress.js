@@ -9,10 +9,10 @@ import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
 const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities'];
-export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90}={}){
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy'}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
  const layout=generateDungeon(seed,depth),utilities=mode.endsWith('utilities');
- const run=createCourse(seed,{utilities,layout}),b=run.battle;
+ const run=createCourse(seed,{utilities,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;
  if(!mode.startsWith('combat')){
   for(const u of b.units.filter(u=>u.owner!==0)){u.hp=0;u.reported=true;}
  }
@@ -80,23 +80,23 @@ export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90
  if(completed&&!allArrived)flags.push('partial-party-completion');
  return {seed,depth,mode,completed,allArrived,flags,seconds:round(b.time),cpuMs:round(elapsedMs),summary:courseSummary(run),fighters};
 }
-export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90}={}){
+export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy'}={}){
  const results=[];
- for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget}));
+ for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget,objectivePolicy}));
  const aggregate=Object.fromEntries(cases.map(mode=>{
   const rows=results.filter(r=>r.mode===mode);
   return [mode,{runs:rows.length,completed:rows.filter(r=>r.completed).length,allArrived:rows.filter(r=>r.allArrived).length,flagged:rows.filter(r=>r.flags.length).length,avgSeconds:round(rows.reduce((n,r)=>n+r.seconds,0)/rows.length),avgCpuMs:round(rows.reduce((n,r)=>n+r.cpuMs,0)/rows.length),terrainDamage:round(rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.terrainDamage,0)),lethalEvents:rows.flatMap(r=>r.fighters).reduce((n,f)=>n+f.lethalEvents,0)}];
  }));
- return {config:{seed,seeds,depths,cases,budget},aggregate,results};
+ return {config:{seed,seeds,depths,cases,budget,objectivePolicy},aggregate,results};
 }
-export function runCampaign(seed=8127,maxDepth=8,utilities=true){
- const run=createDescent(seed,{maxDepth,utilities});
+export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy='legacy'){
+ const run=createDescent(seed,{maxDepth,utilities,objectivePolicy});
  for(let i=0;i<Math.ceil(maxDepth*180/STEP)&&run.status==='exploring';i++)stepDescent(run);
  return {seed,utilities,status:run.status,depth:run.depth,kills:run.kills,rewards:run.rewards,completedFloors:run.completedFloors,lastFloor:courseSummary(run),health:run.health};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=Object.fromEntries(process.argv.slice(2).filter(x=>x.includes('=')).map(x=>x.replace(/^--/,'').split('=')));
- const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90)});
- if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false),runCampaign(report.config.seed,8,true)];
+ const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy'});
+ if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false,report.config.objectivePolicy),runCampaign(report.config.seed,8,true,report.config.objectivePolicy)];
  console.log(JSON.stringify(report));
 }
