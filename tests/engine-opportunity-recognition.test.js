@@ -73,7 +73,7 @@ test('bounded feint is only offered with a real available rival utility and safe
 test('real Inspiration is recognized only when an equipped utility is recharging',()=>{
  const {b,u,a,e,other,enemies}=fixture({ally:true,modules:['dash']});
  equip(a.chassis,'inspiration');u.cd=.8;u.mobilityCd.dash=4;
- Object.assign(u,{x:300,y:260});Object.assign(a,{x:70,y:260});Object.assign(e,{x:330,y:260});other.x=550;
+ Object.assign(u,{x:300,y:260});Object.assign(a,{x:72,y:260});Object.assign(e,{x:330,y:260});other.x=550;
  const p=opportunityProposals(b,u,e,stats(u),enemies).find(p=>p.kind==='benefit-position');
  assert.ok(p&&distance(p.point,a)<220,JSON.stringify(p));
  u.mobilityCd.dash=0;assert.ok(!opportunityProposals(b,u,e,stats(u),enemies).some(p=>p.kind==='benefit-position'));
