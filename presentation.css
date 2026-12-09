@@ -206,7 +206,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 #draftInfoDialog h2{color:#e4c88c;margin:0 0 8px}
 #draftInfoBody{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 #draftInfoDialog form{margin-top:12px}#draftInfoDialog button{min-height:40px;width:100%}
-#layout[data-phase=draft] #decision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip" "leave leave";gap:5px;padding:8px;align-content:start}
+#layout[data-phase=draft] #decision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip";gap:5px;padding:8px;align-content:start}
 #layout[data-phase=draft] #phaseTitle{grid-area:title;font-size:17px;margin:0;text-align:left}
 #layout[data-phase=draft] #phaseInfo{grid-area:info;font-size:12px;line-height:1.25;margin:0;text-align:left}
 #layout[data-phase=draft] #choices{grid-area:cards;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -249,7 +249,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft]>#decision{grid-column:1/-1;grid-row:2}
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
- #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(158px,29%);grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip" "cards leave";gap:3px 6px;padding:6px}
+ #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(158px,29%);grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip";gap:3px 6px;padding:6px}
  #layout[data-phase=draft] #choices{grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch;grid-auto-rows:1fr}
  #layout[data-phase=draft] #phaseTitle{font-size:15px}#layout[data-phase=draft] #phaseInfo{font-size:11px}
  #layout[data-phase=draft] #squad>.fighter{flex-basis:26%;padding:3px 1px}
@@ -300,7 +300,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
- #layout[data-phase=draft] #decision{grid-template-areas:"title info" "cards squad" "cards selection" "cards confirm" "cards skip" "cards leave";gap:3px 6px;align-items:start}
+ #layout[data-phase=draft] #decision{grid-template-areas:"title info" "cards squad" "cards selection" "cards confirm" "cards skip";gap:3px 6px;align-items:start}
  #layout[data-phase=draft] #phaseInfo{text-align:right;align-self:center}
  #layout[data-phase=draft] #squad{gap:2px}
  #layout[data-phase=draft] #squad>strong{font-size:10px}
@@ -790,3 +790,8 @@ button:not(.choice):not(.fighter):not([data-color]):not(:disabled):active,.armor
 #draftRestartDialog form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #draftRestartDialog button{width:100%;min-height:44px;margin:0;padding:6px;font-size:13px}
 #draftRestartConfirm{color:#f2c6bd;border-color:#a76657;background:#522f2b}
+
+/* Match exit lives in the HUD, never next to a draft or round action. */
+#restart[hidden],#matchMenu[hidden]{display:none!important}
+#gameHud #matchMenu{flex:0 0 34px;min-width:34px;min-height:26px;width:34px;padding:0;margin:0;line-height:1;font-size:21px;font-weight:700;letter-spacing:0;color:var(--paper);background:#293431;border:1px solid #575e53;border-radius:4px;box-shadow:none}
+#gameHud #matchMenu:focus-visible{outline:2px solid #e4c88c;outline-offset:2px}

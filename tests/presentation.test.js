@@ -133,8 +133,8 @@ test('shared action states preserve draft cards and swatches, and Armory browsin
 test('opponent scouting uses a dedicated desktop region and compact landscape actions',()=>{
  const html=read('index.html'),css=read('game-shell.css'),draft=read('src/browser/draft-view.js');
  assert.equal(html.split('id="draftOpponents"').length,2);
- assert.match(css,/"opponents selection" "opponents confirm" "opponents skip" "opponents leave"/);
- assert.match(css,/"cards confirm skip" "cards leave leave"/);
+ assert.match(css,/"opponents selection" "opponents confirm" "opponents skip"/);
+ assert.match(css,/"cards confirm skip"/);
  assert.match(draft,/seat===localSeat\|\|player.hp<=0/);
  assert.match(draft,/more.textContent='All builds'/);
 });
@@ -180,13 +180,17 @@ test('round results share the arena heading and retain a bounded breakdown',()=>
  assert.match(css,/#layout\[data-phase=results\] #arenaHeading/);
 });
 
-test('draft restart requires explicit confirmation and closes on leaving draft',()=>{
+test('active match exit lives in a separate HUD menu and requires confirmation',()=>{
  const html=read('index.html'),game=read('src/game.js');
  assert.match(html,/<dialog id="draftRestartDialog"/);
  assert.match(html,/<button id="draftRestartCancel" type="submit" class="secondary" autofocus>Keep playing/);
  assert.match(html,/<button id="draftRestartConfirm" type="button"/);
  assert.ok(game.includes("$('restart').onclick=requestRestart"));
- assert.ok(game.includes("if(view!=='draft'){reset();return;}"));
- assert.ok(game.includes("if(view==='draft'&&$('draftRestartDialog').open)"));
- assert.ok(game.includes("if(view!=='draft'&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
+ assert.ok(game.includes("if(!activeMatchView()){reset();return;}"));
+ assert.ok(game.includes("$('matchMenu').onclick=requestRestart"));
+ assert.ok(game.includes("$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()"));
+ assert.match(html,/<button id="matchMenu"[^>]*aria-haspopup="dialog" hidden>/);
+ assert.ok(read('presentation.css').includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));
+ assert.ok(game.includes("if(activeMatchView()&&$('draftRestartDialog').open)"));
+ assert.ok(game.includes("if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
 });

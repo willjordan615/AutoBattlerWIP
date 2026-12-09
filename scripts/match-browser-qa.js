@@ -117,7 +117,8 @@ try{
  await tickerPage.locator('#queueReady').click();
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='draft',null,{timeout:20000});
  assert.equal(await tickerPage.locator('#achievementTicker').isVisible(),false,'ticker hidden once drafting begins');
- await tickerPage.locator('#restart').click();
+ assert.equal(await tickerPage.locator('#restart').isVisible(),false);
+ await tickerPage.locator('#matchMenu').click();
  await tickerPage.locator('#draftRestartDialog').waitFor({state:'visible'});
  assert.equal(await tickerPage.locator('#draftRestartConfirm').textContent(),'Leave match');
  await tickerPage.locator('#draftRestartConfirm').click();
@@ -306,13 +307,16 @@ try{
   assert.ok(await page.locator('.draft-assignment-preview').isVisible(),name+' pending assignment');
   if(name==='portrait'){
    const selected=await page.locator('#choices .draft-card.selected').textContent();
-   await page.locator('#restart').click();
+   assert.equal(await page.locator('#restart').isVisible(),false,'no destructive action beside draft controls');
+   const menuBounds=await page.locator('#matchMenu').boundingBox(),confirmBounds=await page.locator('#advance').boundingBox();
+   assert.ok(menuBounds.y+menuBounds.height<confirmBounds.y,'match menu physically separated from confirm');
+   await page.locator('#matchMenu').click();
    await page.locator('#draftRestartDialog').waitFor({state:'visible'});
    assert.equal(await page.locator('#draftRestartCancel').evaluate(el=>document.activeElement===el),true,'safe action focused');
    await page.locator('#draftRestartCancel').click();
    assert.equal(await page.locator('#layout').getAttribute('data-phase'),'draft');
    assert.equal(await page.locator('#choices .draft-card.selected').textContent(),selected,'cancel preserves selection');
-   await page.locator('#restart').click();await page.keyboard.press('Escape');
+   await page.locator('#matchMenu').click();await page.keyboard.press('Escape');
    assert.equal(await page.locator('#draftRestartDialog').isVisible(),false,'Escape cancels restart');
   }
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -337,7 +341,7 @@ try{
    const offers=page.locator('#choices'),squad=page.locator('#squad');
    const a=await offers.boundingBox(),b=await squad.boundingBox();
    assert.ok(a.x+a.width<=b.x+1,name+' offers beside assignment rail');
-   for(const selector of ['#choices','#advance','#skipDraft','#restart'])await inViewport(selector,name+' draft');
+   for(const selector of ['#choices','#advance','#skipDraft','#matchMenu'])await inViewport(selector,name+' draft');
    const bounds=await page.evaluate(()=>({height:innerHeight,scroll:document.documentElement.scrollHeight,main:document.querySelector('main').getBoundingClientRect().bottom,decision:document.querySelector('#decision').getBoundingClientRect().bottom}));
    assert.ok(bounds.scroll<=bounds.height+1,name+' no draft page scrolling '+JSON.stringify(bounds));
   }
