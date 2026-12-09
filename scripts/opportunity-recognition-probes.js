@@ -8,7 +8,7 @@ const seeds=[8241,8242,8243,8244,8245,8246];
 const mean=(a,fn)=>a.reduce((n,r)=>n+fn(r),0)/Math.max(1,a.length);
 function arenaTrial(seed,arena,enabled,loadout){
  const players=Array.from({length:4},(_,i)=>({name:'Team '+i,hp:100,squad:expeditionSquad(seed+i*100,loadout)}));
- const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;
+ const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;b.opportunityOwners=[0];
  const party=b.units.filter(u=>u.owner===0),max=party.reduce((n,u)=>n+u.maxHp,0),start=performance.now();
  for(let i=0;i<900;i++){const end=tick(b,STEP);if(end!=null)break;}
  return {seed,arena:arena.name,enabled,loadout,hp:party.reduce((n,u)=>n+Math.max(0,u.hp),0)/max,
