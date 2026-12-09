@@ -102,7 +102,7 @@ test('reentry preserves cover when an ally is not engaged, a threat returns, or 
  const {b,u,a,e}=coverFixture();
  a.focus=null;assert.equal(coverReentry(b,u,stats(u),[e]),null);
  a.focus=e.id;e.focus=u.id;assert.equal(coverReentry(b,u,stats(u),[e]),null);
- e.focus=a.id;u.chassis.passives.push('regen');assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ e.focus=a.id;u.chassis.passives.push('regen');b.coverReentryPolicy='initial';assert.equal(coverReentry(b,u,stats(u),[e]),null);
  u.chassis.passives=[];u.tauntedUntil=3;assert.equal(coverReentry(b,u,stats(u),[e]),null);
 });
 test('cover reentry uses normal movement and keeps attack access and obstacle legality',()=>{
@@ -124,11 +124,28 @@ test('low combined team health can justify leaving valuable regeneration for a c
  const proposal=coverReentry(b,u,stats(u),[e]);
  assert.ok(proposal?.closing,JSON.stringify(proposal));
  assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
- e.hp=e.maxHp;assert.equal(coverReentry(b,u,stats(u),[e]),null);
+ u.coverReentryCommit=null;u.objectivePlan=null; e.hp=e.maxHp;assert.equal(coverReentry(b,u,stats(u),[e]),null);
  e.hp=22;e.shield=25;e.shieldUntil=5;assert.equal(coverReentry(b,u,stats(u),[e]),null);
 });
 test('team urgency cannot invent a finishing window after an ally is already too weak to contribute',()=>{
  const {b,u,a,e}=coverFixture();
  u.chassis.passives.push('regen');a.hp=1;a.cd=1;e.hp=22;e.cd=0;
+ assert.equal(coverReentry(b,u,stats(u),[e]),null);
+});
+
+test('regen reentry remains committed through a transient loss of ally focus',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');a.hp=a.maxHp*.34;a.cd=.1;e.hp=22;e.cd=1.1;
+ assert.equal(selectObjective(b,u,e,stats(u),[e]).kind,'rejoin');
+ assert.ok(u.coverReentryCommit);
+ b.time+=.15;a.focus=null;
+ assert.ok(coverReentry(b,u,stats(u),[e]),'do not abandon a valid route just because focus briefly changes');
+ u.combatStats.attacks++;
+ coverReentry(b,u,stats(u),[e]);
+ assert.equal(u.coverReentryCommit,null);
+});
+test('regen cover remains useful when ally is positioned to finish independently',()=>{
+ const {b,u,a,e}=coverFixture();
+ u.chassis.passives.push('regen');e.hp=2;a.cd=0;
  assert.equal(coverReentry(b,u,stats(u),[e]),null);
 });

@@ -11,6 +11,7 @@ import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {engagementRoute} from './engagement-route.js?v=engine-360-r16';
+import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
@@ -95,23 +96,56 @@ function closingWindow(state,u,ally,enemy,st,route,f,teamFraction){
  // The rejoining fighter must still be able to contribute after ground cost.
  return f.damage<u.hp*.8;
 }
+// A regenerating fighter should compare the health actually gained while
+// waiting with the chance of losing an ally's contribution during that wait.
+function recoveryTrade(state,u,ally,enemy,st,f){
+ const ast=stats(ally),es=stats(enemy);
+ const allyDps=Math.max(1,ast.damage-es.defense)/Math.max(.3,ast.rate);
+ const enemyDps=Math.max(1,es.damage-ast.defense)/Math.max(.3,es.rate);
+ const ownDps=Math.max(1,st.damage-es.defense)/Math.max(.3,st.rate);
+ const enemyHP=enemy.hp+(enemy.shieldUntil>state.time?enemy.shield||0:0);
+ const allyLife=ally.hp/enemyDps;
+ const wait=Math.min(2.5,Math.max(.5,(u.maxHp*.72-u.hp)/2));
+ // Do not interrupt useful recovery if the ally can plausibly finish alone.
+ if(enemyHP/allyDps<Math.min(allyLife,wait+f.seconds))return false;
+ const beforeArrival=Math.max(0,enemyHP-allyDps*f.seconds);
+ const combinedTime=f.seconds+beforeArrival/(allyDps+ownDps);
+ const lostAllyHP=Math.min(ally.hp,enemyDps*wait),gainedHP=Math.min(u.maxHp-u.hp,2*wait);
+ return combinedTime<allyLife+.4&&enemyHP/allyDps>allyLife*.85&&lostAllyHP>gainedHP*1.5;
+}
+const refinedCover=s=>s.coverReentry===true&&s.coverReentryPolicy!=='initial';
+function liveCoverCommit(state,u){
+ const c=u.coverReentryCommit;
+ if(!c)return null;
+ const target=state.units.find(e=>e.id===c.targetId&&e.hp>0);
+ const ally=state.units.find(a=>a.id===c.allyId&&a.hp>0);
+ if(state.time>=c.until||!target||!ally||(u.combatStats?.attacks||0)>c.attacks){
+  u.coverReentryCommit=null;u.coverReentryRetryAt=state.time+.8;return null;
+ }
+ return c;
+}
 // Experimental dynamic reappraisal of an existing cover commitment. The
 // initial retreat remains unchanged; a real allied engagement can reopen it.
 export function coverReentry(state,u,st,enemies){
  if(state.coverReentry!==true||!refinedObjectives(state)||locked(state,u))return null;
  const old=u.objectivePlan,prior=u.terrainGoal;
- const continuing=old?.kind==='rejoin'&&state.time<old.started+2.6;
+ const commit=refinedCover(state)?liveCoverCommit(state,u):null;
+ const continuing=!!commit||old?.kind==='rejoin'&&state.time<old.started+2.6;
+ if(refinedCover(state)&&!continuing&&u.coverReentryRetryAt>state.time)return null;
  if(prior?.kind!=='cover'&&!continuing)return null;
  const recovering=u.chassis.passives.includes('regen')&&u.hp/u.maxHp<.72;
  if(groundDanger(state,u,u,1)>=1)return null;
- if(enemies.some(e=>usable(state,e,u,stats(e))&&e.focus===u.id))return null;
+ if(!commit&&enemies.some(e=>usable(state,e,u,stats(e))&&e.focus===u.id))return null;
+ if(commit&&balancedThreat(state,u,st,u,.35)>=u.hp){u.coverReentryCommit=null;u.coverReentryRetryAt=state.time+.8;return null;}
  const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
  const team=state.units.filter(a=>a.owner===u.owner);
  const teamFraction=team.reduce((n,a)=>n+Math.max(0,a.hp),0)/Math.max(1,team.reduce((n,a)=>n+a.maxHp,0));
  let best=null;
  for(const enemy of enemies){
-  const ally=allies.find(a=>a.id===enemy.focus&&a.focus===enemy.id&&usable(state,a,enemy,stats(a))&&usable(state,enemy,a,stats(enemy)));
-  if(!ally||!ally.attack&&state.time-(ally.lastAttackAt??-100)>1.2)continue;
+  const committed=commit?.targetId===enemy.id;
+  if(commit&&!committed)continue;
+  const ally=allies.find(a=>committed?a.id===commit.allyId:a.id===enemy.focus&&a.focus===enemy.id&&usable(state,a,enemy,stats(a))&&usable(state,enemy,a,stats(enemy)));
+  if(!ally||!committed&&!ally.attack&&state.time-(ally.lastAttackAt??-100)>1.2)continue;
   // Require a real, reachable contribution before the ally is likely to fall.
   const route=engagementRoute(state,u,enemy,st);
   if(!route)continue;
@@ -120,14 +154,16 @@ export function coverReentry(state,u,st,enemies){
   const allyWindow=ally.hp/enemyDps;
   if(!Number.isFinite(f.seconds)||!Number.isFinite(f.damage)||groundDanger(state,u,route.point,1)>=1)continue;
   const closing=closingWindow(state,u,ally,enemy,st,route,f,teamFraction);
-  if(recovering&&!closing)continue;
+  const trade=refinedCover(state)&&recovering&&recoveryTrade(state,u,ally,enemy,st,f);
+  if(recovering&&!closing&&!trade&&!committed)continue;
   // Preserve ordinary individual safety until a credible team-winning
   // window exists; then tolerate limited cost, never an impossible route.
-  if(!closing&&(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)))continue;
+  if(!closing&&!committed&&(f.seconds>Math.min(2.2,allyWindow-.35)||f.damage>=Math.max(.5,u.hp*.15)))continue;
+  if(committed&&(f.seconds>Math.max(.25,commit.until-state.time)||f.damage>=u.hp*.5))continue;
   const otherThreat=enemies.some(e=>e!==enemy&&distance(e,route.point)<=stats(e).range&&attackLine(e,route.point,state.arena,stats(e))&&e.focus!==ally.id);
   if(otherThreat)continue;
-  const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35+(closing?1.2:0);
-  if(!best||score>best.score)best={kind:'rejoin',point:route.point,targetId:enemy.id,allyId:ally.id,started:continuing?old.started:state.time,closing,score};
+  const score=3.6+Math.min(.6,(1-enemy.hp/enemy.maxHp)*.6)-f.seconds*.35+(closing?1.2:0)+(committed?1.25:0);
+  if(!best||score>best.score)best={kind:'rejoin',point:route.point,targetId:enemy.id,allyId:ally.id,started:commit?.started??(continuing?old.started:state.time),closing:closing||!!commit?.closing,trade,score};
  }
  return best;
 }
@@ -173,7 +209,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  const rally=rallyTravelProposal(state,u,st,enemies,goal);
  if(rally)proposals.push(rally);
  proposals.push(...opportunityProposals(state,u,target,st,enemies,goal));
- proposals.push(...tacticalProfileProposals(state,u,st,enemies));
+ proposals.push(...tacticalProfileProposals(state,u,st,enemies).filter(p=>!(refinedCover(state)&&rejoin&&p.kind==='recuperate')));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
  const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score));
@@ -209,6 +245,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  teamTerrainEnded(state,u,previous,plan);
  opportunityEnded(state,u,previous,plan);
  if(plan.kind==='rejoin'&&previous?.kind!=='rejoin'){measure(state,u,'objective','coverReentry');if(plan.closing)measure(state,u,'objective','teamClosingReentry');}
+ if(refinedCover(state)&&plan.kind==='rejoin'&&!u.coverReentryCommit){u.coverReentryCommit={targetId:plan.targetId,allyId:plan.allyId,started:state.time,until:state.time+3.1,attacks:u.combatStats?.attacks||0,closing:plan.closing};if(plan.trade)measure(state,u,'objective','regenTeamTrade');}
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
  measure(state,u,'objective','selected:'+plan.kind);
