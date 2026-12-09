@@ -1,6 +1,7 @@
 // Shared, bounded appraisal of attack-access destinations and walking cost.
 // A utility must improve the route to a usable position, not merely shorten
 // Euclidean distance to an opponent. No changes to physical action rules.
+import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -32,7 +33,7 @@ const routeCost=(state,u,from,path)=>navigationCost(from,path,state.arena,{damag
 export function engagementRoute(state,u,target,st,from=u,{preferred=null}={}){
  if(attackAccess(state,from,target,st))return {point:copy(from),path:[],cost:0};
  const r=radiusOf(u)+3,arena=state.arena;
- const candidates=[...(preferred?[preferred]:[]),...engagementPoints(u,target,st)];
+ const candidates=[...(preferred?[preferred]:[]),...engagementPoints(u,target,st,{dense:objectiveCompetence(u).routePlanning>0})];
  let best=null;
  for(const p of candidates){
   if(!legal(arena,p,r)||!attackAccess(state,p,target,st))continue;
@@ -72,7 +73,8 @@ export function routeBurstPoints(state,u,target,st,range){
  const waypoint=route.path.find(p=>distance(u,p)>2);
  if(!waypoint)return [];
  const angle=Math.atan2(waypoint.y-u.y,waypoint.x-u.x),len=Math.min(range,distance(u,waypoint));
- for(const off of [0,.25,-.25,.55,-.55])for(const scale of [1,.65]){
+ const specialized=objectiveCompetence(u).routePlanning>0;
+ for(const off of specialized?[0,.25,-.25,.55,-.55,.85,-.85]:[0,.25,-.25,.55,-.55])for(const scale of specialized?[1,.65,.4]:[1,.65]){
   const p={x:u.x+Math.cos(angle+off)*len*scale,y:u.y+Math.sin(angle+off)*len*scale};
   if(distance(u,p)>=4&&legal(state.arena,p,r)&&physicalLineClear(u,p,state.arena,r,true))out.push(p);
  }
