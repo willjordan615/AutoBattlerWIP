@@ -11,7 +11,7 @@ import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from '.
 import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
 import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
-import {opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
+import {opportunitiesEnabled,settleOpportunityObservation} from './opportunity-recognition.js?v=engine-360-r16';
 import {selectObjective} from './objectives.js?v=engine-360-r16';
 import {tacticalProfilesEnabled,profileCopies} from './tactical-profiles.js?v=engine-360-r16';
 import {chooseMovement} from './movement.js?v=engine-360-r16';
@@ -39,7 +39,7 @@ export function emitAttackOutcomes(state,landed,before){
  }
 }
 
-export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
+export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  for(const unit of state.units){
   if(unit.hp<=0)continue;
