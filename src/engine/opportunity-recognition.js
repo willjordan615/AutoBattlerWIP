@@ -100,18 +100,24 @@ function baitPosition(s,u,target,st,enemies){
  if(!target||u.cd<.45||u.cd>1.8||u.baitCooldown>s.time||groundDanger(s,u,u,1)>.5||enemies.filter(e=>e.focus===u.id&&distance(e,u)<=stats(e).range+20&&attackLine(e,u,s.arena,stats(e))).length>1)return null;
  if(target.focus!==u.id||target.attack||!knows(s,u,target)||!ready(s,target,'dash')&&!ready(s,target,'flank'))return null;
  const es=stats(target),d=distance(u,target);
- if(st.speed<es.speed*1.08&&st.range<=es.range||d<es.range*.8||d>es.range+st.speed*.25)return null;
+ if(st.speed<es.speed*1.08&&st.range<=es.range||d<es.range*.8||d>es.range+Math.max(st.speed*.25,32))return null;
+ // Ordinary Dash pursuit becomes interesting beyond the existing +20 gap.
+ // Don't spend a cooldown window pretending to lure a rival who cannot
+ // reach that decision threshold even with an unobstructed retreat.
+ const dashWindow=ready(s,target,'dash')&&d+Math.max(0,st.speed-es.speed)*.45>=es.range+20;
+ const flankWindow=ready(s,target,'flank')&&d<=es.range+es.speed*.4;
+ if(!dashWindow&&!flankWindow)return null;
  if(target.hp<=Math.max(1,st.damage-es.defense)&&access(s,u,target,st))return null;
  const old=u.objectivePlan,started=old?.kind==='utility-bait'?old.started:s.time;
  if(s.time-started>.45)return null;
- const a=Math.atan2(u.y-target.y,u.x-target.x),len=Math.min(st.speed*.30,Math.max(12,es.range+14-d));
+ const a=Math.atan2(u.y-target.y,u.x-target.x),len=Math.min(st.speed*.30,Math.max(12,es.range+(dashWindow?25:14)-d));
  let best=null;
  for(const off of [0,.5,-.5]){
   const p={x:u.x+Math.cos(a+off)*len,y:u.y+Math.sin(a+off)*len};
   if(!safe(s,u,p,enemies,st)||distance(p,target)<=Math.max(d+5,es.range+3)||distance(p,target)>st.range+st.speed*Math.max(0,u.cd-.25))continue;
   if(hostileExposure(s,p,enemies)>hostileExposure(s,u,enemies)+.01)continue;
   const score=2.15+objectiveCompetence(u).opportunity*.35;
-  if(!best)best={kind:'utility-bait',point:p,targetId:target.id,started,score,watched:['dash','flank'].filter(k=>ready(s,target,k))};
+  if(!best)best={kind:'utility-bait',point:p,targetId:target.id,started,score,watched:['dash','flank'].filter(k=>ready(s,target,k)),damageTaken:old?.kind==='utility-bait'?old.damageTaken:(u.combatStats?.damageTaken||0)};
  }
  return best;
 }
@@ -124,6 +130,16 @@ export function opportunityEnded(s,u,previous,next){
   const e=s.units.find(a=>a.id===previous.targetId);
   const used=e&&previous.watched?.some(k=>rechargeAt(e,k)>s.time);
   measure(s,u,'opportunity',used?'baitObservedUse':'baitNoUse');
+  if(used)u.baitObservation={until:s.time+1,damageTaken:previous.damageTaken??u.combatStats?.damageTaken??0,targetId:previous.targetId};
   u.baitCooldown=s.time+3;
  }
+}
+
+export function settleOpportunityObservation(s,u){
+ const watch=u.baitObservation;
+ if(!watch||s.time<watch.until&&u.hp>0)return;
+ const damage=Math.max(0,(u.combatStats?.damageTaken||0)-watch.damageTaken);
+ measure(s,u,'opportunity',damage>0||u.hp<=0?'baitDamageTaken':'baitNoImmediateDamage');
+ measure(s,u,'opportunity','baitFollowupDamage',damage);
+ u.baitObservation=null;
 }
