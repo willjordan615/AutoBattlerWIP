@@ -66,7 +66,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
- if(previous&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&!committed&&!previous.locked&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
+ if(previous&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
  // Hysteresis gives a useful choice time to work, but never keeps invalid
  // objectives alive. Emergency escape and action commitments remain urgent.
@@ -89,6 +89,6 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
 export function adoptTerrainObjective(state,u,plan){
  if(!plan?.terrain){u.terrainGoal=null;return;}
  if(u.terrainGoal===plan.terrain)return;
- if(u.terrainGoal&&u.terrainGoal.kind===plan.terrain.kind&&distance(u.terrainGoal.point,plan.terrain.point)<5)return;
+ if(u.terrainGoal&&u.terrainGoal.kind===plan.terrain.kind&&distance(u.terrainGoal.point,plan.terrain.point)<5&&u.terrainGoal.commitUntil>state.time&&u.terrainGoal.path.length)return;
  u.terrainGoal={...plan.terrain,path:[...plan.terrain.path],commitUntil:state.time+6,holdUntil:state.time+(plan.terrain.kind==='cover'?(u.chassis.passives.includes('regen')?2.5:.8):6)};
 }
