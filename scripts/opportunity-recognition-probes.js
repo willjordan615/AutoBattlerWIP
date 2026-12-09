@@ -6,6 +6,8 @@ import {expeditionSquad} from '../src/dungeon-draft.js';
 import {ARENAS,spawn,tick,STEP} from '../src/simulation.js';
 import {placementGroups} from '../src/engine/round.js';
 const arms={baseline:{enabled:false},original:{enabled:true},conservative:{enabled:true,calibration:'conservative'},target:{enabled:true,groups:['target'],calibration:'conservative'},position:{enabled:true,groups:['position'],calibration:'conservative'},reaction:{enabled:true,groups:['reaction'],calibration:'conservative'},mobility:{enabled:true,groups:['mobility'],calibration:'conservative'}};
+arms.combined={enabled:true,groups:['target','reaction','mobility'],calibration:'conservative'};
+arms.resource={enabled:true,groups:['reaction','mobility'],calibration:'conservative'};
 const arm=process.argv[2];
 if(arm&&!arms[arm])throw Error('Unknown opportunity arm '+arm);
 const selected=arm?[arm]:Object.keys(arms);
@@ -14,12 +16,13 @@ const mean=(a,fn)=>a.reduce((n,r)=>n+fn(r),0)/Math.max(1,a.length);
 function arenaTrial(seed,arena,arm,loadout){
  const {enabled,groups=null,calibration=null}=arms[arm];
  const players=Array.from({length:4},(_,i)=>({name:'Team '+i,hp:100,squad:expeditionSquad(seed+i*100,loadout)}));
- const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;b.opportunityOwners=[0];b.opportunityGroups=groups;b.opportunityCalibration=calibration;
- const party=b.units.filter(u=>u.owner===0),max=party.reduce((n,u)=>n+u.maxHp,0),start=performance.now();
+ const owner=process.env.OPPORTUNITY_HELD_OUT==='1'?(seed+ARENAS.indexOf(arena))%4:0;
+ const b=spawn(players,arena,seed,1);b.moduleTelemetry={};b.opportunityRecognition=enabled;b.opportunityOwners=[owner];b.opportunityGroups=groups;b.opportunityCalibration=calibration;
+ const party=b.units.filter(u=>u.owner===owner),max=party.reduce((n,u)=>n+u.maxHp,0),start=performance.now();
  for(let i=0;i<900;i++){const end=tick(b,STEP);if(end!=null)break;}
- const ranks=placementGroups(b);let placement=1;for(const group of ranks){if(group.includes(0)){placement+=(group.length-1)/2;break;}placement+=group.length;}
- return {seed,arena:arena.name,arm,enabled,loadout,placement,damageDealt:party.reduce((n,u)=>n+u.combatStats.damage,0),damageTaken:party.reduce((n,u)=>n+u.combatStats.damageTaken,0),attacks:party.reduce((n,u)=>n+u.combatStats.attacks,0),hp:party.reduce((n,u)=>n+Math.max(0,u.hp),0)/max,
-  won:party.some(u=>u.hp>0)&&b.units.filter(u=>u.owner!==0).every(u=>u.hp<=0),seconds:b.time,cpuMs:performance.now()-start,
+ const ranks=placementGroups(b);let placement=1;for(const group of ranks){if(group.includes(owner)){placement+=(group.length-1)/2;break;}placement+=group.length;}
+ return {seed,arena:arena.name,owner,arm,enabled,loadout,placement,damageDealt:party.reduce((n,u)=>n+u.combatStats.damage,0),damageTaken:party.reduce((n,u)=>n+u.combatStats.damageTaken,0),attacks:party.reduce((n,u)=>n+u.combatStats.attacks,0),hp:party.reduce((n,u)=>n+Math.max(0,u.hp),0)/max,
+  first:ranks[0]?.includes(owner)?1/ranks[0].length:0,won:party.some(u=>u.hp>0)&&b.units.filter(u=>u.owner!==owner).every(u=>u.hp<=0),seconds:b.time,cpuMs:performance.now()-start,
   telemetry:party.map(u=>({modules:b.moduleTelemetry[u.id],combat:u.combatStats})),allTelemetry:b.moduleTelemetry};
 }
 const results={dungeon:[],arena:[]};
@@ -42,7 +45,7 @@ for(const arm of selected){
  }
  for(const loadout of ['drafted','utility']){
   const rows=results.arena.filter(r=>r.arm===arm&&r.loadout===loadout);
-  aggregate.push({arm,enabled,loadout,runs:rows.length,arenaHealth:mean(rows,r=>r.hp)*100,placement:mean(rows,r=>r.placement),damageDealt:mean(rows,r=>r.damageDealt),damageTaken:mean(rows,r=>r.damageTaken),attacks:mean(rows,r=>r.attacks),wins:rows.filter(r=>r.won).length,timeouts:rows.filter(r=>r.seconds>=29.99).length,cpuMs:mean(rows,r=>r.cpuMs),opportunities:sumMetrics(rows,r=>r.telemetry.map(t=>t.modules)),allOpportunities:sumMetrics(rows,r=>Object.values(r.allTelemetry))});
+  aggregate.push({arm,enabled,loadout,runs:rows.length,arenaHealth:mean(rows,r=>r.hp)*100,placement:mean(rows,r=>r.placement),damageDealt:mean(rows,r=>r.damageDealt),damageTaken:mean(rows,r=>r.damageTaken),attacks:mean(rows,r=>r.attacks),firstPlaceCredit:rows.reduce((n,r)=>n+r.first,0),wins:rows.filter(r=>r.won).length,timeouts:rows.filter(r=>r.seconds>=29.99).length,cpuMs:mean(rows,r=>r.cpuMs),opportunities:sumMetrics(rows,r=>r.telemetry.map(t=>t.modules)),allOpportunities:sumMetrics(rows,r=>Object.values(r.allTelemetry))});
  }
 }
 console.log(JSON.stringify({aggregate,results}));
