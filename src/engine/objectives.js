@@ -112,6 +112,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
+ if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
  if(previous&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!['recuperate','observe'].includes(previous.kind)&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
  const memory=refinedObjectives(state)?updateObjectiveMemory(state,u,previous,objectiveCompetence(u)):{};
@@ -123,7 +124,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
   const rank=p.score-penalty+(same(previous,p)&&!p.locked?.18:0);
   if(!best||rank>best.rank)best={...p,rank};
  }
- const plan={...best,until:state.time+.30-objectiveCompetence(u).adaptation*.25,contextTarget:target?.id??null,contextGoal:goal?{x:goal.x,y:goal.y}:null};
+ const plan={...best,evaluatedAt:state.time,until:state.time+.30-objectiveCompetence(u).adaptation*.25,contextTarget:target?.id??null,contextGoal:goal?{x:goal.x,y:goal.y}:null};
  profileObjectiveEnded(state,u,previous,plan);
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
