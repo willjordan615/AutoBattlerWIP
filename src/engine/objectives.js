@@ -7,9 +7,13 @@ import {chooseTerrainGoal} from './terrain-tactics.js?v=engine-360-r16';
 import {cooperativeEngagement,holdingOpportunity} from './positioning.js?v=engine-360-r16';
 import {engagementPenalty} from './targeting.js?v=engine-360-r16';
 import {terrainAt} from './terrain.js?v=engine-360-r16';
+import {radiusOf} from './config.js?v=engine-360-r16';
+import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
+import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
-export const unifiedObjectives=state=>state.objectivePolicy==='unified'&&(state.aiExperiment??'production')==='production';
+export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||state.objectivePolicy==='unified-v2')&&(state.aiExperiment??'production')==='production';
 const weights=u=>({safety:clamp(u.chassis.weights.safety||0,0,3),protection:clamp(u.chassis.weights.protection||0,0,3),distance:clamp(u.chassis.weights.distance||0,0,3)});
 // Tactics modify appraisal, not physical permission or raw module potency.
 export function objectiveCompetence(u){
@@ -20,10 +24,52 @@ export function objectiveCompetence(u){
 const usable=(state,u,target,st)=>target?.hp>0&&distance(u,target)<=st.range&&attackLine(u,target,state.arena,st);
 const locked=(state,u)=>u.attack||u.tauntedUntil>state.time||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||u.ricochetStunUntil>state.time;
 const same=(a,b)=>a?.kind===b?.kind&&(a?.targetId??null)===(b?.targetId??null)&&(a?.allyId??null)===(b?.allyId??null)&&(!a?.point&&!b?.point||a?.point&&b?.point&&distance(a.point,b.point)<16);
+export const refinedObjectives=state=>state.objectivePolicy==='unified-v2';
+const objectiveKey=p=>p.kind+':'+(p.targetId??p.allyId??(p.point?Math.round(p.point.x/24)+','+Math.round(p.point.y/24):''));
+function updateObjectiveMemory(state,u,previous,skill){
+ const memory=u.objectiveMemory||={entries:{},watch:null};
+ for(const [key,e] of Object.entries(memory.entries))if(e.until<=state.time)delete memory.entries[key];
+ const old=memory.watch;
+ if(!previous||previous.locked||!['recover','support','engage'].includes(previous.kind)){
+  memory.watch=null;return memory.entries;
+ }
+ const key=objectiveKey(previous),p=previous.point||state.units.find(e=>e.id===previous.targetId&&e.hp>0);
+ if(!p){memory.watch=null;return memory.entries;}
+ const gap=distance(u,p),attacks=u.combatStats?.attacks||0;
+ if(!old||old.key!==key||distance(old.point,p)>36){
+  memory.watch={key,point:{x:p.x,y:p.y},gap,hp:u.hp,attacks,time:state.time};return memory.entries;
+ }
+ const elapsed=state.time-old.time;
+ if(elapsed<1.0-skill.adaptation*.6)return memory.entries;
+ const progress=gap<old.gap-5||u.hp>old.hp+2||attacks>old.attacks;
+ const stationary=gap>=old.gap-2&&u.hp<=old.hp+.5&&attacks===old.attacks;
+ // Healing and useful attack positions are not failed movement.
+ const useful=previous.kind==='recover'&&gap<6&&previous.terrain?.kind==='heal'||previous.kind==='engage'&&gap<=stats(u).range&&attackLine(u,p,state.arena,stats(u));
+ if(progress||useful)delete memory.entries[key];
+ else if(stationary){
+  const prior=memory.entries[key]?.penalty||0;
+  memory.entries[key]={penalty:Math.min(.9,prior+.22+skill.adaptation*.7),until:state.time+2.5+skill.adaptation};
+  measure(state,u,'objective','failedApproaches');
+ }
+ memory.watch={key,point:{x:p.x,y:p.y},gap,hp:u.hp,attacks,time:state.time};
+ return memory.entries;
+}
+// Score the predicted damage of a reachable destination, rather than the
+// geometric distance alone. Keep this bounded to the existing candidate set.
+function riskAdjusted(state,u,p,skill,w){
+ if(!p.point||p.kind==='travel'||p.kind==='escape'||!state.arena.terrain?.length&&!state.zones?.some(z=>!z.slow&&z.owner!==u.owner))return p;
+ const r=radiusOf(u)+3,arena=state.arena;
+ const path=p.terrain?.path|| (physicalLineClear(u,p.point,arena,r,true)?[p.point]:navigationPath(u,p.point,arena,r));
+ if(!path)return {...p,score:-Infinity};
+ const forecast=forecastWalk(state,u,path);
+ if(!Number.isFinite(forecast.damage)||forecast.damage>=u.hp*.85)return {...p,score:-Infinity};
+ const risk=(forecast.damage+groundDanger(state,u,p.point,1))/Math.max(10,u.hp);
+ return {...p,score:p.score-Math.min(2,risk*(1.7+.4*w.safety+skill.recovery)),forecastDamage:forecast.damage};
+}
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
- const proposals=[],w=weights(u),skill=objectiveCompetence(u),missing=clamp(1-u.hp/Math.max(1,u.maxHp),0,1);
+ const proposals=[],w=weights(u),skill=objectiveCompetence(u),refined=refinedObjectives(state),missing=clamp(1-u.hp/Math.max(1,u.maxHp),0,1);
  const access=enemies.some(e=>usable(state,u,e,st));
  const finishing=enemies.some(e=>usable(state,u,e,st)&&e.hp<=Math.max(1,st.damage-stats(e).defense)&&u.cd<=.15);
  if(target){
@@ -54,7 +100,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
   if(support)proposals.push({kind:'support',allyId:support.allyId,targetId:support.enemyId,point:support.point,support,score:.65+Math.max(0,support.score)*.35+w.protection*.18+skill.cooperation});
  }
  if(!proposals.length)proposals.push({kind:'hold',score:0});
- return proposals;
+ return refined?proposals.map(p=>riskAdjusted(state,u,p,skill,w)):proposals;
 }
 export function selectObjective(state,u,target,st,enemies,goal=null){
  if(!unifiedObjectives(state))return null;
@@ -68,11 +114,13 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
  if(previous&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
+ const memory=refinedObjectives(state)?updateObjectiveMemory(state,u,previous,objectiveCompetence(u)):{};
  // Hysteresis gives a useful choice time to work, but never keeps invalid
  // objectives alive. Emergency escape and action commitments remain urgent.
  let best=null;
  for(const p of proposals){
-  const rank=p.score+(same(previous,p)&&!p.locked?.18:0);
+  const penalty=!p.locked&&!['escape','travel','hold'].includes(p.kind)?memory[objectiveKey(p)]?.penalty||0:0;
+  const rank=p.score-penalty+(same(previous,p)&&!p.locked?.18:0);
   if(!best||rank>best.rank)best={...p,rank};
  }
  const plan={...best,until:state.time+.30-objectiveCompetence(u).adaptation*.25,contextTarget:target?.id??null,contextGoal:goal?{x:goal.x,y:goal.y}:null};
