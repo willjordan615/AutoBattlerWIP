@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,tick,STEP,ARENAS,distance} from '../src/simulation.js';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
-import {targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
+import {targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
 import {chooseTarget,targetScoreDetails} from '../src/engine/targeting.js?v=engine-360-r16';
 import {staticAttackContacts} from '../src/engine/attack-geometry.js?v=engine-360-r16';
 import {reactToThreat,tacticalAssessment} from '../src/engine/utilities.js?v=engine-360-r16';
@@ -57,7 +57,7 @@ test('shape preview recognizes multiple actual contacts and does not see through
 });
 test('bounded feint is only offered with a real available rival utility and safe re-entry',()=>{
  const {b,u,e,other,enemies}=fixture({type:'ranged',rivalModules:['dash']});
- u.cd=1;u.x=190;e.x=250;other.x=500;
+ u.cd=1;u.x=175;e.x=250;other.x=500;
  const p=opportunityProposals(b,u,e,stats(u),enemies).find(p=>p.kind==='utility-bait');
  assert.ok(p,JSON.stringify(opportunityProposals(b,u,e,stats(u),enemies)));
  assert.ok(distance(p.point,e)>distance(u,e));
@@ -65,9 +65,11 @@ test('bounded feint is only offered with a real available rival utility and safe
  opportunityEnded(b,u,p,{kind:'engage'});
  assert.equal(b.moduleTelemetry[u.id].opportunity.baitObservedUse,1);
  assert.ok(u.baitCooldown>b.time);
+ b.time+=1.1;settleOpportunityObservation(b,u);
+ assert.equal(b.moduleTelemetry[u.id].opportunity.baitNoImmediateDamage,1);
  e.mobilityCd.dash=0;u.baitCooldown=0;u.objectivePlan={...p,started:-1};
  assert.ok(!opportunityProposals(b,u,e,stats(u),enemies).some(p=>p.kind==='utility-bait'));
- u.objectivePlan=null;b.arena.terrain=[{x:140,y:220,w:45,h:80,tags:['damage'],properties:{damagePerSecond:20}}];
+ u.objectivePlan=null;b.arena.terrain=[{x:145,y:220,w:20,h:80,tags:['damage'],properties:{damagePerSecond:20}}];
  assert.ok(!opportunityProposals(b,u,e,stats(u),enemies).some(p=>p.kind==='utility-bait'));
 });
 test('real Inspiration is recognized only when an equipped utility is recharging',()=>{
