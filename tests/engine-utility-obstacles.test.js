@@ -7,6 +7,7 @@ import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
 import {engagementRoute,routeReachTime,routeBurstPoints} from '../src/engine/engagement-route.js?v=engine-360-r16';
 import {evaluateUtilityWindow,legalBalancedLanding} from '../src/engine/utility-timing.js?v=engine-360-r16';
 import {utilityMove,tacticalAssessment,disengageDirection} from '../src/engine/utilities.js?v=engine-360-r16';
+import {executeRouteDash} from '../src/engine/terrain-route.js?v=engine-360-r16';
 import {physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
 import {attackLine} from '../src/engine/geometry.js?v=engine-360-r16';
 function fixture(key='dash'){
@@ -94,4 +95,18 @@ test('real obstacle-route Dash uses the shorter Pathfinder recharge',()=>{
  assert.ok(utilityMove(b,u,e,st,STEP,[e],tacticalAssessment(b,u,e,st,[e])));
  assert.ok(b.moduleTelemetry[u.id].dash.activations>0);
  assert.equal(u.mobilityCd.dash-b.time,utilityRechargeSeconds(5,u,'dash'));
+});
+
+test('shared terrain traversal applies the same Pathfinder recharge, without granting a missing Dash',()=>{
+ const {b,u}=fixture();
+ b.arena={obstacles:[],terrain:[{x:280,y:240,w:18,h:40,tags:['damage'],properties:{damagePerSecond:20}}],navigationMode:'exact'};
+ applyDraftCard([u.chassis],0,catalog.find(c=>c.key==='pathfinder'));
+ const step={kind:'dash',from:{x:u.x,y:u.y},point:{x:310,y:310}};
+ // The traversal executor is shared by exploration and combat.
+ assert.ok(executeRouteDash(b,u,step));
+ assert.equal(u.mobilityCd.dash-b.time,utilityRechargeSeconds(5,u,'dash'));
+ assert.equal(u.chassis.mods.dash,1);
+ const missing=fixture('backstep');
+ applyDraftCard([missing.u.chassis],0,catalog.find(c=>c.key==='pathfinder'));
+ assert.equal(executeRouteDash(missing.b,missing.u,step),false);
 });
