@@ -1,4 +1,5 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
+import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
 import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
 import {movementLine,clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {actorClearance,navigationPath,navigationCost,physicalLineClear ,recoverClearance} from './navigation.js?v=engine-360-r16';
@@ -231,10 +232,10 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // choose a preferred range, provided no terrain detour is being completed.
  if(nav&&!recovering&&!terrainBlocked&&distance(u,target)<=st.range){u.navigation=null;u.navProgress=null;nav=null;u.navNextPlanTime=state.time+.35}
  if(nav&&nav.path.length){
-  while(nav.path.length>1&&distance(u,nav.path[0])<Math.max(7,step*1.5))nav.path.shift();
+  while(nav.path.length>1&&distance(u,nav.path[0])<(routeAppraisalEnabled(state)?Math.max(1,step):Math.max(7,step*1.5))&&(!routeAppraisalEnabled(state)||physicalLineClear(u,nav.path[1],arena,r,true)))nav.path.shift();
   // Skip only if terrain visibility genuinely makes a later waypoint reachable.
   for(let i=nav.path.length-1;i>0;i--){
-   if(!arena.terrain?.length&&movementLine(u,nav.path[i],arena,r)){nav.path.splice(0,i);break}
+   if(routeAppraisalEnabled(state)?physicalLineClear(u,nav.path[i],arena,r,true)&&navigationCost(u,[nav.path[i]],arena)<=navigationCost(u,nav.path.slice(0,i+1),arena)+.1:!arena.terrain?.length&&movementLine(u,nav.path[i],arena,r)){nav.path.splice(0,i);break}
   }
  }
  // Progress is the remaining route length, not net displacement. Reversals,
@@ -260,12 +261,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  // change the side of the obstacle being traversed.
  if(!nav&&routeBlocked&&hasGoal&&state.time>=(u.navNextPlanTime||0)){
   u.navNextPlanTime=state.time+.4;
-  const ideal=Math.max(st.radius+radiusOf(target)+4,st.range*.78);
-  const points=[];
-  for(let i=0;i<16;i++){
-   const angle=i*Math.PI/8;
-   for(const scale of [1, .75])points.push({x:target.x+Math.cos(angle)*ideal*scale,y:target.y+Math.sin(angle)*ideal*scale});
-  }
+  const points=engagementPoints(u,target,st,{dense:true});
   // Include an approach close to the target for melee against obstacles.
   points.push({x:target.x,y:target.y});
   let chosen=null,best=-Infinity;
@@ -322,10 +318,11 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  };
  const steer=(goal,committed=false)=>{
   const angle=Math.atan2(goal.y-u.y,goal.x-u.x);
+  const scale=routeAppraisalEnabled(state)?Math.min(1,distance(u,goal)/Math.max(.001,step)):1;
   const offsets=[0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2,1.57,-1.57,2.35,-2.35,Math.PI];
   let selected=null,best=-Infinity;
   for(const offset of offsets){
-   const dir={x:Math.cos(angle+offset),y:Math.sin(angle+offset)};
+   const dir={x:Math.cos(angle+offset)*scale,y:Math.sin(angle+offset)*scale};
    if(!valid(dir))continue;
    const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
    const forward=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
@@ -375,7 +372,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  if(nav&&nav.path.length){
   const waypoint=nav.path[0];
-  if(distance(u,waypoint)<Math.max(7,step*1.5)&&nav.path.length===1){
+  if(distance(u,waypoint)<(routeAppraisalEnabled(state)?Math.max(1,step):Math.max(7,step*1.5))&&nav.path.length===1){
    u.navigation=null;u.navProgress=null;nav=null;
   }else{
    const direction=steer(waypoint,true);
