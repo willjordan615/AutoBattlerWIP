@@ -40,12 +40,11 @@ export const TACTIC_MODULES=Object.freeze({
  persistence:{name:'Perseverance',weights:{damage:.6,distance:.3},stats:{hp:.15,damage:.15},maneuver:{}},
  adaptability:{name:'Adaptability',weights:{damage:1,preferredRange:.25},stats:{speed:.15,damage:.15},maneuver:{}},
  opportunist:{name:'Opportunist',weights:{opportunist:1,roundElimination:2},stats:{},maneuver:{}},
- recuperation:{name:'Recuperation',weights:{},stats:{hp:.15},maneuver:{}}
+ recuperation:{name:'Recuperation',weights:{},stats:{hp:.15},maneuver:{}},
+ pathfinder:{name:'Pathfinder',weights:{},stats:{},maneuver:{}}
 });
 // Historical target keys below remain readable for old saves; only TACTIC_MODULES are offered.
-// Experimental profiles are testable via normal assignment but not offered until validated.
-export const TACTIC_CANDIDATES=Object.freeze({pathfinder:{name:'Pathfinder',weights:{},stats:{},maneuver:{}}});
-export const TACTIC_DEFINITIONS=Object.freeze({...TACTIC_MODULES,...TACTIC_CANDIDATES});
+export const TACTIC_DEFINITIONS=TACTIC_MODULES;
 export function tacticCopies(chassis,key){return chassis.tactics?.[key]||0;}
 export const TARGET_MODULES={
  executioner:{kill:1,matchElimination:2},guardian:{protection:1},skirmisher:{preferredRange:1},
