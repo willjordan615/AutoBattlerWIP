@@ -10,11 +10,12 @@ import {generateDungeon} from '../src/dungeon-generator.js';
 import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
-const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities'];
+const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'];
 export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
- const layout=generateDungeon(seed,depth),utilities=mode.endsWith('utilities');
- const run=createCourse(seed,{utilities,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;b.terrainTeamwork=terrainTeamwork;
+ const layout=generateDungeon(seed,depth),utilities=!mode.endsWith('walk')&&!mode.startsWith('solo');
+ const loadout=mode.endsWith('drafted')?'drafted':utilities?'utility':'bare';
+ const run=createCourse(seed,{utilities,loadout,layout}),b=run.battle;b.objectivePolicy=objectivePolicy;b.terrainTeamwork=terrainTeamwork;
  if(!mode.startsWith('combat')){
   for(const u of b.units.filter(u=>u.owner!==0)){u.hp=0;u.reported=true;}
  }
@@ -23,7 +24,7 @@ export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90
   for(const u of b.units.filter(u=>u.owner===0&&u.type!==type)){u.hp=0;u.reported=true;}
  }
  const party=b.units.filter(u=>u.owner===0&&u.hp>0);
- const rows=Object.fromEntries(party.map(u=>[u.id,{type:u.type,startHP:u.hp,referenceDistance:distanceAlong(u,navigationPath(u,layout.goals[u.id],b.arena,radiusOf(u)+3,{damageWeight:0})),terrainDamage:0,terrainHealing:0,harmfulEngagementFrames:0,protectedGroundFrames:0,separatedFrames:0,cooperativeWaitFrames:0,lethalEvents:0,frames:0,stationaryFrames:0,waitFrames:0,unexplainedIdleFrames:0,nearAllyIdleFrames:0,missingPathFrames:0,maxStallFrames:0,stallFrames:0,reversals:0,routeChanges:0,focusChanges:0,lastRoute:null,lastFocus:null,lastDirection:null,samples:[]}]));
+ const rows=Object.fromEntries(party.map(u=>[u.id,{type:u.type,build:structuredClone(u.chassis),startHP:u.hp,referenceDistance:distanceAlong(u,navigationPath(u,layout.goals[u.id],b.arena,radiusOf(u)+3,{damageWeight:0})),terrainDamage:0,terrainHealing:0,harmfulEngagementFrames:0,protectedGroundFrames:0,separatedFrames:0,cooperativeWaitFrames:0,lethalEvents:0,frames:0,stationaryFrames:0,waitFrames:0,unexplainedIdleFrames:0,nearAllyIdleFrames:0,missingPathFrames:0,maxStallFrames:0,stallFrames:0,reversals:0,routeChanges:0,focusChanges:0,lastRoute:null,lastFocus:null,lastDirection:null,samples:[]}]));
  const begin=performance.now();
  const maxTeamHp=party.reduce((n,u)=>n+u.maxHp,0);
  const health=()=>party.reduce((n,u)=>n+Math.max(0,Math.min(u.hp,u.maxHp)),0)/Math.max(1,maxTeamHp);
