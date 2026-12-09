@@ -11,12 +11,14 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 // Matched calibration supports conservative mobility as the shared default.
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
- if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production'||s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return false;
+ if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production')return false;
+ if(s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return s.opportunityBackgroundMobility===true&&group==='mobility';
  if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
  return !group||group==='mobility';
 };
-export const conservativeOpportunities=s=>s.opportunityCalibration==='conservative'||s.opportunityRecognition!==true;
+export const conservativeOpportunities=s=>['conservative','refined'].includes(s.opportunityCalibration)||s.opportunityRecognition!==true;
 const calibrated=conservativeOpportunities;
+export const refinedOpportunities=s=>s.opportunityCalibration==='refined';
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);
@@ -70,6 +72,16 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
  const sum=calibrated(s)?Math.max(values.distracted||0,values.defensiveWindow||0,values.recoveryWindow||0,values.finish||0)+Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0,values.retaliation||0,values.siphon||0)+Math.max(values.multiContact||0,values.chain||0,values.burning||0):Object.values(values).reduce((n,v)=>n+v,0);
  // A shielding buff is temporary; do not override a finishing blow.
  const shield=active(s,e,'shield')&&e.shield>0&&e.shieldUntil>s.time+contactTime(s,u,u,e,st)&&e.hp>st.damage&&Object.keys(values).length?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
+ if(refinedOpportunities(s)){
+  // Only target-dependent marginal value; existing weights already reward
+  // finishing, recovery, and attack access. A cooldown window must survive contact.
+  if(!access(s,u,e,st))return {bonus:0,values};
+  const at=s.time+contactTime(s,u,u,e,st);
+  const opening=Math.max(values.distracted||0,(rechargeAt(e,'dodge')>at+.12||rechargeAt(e,'backstep')>at+.12)?values.defensiveWindow||0:0);
+  const synergy=Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0);
+  const area=Math.max(values.multiContact||0,values.chain||0,(u.effectActivations?.burning?.until||0)<=at?values.burning||0:0);
+  return {bonus:clamp((opening*.35+synergy*.55+area*.45)*factor-shield*.5,-.10,.32),values};
+ }
  if(calibrated(s)){
   // Do not trade immediate legal attack access for a speculative opening.
   const reachable=access(s,u,e,st);
@@ -141,16 +153,34 @@ function baitPosition(s,u,target,st,enemies){
 }
 export function opportunityProposals(s,u,target,st,enemies,goal=null){
  if(!opportunitiesEnabled(s,u,'position'))return [];
+ if(refinedOpportunities(s)&&(u.attack||u.tauntedUntil>s.time||u.disengageUntil>s.time||u.followthroughCommit?.until>s.time||target&&u.cd<=.25))return [];
  const proposals=[beneficialPosition(s,u,target,st,enemies,goal),baitPosition(s,u,target,st,enemies)].filter(Boolean);
+ if(refinedOpportunities(s)){
+  // Assess travel AND re-entry against the existing recovery budget. Retain
+  // actual attack access where possible, but allow a brief out-and-back feint.
+  return proposals.filter(p=>{
+   if(!target)return p.kind==='benefit-position';
+   const travel=distance(u,p.point)/Math.max(1,st.speed);
+   const back=access(s,p.point,target,st)?0:distance(u,p.point)/Math.max(1,st.speed);
+   return travel+back+.25<u.cd&&(!back||access(s,u,target,st)&&physicalLineClear(p.point,u,s.arena,radiusOf(u)+3,true));
+  }).map(p=>({...p,score:p.score-.15}));
+ }
  if(!calibrated(s))return proposals;
  // A detour must fit entirely inside an existing attack recovery window.
  // No delay of a ready attack or abandonment of a reachable target.
  return proposals.filter(p=>!target||u.cd>distance(u,p.point)/Math.max(1,st.speed)+.25&&(!access(s,u,target,st)||access(s,p.point,target,st))).map(p=>({...p,score:p.score-.25}));
 }
 export function opportunityEnded(s,u,previous,next){
+ if(refinedOpportunities(s)&&next?.kind!==previous?.kind&&['benefit-position','utility-bait'].includes(next?.kind))measure(s,u,'opportunity','selected:'+next.kind);
+ if(refinedOpportunities(s)&&previous?.kind==='benefit-position'&&next?.kind!=='benefit-position'){
+  const ally=s.units.find(a=>a.id===previous.allyId&&a.hp>0);
+  const observed=previous.benefit==='rally'?u.rallySource===previous.allyId&&u.rallyUntil>s.time:ally&&distance(u,ally)<=220;
+  measure(s,u,'opportunity',observed?'benefitReached':'benefitMissed');
+ }
  if(previous?.kind==='utility-bait'&&next?.kind!=='utility-bait'){
   const e=s.units.find(a=>a.id===previous.targetId);
   const used=e&&previous.watched?.some(k=>rechargeAt(e,k)>s.time);
+  if(refinedOpportunities(s))measure(s,u,'opportunity','baitEnded');
   measure(s,u,'opportunity',used?'baitObservedUse':'baitNoUse');
   if(used)u.baitObservation={until:s.time+1,damageTaken:previous.damageTaken??u.combatStats?.damageTaken??0,targetId:previous.targetId};
   u.baitCooldown=s.time+3;
