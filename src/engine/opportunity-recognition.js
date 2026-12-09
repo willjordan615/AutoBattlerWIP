@@ -1,0 +1,121 @@
+// Shared opportunity recognition for the game simulation. Bounded proposals,
+// no new effects, invented knowledge, or forced rival activations.
+import {stats} from './stats.js?v=engine-360-r16';
+import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
+import {distance,clamp,attackLine,clearLine,inRearSector} from './geometry.js?v=engine-360-r16';
+import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
+import {measure} from './telemetry.js?v=engine-360-r16';
+export const opportunitiesEnabled=s=>s.opportunityRecognition===true&&(s.aiExperiment??'production')==='production';
+const active=(s,v,k)=>v[k+'Until']>s.time;
+const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
+const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.exploration.awarenessDistance??200)&&clearLine(u,e,s.arena);
+const ready=(s,e,k)=>e.chassis.mods[k]>0&&(e.mobilityCd?.[k]||0)<=s.time;
+const recharging=(s,e,k)=>e.chassis.mods[k]>0&&(e.mobilityCd?.[k]||0)>s.time+.35;
+function contactTime(s,u,p,e,st){
+ const gap=Math.max(0,distance(p,e)-st.range);
+ return Math.max(Math.max(0,u.cd||0),gap/Math.max(1,st.speed))+ATTACK_TIMING[u.type].windup*attackTimeScale(u)+(st.delivery==='projectile'?distance(p,e)/(PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0))):0);
+}
+// Estimate incremental value of the actual equipped effects at the expected
+// contact time. A distant or occluded target does not receive speculative credit.
+export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
+ const values={};
+ if(!opportunitiesEnabled(s)||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
+ const time=contactTime(s,u,p,e,st),gap=Math.max(0,distance(p,e)-st.range);
+ if(time>1.8||gap>st.speed*.65)return values;
+ const m=u.chassis.mods,es=stats(e),raw=Math.max(1,st.damage-es.defense);
+ const discount=1/(1+gap/Math.max(1,st.speed)*2),at=s.time+time;
+ const add=(k,v)=>{if(v>0)values[k]=v*discount;};
+ const other=enemies.find(a=>a.id===e.focus&&a.hp>0&&a.owner!==e.owner&&a.owner!==u.owner&&knows(s,u,a));
+ if(other&&distance(e,other)<=es.range+12&&attackLine(e,other,s.arena,es)&&(e.attack?.phase==='windup'||other.focus===e.id)){
+  add('distracted',.30+.22*(1-e.hp/e.maxHp));
+ }
+ if(recharging(s,e,'dodge')||recharging(s,e,'backstep'))add('defensiveWindow',.22);
+ if((e.cd||0)>time+.12&&!e.attack)add('recoveryWindow',.14);
+ if(e.hp<=raw&&time<.8)add('finish',.35);
+ if(m.precision&&e.hp/e.maxHp>.75)add('precision',Math.min(.4,m.precision*2/raw*.65));
+ const mark=e.effects?.expose;
+ if(mark?.owner===u.owner&&mark.sourceId!==u.id&&mark.until>at)add('expose',Math.min(.55,2*mark.stacks/raw*.8));
+ if(m.resonance&&e.lastAllyHit?.owner===u.owner&&e.lastAllyHit.sourceId!==u.id&&e.lastAllyHit.time+1.5>at)add('resonance',Math.min(.45,Math.min(4,m.resonance)*1.5/raw*.75));
+ if(e.effects?.sunderUntil>at)add('sunder',Math.min(.25,Math.min(es.defense,e.effects.sunder||0)/raw*.6));
+ if(m.chain&&enemies.some(a=>a!==e&&a.hp>0&&knows(s,u,a)&&distance(a,e)<=95&&clearLine(e,a,s.arena)))add('chain',Math.min(.45,.12*m.chain));
+ if(m.burning&&e.effects?.burn?.source===u&&e.effects.burn.until>at+.7)add('burnRefresh',0); // no bonus for redundant refresh
+ else if(m.burning&&e.hp>raw&&!(e.effects?.burn?.until>at+.7))add('burning',Math.min(.2,.05*m.burning));
+ if(inRearSector(e,p.x-e.x,p.y-e.y)&&access(s,p,e,st))add('rear',.10);
+ if(active(s,e,'shield')&&e.shield>0&&e.shieldUntil>at)add('shieldAlternative',0);
+ return values;
+}
+export function opportunityTargetBonus(s,u,e,st,enemies){
+ const values=targetOpportunities(s,u,e,st,u,enemies);
+ const skill=objectiveCompetence(u),t=u.chassis.tactics||{};
+ const factor=.8+skill.opportunity+.12*Math.min(3,t.opportunist||0)+skill.cooperation*.35;
+ const sum=Object.values(values).reduce((n,v)=>n+v,0);
+ // A shielding buff is temporary; do not override a finishing blow.
+ const shield=active(s,e,'shield')&&e.shield>0&&e.hp>st.damage?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
+ return {bonus:Math.min(1.15,sum*factor)-shield,values};
+}
+const safe=(s,u,p,enemies,st)=>{
+ if(groundDanger(s,u,p,1)>=.5||!physicalLineClear(u,p,s.arena,radiusOf(u)+3,true))return false;
+ const r=radiusOf(u)+3;
+ if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)return false;
+ return !s.units.some(a=>a!==u&&a.hp>0&&distance(p,a)<radiusOf(a)+radiusOf(u)+3);
+};
+const hostileExposure=(s,p,enemies)=>enemies.reduce((sum,e)=>{
+ const es=stats(e);return sum+(attackLine(e,p,s.arena,es)?Math.max(0,1-distance(e,p)/(es.range+20))*Math.max(1,es.damage)/Math.max(.3,es.rate):0);
+},0);
+function beneficialPosition(s,u,target,st,enemies){
+ if(!target||u.cd<.18&&access(s,u,target,st))return null;
+ const allies=s.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(u,a)<=270&&clearLine(u,a,s.arena));
+ const cooling=RECHARGE_UTILITIES.some(k=>u.chassis.mods[k]>0&&(u.mobilityCd?.[k]||0)>s.time+.8);
+ const currentDanger=hostileExposure(s,u,enemies);
+ let best=null;
+ for(const ally of allies){
+  // Inspiration is a real radius-220 acceleration; Rally is granted on
+  // actual attack release within 110. Do not pursue an unavailable benefit.
+  const inspiration=cooling&&ally.chassis.passives.includes('inspiration')&&distance(u,ally)>220;
+  const rally=ally.chassis.mods.rally&&ally.attack?.phase==='windup'&&distance(u,ally)>110;
+  if(!inspiration&&!rally)continue;
+  const radius=inspiration?206:100,d=distance(u,ally);
+  const p={x:ally.x+(u.x-ally.x)*radius/d,y:ally.y+(u.y-ally.y)*radius/d};
+  const travel=distance(u,p)/Math.max(1,st.speed);
+  if(travel>.65||rally&&!inspiration&&travel>Math.max(0,ATTACK_TIMING[ally.type].windup*attackTimeScale(ally)-ally.attack.elapsed)||!safe(s,u,p,enemies,st))continue;
+  if(access(s,u,target,st)&&!access(s,p,target,st)||hostileExposure(s,p,enemies)>currentDanger+1.5||distance(p,target)>distance(u,target)+st.speed*.25)continue;
+  const score=1.8+objectiveCompetence(u).cooperation*.5-travel*.25;
+  if(!best||score>best.score)best={kind:'benefit-position',point:p,allyId:ally.id,benefit:inspiration?'inspiration':'rally',score};
+ }
+ return best;
+}
+// A brief in-game feint is a bounded reposition during an existing cooldown.
+// A rival is never compelled to use a module; success is observed afterwards.
+function baitPosition(s,u,target,st,enemies){
+ if(!target||u.cd<.45||u.cd>1.8||u.baitCooldown>s.time||groundDanger(s,u,u,1)>.5||enemies.length>4)return null;
+ if(target.focus!==u.id||target.attack||!knows(s,u,target)||!ready(s,target,'dash')&&!ready(s,target,'flank'))return null;
+ const es=stats(target),d=distance(u,target);
+ if(st.speed<es.speed*1.08&&st.range<=es.range||d<es.range*.8||d>es.range+st.speed*.25)return null;
+ if(target.hp<=Math.max(1,st.damage-es.defense)&&access(s,u,target,st))return null;
+ const old=u.objectivePlan,started=old?.kind==='utility-bait'?old.started:s.time;
+ if(s.time-started>.45)return null;
+ const a=Math.atan2(u.y-target.y,u.x-target.x),len=Math.min(st.speed*.30,Math.max(12,es.range+14-d));
+ let best=null;
+ for(const off of [0,.5,-.5]){
+  const p={x:u.x+Math.cos(a+off)*len,y:u.y+Math.sin(a+off)*len};
+  if(!safe(s,u,p,enemies,st)||distance(p,target)<=d+5||distance(p,target)>st.range+st.speed*Math.max(0,u.cd-.25))continue;
+  if(hostileExposure(s,p,enemies)>hostileExposure(s,u,enemies)+.01)continue;
+  const score=2.15+objectiveCompetence(u).opportunity*.35;
+  if(!best)best={kind:'utility-bait',point:p,targetId:target.id,started,score,watched:['dash','flank'].filter(k=>ready(s,target,k))};
+ }
+ return best;
+}
+export function opportunityProposals(s,u,target,st,enemies){
+ if(!opportunitiesEnabled(s))return [];
+ return [beneficialPosition(s,u,target,st,enemies),baitPosition(s,u,target,st,enemies)].filter(Boolean);
+}
+export function opportunityEnded(s,u,previous,next){
+ if(previous?.kind==='utility-bait'&&next?.kind!=='utility-bait'){
+  const e=s.units.find(a=>a.id===previous.targetId);
+  const used=e&&previous.watched?.some(k=>(e.mobilityCd?.[k]||0)>s.time);
+  measure(s,u,'opportunity',used?'baitObservedUse':'baitNoUse');
+  u.baitCooldown=s.time+3;
+ }
+}
