@@ -1,6 +1,6 @@
 // Experimental in-game tactical dispositions. Proposals are ranked with all
 // other objectives and executed through the existing shared goal steering.
-import {distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
+import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -35,7 +35,7 @@ function recoveryProposal(state,u,st,enemies,n){
  // endlessly from the sole opponent or preserve an unproductive last survivor.
  const contested=enemies.some(e=>e.focus!=null&&e.focus!==u.id&&state.units.some(a=>a.id===e.focus&&a.hp>0));
  const allies=state.units.some(a=>a!==u&&a.hp>0&&a.owner===u.owner);
- if(!active&&!contested&&!allies)return null;
+ if(!contested&&!allies&&(!active||exposed(state,u,u,enemies,.6)))return null;
  if((u.recuperationCooldown||0)>state.time)return null;
  if(state.time>=((active?old.started:state.time)+7))return null;
  if(active&&safePoint(state,u,old.point,enemies)){
@@ -71,6 +71,16 @@ function opportunismProposal(state,u,st,enemies,n){
  const closest=Math.min(...engaged.map(e=>distance(u,e)));
  if(closest>st.range+220)return null;
  return {kind:'observe',point:{x:u.x,y:u.y},score:1.9+n*.27,started:active?old.started:state.time};
+}
+// Prefer a weakened actor who is currently occupied with an independently
+// hostile faction. This augments, never replaces, the drafted target weights.
+export function opportunismValue(state,u,e){
+ const n=profileCopies(u,'opportunism');
+ if(!n||!tacticalProfilesEnabled(state)||e.hp/e.maxHp>.55)return 0;
+ const other=state.units.find(a=>a.hp>0&&a.id===e.focus&&a.owner!==e.owner&&a.owner!==u.owner);
+ if(!other||!clearLine(u,other,state.arena)||state.exploration&&distance(u,other)>(u.awarenessDistance??state.exploration.awarenessDistance??200))return 0;
+ if(distance(e,other)>stats(e).range+10||!attackLine(e,other,state.arena,stats(e)))return 0;
+ return Math.min(1.5,n*.5)*(1-e.hp/e.maxHp);
 }
 export function tacticalProfileProposals(state,u,st,enemies){
  if(!tacticalProfilesEnabled(state))return [];
