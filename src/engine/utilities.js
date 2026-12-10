@@ -1,4 +1,5 @@
 // Engine subsystem: utilities. See AGENTS.md for ownership and test routes.
+import {reactiveIntercept} from './intercept.js?v=engine-360-r16';
 import {CHASSIS,PROJECTILE_RADIUS,ATTACK_TIMING,UTILITY_MOVE_SCALE,STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {routeAppraisalEnabled,needsEngagementRoute,routeBurstPoints} from './engagement-route.js?v=engine-360-r16';
 import {terrainUtilityClear,recordTerrainTransit,terrainTransitBenefit,groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
@@ -189,7 +190,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  .sort((a,b)=>Number(b.explicit)-Number(a.explicit)||a.proximity-b.proximity||distance(u,a.enemy)-distance(u,b.enemy)||a.enemy.id-b.enemy.id);
  const candidates=attackers.filter(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
  const interceptMode=timingMode(state,u,'intercept');
- if(st.intercept&&ready('intercept')&&context.endangeredAllies.length)for(const intercept of (interceptMode==='balanced'?candidates.filter(p=>p.explicit).slice(0,4):candidates.slice(0,1)))offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
+ if(!reactiveIntercept(state,u)&&st.intercept&&ready('intercept')&&context.endangeredAllies.length)for(const intercept of (interceptMode==='balanced'?candidates.filter(p=>p.explicit).slice(0,4):candidates.slice(0,1)))offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
  // Dodge is an emergency reaction, handled before routine utility movement.
  if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
@@ -212,7 +213,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
     }
    }
   }
-  if(st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
+  if(!reactiveIntercept(state,u)&&st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
    for(const pair of candidates.filter(p=>p.explicit).slice(0,2))
     for(const p of routeBurstPoints(state,u,pair.enemy,st,burst).slice(0,6))
      offer('intercept',p,burst,5,{route:true,urgent:true,allyId:pair.ally.id,ally:pair.ally,aggressor:pair.enemy});
