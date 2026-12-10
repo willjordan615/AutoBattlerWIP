@@ -85,3 +85,22 @@ test('intercept pose reuses Dash and carries a temporary shield flag on all chas
   assert.ok(!sampleArmoryMobility(type,'dash',.4).interceptShield);
  }
 });
+
+test('early interception can block a projectile before the threatened ally is reached',()=>{
+ const {state,ally,guard}=fixture();
+ state.projectiles[0].x=120;
+ assert.ok(ally.x-state.projectiles[0].x>state.projectiles[0].speed*.05+14);
+ const hits=advanceProjectiles(state,.05);
+ assert.deepEqual(hits.map(h=>h.target.id),[guard.id]);
+ assert.ok(hits[0].interceptBlocked);
+ assert.equal(resolveAttackModules(state,hits)[0].damage,0);
+ assert.ok(state.visualEvents.some(e=>e.ability==='intercept'&&e.allyId===ally.id));
+});
+test('an obstacle that blocks the threatening path does not trigger an interception',()=>{
+ const {state,guard}=fixture();
+ state.arena={name:'Wall test',obstacles:[{x:154,y:180,w:5,h:40}]};
+ state.projectiles[0].x=120;
+ const hits=advanceProjectiles(state,.3);
+ assert.equal(hits.length,0);
+ assert.equal(guard.mobilityCd.intercept,undefined);
+});
