@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP} from '../src/simulation.js';
-import {objectiveProposals,selectObjective,objectiveCompetence,coverReentry,recoveryOverlapCost} from '../src/engine/objectives.js?v=engine-360-r16';
+import {objectiveProposals,selectObjective,objectiveCompetence,coverReentry,recoveryOverlapCost,recoveryAppraisal} from '../src/engine/objectives.js?v=engine-360-r16';
 import {planTerrainRoute,routeAction,forecastWalk} from '../src/engine/terrain-route.js?v=engine-360-r16';
 import {exploreWithoutTarget} from '../src/engine/exploration.js?v=engine-360-r16';
 function fixture(){
@@ -203,4 +203,78 @@ test('coordinated recovery is enabled by default, with a matched disabled contro
  assert.ok(recoveryOverlapCost(b,a,stats(a),[e],p)>0);
  b.coordinatedRecovery=false;
  assert.equal(recoveryOverlapCost(b,a,stats(a),[e],p),0);
+});
+
+function soloRecoveryFixture(type='bruiser'){
+ const b=spawn([{name:'A',hp:100,squad:[makeChassis(type)]},{name:'B',hp:100,squad:[makeChassis('ranged')]}],ARENAS[0],3812);
+ b.recoveryOpportunity=true;b.arena={name:'Recovery choice',obstacles:[{x:280,y:200,w:40,h:80}],terrain:[],navigationMode:'exact'};b.time=8;
+ const [u,e]=b.units;u.chassis.passives.push('regen');
+ Object.assign(u,{x:345,y:180,hp:u.maxHp*.56,cd:.4,focus:e.id});
+ Object.assign(e,{x:410,y:180,hp:e.maxHp*.30,cd:.7,focus:u.id});
+ const point={x:250,y:180},p={kind:'recover',terrain:{kind:'cover',path:[point]},point,score:4};
+ return {b,u,e,p};
+}
+test('optional withdrawal accounts for safety without changing chassis stats',()=>{
+ const {b,u,e,p}=soloRecoveryFixture();const st=stats(u);
+ const low=recoveryAppraisal(b,u,st,[e],p,e);
+ u.chassis.weights.safety=1.4;
+ const high=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(low.score<high.score);
+ assert.ok(low.score<p.score);
+ assert.deepEqual(stats(u),st);
+ b.recoveryOpportunity=false;
+ assert.equal(recoveryAppraisal(b,u,st,[e],p,e),p);
+});
+test('cover appraisal preserves emergency escape and real healing goals',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ for(const q of [{...p,kind:'escape'},{...p,terrain:{kind:'heal'}}])
+  assert.equal(recoveryAppraisal(b,u,st,[e],q,e),q);
+});
+test('cover that retains attack access need not sacrifice engagement',()=>{
+ const {b,u,e,p}=soloRecoveryFixture('ranged'),st=stats(u);
+ const q={...p,point:{x:350,y:180}};
+ assert.equal(recoveryAppraisal(b,u,st,[e],q,e),q);
+});
+test('voluntary cover costs more when it delays a favorable solo engagement',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ u.hp=u.maxHp*.40;
+ const favorable=recoveryAppraisal(b,u,st,[e],p,e);
+ // Hold relative HP and time constant so placement urgency is unchanged;
+ // only the projected exchange advantage should become less favorable.
+ e.chassis.mods.damage=8;
+ const hard=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(favorable.recoveryAdvantage>hard.recoveryAdvantage,JSON.stringify({favorable,hard}));
+ assert.ok(favorable.score<hard.score);
+});
+
+test('recovery appraisal measures opponent reach to the optional cover point',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ const ranged=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(ranged.pressureAdvantage>0);
+ // Replace the opposing chassis, maintaining the same geometry and HP fraction.
+ const fraction=e.hp/e.maxHp;
+ e.type='bruiser';e.chassis=makeChassis('bruiser');e.maxHp=155;e.hp=e.maxHp*fraction;
+ const melee=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(melee.pressureAdvantage<ranged.pressureAdvantage);
+ assert.ok(melee.recoveryWindow>=ranged.recoveryWindow);
+ assert.ok(melee.score>ranged.score);
+});
+test('refined appraisal preserves more useful retreat value against short reach than initial policy',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ e.type='bruiser';e.chassis=makeChassis('bruiser');e.maxHp=155;e.hp=46.5;
+ b.recoveryOpportunityPolicy='initial';
+ const initial=recoveryAppraisal(b,u,st,[e],p,e);
+ b.recoveryOpportunityPolicy='refined';
+ const refined=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(refined.score>initial.score);
+});
+
+test('refined recovery opportunity is the shared production default',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ const explicit=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(explicit.recoveryOpportunityCost>0);
+ delete b.recoveryOpportunity;
+ assert.deepEqual(recoveryAppraisal(b,u,st,[e],p,e),explicit);
+ b.recoveryOpportunity=false;
+ assert.equal(recoveryAppraisal(b,u,st,[e],p,e),p);
 });

@@ -10,7 +10,7 @@ import {terrainAt} from './terrain.js?v=engine-360-r16';
 import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
-import {engagementRoute} from './engagement-route.js?v=engine-360-r16';
+import {engagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
 import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
@@ -206,6 +206,79 @@ export function recoveryOverlapCost(state,u,st,enemies,p){
  const survival=clamp((u.hp/u.maxHp-.12)/.35,0,1);
  return Math.min(3.5,(otherActive===0?3.2:1.2)+.4*(higher.length-1))*survival;
 }
+// Optional recovery trades time away from productive engagement for relief.
+// Personal Safety is a preference, not a physical restriction. In particular,
+// passive regeneration occurs during ordinary movement and attacks as well.
+export function recoveryAppraisal(state,u,st,enemies,p,target){
+ if(state.recoveryOpportunity===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!p.point||!target||!enemies.length)return p;
+ if(groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return p;
+ // A usable position need not surrender engagement at all.
+ if(p.kind!=='recuperate'&&enemies.some(e=>distance(p.point,e)<=st.range&&attackLine(p.point,e,state.arena,st)))return p;
+ const safety=clamp(u.chassis.weights.safety||0,0,3);
+ const outward=p.terrain?.path?.length?p.terrain.path:physicalLineClear(u,p.point,state.arena,radiusOf(u)+3,true)?[p.point]:navigationPath(u,p.point,state.arena,radiusOf(u)+3);
+ if(!outward)return p;
+ const travel=forecastWalk(state,u,outward);
+ const direct=routeReachTime(state,u,u,target,st);
+ const returning=routeReachTime(state,u,p.point,target,st);
+ if(!Number.isFinite(travel.seconds)||!Number.isFinite(direct)||!Number.isFinite(returning))return p;
+ const lostTime=Math.max(0,travel.seconds+returning-direct);
+ const near=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
+ const solo=!near.length&&state.units.filter(a=>a.hp>0&&a.owner!==u.owner).length===1;
+ const regen=u.chassis.passives.includes('regen')?2:0;
+ const es=stats(target);
+ const ownDps=Math.max(1,st.damage-es.defense)/Math.max(.3,st.rate);
+ const incomingDps=Math.max(1,es.damage-st.defense)/Math.max(.3,es.rate);
+ const exposure=attackLine(target,u,state.arena,es)?clamp(1-Math.max(0,distance(u,target)-es.range)/(es.speed+1),0,1):0;
+ const entryLoss=Math.max(0,incomingDps*exposure-regen)*Math.min(3,direct);
+ // Static route and exchange estimates are deliberately bounded; neither
+ // predicts opponent motion or guarantees a win.
+ if(solo&&entryLoss>=u.hp*.75)return p;
+ const survival=clamp((u.hp/u.maxHp-.08)/.24,0,1);
+ const scale=.60+.40*safety;
+ let cost=Math.min(2,lostTime*.5)*survival/(.75+safety*.45);
+ let advantage=0;
+ if(solo){
+  const enemyRegen=target.chassis.passives.includes('regen')?2:0;
+  const duration=target.hp/Math.max(1,ownDps-enemyRegen);
+  const margin=u.hp-entryLoss-Math.max(0,incomingDps-regen)*duration;
+  const remaining=Math.max(0,30-state.time);
+  const canContribute=direct+Math.max(.2,u.cd||0)<remaining;
+  advantage=canContribute?clamp((margin/u.maxHp+.12)*3,0,1):0;
+  const cannotOvertake=(u.hp+regen*remaining)/u.maxHp<target.hp/target.maxHp;
+  // Waiting can be valuable when it preserves placement, but not when
+  // healing alone cannot improve the result and engagement is feasible.
+  cost+=survival*(advantage*1.55+(canContribute&&cannotOvertake?.75:0))/(.75+safety*.45);
+ }
+ let adjustment=(p.score*(scale-1)-cost)*survival;
+ let recoveryWindow=null,pressureAdvantage=null;
+ if(state.recoveryOpportunityPolicy!=='initial'){
+  // Compare access in both directions at the proposed recovery point.
+  // A slower, short-reach opponent may allow genuine recovery; losing
+  // access against an opponent with greater reach is much more expensive.
+  const destination={type:u.type,chassis:u.chassis,x:p.point.x,y:p.point.y};
+  const enemyArrival=routeReachTime(state,target,target,destination,es);
+  const rangeGap=clamp((es.range-st.range)/100,0,1);
+  const speedEdge=clamp((st.speed-es.speed)/Math.max(1,es.speed),0,1);
+  const shielded=!attackLine(target,p.point,state.arena,es);
+  recoveryWindow=Number.isFinite(enemyArrival)?Math.max(0,enemyArrival-travel.seconds):5;
+  // The point estimate understates separation for faster movers. Credit
+  // a modest additional window only if the destination breaks access.
+  const safeWindow=Math.min(5,recoveryWindow+(shielded?speedEdge*2:0));
+  const usefulRecovery=regen>0?clamp(safeWindow/2.5,0,1):0;
+  const timePressure=solo&&30-state.time<8?clamp((8-(30-state.time))/8,0,1):0;
+  pressureAdvantage=rangeGap*clamp(1-speedEdge*.5,0,1);
+  // Preserve the proven policy for useful recovery against short-reach
+  // opponents. The stronger correction is reserved for loss of productive
+  // access, particularly when a long-reach opponent can resume pressure.
+  const opportunity=solo?Math.max(pressureAdvantage,advantage*.35,timePressure*.35):.2;
+  const discount=clamp(opportunity*(1-.75*usefulRecovery*(1-pressureAdvantage)),0,1);
+  const preference=p.score*(scale-1)*(.25+.75*discount);
+  const loss=cost*discount;
+  adjustment=(preference-loss)*survival;
+ }
+ const score=p.score+adjustment;
+ return {...p,score,recoveryOpportunityCost:p.score-score,recoveryReturnSeconds:returning,recoveryAdvantage:advantage,recoveryWindow,pressureAdvantage};
+}
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
@@ -251,7 +324,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  proposals.push(...tacticalProfileProposals(state,u,st,enemies).filter(p=>!(refinedCover(state)&&rejoin&&p.kind==='recuperate')));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
- const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score)).map(p=>{const cost=recoveryOverlapCost(state,u,st,enemies,p);return cost?{...p,score:p.score-cost,recoveryOverlapCost:cost}:p;});
+ const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score)).map(p=>recoveryAppraisal(state,u,st,enemies,p,target)).map(p=>{const cost=recoveryOverlapCost(state,u,st,enemies,p);return cost?{...p,score:p.score-cost,recoveryOverlapCost:cost}:p;});
  return ranked.length?ranked:[{kind:'hold',score:0}];
 }
 export function selectObjective(state,u,target,st,enemies,goal=null){
@@ -285,6 +358,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  opportunityEnded(state,u,previous,plan);
  if(plan.kind==='rejoin'&&previous?.kind!=='rejoin'){measure(state,u,'objective','coverReentry');if(plan.closing)measure(state,u,'objective','teamClosingReentry');}
  if(refinedCover(state)&&plan.kind==='rejoin'&&!u.coverReentryCommit){u.coverReentryCommit={targetId:plan.targetId,allyId:plan.allyId,started:state.time,until:state.time+3.1,attacks:u.combatStats?.attacks||0,closing:plan.closing};if(plan.trade)measure(state,u,'objective','regenTeamTrade');}
+ if(proposals.some(p=>p.recoveryOpportunityCost>0)&&!optionalRecovery(plan))measure(state,u,'objective','recoveryOpportunity');
  if(proposals.some(p=>p.recoveryOverlapCost>0)&&!optionalRecovery(plan))measure(state,u,'objective','coordinatedRecovery');
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');

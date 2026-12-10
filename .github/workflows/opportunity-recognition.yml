@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [liveAll, readyAll, productionAll]
+        arm: [productionAll, recoveryOpportunityAll]
         seedset: ['1', '2']
     env:
       OPPORTUNITY_HELD_OUT: ${{ matrix.seedset }}
