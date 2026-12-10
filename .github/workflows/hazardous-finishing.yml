@@ -2,6 +2,8 @@ name: Hazardous finishing probes
 on:
   pull_request:
     paths:
+      - 'src/engine/**'
+      - 'tests/engine-ground-cast.test.js'
       - 'scripts/hazardous-finishing-probes.js'
       - '.github/workflows/hazardous-finishing.yml'
   workflow_dispatch:
@@ -14,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --test tests/engine-ground-cast.test.js
       - run: |
           node scripts/hazardous-finishing-probes.js > hazardous-finishing.json
           node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('hazardous-finishing.json')).aggregate)console.log('FINISHING '+JSON.stringify(row));"

@@ -83,7 +83,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   }
  }
- if(profilePlan?.kind==='ground-cast'&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&u.cd<=0)startGroundAttack(state,u,profilePlan.castPoint,activeStats);
+ if(profilePlan?.kind==='ground-cast'&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&u.cd<=0)startGroundAttack(state,u,profilePlan.castPoint,activeStats,profilePlan);
  if(!tacticalPause&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;

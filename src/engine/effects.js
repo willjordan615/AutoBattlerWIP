@@ -152,7 +152,7 @@ export function resolveAttackModules(state,attacks){
   }
   if(mods.burning&&claimAttackEffect(source,'burning',hit.attackId,state.time))
    effects.burn={source,dps:Math.min(12,2*mods.burning),until:state.time+2};
-  if(mods.hazardous)placeHazardousPatch(state,source,target,hit.attackId);
+  if(mods.hazardous){const placed=placeHazardousPatch(state,source,target,hit.attackId);if(hit.groundCast)measure(state,source,'hazardous',placed?'groundCastContactPatches':'groundCastCooldownDenied');}
   target.lastAllyHit={owner:source.owner,sourceId:source.id,time:state.time};
   if(mods.fortify){measure(state,source,'fortify','landedHits');source.fortifyUntil=state.time+1;source.fortifyStrength=Math.min(4,mods.fortify);}
   if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*STEADFAST_PER_STACK);}

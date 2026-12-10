@@ -47,3 +47,34 @@ test('Hazardous ground casting is enabled in the shared production policy',()=>{
  assert.ok(groundCastProposal(b,u,stats(u),[e]));
  tick(b,STEP);assert.ok(u.attack?.groundPoint||u.objectivePlan?.kind==='ground-cast');
 });
+
+test('ground cast arrives under normal fixed simulation steps',()=>{
+ const {b,u,e}=fixture(),st=stats(u),p=groundCastProposal(b,u,st,[e]).castPoint;
+ b.moduleTelemetry={};
+ assert.ok(startGroundAttack(b,u,p,st));
+ for(let i=0;i<40;i++){b.time+=STEP;advanceAttack(b,u,e,st,STEP,[]);advanceProjectiles(b,STEP,[]);}
+ assert.equal(b.moduleTelemetry[u.id].hazardous.groundCastStarted,1);
+ assert.equal(b.moduleTelemetry[u.id].hazardous.groundCastReleased,1);
+ assert.equal(b.moduleTelemetry[u.id].hazardous.groundCastArrived,1);
+ assert.equal(b.moduleTelemetry[u.id].hazardous.groundPatches,1);
+ assert.equal(b.zones.length,1);
+ assert.ok(Math.hypot(b.zones[0].x-p.x,b.zones[0].y-p.y)<.01);
+});
+test('finishing priority is one normal cast, not persistent priority',()=>{
+ const b=projectileFixture(ARENAS[0],['ranged','bruiser','bruiser']);
+ b.hazardousFinishing=true;b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
+ const [u,e,a]=b.units;Object.assign(u,{x:100,y:200,cd:0});Object.assign(e,{x:250,y:212,hp:1.5});Object.assign(a,{x:145,y:310});
+ u.chassis.mods.hazardous=1;
+ const st=stats(u),p=groundCastProposal(b,u,st,[e,a]);
+ assert.ok(p?.finishing);assert.equal(p.targetId,e.id);
+ assert.ok(startGroundAttack(b,u,p.castPoint,st,p));
+ assert.equal(u.groundFinishAttempts[e.id],true);
+ u.attack=null;u.cd=0;
+ assert.equal(groundCastProposal(b,u,st,[e,a]),null);
+});
+test('finishing priority does not treat a healthy concealed defender as a finishing opportunity',()=>{
+ const b=projectileFixture(ARENAS[0],['ranged','bruiser','bruiser']);
+ b.hazardousFinishing=true;b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
+ const [u,e,a]=b.units;Object.assign(u,{x:100,y:200,cd:0});Object.assign(e,{x:250,y:212,hp:12});Object.assign(a,{x:145,y:310});u.chassis.mods.hazardous=1;
+ assert.equal(groundCastProposal(b,u,stats(u),[e,a]),null);
+});

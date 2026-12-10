@@ -7,7 +7,7 @@ import {placeHazardousPatch} from '../src/engine/effects.js?v=engine-360-r16';
 function fixture(policy,scenario,type,hp,stacks,variant){
  const squad=[makeChassis('ranged')];squad[0].mods.hazardous=stacks;
  const b=spawn([{name:'Caster',hp:100,squad},{name:'Defender',hp:100,squad:[makeChassis(type)]},{name:'Alternative',hp:100,squad:[makeChassis('bruiser')]}],ARENAS[0],3101+variant);
- b.hazardousGroundCast=policy;b.moduleTelemetry={};b.time=8;
+ b.hazardousGroundCast=policy!=='off';b.hazardousFinishing=policy==='finishing';b.moduleTelemetry={};b.time=8;
  const shift=variant%2*12,side=variant<2?1:-1;
  b.arena={name:'Fantasy arena diagnostic',obstacles:[{x:208+shift,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
  const [u,e,a]=b.units;
@@ -45,14 +45,15 @@ function run(policy,scenario,type,hp,stacks,variant){
   if(done!=null)break;
  }
  patchCount=b.moduleTelemetry[u.id]?.hazardous?.groundPatches||0;
+ const metrics=b.moduleTelemetry[u.id]?.hazardous||{};
  const groups=placementGroups(b);
- return {policy,scenario,type,hp,stacks,variant,proposal:proposal?.targetId===e.id,initial,firstCast,castCount,patchCount,defeat,onlyHazardDefeat,otherDefeat,firstOtherAttack,parting:firstCast!==null&&firstOtherAttack!==null&&firstCast<firstOtherAttack&&onlyHazardDefeat,win:groups[0]?.includes(0),health:Math.max(0,u.hp)/u.maxHp};
+ return {policy,scenario,type,hp,stacks,variant,metrics,proposal:proposal?.targetId===e.id,initial,firstCast,castCount,patchCount,defeat,onlyHazardDefeat,otherDefeat,firstOtherAttack,parting:firstCast!==null&&firstOtherAttack!==null&&firstCast<firstOtherAttack&&onlyHazardDefeat,win:groups[0]?.includes(0),health:Math.max(0,u.hp)/u.maxHp};
 }
 const rows=[];
-for(const policy of [false,true])for(const scenario of ['covered','available','existing'])for(const type of ['bruiser','ranged'])for(const hp of [1.5,4,12])for(const stacks of [1,2])for(const variant of [0,1,2,3])rows.push(run(policy,scenario,type,hp,stacks,variant));
+for(const policy of ['off','current','finishing'])for(const scenario of ['covered','available','existing'])for(const type of ['bruiser','ranged'])for(const hp of [1.5,4,12])for(const stacks of [1,2])for(const variant of [0,1,2,3])rows.push(run(policy,scenario,type,hp,stacks,variant));
 const aggregate=[];
-for(const policy of [false,true])for(const scenario of ['covered','available','existing'])for(const hp of [1.5,4,12]){
+for(const policy of ['off','current','finishing'])for(const scenario of ['covered','available','existing'])for(const hp of [1.5,4,12]){
  const r=rows.filter(v=>v.policy===policy&&v.scenario===scenario&&v.hp===hp);
- aggregate.push({policy,scenario,hp,runs:r.length,proposals:r.filter(v=>v.proposal).length,initialCasts:r.filter(v=>v.initial==='ground-cast').length,anyCast:r.filter(v=>v.castCount>0).length,patches:r.reduce((n,v)=>n+v.patchCount,0),creditedDefeats:r.filter(v=>v.defeat!==null).length,hazardOnlyDefeats:r.filter(v=>v.onlyHazardDefeat).length,parting:r.filter(v=>v.parting).length,switched:r.filter(v=>v.firstOtherAttack!==null).length,wins:r.filter(v=>v.win).length});
+ aggregate.push({policy,scenario,hp,runs:r.length,proposals:r.filter(v=>v.proposal).length,initialCasts:r.filter(v=>v.initial==='ground-cast').length,anyCast:r.filter(v=>v.castCount>0).length,patches:r.reduce((n,v)=>n+v.patchCount,0),outcomes:Object.fromEntries(['groundCastStarted','groundCastReleased','groundCastInvalidAtRelease','groundCastArrived','groundCastContacts','groundCastContactPatches','groundCastBlocked','groundCastCooldownDenied','finishingCastStarted'].map(key=>[key,r.reduce((n,v)=>n+(v.metrics[key]||0),0)])),creditedDefeats:r.filter(v=>v.defeat!==null).length,hazardOnlyDefeats:r.filter(v=>v.onlyHazardDefeat).length,parting:r.filter(v=>v.parting).length,switched:r.filter(v=>v.firstOtherAttack!==null).length,wins:r.filter(v=>v.win).length});
 }
 console.log(JSON.stringify({aggregate,rows}));
