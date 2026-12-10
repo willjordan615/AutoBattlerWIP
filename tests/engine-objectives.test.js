@@ -237,8 +237,12 @@ test('cover that retains attack access need not sacrifice engagement',()=>{
 });
 test('voluntary cover costs more when it delays a favorable solo engagement',()=>{
  const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ u.hp=u.maxHp*.40;
  const favorable=recoveryAppraisal(b,u,st,[e],p,e);
- e.hp=e.maxHp;
+ // Hold relative HP and time constant so placement urgency is unchanged;
+ // only the projected exchange advantage should become less favorable.
+ e.chassis.mods.damage=8;
  const hard=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(favorable.recoveryAdvantage>hard.recoveryAdvantage,JSON.stringify({favorable,hard}));
  assert.ok(favorable.score<hard.score);
 });
