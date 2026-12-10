@@ -15,9 +15,9 @@ export function interceptCooldown(u){
  const levels=Math.min(2,Math.max(1,u.chassis.mods.intercept||0))+Number(!!u.chassis.tactics?.pathfinder);
  return levels===1?4:levels===2?3:2.5;
 }
-export function interceptRange(u){
+export function interceptRange(u,min=48){
  const copies=Math.min(2,Math.max(1,u.chassis.mods.intercept||0));
- return Math.max(48,unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35)*(copies===2?1.5:1);
+ return Math.max(min,unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35)*(copies===2?1.5:1);
 }
 function eligible(state,u,ally){
  return u!==ally&&u.hp>0&&u.owner===ally.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&
@@ -26,7 +26,7 @@ function eligible(state,u,ally){
 }
 function legal(state,u,p){
  const d=distance(u,p);
- return d>1&&d<=interceptRange(u)+1e-8&&legalBalancedLanding(state,u,p,'intercept')&&groundDanger(state,u,p,.5)<=Math.max(1,u.hp*.06);
+ return d>1&&d<=interceptRange(u,state.interceptRangeFloor??48)+1e-8&&legalBalancedLanding(state,u,p,'intercept')&&groundDanger(state,u,p,.5)<=Math.max(1,u.hp*.06);
 }
 function activate(state,u,p,ally,source){
  const from={x:u.x,y:u.y};
