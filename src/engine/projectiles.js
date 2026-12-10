@@ -1,4 +1,5 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
+import {interceptProjectileContact} from './intercept.js?v=engine-360-r16';
 import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
@@ -76,6 +77,10 @@ export function advanceProjectiles(state,dt,attacks=[]){
     if(enemy.hp<=0||enemy.owner===shot.owner||shot.hitIds.has(enemy.id))continue;
     consider(segmentCircleHit(from,to,enemy,radiusOf(enemy)+shot.radius),'unit',enemy);
    }
+   if(collision?.kind==='unit'){
+    const block=interceptProjectileContact(state,shot,from,to,collision.unit,collision.time);
+    if(block)collision={time:block.time,kind:'unit',unit:block.unit,wall:null,pad:0};
+   }
    const fraction=collision?collision.time:1;
    const moved=travel*fraction;
    shot.x=from.x+shot.vx*moved;shot.y=from.y+shot.vy*moved;
@@ -119,7 +124,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
     if(shot.landedCount>0&&shot.source.chassis.mods.piercing>0)deliveredBy.push('piercing');
     shot.landedCount++;if(shot.bounced)measure(state,shot.source,'ricochet','postBounceContacts');if(shot.source.chassis.mods.velocity){measure(state,shot.source,'velocity','projectileContacts');measure(state,shot.source,'velocity','nominalTravelSecondsSaved',shot.distanceTraveled/PROJECTILE_SPEED-shot.distanceTraveled/shot.speed);}
     if(shot.source.combatStats&&victim.id!==shot.aimedAtId)shot.source.combatStats.interceptions++;
-    attacks.push({source:shot.source,target:victim,projectile:true,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
+    attacks.push({source:shot.source,target:victim,projectile:true,interceptBlocked:shot.interceptedBy===victim.id,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
      attackOrigin:shot.volley.origin,attackDirection:shot.volley.direction,postBounce:!!shot.bounced,...(shot.groundPoint?{groundCast:true}:{}),
      rearHit:inRearSector(victim,-shot.vx,-shot.vy),
       rawDamage:shot.damage,damage:Math.max(1,shot.damage-stats(victim).defense),
