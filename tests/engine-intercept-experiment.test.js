@@ -20,7 +20,7 @@ function fixture(piercing=0,legacy=false){
 test('Intercept uses Dash range and diminishing cooldown scaling',()=>{
  const {guard}=fixture();
  const initial=interceptRange(guard);
- assert.ok(Math.abs(initial-stats(guard).speed*.4*1.3*1.35)<1e-8);
+ assert.ok(Math.abs(initial-Math.max(48,stats(guard).speed*.4*1.3*1.35))<1e-8);
  assert.equal(interceptCooldown(guard),4);
  guard.chassis.tactics={pathfinder:1};
  assert.equal(interceptCooldown(guard),3);
@@ -69,7 +69,7 @@ test('melee footprint is re-evaluated with the interposed fighter',()=>{
  state.time=1;ally.owner=guard.owner=1;
  Object.assign(enemy,{x:100,y:200,cd:0});
  Object.assign(ally,{x:165,y:200});
- Object.assign(guard,{x:135,y:225});
+ Object.assign(guard,{x:140,y:249});
  guard.chassis.mods.intercept=1;
  assert.ok(startAttack(state,enemy,ally));
  const hits=[];
