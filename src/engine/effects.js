@@ -137,6 +137,11 @@ export function resolveAttackModules(state,attacks){
   const rearMultiplier=hit.rearHit?1.15:1;
   hit.damage*=rearMultiplier;
   hit.moduleDamage=Object.fromEntries(Object.entries(contributions).map(([key,value])=>[key,value*rearMultiplier]));
+  if(hit.interceptBlocked){
+   measure(state,target,'intercept','blocks');measure(state,target,'intercept','damagePrevented',hit.damage);
+   hit.damage=0;hit.moduleDamage={};
+   state.visualEvents.push({kind:'moduleCue',cue:'interceptBlock',x:target.x,y:target.y,targetId:target.id,owner:target.owner});
+  }
   output.push(hit);
   if(chained){
    const damage=Math.max(0,raw-stats(chained).defense)*split;
