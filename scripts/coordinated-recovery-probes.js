@@ -22,7 +22,7 @@ const draft=[
 ];
 const pre=[[100,100,100,100],[91,94,97,100],[91,80,93,92],[81,75,78,92],[67,69,78,74],[67,55,71,49],[59,27,71,28],[40,18,71,0],[16,18,61,0],[0,18,50,0],[0,18,38,0],[0,4,38,0],[0,4,23,0],[0,4,5,0]];
 function simulate(b,policy,scenario,focal=0){
- b.coordinatedRecovery=policy;b.moduleTelemetry={};
+ b.recoveryOpportunity=false;b.coordinatedRecovery=policy;b.moduleTelemetry={};
  let overlap=0,allHidden=0;
  for(let i=0;i<900;i++){
   const done=tick(b,STEP);

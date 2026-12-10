@@ -268,3 +268,13 @@ test('refined appraisal preserves more useful retreat value against short reach 
  const refined=recoveryAppraisal(b,u,st,[e],p,e);
  assert.ok(refined.score>initial.score);
 });
+
+test('refined recovery opportunity is the shared production default',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ const explicit=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(explicit.recoveryOpportunityCost>0);
+ delete b.recoveryOpportunity;
+ assert.deepEqual(recoveryAppraisal(b,u,st,[e],p,e),explicit);
+ b.recoveryOpportunity=false;
+ assert.equal(recoveryAppraisal(b,u,st,[e],p,e),p);
+});

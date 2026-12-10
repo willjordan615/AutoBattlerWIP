@@ -8,7 +8,7 @@ function run(seed,policy,regen,offset,closing=false){
  if(regen)equipNamedCard([rogue],0,'regen');
  const b=spawn([{name:'A',hp:100,squad:[rogue,makeChassis('ranged')]},{name:'B',hp:100,squad:[makeChassis('ranged')]}],ARENAS[0],seed);
  b.arena={name:'Pillar relief',obstacles:[{x:280,y:200,w:40,h:80}],terrain:[],navigationMode:'exact'};
- const enabled=policy!=='off';b.coordinatedRecovery=false;b.coverReentry=enabled;b.coverReentryPolicy=policy;b.moduleTelemetry={};b.time=2;
+ const enabled=policy!=='off';b.recoveryOpportunity=false;b.coordinatedRecovery=false;b.coverReentry=enabled;b.coverReentryPolicy=policy;b.moduleTelemetry={};b.time=2;
  const [u,a,e]=b.units;
  Object.assign(u,{x:258,y:240+offset,hp:u.maxHp*.28,cd:0,focus:e.id});
  Object.assign(a,{x:410,y:355,hp:a.maxHp,focus:e.id,lastAttackAt:1.9});

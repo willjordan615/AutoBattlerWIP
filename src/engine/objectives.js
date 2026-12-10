@@ -210,7 +210,7 @@ export function recoveryOverlapCost(state,u,st,enemies,p){
 // Personal Safety is a preference, not a physical restriction. In particular,
 // passive regeneration occurs during ordinary movement and attacks as well.
 export function recoveryAppraisal(state,u,st,enemies,p,target){
- if(state.recoveryOpportunity!==true||!refinedObjectives(state)||!optionalRecovery(p)||!p.point||!target||!enemies.length)return p;
+ if(state.recoveryOpportunity===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!p.point||!target||!enemies.length)return p;
  if(groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return p;
  // A usable position need not surrender engagement at all.
  if(p.kind!=='recuperate'&&enemies.some(e=>distance(p.point,e)<=st.range&&attackLine(p.point,e,state.arena,st)))return p;
