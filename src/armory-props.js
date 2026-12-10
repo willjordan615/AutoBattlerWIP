@@ -30,12 +30,12 @@ export function armoryPropPoint(type,pose,outfit){
  const dx=(spec.tip[0]-spec.grip[0])*spec.scale,dy=(spec.tip[1]-spec.grip[1])*spec.scale,a=transform.rotation;
  return armoryUpperPoint({x:transform.x+dx*Math.cos(a)-dy*Math.sin(a),y:transform.y+dx*Math.sin(a)+dy*Math.cos(a)},pose);
 }
-export function drawArmoryProp(ctx,atlas,name,pose){
+export function drawArmoryProp(ctx,atlas,name,pose,scale=1){
  const spec=ARMORY_PROPS[name],t=armoryPropTransform(name,pose);
  if(!atlas||!spec||!t)return;
  ctx.save();
  try{
-  ctx.translate(t.x,t.y);ctx.rotate(t.rotation);ctx.scale(spec.scale,spec.scale);ctx.translate(-spec.grip[0],-spec.grip[1]);
+  ctx.translate(t.x,t.y);ctx.rotate(t.rotation);ctx.scale(spec.scale*scale,spec.scale*scale);ctx.translate(-spec.grip[0],-spec.grip[1]);
   ctx.beginPath();spec.polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
   ctx.drawImage(atlas,spec.cell*72,spec.row*80,72,80,0,0,72,80);
  }finally{ctx.restore();}
