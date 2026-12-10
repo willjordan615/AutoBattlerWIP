@@ -1,5 +1,5 @@
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
-import {interceptProjectileContact} from './intercept.js?v=engine-360-r16';
+import {interceptProjectileContact,forecastInterceptContact} from './intercept.js?v=engine-360-r16';
 import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
@@ -77,8 +77,8 @@ export function advanceProjectiles(state,dt,attacks=[]){
     if(enemy.hp<=0||enemy.owner===shot.owner||shot.hitIds.has(enemy.id))continue;
     consider(segmentCircleHit(from,to,enemy,radiusOf(enemy)+shot.radius),'unit',enemy);
    }
-   if(collision?.kind==='unit'){
-    const block=interceptProjectileContact(state,shot,from,to,collision.unit,collision.time);
+   if(collision?.kind==='unit'||!collision){
+    const block=collision?interceptProjectileContact(state,shot,from,to,collision.unit,collision.time):forecastInterceptContact(state,shot,from,to,travel);
     if(block)collision={time:block.time,kind:'unit',unit:block.unit,wall:null,pad:0};
    }
    const fraction=collision?collision.time:1;
