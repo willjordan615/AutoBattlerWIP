@@ -8,7 +8,7 @@ import {distance,clearLine,bound,attackLine,terrainRecoveryActive} from './geome
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r16';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
-import {startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
+import {startGroundAttack,startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
 import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {opportunitiesEnabled,refinedOpportunities,settleOpportunityObservation} from './opportunity-recognition.js?v=engine-360-r16';
@@ -73,8 +73,8 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
- const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
- const tacticalPause=['recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
+ const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||state.hazardousGroundCast===true&&activeStats.delivery==='projectile'&&u.chassis.mods.hazardous||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const tacticalPause=['ground-cast','recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  // A useful bonus-release Flank should not be preempted by an ordinary
  // windup. Other utility actions retain their normal cooldown window.
  if(opportunitiesEnabled(state,u,'mobility')&&!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
@@ -83,6 +83,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   }
  }
+ if(profilePlan?.kind==='ground-cast'&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&u.cd<=0)startGroundAttack(state,u,profilePlan.castPoint,activeStats);
  if(!tacticalPause&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
@@ -92,7 +93,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   if(!u.flankBonusPending&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  }
  const direction=committing?{x:u.followthroughCommit.x,y:u.followthroughCommit.y}:
-  retreating?disengageDirection(state,u,enemies):chooseMovement(state,u,t,activeStats,enemies,dt);
+  retreating?disengageDirection(state,u,enemies):u.attack?.groundPoint?{x:0,y:0}:chooseMovement(state,u,t,activeStats,enemies,dt);
  if(committing||retreating)u.holdingPosition=false;
  if(state.decisionAudit){
   const row=state.decisionAudit.units[u.id],c=row.counts;

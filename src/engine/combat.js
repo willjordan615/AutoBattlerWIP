@@ -21,6 +21,13 @@ export function startAttack(state,u,target){
  u.attack={phase:'windup',elapsed:0,direction:angle,locked:false,targetId:target.id};
  return true;
 }
+// A voluntary ground cast is a normal committed attack, not a bonus release.
+export function startGroundAttack(state,u,point,st){
+ if(u.attack||u.cd>0||st.delivery!=='projectile'||!u.chassis.mods.hazardous||!point||distance(u,point)>st.range||!attackLine(u,point,state.arena,st))return false;
+ u.facing=Math.atan2(point.y-u.y,point.x-u.x);
+ u.attack={phase:'windup',elapsed:0,direction:u.facing,locked:false,targetId:null,groundPoint:{x:point.x,y:point.y}};
+ return true;
+}
 export function advanceAttack(state,u,target,st,dt,attacks){
  const attack=u.attack;
  if(!attack)return;
@@ -28,7 +35,8 @@ export function advanceAttack(state,u,target,st,dt,attacks){
  attack.elapsed+=dt;
  if(attack.phase==='windup'){
   if(!attack.locked){
-   if(target?.hp>0)attack.direction=Math.atan2(target.y-u.y,target.x-u.x);
+   if(attack.groundPoint)attack.direction=Math.atan2(attack.groundPoint.y-u.y,attack.groundPoint.x-u.x);
+   else if(target?.hp>0)attack.direction=Math.atan2(target.y-u.y,target.x-u.x);
    u.facing=attack.direction;
    if(attack.elapsed>=attackWindup(u)*profile.lock){
     attack.locked=true;
@@ -46,7 +54,10 @@ export function advanceAttack(state,u,target,st,dt,attacks){
   state.visualEvents.push({kind:'attackRelease',attackId,delivery:st.delivery,sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner,modifiers:{hazardous:!!u.chassis.mods.hazardous}});
   if(st.delivery==='projectile'){
    const dx=Math.cos(attack.direction),dy=Math.sin(attack.direction);
-   spawnProjectileVolley(state,u,{id:attack.targetId,x:u.x+dx*st.range,y:u.y+dy*st.range},st,attack.direction,attackId,!!attack.followthroughBonus,!!attack.flankBonus);
+   if(attack.groundPoint){
+    const p=attack.groundPoint,d=distance(u,p);
+    if(d>1e-6&&d<=st.range&&attackLine(u,p,state.arena,st))spawnProjectileVolley(state,u,{id:null,x:p.x,y:p.y},st,Math.atan2(p.y-u.y,p.x-u.x),attackId,false,false,p);
+   }else spawnProjectileVolley(state,u,{id:attack.targetId,x:u.x+dx*st.range,y:u.y+dy*st.range},st,attack.direction,attackId,!!attack.followthroughBonus,!!attack.flankBonus);
   }else{
    const victims=meleeAttackTargets(state,u,attack.direction,st);
    for(let i=0;i<victims.length;i++){

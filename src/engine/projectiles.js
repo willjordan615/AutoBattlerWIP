@@ -2,7 +2,7 @@
 import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
-import {claimAttackEffect} from './effects.js?v=engine-360-r16';
+import {placeHazardousPatch} from './effects.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -10,20 +10,20 @@ import {stats} from './stats.js?v=engine-360-r16';
 // World-space projectile simulation. Every projectile is resolved in the
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.
 
-export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false){
+export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false,groundPoint=null){
  const angle=aimAngle??Math.atan2(t.y-u.y,t.x-u.x);
  const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus,...(flankBonus?{flankBonus:true}:{})};
  state.projectiles ||= [];
- const headings=volleyHeadings(angle,st.projectiles);
+ const headings=volleyHeadings(angle,groundPoint?1:st.projectiles);
  for(let i=0;i<headings.length;i++){
   const heading=headings[i];
   u.combatStats&&(u.combatStats.shots++);if(u.chassis.mods.velocity)measure(state,u,'velocity','projectilesLaunched');
   state.projectiles.push({
    id:state.nextProjectileId++,owner:u.owner,source:u,aimedAtId:t.id,lane:i,landedCount:0,
    x:u.x,y:u.y,vx:Math.cos(heading),vy:Math.sin(heading),
-   speed:PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0)),bounces:Math.min(2,u.chassis.mods.ricochet||0),remaining:st.range,originalRange:st.range,segmentDistance:0,distanceTraveled:0,radius:PROJECTILE_RADIUS+Math.max(0,st.area)*3,damage:st.damage,
+   speed:PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0)),bounces:groundPoint?0:Math.min(2,u.chassis.mods.ricochet||0),remaining:groundPoint?Math.min(st.range,distance(u,groundPoint)):st.range,originalRange:st.range,segmentDistance:0,distanceTraveled:0,radius:PROJECTILE_RADIUS+Math.max(0,st.area)*3,damage:st.damage,
    knockback:st.knockback,taunt:st.taunt,penetration:Math.max(0,st.piercing),
-   hitIds:new Set(),volley
+   hitIds:new Set(),volley,...(groundPoint?{groundPoint:{x:groundPoint.x,y:groundPoint.y}}:{})
   });
  }
 }
@@ -32,11 +32,8 @@ export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,f
 // At most one extra location activation of each compatible module per volley.
 function applyRicochetLocationEffects(state,shot,attacks){
  const source=shot.source,mods=source.chassis.mods,volley=shot.volley;
- if(mods.hazardous&&!volley.ricochetHazard&&claimAttackEffect(source,'hazardous',volley.attackId,state.time)){
+ if(mods.hazardous&&!volley.ricochetHazard&&placeHazardousPatch(state,source,shot,volley.attackId)){
   volley.ricochetHazard=true;
-  const own=state.zones.filter(z=>z.source.id===source.id);
-  if(own.length>=2){const oldest=own.sort((a,b)=>a.until-b.until)[0];state.zones.splice(state.zones.indexOf(oldest),1);}
-  state.zones.push({x:shot.x,y:shot.y,owner:source.owner,source,radius:18+Math.min(4,mods.hazardous)*3,dps:Math.min(10,2*mods.hazardous),until:state.time+2.5});
   measure(state,source,'ricochet','hazardActivations');
  }
  if(mods.chain&&!volley.ricochetChain){
@@ -83,7 +80,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
    const moved=travel*fraction;
    shot.x=from.x+shot.vx*moved;shot.y=from.y+shot.vy*moved;
    shot.remaining-=moved;shot.distanceTraveled=(shot.distanceTraveled||0)+moved;shot.segmentDistance=(shot.segmentDistance||0)+moved;frameTravel-=moved;travel-=moved;
-   if(!collision){active=shot.remaining>1e-7;break}
+   if(!collision){active=shot.remaining>1e-7;if(!active&&shot.groundPoint&&distance(shot,shot.groundPoint)<.01&&placeHazardousPatch(state,shot.source,shot,shot.volley.attackId)){shot.volley.presentationContact=true;state.visualEvents.push({kind:'impact',x:shot.x,y:shot.y,owner:shot.owner});measure(state,shot.source,'hazardous','groundPatches');}break}
    if(collision.kind==='wall'){
     shot.source.combatStats&&(shot.source.combatStats.wallHits++);
     state.visualEvents.push({kind:'wallImpact',x:shot.x,y:shot.y,owner:shot.owner});

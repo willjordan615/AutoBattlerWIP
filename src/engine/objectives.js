@@ -17,6 +17,7 @@ import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainTeamworkEnabled,hazardPosition,wakeTeamProposal,rallyTravelProposal,teamTerrainEnded} from './terrain-decisions.js?v=engine-360-r16';
 import {opportunityProposals,opportunityEnded} from './opportunity-recognition.js?v=engine-360-r16';
+import {groundCastProposal} from './ground-cast.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||(state.objectivePolicy??'unified-v2')==='unified-v2')&&(state.aiExperiment??'production')==='production';
@@ -58,7 +59,7 @@ function updateObjectiveMemory(state,u,previous,skill){
 // Score the predicted damage of a reachable destination, rather than the
 // geometric distance alone. Keep this bounded to the existing candidate set.
 function riskAdjusted(state,u,p,skill,w){
- if(!p.point||['hazard-position','wake-follow','wake-wait','hazard-hold','rally-wait'].includes(p.kind)||p.kind==='travel'||p.kind==='escape'||!state.arena.terrain?.length&&!state.zones?.some(z=>!z.slow&&z.owner!==u.owner))return p;
+ if(!p.point||['ground-cast','hazard-position','wake-follow','wake-wait','hazard-hold','rally-wait'].includes(p.kind)||p.kind==='travel'||p.kind==='escape'||!state.arena.terrain?.length&&!state.zones?.some(z=>!z.slow&&z.owner!==u.owner))return p;
  const r=radiusOf(u)+3,arena=state.arena;
  const path=p.terrain?.path|| (physicalLineClear(u,p.point,arena,r,true)?[p.point]:navigationPath(u,p.point,arena,r));
  if(!path)return {...p,score:-Infinity};
@@ -314,6 +315,8 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
   const support=cooperativeEngagement(state,u,st,enemies);
   if(support)proposals.push({kind:'support',allyId:support.allyId,targetId:support.enemyId,point:support.point,support,score:.65+Math.max(0,support.score)*.35+w.protection*.18+skill.cooperation});
  }
+ const cast=groundCastProposal(state,u,st,enemies);
+ if(cast)proposals.push(cast);
  const hazard=hazardPosition(state,u,target,st,enemies);
  if(hazard)proposals.push(hazard);
  const teamwork=wakeTeamProposal(state,u,st,enemies,goal||target);
@@ -337,7 +340,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
  const committed=!!locked(state,u);
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
- const teamChoice=['rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
+ const teamChoice=['ground-cast','rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
  if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
