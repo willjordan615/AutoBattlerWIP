@@ -20,7 +20,7 @@ function fixture(piercing=0,legacy=false){
 test('Intercept uses Dash range and diminishing cooldown scaling',()=>{
  const {guard}=fixture();
  const initial=interceptRange(guard);
- assert.ok(Math.abs(initial-Math.max(48,stats(guard).speed*.4*1.3*1.35))<1e-8);
+ assert.ok(Math.abs(initial-Math.max(64,stats(guard).speed*.4*1.3*1.35))<1e-8);
  assert.equal(interceptCooldown(guard),4);
  guard.chassis.tactics={pathfinder:1};
  assert.equal(interceptCooldown(guard),3);
@@ -114,7 +114,7 @@ test('an obstacle that blocks the threatening path does not trigger an intercept
 function crowdedFixture(){
  const state=projectileFixture(ARENAS[0],['bruiser','ranged','bruiser']);
  const [enemy,ally,guard]=state.units;
- state.time=1;state.interceptPush=true;ally.owner=guard.owner=1;
+ state.time=1;state.interceptRangeFloor=48;state.interceptPush=true;ally.owner=guard.owner=1;
  Object.assign(enemy,{x:100,y:200});
  Object.assign(ally,{x:166,y:200});
  Object.assign(guard,{x:130,y:238});
@@ -131,7 +131,7 @@ test('shared Intercept movement budget pays twice the necessary opposing displac
  const shorter=interceptLandingPlan(state,guard,p);
  assert.ok(shorter&&shorter.push>0);
  assert.ok(Math.abs(shorter.cost-(shorter.travel+2*shorter.push))<1e-8);
- assert.ok(shorter.cost<=interceptRange(guard));
+ assert.ok(shorter.cost<=interceptRange(guard,state.interceptRangeFloor));
  assert.deepEqual({x:enemy.x,y:enemy.y},original,'planning is side-effect free');
  state.interceptPush=false;
  assert.equal(interceptLandingPlan(state,guard,p),null);
@@ -167,7 +167,7 @@ test('a successful pushed melee interception still requires the actual attack fo
  assert.equal(blocker,guard);
  assert.deepEqual(victims,[guard]);
  const m=state.moduleTelemetry[guard.id].intercept;
- assert.ok(m.movementBudgetSpent<=interceptRange(guard));
+ assert.ok(m.movementBudgetSpent<=interceptRange(guard,state.interceptRangeFloor));
  assert.ok(m.pushDistance>0,'must actually displace the enemy');
  assert.ok(Math.abs(Math.hypot(enemy.x-before.x,enemy.y-before.y)-m.pushDistance)<1e-6);
 });
