@@ -69,12 +69,13 @@ test('melee footprint is re-evaluated with the interposed fighter',()=>{
  state.time=1;ally.owner=guard.owner=1;
  Object.assign(enemy,{x:100,y:200,cd:0});
  Object.assign(ally,{x:165,y:200});
- Object.assign(guard,{x:140,y:249});
+ Object.assign(guard,{x:160,y:245});
  guard.chassis.mods.intercept=1;
  assert.ok(startAttack(state,enemy,ally));
  const hits=[];
  advanceAttack(state,enemy,ally,stats(enemy),ATTACK_TIMING.bruiser.windup,hits);
  assert.deepEqual(hits.map(h=>h.target.id),[guard.id]);
+ assert.ok(hits[0].interceptBlocked,'guard was moved into the hit rather than already standing in it');
  assert.equal(resolveAttackModules(state,hits)[0].damage,0);
 });
 test('intercept pose reuses Dash and carries a temporary shield flag on all chassis',()=>{
