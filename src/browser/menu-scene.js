@@ -1,16 +1,17 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
+import {drawMenuTerrain,drawMenuTerrainPrompt} from './menu-terrain.js?v=2026-12-10-menu-terrain-5917';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-edge-5916';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-menu-edge-5916';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-edge-5916';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-edge-5916';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-edge-5916';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-edge-5916';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-edge-5916';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-edge-5916';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-terrain-5917';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-menu-terrain-5917';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-terrain-5917';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-terrain-5917';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-terrain-5917';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-terrain-5917';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-terrain-5917';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-terrain-5917';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-edge-5916';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-edge-5916';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-terrain-5917';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-terrain-5917';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
@@ -73,10 +74,13 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
   const enemyBodies=[];
   drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
+   drawGroundTerrain:()=>drawMenuTerrain(ctx,battle),
    onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;if(piece.bodyModOverride===MENU_ENEMY_BODY)enemyBodies.push(standees.renderedBodyStyle(piece)||'loading');},
    drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},
    drawEffects:()=>{if(sceneSummon)return;if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
   canvas.dataset.menuEnemyBodies=enemyBodies.join(',');
+  canvas.dataset.menuTerrainPending=String(encounter.terrain.pending);canvas.dataset.menuTerrainCount=String(encounter.terrain.count);
+  if(!sceneSummon&&!paused()&&!encounter.finished&&encounter.terrain.pending)drawMenuTerrainPrompt(ctx,battle.time,settings.reducedMotion);
   canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }
@@ -101,5 +105,6 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   active=true;reset();refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
- return {sync,refresh,draw,frame,flushRecord,suspend(){suspended=true;},resume(){suspended=false;refresh();},get playing(){return active&&!suspended&&!paused();}};
+ function tap(x,y,now=performance.now()){if(!active||suspended||paused()||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
+ return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;},resume(){suspended=false;refresh();},get playing(){return active&&!suspended&&!paused();}};
 }

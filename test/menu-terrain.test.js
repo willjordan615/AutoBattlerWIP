@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARENAS,makeChassis} from '../src/simulation.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainActive} from '../src/engine/terrain.js?v=engine-360-r16';
+import {createMenuTerrain,MENU_TERRAIN_TYPES,MENU_TERRAIN_SIZE} from '../src/browser/menu-terrain.js';
+import {createMenuEncounter} from '../src/browser/menu-encounter.js';
+
+test('doubling milestones bank exactly one patch each; placement and rolling cycle are independent',()=>{
+ const battle={arena:ARENAS[0],units:[]},r=createMenuTerrain(battle);
+ r.update(19);assert.equal(r.pending,0);assert.equal(r.tap(100,100,0),false);
+ r.update(20);r.update(20);assert.equal(r.pending,1);
+ r.update(160);assert.equal(r.pending,4);assert.equal(r.next,320);
+ assert.ok(r.tap(300,200,1000));assert.equal(r.pending,3);
+ const first=battle.arena.terrain[0];assert.deepEqual([first.x,first.y,first.w,first.h],[268,168,MENU_TERRAIN_SIZE,MENU_TERRAIN_SIZE]);
+ assert.deepEqual(first.tags,['damage']);
+ for(let i=1;i<=MENU_TERRAIN_TYPES.length;i++){
+  assert.ok(r.tap(50,50,1000+i*1900));assert.equal(r.pending,3);assert.equal(r.count,1);
+  assert.deepEqual([battle.arena.terrain[0].x,battle.arena.terrain[0].y],[268,168]);
+ }
+ assert.deepEqual(battle.arena.terrain[0].tags,['damage']);
+ assert.ok(r.tap(999,-50,1000+MENU_TERRAIN_TYPES.length*1900+2001));assert.equal(r.count,2);
+ assert.equal(r.pending,2);assert.deepEqual([battle.arena.terrain[1].x,battle.arena.terrain[1].y],[636,20]);
+ assert.equal(ARENAS[0].terrain,undefined);
+});
+
+test('cycling changes the shared terrain cache and each encounter resets independently',()=>{
+ const a=createMenuEncounter([makeChassis('bruiser')],1),b=createMenuEncounter([makeChassis('bruiser')],1);
+ a.terrain.update(20);a.terrain.tap(350,250,0);
+ const fire=runtimeTerrainLayers(a.battle.arena).regions[0];assert.equal(fire.damagePerSecond,12);
+ a.terrain.tap(0,0,1000);const spikes=runtimeTerrainLayers(a.battle.arena).regions[0];
+ assert.equal(spikes.periodic,true);assert.equal(terrainActive(spikes,0),false);assert.equal(terrainActive(spikes,1),true);
+ a.terrain.tap(0,0,2000);assert.equal(runtimeTerrainLayers(a.battle.arena).regions[0].speedMultiplier,.5);
+ a.terrain.tap(0,0,3000);assert.equal(runtimeTerrainLayers(a.battle.arena).regions[0].healingPerSecond,8);
+ a.terrain.tap(0,0,4000);assert.equal(runtimeTerrainLayers(a.battle.arena).regions[0].blocksSight,true);
+ assert.equal(b.terrain.count,0);assert.equal(b.terrain.pending,0);assert.equal(runtimeTerrainLayers(b.battle.arena),null);
+});

@@ -1,7 +1,9 @@
 // Isolated survival encounter: no match object, authoritative RNG, draft or scoring.
 import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf,ATTACK_TIMING,attackTimeScale,attackWindup} from '../simulation.js?v=engine-360-r16';
 
-import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=2026-12-10-menu-horde-5915';
+import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=2026-12-10-menu-terrain-5917';
+
+import {createMenuTerrain} from './menu-terrain.js?v=2026-12-10-menu-terrain-5917';
 
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
@@ -81,7 +83,7 @@ function mook(type,d=menuDifficulty(0)){
 export function createMenuEncounter(squad,seed=1,outfit=null){
  const random=rng(seed),heroes=menuSquad(squad);
  const players=[{name:'Your squad',hp:100,squad:heroes},{name:'Challengers',hp:100,squad:[mook('bruiser')]}];
- const battle=spawn(players,ARENAS[0],seed,1);
+ const battle=spawn(players,ARENAS[0],seed,1),terrain=createMenuTerrain(battle);
  battle.units=battle.units.filter(u=>u.owner===0);
  for(const [i,u] of battle.units.entries()){
   u.x=360+(i-(heroes.length-1)/2)*64;u.y=270;
@@ -146,7 +148,7 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   }
   const defeated=battle.units.filter(u=>u.hp<=0);
   for(const u of defeated)if(u.owner===1){retired.set(u.id,battle.time+1.2);kills++;}
-  battle.units=battle.units.filter(u=>u.hp>0);
+  battle.units=battle.units.filter(u=>u.hp>0);terrain.update(kills);
   if(!battle.units.some(u=>u.owner===0&&u.hp>0)){
    finishedAt=battle.time;battle.projectiles=[];battle.zones=[];
    for(const u of battle.units){u.attack=null;u.intent={x:0,y:0};u.moveDecision={x:0,y:0};}
@@ -154,5 +156,5 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   battle.events.length=0;battle.eliminations.length=0;
   return defeated;
  }
- return {battle,step,get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
+ return {battle,step,terrain,get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
 }
