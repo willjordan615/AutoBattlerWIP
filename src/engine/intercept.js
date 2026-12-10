@@ -17,7 +17,7 @@ export function interceptCooldown(u){
 }
 export function interceptRange(u){
  const copies=Math.min(2,Math.max(1,u.chassis.mods.intercept||0));
- return unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35*(copies===2?1.5:1);
+ return Math.max(48,unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35)*(copies===2?1.5:1);
 }
 function eligible(state,u,ally){
  return u!==ally&&u.hp>0&&u.owner===ally.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&
@@ -48,8 +48,9 @@ export function interceptProjectileContact(state,shot,from,to,ally,contactTime){
  for(const u of state.units){
   if(!eligible(state,u,ally)||shot.hitIds.has(u.id)||shot.volley.hitIds.has(u.id))continue;
   const gap=radiusOf(u)+radiusOf(ally)+4;
-  for(const extra of [0,5,10]){
-   const t=along-gap-extra,p={x:from.x+shot.vx*t,y:from.y+shot.vy*t};
+  const side=radiusOf(u)+shot.radius;
+  for(const extra of [0,5,10,16])for(const lateral of [0,side*.45,-side*.45,side*.75,-side*.75]){
+   const t=Math.max(0,along-gap-extra),p={x:from.x+shot.vx*t-shot.vy*lateral,y:from.y+shot.vy*t+shot.vx*lateral};
    if(!legal(state,u,p))continue;
    const hit=segmentCircleHit(from,to,p,radiusOf(u)+shot.radius);
    if(hit===null||hit>=contactTime-1e-8)continue;
@@ -73,12 +74,12 @@ export function interceptMeleeRelease(state,source,angle,st,victims){
   for(const u of state.units){
    if(!eligible(state,u,ally)||victims.includes(u))continue;
    const gap=radiusOf(u)+radiusOf(ally)+4;
-   for(const offset of [0,.35,-.35,.65,-.65]){
+   for(const offset of [0,.35,-.35,.65,-.65,1,-1]){
     const p={x:ally.x+Math.cos(bearing+offset)*gap,y:ally.y+Math.sin(bearing+offset)*gap};
     if(distance(source,p)>=distance(source,ally)||!legal(state,u,p))continue;
     const proxy={...u,...p};
     const after=meleeAttackTargets(state,source,angle,st,state.units.map(a=>a===u?proxy:a));
-    if(!after.includes(proxy))continue;
+    if(!after.includes(proxy)||(!st.piercing&&after.includes(ally)))continue;
     candidates.push({u,p,ally,d:distance(u,p)});
    }
   }
