@@ -3,6 +3,7 @@ import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_T
 import {stats,attackWindup,targetScoreDetails,ATTACK_TIMING,PROJECTILE_SPEED,PROJECTILE_RADIUS} from '../simulation.js?v=engine-360-r16';
 import {utilityRechargeSeconds,utilityRechargeCopies} from '../engine/tactical-appraisal.js?v=engine-360-r16';
 import {timingCooldown} from '../engine/utility-timing.js?v=engine-360-r16';
+import {interceptCooldown,interceptRange} from '../engine/intercept.js?v=engine-360-r16';
 import {TACTIC_DEFINITIONS} from '../engine/module-registry.js?v=engine-360-r16';
 const fmt=n=>String(Number(n.toFixed(2)));
 const units=b=>b.units.filter(u=>u.owner!==0);
@@ -11,6 +12,7 @@ export function initialRule(card,b,control){
  const labels={hp:'Max HP',damage:'Base attack damage',speed:'Movement speed',range:'Reach',defense:'Defense',radius:'Body radius',rate:'Attack interval'};
  const changes=Object.entries(labels).filter(([key])=>Math.abs(s[key]-z[key])>1e-7).map(([key,label])=>label+': '+fmt(z[key])+' → '+fmt(s[key])+(key==='rate'?'s':''));
  if(k==='anchor'||k==='steadfast')changes.push('Active traversal budget increase: +'+fmt((k==='anchor'?ANCHOR_TRAVERSAL_STABILITY:Math.min(MAX_TRAVERSAL_STABILITY,STEADFAST_PER_STACK*u.chassis.mods.steadfast))*100)+'%');
+ if(k==='intercept')changes.push('Movement budget: '+fmt(interceptRange(u))+' units · recharge: '+fmt(interceptCooldown(u))+'s · push costs 2× distance before resistance');
  if(k==='followthrough')changes.push('Active Anchor / Steadfast can increase required traversal budget by up to '+fmt(MAX_TRAVERSAL_STABILITY*100)+'%');
  if(k==='knockback')changes.push('Nominal push per hit: '+fmt(z.knockback*KNOCKBACK_PER_STACK)+' → '+fmt(s.knockback*KNOCKBACK_PER_STACK)+' units');
  if(k==='velocity')changes.push(u.type==='ranged'?'Projectile speed: '+PROJECTILE_SPEED+' → '+fmt(PROJECTILE_SPEED*(1+.25*u.chassis.mods.velocity)):'Windup: '+fmt(attackWindup(v))+'s → '+fmt(attackWindup(u))+'s');
@@ -90,7 +92,8 @@ export function observeBenefit(card,b,previous=null){
  if(k==='focus'&&u.focusUntil>b.time)return result('Attack interval fell to '+fmt(s.rate)+'s');
  if(k==='wake'&&tele.patchesCreated>0)return result('Slowing trail created'+(tele.enemyPatchSeconds?' · opponent entered patch':''),tele.patchesCreated);
  if(k==='repulsion'&&tele.actualDisplacement>0)return result(fmt(tele.actualDisplacement)+' units of enemy displacement',tele.actualDisplacement);
- if(['dash','dodge','backstep','flank','intercept'].includes(k)&&tele.activations>0)return result(card.title+' activated · '+fmt(tele.distance||0)+' units moved'+(tele.bonusAttacks?' · '+tele.bonusAttacks+' bonus attack':''),tele.activations+(tele.bonusAttacks||0));
+ if(k==='intercept'&&tele.blocks>0)return result('Intercept blocked '+tele.blocks+' hit'+(tele.blocks===1?'':'s')+' · '+fmt(tele.damagePrevented||0)+' direct damage negated'+(tele.pushDistance?' · '+fmt(tele.pushDistance)+' units displaced':''),tele.blocks);
+ if(['dash','dodge','backstep','flank'].includes(k)&&tele.activations>0)return result(card.title+' activated · '+fmt(tele.distance||0)+' units moved'+(tele.bonusAttacks?' · '+tele.bonusAttacks+' bonus attack':''),tele.activations+(tele.bonusAttacks||0));
  if(k==='followthrough'&&u.combatStats.followthroughBonus>0)return result('Full traversal completed · bonus attack released',u.combatStats.followthroughBonus);
  if(k==='disengage'&&u.disengageUntil>b.time)return result('Post-attack retreat triggered');
  if(k==='ricochet'&&(tele.bounces||tele.meleeSlides))return result(u.type==='ranged'?tele.bounces+' terrain rebound · renewed projectile range':fmt(tele.slideDistance||0)+' units of sideways displacement',tele.bounces||tele.meleeSlides);
