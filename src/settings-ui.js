@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-intercept-5924';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-resume-render-5925';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

@@ -1,18 +1,18 @@
-import {bodyModId} from './armory-body-mods.js?v=2026-12-10-intercept-5924';
-import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-10-intercept-5924';
-import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-10-intercept-5924';
-import {armoryPropPoint} from './armory-props.js?v=2026-12-10-intercept-5924';
-import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,setArmoryBody,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-10-intercept-5924';
-import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-10-intercept-5924';
-import {weightedPose} from './browser/animation-motion.js?v=2026-12-10-intercept-5924';
-import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-10-intercept-5924';
-import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-10-intercept-5924';
-import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-10-intercept-5924';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-10-intercept-5924';
-import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-10-intercept-5924';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-10-intercept-5924';
-import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-10-intercept-5924';
-import {drawFadingTrail} from './mobility-visual.js?v=2026-12-10-intercept-5924';
+import {bodyModId} from './armory-body-mods.js?v=2026-12-10-resume-render-5925';
+import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-10-resume-render-5925';
+import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-10-resume-render-5925';
+import {armoryPropPoint} from './armory-props.js?v=2026-12-10-resume-render-5925';
+import {validateSeatOutfits,outfitForChassis,armoryRangedWeapon,resolveArmoryOutfit,setArmoryBody,outfitKey,STARTER_OUTFITS,ARMORY_CHASSIS} from './armory-outfit.js?v=2026-12-10-resume-render-5925';
+import {selectEmote,equippedEmotes} from './armory-emotes.js?v=2026-12-10-resume-render-5925';
+import {weightedPose} from './browser/animation-motion.js?v=2026-12-10-resume-render-5925';
+import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12-10-resume-render-5925';
+import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-10-resume-render-5925';
+import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-10-resume-render-5925';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-10-resume-render-5925';
+import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-10-resume-render-5925';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=2026-12-10-resume-render-5925';
+import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-10-resume-render-5925';
+import {drawFadingTrail} from './mobility-visual.js?v=2026-12-10-resume-render-5925';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
 const makeDefaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TAU=Math.PI*2;
@@ -95,6 +95,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}
  }
+ function invalidateTerrain(){stages.clear();obstacleSprites.clear();}
  function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,-ARENA_HEADROOM,720,520+ARENA_HEADROOM);return true;}
  function prepareObstacle(o,grid,scale=1){
   const style=obstacleStyle(o,appearanceSeed),p=obstacleProjection(o),key=JSON.stringify([o.x,o.y,o.w,o.h,style,!!grid,scale]);
@@ -182,5 +183,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

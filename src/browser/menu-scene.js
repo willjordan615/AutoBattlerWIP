@@ -1,17 +1,17 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-intercept-5924';
+import {drawMenuTerrain,drawMenuTerrainPrompt,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-resume-render-5925';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-intercept-5924';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-intercept-5924';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-intercept-5924';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-intercept-5924';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-intercept-5924';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-intercept-5924';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-intercept-5924';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-intercept-5924';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-resume-render-5925';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-resume-render-5925';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-resume-render-5925';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-resume-render-5925';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-resume-render-5925';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-resume-render-5925';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-resume-render-5925';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-resume-render-5925';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-intercept-5924';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-intercept-5924';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-resume-render-5925';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-resume-render-5925';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
