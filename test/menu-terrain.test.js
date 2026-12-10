@@ -11,15 +11,15 @@ test('doubling milestones bank exactly one patch each; placement and rolling cyc
  r.update(20);r.update(20);assert.equal(r.pending,1);
  r.update(160);assert.equal(r.pending,4);assert.equal(r.next,320);
  assert.ok(r.tap(300,200,1000));assert.equal(r.pending,3);
- const first=battle.arena.terrain[0];assert.deepEqual([first.x,first.y,first.w,first.h],[268,168,MENU_TERRAIN_SIZE,MENU_TERRAIN_SIZE]);
+ const first=battle.arena.terrain[0];assert.deepEqual([first.x,first.y,first.w,first.h],[236,136,MENU_TERRAIN_SIZE,MENU_TERRAIN_SIZE]);
  assert.deepEqual(first.tags,['damage']);
  for(let i=1;i<=MENU_TERRAIN_TYPES.length;i++){
   assert.ok(r.tap(50,50,1000+i*1900));assert.equal(r.pending,3);assert.equal(r.count,1);
-  assert.deepEqual([battle.arena.terrain[0].x,battle.arena.terrain[0].y],[268,168]);
+  assert.deepEqual([battle.arena.terrain[0].x,battle.arena.terrain[0].y],[236,136]);
  }
  assert.deepEqual(battle.arena.terrain[0].tags,['damage']);
  assert.ok(r.tap(999,-50,1000+MENU_TERRAIN_TYPES.length*1900+2001));assert.equal(r.count,2);
- assert.equal(r.pending,2);assert.deepEqual([battle.arena.terrain[1].x,battle.arena.terrain[1].y],[636,20]);
+ assert.equal(r.pending,2);assert.deepEqual([battle.arena.terrain[1].x,battle.arena.terrain[1].y],[572,20]);
  assert.equal(ARENAS[0].terrain,undefined);
 });
 
@@ -52,7 +52,7 @@ import {emitMenuTerrain} from '../src/browser/menu-terrain.js';
 import {createParticles,BUDGETS,PALETTES} from '../src/browser/vfx-particles.js';
 test('terrain emits bounded palette-specific particles inside its footprint, respects reduced motion and clears on cycling',()=>{
  for(const [tag,palette] of [['damage','ember'],['slow','frost'],['beneficial','emerald'],['obscure','mist']]){
-  const p=createParticles(),region={x:100,y:120,w:64,h:64,tags:[tag]},b={arena:{terrain:[region]},time:0,tick:0,units:[],visualEvents:[]};
+  const p=createParticles(),region={x:100,y:120,w:128,h:128,tags:[tag]},b={arena:{terrain:[region]},time:0,tick:0,units:[],visualEvents:[]};
   for(let i=0;i<60;i++){b.tick=i;b.time=i/30;p.sync(b,{qualityFps:20});emitMenuTerrain(p,b,{qualityFps:20});}
   assert.ok(p.active.length>0);assert.ok(p.active.length<=BUDGETS[20]*.4+8);
   assert.ok(p.active.every(q=>q.terrainRegion===region&&Object.values(PALETTES[palette]).includes(q.color)));
@@ -65,13 +65,13 @@ import {terrainContains,terrainInterval,terrainAt,terrainRouteCost} from '../src
 import {clearLine} from '../src/engine/geometry.js?v=engine-360-r16';
 test('courtyard circles exclude corners, use the same radius for routes and sight',()=>{
  const b=createMenuEncounter([makeChassis('bruiser')],1);b.terrain.update(20);b.terrain.tap(200,200,0);
- const r=runtimeTerrainLayers(b.battle.arena).regions[0];assert.equal(r.shape,'circle');
- assert.equal(terrainContains({x:168,y:168},r),false);assert.equal(terrainContains({x:200,y:168},r),true);
- assert.equal(terrainAt(b.battle.arena,{x:170,y:170},0).length,0);assert.equal(terrainAt(b.battle.arena,{x:200,y:200},0).length,1);
- assert.deepEqual(terrainInterval({x:100,y:200},{x:300,y:200},r),[.34,.66]);
- assert.equal(terrainInterval({x:168,y:169},{x:170,y:168},r),null);
- assert.equal(terrainRouteCost({x:168,y:169},{x:170,y:168},[r]),Math.sqrt(5));
+ const r=runtimeTerrainLayers(b.battle.arena).regions[0];assert.equal(r.shape,'circle');assert.equal(r.w,128);assert.equal(r.h,128);
+ assert.equal(terrainContains({x:136,y:136},r),false);assert.equal(terrainContains({x:200,y:136},r),true);
+ assert.equal(terrainAt(b.battle.arena,{x:138,y:138},0).length,0);assert.equal(terrainAt(b.battle.arena,{x:200,y:200},0).length,1);
+ assert.deepEqual(terrainInterval({x:100,y:200},{x:300,y:200},r),[.18,.82]);
+ assert.equal(terrainInterval({x:136,y:137},{x:138,y:136},r),null);
+ assert.equal(terrainRouteCost({x:136,y:137},{x:138,y:136},[r]),Math.sqrt(5));
  for(let i=1;i<=4;i++)b.terrain.tap(200,200,i*100);
- assert.equal(clearLine({x:168,y:169},{x:170,y:168},b.battle.arena),true);
+ assert.equal(clearLine({x:136,y:137},{x:138,y:136},b.battle.arena),true);
  assert.equal(clearLine({x:160,y:200},{x:240,y:200},b.battle.arena),false);
 });

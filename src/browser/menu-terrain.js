@@ -1,6 +1,6 @@
 // Isolated courtyard reward state; the shared terrain engine owns every effect.
 import {terrainActive} from '../engine/terrain.js?v=engine-360-r16';
-export const MENU_TERRAIN_SIZE=64, MENU_TERRAIN_CYCLE_MS=2000;
+export const MENU_TERRAIN_SIZE=128, MENU_TERRAIN_CYCLE_MS=2000;
 const freeze=(v)=>Object.freeze(v);
 const presets=freeze([
  freeze({name:'fire',tags:freeze(['damage']),properties:freeze({})}),
@@ -44,9 +44,9 @@ export function createMenuTerrain(battle){
  }
  return {update,tap,get pending(){return pending;},get next(){return next;},get count(){return patches.length;}};
 }
-import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-10-particle-texture-5922';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-particle-texture-5922';
-import {BUDGETS} from './vfx-particles.js?v=2026-12-10-particle-texture-5922';
+import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-10-larger-terrain-5923';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-larger-terrain-5923';
+import {BUDGETS} from './vfx-particles.js?v=2026-12-10-larger-terrain-5923';
 // Soft circular decals match the actual ground-effect radius.
 const STYLES=Object.freeze({
  periodic:{rgb:'146,110,102',alpha:.045},
@@ -93,7 +93,7 @@ export function emitMenuTerrain(particles,battle,profile,reducedMotion=false){
  for(let i=0;i<regions.length&&count<cap&&particles.active.length<limit*.85;i++){
   const o=regions[(i+battle.tick)%regions.length],key=kind(o),style=STYLES[key];
   if(!style?.emitter||!terrainActive(o,battle.time)||(battle.tick+i)%(style.every*step)!==0)continue;
-  const n=particles.active.length,opts={terrainRegion:o,radius:Math.min(o.w,o.h)*.43,scale:style.scale*Math.min(o.w,o.h)/64,opacity:style.opacity,vy:style.vy};
+  const n=particles.active.length,opts={terrainRegion:o,radius:Math.min(o.w,o.h)*.43,scale:style.scale*Math.min(1.4,Math.sqrt(Math.min(o.w,o.h)/64)),opacity:style.opacity,vy:style.vy};
   particles.emit(style.emitter,o.x+o.w/2,o.y+o.h/2,undefined,opts);
   if(key==='damage'&&battle.tick%2===0&&count+particles.active.length-n<cap)particles.emit('terrainEmber',o.x+o.w/2,o.y+o.h/2,undefined,{...opts,vy:-25,opacity:1});
   count+=particles.active.length-n;

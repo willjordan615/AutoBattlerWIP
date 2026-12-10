@@ -38,7 +38,7 @@ try{
  const after=await pixel();assert.ok(after[0]>before[0]+2,'fire changes actual ground pixel '+JSON.stringify({before,after}));
  await terrainPage.touchscreen.tap(point.x,point.y);
  assert.equal(await field.getAttribute('data-menu-terrain-count'),'1','rapid tap cycles same placement');
- await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuSpikeSprites==='9',null,{timeout:5000});
+ await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuSpikeSprites==='21',null,{timeout:5000});
  await terrainPage.screenshot({path:'qa-artifacts/menu-terrain-touch.png'});
  await terrainPage.close();
 
@@ -153,7 +153,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-10-particle-texture-5922';
+  const tag='2026-12-10-larger-terrain-5923';
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);

@@ -80,3 +80,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Menu terrain now uses true circular regions (64 world units diameter). Point exposure, swept route costs, terrain tactics and fog sight checks respect the radius; existing rectangular arenas retain their geometry. Decals have very low opacity (4.5–12%) and are feathered at the boundary; particles supply the primary visual identity.
 
 - WebGL particles sample one shared 64×64 RGBA lookup texture (16 KiB) with linear filtering. The texture stores edge-masked Gaussian core/halo and highlight separately, preserving per-particle glow and color; CPU bytes are cached across context recovery. One upload per context and one batched draw per frame, with existing Canvas fallback and quality limits unchanged.
+
+- Courtyard rewards now have 128-unit diameter (64-unit radius); individual spikes retain their original size with 21 sockets across the circle. Particle spread doubles, but particle sprite scale increases only up to 1.4× to protect mobile fill rate; existing emission caps and terrain stats remain unchanged.

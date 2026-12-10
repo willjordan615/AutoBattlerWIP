@@ -1,17 +1,17 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-particle-texture-5922';
+import {drawMenuTerrain,drawMenuTerrainPrompt,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-larger-terrain-5923';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-particle-texture-5922';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-particle-texture-5922';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-particle-texture-5922';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-particle-texture-5922';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-particle-texture-5922';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-particle-texture-5922';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-particle-texture-5922';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-particle-texture-5922';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-larger-terrain-5923';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-larger-terrain-5923';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-larger-terrain-5923';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-larger-terrain-5923';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-larger-terrain-5923';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-larger-terrain-5923';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-larger-terrain-5923';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-larger-terrain-5923';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-particle-texture-5922';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-particle-texture-5922';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-larger-terrain-5923';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-larger-terrain-5923';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
