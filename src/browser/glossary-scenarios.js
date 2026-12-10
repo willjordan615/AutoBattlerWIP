@@ -31,7 +31,7 @@ const notes={
  dodge:'An incoming projectile is already in flight toward the blue fighter. Watch the evasive roll.',
  backstep:'An enemy is about to release a committed melee attack. Watch the retreat without invulnerability.',
  dash:'The opponent starts beyond attack range. Watch for the positioning burst.',
- intercept:'The ally is threatened by a nearby enemy. Watch the equipped fighter intervene.',
+ intercept:'A bruiser winds up against a ranged ally. Watch the blue protector dash in, raise its shield and block the hit; compare without Intercept.',
  followthrough:'Watch the blue fighter pass entirely through the defender and clear its far side before the bonus attack.',
  disengage:'The blue ranged fighter attacks under close pressure. Watch for an advantageous retreat.',
  knockback:'Watch the struck opponent move away from the attacker on contact.',
@@ -69,7 +69,7 @@ function equip(match,card){match.phase='draft';match.draft={pool:[{...card,uid:'
 export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  const k=card.key,t=type|| (ranged.has(k)?'ranged':['flank','backstep','followthrough','dash','recuperation','opportunist','pathfinder'].includes(k)?'rogue':'bruiser'),match=createMatch([t,'bruiser'],716);
  const blue=match.players[0],red=match.players[1];
- if(support.has(k))blue.squad.push(makeChassis('rogue'));
+ if(support.has(k))blue.squad.push(makeChassis(k==='intercept'?'ranged':'rogue'));
  if(k==='recuperation'||k==='opportunist')match.players.push({name:'Rival',hp:100,squad:[makeChassis('bruiser')]});
  else if(crowd.has(k)||card.kind==='target'&&k!=='pathfinder')red.squad.push(makeChassis('rogue'));
  if(k==='recuperation')blue.squad[0].passives.push('regen');
@@ -119,7 +119,8 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(k==='range'){place(hero,250,260,0);place(foes[0],250+(t==='ranged'?173:78),260,1);commit(hero,foes[0],.15);}
  if(k==='area'){place(hero,250,260,0);place(foes[0],t==='ranged'?375:329,t==='ranged'?277:260,1);commit(hero,{...foes[0],y:260},.15);}
  if(k==='projectiles'){place(hero,250,260,0);place(foes[0],t==='ranged'?365:295,260,1);place(foes[1],t==='ranged'?365:260,t==='ranged'?286:318,1);commit(hero,foes[0],.1);}
- if(k==='aegis'||k==='intercept'||k==='vanguard'||k==='taunt'){place(hero,270,270,.2);place(allies[0],335,260,1);place(foes[0],373,260,0);foes[0].focus=allies[0].id;commit(foes[0],allies[0],.23);}
+ if(k==='intercept'){place(hero,260,305,1);place(allies[0],265,260,1);place(foes[0],200,260,0);commit(foes[0],allies[0],.08);}
+ if(k==='aegis'||k==='vanguard'||k==='taunt'){place(hero,270,270,.2);place(allies[0],335,260,1);place(foes[0],373,260,0);foes[0].focus=allies[0].id;commit(foes[0],allies[0],.23);}
  if(k==='expose'||k==='resonance'){place(hero,300,265,k==='resonance'?.55:0);place(allies[0],335,220,k==='resonance'?0:.55);place(foes[0],350,260,1.5);}
  if(k==='opener'){place(foes[0],hero.x+48,hero.y,1.1);place(foes[1],hero.x+42,hero.y+35,0);}
  if(k==='restless'){place(hero,300,260,0);place(foes[0],345,260,.9);place(foes[1],345,302,.9);}
