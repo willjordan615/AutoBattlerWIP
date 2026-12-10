@@ -112,7 +112,7 @@ export function armoryAttackVariant(type,value){const clips=ARMORY_ATTACK_VARIAN
 // Each clip has a burst silhouette and a landing/settle silhouette.
 // The actual world position is always supplied by the engine.
 export const ARMORY_MOBILITY_LABELS=Object.freeze({dash:'Dash',dodge:'Dodge roll',backstep:'Backstep',flank:'Flank',intercept:'Intercept',followthrough:'Follow-through',disengage:'Disengage'});
-export const ARMORY_MOBILITY_DURATION=Object.freeze({dash:.40,dodge:.38,backstep:.44,flank:.46,intercept:.32,followthrough:.30,disengage:.30});
+export const ARMORY_MOBILITY_DURATION=Object.freeze({dash:.40,dodge:.38,backstep:.44,flank:.46,intercept:.40,followthrough:.30,disengage:.30});
 // Each action has its own silhouette and timing, not just a lean offset.
 // Positive body tilt leads forward; boot translations are local to the coin.
 const MOBILITY_POSES=Object.freeze({
@@ -359,6 +359,7 @@ export function normalizeArmoryPose(value){
  if(Number.isFinite(value?.rollAngle)){const v=Math.round(clamp(value.rollAngle,-TAU,TAU)/TAU*16);if(v%16)extra.rollAngle=v*TAU/16;}
  if(Number.isFinite(value?.rollTuck)){const v=Math.round(clamp(value.rollTuck,0,1)*8)/8;if(v)extra.rollTuck=v;}
  if(value?.freeFarHand===true)extra.freeFarHand=true;
+ if(value?.interceptShield===true)extra.interceptShield=true;
  if(value?.front===true)extra.front=true;if(value?.bowDraw===true)extra.bowDraw=true;
  return {name:Object.hasOwn(poses,name)?name:'idle',near:angle(value?.near),far:angle(value?.far),...(bodyAngle?{bodyAngle}:{}),...extra};
 }
@@ -396,6 +397,10 @@ function segment(a,b,t,steps,ease=false){
 }
 const readyPose=readyPoseKey;
 export function sampleArmoryMobility(type,ability,progress,base=null){
+ if(ability==='intercept'){
+  const p=sampleArmoryMobility(type,'dash',progress,base);
+  return progress>=.18&&progress<.83?normalizeArmoryPose({...p,interceptShield:true,farShape:'raised',far:-.55,farHand:7}):p;
+ }
  type=role(type);const keys=mobilityKeys(type,ability),[ready,burst,land]=keys,end=base||ready,t=clamp(progress,0,1);
  if(ability==='dodge'){
   // A full intentional turn, rather than shortest-angle interpolation.
