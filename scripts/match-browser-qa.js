@@ -254,6 +254,7 @@ try{
  await page.waitForFunction(s=>document.querySelector('#arena').dataset.poseSignature!==s,signature,{timeout:10000});
  await page.waitForFunction(p=>document.querySelector('#arena').toDataURL()!==p,pixels,{timeout:10000});
  assert.ok(Number(await living.getAttribute('data-visible-enemies'))>0,'initial portrait shot contains visible challengers');
+ await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.visibleEnemies)>=6,null,{timeout:10000});
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.attacks)>0,null,{timeout:15000});
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.animatedAttackFrames)>0,null,{timeout:15000});
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.defeats)>0,null,{timeout:20000});

@@ -29,7 +29,7 @@ test('showcase never runs over enemies, projectiles or hostile zones, and respec
 });
 test('endless menu clears a wave, celebrates, then resumes fighting',()=>{
  const e=createMenuEncounter(['bruiser','rogue','ranged'].map(makeChassis),2026);
- const s=createMenuShowcase({emotesFor:(_,g)=>available[g]||[],handPoint,firstBreak:6,interval:8});
+ const s=createMenuShowcase({emotesFor:(_,g)=>available[g]||[],handPoint,firstBreak:12,interval:22,maxDrain:24});
  let resumed=false;
  for(let i=0;i<2400;i++){
   e.step({holdSpawns:s.holdSpawns(e.battle.time)});s.update(e.battle);

@@ -17,7 +17,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const ctx=canvas.getContext('2d'),particles=createParticles();
  let active=false,suspended=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
- const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint});
+ const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint,firstBreak:12,interval:22,maxDrain:24});
  // Use the same saved graphics preference as the regular combat renderer.
  const reduced=()=>settingsFor().reducedMotion;
  const paused=()=>settingsFor().livingMenu===false;

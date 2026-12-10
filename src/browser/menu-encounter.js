@@ -5,7 +5,8 @@ import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=2026-1
 
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
-export const MENU_ENEMY_CAP=9;
+export const MENU_ENEMY_CAP=30;
+export const MENU_OPENING_ENEMIES=6;
 export const MENU_ENEMY_BODY='withered';
 const copy=v=>JSON.parse(JSON.stringify(v));
 const fallback=()=>TYPES.map(makeChassis);
@@ -58,9 +59,9 @@ export function recordMenuSurvival(storage,run,seconds,kills){
 // ramp over several minutes; bound simultaneous actors and keep shambling speed.
 export function menuDifficulty(seconds){
  const t=Math.max(0,seconds-20);
- return {hp:Math.min(280,10+.23*t+.0005*t*t),damage:Math.min(34,1+.042*t),
-  speed:Math.min(32,24+.014*t),cap:Math.min(MENU_ENEMY_CAP,2+Math.floor(t/45)),
-  interval:Math.max(.85,2.15-t*.003),wave:1+Math.floor(Math.max(0,seconds)/30)};
+ return {hp:Math.min(280,10+.14*t+.0003*t*t),damage:Math.min(34,1+.025*t),
+  speed:Math.min(32,24+.014*t),cap:Math.min(MENU_ENEMY_CAP,12+Math.floor(t/12)),
+  interval:Math.max(.30,.60-t*.0015),batch:Math.min(4,2+Math.floor(t/60)),wave:1+Math.floor(Math.max(0,seconds)/30)};
 }
 function mook(type,d=menuDifficulty(0)){
  const c=makeChassis(type),base=CHASSIS[type];
@@ -82,7 +83,8 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   const fit=outfitForChassis(outfit,u.type);if(fit)u.menuOutfitOverride=fit;
  }
  const retired=new Map();let nextSpawn=0,finishedAt=null,kills=0;
- function addEnemy(opening=false){
+ function addEnemy(openingIndex=null){
+  const opening=openingIndex!==null;
   const difficulty=menuDifficulty(battle.time);
   if(battle.units.filter(u=>u.owner===1&&u.hp>0).length>=difficulty.cap)return false;
   const slot=Array.from({length:MENU_ENEMY_CAP},(_,i)=>100+i).find(id=>
@@ -102,7 +104,7 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   let placed=false;
   for(let attempt=0;attempt<36;attempt++){
    // Opening challengers arrive from the upper part of the visible scene.
-   const angle=opening?-Math.PI/2+(slot===100?-.55:.55)+(random()-.5)*.2:random()*Math.PI*2;
+   const angle=opening?-Math.PI/2+(openingIndex/(MENU_OPENING_ENEMIES-1)-.5)*Math.PI*.84+(random()-.5)*.24:random()*Math.PI*2;
    const distance=opening?172+random()*28:155+random()*85;
    enemy.x=anchor.x+Math.cos(angle)*distance;enemy.y=anchor.y+Math.sin(angle)*distance;
    bound(enemy,battle.arena);
@@ -112,13 +114,16 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   if(!placed)return false;
   battle.units.push(enemy);return true;
  }
- addEnemy(true);addEnemy(true);nextSpawn=2;
+ for(let i=0;i<MENU_OPENING_ENEMIES;i++)addEnemy(i);
+ nextSpawn=menuDifficulty(0).interval;
  function step({holdSpawns=false}={}){
   if(finishedAt!==null){battle.time+=STEP;battle.tick++;battle.visualEvents=[];return [];}
   // The regular tick retains its ordinary fixed timestep. Its round result is
   // deliberately discarded; this state never enters match orchestration.
   if(!holdSpawns&&battle.time>=nextSpawn){
-   addEnemy();nextSpawn=battle.time+menuDifficulty(battle.time).interval+random()*.45;
+   const d=menuDifficulty(battle.time);
+   for(let i=0;i<d.batch;i++)if(!addEnemy())break;
+   nextSpawn=battle.time+d.interval+random()*.12;
   }
   const noOpponents=!battle.units.some(u=>u.owner===1&&u.hp>0);
   tick(battle,STEP);
