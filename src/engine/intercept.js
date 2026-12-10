@@ -102,9 +102,9 @@ export function forecastInterceptContact(state,shot,from,to,travel){
 export function interceptLandingPlan(state,u,p){
  const travel=distance(u,p),budget=interceptRange(u,state.interceptRangeFloor??48);
  if(travel<=1||travel>budget+1e-8)return null;
- if(legal(state,u,p))return {travel,cost:travel,push:0,actors:state.units};
- if(!state.interceptPush)return null;
  const blockers=state.units.filter(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+5);
+ if(!blockers.length&&legal(state,u,p))return {travel,cost:travel,push:0,actors:state.units};
+ if(!state.interceptPush)return null;
  if(blockers.length!==1||blockers[0].owner===u.owner)return null;
  const enemy=blockers[0],gap=radiusOf(enemy)+radiusOf(u)+5.01;
  const d=distance(p,enemy);
@@ -149,7 +149,7 @@ export function interceptMeleeRelease(state,source,angle,st,victims){
   for(const u of state.units){
    if(!eligible(state,u,ally)||victims.includes(u))continue;
    measure(state,u,'intercept','eligibleMeleeChecks');
-   const gap=radiusOf(u)+radiusOf(ally)+4;
+   const gap=radiusOf(u)+radiusOf(ally)+5.01;
    for(const spacing of [gap,gap+8,gap+16])for(const offset of [0,.35,-.35,.65,-.65,1,-1]){
     const p={x:ally.x+Math.cos(bearing+offset)*spacing,y:ally.y+Math.sin(bearing+offset)*spacing};
     if(distance(source,p)>=distance(source,ally))continue;
