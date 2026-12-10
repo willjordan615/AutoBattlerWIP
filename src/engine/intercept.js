@@ -23,7 +23,7 @@ export function interceptRange(u,min=48){
 function eligible(state,u,ally){
  return u!==ally&&u.hp>0&&u.owner===ally.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&
   (u.mobilityCd?.intercept||0)<=state.time&&u.revisedMobilityAt!==state.time&&
-  !(u.evadingUntil>state.time)&&!(u.ricochetStunUntil>state.time);
+  !(u.evadingUntil>state.time)&&!(u.ricochetStunUntil>state.time)&&!u.interceptHold;
 }
 function legal(state,u,p){
  const d=distance(u,p);
