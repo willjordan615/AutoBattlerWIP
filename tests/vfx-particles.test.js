@@ -147,3 +147,40 @@ test('movement particles persist through decorated snapshots, land on schedule a
  sample(.8,5,[event],{reducedMotion:true});assert.equal(p.active.length,0);
  const saver=createParticles();saver.sync({time:0,tick:0,units:[],visualEvents:[event]},{qualityFps:20});assert.equal(saver.active.length,0);
 });
+
+import {makeParticleTexture,PARTICLE_TEXTURE_SIZE} from '../src/browser/vfx-webgl.js';
+test('GPU lookup texture reproduces radial alpha and highlight to byte precision',()=>{
+ const n=PARTICLE_TEXTURE_SIZE,bytes=makeParticleTexture();
+ assert.equal(bytes.length,n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const d=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1),s=Math.max(0,Math.min(1,(d-.65)/.35)),edge=1-s*s*(3-2*s);
+  const core=Math.exp(-9*d*d),halo=Math.exp(-3.5*d*d),i=(y*n+x)*4;
+  for(const glow of [0,.4,1]){
+   const original=(core*.55+halo*(.20+.20*glow))*edge;
+   const sampled=(bytes[i]*.55+bytes[i+1]*(.20+.20*glow))/255;
+   assert.ok(Math.abs(original-sampled)<=.5/255+.000001);
+  }
+  assert.ok(Math.abs(core-bytes[i+2]/255)<=.5/255+.000001);
+  assert.equal(bytes[i+3],255);
+ }
+ assert.equal(bytes[0],0);assert.equal(bytes[1],0);
+});
+test('particle GPU uploads its texture once, batches all particles and restores after context loss',()=>{
+ let uploads=0,draws=0,lastCount=0,firstPixels=null,programs=0,composites=0,lost=false;
+ const handlers={},gl=new Proxy({
+  NO_ERROR:0,ALIASED_POINT_SIZE_RANGE:1,
+  getParameter:()=>[1,128],getShaderParameter:()=>true,getProgramParameter:()=>true,
+  createShader:()=>({}),createProgram:()=>{programs++;return {};},createBuffer:()=>({}),createTexture:()=>({}),
+  getError:()=>0,getUniformLocation:()=>({}),getAttribLocation:()=>0,isContextLost:()=>lost,
+  texImage2D(...args){uploads++;const data=args.at(-1);if(firstPixels)assert.equal(data,firstPixels);else firstPixels=data;assert.equal(data.length,64*64*4);},
+  drawArrays(_mode,_first,count){draws++;lastCount=count;}
+ },{get:(target,key)=>key in target?target[key]:()=>{}});
+ const canvas={width:0,height:0,getContext:()=>gl,addEventListener:(name,handler)=>{handlers[name]=handler;}};
+ const gpu=createParticleGPU({makeCanvas:()=>canvas}),ctx={drawImage(){composites++;}};
+ const p=createParticles();p.setBudget(600);for(let i=0;i<100;i++)p.emit('impact',100,100);
+ assert.equal(p.active.length,600);assert.equal(gpu.prepare(),true);
+ for(let i=0;i<5;i++)assert.equal(gpu.draw(ctx,p.active),true);
+ assert.equal(uploads,1);assert.equal(programs,1);assert.equal(draws,5);assert.equal(lastCount,600);assert.equal(composites,5);
+ lost=true;let prevented=false;handlers.webglcontextlost({preventDefault(){prevented=true;}});assert.ok(prevented);assert.equal(gpu.draw(ctx,p.active),false);
+ lost=false;handlers.webglcontextrestored();assert.equal(gpu.draw(ctx,p.active),true);assert.equal(uploads,2);assert.equal(programs,2);assert.equal(draws,6);
+});

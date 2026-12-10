@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-round-terrain-5921';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-particle-texture-5922';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
