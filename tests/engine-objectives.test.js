@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,spawn,makeChassis,stats,tick,STEP} from '../src/simulation.js';
-import {objectiveProposals,selectObjective,objectiveCompetence,coverReentry} from '../src/engine/objectives.js?v=engine-360-r16';
+import {objectiveProposals,selectObjective,objectiveCompetence,coverReentry,recoveryOverlapCost} from '../src/engine/objectives.js?v=engine-360-r16';
 import {planTerrainRoute,routeAction,forecastWalk} from '../src/engine/terrain-route.js?v=engine-360-r16';
 import {exploreWithoutTarget} from '../src/engine/exploration.js?v=engine-360-r16';
 function fixture(){
@@ -162,4 +162,35 @@ test('production cover reentry is enabled without diagnostic flags; explicit dis
  a.u.chassis.passives.push('regen');
  assert.equal(selectObjective(a.b,a.u,a.e,stats(a.u),[a.e]).kind,'rejoin');
  assert.equal(selectObjective(b.b,b.u,b.e,stats(b.u),[b.e]).kind,'recover');
+});
+
+test('coordinated recovery discounts redundant optional cover for the healthier ally',()=>{
+ const {b,u,a,e}=coverFixture();b.coordinatedRecovery=true;
+ a.hp=a.maxHp*.48;u.hp=u.maxHp*.18;
+ u.objectivePlan={kind:'recover',terrain:u.terrainGoal};
+ const p={kind:'recover',terrain:{kind:'cover'},point:{x:258,y:240},score:3.5};
+ assert.ok(recoveryOverlapCost(b,a,stats(a),[e],p)>0);
+ assert.equal(recoveryOverlapCost(b,u,stats(u),[e],p),0);
+ assert.equal(recoveryOverlapCost(b,a,stats(a),[e],{...p,terrain:{kind:'heal'}}),0);
+ assert.equal(recoveryOverlapCost(b,a,stats(a),[e],{...p,kind:'escape'}),0);
+ b.coordinatedRecovery=false;
+ assert.equal(recoveryOverlapCost(b,a,stats(a),[e],p),0);
+});
+test('two critically injured allies retain emergency recovery choices',()=>{
+ const {b,u,a,e}=coverFixture();b.coordinatedRecovery=true;
+ u.hp=u.maxHp*.04;a.hp=a.maxHp*.08;
+ u.objectivePlan={kind:'recover',terrain:u.terrainGoal};
+ assert.equal(recoveryOverlapCost(b,a,stats(a),[e],{kind:'recuperate',point:u.terrainGoal.point}),0);
+});
+test('recovery priority can rotate as allies recover',()=>{
+ const {b,u,a,e}=coverFixture();b.coordinatedRecovery=true;
+ u.hp=u.maxHp*.18;a.hp=a.maxHp*.48;
+ u.objectivePlan={kind:'recover',terrain:u.terrainGoal};a.objectivePlan={kind:'recuperate',point:{x:a.x,y:a.y}};
+ const p={kind:'recuperate',point:u.terrainGoal.point};
+ assert.ok(recoveryOverlapCost(b,a,stats(a),[e],p)>0);
+ // Exchange their health and positions to give the original retreating
+ // fighter a usable engagement. Priority should follow need, not identity.
+ const pos={x:u.x,y:u.y};u.x=a.x;u.y=a.y;a.x=pos.x;a.y=pos.y;
+ u.hp=u.maxHp*.68;a.hp=a.maxHp*.18;
+ assert.ok(recoveryOverlapCost(b,u,stats(u),[e],p)>0);
 });

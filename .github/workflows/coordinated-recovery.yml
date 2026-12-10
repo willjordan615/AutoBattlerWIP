@@ -1,0 +1,26 @@
+name: Coordinated recovery probes
+on:
+  pull_request:
+    paths:
+      - 'src/engine/objectives.js'
+      - 'tests/engine-objectives.test.js'
+      - 'scripts/coordinated-recovery-probes.js'
+      - '.github/workflows/coordinated-recovery.yml'
+  workflow_dispatch:
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/engine-objectives.test.js
+      - run: |
+          node scripts/coordinated-recovery-probes.js > coordinated-recovery.json
+          node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('coordinated-recovery.json')).aggregate)console.log('RECOVERY '+JSON.stringify(row));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coordinated-recovery
+          path: coordinated-recovery.json
