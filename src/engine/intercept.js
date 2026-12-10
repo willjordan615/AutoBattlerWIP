@@ -47,10 +47,16 @@ export function interceptProjectileContact(state,shot,from,to,ally,contactTime){
  const along=(ally.x-from.x)*shot.vx+(ally.y-from.y)*shot.vy;
  for(const u of state.units){
   if(!eligible(state,u,ally)||shot.hitIds.has(u.id)||shot.volley.hitIds.has(u.id))continue;
+  measure(state,u,'intercept','eligibleProjectileChecks');
   const gap=radiusOf(u)+radiusOf(ally)+4;
   const side=radiusOf(u)+shot.radius;
-  for(const extra of [0,5,10,16])for(const lateral of [0,side*.45,-side*.45,side*.75,-side*.75]){
-   const t=Math.max(0,along-gap-extra),p={x:from.x+shot.vx*t-shot.vy*lateral,y:from.y+shot.vy*t+shot.vx*lateral};
+  const segmentLength=distance(from,to),projection=(u.x-from.x)*shot.vx+(u.y-from.y)*shot.vy;
+  const limit=Math.max(0,Math.min(along-gap,segmentLength+side*.5));
+  const clamp=t=>Math.max(0,Math.min(limit,t));
+  const longitudinal=[...new Set([clamp(projection),clamp(along-gap),clamp(along-gap-8),clamp(along-gap-16),clamp(segmentLength*.5),0])];
+  const nearSide=Math.sign((u.y-from.y)*shot.vx-(u.x-from.x)*shot.vy)||1;
+  for(const t of longitudinal)for(const lateral of [0,nearSide*side*.45,nearSide*side*.75,-nearSide*side*.45,-nearSide*side*.75]){
+   const p={x:from.x+shot.vx*t-shot.vy*lateral,y:from.y+shot.vy*t+shot.vx*lateral};
    if(!legal(state,u,p))continue;
    const hit=segmentCircleHit(from,to,p,radiusOf(u)+shot.radius);
    if(hit===null||hit>=contactTime-1e-8)continue;
@@ -64,6 +70,28 @@ export function interceptProjectileContact(state,shot,from,to,ally,contactTime){
  return {unit:best.u,time:best.hit};
 }
 
+
+// Look only a short interval ahead. Execute the burst only if the fighter
+// can enter the *current* swept segment, so no shield reservation or phantom
+// damage redirection is needed. Walls and nearer bodies remain authoritative.
+export function forecastInterceptContact(state,shot,from,to,travel){
+ if(state.interceptRework===false||shot.interceptedBy!=null||shot.groundPoint)return null;
+ if(!state.units.some(u=>u.hp>0&&u.owner!==shot.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&(u.mobilityCd?.intercept||0)<=state.time))return null;
+ const reach=Math.min(shot.remaining,Math.max(travel,shot.speed*.18));
+ if(reach<=travel+1e-8)return null;
+ const end={x:from.x+shot.vx*reach,y:from.y+shot.vy*reach};
+ let next=null;
+ for(const ally of state.units){
+  if(ally.hp<=0||ally.owner===shot.owner||shot.hitIds.has(ally.id))continue;
+  const t=segmentCircleHit(from,end,ally,radiusOf(ally)+shot.radius);
+  if(t===null)continue;
+  if(!next||t<next.t)next={ally,t};
+ }
+ if(!next||next.t*reach<=travel||!projectileLine(from,{x:from.x+(end.x-from.x)*next.t,y:from.y+(end.y-from.y)*next.t},state.arena,shot.radius))return null;
+ // Contact time expressed in units of the actual current segment; >1 here.
+ return interceptProjectileContact(state,shot,from,to,next.ally,next.t*reach/travel);
+}
+
 // Re-evaluate the real melee footprint after placing a protector. A wider
 // piercing footprint may still include the original threatened ally.
 export function interceptMeleeRelease(state,source,angle,st,victims){
@@ -73,9 +101,10 @@ export function interceptMeleeRelease(state,source,angle,st,victims){
   const bearing=Math.atan2(source.y-ally.y,source.x-ally.x);
   for(const u of state.units){
    if(!eligible(state,u,ally)||victims.includes(u))continue;
+   measure(state,u,'intercept','eligibleMeleeChecks');
    const gap=radiusOf(u)+radiusOf(ally)+4;
-   for(const offset of [0,.35,-.35,.65,-.65,1,-1]){
-    const p={x:ally.x+Math.cos(bearing+offset)*gap,y:ally.y+Math.sin(bearing+offset)*gap};
+   for(const spacing of [gap,gap+8,gap+16])for(const offset of [0,.35,-.35,.65,-.65,1,-1]){
+    const p={x:ally.x+Math.cos(bearing+offset)*spacing,y:ally.y+Math.sin(bearing+offset)*spacing};
     if(distance(source,p)>=distance(source,ally)||!legal(state,u,p))continue;
     const proxy={...u,...p};
     const after=meleeAttackTargets(state,source,angle,st,state.units.map(a=>a===u?proxy:a));
