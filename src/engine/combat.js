@@ -1,6 +1,6 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
-import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier} from './config.js?v=engine-360-r16';
-import {attackLine,clearLine,distance,inRearSector} from './geometry.js?v=engine-360-r16';
+import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
+import {attackLine,clearLine,distance,inRearSector,projectileLine} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -22,10 +22,12 @@ export function startAttack(state,u,target){
  return true;
 }
 // A voluntary ground cast is a normal committed attack, not a bonus release.
-export function startGroundAttack(state,u,point,st){
- if(u.attack||u.cd>0||st.delivery!=='projectile'||!u.chassis.mods.hazardous||!point||distance(u,point)>st.range||!attackLine(u,point,state.arena,st))return false;
+export function startGroundAttack(state,u,point,st,plan=null){
+ if(u.attack||u.cd>0||st.delivery!=='projectile'||!u.chassis.mods.hazardous||!point||distance(u,point)>st.range||!attackLine(u,point,state.arena,st)||!projectileLine(u,point,state.arena,PROJECTILE_RADIUS+Math.max(0,st.area)*3))return false;
  u.facing=Math.atan2(point.y-u.y,point.x-u.x);
  u.attack={phase:'windup',elapsed:0,direction:u.facing,locked:false,targetId:null,groundPoint:{x:point.x,y:point.y}};
+ measure(state,u,'hazardous','groundCastStarted');
+ if(plan?.finishing){(u.groundFinishAttempts||={})[plan.targetId]=true;measure(state,u,'hazardous','finishingCastStarted');}
  return true;
 }
 export function advanceAttack(state,u,target,st,dt,attacks){
@@ -56,7 +58,9 @@ export function advanceAttack(state,u,target,st,dt,attacks){
    const dx=Math.cos(attack.direction),dy=Math.sin(attack.direction);
    if(attack.groundPoint){
     const p=attack.groundPoint,d=distance(u,p);
-    if(d>1e-6&&d<=st.range&&attackLine(u,p,state.arena,st))spawnProjectileVolley(state,u,{id:null,x:p.x,y:p.y},st,Math.atan2(p.y-u.y,p.x-u.x),attackId,false,false,p);
+    if(d>1e-6&&d<=st.range&&attackLine(u,p,state.arena,st)&&projectileLine(u,p,state.arena,PROJECTILE_RADIUS+Math.max(0,st.area)*3)){
+     spawnProjectileVolley(state,u,{id:null,x:p.x,y:p.y},st,Math.atan2(p.y-u.y,p.x-u.x),attackId,false,false,p);measure(state,u,'hazardous','groundCastReleased');
+    }else measure(state,u,'hazardous','groundCastInvalidAtRelease');
    }else spawnProjectileVolley(state,u,{id:attack.targetId,x:u.x+dx*st.range,y:u.y+dy*st.range},st,attack.direction,attackId,!!attack.followthroughBonus,!!attack.flankBonus);
   }else{
    const victims=meleeAttackTargets(state,u,attack.direction,st);

@@ -80,8 +80,9 @@ export function advanceProjectiles(state,dt,attacks=[]){
    const moved=travel*fraction;
    shot.x=from.x+shot.vx*moved;shot.y=from.y+shot.vy*moved;
    shot.remaining-=moved;shot.distanceTraveled=(shot.distanceTraveled||0)+moved;shot.segmentDistance=(shot.segmentDistance||0)+moved;frameTravel-=moved;travel-=moved;
-   if(!collision){active=shot.remaining>1e-7;if(!active&&shot.groundPoint&&distance(shot,shot.groundPoint)<.01&&placeHazardousPatch(state,shot.source,shot,shot.volley.attackId)){shot.volley.presentationContact=true;state.visualEvents.push({kind:'impact',x:shot.x,y:shot.y,owner:shot.owner});measure(state,shot.source,'hazardous','groundPatches');}break}
+   if(!collision){break}
    if(collision.kind==='wall'){
+    if(shot.groundPoint)measure(state,shot.source,'hazardous','groundCastBlocked');
     shot.source.combatStats&&(shot.source.combatStats.wallHits++);
     state.visualEvents.push({kind:'wallImpact',x:shot.x,y:shot.y,owner:shot.owner});
     if(shot.bounces>0&&collision.wall){
@@ -105,6 +106,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
     active=false;break;
    }
    const victim=collision.unit;
+   if(shot.groundPoint)measure(state,shot.source,'hazardous','groundCastContacts');
    shot.hitIds.add(victim.id);
    if(!shot.volley.hitIds.has(victim.id)){
     shot.volley.hitIds.add(victim.id);
@@ -118,7 +120,7 @@ export function advanceProjectiles(state,dt,attacks=[]){
     shot.landedCount++;if(shot.bounced)measure(state,shot.source,'ricochet','postBounceContacts');if(shot.source.chassis.mods.velocity){measure(state,shot.source,'velocity','projectileContacts');measure(state,shot.source,'velocity','nominalTravelSecondsSaved',shot.distanceTraveled/PROJECTILE_SPEED-shot.distanceTraveled/shot.speed);}
     if(shot.source.combatStats&&victim.id!==shot.aimedAtId)shot.source.combatStats.interceptions++;
     attacks.push({source:shot.source,target:victim,projectile:true,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
-     attackOrigin:shot.volley.origin,attackDirection:shot.volley.direction,postBounce:!!shot.bounced,
+     attackOrigin:shot.volley.origin,attackDirection:shot.volley.direction,postBounce:!!shot.bounced,...(shot.groundPoint?{groundCast:true}:{}),
      rearHit:inRearSector(victim,-shot.vx,-shot.vy),
       rawDamage:shot.damage,damage:Math.max(1,shot.damage-stats(victim).defense),
      knockback:shot.knockback,taunt:shot.taunt,deliveredBy});
@@ -127,6 +129,15 @@ export function advanceProjectiles(state,dt,attacks=[]){
    if(shot.penetration<=0){active=false;break}
    shot.penetration--;
    // Continue the residual segment, with the same collider excluded.
+  }
+  // Resolve the ground endpoint exactly once, including a piercing contact
+  // that consumes the final fraction of this tick. A wall or terminating
+  // token contact still wins over ground arrival.
+  if(active&&shot.remaining<=1e-7&&shot.groundPoint&&distance(shot,shot.groundPoint)<.01){
+   measure(state,shot.source,'hazardous','groundCastArrived');
+   if(placeHazardousPatch(state,shot.source,shot.groundPoint,shot.volley.attackId)){
+    shot.volley.presentationContact=true;state.visualEvents.push({kind:'impact',x:shot.x,y:shot.y,owner:shot.owner});measure(state,shot.source,'hazardous','groundPatches');
+   }else measure(state,shot.source,'hazardous','groundCastCooldownDenied');
   }
   if(shot.volley.terrainBlocked)blockedVolleys.set(shot.volley,shot);
   if(active&&shot.remaining>1e-7)remaining.push(shot);

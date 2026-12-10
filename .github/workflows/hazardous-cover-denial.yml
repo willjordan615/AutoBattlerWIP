@@ -1,0 +1,24 @@
+name: Hazardous cover denial probes
+on:
+  pull_request:
+    paths:
+      - 'src/engine/**'
+      - 'scripts/hazardous-cover-denial-probes.js'
+      - '.github/workflows/hazardous-cover-denial.yml'
+  workflow_dispatch:
+jobs:
+  cover-denial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node scripts/hazardous-cover-denial-probes.js > hazardous-cover-denial.json
+          node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('hazardous-cover-denial.json')).aggregate)console.log('COVER '+JSON.stringify(row));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hazardous-cover-denial
+          path: hazardous-cover-denial.json
