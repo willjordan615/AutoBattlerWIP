@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,advanceProjectiles,resolveAttackModules,stats,startAttack,advanceAttack,ATTACK_TIMING} from '../src/simulation.js';
-import {interceptCooldown,interceptRange} from '../src/engine/intercept.js';
+import {interceptCooldown,interceptRange,interceptLandingPlan,interceptMeleeRelease} from '../src/engine/intercept.js';
 import {sampleArmoryMobility} from '../src/armory-motion.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
 
@@ -103,4 +103,59 @@ test('an obstacle that blocks the threatening path does not trigger an intercept
  const hits=advanceProjectiles(state,.3);
  assert.equal(hits.length,0);
  assert.equal(guard.mobilityCd.intercept,undefined);
+});
+
+function crowdedFixture(){
+ const state=projectileFixture(ARENAS[0],['bruiser','ranged','bruiser']);
+ const [enemy,ally,guard]=state.units;
+ state.time=1;state.interceptPush=true;ally.owner=guard.owner=1;
+ Object.assign(enemy,{x:100,y:200});
+ Object.assign(ally,{x:166,y:200});
+ Object.assign(guard,{x:130,y:238});
+ guard.chassis.mods.intercept=1;
+ return {state,enemy,ally,guard};
+}
+test('shared Intercept movement budget pays twice the necessary opposing displacement',()=>{
+ const {state,enemy,guard}=crowdedFixture(),p={x:130,y:200};
+ const original={x:enemy.x,y:enemy.y};
+ const plan=interceptLandingPlan(state,guard,p);
+ // 38 travel + 2*5.01 push exceeds 48.
+ assert.equal(plan,null);
+ guard.y=234;
+ const shorter=interceptLandingPlan(state,guard,p);
+ assert.ok(shorter&&shorter.push>0);
+ assert.ok(Math.abs(shorter.cost-(shorter.travel+2*shorter.push))<1e-8);
+ assert.ok(shorter.cost<=interceptRange(guard));
+ assert.deepEqual({x:enemy.x,y:enemy.y},original,'planning is side-effect free');
+ state.interceptPush=false;
+ assert.equal(interceptLandingPlan(state,guard,p),null);
+});
+test('Resolve and Anchor increase displacement cost without shortening ordinary travel',()=>{
+ const {state,enemy,guard}=crowdedFixture(),p={x:130,y:200};
+ guard.y=234;
+ assert.ok(interceptLandingPlan(state,guard,p));
+ enemy.chassis.mods.resolve=1;
+ assert.equal(interceptLandingPlan(state,guard,p),null);
+ enemy.chassis.mods.resolve=0;enemy.anchorUntil=2;
+ assert.equal(interceptLandingPlan(state,guard,p),null);
+});
+test('interposition cannot push opponents into walls or push allied tokens',()=>{
+ const {state,enemy,guard}=crowdedFixture(),p={x:130,y:200};
+ guard.y=234;
+ state.arena={name:'Push wall',obstacles:[{x:76,y:175,w:5,h:50}]};
+ assert.equal(interceptLandingPlan(state,guard,p),null);
+ state.arena=ARENAS[0];enemy.owner=guard.owner;
+ assert.equal(interceptLandingPlan(state,guard,p),null);
+});
+test('a successful pushed melee interception still requires the actual attack footprint',()=>{
+ const {state,enemy,ally,guard}=crowdedFixture();
+ guard.y=234;guard.chassis.mods.intercept=2;
+ const before={x:enemy.x,y:enemy.y};
+ state.moduleTelemetry={};
+ const {victims,blocker}=interceptMeleeRelease(state,enemy,0,stats(enemy),[ally]);
+ assert.equal(blocker,guard);
+ assert.deepEqual(victims,[guard]);
+ const m=state.moduleTelemetry[guard.id].intercept;
+ assert.ok(m.movementBudgetSpent<=interceptRange(guard));
+ assert.ok(Math.abs(Math.hypot(enemy.x-before.x,enemy.y-before.y)-(m.pushDistance||0))<1e-6);
 });
