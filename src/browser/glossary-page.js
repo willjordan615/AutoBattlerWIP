@@ -1,15 +1,15 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-09-cover-5910';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-09-cover-5910';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-09-recovery-5911';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-09-recovery-5911';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-09-cover-5910';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-09-cover-5910';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-09-cover-5910';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-09-cover-5910';
-import {drawArena} from './arena-renderer.js?v=2026-12-09-cover-5910';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-09-cover-5910';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-09-cover-5910';
-import {moduleMask} from './module-glyphs.js?v=2026-12-09-cover-5910';
-import {sceneSummonPose} from './summoning.js?v=2026-12-09-cover-5910';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-09-recovery-5911';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-09-recovery-5911';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-09-recovery-5911';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-09-recovery-5911';
+import {drawArena} from './arena-renderer.js?v=2026-12-09-recovery-5911';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-09-recovery-5911';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-09-recovery-5911';
+import {moduleMask} from './module-glyphs.js?v=2026-12-09-recovery-5911';
+import {sceneSummonPose} from './summoning.js?v=2026-12-09-recovery-5911';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

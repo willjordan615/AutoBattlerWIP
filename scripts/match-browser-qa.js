@@ -126,7 +126,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-09-cover-5910';
+  const tag='2026-12-09-recovery-5911';
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);

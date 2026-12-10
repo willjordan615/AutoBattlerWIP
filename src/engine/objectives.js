@@ -168,6 +168,44 @@ export function coverReentry(state,u,st,enemies){
  }
  return best;
 }
+// Optional recovery is a shared team resource. This shared adjustment
+// only discounts overlapping withdrawal when a fighter can still contribute.
+// It never changes emergency escape, terrain healing, attack locks or stats.
+export function optionalRecovery(p){
+ return p?.kind==='recuperate'||p?.kind==='recover'&&['cover','regroup'].includes(p.terrain?.kind);
+}
+export function recoveryOverlapCost(state,u,st,enemies,p){
+ if(state.coordinatedRecovery===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!enemies.length)return 0;
+ const allies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0);
+ if(!allies.length||groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return 0;
+ const priority=a=>1-a.hp/Math.max(1,a.maxHp)+(a.chassis.passives.includes('regen')?.18:0);
+ const withdrawing=allies.filter(a=>!a.attack&&(optionalRecovery(a.objectivePlan)||['cover','regroup'].includes(a.terrainGoal?.kind)));
+ if(!withdrawing.length)return 0;
+ // Prefer the more injured or better recovering ally. A small deterministic
+ // tie break avoids two identical units indefinitely deferring to each other.
+ const higher=withdrawing.filter(a=>priority(a)>priority(u)+.03||Math.abs(priority(a)-priority(u))<=.03&&a.id<u.id);
+ if(!higher.length)return 0;
+ // If all opponents are productively occupied by other factions, recovery
+ // can still be mutually beneficial. Avoid imposing a one-unit cover cap.
+ const independent=enemies.every(e=>enemies.some(o=>o.id===e.focus&&o.owner!==e.owner&&o.owner!==u.owner&&usable(state,e,o,stats(e))));
+ if(independent)return 0;
+ // Do not penalize a ranged recovery position that retains useful access.
+ if(p.kind!=='recuperate'&&p.point&&enemies.some(e=>distance(p.point,e)<=st.range&&attackLine(p.point,e,state.arena,st)))return 0;
+ // Check actual reachability before reducing the optional recovery score.
+ let reachable=false;
+ for(const e of enemies){
+  const route=engagementRoute(state,u,e,st);
+  if(!route)continue;
+  const f=forecastWalk(state,u,route.path);
+  if(f.seconds>2||f.damage>=u.hp*.2||groundDanger(state,u,route.point,1)>=1)continue;
+  if(balancedThreat(state,u,st,route.point,.45)>=u.hp*.65)continue;
+  reachable=true;break;
+ }
+ if(!reachable)return 0;
+ const otherActive=allies.length-withdrawing.length;
+ const survival=clamp((u.hp/u.maxHp-.12)/.35,0,1);
+ return Math.min(3.5,(otherActive===0?3.2:1.2)+.4*(higher.length-1))*survival;
+}
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
@@ -213,7 +251,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  proposals.push(...tacticalProfileProposals(state,u,st,enemies).filter(p=>!(refinedCover(state)&&rejoin&&p.kind==='recuperate')));
  if(!proposals.length)proposals.push({kind:'hold',score:0});
  if(!refined)return proposals;
- const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score));
+ const ranked=proposals.map(p=>riskAdjusted(state,u,p,skill,w)).filter(p=>Number.isFinite(p.score)).map(p=>{const cost=recoveryOverlapCost(state,u,st,enemies,p);return cost?{...p,score:p.score-cost,recoveryOverlapCost:cost}:p;});
  return ranked.length?ranked:[{kind:'hold',score:0}];
 }
 export function selectObjective(state,u,target,st,enemies,goal=null){
@@ -247,6 +285,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  opportunityEnded(state,u,previous,plan);
  if(plan.kind==='rejoin'&&previous?.kind!=='rejoin'){measure(state,u,'objective','coverReentry');if(plan.closing)measure(state,u,'objective','teamClosingReentry');}
  if(refinedCover(state)&&plan.kind==='rejoin'&&!u.coverReentryCommit){u.coverReentryCommit={targetId:plan.targetId,allyId:plan.allyId,started:state.time,until:state.time+3.1,attacks:u.combatStats?.attacks||0,closing:plan.closing};if(plan.trade)measure(state,u,'objective','regenTeamTrade');}
+ if(proposals.some(p=>p.recoveryOverlapCost>0)&&!optionalRecovery(plan))measure(state,u,'objective','coordinatedRecovery');
  if(!same(previous,plan))measure(state,u,'objective','switches');
  measure(state,u,'objective','evaluations');
  measure(state,u,'objective','selected:'+plan.kind);
