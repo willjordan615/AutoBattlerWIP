@@ -21,6 +21,15 @@ export function claimAttackEffect(source,key,attackId,now){
  return true;
 }
 
+export function hazardousRadius(source){return 18+Math.min(4,source.chassis.mods.hazardous||0)*3;}
+export function placeHazardousPatch(state,source,point,attackId){
+ const stacks=source.chassis.mods.hazardous||0;
+ if(!stacks||!claimAttackEffect(source,'hazardous',attackId,state.time))return false;
+ const own=state.zones.filter(z=>z.source.id===source.id);
+ if(own.length>=2){const oldest=own.sort((a,b)=>a.until-b.until)[0];state.zones.splice(state.zones.indexOf(oldest),1);}
+ state.zones.push({x:point.x,y:point.y,owner:source.owner,source,radius:hazardousRadius(source),dps:Math.min(10,2*stacks),until:state.time+2.5});
+ return true;
+}
 
 // Attack effects act on actual impacts, never on visual commitment events.
 function traveledRecently(u,now){
@@ -143,15 +152,7 @@ export function resolveAttackModules(state,attacks){
   }
   if(mods.burning&&claimAttackEffect(source,'burning',hit.attackId,state.time))
    effects.burn={source,dps:Math.min(12,2*mods.burning),until:state.time+2};
-  if(mods.hazardous&&claimAttackEffect(source,'hazardous',hit.attackId,state.time)){
-   const own=state.zones.filter(z=>z.source.id===source.id);
-   if(own.length>=2){
-    const oldest=own.sort((a,b)=>a.until-b.until)[0];
-    state.zones.splice(state.zones.indexOf(oldest),1);
-   }
-   state.zones.push({x:target.x,y:target.y,owner:source.owner,source,
-    radius:18+Math.min(4,mods.hazardous)*3,dps:Math.min(10,2*mods.hazardous),until:state.time+2.5});
-  }
+  if(mods.hazardous)placeHazardousPatch(state,source,target,hit.attackId);
   target.lastAllyHit={owner:source.owner,sourceId:source.id,time:state.time};
   if(mods.fortify){measure(state,source,'fortify','landedHits');source.fortifyUntil=state.time+1;source.fortifyStrength=Math.min(4,mods.fortify);}
   if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*STEADFAST_PER_STACK);}
