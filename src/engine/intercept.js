@@ -1,4 +1,4 @@
-// Experimental reactive Intercept: physical collision, one triggering contact.
+// Reactive Intercept: physical collision, one triggering contact.
 import {radiusOf,UTILITY_MOVE_SCALE,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
 import {distance,segmentCircleHit,projectileLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
@@ -16,7 +16,7 @@ export function interceptCooldown(u){
  const levels=Math.min(2,Math.max(1,u.chassis.mods.intercept||0))+Number(!!u.chassis.tactics?.pathfinder);
  return levels===1?4:levels===2?3:2.5;
 }
-export function interceptRange(u,min=48){
+export function interceptRange(u,min=64){
  const copies=Math.min(2,Math.max(1,u.chassis.mods.intercept||0));
  return Math.max(min,unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35)*(copies===2?1.5:1);
 }
@@ -27,7 +27,7 @@ function eligible(state,u,ally){
 }
 function legal(state,u,p){
  const d=distance(u,p);
- return d>1&&d<=interceptRange(u,state.interceptRangeFloor??48)+1e-8&&legalBalancedLanding(state,u,p,'intercept')&&groundDanger(state,u,p,.5)<=Math.max(1,u.hp*.06);
+ return d>1&&d<=interceptRange(u,state.interceptRangeFloor??64)+1e-8&&legalBalancedLanding(state,u,p,'intercept')&&groundDanger(state,u,p,.5)<=Math.max(1,u.hp*.06);
 }
 function activate(state,u,p,ally,source){
  const from={x:u.x,y:u.y};
@@ -100,11 +100,11 @@ export function forecastInterceptContact(state,shot,from,to,travel){
 // A candidate may spend the *same* budget on one opposing collider.
 // No speculative position mutations: failed proposals leave every actor intact.
 export function interceptLandingPlan(state,u,p){
- const travel=distance(u,p),budget=interceptRange(u,state.interceptRangeFloor??48);
+ const travel=distance(u,p),budget=interceptRange(u,state.interceptRangeFloor??64);
  if(travel<=1||travel>budget+1e-8)return null;
  const blockers=state.units.filter(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+5);
  if(!blockers.length&&legal(state,u,p))return {travel,cost:travel,push:0,actors:state.units};
- if(!state.interceptPush)return null;
+ if(state.interceptPush===false)return null;
  if(blockers.length!==1||blockers[0].owner===u.owner)return null;
  const enemy=blockers[0],gap=radiusOf(enemy)+radiusOf(u)+5.01;
  const d=distance(p,enemy);
