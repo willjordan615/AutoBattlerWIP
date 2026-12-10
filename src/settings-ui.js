@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-menu-touch-5918';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-menu-spikes-5919';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

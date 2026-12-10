@@ -34,3 +34,16 @@ test('cycling changes the shared terrain cache and each encounter resets indepen
  a.terrain.tap(0,0,4000);assert.equal(runtimeTerrainLayers(a.battle.arena).regions[0].blocksSight,true);
  assert.equal(b.terrain.count,0);assert.equal(b.terrain.pending,0);assert.equal(runtimeTerrainLayers(b.battle.arena),null);
 });
+
+test('spike visual follows the real periodic active window',async()=>{
+ const {spikeFrame}=await import('../src/browser/menu-spike-art.js');
+ const region={cycle:{period:3.5,active:1.25,offset:.5}};
+ for(let i=0;i<9;i++){
+  assert.equal(spikeFrame(region,.1,i),0);
+  assert.equal(spikeFrame(region,1,i),8);
+  assert.equal(spikeFrame(region,2,i),0);
+  assert.equal(spikeFrame(region,4.5,i),8);
+  assert.equal(spikeFrame(region,1,i,true),8);
+  assert.equal(spikeFrame(region,2,i,true),0);
+ }
+});

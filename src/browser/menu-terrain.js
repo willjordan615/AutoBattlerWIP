@@ -44,13 +44,16 @@ export function createMenuTerrain(battle){
  }
  return {update,tap,get pending(){return pending;},get next(){return next;},get count(){return patches.length;}};
 }
+import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-10-menu-spikes-5919';
 const colors={damage:['#a74b34','#ffd6a1'],periodic:['#8e557d','#f8cef1'],slow:['#69563a','#f1d1a0'],beneficial:['#38684b','#cbf5b4'],obscure:['#768a81','#e5eee5']};
 // Existing lab terrain palette, without diagnostic text. No new art assets or
 // terrain rules, and no per-frame gradients, textures or particle emitters.
-export function drawMenuTerrain(ctx,battle){
+export function drawMenuTerrain(ctx,battle,reducedMotion=false){
+ let spikes=0;
  for(const o of battle.arena.terrain||[]){
   const key=o.tags.includes('periodic')?'periodic':o.tags[0],style=colors[key];
   if(!style)continue;
+  if(key==='periodic'){spikes+=drawMenuSpikes(ctx,o,battle.time,reducedMotion);continue;}
   const {x,y,w,h}=o,active=terrainActive(o,battle.time);
   ctx.save();ctx.globalAlpha=active?.58:.23;ctx.fillStyle=style[0];ctx.fillRect(x,y,w,h);
   ctx.globalAlpha=active?.78:.34;ctx.strokeStyle=style[1];ctx.lineWidth=1.2;
@@ -59,14 +62,14 @@ export function drawMenuTerrain(ctx,battle){
   for(let j=1;j<=3;j++)for(let i=1;i<=3;i++){
    const px=x+w*i/4,py=y+h*j/4;
    ctx.beginPath();
-   if(key==='periodic'){if(active){ctx.moveTo(px-3,py+3);ctx.lineTo(px,py-5);ctx.lineTo(px+3,py+3);ctx.closePath();ctx.fill();}else{ctx.arc(px,py,2,0,Math.PI*2);ctx.stroke();}}
-   else if(key==='damage'){ctx.moveTo(px-3,py+4);ctx.quadraticCurveTo(px-6,py,px,py-6);ctx.quadraticCurveTo(px+6,py,px+3,py+4);ctx.closePath();ctx.fill();}
+   if(key==='damage'){ctx.moveTo(px-3,py+4);ctx.quadraticCurveTo(px-6,py,px,py-6);ctx.quadraticCurveTo(px+6,py,px+3,py+4);ctx.closePath();ctx.fill();}
    else if(key==='beneficial'){ctx.fillRect(px-4,py-1,8,2);ctx.fillRect(px-1,py-4,2,8);}
    else if(key==='slow'){ctx.moveTo(px-4,py-2);ctx.lineTo(px,py+2);ctx.lineTo(px+4,py-2);ctx.stroke();}
    else {ctx.ellipse(px,py,6,2.5,0,0,Math.PI*2);ctx.fill();}
   }
   ctx.restore();
  }
+ return spikes;
 }
 export function drawMenuTerrainPrompt(ctx,time,reducedMotion=false){
  ctx.save();ctx.globalAlpha=reducedMotion?1:.68+.32*Math.cos(time*Math.PI);
