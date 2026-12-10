@@ -146,6 +146,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     }finally{ctx.restore();}
    }
    if(!motion.freeFarHand&&(propNames.includes('staff')||propNames.includes('bow'))){ctx.save();try{upper();if(propNames.includes('bow'))drawArmoryBow(ctx,pose);else drawArmoryProp(ctx,atlases.props,'staff',pose);const p=parts.find(x=>x.partId?.startsWith('hand-')&&x.side==='far');if(p){ctx.save();try{ctx.translate(...p.pivot);ctx.rotate(p.angle);ctx.translate(-p.pivot[0],-p.pivot[1]);ctx.drawImage(bodyArt[p.atlas||'body'],...p.source,...p.dest);}finally{ctx.restore();}}}finally{ctx.restore();}}
+   if(motion.interceptShield&&!propNames.includes('shield')){ctx.save();try{upper();drawArmoryProp(ctx,atlases.props,'shield',motion,.65);}finally{ctx.restore();}}
    return true;
   }finally{ctx.restore();}
  }
