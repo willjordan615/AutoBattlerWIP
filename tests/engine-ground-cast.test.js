@@ -41,3 +41,9 @@ test('shared loop selects and executes eligible ground cast',()=>{
  const {b,u,e}=fixture();
  tick(b,STEP);assert.ok(u.attack?.groundPoint||u.objectivePlan?.kind==='ground-cast',JSON.stringify(u.objectivePlan));
 });
+
+test('Hazardous ground casting is enabled in the shared production policy',()=>{
+ const {b,u,e}=fixture();delete b.hazardousGroundCast;
+ assert.ok(groundCastProposal(b,u,stats(u),[e]));
+ tick(b,STEP);assert.ok(u.attack?.groundPoint||u.objectivePlan?.kind==='ground-cast');
+});

@@ -5,7 +5,7 @@ import {PROJECTILE_RADIUS,radiusOf} from './config.js?v=engine-360-r16';
 import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {hazardousRadius} from './effects.js?v=engine-360-r16';
 export function groundCastProposal(state,u,st,enemies){
- if(state.hazardousGroundCast!==true||(state.aiExperiment??'production')!=='production'||st.delivery!=='projectile'||!u.chassis.mods.hazardous||u.cd>0||u.attack)return null;
+ if(state.hazardousGroundCast===false||(state.aiExperiment??'production')!=='production'||st.delivery!=='projectile'||!u.chassis.mods.hazardous||u.cd>0||u.attack)return null;
  if(groundDanger(state,u,u,1)>=1||u.effectActivations?.hazardous?.until>state.time)return null;
  if(enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st)))return null;
  const radius=hazardousRadius(u),pad=PROJECTILE_RADIUS+Math.max(0,st.area)*3;
