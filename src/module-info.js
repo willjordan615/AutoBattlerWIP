@@ -32,7 +32,7 @@ export const DETAILS={
  'utility:dodge':'When an incoming projectile or committed melee swing threatens this fighter, roll sideways toward a safer position and briefly evade attacks. Base cooldown: 5 seconds; may interrupt an unfinished attack windup. Protected transit avoids ground damage and lethal terrain; landing must be safe.',
  'utility:backstep':'React to a predicted incoming hit by retreating to a safer position. No direct-attack invulnerability; may interrupt an unfinished attack. Protected transit avoids ground damage and lethal terrain; landing must be safe. Base cooldown: 5.5 seconds.',
  'utility:flank':'Reposition to gain attack access or a meaningful side angle. A successful landing grants one bonus attack without resetting the normal attack clock. Base cooldown: 6 seconds.',
- 'utility:intercept':'Burst toward an opponent threatening an ally when a useful intervention is available. Base cooldown: 5 seconds.',
+ 'utility:intercept':'Dash into an incoming hit against an ally and negate its direct damage to this fighter. Pierce can still reach the ally. Base cooldown 4s; two copies or Pathfinder reduce it to 3s, both to 2.5s. Two copies increase intervention range by 50%.',
  'attack:projectiles':'Add one attack lane per stack, spreading attacks across additional directions. Ranged fighters fire extra projectiles; melee fighters gain additional attack lanes. Each enemy can be hit only once per ranged volley or melee release.',
  'attack:piercing':'Each stack allows a projectile to pass through one more enemy, or a melee attack to hit one additional enemy within its committed footprint. Terrain still stops projectiles; each enemy can be hit only once per release.',
  'attack:area':'Each stack adds 9 units of melee reach and 12° of melee arc, or 3 units of projectile collision radius for ranged attacks. It does not increase projectile travel distance.',
@@ -53,7 +53,7 @@ export const DETAILS={
  'target:sentinel':'Prefer effective nearby engagements and hold productive positions when safe. Improves cooperative appraisal. +5 base maximum HP per copy.',
  'target:opener':'Favor accessible opponents whose attack is recovering, weighted by damage opportunity. Improves appraisal of attack opportunities. +0.5 base damage per copy.',
  'target:persistence':'Prefer retaining the current target while an effective attack remains available, rather than switching on small changes. Improves appraisal of productive engagements. +3 base maximum HP and +0.3 base damage per copy.',
- 'target:pathfinder':'Compare more reachable attack positions, partial movement bursts and safe terrain routes. Equipped Dash, Dodge, Backstep, Flank and Intercept recharge as if they had one additional copy (one becomes two; two become three). Does not grant a missing ability, occupy a utility slot or change burst distance. One Pathfinder per fighter.',
+ 'target:pathfinder':'Compare more reachable attack positions, partial movement bursts and safe terrain routes. Equipped Dash, Dodge, Backstep and Flank recharge as if they had one additional copy (one becomes two; two become three). Intercept cooldown becomes 3s with one copy or 2.5s with two. Does not grant a missing ability, occupy a utility slot or change burst distance. One Pathfinder per fighter.',
  'target:adaptability':'Favor productive alternatives when the current target is inaccessible. Recognize failed approaches sooner and reconsider decisions more frequently. +2.7 base movement speed and +0.3 base damage per copy.',
  'target:vanguard':'Favor productive engagements that protect allies, with brief holding and regrouping when useful. Improves recovery and cooperative appraisal. +7 base maximum HP per copy.',
  'target:coordinator':'Favor effective attacks near allied engagements and enemies threatening allies. Improves cooperative objective appraisal. +3 base maximum HP and +0.5 base damage per copy.',
@@ -102,7 +102,7 @@ export const SUMMARIES={
  'utility:dodge':'Reactive sideways dodge · brief evasion · 5s cooldown',
  'utility:backstep':'Reactive retreat · 5.5s cooldown',
  'utility:flank':'Reposition + bonus attack · 6s cooldown',
- 'utility:intercept':'Move toward an ally\'s attacker · 5s cooldown',
+ 'utility:intercept':'Block an incoming hit for an ally · 4s cooldown',
  'attack:projectiles':'+1 spread attack lane · each enemy hit once per release',
  'attack:piercing':'+1 enemy hit through the attack footprint',
  'attack:area':'Melee: +9 reach, +12° arc · Ranged: +3 hit radius',
@@ -145,13 +145,13 @@ export const SUMMARIES={
 export function cardDetail(card){
  const key=card.kind+':'+card.key;
  const detail=DETAILS[key]||card.name;
- return card.key==='coordinated'&&card.kind==='utility'?detail:card.kind==='utility'?detail+' A second copy on the same fighter halves the cooldown without using another slot (maximum two copies).':
+ return ['coordinated','intercept'].includes(card.key)&&card.kind==='utility'?detail:card.kind==='utility'?detail+' A second copy on the same fighter halves the cooldown without using another slot (maximum two copies).':
   card.kind==='attack'&&ATTACK_STAGES[card.key]?detail+' Category: '+ATTACK_STAGES[card.key].stage+'.':detail;
 }
 export function cardSummary(card){
  const key=card.kind+':'+card.key;
  const summary=SUMMARIES[key]||card.name;
- return card.kind==='utility'?'Utility · one of 2 slots · '+summary+(summary.includes('cooldown')?' · second copy halves cooldown':''):
+ return card.kind==='utility'?'Utility · one of 2 slots · '+summary+(card.key==='intercept'?' · second copy +50% range, 3s cooldown':summary.includes('cooldown')?' · second copy halves cooldown':''):
   card.kind==='passive'?'Utility · '+summary.replace(/^Utility slot · /,''):
   card.kind==='target'?'Tactics · '+summary:
   card.kind==='attack'?'Attack · '+(ATTACK_STAGES[card.key]?.stage||'effect')+' · '+summary:summary;
