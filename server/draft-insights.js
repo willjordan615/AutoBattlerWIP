@@ -1,6 +1,7 @@
 import {catalog} from '../src/headless.js';
 import {HORIZON_MODELS} from '../src/draft-horizon-model.js';
 import {summarizeMatch} from '../src/match-summary.js';
+import {rotatingArenaTips} from './arena-tips.js';
 const DAY=86400000;
 const modules=new Map(catalog.filter(c=>c.kind!=='unit').map(c=>[c.kind+':'+c.key,c.name.replace(/^[^:]+: /,'')]));
 export function benchmarkTips(){
@@ -8,7 +9,7 @@ export function benchmarkTips(){
  for(const [key,label] of [['horizon','multi-round'],['immediate','immediate-round']]){
   const model=HORIZON_MODELS[key];
   const ranked=[...modules].map(([id,name])=>({name,weight:model.weights['card:'+id.split(':')[1]]})).filter(x=>Number.isFinite(x.weight)&&x.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,3);
-  for(const x of ranked)tips.push('Draft research: '+x.name+' ranks among the strongest positive '+label+' module signals in '+model.trainingBoards+' simulated draft boards.');
+  for(const x of ranked)tips.push('Earlier draft research: '+x.name+' was among the strongest positive '+label+' signals in a model trained on '+model.trainingBoards+' simulated draft boards.');
  }
  return tips;
 }
@@ -52,6 +53,6 @@ export function openDraftInsights(db,{now=Date.now}={}){
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- function tips(){return [...liveDraftTips(read.all(Math.floor(now()/DAY)-29)),...research];}
+ function tips(){const time=now();return rotatingArenaTips(time,research,liveDraftTips(read.all(Math.floor(time/DAY)-29)));}
  return {record,tips};
 }
