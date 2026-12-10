@@ -41,6 +41,30 @@ try{
  assert.equal(await field.getAttribute('data-menu-terrain-count'),'1','rapid tap cycles same placement');
  assert.equal(await field.getAttribute('data-menu-terrain-selection'),'spikes');
  await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuSpikeSprites==='21',null,{timeout:5000});
+ // The production HTTP route must serve the real atlas, not just accept a
+ // terrain selection. Compare actual inactive and raised sprite pixels.
+ const atlasResponse=await terrainPage.request.get(origin+'/assets/art/courtyard-spike.webp');
+ assert.equal(atlasResponse.status(),200);
+ assert.match(atlasResponse.headers()['content-type'],/^image\/webp/);
+ const spritePixels=await terrainPage.evaluate(async()=>{
+  const {drawMenuSpikes}=await import('/src/browser/menu-spike-art.js');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+  const ctx=canvas.getContext('2d'),region={x:16,y:16,w:128,h:128,cycle:{period:3.5,active:1.25,offset:.5}};
+  const deadline=performance.now()+4000;
+  while(!drawMenuSpikes(ctx,region,1,true)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,30));
+  function capture(t){ctx.clearRect(0,0,160,160);const count=drawMenuSpikes(ctx,region,t,true);return {count,pixels:ctx.getImageData(0,0,160,160).data};}
+  const inactive=capture(.1),active=capture(1),retracted=capture(2);
+  let changed=0,raised=0,reset=true;
+  for(let i=3;i<active.pixels.length;i+=4){
+   if(active.pixels[i]!==inactive.pixels[i])changed++;
+   if(active.pixels[i]>0&&inactive.pixels[i]===0)raised++;
+   if(retracted.pixels[i]!==inactive.pixels[i])reset=false;
+  }
+  return {count:active.count,changed,raised,reset};
+ });
+ assert.equal(spritePixels.count,21,'real atlas draws all sockets');
+ assert.ok(spritePixels.changed>50&&spritePixels.raised>50,'raised spikes add visible pixels '+JSON.stringify(spritePixels));
+ assert.ok(spritePixels.reset,'spikes return to their inactive silhouette');
  await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuTerrainSelection==='',null,{timeout:4000});
  await terrainPage.screenshot({path:'qa-artifacts/menu-terrain-touch.png'});
  await terrainPage.close();
