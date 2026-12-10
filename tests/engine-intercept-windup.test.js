@@ -67,8 +67,18 @@ test('cooldown and wall controls do not magically redirect the intended hit',()=
  }
 });
 test('windup protection is not granted after the attack has already released',()=>{
- const {candidate}=compare({});
- assert.ok(candidate.leadTicks>=1);
+ const state=projectileFixture(ARENAS[0],['bruiser','ranged','bruiser']);
+ const [enemy,ally,guard]=state.units;
+ state.time=1;ally.owner=guard.owner=1;
+ Object.assign(enemy,{x:100,y:200,cd:0});
+ Object.assign(ally,{x:165,y:200});
+ Object.assign(guard,{x:160,y:245});
+ guard.chassis.mods.intercept=1;
+ assert.ok(startAttack(state,enemy,ally));
+ const hits=[];advanceAttack(state,enemy,ally,stats(enemy),1,hits);
+ assert.equal(enemy.attack.phase,'recovery');
+ assert.equal(guard.mobilityCd.intercept,undefined);
+ assert.ok(hits.some(h=>h.target===ally&&!h.interceptBlocked));
 });
 test('isolated melee protection matrix by range, push and copies',t=>{
  const report=[];
