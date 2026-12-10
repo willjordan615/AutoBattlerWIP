@@ -1,0 +1,38 @@
+// Matched-seed arena pilot. Descriptive balance results, not a win-rate gate.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARENAS,STEP,makeChassis,spawn,tick,teamPercent} from '../src/simulation.js';
+
+const configs=[{copies:1,pathfinder:false},{copies:1,pathfinder:true},{copies:2,pathfinder:false},{copies:2,pathfinder:true}];
+function trial(arena,seed,config,policy){
+ const guard=makeChassis('bruiser');
+ guard.mods[policy==='flank'?'flank':'intercept']=config.copies;
+ if(config.pathfinder)guard.tactics={pathfinder:1};
+ const shooter=makeChassis('ranged');
+ const opponents=()=>{const u=makeChassis('ranged');u.mods.piercing=1;return u;};
+ const teams=[
+  [guard,makeChassis('ranged'),makeChassis('ranged')],
+  [makeChassis('rogue'),makeChassis('bruiser'),shooter],
+  [makeChassis('bruiser'),opponents(),makeChassis('ranged')],
+  [makeChassis('rogue'),makeChassis('ranged'),makeChassis('bruiser')]
+ ].map((squad,i)=>({name:'P'+i,hp:100,squad}));
+ const state=spawn(teams,arena,seed);
+ state.interceptRework=policy!=='legacy';
+ state.moduleTelemetry={};
+ for(let i=0;i<900&&state.phase==='fight';i++){const done=tick(state,STEP);if(done)break;}
+ const u=state.units.find(u=>u.owner===0&&u.type==='bruiser');
+ const m=state.moduleTelemetry[u.id]?.intercept||{};
+ return {hp:teamPercent(state,0),guardHp:u.hp/u.maxHp,damage:state.damageDealt[0],activations:m.activations||0,blocks:m.blocks||0,prevented:m.damagePrevented||0,distance:m.distance||0};
+}
+test('matched Intercept vs legacy and Flank arena pilot',t=>{
+ const report=[];
+ for(const config of configs){
+  const metrics={legacy:[],candidate:[],flank:[]};
+  for(const arena of ARENAS)for(const seed of [271,811])for(const policy of Object.keys(metrics))
+   metrics[policy].push(trial(arena,seed,config,policy));
+  const means=Object.fromEntries(Object.entries(metrics).map(([policy,rows])=>[policy,Object.fromEntries(Object.keys(rows[0]).map(k=>[k,rows.reduce((n,row)=>n+row[k],0)/rows.length]))]));
+  for(const row of metrics.candidate){assert.ok(Number.isFinite(row.hp));assert.ok(row.blocks<=row.activations);assert.ok(row.prevented>=0);}
+  report.push({config,roundsPerArm:metrics.candidate.length,...means});
+ }
+ t.diagnostic(JSON.stringify(report));
+});
