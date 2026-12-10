@@ -85,7 +85,7 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 #menuArena[hidden],#menuArenaControl[hidden]{display:none!important}
 #layout[data-phase=mode]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
 #layout[data-phase=mode]>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
-#layout[data-phase=mode] #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:none;box-shadow:0 0 0 1px #817453}
+#layout[data-phase=mode] #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
 #layout[data-phase=mode] #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
 #layout[data-phase=mode]>#decision{flex:none;width:min(100%,460px);max-width:460px;min-height:0;margin:0 auto;padding:4px 6px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;}
 #layout[data-phase=mode]>#decision::before{display:none;content:none}

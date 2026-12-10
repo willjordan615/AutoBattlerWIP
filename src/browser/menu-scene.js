@@ -1,17 +1,17 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt} from './menu-terrain.js?v=2026-12-10-menu-terrain-5917';
+import {drawMenuTerrain,drawMenuTerrainPrompt} from './menu-terrain.js?v=2026-12-10-menu-touch-5918';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-terrain-5917';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-menu-terrain-5917';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-terrain-5917';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-terrain-5917';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-terrain-5917';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-terrain-5917';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-terrain-5917';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-terrain-5917';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-touch-5918';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-menu-touch-5918';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-touch-5918';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-touch-5918';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-touch-5918';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-touch-5918';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-touch-5918';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-touch-5918';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-terrain-5917';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-terrain-5917';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-touch-5918';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-touch-5918';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){

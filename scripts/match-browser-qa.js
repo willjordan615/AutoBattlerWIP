@@ -9,12 +9,38 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
  browser=await chromium.launch({headless:true});
+ await mkdir('qa-artifacts',{recursive:true});
  // Exercise the real recognition controller in isolation before graphics QA.
  const propsPage=await browser.newPage({viewport:{width:390,height:844}});
  const origin='http://127.0.0.1:'+server.address().port;
  const shell=(await (await propsPage.request.get(origin)).text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
  await propsPage.route('**/recognition-test',route=>route.fulfill({contentType:'text/html',body:shell}));
  await propsPage.goto(origin+'/recognition-test');
+ // Seed one earned reward in a test-only module response. Exercise the real
+ // menu canvas, hit-testing, mobile touch input, and visible terrain pixels.
+ const terrainPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ await terrainPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
+ await terrainPage.route('**/src/browser/menu-encounter.js?*',async route=>{
+  const response=await route.fetch(),body=await response.text();
+  assert.ok(body.includes('terrain=createMenuTerrain(battle);'));
+  await route.fulfill({response,body:body.replace('terrain=createMenuTerrain(battle);','terrain=createMenuTerrain(battle);terrain.update(20);')});
+ });
+ await terrainPage.goto(origin);
+ const field=terrainPage.locator('#menuArena #arena');
+ await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuTerrainPending==='1',null,{timeout:15000});
+ assert.equal(await field.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
+ const point=await field.evaluate(el=>{const r=el.getBoundingClientRect(),headroom=el.dataset.wall==='true'?112:0;return {x:r.left+r.width*120/720,y:r.top+r.height*(120+headroom)/(520+headroom)};});
+ assert.equal(await terrainPage.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,point),'arena','canvas receives the actual touch');
+ const pixel=()=>field.evaluate(el=>{const s=el.width/720,h=el.dataset.wall==='true'?112:0;return Array.from(el.getContext('2d').getImageData(Math.round(120*s),Math.round((120+h)*s),1,1).data);});
+ const before=await pixel();
+ await terrainPage.touchscreen.tap(point.x,point.y);
+ await terrainPage.waitForFunction(()=>{const d=document.querySelector('#arena').dataset;return d.menuTerrainCount==='1'&&d.menuTerrainPending==='0';},null,{timeout:5000});
+ const after=await pixel();assert.ok(after[0]>before[0]+10,'fire changes actual ground pixel '+JSON.stringify({before,after}));
+ await terrainPage.touchscreen.tap(point.x,point.y);
+ assert.equal(await field.getAttribute('data-menu-terrain-count'),'1','rapid tap cycles same placement');
+ await terrainPage.screenshot({path:'qa-artifacts/menu-terrain-touch.png'});
+ await terrainPage.close();
+
  await propsPage.evaluate(async()=>{
   const {createRecognitionUI}=await import('/src/browser/recognition-ui.js');
   const honors={'well-played':2,'clever-build':1},recent=[{name:'Rival',handle:'a'.repeat(32),kind:null}];
@@ -126,7 +152,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-10-hazardous-5914';
+  const tag='2026-12-10-menu-touch-5918';
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
