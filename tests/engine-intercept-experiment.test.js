@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARENAS,advanceProjectiles,resolveAttackModules,stats,startAttack,advanceAttack,ATTACK_TIMING} from '../src/simulation.js';
+import {interceptCooldown,interceptRange} from '../src/engine/intercept.js';
+import {sampleArmoryMobility} from '../src/armory-motion.js';
+import {projectileFixture,testShot} from './simulation-fixtures.js';
+
+function fixture(piercing=0,legacy=false){
+ const state=projectileFixture(ARENAS[0],['ranged','ranged','bruiser']);
+ const [enemy,ally,guard]=state.units;
+ state.time=1;state.interceptRework=!legacy;
+ ally.owner=guard.owner=1;
+ Object.assign(enemy,{x:100,y:200});
+ Object.assign(ally,{x:180,y:200});
+ Object.assign(guard,{x:145,y:225});
+ guard.chassis.mods.intercept=1;
+ testShot(state,enemy,{remaining:150,piercing});
+ return {state,enemy,ally,guard};
+}
+test('Intercept uses Dash range and diminishing cooldown scaling',()=>{
+ const {guard}=fixture();
+ const initial=interceptRange(guard);
+ assert.ok(Math.abs(initial-stats(guard).speed*.4*1.3*1.35)<1e-8);
+ assert.equal(interceptCooldown(guard),4);
+ guard.chassis.tactics={pathfinder:1};
+ assert.equal(interceptCooldown(guard),3);
+ assert.equal(interceptRange(guard),initial);
+ guard.chassis.mods.intercept=2;
+ assert.equal(interceptCooldown(guard),2.5);
+ assert.equal(interceptRange(guard),initial*1.5);
+ delete guard.chassis.tactics.pathfinder;
+ assert.equal(interceptCooldown(guard),3);
+});
+test('ordinary projectile is physically intercepted and only triggering direct damage is blocked',()=>{
+ const {state,ally,guard,enemy}=fixture();
+ state.moduleTelemetry={};
+ const hits=advanceProjectiles(state,.3);
+ assert.deepEqual(hits.map(h=>h.target.id),[guard.id]);
+ assert.ok(hits[0].interceptBlocked);
+ const resolved=resolveAttackModules(state,hits);
+ assert.equal(resolved[0].damage,0);
+ assert.equal(guard.mobilityCd.intercept,5);
+ assert.equal(state.moduleTelemetry[guard.id].intercept.blocks,1);
+ assert.ok(state.visualEvents.some(e=>e.ability==='intercept'&&e.allyId===ally.id));
+ assert.ok(state.visualEvents.some(e=>e.cue==='interceptBlock'));
+ const unrelated=resolveAttackModules(state,[{source:enemy,target:guard,rawDamage:14,damage:10}]);
+ assert.ok(unrelated[0].damage>0);
+});
+test('Pierce still reaches the ally after a successful block',()=>{
+ const {state,ally,guard}=fixture(1);
+ const resolved=resolveAttackModules(state,advanceProjectiles(state,.3));
+ assert.deepEqual(resolved.map(h=>h.target.id),[guard.id,ally.id]);
+ assert.equal(resolved[0].damage,0);
+ assert.ok(resolved[1].damage>0);
+});
+test('out of range, cooldown, and legacy control do not move the defender',()=>{
+ for(const mode of ['range','cooldown','legacy']){
+  const {state,ally,guard}=fixture(0,mode==='legacy');
+  if(mode==='range')guard.y=300;
+  if(mode==='cooldown')guard.mobilityCd={intercept:2};
+  const hits=advanceProjectiles(state,.3);
+  assert.deepEqual(hits.map(h=>h.target.id),[ally.id],mode);
+  assert.ok(!hits[0].interceptBlocked,mode);
+ }
+});
+test('melee footprint is re-evaluated with the interposed fighter',()=>{
+ const state=projectileFixture(ARENAS[0],['bruiser','ranged','bruiser']);
+ const [enemy,ally,guard]=state.units;
+ state.time=1;ally.owner=guard.owner=1;
+ Object.assign(enemy,{x:100,y:200,cd:0});
+ Object.assign(ally,{x:165,y:200});
+ Object.assign(guard,{x:135,y:225});
+ guard.chassis.mods.intercept=1;
+ assert.ok(startAttack(state,enemy,ally));
+ const hits=[];
+ advanceAttack(state,enemy,ally,stats(enemy),ATTACK_TIMING.bruiser.windup,hits);
+ assert.deepEqual(hits.map(h=>h.target.id),[guard.id]);
+ assert.equal(resolveAttackModules(state,hits)[0].damage,0);
+});
+test('intercept pose reuses Dash and carries a temporary shield flag on all chassis',()=>{
+ for(const type of ['bruiser','rogue','ranged']){
+  assert.ok(sampleArmoryMobility(type,'intercept',.4).interceptShield);
+  assert.ok(!sampleArmoryMobility(type,'intercept',1).interceptShield);
+  assert.ok(!sampleArmoryMobility(type,'dash',.4).interceptShield);
+ }
+});
