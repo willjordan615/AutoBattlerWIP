@@ -73,7 +73,13 @@ test('melee footprint is re-evaluated with the interposed fighter',()=>{
  guard.chassis.mods.intercept=1;
  assert.ok(startAttack(state,enemy,ally));
  const hits=[];
- advanceAttack(state,enemy,ally,stats(enemy),ATTACK_TIMING.bruiser.windup,hits);
+ const windup=ATTACK_TIMING.bruiser.windup;
+ advanceAttack(state,enemy,ally,stats(enemy),windup*.6,hits);
+ assert.equal(hits.length,0,'must intervene before release');
+ assert.equal(enemy.attack.phase,'windup');
+ assert.equal(enemy.attack.interceptorId,guard.id);
+ assert.equal(guard.interceptHold.sourceId,enemy.id);
+ advanceAttack(state,enemy,ally,stats(enemy),windup*.4,hits);
  assert.deepEqual(hits.map(h=>h.target.id),[guard.id]);
  assert.ok(hits[0].interceptBlocked,'guard was moved into the hit rather than already standing in it');
  assert.equal(resolveAttackModules(state,hits)[0].damage,0);
