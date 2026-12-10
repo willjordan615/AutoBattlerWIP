@@ -1,0 +1,23 @@
+name: Hazardous finishing probes
+on:
+  pull_request:
+    paths:
+      - 'scripts/hazardous-finishing-probes.js'
+      - '.github/workflows/hazardous-finishing.yml'
+  workflow_dispatch:
+jobs:
+  finishing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node scripts/hazardous-finishing-probes.js > hazardous-finishing.json
+          node --input-type=module -e "import fs from 'node:fs';for(const row of JSON.parse(fs.readFileSync('hazardous-finishing.json')).aggregate)console.log('FINISHING '+JSON.stringify(row));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hazardous-finishing
+          path: hazardous-finishing.json
