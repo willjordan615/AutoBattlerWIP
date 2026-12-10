@@ -4,7 +4,7 @@ import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r1
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
-import {runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainContains} from './terrain.js?v=engine-360-r16';
 import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
@@ -25,7 +25,7 @@ export function hazardPosition(state,u,target,st,enemies){
  const offer=(x,y)=>points.push({x:clamp(x,20+r,700-r),y:clamp(y,20+r,500-r)});
  if(current>=1){
   for(const o of runtimeTerrainLayers(state.arena)?.regions||[]){
-   if(!o.damagePerSecond||u.x<o.x||u.x>o.x+o.w||u.y<o.y||u.y>o.y+o.h)continue;
+   if(!o.damagePerSecond||!terrainContains(u,o))continue;
    const pad=3;
    offer(o.x-pad,u.y);offer(o.x+o.w+pad,u.y);offer(u.x,o.y-pad);offer(u.x,o.y+o.h+pad);
   }

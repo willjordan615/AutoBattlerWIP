@@ -1,15 +1,15 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-10-menu-terrain-vfx-5920';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-10-round-terrain-5921';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-10-round-terrain-5921';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {moduleMask} from './module-glyphs.js?v=2026-12-10-menu-terrain-vfx-5920';
-import {sceneSummonPose} from './summoning.js?v=2026-12-10-menu-terrain-vfx-5920';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-round-terrain-5921';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-10-round-terrain-5921';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-round-terrain-5921';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-round-terrain-5921';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-round-terrain-5921';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-round-terrain-5921';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-round-terrain-5921';
+import {moduleMask} from './module-glyphs.js?v=2026-12-10-round-terrain-5921';
+import {sceneSummonPose} from './summoning.js?v=2026-12-10-round-terrain-5921';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

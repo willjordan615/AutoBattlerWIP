@@ -76,3 +76,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - Courtyard periodic damage patches use nine copies of one transparent 16-frame spike WebP atlas. Drive frame selection by the existing terrain cycle (not wall-clock GIF timing); stagger briefly within the active window and leave the courtyard stone visible. Reduced motion uses raised/retracted keyframes. No opaque trap base.
 
 - Courtyard fire, slow, healing and fog use cached feathered ground decals plus pooled terrain particles, matching the existing ground region dimensions. Terrain emissions share the GPU/Canvas particle pool, capped around 40% of each quality budget; reduced motion retains the decals. Cycling clears previous terrain particles. Particle budgets are 100/300/600 by quality.
+
+- Menu terrain now uses true circular regions (64 world units diameter). Point exposure, swept route costs, terrain tactics and fog sight checks respect the radius; existing rectangular arenas retain their geometry. Decals have very low opacity (4.5–12%) and are feathered at the boundary; particles supply the primary visual identity.

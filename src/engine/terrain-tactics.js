@@ -5,9 +5,9 @@ import {wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {radiusOf,KNOCKBACK_PER_STACK} from './config.js?v=engine-360-r16';
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {runtimeTerrainLayers,terrainAt,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainAt,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
-const inside=(p,o)=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
+const inside=terrainContains;
 const length=(u,path)=>path.reduce((s,p,i)=>s+distance(i?path[i-1]:u,p),0);
 export function activeSeconds(o,start,duration){
  if(duration<=0)return 0;

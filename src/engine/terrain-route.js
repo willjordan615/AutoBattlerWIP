@@ -4,13 +4,13 @@ import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
 import {objectiveCompetence,utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
-import {runtimeTerrainLayers,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainActive,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {wakeSafe,recordTerrainTransit,unimpededTerrainSpeed,groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {legalBalancedLanding,timingMode,timingCooldown} from './utility-timing.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
-const inside=(p,o)=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
+const inside=terrainContains;
 const legal=(arena,p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,arena,r,true);
 const dashRange=u=>unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35;
 export function forecastWalk(state,u,path,from=u,start=state.time){

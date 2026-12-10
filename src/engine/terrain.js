@@ -1,4 +1,4 @@
-// Renderer-independent rectangular terrain definitions and spatial layers.
+// Renderer-independent rectangular and circular terrain definitions and spatial layers.
 export const TERRAIN_TAGS=Object.freeze(Object.fromEntries(Object.entries({
  damage:{damagePerSecond:12},
  slow:{speedMultiplier:.5},
@@ -21,7 +21,8 @@ const finite=(v,label,minimum=0)=>{
 // Combine named presets in order, then apply explicit property overrides.
 // Later tags intentionally override earlier tags for the same property.
 export function defineTerrain(region){
- const {x,y,w,h,tags=[],properties={},cycle=null}=region;
+ const {x,y,w,h,tags=[],properties={},cycle=null,shape='rect'}=region;
+ if(shape!=='rect'&&shape!=='circle')throw new RangeError('Invalid terrain shape');
  for(const [key,v] of Object.entries({x,y,w,h}))finite(v,key,key==='w'||key==='h'?Number.EPSILON:-Infinity);
  if(!Array.isArray(tags))throw new TypeError('Terrain tags must be an array');
  const resolved={...DEFAULTS};
@@ -44,7 +45,8 @@ export function defineTerrain(region){
   if(active>period)throw new RangeError('Terrain active time exceeds period');
   schedule=Object.freeze({period,active,offset});
  }
- return Object.freeze({x,y,w,h,tags:Object.freeze([...tags]),...resolved,cycle:schedule});
+ if(shape==='circle'&&(w!==h||resolved.blocksMovement||resolved.blocksProjectiles||resolved.lethal))throw new RangeError('Circular terrain must be a non-solid, nonlethal ground region with equal dimensions');
+ return Object.freeze({x,y,w,h,...(shape==='circle'?{shape}:{}),tags:Object.freeze([...tags]),...resolved,cycle:schedule});
 }
 // Existing obstacles always remain solid. Lethal ground is excluded from
 // voluntary routes, but is deliberately NOT a physical wall.
@@ -61,9 +63,20 @@ export function terrainLayers(arena){
  };
 }
 
-// Exact fraction of a segment inside a rectangle, via slab clipping.
+export function terrainContains(p,o){
+ if(o.shape==='circle')return (p.x-o.x-o.w/2)**2+(p.y-o.y-o.h/2)**2<=(o.w/2)**2;
+ return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
+}
+// Exact fraction of a segment inside a circle or rectangle.
 // Ground exposure is measured at the center of the moving token.
 export function terrainInterval(a,b,o){
+ if(o.shape==='circle'){
+  const x=a.x-o.x-o.w/2,y=a.y-o.y-o.h/2,dx=b.x-a.x,dy=b.y-a.y,A=dx*dx+dy*dy,C=x*x+y*y-(o.w/2)**2;
+  if(A<1e-12)return C<=0?[0,1]:null;
+  const B=x*dx+y*dy,D=B*B-A*C;if(D<=0)return null;
+  const root=Math.sqrt(D),lo=Math.max(0,(-B-root)/A),hi=Math.min(1,(-B+root)/A);
+  return lo<hi?[lo,hi]:null;
+ }
  let lo=0,hi=1;
  for(const [start,delta,min,max] of [[a.x,b.x-a.x,o.x,o.x+o.w],[a.y,b.y-a.y,o.y,o.y+o.h]]){
   if(Math.abs(delta)<1e-12){if(start<min||start>max)return null;continue}
@@ -124,5 +137,5 @@ export function terrainActive(region,time){
 }
 export function terrainAt(arena,p,time=0){
  const regions=runtimeTerrainLayers(arena)?.regions||[];
- return regions.filter(o=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h&&terrainActive(o,time));
+ return regions.filter(o=>terrainContains(p,o)&&terrainActive(o,time));
 }

@@ -1,5 +1,5 @@
 // Shared ground effects. Geometry is independent from ground activation.
-import {runtimeTerrainLayers,terrainAt,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {runtimeTerrainLayers,terrainAt,terrainActive,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
 import {groundProtected,wakeSafe,unprotectedTerrainSegments} from './terrain-mobility.js?v=engine-360-r16';
 import {resolveResistance} from './stats.js?v=engine-360-r16';
 
@@ -16,7 +16,7 @@ export function prepareTerrainStep(state){
  }
  return origins;
 }
-const inside=(p,o)=>p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
+const inside=terrainContains;
 function damage(state,u,value,ability){
  const applied=Math.min(u.hp,value);
  if(!(applied>0))return;
@@ -57,6 +57,7 @@ export function applyTerrainEffects(state,dt,origins){
 // harmful region or approach a useful one. Benefits depend on missing HP;
 // hazards are more costly to injured fighters. No negative path edge costs.
 function influence(p,o){
+ if(o.shape==='circle'){const d=Math.hypot(p.x-o.x-o.w/2,p.y-o.y-o.h/2)-o.w/2;return d>0?Math.max(0,.5-d/80):.5+Math.min(.5,-d/50);}
  const dx=Math.max(o.x-p.x,0,p.x-o.x-o.w),dy=Math.max(o.y-p.y,0,p.y-o.y-o.h);
  if(dx||dy)return Math.max(0,.5-Math.hypot(dx,dy)/80);
  return .5+Math.min(.5,Math.min(p.x-o.x,o.x+o.w-p.x,p.y-o.y,o.y+o.h-p.y)/50);

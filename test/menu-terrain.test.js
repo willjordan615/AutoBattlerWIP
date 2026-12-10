@@ -60,3 +60,18 @@ test('terrain emits bounded palette-specific particles inside its footprint, res
  }
  assert.deepEqual(BUDGETS,{20:100,30:300,60:600});
 });
+
+import {terrainContains,terrainInterval,terrainAt,terrainRouteCost} from '../src/engine/terrain.js?v=engine-360-r16';
+import {clearLine} from '../src/engine/geometry.js?v=engine-360-r16';
+test('courtyard circles exclude corners, use the same radius for routes and sight',()=>{
+ const b=createMenuEncounter([makeChassis('bruiser')],1);b.terrain.update(20);b.terrain.tap(200,200,0);
+ const r=runtimeTerrainLayers(b.battle.arena).regions[0];assert.equal(r.shape,'circle');
+ assert.equal(terrainContains({x:168,y:168},r),false);assert.equal(terrainContains({x:200,y:168},r),true);
+ assert.equal(terrainAt(b.battle.arena,{x:170,y:170},0).length,0);assert.equal(terrainAt(b.battle.arena,{x:200,y:200},0).length,1);
+ assert.deepEqual(terrainInterval({x:100,y:200},{x:300,y:200},r),[.34,.66]);
+ assert.equal(terrainInterval({x:168,y:169},{x:170,y:168},r),null);
+ assert.equal(terrainRouteCost({x:168,y:169},{x:170,y:168},[r]),Math.sqrt(5));
+ for(let i=1;i<=4;i++)b.terrain.tap(200,200,i*100);
+ assert.equal(clearLine({x:168,y:169},{x:170,y:168},b.battle.arena),true);
+ assert.equal(clearLine({x:160,y:200},{x:240,y:200},b.battle.arena),false);
+});
