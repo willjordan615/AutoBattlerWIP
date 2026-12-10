@@ -1,11 +1,12 @@
 // Experimental reactive Intercept: physical collision, one triggering contact.
-import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
+import {radiusOf,UTILITY_MOVE_SCALE,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
 import {distance,segmentCircleHit,projectileLine} from './geometry.js?v=engine-360-r16';
-import {stats} from './stats.js?v=engine-360-r16';
+import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {timingMode,legalBalancedLanding} from './utility-timing.js?v=engine-360-r16';
 import {groundDanger,unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {resetEmergencyRoute} from './utility-revisions.js?v=engine-360-r16';
 import {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
+import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
 export function reactiveIntercept(state,u){
@@ -32,7 +33,10 @@ function activate(state,u,p,ally,source){
  const from={x:u.x,y:u.y};
  u.x=p.x;u.y=p.y;u.facing=Math.atan2(source.y-u.y,source.x-u.x);
  if(u.attack?.phase==='windup'){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'intercept','cancelledWindups');}
+ // The emergency supersedes an earlier same-tick traversal sample.
+ delete u.followthroughStepStart;
  resetEmergencyRoute(state,u,'intercept');
+ u.supportNavigation=null;u.flankBonusPending=null;
  (u.mobilityCd||={}).intercept=state.time+interceptCooldown(u);
  measure(state,u,'intercept','activations');measure(state,u,'intercept','distance',distance(from,u));
  state.visualEvents.push({kind:'mobility',ability:'intercept',id:u.id,allyId:ally.id,owner:u.owner,type:u.type,x:from.x,y:from.y,toX:u.x,toY:u.y});
@@ -92,6 +96,49 @@ export function forecastInterceptContact(state,shot,from,to,travel){
  return interceptProjectileContact(state,shot,from,to,next.ally,next.t*reach/travel);
 }
 
+
+// A candidate may spend the *same* budget on one opposing collider.
+// No speculative position mutations: failed proposals leave every actor intact.
+export function interceptLandingPlan(state,u,p){
+ const travel=distance(u,p),budget=interceptRange(u,state.interceptRangeFloor??48);
+ if(travel<=1||travel>budget+1e-8)return null;
+ if(legal(state,u,p))return {travel,cost:travel,push:0,actors:state.units};
+ if(!state.interceptPush)return null;
+ const blockers=state.units.filter(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+5);
+ if(blockers.length!==1||blockers[0].owner===u.owner)return null;
+ const enemy=blockers[0],gap=radiusOf(enemy)+radiusOf(u)+5.01;
+ const d=distance(p,enemy);
+ if(d<1e-6)return null;
+ // Push away from the landing point, never drag a token through the interceptor.
+ const dx=(enemy.x-p.x)/d,dy=(enemy.y-p.y)/d;
+ const push=gap-d;
+ if(push<=0)return null;
+ const stability=1+Math.min(MAX_TRAVERSAL_STABILITY,(enemy.anchorUntil>state.time?ANCHOR_TRAVERSAL_STABILITY:0)+(enemy.steadfastUntil>state.time?Math.max(0,enemy.steadfastStrength||0):0));
+ const cost=travel+2*push*stability/Math.max(.01,1-resolveResistance(enemy));
+ if(cost>budget+1e-8)return null;
+ const q={x:enemy.x+dx*push,y:enemy.y+dy*push},r=radiusOf(enemy)+3;
+ if(q.x<20+r||q.x>700-r||q.y<20+r||q.y>500-r||!physicalLineClear(enemy,q,state.arena,r))return null;
+ for(const a of state.units){
+  if(a===enemy||a.hp<=0)continue;
+  const clearance=radiusOf(enemy)+radiusOf(a)+5;
+  if(distance(q,a)<clearance-1e-6)return null;
+  if(distance(enemy,a)>=clearance&&segmentCircleHit(enemy,q,a,clearance-1e-6)!==null)return null;
+ }
+ const proxy={...enemy,...q};
+ const actors=state.units.map(a=>a===enemy?proxy:a);
+ if(!legal({...state,units:actors},u,p))return null;
+ return {travel,cost,push,enemy,proxy,q,actors};
+}
+function commitInterceptPush(state,u,plan){
+ if(!plan?.enemy)return;
+ const e=plan.enemy,from={x:e.x,y:e.y};
+ e.x=plan.q.x;e.y=plan.q.y;
+ e.navigation=null;e.navProgress=null;e.supportNavigation=null;
+ measure(state,u,'intercept','pushActivations');
+ measure(state,u,'intercept','pushDistance',plan.push);
+ state.visualEvents.push({kind:'mobility',ability:'knockback',id:e.id,owner:e.owner,type:e.type,x:from.x,y:from.y,toX:e.x,toY:e.y});
+}
+
 // Re-evaluate the real melee footprint after placing a protector. A wider
 // piercing footprint may still include the original threatened ally.
 export function interceptMeleeRelease(state,source,angle,st,victims){
@@ -105,16 +152,19 @@ export function interceptMeleeRelease(state,source,angle,st,victims){
    const gap=radiusOf(u)+radiusOf(ally)+4;
    for(const spacing of [gap,gap+8,gap+16])for(const offset of [0,.35,-.35,.65,-.65,1,-1]){
     const p={x:ally.x+Math.cos(bearing+offset)*spacing,y:ally.y+Math.sin(bearing+offset)*spacing};
-    if(distance(source,p)>=distance(source,ally)||!legal(state,u,p))continue;
-    const proxy={...u,...p};
-    const after=meleeAttackTargets(state,source,angle,st,state.units.map(a=>a===u?proxy:a));
+    if(distance(source,p)>=distance(source,ally))continue;
+    const plan=interceptLandingPlan(state,u,p);if(!plan)continue;
+    const proxy={...u,...p},newSource=plan.enemy===source?plan.proxy:source;
+    const after=meleeAttackTargets(state,newSource,angle,st,plan.actors.map(a=>a===u?proxy:a));
     if(!after.includes(proxy)||(!st.piercing&&after.includes(ally)))continue;
-    candidates.push({u,p,ally,d:distance(u,p)});
+    candidates.push({u,p,ally,plan,d:plan.cost});
    }
   }
  }
  const best=choose(candidates);
  if(!best)return {victims,blocker:null};
+ commitInterceptPush(state,best.u,best.plan);
  activate(state,best.u,best.p,best.ally,source);
+ measure(state,best.u,'intercept','movementBudgetSpent',best.plan.cost);
  return {victims:meleeAttackTargets(state,source,angle,st),blocker:best.u};
 }
