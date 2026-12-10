@@ -9,7 +9,7 @@ export function groundCastProposal(state,u,st,enemies){
  if(groundDanger(state,u,u,1)>=1||u.effectActivations?.hazardous?.until>state.time)return null;
  const direct=e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st);
  const directAvailable=enemies.some(direct);
- const finishingEnabled=state.hazardousFinishing===true;
+ const finishingEnabled=state.hazardousFinishing!==false;
  const radius=hazardousRadius(u),pad=PROJECTILE_RADIUS+Math.max(0,st.area)*3;
  let best=null;
  for(const e of enemies){

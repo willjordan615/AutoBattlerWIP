@@ -62,7 +62,7 @@ test('ground cast arrives under normal fixed simulation steps',()=>{
 });
 test('finishing priority is one normal cast, not persistent priority',()=>{
  const b=projectileFixture(ARENAS[0],['ranged','bruiser','bruiser']);
- b.hazardousFinishing=true;b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
+ b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
  const [u,e,a]=b.units;Object.assign(u,{x:100,y:200,cd:0});Object.assign(e,{x:250,y:212,hp:1.5});Object.assign(a,{x:145,y:310});
  u.chassis.mods.hazardous=1;
  const st=stats(u),p=groundCastProposal(b,u,st,[e,a]);
@@ -76,5 +76,12 @@ test('finishing priority does not treat a healthy concealed defender as a finish
  const b=projectileFixture(ARENAS[0],['ranged','bruiser','bruiser']);
  b.hazardousFinishing=true;b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
  const [u,e,a]=b.units;Object.assign(u,{x:100,y:200,cd:0});Object.assign(e,{x:250,y:212,hp:12});Object.assign(a,{x:145,y:310});u.chassis.mods.hazardous=1;
+ assert.equal(groundCastProposal(b,u,stats(u),[e,a]),null);
+});
+
+test('explicitly disabling finishing retains ordinary ground cast policy',()=>{
+ const b=projectileFixture(ARENAS[0],['ranged','bruiser','bruiser']);
+ b.hazardousFinishing=false;b.arena={name:'Fantasy cover',obstacles:[{x:208,y:185,w:20,h:30}],terrain:[],navigationMode:'exact'};
+ const [u,e,a]=b.units;Object.assign(u,{x:100,y:200,cd:0});Object.assign(e,{x:250,y:212,hp:1.5});Object.assign(a,{x:145,y:310});u.chassis.mods.hazardous=1;
  assert.equal(groundCastProposal(b,u,stats(u),[e,a]),null);
 });

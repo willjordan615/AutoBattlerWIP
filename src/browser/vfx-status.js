@@ -1,10 +1,10 @@
 // Persistent status cues, drawn from live state and cosmetic palette descriptors.
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-10-hazardous-5913';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-10-hazardous-5914';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-10-hazardous-5913';
-import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-10-hazardous-5913';
-import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-10-hazardous-5913';
-import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-10-hazardous-5913';
+import {bodyBounds,bodyPoint} from './vfx-anchor.js?v=2026-12-10-hazardous-5914';
+import {drawSupportLinks} from './vfx-support-links.js?v=2026-12-10-hazardous-5914';
+import {drawBuffGlyphs} from './vfx-buff-glyphs.js?v=2026-12-10-hazardous-5914';
+import {drawFadingTrail} from '../mobility-visual.js?v=2026-12-10-hazardous-5914';
 const TAU=Math.PI*2;
 export function drawDisengageTrails(ctx,battle,cosmetics=()=>null,standeeActive=false,animate=true){
  const now=battle.time;

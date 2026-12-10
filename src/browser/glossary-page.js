@@ -1,15 +1,15 @@
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-10-hazardous-5913';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-10-hazardous-5913';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-10-hazardous-5914';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-10-hazardous-5914';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-hazardous-5913';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-10-hazardous-5913';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-hazardous-5913';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-hazardous-5913';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-hazardous-5913';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-hazardous-5913';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-hazardous-5913';
-import {moduleMask} from './module-glyphs.js?v=2026-12-10-hazardous-5913';
-import {sceneSummonPose} from './summoning.js?v=2026-12-10-hazardous-5913';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-hazardous-5914';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-10-hazardous-5914';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-hazardous-5914';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-hazardous-5914';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-hazardous-5914';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-hazardous-5914';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-hazardous-5914';
+import {moduleMask} from './module-glyphs.js?v=2026-12-10-hazardous-5914';
+import {sceneSummonPose} from './summoning.js?v=2026-12-10-hazardous-5914';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
