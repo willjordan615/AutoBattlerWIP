@@ -246,3 +246,25 @@ test('voluntary cover costs more when it delays a favorable solo engagement',()=
  assert.ok(favorable.recoveryAdvantage>hard.recoveryAdvantage,JSON.stringify({favorable,hard}));
  assert.ok(favorable.score<hard.score);
 });
+
+test('recovery appraisal measures opponent reach to the optional cover point',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ const ranged=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(ranged.pressureAdvantage>0);
+ // Replace the opposing chassis, maintaining the same geometry and HP fraction.
+ const fraction=e.hp/e.maxHp;
+ e.type='bruiser';e.chassis=makeChassis('bruiser');e.maxHp=155;e.hp=e.maxHp*fraction;
+ const melee=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(melee.pressureAdvantage<ranged.pressureAdvantage);
+ assert.ok(melee.recoveryWindow>=ranged.recoveryWindow);
+ assert.ok(melee.score>ranged.score);
+});
+test('refined appraisal preserves more useful retreat value against short reach than initial policy',()=>{
+ const {b,u,e,p}=soloRecoveryFixture(),st=stats(u);
+ e.type='bruiser';e.chassis=makeChassis('bruiser');e.maxHp=155;e.hp=46.5;
+ b.recoveryOpportunityPolicy='initial';
+ const initial=recoveryAppraisal(b,u,st,[e],p,e);
+ b.recoveryOpportunityPolicy='refined';
+ const refined=recoveryAppraisal(b,u,st,[e],p,e);
+ assert.ok(refined.score>initial.score);
+});

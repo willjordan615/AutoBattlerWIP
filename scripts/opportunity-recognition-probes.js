@@ -54,7 +54,7 @@ function arenaTrial(seed,arena,arm,loadout){
 }
 const results={dungeon:[],arena:[]};
 for(const arm of selected)for(const seed of seeds){
- const {enabled,groups=null,calibration=null,background=false,cover=false,recovery=false}=arms[arm];
+ const {enabled,groups=null,calibration=null,background=false,cover=false,recovery=false,recoveryOpportunity=false}=arms[arm];
  for(const depth of [1,4,8])for(const mode of ['combat-utilities','combat-drafted'])results.dungeon.push({...runScenario({seed,depth,mode,objectivePolicy:'unified-v2',opportunityRecognition:enabled,opportunityGroups:groups,opportunityCalibration:calibration,opportunityBackgroundMobility:background,coverReentry:cover,coordinatedRecovery:recovery,recoveryOpportunity}),enabled,arm});
  for(const arena of ARENAS)for(const loadout of ['drafted','utility','synergy','solo-rogue'])results.arena.push(arenaTrial(seed,arena,arm,loadout));
 }

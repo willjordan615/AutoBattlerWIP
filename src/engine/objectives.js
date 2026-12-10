@@ -249,8 +249,34 @@ export function recoveryAppraisal(state,u,st,enemies,p,target){
   // healing alone cannot improve the result and engagement is feasible.
   cost+=survival*(advantage*1.55+(canContribute&&cannotOvertake?.75:0))/(.75+safety*.45);
  }
- const score=p.score+(p.score*(scale-1)-cost)*survival;
- return {...p,score,recoveryOpportunityCost:p.score-score,recoveryReturnSeconds:returning,recoveryAdvantage:advantage};
+ let adjustment=(p.score*(scale-1)-cost)*survival;
+ let recoveryWindow=null,pressureAdvantage=null;
+ if(state.recoveryOpportunityPolicy!=='initial'){
+  // Compare access in both directions at the proposed recovery point.
+  // A slower, short-reach opponent may allow genuine recovery; losing
+  // access against an opponent with greater reach is much more expensive.
+  const enemyArrival=routeReachTime(state,target,target,p.point,es);
+  const rangeGap=clamp((es.range-st.range)/100,0,1);
+  const speedEdge=clamp((st.speed-es.speed)/Math.max(1,es.speed),0,1);
+  const shielded=!attackLine(target,p.point,state.arena,es);
+  recoveryWindow=Number.isFinite(enemyArrival)?Math.max(0,enemyArrival-travel.seconds):5;
+  // The point estimate understates separation for faster movers. Credit
+  // a modest additional window only if the destination breaks access.
+  const safeWindow=Math.min(5,recoveryWindow+(shielded?speedEdge*2:0));
+  const usefulRecovery=regen>0?clamp(safeWindow/2.5,0,1):0;
+  const timePressure=solo&&30-state.time<8?clamp((8-(30-state.time))/8,0,1):0;
+  pressureAdvantage=rangeGap*clamp(1-speedEdge*.5,0,1);
+  // Preserve the proven policy for useful recovery against short-reach
+  // opponents. The stronger correction is reserved for loss of productive
+  // access, particularly when a long-reach opponent can resume pressure.
+  const opportunity=solo?Math.max(pressureAdvantage,advantage*.35,timePressure*.35):.2;
+  const discount=clamp(opportunity*(1-.75*usefulRecovery*(1-pressureAdvantage)),0,1);
+  const preference=p.score*(scale-1)*(.25+.75*discount);
+  const loss=cost*discount;
+  adjustment=(preference-loss)*survival;
+ }
+ const score=p.score+adjustment;
+ return {...p,score,recoveryOpportunityCost:p.score-score,recoveryReturnSeconds:returning,recoveryAdvantage:advantage,recoveryWindow,pressureAdvantage};
 }
 // Proposal utility units are dimensionless and explicit: HP at risk,
 // engagement access, travel time, and team value. No module/stat mutations.
