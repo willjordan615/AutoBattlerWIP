@@ -1,16 +1,16 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-horde-5915';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty} from './menu-encounter.js?v=2026-12-10-menu-horde-5915';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-horde-5915';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-horde-5915';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-horde-5915';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-horde-5915';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-horde-5915';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-horde-5915';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-edge-5916';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-menu-edge-5916';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-edge-5916';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-edge-5916';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-edge-5916';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-edge-5916';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-edge-5916';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-edge-5916';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-horde-5915';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-horde-5915';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-edge-5916';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-edge-5916';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
@@ -58,7 +58,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
-  const sampled=liveRenderBattle(previous,visual,alpha),posed=showcaseEnabled()?showcase.pose(sampled):sampled,battle=sceneSummon?{...posed,projectiles:[],zones:[]}:posed;
+  const sampled=liveRenderBattle(previous,visual,alpha),posed=showcaseEnabled()?showcase.pose(sampled):sampled,battle={...posed,units:posed.units.map(u=>({...u,menuOpacity:paused()?1:menuSpawnOpacity(u,u.poseTime??posed.time)})),...(sceneSummon?{projectiles:[],zones:[]}: {})};
   // Exact same full-world projection as the normal overview. CSS fits it uniformly.
   const headroom=standeeActive?ARENA_HEADROOM:0;
   canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);

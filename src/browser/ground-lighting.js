@@ -62,7 +62,7 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
   if(u.hp<=0)continue;
   const jump=celebration&&u.owner===celebration.winner?victoryHop(u.id,celebration.elapsed):0;
   const p=groundShadow(u,battle.time,{animate:standeeActive&&animateActors,jump});
-  pool(ctx,'shadow',p.x,p.y,p.rx,p.ry,p.alpha*actorAlpha);
+  pool(ctx,'shadow',p.x,p.y,p.rx,p.ry,p.alpha*actorAlpha*(u.menuOpacity??1));
  }
  for(const e of defeats){
   if(e.kind!=='defeat'||defeatTime-e.born<0||defeatTime-e.born>=e.duration)continue;

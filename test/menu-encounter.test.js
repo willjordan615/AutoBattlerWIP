@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeChassis,CHASSIS,stats,STEP,spawn} from '../src/simulation.js?v=engine-360-r16';
-import {createMenuEncounter,menuSquad,readMenuSquad,saveMenuSquad,readMenuRun,recordMenuSurvival,menuDifficulty,MENU_ENEMY_CAP,MENU_OPENING_ENEMIES} from '../src/browser/menu-encounter.js';
+import {makeChassis,CHASSIS,stats,STEP,spawn,radiusOf} from '../src/simulation.js?v=engine-360-r16';
+import {createMenuEncounter,menuSquad,readMenuSquad,saveMenuSquad,readMenuRun,recordMenuSurvival,menuDifficulty,MENU_ENEMY_CAP,MENU_OPENING_ENEMIES,menuSpawnOpacity,MENU_FADE_SECONDS} from '../src/browser/menu-encounter.js';
 
 import {defaultArmoryProfile} from '../src/armory-outfit.js';
 
@@ -35,7 +35,7 @@ test('opening shot has visible opponents and promptly produces combat across var
  for(const type of Object.keys(CHASSIS))for(const seed of [1,19,72,2026,918231]){
   const e=createMenuEncounter([makeChassis(type)],seed);
   assert.ok(e.battle.units.some(u=>u.owner===1&&u.x>=0&&u.x<=720&&u.y>=0&&u.y<=520),type+' visible opponent '+seed);
-  let attacks=0,defeats=0;for(let i=0;i<360;i++){defeats+=e.step().filter(u=>u.owner===1).length;attacks+=e.battle.visualEvents.filter(v=>v.kind==='attackRelease').length;}
+  let attacks=0,defeats=0;for(let i=0;i<600;i++){defeats+=e.step().filter(u=>u.owner===1).length;attacks+=e.battle.visualEvents.filter(v=>v.kind==='attackRelease').length;}
   assert.ok(attacks>0&&defeats>0,type+' combat and defeats '+seed);
  }
 });
@@ -105,5 +105,25 @@ test('horde opens densely and replenishes in groups without exceeding active cap
   }
   assert.ok(group,'batch spawn '+seed);
   assert.ok(peak>=8,'crowded opening '+seed);
+ }
+});
+
+test('all courtyard arrivals start at the perimeter and fade by age, never by reused id',()=>{
+ const atEdge=(u,tolerance=0)=>Math.min(u.x-20,700-u.x,u.y-20,500-u.y)<=radiusOf(u)+3+tolerance;
+ for(const seed of [1,19,72,2026,918231]){
+  const e=createMenuEncounter(['bruiser','rogue','ranged'].map(makeChassis),seed);
+  for(const u of e.battle.units.filter(u=>u.owner===1)){
+   assert.ok(atEdge(u,.1));assert.equal(menuSpawnOpacity(u,0),0);
+   assert.equal(menuSpawnOpacity(u,MENU_FADE_SECONDS/2),.5);
+   assert.equal(menuSpawnOpacity(u,MENU_FADE_SECONDS),1);
+  }
+  for(let i=0;i<600;i++){
+   const before=new Set(e.battle.units.map(u=>u.id));e.step();
+   for(const u of e.battle.units.filter(u=>u.owner===1&&!before.has(u.id))){
+    assert.ok(atEdge(u,10),'new enemy comes from perimeter');
+    assert.ok(menuSpawnOpacity(u,e.battle.time)<1);
+   }
+  }
+  assert.equal(menuSpawnOpacity({owner:0,menuSpawnTime:0},0),1);
  }
 });

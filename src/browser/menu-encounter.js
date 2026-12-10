@@ -7,6 +7,12 @@ const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);
 export const MENU_ENEMY_CAP=30;
 export const MENU_OPENING_ENEMIES=6;
+export const MENU_FADE_SECONDS=.55;
+export function menuSpawnOpacity(u,time){
+ if(u.owner!==1||!Number.isFinite(u.menuSpawnTime))return 1;
+ const t=Math.max(0,Math.min(1,(time-u.menuSpawnTime)/MENU_FADE_SECONDS));
+ return t*t*(3-2*t);
+}
 export const MENU_ENEMY_BODY='withered';
 const copy=v=>JSON.parse(JSON.stringify(v));
 const fallback=()=>TYPES.map(makeChassis);
@@ -103,15 +109,19 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   const anchor=allies.reduce((best,u)=>Math.hypot(u.x-cx,u.y-cy)<Math.hypot(best.x-cx,best.y-cy)?u:best);
   let placed=false;
   for(let attempt=0;attempt<36;attempt++){
-   // Opening challengers arrive from the upper part of the visible scene.
-   const angle=opening?-Math.PI/2+(openingIndex/(MENU_OPENING_ENEMIES-1)-.5)*Math.PI*.84+(random()-.5)*.24:random()*Math.PI*2;
-   const distance=opening?172+random()*28:155+random()*85;
-   enemy.x=anchor.x+Math.cos(angle)*distance;enemy.y=anchor.y+Math.sin(angle)*distance;
+   // Legal perimeter only, never in the arena interior.
+   const edge=opening&&attempt===0?openingIndex%4:Math.floor(random()*4);
+   const r=radiusOf(enemy)+3,left=20+r,right=700-r,top=20+r,bottom=500-r;
+   const along=.06+random()*.88;
+   enemy.x=edge===0?left:edge===1?right:left+(right-left)*along;
+   enemy.y=edge===2?top:edge===3?bottom:top+(bottom-top)*along;
    bound(enemy,battle.arena);
+   if(Math.min(enemy.x-left,right-enemy.x,enemy.y-top,bottom-enemy.y)>.05)continue;
    if(battle.units.some(u=>u.hp>0&&Math.hypot(u.x-enemy.x,u.y-enemy.y)<(u.owner===0?Math.max(128,radiusOf(u)+radiusOf(enemy)+12):radiusOf(u)+radiusOf(enemy)+12)))continue;
    enemy.facing=Math.atan2(anchor.y-enemy.y,anchor.x-enemy.x);placed=true;break;
   }
   if(!placed)return false;
+  enemy.menuSpawnTime=battle.time;
   battle.units.push(enemy);return true;
  }
  for(let i=0;i<MENU_OPENING_ENEMIES;i++)addEnemy(i);
