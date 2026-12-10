@@ -47,6 +47,19 @@ export function advanceAttack(state,u,target,st,dt,attacks){
      type:u.type,sourceId:u.id,angle:attack.direction,reach:st.range,arc:profile.arc,area:st.area});
    }
   }
+  // A melee interception must establish its position during the locked
+  // windup, not retroactively replace the victim at release. Instant bonus
+  // attacks have no observable windup and cannot trigger this reaction.
+  if(attack.locked&&!attack.groundPoint&&st.delivery==='melee'&&!attack.flankBonus&&
+     attack.interceptorId==null&&attack.elapsed+1e-8<attackWindup(u)){
+   const {blocker}=interceptMeleeRelease(state,u,attack.direction,st,meleeAttackTargets(state,u,attack.direction,st));
+   if(blocker){
+    attack.interceptorId=blocker.id;
+    blocker.interceptHold={sourceId:u.id};
+    measure(state,blocker,'intercept','windupActivations');
+    measure(state,blocker,'intercept','windupLeadSeconds',attackWindup(u)-attack.elapsed);
+   }
+  }
   if(attack.elapsed+1e-8<attackWindup(u))return;
   attack.phase='recovery';attack.elapsed=0;
   if(u.chassis.mods.velocity){measure(state,u,'velocity','releases');measure(state,u,'velocity','nominalWindupSecondsSaved',profile.windup*timing-attackWindup(u));}
@@ -64,7 +77,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
     }else measure(state,u,'hazardous','groundCastInvalidAtRelease');
    }else spawnProjectileVolley(state,u,{id:attack.targetId,x:u.x+dx*st.range,y:u.y+dy*st.range},st,attack.direction,attackId,!!attack.followthroughBonus,!!attack.flankBonus);
   }else{
-   const {victims,blocker}=interceptMeleeRelease(state,u,attack.direction,st,meleeAttackTargets(state,u,attack.direction,st));
+   const victims=meleeAttackTargets(state,u,attack.direction,st);
    for(let i=0;i<victims.length;i++){
     const victim=victims[i];
     const bearing=Math.atan2(victim.y-u.y,victim.x-u.x);
@@ -79,7 +92,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
     if(st.area>0&&(diff>baseArc||dist>st.range+radius))deliveredBy.push('area');
     const naturalRange=CHASSIS[u.type].range*(1+.12*morphologyTier(u));
     if(st.range>naturalRange&&dist>naturalRange+st.area*9+radius)deliveredBy.push('range');
-    attacks.push({source:u,target:victim,interceptBlocked:victim===blocker,attackId,followthroughBonus:!!attack.followthroughBonus,...(attack.flankBonus?{flankBonus:true}:{}),attackOrigin:{x:u.x,y:u.y},attackDirection:attack.direction,rawDamage:st.damage,
+    attacks.push({source:u,target:victim,interceptBlocked:victim.id===attack.interceptorId,attackId,followthroughBonus:!!attack.followthroughBonus,...(attack.flankBonus?{flankBonus:true}:{}),attackOrigin:{x:u.x,y:u.y},attackDirection:attack.direction,rawDamage:st.damage,
      rearHit:inRearSector(victim,u.x-victim.x,u.y-victim.y),
      damage:Math.max(1,st.damage-stats(victim).defense),
      knockback:st.knockback,taunt:st.taunt,deliveredBy});
