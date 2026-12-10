@@ -47,3 +47,16 @@ test('spike visual follows the real periodic active window',async()=>{
   assert.equal(spikeFrame(region,2,i,true),0);
  }
 });
+
+import {emitMenuTerrain} from '../src/browser/menu-terrain.js';
+import {createParticles,BUDGETS,PALETTES} from '../src/browser/vfx-particles.js';
+test('terrain emits bounded palette-specific particles inside its footprint, respects reduced motion and clears on cycling',()=>{
+ for(const [tag,palette] of [['damage','ember'],['slow','frost'],['beneficial','emerald'],['obscure','mist']]){
+  const p=createParticles(),region={x:100,y:120,w:64,h:64,tags:[tag]},b={arena:{terrain:[region]},time:0,tick:0,units:[],visualEvents:[]};
+  for(let i=0;i<60;i++){b.tick=i;b.time=i/30;p.sync(b,{qualityFps:20});emitMenuTerrain(p,b,{qualityFps:20});}
+  assert.ok(p.active.length>0);assert.ok(p.active.length<=BUDGETS[20]*.4+8);
+  assert.ok(p.active.every(q=>q.terrainRegion===region&&Object.values(PALETTES[palette]).includes(q.color)));
+  p.clearTerrain();assert.equal(p.active.length,0);emitMenuTerrain(p,b,{qualityFps:20},true);assert.equal(p.active.length,0);
+ }
+ assert.deepEqual(BUDGETS,{20:100,30:300,60:600});
+});

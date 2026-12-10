@@ -1,6 +1,6 @@
 // Client-only VFX. Pooled emitters, cosmetic palette IDs and independent local RNG.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-menu-spikes-5919';
-import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-10-menu-spikes-5919';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-menu-terrain-vfx-5920';
+import {bodyBounds,bodyPoint,eventBody,projectilePoint,weaponPoint} from './vfx-anchor.js?v=2026-12-10-menu-terrain-vfx-5920';
 export const PALETTES=Object.freeze({
  ivory:{primary:'#e8b879',secondary:'#bc8458',highlight:'#fff4d8'},
  arcane:{primary:'#ab89ed',secondary:'#695ed1',highlight:'#f7eaff'},
@@ -11,6 +11,7 @@ export const PALETTES=Object.freeze({
  dust:{primary:'#b5a18c',secondary:'#796b60',highlight:'#e4d3bd'},
  stability:{primary:'#829bc2',secondary:'#465b7c',highlight:'#c5e6ff'},
  agility:{primary:'#b9f39a',secondary:'#6cbd78',highlight:'#eaffce'},
+ mist:{primary:'#b9c4c2',secondary:'#778784',highlight:'#e0e6e3'},
  lightning:{primary:'#a4c2ff',secondary:'#787cdb',highlight:'#f3f6ff'}
 });
 // Default semantic families, shared by particles and Canvas status cues.
@@ -31,6 +32,8 @@ export const EMITTERS=Object.freeze({
  burningWeapon:def(1,.44,8,9,-22,.85,'ember'),burningProjectile:def(1,.35,8,8,-20,.85,'ember'),
  chainWeapon:def(1,.27,21,8,0,.95,'lightning'),chainProjectile:def(1,.20,18,7,0,.95,'lightning'),
  ember:def(2,.5,11,9,-26,.65,'ember'),hazard:def(2,.65,10,11,-13,.4,'ember'),
+ terrainFire:def(4,.85,8,15,-18,.85,'ember'),terrainEmber:def(2,.70,11,7,-20,.85,'ember'),
+ terrainFrost:def(3,1.30,5,23,-2,.25,'frost'),terrainHeal:def(3,1.10,6,12,-10,.65,'emerald'),terrainFog:def(4,1.65,5,28,0,0,'mist'),
  frost:def(2,.55,10,9,-10,.3,'frost'),fade:def(16,.55,42,12,-12,.7,'ivory'),
  guard:def(6,.3,36,8,0,.55,'frost'),anchor:def(2,.42,8,7,-15,.25,'stability'),
  regen:def(3,.65,5,9,-12,.7,'emerald'),
@@ -45,8 +48,8 @@ export const EMITTERS=Object.freeze({
  enhanced:def(4,.24,32,8,0,.7,'ivory'),retaliation:def(5,.28,30,9,-8,.8,'ember'),
  resonance:def(4,.28,26,9,0,.8,'arcane'),evade:def(3,.22,15,8,0,.5,'agility')
 });
-export const BUDGETS=Object.freeze({20:80,30:240,60:480});
-const MAX=480,hex=/^#[0-9a-f]{6}$/i,cache=new Map();
+export const BUDGETS=Object.freeze({20:100,30:300,60:600});
+const MAX=600,hex=/^#[0-9a-f]{6}$/i,cache=new Map();
 function rgb(c){if(!cache.has(c)){if(cache.size>=96)cache.clear();cache.set(c,[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255));}return cache.get(c);}
 export function resolvePalette(value,fallback='ivory'){
  const base=Object.hasOwn(PALETTES,fallback)?PALETTES[fallback]:PALETTES.ivory;
@@ -57,7 +60,7 @@ export function resolvePalette(value,fallback='ivory'){
 export function projectileStyle(appearance,override){return override==='orb'||override==='arrow'?override:appearance===1||appearance===3||appearance===5?'orb':'arrow';}
 export function createParticles(){
  const free=Array.from({length:MAX},()=>({})),active=[],seen=new Set(),dead=new Set(),status=new Map(),footsteps=new Map();
- let battle=null,clock=0,lastTick=-1,seed=123456789,limit=240;
+ let battle=null,clock=0,lastTick=-1,seed=123456789,limit=BUDGETS[30];
  const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
  function release(i){const p=active[i];active[i]=active[active.length-1];active.pop();free.push(p);}
  function clear(){while(active.length)free.push(active.pop());seen.clear();dead.clear();status.clear();footsteps.clear();battle=null;clock=0;lastTick=-1;seed=123456789;}
@@ -67,18 +70,18 @@ export function createParticles(){
  }
  function emit(name,x,y,cosmetic,options={}){
   const d=EMITTERS[name];if(!d||!Number.isFinite(x)||!Number.isFinite(y)||!limit)return;
-  const pal=effectPalette(name,cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=80?.48:limit<=240?.8:1)));
+  const pal=effectPalette(name,cosmetic,d.palette),count=Math.max(1,Math.round(d.count*(limit<=BUDGETS[20]?.48:limit<=BUDGETS[30]?.8:1)));
   for(let i=0;i<count&&active.length<limit;i++){
    const p=free.pop(),a=random()*Math.PI*2,s=d.speed*(.35+random()*.85),j=options.radius?Math.sqrt(random())*options.radius:0;
    p.color=name==='regen'?(i%3===1?pal.secondary:pal.primary):i%4===0?pal.highlight:i%4===1?pal.secondary:pal.primary;p.rgb=rgb(p.color);
-   const spread=options.spread,scale=options.scale||1;
-   p.x=x+Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j);p.y=y+Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j);p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
-   p.opacity=options.opacity??1;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=-Math.max(0,options.delay||0);p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
+   const spread=options.spread,box=options.box,scale=options.scale||1;
+   p.x=x+(box?(random()*2-1)*box.rx:Math.cos(a)*(spread?Math.sqrt(random())*spread.rx:j));p.y=y+(box?(random()*2-1)*box.ry:Math.sin(a)*(spread?Math.sqrt(random())*spread.ry:j));p.vx=Math.cos(a)*s*scale+(options.vx||0);p.vy=Math.sin(a)*s*scale+(options.vy||0);
+   p.terrainRegion=options.terrainRegion??null;p.opacity=options.opacity??1;p.transfer=false;p.bodyTransfer=false;p.animate=false;p.destination=null;p.age=-Math.max(0,options.delay||0);p.life=d.life*(.72+random()*.55);p.size=d.size*(.6+random()*.65)*scale;p.gravity=d.gravity;p.glow=d.glow;if(name==='siphon'){p.transfer=true;p.bodyTransfer=!!options.bodyTransfer;p.animate=!!options.animate;p.destination=options.destination;p.fromX=p.x;p.fromY=p.y;p.toX=options.toX;p.toY=options.toY;p.phase=random()*6.28;p.wobble=(5+random()*9)*scale;p.life=.35+random()*.23+Math.min(.2,Math.hypot(p.toX-x,p.toY-y)/600);p.age=-i*.018;}active.push(p);
   }
  }
  function sync(state,profile,{appearance=()=>0,cosmetics=()=>null,reducedMotion=false,standeeActive=false,animate=!reducedMotion&&(profile?.qualityFps??profile?.fps)>20,resolveWeapon=null,resolveProjectile=null,battleIdentity=state}={}){
   if(battleIdentity!==battle||state&&state.time<clock){clear();battle=battleIdentity;clock=state?.time||0;}
-  setBudget(reducedMotion?0:(BUDGETS[profile?.qualityFps??profile?.fps]||240));if(!state||!limit||lastTick===state.tick)return;
+  setBudget(reducedMotion?0:(BUDGETS[profile?.qualityFps??profile?.fps]||BUDGETS[30]));if(!state||!limit||lastTick===state.tick)return;
   lastTick=state.tick;advance(state.time);
   const palette=(owner,id,kind)=>cosmetics(owner,id,kind)?.palette;
   const units=state.units||[],body=(u)=>bodyBounds(u,state.time,standeeActive,animate);
@@ -157,7 +160,8 @@ export function createParticles(){
    emit('footDust',u.x-dx/d*5*scale,u.y-dy/d*4*scale+3,null,{scale,opacity:.45,radius:2,vx:-dx/d*5,vy:-dy/d*3-2});
   }
  }
- return {clear,sync,emit,advance,setBudget,active};
+ function clearTerrain(){for(let i=active.length-1;i>=0;i--)if(active[i].terrainRegion)release(i);}
+ return {clear,clearTerrain,sync,emit,advance,setBudget,active};
 }
 // Soft Canvas paths for decorative effects only; leave physical cues and
 // projectile silhouettes crisp. Round joins and a low-opacity blurred halo

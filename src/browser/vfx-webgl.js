@@ -29,7 +29,7 @@ void main(){
  vec3 color=mix(v_color.rgb,vec3(1.0,0.97,0.90),core*v_glow*0.30);
  gl_FragColor=vec4(color*a,a);
 }`;
-export function createParticleGPU({makeCanvas=()=>document.createElement('canvas'),capacity=480}={}){
+export function createParticleGPU({makeCanvas=()=>document.createElement('canvas'),capacity=600}={}){
  let canvas,gl,program,buffer,scaleUniform,maxUniform,headroomUniform,maxSize,failed=false,lost=false,attrs;
  const data=new Float32Array(capacity*8);
  function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('particle shader compile');}return s;}
