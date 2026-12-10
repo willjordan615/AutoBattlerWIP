@@ -75,3 +75,19 @@ test('courtyard circles exclude corners, use the same radius for routes and sigh
  assert.equal(clearLine({x:136,y:137},{x:138,y:136},b.battle.arena),true);
  assert.equal(clearLine({x:160,y:200},{x:240,y:200},b.battle.arena),false);
 });
+
+
+test('terrain selection shows real type only within rolling two-second window',()=>{
+ const r=createMenuTerrain({arena:ARENAS[0],units:[]});assert.equal(r.selection(0),null);r.update(20);
+ for(const [i,name] of MENU_TERRAIN_TYPES.entries()){
+  const t=100+i*1900;assert.ok(r.tap(300,200,t));assert.equal(r.selection(t),name);assert.equal(r.selection(t+2000),name);assert.equal(r.count,1);
+ }
+ assert.equal(r.selection(9701),null);assert.equal(r.tap(300,200,9701),false);assert.equal(r.selection(9701),null);
+});
+test('terrain selection uses top center and actual selected name',async()=>{
+ const {drawMenuTerrainSelection}=await import('../src/browser/menu-terrain.js');
+ const calls=[],ctx={canvas:{width:360},save(){},restore(){},setTransform(...a){calls.push(a)},strokeText(...a){calls.push(a)},fillText(...a){calls.push(a)}};
+ drawMenuTerrainSelection(ctx,null);assert.equal(calls.length,0);
+ drawMenuTerrainSelection(ctx,'spikes');assert.equal(ctx.textAlign,'center');
+ assert.deepEqual(calls,[[.5,0,0,.5,0,0],['Spikes',360,12],['Spikes',360,12]]);
+});

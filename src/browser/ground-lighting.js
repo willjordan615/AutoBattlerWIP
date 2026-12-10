@@ -1,12 +1,12 @@
-import {animationFields} from './animation-motion.js?v=2026-12-10-resume-render-5925';
+import {animationFields} from './animation-motion.js?v=2026-12-10-terrain-readability-5926';
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-resume-render-5925';
-import {poseFor} from '../standee-renderer.js?v=2026-12-10-resume-render-5925';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-terrain-readability-5926';
+import {poseFor} from '../standee-renderer.js?v=2026-12-10-terrain-readability-5926';
 import {radiusOf,CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {defeatPose} from './defeat-visual.js?v=2026-12-10-resume-render-5925';
-import {victoryHop} from './victory-replay.js?v=2026-12-10-resume-render-5925';
-import {projectileStyle} from './vfx-particles.js?v=2026-12-10-resume-render-5925';
+import {defeatPose} from './defeat-visual.js?v=2026-12-10-terrain-readability-5926';
+import {victoryHop} from './victory-replay.js?v=2026-12-10-terrain-readability-5926';
+import {projectileStyle} from './vfx-particles.js?v=2026-12-10-terrain-readability-5926';
 const COLORS={shadow:'28,25,24',ember:'255,151,72',frost:'127,219,255',arcane:'173,133,255',lightning:'147,180,255'};
 const cache=createVfxSpriteCache(5);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));

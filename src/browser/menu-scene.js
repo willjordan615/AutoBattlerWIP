@@ -1,17 +1,17 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-resume-render-5925';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-10-terrain-readability-5926';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-resume-render-5925';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-resume-render-5925';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-resume-render-5925';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-resume-render-5925';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-resume-render-5925';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-resume-render-5925';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-resume-render-5925';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-resume-render-5925';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-terrain-readability-5926';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-10-terrain-readability-5926';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-terrain-readability-5926';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-terrain-readability-5926';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-terrain-readability-5926';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-terrain-readability-5926';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-terrain-readability-5926';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-terrain-readability-5926';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-resume-render-5925';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-resume-render-5925';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-terrain-readability-5926';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-terrain-readability-5926';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
@@ -81,7 +81,10 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
    drawEffects:()=>{if(sceneSummon)return;if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
   canvas.dataset.menuEnemyBodies=enemyBodies.join(',');
   canvas.dataset.menuTerrainPending=String(encounter.terrain.pending);canvas.dataset.menuTerrainCount=String(encounter.terrain.count);canvas.dataset.menuSpikeSprites=String(spikeSprites);canvas.dataset.menuTerrainParticles=String(particles.active.filter(p=>p.terrainRegion).length);
-  if(!sceneSummon&&!paused()&&!encounter.finished&&encounter.terrain.pending)drawMenuTerrainPrompt(ctx,battle.time,settings.reducedMotion);
+  const selection=!sceneSummon&&!paused()&&!encounter.finished?encounter.terrain.selection(performance.now()):null;
+  canvas.dataset.menuTerrainSelection=selection||'';
+  if(selection)drawMenuTerrainSelection(ctx,selection);
+  else if(!sceneSummon&&!paused()&&!encounter.finished&&encounter.terrain.pending)drawMenuTerrainPrompt(ctx,battle.time,settings.reducedMotion);
   canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }
