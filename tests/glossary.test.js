@@ -69,3 +69,12 @@ test('Pathfinder Codex demonstrates real reduced Dash cooldown using identical e
  let evidence;for(let i=0;i<210&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
  assert.ok(evidence?.value>0);assert.match(evidence.label,/Dash activated/);
 });
+
+test('Intercept Codex demonstrates a real blocked hit rather than only a dash',()=>{
+ const card=entries.find(c=>c.key==='intercept'),b=createGlossaryBattle(card),control=createGlossaryBattle(card,{enabled:false});
+ assert.equal(b.units[1].type,'ranged');
+ assert.ok(initialRule(card,b,control).some(s=>s.includes('Movement budget:')));
+ let evidence;for(let i=0;i<120&&!evidence;i++){advanceDemo(b);evidence=observeBenefit(card,b);}
+ assert.match(evidence?.label||'',/Intercept blocked/);
+ assert.ok(b.moduleTelemetry[b.units[0].id].intercept.blocks>0);
+});
