@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARENAS,advanceProjectiles,resolveAttackModules,stats,startAttack,advanceAttack,ATTACK_TIMING} from '../src/simulation.js';
+import {ARENAS,advanceProjectiles,resolveAttackModules,stats,startAttack,advanceAttack,ATTACK_TIMING,meleeAttackTargets} from '../src/simulation.js';
 import {interceptCooldown,interceptRange,interceptLandingPlan,interceptMeleeRelease} from '../src/engine/intercept.js';
 import {sampleArmoryMobility} from '../src/armory-motion.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
@@ -149,13 +149,19 @@ test('interposition cannot push opponents into walls or push allied tokens',()=>
 });
 test('a successful pushed melee interception still requires the actual attack footprint',()=>{
  const {state,enemy,ally,guard}=crowdedFixture();
- guard.y=234;guard.chassis.mods.intercept=2;
- const before={x:enemy.x,y:enemy.y};
- state.moduleTelemetry={};
- const {victims,blocker}=interceptMeleeRelease(state,enemy,0,stats(enemy),[ally]);
+ Object.assign(ally,{x:133.5,y:200});
+ Object.assign(guard,{x:135,y:244});
+ const before={x:enemy.x,y:enemy.y},st=stats(enemy);
+ const original=meleeAttackTargets(state,enemy,0,st);
+ assert.deepEqual(original,[ally]);
+ state.moduleTelemetry={};state.interceptPush=false;
+ assert.equal(interceptMeleeRelease(state,enemy,0,st,original).blocker,null);
+ state.interceptPush=true;
+ const {victims,blocker}=interceptMeleeRelease(state,enemy,0,st,original);
  assert.equal(blocker,guard);
  assert.deepEqual(victims,[guard]);
  const m=state.moduleTelemetry[guard.id].intercept;
  assert.ok(m.movementBudgetSpent<=interceptRange(guard));
- assert.ok(Math.abs(Math.hypot(enemy.x-before.x,enemy.y-before.y)-(m.pushDistance||0))<1e-6);
+ assert.ok(m.pushDistance>0,'must actually displace the enemy');
+ assert.ok(Math.abs(Math.hypot(enemy.x-before.x,enemy.y-before.y)-m.pushDistance)<1e-6);
 });
