@@ -168,14 +168,14 @@ export function coverReentry(state,u,st,enemies){
  }
  return best;
 }
-// Optional recovery is a shared team resource. This experimental adjustment
+// Optional recovery is a shared team resource. This shared adjustment
 // only discounts overlapping withdrawal when a fighter can still contribute.
 // It never changes emergency escape, terrain healing, attack locks or stats.
 export function optionalRecovery(p){
  return p?.kind==='recuperate'||p?.kind==='recover'&&['cover','regroup'].includes(p.terrain?.kind);
 }
 export function recoveryOverlapCost(state,u,st,enemies,p){
- if(state.coordinatedRecovery!==true||!refinedObjectives(state)||!optionalRecovery(p)||!enemies.length)return 0;
+ if(state.coordinatedRecovery===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!enemies.length)return 0;
  const allies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0);
  if(!allies.length||groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return 0;
  const priority=a=>1-a.hp/Math.max(1,a.maxHp)+(a.chassis.passives.includes('regen')?.18:0);

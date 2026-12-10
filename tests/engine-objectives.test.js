@@ -194,3 +194,13 @@ test('recovery priority can rotate as allies recover',()=>{
  u.hp=u.maxHp*.68;a.hp=a.maxHp*.18;
  assert.ok(recoveryOverlapCost(b,u,stats(u),[e],p)>0);
 });
+
+test('coordinated recovery is enabled by default, with a matched disabled control',()=>{
+ const {b,u,a,e}=coverFixture();
+ a.hp=a.maxHp*.48;u.hp=u.maxHp*.18;
+ u.objectivePlan={kind:'recover',terrain:u.terrainGoal};
+ const p={kind:'recuperate',point:u.terrainGoal.point};
+ assert.ok(recoveryOverlapCost(b,a,stats(a),[e],p)>0);
+ b.coordinatedRecovery=false;
+ assert.equal(recoveryOverlapCost(b,a,stats(a),[e],p),0);
+});
