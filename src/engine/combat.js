@@ -1,4 +1,5 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
+import {interceptMeleeRelease} from './intercept.js?v=engine-360-r16';
 import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 import {attackLine,clearLine,distance,inRearSector,projectileLine} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -63,7 +64,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
     }else measure(state,u,'hazardous','groundCastInvalidAtRelease');
    }else spawnProjectileVolley(state,u,{id:attack.targetId,x:u.x+dx*st.range,y:u.y+dy*st.range},st,attack.direction,attackId,!!attack.followthroughBonus,!!attack.flankBonus);
   }else{
-   const victims=meleeAttackTargets(state,u,attack.direction,st);
+   const {victims,blocker}=interceptMeleeRelease(state,u,attack.direction,st,meleeAttackTargets(state,u,attack.direction,st));
    for(let i=0;i<victims.length;i++){
     const victim=victims[i];
     const bearing=Math.atan2(victim.y-u.y,victim.x-u.x);
@@ -78,7 +79,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
     if(st.area>0&&(diff>baseArc||dist>st.range+radius))deliveredBy.push('area');
     const naturalRange=CHASSIS[u.type].range*(1+.12*morphologyTier(u));
     if(st.range>naturalRange&&dist>naturalRange+st.area*9+radius)deliveredBy.push('range');
-    attacks.push({source:u,target:victim,attackId,followthroughBonus:!!attack.followthroughBonus,...(attack.flankBonus?{flankBonus:true}:{}),attackOrigin:{x:u.x,y:u.y},attackDirection:attack.direction,rawDamage:st.damage,
+    attacks.push({source:u,target:victim,interceptBlocked:victim===blocker,attackId,followthroughBonus:!!attack.followthroughBonus,...(attack.flankBonus?{flankBonus:true}:{}),attackOrigin:{x:u.x,y:u.y},attackDirection:attack.direction,rawDamage:st.damage,
      rearHit:inRearSector(victim,u.x-victim.x,u.y-victim.y),
      damage:Math.max(1,st.damage-stats(victim).defense),
      knockback:st.knockback,taunt:st.taunt,deliveredBy});
