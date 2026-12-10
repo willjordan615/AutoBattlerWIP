@@ -1,23 +1,23 @@
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-hazardous-5914';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty} from './menu-encounter.js?v=2026-12-10-hazardous-5914';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-hazardous-5914';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-hazardous-5914';
-import {drawArena} from './arena-renderer.js?v=2026-12-10-hazardous-5914';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-hazardous-5914';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-hazardous-5914';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-hazardous-5914';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-10-menu-horde-5915';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty} from './menu-encounter.js?v=2026-12-10-menu-horde-5915';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-10-menu-horde-5915';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-10-menu-horde-5915';
+import {drawArena} from './arena-renderer.js?v=2026-12-10-menu-horde-5915';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-10-menu-horde-5915';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-10-menu-horde-5915';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-10-menu-horde-5915';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-hazardous-5914';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-hazardous-5914';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-10-menu-horde-5915';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-10-menu-horde-5915';
 
 const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
  let active=false,suspended=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
- const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint});
+ const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint,firstBreak:12,interval:22,maxDrain:24});
  // Use the same saved graphics preference as the regular combat renderer.
  const reduced=()=>settingsFor().reducedMotion;
  const paused=()=>settingsFor().livingMenu===false;

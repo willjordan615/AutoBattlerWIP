@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeChassis,CHASSIS,stats,STEP,spawn} from '../src/simulation.js?v=engine-360-r16';
-import {createMenuEncounter,menuSquad,readMenuSquad,saveMenuSquad,readMenuRun,recordMenuSurvival,menuDifficulty,MENU_ENEMY_CAP} from '../src/browser/menu-encounter.js';
+import {createMenuEncounter,menuSquad,readMenuSquad,saveMenuSquad,readMenuRun,recordMenuSurvival,menuDifficulty,MENU_ENEMY_CAP,MENU_OPENING_ENEMIES} from '../src/browser/menu-encounter.js';
 
 import {defaultArmoryProfile} from '../src/armory-outfit.js';
 
@@ -44,7 +44,7 @@ test('menu challengers have visible approach space around the squad',()=>{
  for(const seed of [1,19,72,2026,918231]){
   const e=createMenuEncounter(['bruiser','rogue','ranged'].map(makeChassis),seed);
   const b=e.battle,heroes=b.units.filter(u=>u.owner===0),enemies=b.units.filter(u=>u.owner===1);
-  assert.equal(enemies.length,2);
+  assert.equal(enemies.length,MENU_OPENING_ENEMIES);
   for(const enemy of enemies)for(const hero of heroes)assert.ok(Math.hypot(hero.x-enemy.x,hero.y-enemy.y)>=128);
   for(let i=0;i<600;i++){
    const existing=new Set(b.units.map(u=>u.id));e.step();
@@ -55,9 +55,9 @@ test('menu challengers have visible approach space around the squad',()=>{
 
 test('survival pressure ramps smoothly while keeping enemies slow and bounded',()=>{
  const a=menuDifficulty(0),b=menuDifficulty(120),c=menuDifficulty(360),d=menuDifficulty(3600);
- assert.equal(a.cap,2);assert.equal(a.hp,10);assert.equal(a.damage,1);assert.equal(a.speed,24);
+ assert.equal(a.cap,12);assert.equal(a.batch,2);assert.ok(a.interval<=.6);assert.equal(a.hp,10);assert.equal(a.damage,1);assert.equal(a.speed,24);
  for(const [x,y] of [[a,b],[b,c],[c,d]]){assert.ok(y.hp>=x.hp&&y.damage>=x.damage&&y.cap>=x.cap&&y.interval<=x.interval);}
- assert.ok(d.speed<=32&&d.cap===MENU_ENEMY_CAP);
+ assert.ok(d.speed<=32&&d.cap===MENU_ENEMY_CAP&&d.batch===4&&d.interval>=.30);
  const e=createMenuEncounter([makeChassis('bruiser')],1);
  for(const u of e.battle.units.filter(u=>u.owner===1)){assert.ok(Math.abs(stats(u).speed-a.speed)<1e-8);assert.ok(Math.abs(u.maxHp-a.hp)<1e-8);}
  // A forced late timestamp exercises the actual spawn scaling, not only the curve.
@@ -88,4 +88,22 @@ test('last completed squad and outfit snapshot own their local best record',()=>
  recordMenuSurvival(storage,run,12,3);assert.deepEqual(readMenuRun(storage).record,{seconds:93,kills:21});
  saveMenuSquad(storage,squad,outfit);recordMenuSurvival(storage,run,999,999);
  assert.deepEqual(readMenuRun(storage).record,{seconds:0,kills:0});
+});
+
+test('horde opens densely and replenishes in groups without exceeding active cap',()=>{
+ for(const seed of [1,19,72,2026,918231]){
+  const e=createMenuEncounter(['bruiser','rogue','ranged'].map(makeChassis),seed);
+  const count=()=>e.battle.units.filter(u=>u.owner===1).length;
+  assert.equal(count(),MENU_OPENING_ENEMIES);
+  let peak=count(),group=false;
+  for(let i=0;i<150;i++){
+   const before=new Set(e.battle.units.map(u=>u.id));
+   e.step();
+   const b=e.battle,newEnemies=b.units.filter(u=>u.owner===1&&!before.has(u.id));
+   group||=newEnemies.length>=2;peak=Math.max(peak,count());
+   assert.ok(count()<=menuDifficulty(b.time).cap);
+  }
+  assert.ok(group,'batch spawn '+seed);
+  assert.ok(peak>=8,'crowded opening '+seed);
+ }
 });

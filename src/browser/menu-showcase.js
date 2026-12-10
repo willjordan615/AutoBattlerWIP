@@ -1,6 +1,6 @@
 // Menu-only animation showcase. Never alters a real match or chooses un-equipped clips.
-import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-10-hazardous-5914';
-import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-10-hazardous-5914';
+import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-10-menu-horde-5915';
+import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-10-menu-horde-5915';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 const ORDER=['victory','group','victory','taunt','victory','idle','victory','entrance'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -9,7 +9,7 @@ export function menuQuiet(b){
  return !b.units.some(u=>u.owner!==0&&u.hp>0)&&
  !b.projectiles.length&&!b.zones.some(z=>z.owner!==0&&z.until>b.time);
 }
-export function createMenuShowcase({emotesFor,handPoint,firstBreak=6,interval=10}){
+export function createMenuShowcase({emotesFor,handPoint,firstBreak=6,interval=10,maxDrain=24}){
  let next=firstBreak,sequence=0,groupCursor=0,stage=null,started=0;
  const cursors=new Map(),seen=new Set();
  const choices=(u,g)=>EMOTE_GROUPS[g].filter(id=>(emotesFor(u,g)||[]).includes(id));
@@ -61,7 +61,7 @@ export function createMenuShowcase({emotesFor,handPoint,firstBreak=6,interval=10
  }
  function update(b,enabled=true){
   if(!enabled){if(stage||b.time>=next)finish(b.time);return;}
-  if(!menuQuiet(b)){if(stage||b.time-next>8)finish(b.time);return;}
+  if(!menuQuiet(b)){if(stage||b.time-next>maxDrain)finish(b.time);return;}
   if(!stage&&b.time<next)return;
   const units=alive(b);
   if(!stage&&units.some(u=>u.attack?.phase==='recovery'))return;
