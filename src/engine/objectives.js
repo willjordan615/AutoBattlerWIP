@@ -255,7 +255,8 @@ export function recoveryAppraisal(state,u,st,enemies,p,target){
   // Compare access in both directions at the proposed recovery point.
   // A slower, short-reach opponent may allow genuine recovery; losing
   // access against an opponent with greater reach is much more expensive.
-  const enemyArrival=routeReachTime(state,target,target,p.point,es);
+  const destination={type:u.type,chassis:u.chassis,x:p.point.x,y:p.point.y};
+  const enemyArrival=routeReachTime(state,target,target,destination,es);
   const rangeGap=clamp((es.range-st.range)/100,0,1);
   const speedEdge=clamp((st.speed-es.speed)/Math.max(1,es.speed),0,1);
   const shielded=!attackLine(target,p.point,state.arena,es);
