@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalog,canEquip,COOPERATIVE_KEYS} from '../src/headless.js';
 import {makeChassis} from '../src/simulation.js';
-import {types,cards,builds,equip,stackOptions,moduleContext} from '../scripts/final-audit-builds.js';
+import {types,cards,builds,equip,stackOptions,moduleContext,run} from '../scripts/final-audit-builds.js';
 import {moduleCases,moduleSeeds,trial} from '../scripts/final-audit-modules.js';
 import {compareModules,EXPANSION} from '../scripts/module-comparison.js';
 const roster=(size=3)=>[{name:'P0',hp:100,squad:Array.from({length:size},(_,i)=>makeChassis(types[i%types.length]))}];
@@ -52,4 +52,11 @@ test('both paired entry points execute the current engine',()=>{
  }
  const r=compareModules({keys:['pathfinder'],seeds:1,sizes:[1],teams:[2],stackCounts:[1,2],backgrounds:[false]});
  assert.equal(r.pairedRounds,types.length);assert.ok(r.rows.every(x=>x.stacks===1&&Number.isFinite(x.delta.hp)));
+});
+
+test('current specialized and stress build runner smoke',()=>{
+ for(const name of ['kite','formation']){
+  const row=run(builds.find(b=>b.name===name),7300,2,'stressfull');
+  assert.ok(Number.isFinite(row.hp)&&row.place>=1&&row.place<=4);
+ }
 });

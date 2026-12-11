@@ -14,6 +14,9 @@ jobs:
       - run: npm run audit:cleanup
       - run: npm run test:harness
       - run: node --test tests/arena-skin-system.test.js tests/menu-encounter.test.js tests/menu-showcase.test.js tests/menu-terrain.test.js
+      - name: Verify literal workflow test paths
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';for(const f of fs.readdirSync('.github/workflows')){const s=fs.readFileSync('.github/workflows/'+f,'utf8');for(const m of s.matchAll(/\\btests?\\/[a-zA-Z0-9._-]+\\.test\\.js\\b/g)){if(!fs.existsSync(m[0]))throw Error(f+': missing test '+m[0]);}}"
       - run: npm run audit:architecture
   test:
     runs-on: ubuntu-latest

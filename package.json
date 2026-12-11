@@ -5,7 +5,7 @@
   "engines": {"node": ">=22.13.0"},
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "diagnose:intercept": "node --test scripts/intercept-balance-pilot.js",
+    "diagnose:intercept": "node --test scripts/intercept-balance-pilot.js scripts/intercept-composition-pilot.js",
     "audit:architecture": "node scripts/audit-architecture.js",
     "audit:cleanup": "node scripts/audit-cleanup.js",
     "balance": "node scripts/balance.js",
@@ -15,8 +15,8 @@
     "diagnose:navigation": "node scripts/navigation-diagnostics.js",
     "diagnose:dungeon": "node scripts/dungeon-navigation-stress.js",
     "balance:modules": "node scripts/module-comparison.js",
-    "balance:audit": "node scripts/final-audit.js",
-    "balance:builds": "node scripts/build-audit.js",
+    "balance:audit": "node scripts/build-audit.js",
+    "balance:full-audit": "node scripts/final-audit.js",
     "test:harness": "node --test tests/balance-harness.test.js",
     "verify:parity": "node scripts/verify-engine-parity.js",
     "start": "node server/index.js"

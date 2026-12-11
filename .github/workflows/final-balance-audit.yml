@@ -111,6 +111,7 @@ jobs:
           name: audit-${{ matrix.kind }}-${{ matrix.shard }}
           path: audit-results/*.json
           if-no-files-found: error
+          retention-days: 14
   aggregate:
     runs-on: ubuntu-latest
     needs: audit
@@ -129,3 +130,4 @@ jobs:
         with:
           name: final-balance-summary
           path: audit-summary.json
+          retention-days: 30

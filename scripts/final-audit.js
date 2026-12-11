@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {rankRound} from '../src/headless.js';
 import {ARENAS,STEP,makeChassis,spawn,tick,stats} from '../src/simulation.js';
 import {runBalance} from './balance-report.js';
@@ -46,6 +47,7 @@ else if(kind==='matches'){
  assert.equal(report.completed,75);result={report};
 }else throw Error('Unknown audit type '+kind);
 mkdirSync('audit-results',{recursive:true});
-const record={kind,shard,revision:process.env.GITHUB_SHA||null,...result};
+const revision=process.env.GITHUB_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const record={kind,shard,revision,...result};
 writeFileSync('audit-results/'+kind+'-'+shard+'.json',JSON.stringify(record));
-console.log('FINAL_AUDIT '+JSON.stringify(kind==='cross'?{kind,shard,rounds:result.rounds}:record));
+console.log('FINAL_AUDIT '+JSON.stringify({kind,shard,revision,rows:result.rows?.length,rounds:result.rounds,comparisons:result.comparisons,controlExecutions:result.controlExecutions,completedMatches:result.report?.completed}));
