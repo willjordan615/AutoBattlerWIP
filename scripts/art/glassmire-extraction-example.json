@@ -1,0 +1,142 @@
+{
+  "sheets": [
+    {
+      "id": "ground",
+      "file": "ground.png",
+      "ids": [
+        "limestone",
+        "moss-limestone",
+        "slate",
+        "terracotta",
+        "jade-ceramic",
+        "sandstone"
+      ],
+      "mode": "grid",
+      "grid": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "architecture",
+      "file": "architecture.png",
+      "ids": [
+        "glass-left-end",
+        "glass-rail-a",
+        "glass-rail-b",
+        "glass-right-end",
+        "stone-left-end",
+        "stone-rail-a",
+        "stone-rail-b",
+        "stone-right-end",
+        "glass-corner-left",
+        "glass-corner-right",
+        "stone-corner-left-a",
+        "stone-corner-right-a",
+        "stone-corner-left-b",
+        "stone-corner-right-b",
+        "obstacle-moss-long",
+        "obstacle-jade-long",
+        "obstacle-lotus-long",
+        "obstacle-clay-long",
+        "obstacle-jade-square",
+        "obstacle-lotus-square",
+        "obstacle-moss-square",
+        "obstacle-round",
+        "obstacle-octagon",
+        "obstacle-halfround",
+        "face-stone",
+        "face-glass",
+        "face-lotus",
+        "face-arches",
+        "face-pillar-stone",
+        "face-pillar-lotus",
+        "face-pillar-block",
+        "face-round-a",
+        "face-round-b",
+        "face-halfround"
+      ],
+      "mode": "components",
+      "darkThreshold": 170,
+      "saturationThreshold": 55,
+      "rowBands": [
+        180,
+        310,
+        520,
+        680,
+        850,
+        960,
+        1100
+      ],
+      "fillInterior": true,
+      "fillHolesBelow": 0
+    },
+    {
+      "id": "walls",
+      "file": "walls.png",
+      "ids": [
+        "glasshouse-end-left",
+        "glasshouse-wall",
+        "glasshouse-end-right",
+        "glasshouse-short",
+        "glasshouse-pier",
+        "moonvine-end-left",
+        "moonvine-wall",
+        "moonvine-end-right",
+        "moonvine-short",
+        "moonvine-pier"
+      ],
+      "mode": "components",
+      "darkThreshold": 170,
+      "saturationThreshold": 55,
+      "rowBands": [
+        310,
+        530,
+        850,
+        1100
+      ],
+      "fillInterior": true,
+      "fillHolesBelow": 0
+    },
+    {
+      "id": "decor",
+      "file": "decor.png",
+      "ids": [
+        "ivy-sconce",
+        "hanging-wisteria",
+        "globe-lantern",
+        "jade-banner",
+        "wine-banner",
+        "lancet-glass",
+        "rose-window",
+        "crystal-growth",
+        "pink-urn",
+        "lily-planter",
+        "violet-planter",
+        "white-lily-urn",
+        "armillary",
+        "orchid-cloche",
+        "fountain",
+        "crystal-obelisk",
+        "ivy-column",
+        "rose-arch",
+        "flower-trellis",
+        "red-tropical-pot",
+        "spiral-topiary",
+        "greenhouse-cloche",
+        "balustrade",
+        "mushroom-rock"
+      ],
+      "mode": "components",
+      "darkThreshold": 205,
+      "saturationThreshold": 26,
+      "rowBands": [
+        310,
+        620,
+        1100
+      ],
+      "fillInterior": false,
+      "fillHolesBelow": 120
+    }
+  ]
+}

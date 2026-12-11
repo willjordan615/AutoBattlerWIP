@@ -12,3 +12,5 @@ Generate enough useful source artwork to select one complete modular tileset pac
 - Only once a coherent environment exists, offer optional matching character/profile collections. Their technical requirements remain, but are irrelevant to a default arena-only request. Do not load wearable-specific reference or QA guides for arena-only work.
 
 Keep the three-stage contract, reusable files, concise manifest, no-cost default and practical multi-turn handoff. No fabricated visuals or readiness claims. This focus overrides prior default scope and sequencing rules.
+
+Apply [Glassmire lessons](glassmire-lessons.md): square geometry, visible ambient behavior, reusable extraction, and shared manifest-driven runtime. The next collection must exercise the same generalized presentation code.

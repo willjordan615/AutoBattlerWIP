@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "1.1.1",
+  "skillVersion": "1.2",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -43,7 +43,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Generate isolated top-down ground material swatches; then architecture modules and decoration sheets. Assemble only during acceptance.",
+  "nextStep": "Generate independent top-down ground materials, square low architecture, separate wall modules and behavior-oriented decoration sheets; use reusable extraction in Stage B.",
   "pilot": {
     "required": {
       "head": 1,
@@ -141,7 +141,11 @@
       "wearableOcclusion": "pending",
       "actualRigComposite": "pending",
       "recognizableConstruction": "pending",
-      "trueAlpha": "pending"
+      "trueAlpha": "pending",
+      "visualSeams": "pending",
+      "environmentVitality": "pending",
+      "sharedRenderer": "pending",
+      "crossSkinParity": "pending"
     },
     "metrics": {
       "generationCalls": null,
@@ -198,9 +202,12 @@
     },
     "sourceSheetSequence": [
       "groundMaterials",
-      "architectureModules",
+      "lowArchitecture",
+      "rearWallModules",
       "decorations"
-    ]
+    ],
+    "extractionRecipe": null,
+    "environmentBehaviors": []
   },
   "expandedTargets": {
     "head": 3,
