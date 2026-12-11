@@ -381,3 +381,8 @@ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
  background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold)
 }
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active::before{background:#292a25}
+
+/* Host title is an arena-centered engraved strip, not a screen modal. */
+#layout[data-phase=intro] .arena-host-banner{top:50%;transform:translateY(-50%);padding:8px 10px;flex-wrap:nowrap;transition:none;}
+#layout[data-phase=intro] #arenaHostPlayer{font:600 clamp(16px,4vw,24px)/1.2 var(--heading);color:#f3dfb3;white-space:normal;overflow-wrap:anywhere;}
+#layout[data-phase=intro] #arenaHostName[hidden]{display:none}
