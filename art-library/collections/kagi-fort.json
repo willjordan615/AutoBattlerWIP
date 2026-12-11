@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "kagi-fort",
+  "name": "Kagi Fort",
+  "skillVersion": "1.3.1",
+  "stage": "delivery",
+  "status": "release-approved",
+  "toolCommit": "41a0ef67d930c5d2e8956799e1505f77cef030fb",
+  "nextAction": "Verify production deployment; future optional decorative expansion from retained candidates.",
+  "artifacts": [
+    {
+      "role": "prepared-archive",
+      "filename": "kagi-fort-stage-b.zip",
+      "sha256": "247842b784590dfbf30c70e06dfa6dcec3921b81630e9ad68e8baadb193481bb",
+      "bytes": 25012994,
+      "fileId": "file_0000000064d8822fb1d0a815e6e33959"
+    },
+    {
+      "role": "byte-transfer",
+      "filename": "kagi-fort-byte-transfer.txt",
+      "sha256": "912daaf8d3df74d1c35f018547b605b7caed514e594e3de33854f8187e067a4a",
+      "bytes": 559083,
+      "format": "JSONL",
+      "fileId": "file_000000009864822fb5aa3753f3520a5d"
+    },
+    {
+      "role": "delivery-manifest",
+      "filename": "kagi-fort-delivery-manifest.json",
+      "sha256": "e3b341487f886adb2ef383806dce1ac90702f8df52538f8b389c0df6a7986fc3",
+      "bytes": 6428,
+      "fileId": "file_000000009a74822fb861b56ba31b1574"
+    },
+    {
+      "role": "registration",
+      "filename": "kagi-fort-registration.js",
+      "sha256": "817952328f95daf9b03454dc9b27d4d5c1e32d0bbc37b1e6017cf7edb62fbeb7",
+      "bytes": 6935
+    },
+    {
+      "role": "phone-preview",
+      "filename": "kagi-fort/previews/phone-comparison.png",
+      "sha256": "ffcec05ef6e42f13c1f14cd007e89303b55a392d74854d0498836b6b803614ee",
+      "bytes": 508010,
+      "fileId": "file_00000000584c822f9423a54899c011d8"
+    },
+    {
+      "role": "floor-review",
+      "filename": "kagi-fort/floor-comparison.png",
+      "sha256": "54a1d4c8374341cbb91cbfe41adc0f84d1b4b8abce29c63235e4149515f05982",
+      "bytes": 886231,
+      "fileId": "file_00000000cfec822fb078f8887033163b"
+    }
+  ],
+  "sourceSheetIndex": [
+    "ground-materials",
+    "low-architecture",
+    "rear-walls",
+    "decorations"
+  ],
+  "theme": "Japanese-inspired mountain dojo fort: warm timber, pale plaster, charcoal roof tiles, muted jade and restrained vermilion; subdued floor and readable silhouettes",
+  "referenceInspection": {
+    "branch": "art/glassmire-staging",
+    "renderer": "src/browser/arena-skin.js",
+    "validator": "src/browser/arena-skin-catalog.js",
+    "geometry": {
+      "field": [
+        720,
+        520
+      ],
+      "headroom": 112,
+      "playable": [
+        20,
+        20,
+        680,
+        480
+      ]
+    },
+    "visualReferences": [
+      "assets/art/arena-skins/infernal-foundry/floor-firebrick.webp",
+      "assets/art/arena-skins/infernal-foundry/wall-furnace-bay.webp",
+      "assets/art/arena-skins/infernal-foundry/face-stone.webp",
+      "assets/art/arena-skins/infernal-foundry/lantern.webp"
+    ],
+    "conditioning": "visually inspected; not uploaded as native generation references"
+  },
+  "stageMetrics": {
+    "creativeMinutes": null,
+    "acceptanceMinutes": null,
+    "transferMinutes": null,
+    "qaMinutes": null,
+    "deliveryMinutes": null,
+    "toolingMinutes": null
+  },
+  "gates": {
+    "producerVisualReview": "pass-computational",
+    "manifestPreflight": "pass",
+    "byteVerification": "19/19 committed blobs and 73/73 HTTP assets verified",
+    "browserQA": "pass 36/36; simulation parity, environment motion/light, Armory and hosting",
+    "regressionQA": "pass 821/821; architecture audit pass",
+    "deployment": "staging success; production pending",
+    "phonePlaytest": "owner visual approval; physical device performance not independently measured",
+    "ownerArtApproval": "approved; more decoration options requested for future expansion",
+    "livePromotion": "authorized"
+  },
+  "evidence": {
+    "stagingBranch": "staging",
+    "stagingCommit": "5b707ddef9a6f0e0cbf1235a25fdbe5455795976",
+    "qaRunUrl": "https://github.com/willjordan615/AutoBattlerWIP/actions/runs/48750280740",
+    "playtestUrl": "https://autobattlerwip-review-staging.up.railway.app/",
+    "stagingBaseCommit": "aba0784c4fdab6c9efac51dbc063b966d662c48c",
+    "regressionRunUrl": "https://github.com/willjordan615/AutoBattlerWIP/actions/runs/48750280781",
+    "stagingDeployment": "be006255-a90e-47c2-95be-d2b69b555669",
+    "releaseVersion": "2026-12-11-kagi-fort-5927"
+  },
+  "blockers": [],
+  "exceptions": [
+    "Two drifted sheets retained, excluded from runtime. Paper lantern rejected for baked dark halo. Dark-matte extraction reduces black outer contours; accepted at phone scale. Direct git unavailable; checked-in tools and validator reconstructed byte-identically from connector; actual imported manifests materialized as equivalent data.",
+    "Direct batch routine exceeded connector call cap; identical validation/upload operation resumed in four smaller batches; all 19 exact Git blob hashes matched. Actual isolated review service tracks staging, not art/glassmire-staging; current staging catalog hash matches acceptance validator."
+  ],
+  "candidateCount": 32,
+  "runtimeAssetCount": 19,
+  "runtimeBytes": 415550,
+  "decodedBytes": 8965752,
+  "presentation": "src/browser/arena-skin-kagi-fort.js",
+  "asset_manifest": "assets/art/arena-skins/kagi-fort/manifest.json",
+  "source_archive": {
+    "file": "kagi-fort-stage-b.zip",
+    "sha256": "247842b784590dfbf30c70e06dfa6dcec3921b81630e9ad68e8baadb193481bb"
+  },
+  "source_archive_location": "producer conversation artifact, file_0000000064d8822fb1d0a815e6e33959",
+  "runtime_asset_count": 19,
+  "expansion": "Owner requested more decorative variants; preserve existing six options and consider retained bell, maple, screen, fan and ceremonial rope after independent acceptance."
+}
