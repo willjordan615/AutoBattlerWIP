@@ -37,3 +37,17 @@ test('intro names use glowing chassis-style lettering without any rectangular na
  assert.ok(strokes.every(s=>s.font==='bold 13px system-ui'&&s.color==='#171d1e'&&s.blur>0));
  assert.deepEqual(strokes.map(s=>s.glow),['#58adff','#ff7777']);assert.ok(fills.every(s=>s.color==='#eee9d9'));
 });
+
+test('first draft deals cards and fades controls without animating the live arena',async()=>{
+ const {createPhaseTransitions}=await import('../src/browser/phase-transition.js');
+ const calls=[],make=(id)=>({id,animate(frames,options){const a={cancel(){}};calls.push({id,frames,options,a});return a;}});
+ const cards=Array.from({length:6},(_,i)=>({...make('card'+i),classList:{contains:tag=>tag==='draft-card'}}));
+ const nodes=Object.fromEntries(['standings','phaseTitle','phaseInfo','squadDock','draftOpponents','draftSelection','advance','skipDraft','arena','decision'].map(id=>[id,make(id)]));
+ nodes.choices={children:cards};const controller=createPhaseTransitions(id=>nodes[id]);
+ assert.equal(controller.revealDraftBoard({reducedMotion:true}),false);assert.equal(calls.length,0);
+ assert.equal(controller.revealDraftBoard(),true);
+ const dealt=calls.filter(c=>c.a.id==='draft-card-arrival');
+ assert.deepEqual(dealt.map(c=>c.options.delay),[70,112,154,196,238,280]);
+ assert.ok(calls.every(c=>c.id!=='arena'&&c.id!=='decision'&&c.options.duration+c.options.delay<=580));
+ assert.ok(calls.some(c=>c.id==='advance'));assert.ok(calls.some(c=>c.id==='standings'));
+});

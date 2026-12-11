@@ -421,7 +421,5 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-intro-board=true][data-phase=draft] #squadDock>#squad{background:transparent}
 #layout[data-intro-board=true][data-phase=draft] #squadDock #squad>.fighter{background:#222b30d9}
 #layout[data-intro-board=true][data-phase=draft] #phaseTitle,#layout[data-intro-board=true][data-phase=draft] #phaseInfo,#layout[data-intro-board=true][data-phase=draft] #draftSelection{background:#20282be8;border-radius:4px;padding:3px 5px}
-#layout[data-intro-board=true][data-phase=draft] #decision>:not(#arenaStage),#layout[data-intro-board=true][data-phase=draft]>.standings-panel{animation:queue-controls-enter 320ms ease-out both}
-#layout[data-intro-board=true][data-static-ui=true][data-phase=draft] #decision>:not(#arenaStage),#layout[data-intro-board=true][data-static-ui=true][data-phase=draft]>.standings-panel{animation:none}
-@media(prefers-reduced-motion:reduce){#layout[data-intro-board=true][data-phase=draft] #decision>:not(#arenaStage),#layout[data-intro-board=true][data-phase=draft]>.standings-panel{animation:none}}
+/* The existing phase-transition controller deals the first draft's cards once, without animating the arena or the board container. */
 @media(orientation:landscape) and (min-width:500px){#layout[data-intro-board=true]{--intro-standings:52px}#layout[data-intro-board=true][data-phase=draft] #squadDock{min-height:70px}}

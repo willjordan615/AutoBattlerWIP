@@ -42,5 +42,22 @@ export function createPhaseTransitions(getNode){
   if(!reveal&&!active.length)report(phase+' · animation unavailable');
   return reveal||active.length>0;
  }
- return {sync,cancel};
+ // One-shot reveal on the cinematic-to-draft handoff. Never animate the
+ // decision board itself: it contains the persistent arena canvas.
+ function revealDraftBoard({reducedMotion=false,hidden=false}={}){
+  if(reducedMotion||hidden)return false;
+  cancel();
+  function reveal(node,id,frames,duration,delay){
+   if(!node||node.hidden||typeof node.animate!=='function')return;
+   try{const a=node.animate(frames,{duration,delay,easing:'cubic-bezier(.22,.65,.27,1)',fill:'backwards'});a.id=id;active.push(a);}catch{}
+  }
+  const panel=[{opacity:0},{opacity:1}];
+  const deal=[{opacity:0,transform:'translateY(-7px) scale(.975)'},{opacity:1,transform:'translateY(0) scale(1)'}];
+  for(const id of ['standings','phaseTitle','phaseInfo'])reveal(getNode(id),'draft-ui-arrival',panel,240,0);
+  const cards=Array.from(getNode('choices')?.children||[]).filter(node=>node.classList?.contains('draft-card'));
+  cards.forEach((card,index)=>reveal(card,'draft-card-arrival',deal,300,70+Math.min(index,5)*42));
+  for(const id of ['squadDock','draftOpponents','draftSelection','advance','skipDraft'])reveal(getNode(id),'draft-ui-arrival',panel,250,245);
+  return active.length>0;
+ }
+ return {sync,cancel,revealDraftBoard};
 }
