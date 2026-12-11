@@ -1,0 +1,41 @@
+name: Rimeglass reference raster
+on:
+  push:
+    branches: ['art/rimeglass-abbey']
+    paths: ['.github/workflows/rimeglass-reference-raster.yml']
+permissions:
+  contents: write
+jobs:
+  raster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install cairosvg pillow
+      - name: Rasterize and check actual reference pixels
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import cairosvg
+          from PIL import Image
+          import hashlib
+          root=Path('art-library/collections/rimeglass-abbey/references')
+          for name in ['headwear-neutral','headwear-live-example','headwear-coverage-guide']:
+              out=root/(name+'.png')
+              cairosvg.svg2png(url=str(root/(name+'.svg')),write_to=str(out))
+              im=Image.open(out).convert('RGBA')
+              assert im.size==(960,976), im.size
+              assert im.getchannel('A').getbbox()
+              assert len(im.getcolors(1000000))>100
+              print(name,im.size,hashlib.sha256(out.read_bytes()).hexdigest())
+          PY
+      - name: Commit verified raster outputs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add art-library/collections/rimeglass-abbey/references/headwear-*.png
+          git commit -m 'Rasterize actual Rimeglass headwear reference plates'
+          git push
