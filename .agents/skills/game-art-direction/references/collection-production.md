@@ -1,4 +1,4 @@
-# Thematic collection production — v0.7
+# Thematic collection production — v0.8
 Owner direction, 2026-12-10. Build arenas and fitted character art in tandem. The arena gives the theme room to breathe at a larger scale; characters express the same world through strong small-scale silhouettes. This supersedes the character-only pilot sequence. No new art is approved merely by adopting this workflow.
 
 ## Standard pass and counting

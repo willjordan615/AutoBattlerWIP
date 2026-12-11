@@ -1,4 +1,4 @@
-# Asset library contract — v0.7
+# Asset library contract — v0.8
 The [catalog](../../../../art-library/catalog.json) is a development inventory, not the runtime armory catalog or an entitlement system. Existing runtime definitions remain authoritative for rendering. Initial inventory indexes the 48 existing head/armor/outer items with provisional manually assigned themes/materials, sourced from current names and inspected sheets; these labels are editable, not canonical lore or approval decisions.
 
 ## Records and organization
