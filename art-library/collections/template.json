@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.4",
+  "skillVersion": "0.5",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -31,31 +31,26 @@
     }
   },
   "targets": {
-    "head": {
-      "bruiser": 5,
-      "rogue": 5,
-      "ranged": 5
-    },
-    "armor": {
-      "bruiser": 5,
-      "rogue": 5,
-      "ranged": 5
-    },
-    "outer": {
-      "bruiser": 5,
-      "rogue": 5,
-      "ranged": 5
-    },
-    "rearWall": 4,
-    "floor": 2,
-    "environmentDecoration": 4
+    "head": 3,
+    "armor": 3,
+    "outer": 3,
+    "heldProp": 3,
+    "tabletopBase": 1,
+    "rearWall": 2,
+    "arenaTileset": 1,
+    "profileBackground": 1,
+    "profileFrame": 1,
+    "environmentDecoration": {
+      "min": 4,
+      "max": 6
+    }
   },
   "assetIds": [],
   "terrainCoverage": [],
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Establish complete arena anchor, then stage and verify head, armor and outerwear individually before owner review.",
+  "nextStep": "Stage modular arena tileset, separate rear wall and decoration, then the three fitted apparel pieces; review before full collection round.",
   "pilot": {
     "required": {
       "head": 1,
@@ -77,7 +72,9 @@
       "motionAndTint": "pending",
       "arenaInContext": "pending",
       "themeWithoutLiteralEmblem": "pending",
-      "individualTransfer": "pending"
+      "individualTransfer": "pending",
+      "tileSeams": "pending",
+      "separateEnvironmentAssets": "pending"
     },
     "metrics": {
       "generationCalls": null,
@@ -89,12 +86,30 @@
     },
     "blockers": [],
     "sequence": [
-      "arena",
+      "arenaTileset",
+      "rearWall",
+      "environmentDecoration",
       "head",
       "armor",
       "outer"
     ],
     "deliveryCheckpoints": [],
-    "supportingArenaFiles": []
+    "supportingArenaFiles": [],
+    "supportRequired": {
+      "arenaTileset": 1,
+      "environmentDecoration": 1
+    }
+  },
+  "separatePipelines": [
+    "animation",
+    "particle-appearance",
+    "profile-title"
+  ],
+  "arenaKit": {
+    "tilesetId": null,
+    "rearWallIds": [],
+    "decorationIds": [],
+    "tileComponents": [],
+    "assemblyEvidence": []
   }
 }
