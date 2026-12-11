@@ -1,6 +1,7 @@
 import {ENTRANCE_MS} from '../src/armory-emotes.js';
 import {validateSeatOutfits} from '../src/armory-outfit.js';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomInt} from 'node:crypto';
+import {validateArenaEquipment,pickArenaHost,memoryArenaHosting} from './arena-hosting.js';
 import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
@@ -13,7 +14,7 @@ const token=()=>randomBytes(32).toString('hex');
 const seed=()=>randomBytes(4).readUInt32LE();
 const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.players),lastRanking:[...m.lastRanking],lastSpawnSlots:m.lastSpawnSlots?.slice()||null,draft:copy(m.draft),history:copy(m.history)});
 
-export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{}}={}){
+export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt}={}){
  const sessions=new Map(),games=new Map(),queue=[];
  let queueDeadline=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
@@ -79,7 +80,9 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   while(types.length<4)types.push(Object.keys(CHASSIS)[Math.floor(random()*3)]);
   const m=createMatch(types,s),humans=Array.from({length:4},(_,i)=>group[i]||null);
   m.players.forEach((p,i)=>{p.name=humans[i]?(humans[i].guestName||'Player '+(i+1)):'Bot '+(i+1);});
-  const g={id,match:m,humans,types,missed:humans.map(()=>0),phase:'draft',draftChoices:[],revision:1,turnStart:null,intent:null,intentSeq:0,deadline:null,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
+  const arenaHost=pickArenaHost(humans,m.players,arenaHosting,drawHost);
+  const host=humans[arenaHost.seat];if(host?.guestId)try{arenaHosting.hosted(host.guestId);}catch{console.error('Arena hosting reset failed');}
+  const g={id,match:m,humans,types,arenaHost,missed:humans.map(()=>0),phase:'draft',draftChoices:[],revision:1,turnStart:null,intent:null,intentSeq:0,deadline:null,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
   games.set(id,g);
   group.forEach((p,i)=>{p.game=id;p.seat=i;});
   draftPool(m);advanceDraft(g,t);return g;
@@ -99,7 +102,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    else if(g.phase==='combat'&&t>=g.deadline){
     g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
-    if(g.phase==='finished'){g.finishedAt=t;try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
+    if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
    }else if(g.phase==='results'&&t>=g.deadline){
     g.phase='draft';g.turnStart=null;g.revision++;advanceDraft(g,t);
    }
@@ -111,21 +114,22 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
-  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,humans:g.humans.map(x=>Boolean(x&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
+  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
   if(g.phase==='finished')out.completedMatchId=g.id;
   if(g.phase==='draft'&&turn===s.seat){out.draftIntent=g.intent?copy(g.intent):null;out.draftIntentSeq=g.intentSeq;}
   if(revision!==g.revision)Object.assign(out,{match:g.phase==='combat'?copy(g.replay):publicMatch(g.match),types:[...g.types],completedDraft:copy(g.completedDraft),result:copy(g.result)});
   return out;
  }
  function hasActiveGuest(id){return [...sessions.values()].some(s=>s.guestId===id&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));}
- function join(type,guest,outfit=null,shareDraftStats=false){
+ function join(type,guest,outfit=null,shareDraftStats=false,arena=null){
+  const arenaEquipment=validateArenaEquipment(arena);if(!arenaEquipment)fail(400,'Invalid arena cosmetic');
   const cosmetics=outfit===null?null:validateSeatOutfits(outfit);
   if(outfit!==null&&!cosmetics)fail(400,'Invalid cosmetic outfit');
   if(!Object.hasOwn(CHASSIS,type))fail(400,'Unknown starting chassis');
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,shareDraftStats:shareDraftStats===true,cosmetics,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
   return {token:id,...state(s)};
  }
