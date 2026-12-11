@@ -12,7 +12,7 @@ export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=
 export async function startArmory(){
  const $=id=>document.getElementById(id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
- const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button')],swatches=[...document.querySelectorAll('.armory-swatches button')];
+ const roles=[...document.querySelectorAll('.armory-roles button')],tabs=[...document.querySelectorAll('.armory-tabs button[data-slot]')],swatches=[...document.querySelectorAll('.armory-swatches button')];
  let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
  try{profile=readArmoryProfile(localStorage)||profile;}catch{}
  const renderer=createArmoryRenderer();await renderer.prepare();const faceReady=await renderer.prepareFaces();
@@ -132,6 +132,7 @@ export async function startArmory(){
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
  $('clip').onchange=()=>{stop();$('scrub').value='0';render(sampleArmoryClip($('clip').value,0));};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+ $('armoryArenas')?.addEventListener('click',stop);
  $('equip').disabled=false;$('equip').onclick=()=>{stop();if(!persist()){status.textContent='Changes could not be saved on this device.';return;}saveSettings({...loadSettings(),theme:'standees'});location.href='./';};
  $('random').disabled=$('reset').disabled=false;
  $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw(true);};

@@ -103,7 +103,7 @@ test('desktop Armory has one responsive preview and one set of customization con
  const html=read('armory.html'),css=read('armory-layout.css'),preview=read('src/armory-preview.js'),server=read('server/index.js'),version=JSON.parse(read('build.json')).version;
  assert.ok(html.includes('armory-layout.css?v='+version));
  for(const id of ['preview','choices','gear','nudgeStep','nudgeReset','pieceScaleDown','pieceScaleUp','equip','clip','play'])assert.equal(html.split('id="'+id+'"').length,2,id);
- assert.match(html,/class="armory-selection-top">[\s\S]*?class="armory-preview-column">[\s\S]*?id="preview"[\s\S]*?id="nudgeStep"[\s\S]*?class="armory-selection-bottom">[\s\S]*?id="gear"/);
+ assert.match(html,/class="armory-selection-top"[^>]*>[\s\S]*?class="armory-preview-column"[^>]*>[\s\S]*?id="preview"[\s\S]*?id="nudgeStep"[\s\S]*?class="armory-selection-bottom"[^>]*>[\s\S]*?id="gear"/);
  assert.match(css,/\.armory-selection-top,\.armory-preview-column,\.armory-selection-bottom\{display:contents\}/);
  assert.match(css,/@media\(min-width:960px\)/);
  assert.match(css,/\.armory-preview-column\{grid-column:1;grid-row:2\/4;position:sticky/);
