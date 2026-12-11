@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.8",
+  "skillVersion": "0.9",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -50,7 +50,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Attempt one repeatable floor component using built-in generation; inspect output bytes and verify delivery before generating the next asset.",
+  "nextStep": "Generate useful modular environment source; continue processing actual output across requests and verify individual delivery.",
   "pilot": {
     "required": {
       "head": 1,
@@ -141,8 +141,8 @@
       "baseOwnership": "pending",
       "bothRearWalls": "pending",
       "multipleLayouts": "pending",
-      "generatedSingleAssets": "pending",
-      "previewFromActualFiles": "pending"
+      "previewFromActualFiles": "pending",
+      "generatedExtractableAssets": "pending"
     },
     "metrics": {
       "generationCalls": null,
@@ -165,7 +165,8 @@
       "profileBackground",
       "profileFrame"
     ],
-    "firstAssetGate": {
+    "generatorRoute": "native-first",
+    "earlyDeliveryCheckpoint": {
       "status": "pending",
       "assetId": null,
       "verifiedBlob": null,
@@ -173,6 +174,11 @@
       "candidateGenerated": false,
       "byteAccess": "pending"
     },
-    "generatorRoute": "native-first"
+    "pendingOperation": {
+      "kind": "generate",
+      "assetIds": [],
+      "source": null,
+      "requiresAttachment": false
+    }
   }
 }

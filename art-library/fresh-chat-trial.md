@@ -1,5 +1,5 @@
-# Art production — v0.8
-Default: "Produce a thematic collection for AutoBattlerWIP using our art production skill. Surprise me with the theme."
-Execute the complete standard round, one isolated asset per generation. Load the repository skill and single-asset-generation.md before using an image tool. Use built-in image generation first even if explicit prompt or reference injection controls are unavailable. Verify the first real floor component in GitHub before further generation; if image generation ends the turn, continue processing that same candidate on the next request. Assemble previews from delivered files; no posters, concept sheets, invented units or mechanics. Report actual partial progress if blocked. No paid external generation or unapproved live release.
-Explicit small trial: "Run the 1/1/1/1 art pilot for [theme]."
-Resume: "Resume the [theme] collection." Verify existing checkpoint, then continue missing IDs.
+# Art production — v0.9
+Start: "Produce a thematic collection for AutoBattlerWIP using our art production skill. Surprise me with the theme."
+Use built-in generation. Full standard scope; work in practical individual assets or clean extraction groups across requests. Process actual source, upload individual verified binaries and assemble actual previews. If the generation turn ends, user can say "Continue"; if source bytes are inaccessible, ask for original attachment. Do not restart the theme. No promotional boards or fictional game content. No paid generation or unapproved release.
+Resume: "Continue" or "Resume [collection]." Load current checkpoint and process pending source before generating unrelated art.
+Pilot: "Run the 1/1/1/1 art pilot for [theme]."

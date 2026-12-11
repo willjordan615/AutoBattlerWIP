@@ -1,16 +1,16 @@
 ---
 name: game-art-direction
-description: Produce original game-compatible collectible art, one isolated asset at a time, with verified repository delivery and previews assembled from actual files.
+description: Produce original game-compatible collectible art using practical single-asset or small-batch generation, verified individual file delivery, and actual-file previews.
 ---
-# Game art production — v0.8
-A request for a collection is an instruction to execute production, never an image prompt. Default: standard 22–24 collectibles, original theme if unspecified. Do not make a concept board or marketing image. Start by attempting one real floor tile using built-in image generation, then process and verify it in GitHub before generating another asset. Lack of explicit prompt control or direct image conditioning is not a reason to skip the attempt.
+# Game art production — v0.9
+A collection request means production, not a marketing image. Default standard scope: 22–24 collectibles; choose an original theme if unspecified. Use built-in generation first. Multiple turns, small extraction sheets, and manual source reattachment are acceptable. Professional finished art matters more than backend workflow elegance.
 
-## Mandatory routes
-1. [Execution](references/full-collection-execution.md) and [single-asset generation](references/single-asset-generation.md): narrow single-asset assignments, native generator first, first-file gate, per-asset checkpoints.
-2. [Visual DNA](references/visual-dna.md): inspect actual reference images and renderer geometry. Use actual image conditioning where supported.
-3. [Collection counts](references/collection-production.md), [modular environment](references/modular-environment.md) and [creative delivery](references/creative-delivery.md): independent tilesets/walls/decor, no literal motif repetition.
-4. [Review assembly](references/review-assembly.md): previews computed from actual files, never image-generated.
+## Required routes
+1. [Execution](references/full-collection-execution.md) and [practical generation](references/single-asset-generation.md): native generator first, useful batches, multi-turn handoff.
+2. [Visual DNA](references/visual-dna.md): inspect real artwork and geometry, condition when supported.
+3. [Collection counts](references/collection-production.md), [modular environment](references/modular-environment.md), [creative delivery](references/creative-delivery.md): independent tilesets, walls and decorations; material/shape grammar, not repeated emblems.
+4. [Review assembly](references/review-assembly.md): assemble from actual files.
 5. [Catalog](references/catalog-contract.md), [manifest](../../../art-library/collections/template.json), [inventory](../../../art-library/catalog.json), [dual-scale gates](references/pilot-production.md) and applicable [character production](../../../docs/agent-guides/character-art-production.md), [battlefield](../../../docs/agent-guides/battlefield.md), [binary transfer](../github-binary-asset-transfer/SKILL.md).
 
 ## Rules
-Generate/process/verify one asset before the next. No collection images, invented rosters, traits, ranks, posters, full outfits or mock arena scenes. Preserve real rig, camera, gameplay, team identity, high-res masters and packed derivatives. Validate actual phone and enlarged views. Transfer each binary independently, use existing verified chunk route if needed. No paid external service without permission. Owner review gates final certification, not staging; no unapproved live publication. Animations, new particle appearances and titles are separate pipelines. Keep completed checkpoints if partial; report actual results, not plans or promises. Explicit pilot requests use smaller counts only.
+Use whatever practical generation grouping achieves the best art and extraction quality. No expansion posters, invented game mechanics or final sheet-only delivery. Preserve high-resolution masters, real rig, projection, team identity and gameplay. Validate actual enlarged and phone-scale views. Process and transfer individual binaries independently with verified bytes. Persist checkpoints across turns; a short "Continue" resumes the same collection and pending operation. If output bytes require reattachment, request only that source. No paid external services without permission, no unapproved live promotion, no gameplay/economy changes. Owner approval gates certification, not staging. Animations, new particle appearances and titles are separate. Report actual completed work and exact gaps; no background promises.

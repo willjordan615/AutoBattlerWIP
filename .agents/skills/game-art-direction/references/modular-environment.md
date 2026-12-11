@@ -1,4 +1,4 @@
-# Modular arena art and profile cosmetics — v0.8
+# Modular arena art and profile cosmetics — v0.9
 The arena tileset, rear-wall treatments, and environmental decorations are separate collectible categories. An assembled arena is a preview of a combination, not a baked background and not an extra collectible. The same tile grammar supports many original themes: infernal realms, celestial courts, dungeons, verdant forests, starry temporal sanctums, vintage cartoon-inspired spaces and other imaginative worlds. Preserve the game's legibility and visual cohesion; use original expressions of inspirations rather than copying identifiable third-party characters, logos or artwork.
 
 ## Tileset contract
@@ -16,4 +16,4 @@ Three held-equipment appearances per round (one per chassis-inspired direction, 
 ## Delivery
 Every actual tile, wall, decoration, cosmetic, profile image and derivative must be transferred and verified individually under creative-delivery.md and existing binary transfer skill. A tileset is one collectible package but many files may be required; record component IDs, files, hashes, dimensions, seam and renderer evidence. Do not count masks, duplicates or packed derivatives as new collectibles. Retain native masters, dual-scale checks, theme grammar without literal emblem repetition, and manifest checkpoints. No paid external generation without explicit permission.
 
-Generate each tile/component independently under single-asset-generation.md; assemble every arena review from actual files under review-assembly.md. No concept-board output or generic tilted board.
+Generate each tile/component individually or in clean extractable groups under single-asset-generation.md; assemble every arena review from actual files under review-assembly.md. No concept-board output or generic tilted board.
