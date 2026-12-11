@@ -734,7 +734,8 @@
           "bytes": 7947,
           "gitBlob": "9ed1a6d5cac3115abca74f8b210f472631ca5271",
           "sha256": "7f202a5d4a8250ee5926b323abdc0ce71bad7c51af4006d28ae81a6f86f5c6aa",
-          "status": "local preliminary purple material selection; tint review pending"
+          "status": "verified repository blob; tint review pending",
+          "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-mask.png"
         },
         "fit": {
           "dest": [
@@ -868,7 +869,7 @@
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "Full 2x sprite transferred; transfer mask and validate runtime tint and animation before next generation.",
+      "source": "Full 2x sprite and mask transferred. Run actual shared renderer QA, confirm colors and motion; preserve pending master transfer.",
       "requiresAttachment": false
     },
     "catalogNovelty": {
