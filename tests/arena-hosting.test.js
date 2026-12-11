@@ -33,3 +33,18 @@ test('Quick Play snapshots one host and equipment across viewers and reconnects;
  assert.deepEqual(q.get(a.token,states[0].revision,'a').arenaHost,host);
  q.leave(a.token,'a');assert.deepEqual(q.get(b.token,undefined,'b').arenaHost,host);
 });
+
+test('opening phase shows host before draft and gives the first human the full clock',()=>{
+ let now=1000,n=0;const q=createQuickPlay({now:()=>now,makeSeed:()=>42,makeToken:()=>String(++n),drawHost:()=>0,openingMs:2400});
+ const a=q.join('rogue',{id:'intro-player',name:'Host'},null,false,{skin:'infernal-foundry'});
+ const start=q.ready(a.token,{ready:true},'intro-player');
+ assert.equal(start.phase,'intro');assert.equal(start.turn,null);assert.equal(start.clocks[0],20000);
+ assert.equal(start.deadline,3400);assert.equal(start.openingAt,1000);assert.equal(start.arenaHost.selection.skin,'infernal-foundry');
+ assert.ok(!start.match.draft?.pool?.length);
+ assert.throws(()=>q.pick(a.token,{revision:start.revision,skip:true},'intro-player'),/Not your draft turn/);
+ now=3399;assert.equal(q.get(a.token,undefined,'intro-player').phase,'intro');
+ now=3400;const draft=q.get(a.token,undefined,'intro-player');
+ assert.equal(draft.phase,'draft');assert.equal(draft.turn,0);assert.equal(draft.clocks[0],20000);assert.equal(draft.deadline,23400);
+ assert.ok(draft.match.draft.pool.length);assert.deepEqual(draft.arenaHost,start.arenaHost);
+ now=3500;assert.equal(q.get(a.token,undefined,'intro-player').clocks[0],19900);
+});

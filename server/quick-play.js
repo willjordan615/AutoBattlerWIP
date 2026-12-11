@@ -6,6 +6,7 @@ import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,comple
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 
+export const MATCH_INTRO_MS=2400;
 export const RULES=Object.freeze({queueMs:120000,initialMs:20000,missPenaltyMs:3000,minTurnMs:5000,resultMs:3000,queueLeaseMs:60000,finishedMs:600000,abandonedMs:300000,maxSessions:256,maxMatches:16});
 export class QuickError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(status,message)=>{throw new QuickError(status,message);};
@@ -14,14 +15,14 @@ const token=()=>randomBytes(32).toString('hex');
 const seed=()=>randomBytes(4).readUInt32LE();
 const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.players),lastRanking:[...m.lastRanking],lastSpawnSlots:m.lastSpawnSlots?.slice()||null,draft:copy(m.draft),history:copy(m.history)});
 
-export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt}={}){
+export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
  const sessions=new Map(),games=new Map(),queue=[];
  let queueDeadline=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
  const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{ref:s.connectionRef,gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
  function removeQueued(s){const i=queue.indexOf(s);if(i>=0)queue.splice(i,1);if(!queue.length)queueDeadline=null;}
  function authenticate(id,guestId){const s=sessions.get(id);if(!s||s.left||s.guestId!==guestId)fail(401,'Session expired');return s;}
- function activeSeat(g){return g.match.phase==='draft'?g.match.draft.order[g.match.draft.turn]:null;}
+ function activeSeat(g){return g.phase==='draft'&&g.match.phase==='draft'?g.match.draft.order[g.match.draft.turn]:null;}
  function allowance(g,seat){return Math.max(rules.minTurnMs,rules.initialMs-g.missed[seat]*rules.missPenaltyMs);}
  function clearIntent(g){g.intent=null;g.intentSeq=0;}
  function legalCard(g,seat,input){
@@ -82,10 +83,10 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   m.players.forEach((p,i)=>{p.name=humans[i]?(humans[i].guestName||'Player '+(i+1)):'Bot '+(i+1);});
   const arenaHost=pickArenaHost(humans,m.players,arenaHosting,drawHost);
   const host=humans[arenaHost.seat];if(host?.guestId)try{arenaHosting.hosted(host.guestId);}catch{console.error('Arena hosting reset failed');}
-  const g={id,match:m,humans,types,arenaHost,missed:humans.map(()=>0),phase:'draft',draftChoices:[],revision:1,turnStart:null,intent:null,intentSeq:0,deadline:null,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
+  const g={id,match:m,humans,types,arenaHost,missed:humans.map(()=>0),phase:openingMs>0?'intro':'draft',draftChoices:[],revision:1,turnStart:null,intent:null,intentSeq:0,deadline:openingMs>0?t+openingMs:null,openingAt:t,startedAt:null,replay:null,battle:null,completedDraft:null,result:null,finishedAt:null};
   games.set(id,g);
   group.forEach((p,i)=>{p.game=id;p.seat=i;});
-  draftPool(m);advanceDraft(g,t);return g;
+  if(g.phase==='draft'){draftPool(m);advanceDraft(g,t);}return g;
  }
  function pump(){
   const t=now();
@@ -98,7 +99,8 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    if(g.humans.every(s=>!s||s.left||t-s.lastSeen>=rules.abandonedMs)||(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs)){
     for(const s of g.humans)if(s&&!s.left)report(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs?'finished_session_expired':'match_abandoned',{ref:s.connectionRef});games.delete(id);for(const s of g.humans)if(s)sessions.delete(s.id);continue;
    }
-   if(g.phase==='draft')advanceDraft(g,t);
+   if(g.phase==='intro'&&t>=g.deadline){g.phase='draft';g.turnStart=null;g.deadline=null;g.revision++;draftPool(g.match);advanceDraft(g,t);}
+   else if(g.phase==='draft')advanceDraft(g,t);
    else if(g.phase==='combat'&&t>=g.deadline){
     g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
@@ -114,7 +116,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
-  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
+  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,...(g.phase==='intro'?{openingAt:g.openingAt}:{}),arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
   if(g.phase==='finished')out.completedMatchId=g.id;
   if(g.phase==='draft'&&turn===s.seat){out.draftIntent=g.intent?copy(g.intent):null;out.draftIntentSeq=g.intentSeq;}
   if(revision!==g.revision)Object.assign(out,{match:g.phase==='combat'?copy(g.replay):publicMatch(g.match),types:[...g.types],completedDraft:copy(g.completedDraft),result:copy(g.result)});
