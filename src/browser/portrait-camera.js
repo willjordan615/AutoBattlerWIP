@@ -87,13 +87,13 @@ function paintMap(canvas,units,arena,rectangle,colors,focus){
 export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
- let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1,opening=false;
+ let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1,opening=false,openingRect=null;
  let lastClientWidth=0,lastClientHeight=0,lastDockHeight=0;
  const dock=layout.querySelector?.('#portraitFighters');
  const invalidate=()=>{dirty=true;};
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);if(dock)observer.observe(dock);}
  media?.addEventListener?.('change',invalidate);
- function reset(localSeat,reducedMotion=false,fromDraft=false){opening=fromDraft&&!reducedMotion;following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
+ function reset(localSeat,reducedMotion=false,fromDraft=false,fromRectangle=null){opening=fromDraft&&!reducedMotion;openingRect=opening?fromRectangle:null;following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
  function select(owner,index){opening=false;following=true;focus={owner,slot:index};}
  function toggle(){opening=false;following=!following;rectangle=null;sweep=null;targetId=null;dirty=true;}
  function update({enabled,battle,localSeat,headroom,scale,reducedMotion,colors,now,entryProgress=null,externalBacking=false}){
@@ -140,7 +140,12 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
    targetId=target.id;
    if(opening){
     const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
-    rectangle=preparationRectangle(destination,headroom,visibleFraction,entryProgress);
+    if(openingRect){
+     const w=Math.min(720,(520+headroom)*aspect,openingRect.width),h=w/aspect;
+     const px=clamp((target.x-openingRect.left)/openingRect.width,.12,.88),py=clamp((target.y-openingRect.top)/openingRect.height,.12,.88);
+     const start={left:clamp(target.x-w*px,0,720-w),top:clamp(target.y-h*py,-headroom,520-h),width:w,height:h};
+     rectangle=sweepRectangle(start,destination,entryProgress);
+    }else rectangle=preparationRectangle(destination,headroom,visibleFraction,entryProgress);
     sweep=null;
    }else if(sweep){
     const destination=followRectangle(target,units,aspect,headroom,null,1,visibleFraction);
