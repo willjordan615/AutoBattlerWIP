@@ -1,7 +1,16 @@
 name: Glossary QA
 on:
   push:
-    branches: [animated-glossary, codex-in-place]
+    branches: [main]
+    paths:
+      - 'src/browser/glossary-*.js'
+      - 'src/module-info.js'
+      - 'glossary.html'
+      - 'glossary.css'
+      - 'codex-carousel.css'
+      - 'scripts/glossary-browser-qa.js'
+      - 'tests/glossary.test.js'
+      - '.github/workflows/glossary-qa.yml'
   workflow_dispatch:
 jobs:
   lessons:

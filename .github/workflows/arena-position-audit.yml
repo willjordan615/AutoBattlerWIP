@@ -1,51 +1,30 @@
 name: Arena position audit
 on:
-  push:
-    paths:
-      - 'scripts/arena-position-*.js'
-      - 'src/engine/targeting.js'
-      - 'src/engine/movement.js'
-      - '.github/workflows/arena-position-audit.yml'
   workflow_dispatch:
+    inputs:
+      seed:
+        description: Starting seed
+        default: '4101'
+      matches:
+        description: Number of complete matches
+        default: '8'
 jobs:
-  compare:
+  current:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        revision: [baseline, previous, current]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: matrix.revision == 'baseline'
-        uses: actions/checkout@v4
-        with:
-          ref: 95300dfcbabd93ee8d23c6803a08a3091a3be499
-          path: baseline
-      - if: matrix.revision == 'baseline'
-        run: |
-          cp scripts/arena-position-*.js baseline/scripts/
-          cd baseline
-          node scripts/arena-position-audit.js 8 4101 > ../arena-baseline.json
-      - if: matrix.revision == 'previous'
-        uses: actions/checkout@v4
-        with:
-          ref: 76ed00f5be2a9946896ebb89ae1c4479d2123866
-          path: previous
-      - if: matrix.revision == 'previous'
-        run: |
-          cp scripts/arena-position-*.js previous/scripts/
-          cd previous
-          node scripts/arena-position-audit.js 8 4101 > ../arena-previous.json
-      - if: matrix.revision == 'current'
-        run: node scripts/arena-position-audit.js 8 4101 > arena-current.json
-      - run: node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('arena-'+process.argv[1]+'.json'));console.log(JSON.stringify({fixed:r.fixed.summary,live:r.live.summary,games:r.live.games,rounds:r.live.rounds,timeouts:r.live.timeouts,exposedEvents:{fixed:r.fixed.raw.exposedEvents,live:r.live.raw.exposedEvents}},null,2))" ${{ matrix.revision }}
-      - name: Exposed inactivity acceptance metric
-        if: matrix.revision == 'current'
-        run: node -e "const r=require('./arena-current.json');for(const k of ['fixed','live']){const g=Object.values(r[k].raw.groups);console.log(k+' exposed-idle samples='+g.reduce((a,v)=>a+v.exposedIdleSamples,0)+' episodes='+g.reduce((a,v)=>a+v.exposedIdleEpisodes,0)+' max seconds='+Math.max(...g.map(v=>v.maxExposedIdleSeconds)).toFixed(2))}"
+      - name: Current engine diagnostic
+        env:
+          AUDIT_SEED: ${{ inputs.seed }}
+          AUDIT_MATCHES: ${{ inputs.matches }}
+        run: node scripts/arena-position-audit.js "$AUDIT_MATCHES" "$AUDIT_SEED" > arena-current.json
+      - run: node -e "const r=require('./arena-current.json');console.log(JSON.stringify({fixed:r.fixed.summary,live:r.live.summary,games:r.live.games,rounds:r.live.rounds,timeouts:r.live.timeouts}));for(const k of ['fixed','live']){const g=Object.values(r[k].raw.groups);console.log(k+' exposed-idle samples='+g.reduce((a,v)=>a+v.exposedIdleSamples,0)+' episodes='+g.reduce((a,v)=>a+v.exposedIdleEpisodes,0)+' max seconds='+Math.max(...g.map(v=>v.maxExposedIdleSeconds)).toFixed(2))}"
       - uses: actions/upload-artifact@v4
         with:
-          name: arena-${{ matrix.revision }}
-          path: arena-${{ matrix.revision }}.json
+          name: arena-current
+          path: arena-current.json
+          retention-days: 14

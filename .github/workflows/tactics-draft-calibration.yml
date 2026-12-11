@@ -1,12 +1,6 @@
 name: Tactics draft-model recalibration
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/engine/**'
-      - 'src/headless.js'
-      - 'src/draft-*.js'
-      - '.github/workflows/tactics-draft-calibration.yml'
+  workflow_dispatch:
 concurrency:
   group: tactics-calibration-${{ github.ref }}
   cancel-in-progress: true

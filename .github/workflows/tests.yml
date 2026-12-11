@@ -12,6 +12,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm run audit:cleanup
+      - run: npm run test:harness
+      - run: node --test tests/arena-skin-system.test.js tests/menu-encounter.test.js tests/menu-showcase.test.js tests/menu-terrain.test.js
+      - run: npm run audit:architecture
   test:
     runs-on: ubuntu-latest
     steps:

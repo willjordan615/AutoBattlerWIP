@@ -1,7 +1,5 @@
 name: Draft horizon evaluator
 on:
-  push:
-    branches: [audit/draft-horizon]
   workflow_dispatch:
 concurrency:
   group: draft-horizon-${{ github.ref }}

@@ -4,7 +4,8 @@
   "type": "module",
   "engines": {"node": ">=22.13.0"},
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
+    "diagnose:intercept": "node --test scripts/intercept-balance-pilot.js",
     "audit:architecture": "node scripts/audit-architecture.js",
     "audit:cleanup": "node scripts/audit-cleanup.js",
     "balance": "node scripts/balance.js",

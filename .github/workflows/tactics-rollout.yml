@@ -1,13 +1,6 @@
 name: Tactics integration and counterplay audit
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/engine/**'
-      - 'src/headless.js'
-      - 'src/draft-*.js'
-      - 'scripts/tactics-rollout-audit.js'
-      - '.github/workflows/tactics-rollout.yml'
+  workflow_dispatch:
 concurrency:
   group: tactics-rollout-${{ github.ref }}
   cancel-in-progress: true
