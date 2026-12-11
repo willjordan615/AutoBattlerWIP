@@ -3,7 +3,7 @@
   "id": "rimeglass-abbey",
   "name": "Rimeglass Abbey",
   "status": "in-production",
-  "skillVersion": "0.9",
+  "skillVersion": "0.9.2",
   "brief": {
     "fantasy": "High mountain monastery of glassworkers and winter pilgrims; slate cloisters, frosted blue ceramic, pale limestone and aged bronze.",
     "materials": [
@@ -103,6 +103,16 @@
         "file_000000006ab4822f8a2ac6617887d40a",
         "file_00000000ab1c822f8e608187c056784d"
       ]
+    },
+    {
+      "date": "2026-12-10",
+      "status": "rejected-concept",
+      "reason": "Prior pale knight helm, pilgrim hood and goggles cap overlap existing head-01/head-06, head-02/head-16/head-08 and head-10 respectively; visual fit not certified.",
+      "sourceIds": [
+        "file_00000000760c822fbd24cff5d61e70bd",
+        "file_000000001514822f9d9b9a333287849b",
+        "file_000000009c3c822f99f2453d6cbf5845"
+      ]
     }
   ],
   "knownGaps": [
@@ -112,7 +122,7 @@
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
     "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Transfer the existing five decoration binaries and masters; finish prior arena delivery and integration checks, then generate fitted headwear. Do not regenerate accepted decorations.",
+  "nextStep": "Extract new headwear, compare against nearest live atlas counterparts at equal scale, fit actual neutral rig and produce masks. Preserve pending environment transfer.",
   "pilot": {
     "required": {
       "head": 1,
@@ -705,16 +715,50 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "transfer",
+      "kind": "generate",
       "assetIds": [
-        "rimeglass-decoration-sconce",
-        "rimeglass-decoration-bell",
-        "rimeglass-decoration-tapestry",
-        "rimeglass-decoration-reliquary",
-        "rimeglass-decoration-planter"
+        "rimeglass-head-warden",
+        "rimeglass-head-pilgrim",
+        "rimeglass-head-scholar"
       ],
-      "source": "rimeglass-environment-decorations.zip; original and separate masters plus 2x runtime WebP, checksums, wall previews. Transfer independently, then proceed with fitted apparel.",
+      "source": "Three separate isolated transparent headwear outputs, using selected new shapes, no characters or scene. Fit and tint checks pending.",
       "requiresAttachment": false
+    },
+    "catalogNovelty": {
+      "head": {
+        "status": "concepts-selected",
+        "liveAtlasBlob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+        "concepts": [
+          {
+            "id": "rimeglass-head-warden",
+            "name": "Choirmaster's Fold",
+            "closest": [
+              "head-14",
+              "head-04"
+            ],
+            "difference": "Tall asymmetric accordion-folded stiff wool headdress, three large folded upright pleats rising from a fitted low band. No crown points, shell, arch badge or jewels. Ceremony and folded textile craft."
+          },
+          {
+            "id": "rimeglass-head-pilgrim",
+            "name": "Snowledge Hat",
+            "closest": [
+              "head-15",
+              "head-03",
+              "head-09"
+            ],
+            "difference": "Low wide two-tiered shallow stepped oval brim of overlapping pale felt and slate-blue woven reed, sloping down at rear; compact purple fitted central band. No pointed peak, feather, tricorn, hood or scarf. Mountain travel and shedding snowfall."
+          },
+          {
+            "id": "rimeglass-head-scholar",
+            "name": "Kiln Reader",
+            "closest": [
+              "head-10",
+              "head-01"
+            ],
+            "difference": "One wide rectangular blue glass viewing pane with clipped corners, hinged up above brow on a simple purple headband and two bronze side pivots. No circular lenses, goggles, cap, enclosed helmet, repeated crest. Glass workshop craft."
+          }
+        ]
+      }
     }
   }
 }
