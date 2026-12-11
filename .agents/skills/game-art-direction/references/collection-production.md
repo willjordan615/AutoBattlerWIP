@@ -34,3 +34,5 @@ A skin is independent of competitive tactical layout. For every theme:
 
 ## Collection progress
 Use art-library/collections/<collection-id>/manifest.json following the template. A collection records brief, reference revisions, anchor review, proposed items, actual catalog IDs, coverage, evidence, known gaps and per-stage status. The global catalog is the searchable source of individual item metadata; the collection manifest references it, not duplicates it. Keep candidate masters separate from runtime assets. A fresh chat must read the manifest and actual references before continuing. Save the exact prompt, reference hashes, candidate output path and specific accepted/rejected feedback for each revision.
+
+Every standard round adds distinct collectible design concepts. Apply catalog-novelty.md before each category; near-duplicate silhouettes with new colors or ornament do not satisfy the target counts.

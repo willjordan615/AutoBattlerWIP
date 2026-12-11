@@ -28,3 +28,6 @@ Compare at equal scale: (a) owner-approved lineup, (b) current neutral assembly,
 First pilot: choose a theme and assemble the arena and character previews from individually generated actual assets with exactly one head, armor, outerwear and rear-wall design following the [dual-scale trial](pilot-production.md). Environment visual language uses the same bold shape language and warm highlights, with lower contrast and detail on the playable floor, clear structural silhouette and controlled rear-wall decoration. Do not treat character-specific proportions or outline weights as literal environment geometry. Collection name, palette and design motifs are chosen per brief.
 
 For thematic art, apply [creative and delivery corrections](creative-delivery.md). Lanternwatch trial feedback: style match was good, literal lantern repetition and lack of a complete arena were not. Preserve the style while changing the thematic composition and delivery method.
+
+## Style is not subject replication
+Apply [catalog novelty](catalog-novelty.md) before generation. Existing atlas images establish perspective, geometry, linework and materials, not a required selection of hat or garment types. Use the current complete atlas as a negative subject-overlap check. Design independently from the collection's culture and craft, not recolors or literal theme emblems.

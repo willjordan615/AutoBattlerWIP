@@ -2,12 +2,12 @@
 name: game-art-direction
 description: Produce original game-compatible collectible art using practical single-asset or small-batch generation, verified individual file delivery, and actual-file previews.
 ---
-# Game art production — v0.9.1
-A collection request means production, not a marketing image. Default standard scope: 22–24 collectibles; choose an original theme if unspecified. Use built-in generation first. Multiple turns, small extraction sheets, and manual source reattachment are acceptable. Professional finished art matters more than backend workflow elegance.
+# Game art production — v0.9.2
+A collection request means production, not a marketing image. Default standard scope: 22–24 collectibles; choose an original theme if unspecified. Use built-in generation first. Multiple turns, small extraction sheets, and manual source reattachment are acceptable. Professional finished art matters more than backend workflow elegance. New collectibles must add genuinely new design concepts, not simply themed variants of the live catalog.
 
 ## Required routes
 1. [Execution](references/full-collection-execution.md) and [practical generation](references/single-asset-generation.md): native generator first, useful batches, multi-turn handoff.
-2. [Visual DNA](references/visual-dna.md): inspect real artwork and geometry, condition when supported.
+2. [Visual DNA](references/visual-dna.md): inspect real artwork and geometry, condition when supported. [Catalog novelty](references/catalog-novelty.md) is mandatory before choosing each category's designs.
 3. [Collection counts](references/collection-production.md), [modular environment](references/modular-environment.md), [creative delivery](references/creative-delivery.md): independent tilesets, walls and decorations; material/shape grammar, not repeated emblems.
 4. [Review assembly](references/review-assembly.md): assemble from actual files.
 5. [Catalog](references/catalog-contract.md), [manifest](../../../art-library/collections/template.json), [inventory](../../../art-library/catalog.json), [dual-scale gates](references/pilot-production.md) and applicable [character production](../../../docs/agent-guides/character-art-production.md), [battlefield](../../../docs/agent-guides/battlefield.md), [binary transfer](../github-binary-asset-transfer/SKILL.md).
