@@ -6,20 +6,20 @@ import {createApp} from '../server/index.js';
 import {createQuickPlay} from '../server/quick-play.js';
 import {ARENAS} from '../src/simulation.js';
 import {ARENA_SKINS} from '../src/browser/arena-skin-catalog.js';
-const server=createApp({service:createQuickPlay({drawHost:()=>0,openingMs:2400})});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/glassmire';await mkdir(dir,{recursive:true});let browser;
+const server=createApp({service:createQuickPlay({drawHost:()=>0,openingMs:2400})});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/staging';await mkdir(dir,{recursive:true});let browser;
 const skins=[{id:'courtyard',label:'Original courtyard',assets:{}},...ARENA_SKINS];
 const selection=(m,layout)=>({skin:m.id,...Object.fromEntries(Object.entries(m.slots||{}).map(([k,s])=>{const v=s.values.filter(x=>x!=='none');return [k,v[layout%v.length]||s.default];}))});
 const parity=new Map();
 try{
- browser=await chromium.launch({headless:true});const errors=[],cases=[];const page=await browser.newPage({viewport:{width:1000,height:1040}});page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/glassmire-review.html');await page.waitForFunction(()=>document.body.dataset.ready==='true',{},{timeout:30000});
+ browser=await chromium.launch({headless:true});const errors=[],cases=[];const page=await browser.newPage({viewport:{width:1000,height:1040}});page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/arena-review.html');await page.waitForFunction(()=>document.body.dataset.ready==='true',{},{timeout:30000});
 
  for(const skin of skins)for(let layout=0;layout<ARENAS.length;layout++)for(const quality of ['balanced','high','saver']){
-  const m=await page.evaluate(p=>window.glassmireQA.configure(p),{layout,quality,skin:selection(skin,layout),ticks:32});
+  const m=await page.evaluate(p=>window.arenaQA.configure(p),{layout,quality,skin:selection(skin,layout),ticks:32});
   assert.deepEqual(m.obstacles,ARENAS[layout].obstacles);assert.equal(m.terrain,5);assert.equal(m.skin.loaded,Object.keys(skin.assets).length);
   assert.equal(m.skin.ready,skin.id!=='courtyard');assert.ok(m.armoryReady&&m.rendered>0&&m.spikes>0,JSON.stringify(m));
-  const early=await page.evaluate(()=>glassmireQA.render(12));
+  const early=await page.evaluate(()=>arenaQA.render(12));
   if(quality==='balanced')await page.locator('canvas').screenshot({path:`${dir}/${skin.id}-layout-${layout}-active.png`});
-  await page.evaluate(()=>glassmireQA.step(110));const end=await page.evaluate(()=>glassmireQA.render(12));
+  await page.evaluate(()=>arenaQA.step(110));const end=await page.evaluate(()=>arenaQA.render(12));
   assert.ok(end.rendered>0&&end.activeAttackFrames>0&&end.simulationSamples>0,JSON.stringify(end));
   if(quality==='saver')assert.equal(end.maxParticles,0);else assert.ok(end.maxParticles>0);
   const key=String(layout);if(parity.has(key))assert.deepEqual(end.unitStates,parity.get(key),'skin and graphics must not change battle state');else parity.set(key,end.unitStates);
@@ -29,7 +29,7 @@ try{
  }
  await page.setViewportSize({width:390,height:844});
  for(const skin of skins){
-  await page.evaluate(p=>glassmireQA.configure(p),{layout:1,quality:'balanced',skin:selection(skin,1),ticks:120});
+  await page.evaluate(p=>arenaQA.configure(p),{layout:1,quality:'balanced',skin:selection(skin,1),ticks:120});
   await page.locator('canvas').screenshot({path:`${dir}/${skin.id}-mobile-twin-pillars.png`});
  }
  await page.setViewportSize({width:1000,height:1040});

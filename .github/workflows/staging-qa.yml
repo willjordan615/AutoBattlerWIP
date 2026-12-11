@@ -1,7 +1,7 @@
 name: Shared arena staging browser QA
 on:
   push:
-    branches: ['art/glassmire-staging']
+    branches: ['staging']
   workflow_dispatch:
 jobs:
   collection:
@@ -16,9 +16,9 @@ jobs:
       - run: npx playwright install chromium --with-deps
       - run: node --test test/arena-skin-system.test.js tests/arena-hosting.test.js tests/presentation.test.js
       - run: npm run audit:architecture
-      - run: node scripts/glassmire-browser-qa.js
+      - run: node scripts/staging-browser-qa.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: glassmire-renderer-review
-          path: qa-artifacts/glassmire/
+          name: arena-renderer-review
+          path: qa-artifacts/staging/
