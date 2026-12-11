@@ -10,10 +10,13 @@
     "balance": "node scripts/balance.js",
     "balance:report": "node scripts/balance-report.js",
     "balance:random": "node scripts/balance-report.js 100 random",
+    "diagnose:arena": "node scripts/arena-position-audit.js",
     "diagnose:navigation": "node scripts/navigation-diagnostics.js",
     "diagnose:dungeon": "node scripts/dungeon-navigation-stress.js",
     "balance:modules": "node scripts/module-comparison.js",
-    "balance:audit": "node scripts/build-audit.js",
+    "balance:audit": "node scripts/final-audit.js",
+    "balance:builds": "node scripts/build-audit.js",
+    "test:harness": "node --test tests/balance-harness.test.js",
     "verify:parity": "node scripts/verify-engine-parity.js",
     "start": "node server/index.js"
   }

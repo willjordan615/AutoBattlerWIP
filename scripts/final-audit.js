@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
-import {catalog,rankRound} from '../src/headless.js';
-import {ARENAS,STEP,makeChassis,spawn,tick,teamPercent,rng,stats} from '../src/simulation.js';
+import {rankRound} from '../src/headless.js';
+import {ARENAS,STEP,makeChassis,spawn,tick,stats} from '../src/simulation.js';
 import {runBalance} from './balance-report.js';
 import {types,builds,equip,run,aggregate} from './final-audit-builds.js';
-import {moduleAudit,moduleCases} from './final-audit-modules.js';
+import {moduleAudit} from './final-audit-modules.js';
 const [kind='modules',shardArg='0']=process.argv.slice(2),shard=Number(shardArg);
 assert.ok(Number.isInteger(shard)&&shard>=0);
 const sizes=[2,3];
@@ -46,6 +46,6 @@ else if(kind==='matches'){
  assert.equal(report.completed,75);result={report};
 }else throw Error('Unknown audit type '+kind);
 mkdirSync('audit-results',{recursive:true});
-const record={kind,shard,...result};
+const record={kind,shard,revision:process.env.GITHUB_SHA||null,...result};
 writeFileSync('audit-results/'+kind+'-'+shard+'.json',JSON.stringify(record));
 console.log('FINAL_AUDIT '+JSON.stringify(kind==='cross'?{kind,shard,rounds:result.rounds}:record));

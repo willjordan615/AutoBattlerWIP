@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import {COOPERATIVE_KEYS,rankRound} from '../src/headless.js';
 import {ARENAS,STEP,makeChassis,spawn,tick,teamPercent,rng,stats} from '../src/simulation.js';
-import {types,cards,equip,randomPicks} from './final-audit-builds.js';
+import {types,cards,equip,stackOptions,moduleContext,randomPicks} from './final-audit-builds.js';
 const baseline=new Map();
-export function stackOptions(c){return c.kind==='morphology'||c.kind==='passive'||['resolve','coordinated'].includes(c.key)?[1]:c.kind==='utility'?[1,2]:[1,2,3];}
-export function moduleSeeds(stacks){return Array.from({length:stacks===1?8:4},(_,i)=>4200+i);}
+export {stackOptions};
+export function moduleSeeds(stacks){return Array.from({length:12},(_,i)=>4200+i);}
 export function moduleCases(){return cards.flatMap(c=>stackOptions(c).map(stacks=>({card:c,stacks,n:types.length*moduleSeeds(stacks).length*(COOPERATIVE_KEYS.has(c.key)?2:3)})));}
-function trial(card,stacks,size,type,seed,enabled){
+export function trial(card,stacks,size,type,seed,enabled){
  const seat=seed%4,random=rng(seed*101+types.indexOf(type)*17+size*113);
  const players=Array.from({length:4},(_,i)=>({name:'P'+i,hp:100,squad:Array.from({length:size},(_,j)=>makeChassis(i===seat&&j===0?type:types[Math.floor(random()*types.length)]))}));
  if(size>1)for(let i=0;i<4;i++)for(let j=0;j<size;j++)if(i!==seat||j!==0)randomPicks(players,i,3,random,[j]);
+ moduleContext(players,seat,0,card);
  if(enabled)for(let j=0;j<stacks;j++)equip(players,seat,0,card.key);
  const round=1+seed%ARENAS.length,b=spawn(players,ARENAS[round-1],seed,round);b.moduleTelemetry={};
  for(let i=0;i<900;i++)if(tick(b,STEP)!==null)break;
@@ -23,18 +24,18 @@ export function moduleAudit(shard,shards=12){
  const rows=[];
  for(const [i,{card,stacks,n}] of moduleCases().entries()){
   if(i%shards!==shard)continue;
-  const total=empty(),byType=Object.fromEntries(types.map(t=>[t,empty()])),bySize={1:empty(),2:empty(),3:empty()};
+  const total=empty(),byType=Object.fromEntries(types.map(t=>[t,empty()])),bySize={1:empty(),2:empty(),3:empty()},byArena=Object.fromEntries(ARENAS.map(a=>[a.name,empty()]));
   for(const size of [1,2,3]){
    if(size===1&&COOPERATIVE_KEYS.has(card.key))continue;
    for(const type of types)for(const seed of moduleSeeds(stacks)){
-    const key=[size,type,seed].join('/');
+    const context=card.key==='pathfinder'?'pathfinder':'clean',key=[size,type,seed,context].join('/');
     if(!baseline.has(key))baseline.set(key,trial(card,stacks,size,type,seed,false));
     const c=baseline.get(key),e=trial(card,stacks,size,type,seed,true);
-    for(const r of [total,byType[type],bySize[size]])add(r,c,e,card.key);
+    for(const r of [total,byType[type],bySize[size],byArena[ARENAS[seed%ARENAS.length].name]])add(r,c,e,card.key);
    }
   }
   assert.equal(total.n,n);
-  rows.push({key:card.key,kind:card.kind,stacks,...total,types:byType,sizes:bySize});
+  rows.push({key:card.key,kind:card.kind,stacks,...total,types:byType,sizes:bySize,arenas:byArena,context:card.key==='pathfinder'?'dash solo / intercept squad':'clean focal'});
  }
  return {rows,comparisons:rows.reduce((s,r)=>s+r.n,0),controlExecutions:baseline.size};
 }

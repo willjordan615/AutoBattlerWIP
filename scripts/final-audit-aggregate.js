@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {moduleCases} from './final-audit-modules.js';
 const records=readdirSync('audit-results').filter(x=>x.endsWith('.json')).map(x=>JSON.parse(readFileSync('audit-results/'+x,'utf8')));
+const revisions=new Set(records.map(r=>r.revision));assert.equal(revisions.size,1,'audit shards must come from the same revision');
 const expected={modules:12,synergy:8,stress:8,cross:4,matches:8};
 const seen=new Set();
 for(const r of records){const key=r.kind+':'+r.shard;assert.ok(Object.hasOwn(expected,r.kind)&&Number.isInteger(r.shard)&&r.shard>=0&&r.shard<expected[r.kind]&&!seen.has(key),key);seen.add(key);}
@@ -24,7 +25,7 @@ for(const b of Object.values(tournament))assert.equal(b.n,720);
 const matches=select('matches').map(r=>r.report);
 for(const mode of ['random','strategic'])assert.equal(matches.filter(r=>r.config.mode===mode).reduce((s,r)=>s+r.completed,0),300);
 const counts={comparisons:modules.reduce((s,r)=>s+r.n,0),controlExecutions:select('modules').reduce((s,r)=>s+r.controlExecutions,0),synergy:3456,stress:1728,cross:1440,matches:600,matchRounds:matches.reduce((s,r)=>s+r.combat.battles,0)};
-const summary={counts,modules,builds,stress,tournament,crossTimeouts:cross.reduce((s,r)=>s+r.timeout,0),crossStalls:cross.reduce((s,r)=>s+r.stalls,0),matches};
+const summary={revision:records[0].revision,counts,modules,builds,stress,tournament,crossTimeouts:cross.reduce((s,r)=>s+r.timeout,0),crossStalls:cross.reduce((s,r)=>s+r.stalls,0),matches};
 writeFileSync('audit-summary.json',JSON.stringify(summary,null,2));
 console.log('AUDIT_COUNTS '+JSON.stringify(counts));
 for(const r of modules)console.log('MODULE '+JSON.stringify({key:r.key,stacks:r.stacks,n:r.n,winDeltaPP:100*(r.ew-r.cw)/r.n,placementDelta:r.p/r.n,unchanged:r.same/r.n,measured:r.measured/r.n}));
