@@ -314,15 +314,28 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 #arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
 @media(orientation:landscape) and (max-height:540px){#layout[data-phase=intro]>#battlePanel{width:min(100%,calc((100dvh - 62px)*720/632))}.arena-host-banner{padding:4px 8px}}
 
-/* Queue replaces only the menu controls, never the live arena. */
+/* Queue keeps the courtyard and the familiar beveled menu controls. */
 #layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
 #layout[data-phase=queue] #phaseInfo{margin:0 0 5px;font:500 11px/1.25 system-ui;white-space:normal}
-#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
-#layout[data-phase=queue] .queue-chassis-label{grid-column:1;grid-row:1;font-size:11px;color:var(--ui-muted);margin:0}
-#layout[data-phase=queue] #queueChassis{grid-column:1;grid-row:2;min-width:0;width:100%;min-height:36px;margin:0;padding:4px 6px}
-#layout[data-phase=queue] #queueReady{grid-column:2;grid-row:1/3;margin:0;min-height:48px;padding:5px 7px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
-#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.2}
-#layout[data-phase=queue] #restart{min-height:32px;margin:5px 0 0;padding:4px 7px}
+#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#queueChassis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){
+ position:relative;min-width:0;min-height:44px;margin:0;padding:4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-control);box-shadow:var(--ui-bevel);color:var(--ui-text)
+}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave) strong{font-family:var(--heading);font-size:14px;line-height:1.15;white-space:normal}
+#layout[data-phase=queue] .queue-chassis-choice::before{content:"";display:block;width:19px;height:19px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+#layout[data-phase=queue] .queue-chassis-choice[data-art=bruiser]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%204%2012%202l7%202v8q0%206-7%2010-7-4-7-10Z%20M12%206v11%20M8%2010h8%22%2F%3E%3C%2Fsvg%3E")}
+#layout[data-phase=queue] .queue-chassis-choice[data-art=rogue]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020%206%2012l6-9%206%209%202%208-8%202Z%20M6%2012l6%202%206-2%20M9%2017h6%22%2F%3E%3C%2Fsvg%3E")}
+#layout[data-phase=queue] .queue-chassis-choice[data-art=ranged]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203q19%209%200%2018L9%2012Z%20M3%2012h18%20M17%208l4%204-4%204%22%2F%3E%3C%2Fsvg%3E")}
+#layout[data-phase=queue] .queue-chassis-choice[aria-pressed=true],#layout[data-phase=queue] #queueReady[aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave):focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady):disabled{opacity:.6}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueLeave) span{display:none}
+#queueChassisStats{min-height:2.6em;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ui-muted);font:500 12px/1.3 system-ui}
+.queue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.2;color:var(--ui-muted);text-align:center}
+#layout[data-phase=queue] #restart{display:none!important}
 #layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
 @media(orientation:portrait){#layout[data-phase=queue]>#decision{min-height:var(--queue-dock-height,0px)}}
-@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] #phaseTitle{font-size:15px}#layout[data-phase=queue] #queueReady{min-height:39px}#layout[data-phase=queue] #restart{min-height:30px}}
+@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] #phaseTitle{font-size:15px}#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){min-height:39px}#queueChassisStats{font-size:11px}}
