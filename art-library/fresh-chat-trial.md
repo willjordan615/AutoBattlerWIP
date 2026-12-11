@@ -7,3 +7,5 @@ Pilot: "Run the 1/1/1/1 art pilot for [theme]."
 If generation ignores the theme or produces a poster, do not simply repeat "Continue" to generate again. Use the explicit next-asset request from the manifest, with the current theme and isolated deliverable. Process and transfer accepted files independently. A narrow separate generation chat and reattachment are permitted when helpful.
 
 Inspect the actual current category atlas before choosing new designs; specify genuinely new concepts, not themed variants. Catalog novelty and theme identity are separate from style and fit.
+
+Headwear must be occlusion-safe for the current headFront overlay; inspect actual fitted preview before extending apparel. See wearable-occlusion.md.

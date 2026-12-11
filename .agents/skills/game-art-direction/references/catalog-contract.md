@@ -33,3 +33,5 @@ Use full-collection-execution.md as the default execution route. Distinguish pla
 Record actual asset/group assignment and conditioning, early delivery checkpoint and per-file checkpoints. Review preview provenance must identify the real input assets; generated boards cannot certify rendering.
 
 For new items record short concept/construction, nearest existing asset IDs, differentiator, theme rationale and novelty review (pending/pass/revise). Distinguish a variant from a genuinely new design; only the latter counts toward standard new-item targets. See catalog-novelty.md.
+
+Wearables additionally record front-only or split-layer strategy, layer support, common-coordinate crop/mask and fitted occlusion evidence per wearable-occlusion.md.

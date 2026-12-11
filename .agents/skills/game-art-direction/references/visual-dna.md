@@ -31,3 +31,5 @@ For thematic art, apply [creative and delivery corrections](creative-delivery.md
 
 ## Style is not subject replication
 Apply [catalog novelty](catalog-novelty.md) before generation. Existing atlas images establish perspective, geometry, linework and materials, not a required selection of hat or garment types. Use the current complete atlas as a negative subject-overlap check. Design independently from the collection's culture and craft, not recolors or literal theme emblems.
+
+Headwear must be designed as a front overlay for the actual neutral head; rear brim or hood interiors must not cover the face. See wearable-occlusion.md for exact current layer contract and acceptance gate.

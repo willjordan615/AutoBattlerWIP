@@ -14,3 +14,5 @@ Read [binding art direction](../../../../docs/agent-guides/miniature-art-directi
 - Hoods, helmets, masks, hair, face features and ornaments remain independently selectable with explicit occlusion/hide rules. Apparel works across chassis.
 - Genuine alpha: reject opaque checkerboards, baked shadows, halos and crop defects.
 - Runtime and universal editor use actual packed assets/descriptors; keep only the simple token fallback. Follow unchanged verified binary transfer, exact-byte HTTP delivery, browser decoding and real rendered appearance. Record actual checks and blockers.
+
+- Headwear and other overlays: follow [wearable occlusion](../../game-art-direction/references/wearable-occlusion.md). Do not bake far-side brim/inside hood pixels into the front overlay where the actual head should occlude them. Verify real fitted previews, face/hair/beard ordering, mirrored facing and motion; a rear/front split requires actual supported rendering.

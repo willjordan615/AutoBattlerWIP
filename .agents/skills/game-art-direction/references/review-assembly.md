@@ -5,3 +5,4 @@ Use actual generated and processed asset files, not new image generation, for al
 - Profile: compose actual background, avatar and frame at real UI geometry. Base and held equipment: render with actual footprint/grips, team colors and pose.
 - Prefer existing runtime preview paths; if unavailable, stage minimal presentation-only support or compose actual pixels deterministically and label engine checks pending. Never call a generated scene an engine preview. Distinguish browser and physical-device checks.
 - Persist preview file or verified link, source IDs/revisions, actual dimensions, check results and gaps. Report verified candidate count, repository links and exact blockers; no sheet is a production asset.
+For wearable reviews apply wearable-occlusion.md. Demonstrate actual head/face opening, hair/beard and far-side brim occlusion with the current renderer or explicitly labeled real-pixel composite. Record layer support gaps separately.
