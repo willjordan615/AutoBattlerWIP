@@ -1,0 +1,339 @@
+{
+  "collection": "glassmire-conservatory",
+  "source_stage": "B refined",
+  "status": "staging-only",
+  "geometry": {
+    "width": 720,
+    "height": 520,
+    "headroom": 112,
+    "playable": [
+      20,
+      20,
+      680,
+      480
+    ]
+  },
+  "assets": [
+    {
+      "id": "floor-limestone",
+      "file": "assets/art/glassmire/floor-limestone.webp",
+      "dimensions": [
+        1020,
+        720
+      ],
+      "bytes": 23736,
+      "sha256": "7461805d406a03eec9d0c7153e8af24fa94a6a86fc0c707f741cebd749c1e833",
+      "git_blob_sha1": "a0f1fda70a94234286f77f49f7bdc48692094e7d",
+      "sources": [
+        "jade-ceramic",
+        "limestone",
+        "moss-limestone"
+      ]
+    },
+    {
+      "id": "floor-moonstone",
+      "file": "assets/art/glassmire/floor-moonstone.webp",
+      "dimensions": [
+        1020,
+        720
+      ],
+      "bytes": 23714,
+      "sha256": "25f42039461a44e1ce0f24eeb951239d083785c78f158c7e343e572a80cb8a11",
+      "git_blob_sha1": "2267486c02da4d0aa9ea4001addf7443bebd42dd",
+      "sources": [
+        "jade-ceramic",
+        "limestone",
+        "moss-limestone"
+      ]
+    },
+    {
+      "id": "floor-warmstone",
+      "file": "assets/art/glassmire/floor-warmstone.webp",
+      "dimensions": [
+        1020,
+        720
+      ],
+      "bytes": 23432,
+      "sha256": "6a21a1e7a27429bd7a95b60a007bdf3ce11b0f0031687594f2ee981dc4dd0cad",
+      "git_blob_sha1": "c08947212c09e09eb255a1482536c860dfce2c00",
+      "sources": [
+        "jade-ceramic",
+        "limestone",
+        "moss-limestone"
+      ]
+    },
+    {
+      "id": "perimeter",
+      "file": "assets/art/glassmire/perimeter.webp",
+      "dimensions": [
+        1080,
+        780
+      ],
+      "bytes": 30260,
+      "sha256": "e295be699e40da3190e89ba71f24377cccc0fd74b6a51f7bbfd505323037dc43",
+      "git_blob_sha1": "b82700f82eea98bddc31ea783892e26830a1e286",
+      "sources": [
+        "glass-rail-a",
+        "glass-rail-b",
+        "obstacle-jade-square",
+        "hanging-wisteria",
+        "violet-planter",
+        "white-lily-urn"
+      ]
+    },
+    {
+      "id": "wall-glasshouse",
+      "file": "assets/art/glassmire/wall-glasshouse.webp",
+      "dimensions": [
+        1080,
+        168
+      ],
+      "bytes": 35348,
+      "sha256": "c57275484cd96e543cbd94d5f94cdd47e4566af4be775db3882b4d086c1a728d",
+      "git_blob_sha1": "9204ebb484afe53d0f04cccfc8ba792f22a813ad",
+      "sources": [
+        "glasshouse-wall",
+        "glasshouse-pier",
+        "stone-rail-a"
+      ]
+    },
+    {
+      "id": "wall-moonvine",
+      "file": "assets/art/glassmire/wall-moonvine.webp",
+      "dimensions": [
+        1080,
+        168
+      ],
+      "bytes": 43694,
+      "sha256": "6af8b4624e0598557e5b26c217c5120dfca8e7c880e37d0d995aba1539450212",
+      "git_blob_sha1": "a284c0ece2839b01df6c8835c075c8ff692e5377",
+      "sources": [
+        "moonvine-wall",
+        "moonvine-pier",
+        "stone-rail-a"
+      ]
+    },
+    {
+      "id": "jade-banner",
+      "file": "assets/art/glassmire/jade-banner.webp",
+      "dimensions": [
+        176,
+        256
+      ],
+      "bytes": 13200,
+      "sha256": "272b16999b1f631a66e90e931f9d5140dde57e4d732f7132d62016f6bcd268b3",
+      "git_blob_sha1": "06c516320a3cecdee38382b77fc3919248a1e42c",
+      "sources": [
+        "jade-banner"
+      ]
+    },
+    {
+      "id": "ivy-sconce",
+      "file": "assets/art/glassmire/ivy-sconce.webp",
+      "dimensions": [
+        168,
+        256
+      ],
+      "bytes": 16346,
+      "sha256": "1a6b222acc5ff275e32a0150ffa95c23f25ec7995baaeb323500091ff1f56179",
+      "git_blob_sha1": "17f9da75bd4aa554ec8d5934e9e73cb8ac7580e6",
+      "sources": [
+        "ivy-sconce"
+      ]
+    },
+    {
+      "id": "hanging-wisteria",
+      "file": "assets/art/glassmire/hanging-wisteria.webp",
+      "dimensions": [
+        152,
+        256
+      ],
+      "bytes": 16180,
+      "sha256": "cdfcb07b5b367015de9e3424e750992dbd49dbabe60043b428b0c8e82eaa2ff8",
+      "git_blob_sha1": "a3143211cd81cf770d938cc6e517b368f0c4e3f5",
+      "sources": [
+        "hanging-wisteria"
+      ]
+    },
+    {
+      "id": "white-lily-urn",
+      "file": "assets/art/glassmire/white-lily-urn.webp",
+      "dimensions": [
+        160,
+        256
+      ],
+      "bytes": 16608,
+      "sha256": "fbd3a8abc3450677ebe4f11466fac725fa459c6c087901cd146e49a977a16a0d",
+      "git_blob_sha1": "a609a8d08792f837b9dbe4e50f8c97b97efee8f0",
+      "sources": [
+        "white-lily-urn"
+      ]
+    },
+    {
+      "id": "globe-lantern",
+      "file": "assets/art/glassmire/globe-lantern.webp",
+      "dimensions": [
+        137,
+        256
+      ],
+      "bytes": 15552,
+      "sha256": "eb09cb1c82f7c6beaffafb132f63521a5ffe75c802bf17d6a97bf1a9cde5f3ae",
+      "git_blob_sha1": "ddd136ecd05f05c34baafcd6590624431bafc638",
+      "sources": [
+        "globe-lantern"
+      ]
+    },
+    {
+      "id": "violet-planter",
+      "file": "assets/art/glassmire/violet-planter.webp",
+      "dimensions": [
+        227,
+        256
+      ],
+      "bytes": 21172,
+      "sha256": "f6ab7ea8eda16643968252e1216bfc9813e9d857fa77f2c36f62b5cbec3ded54",
+      "git_blob_sha1": "2899c62e97aa5da108c692ff8b4825df6071486b",
+      "sources": [
+        "violet-planter"
+      ]
+    },
+    {
+      "id": "orchid-cloche",
+      "file": "assets/art/glassmire/orchid-cloche.webp",
+      "dimensions": [
+        146,
+        256
+      ],
+      "bytes": 14200,
+      "sha256": "2303f476e32c3e343aa0035564efeff8e8371567df89c293d4d5ec242d33cc65",
+      "git_blob_sha1": "bad813a394d1a08e26ad67d2620c6a4b1ca8865b",
+      "sources": [
+        "orchid-cloche"
+      ]
+    },
+    {
+      "id": "lily-planter",
+      "file": "assets/art/glassmire/lily-planter.webp",
+      "dimensions": [
+        223,
+        223
+      ],
+      "bytes": 15428,
+      "sha256": "ef0b3ad35a98ea42591833ae1ea44e9900a1281efd1678b4d2947fddd87c1f37",
+      "git_blob_sha1": "b37a7816e1a3529c612746e12184cb2e2aaebbb6",
+      "sources": [
+        "lily-planter"
+      ]
+    },
+    {
+      "id": "greenhouse-cloche",
+      "file": "assets/art/glassmire/greenhouse-cloche.webp",
+      "dimensions": [
+        139,
+        256
+      ],
+      "bytes": 13824,
+      "sha256": "8d1dc1b1e58ce2ad6fa91c7e3818a84b36c638fbdc90796b0b08cf54df23209a",
+      "git_blob_sha1": "20247a5a73962518a19d7cd221b8485aad698a9a",
+      "sources": [
+        "greenhouse-cloche"
+      ]
+    },
+    {
+      "id": "sandstone",
+      "file": "assets/art/glassmire/sandstone.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "bytes": 3494,
+      "sha256": "3c260fde1723cb77e81259bf014121bddfc16934ad034e9e5de521eb9309c8e7",
+      "git_blob_sha1": "023de6d36773c1399a4b2c6b105bd169525fc0e2",
+      "sources": [
+        "sandstone"
+      ]
+    },
+    {
+      "id": "obstacle-jade-square",
+      "file": "assets/art/glassmire/obstacle-jade-square.webp",
+      "dimensions": [
+        149,
+        145
+      ],
+      "bytes": 3548,
+      "sha256": "894ac52e4562ed0cdd36a1595312caeb52dbc3c96f98dc8f158d95c83e12af2b",
+      "git_blob_sha1": "cdd76f45220b0a2d5fad87718840cc85b494ed88",
+      "sources": [
+        "obstacle-jade-square"
+      ]
+    },
+    {
+      "id": "face-pillar-lotus",
+      "file": "assets/art/glassmire/face-pillar-lotus.webp",
+      "dimensions": [
+        139,
+        101
+      ],
+      "bytes": 2734,
+      "sha256": "084cd96922868f9adb9c42e16a7b1eba40634e6424c5ae4e7b13d483dc3738af",
+      "git_blob_sha1": "c6445dbf1ca927fbe4c7ef164f81bb511b476a83",
+      "sources": [
+        "face-pillar-lotus"
+      ]
+    },
+    {
+      "id": "face-pillar-stone",
+      "file": "assets/art/glassmire/face-pillar-stone.webp",
+      "dimensions": [
+        134,
+        101
+      ],
+      "bytes": 2112,
+      "sha256": "cb671df1489d3443c368ce38a58601165e9657ce95bd218d4ba68c833d3f63f4",
+      "git_blob_sha1": "5ac9838d2d76451d4b82d8c1e136d6747ce8fc28",
+      "sources": [
+        "face-pillar-stone"
+      ]
+    },
+    {
+      "id": "face-pillar-block",
+      "file": "assets/art/glassmire/face-pillar-block.webp",
+      "dimensions": [
+        148,
+        98
+      ],
+      "bytes": 2208,
+      "sha256": "14bac536270d8feceed575052defa54144d1af809e6928011264d9d6dc7e3e6e",
+      "git_blob_sha1": "71c44c6c5c5b4e6da305be99d3a64bbe19cdaf17",
+      "sources": [
+        "face-pillar-block"
+      ]
+    }
+  ],
+  "source_selection": [
+    "face-pillar-block",
+    "face-pillar-lotus",
+    "face-pillar-stone",
+    "glass-rail-a",
+    "glass-rail-b",
+    "glasshouse-pier",
+    "glasshouse-wall",
+    "globe-lantern",
+    "greenhouse-cloche",
+    "hanging-wisteria",
+    "ivy-sconce",
+    "jade-banner",
+    "jade-ceramic",
+    "lily-planter",
+    "limestone",
+    "moonvine-pier",
+    "moonvine-wall",
+    "moss-limestone",
+    "obstacle-jade-square",
+    "orchid-cloche",
+    "sandstone",
+    "stone-rail-a",
+    "violet-planter",
+    "white-lily-urn"
+  ]
+}

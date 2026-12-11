@@ -1,3 +1,4 @@
+import {createGlassmireSkin} from './browser/glassmire-skin.js?v=glassmire-stage-1';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-10-terrain-readability-5926';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-10-terrain-readability-5926';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-10-terrain-readability-5926';
@@ -59,6 +60,7 @@ export function standeeWeaponPoint(piece,time,animate=true,outfit=STARTER_OUTFIT
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>{},loadArmory}={}){
  const stages=new Map(),obstacleSprites=new Map();
+ const skin=createGlassmireSkin(()=>{invalidateTerrain();onReady();});
  const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:256,...(loadArmory?{load:loadArmory}:{})});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
@@ -89,19 +91,19 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  // instantiate a separate animation renderer for missing artwork.
  function available(){return armoryEnabled;}
  function prepareTerrain(arena,grid,scale=1){
-  const key=JSON.stringify([arena?.obstacles||[],!!grid,scale]);
+  const key=JSON.stringify([arena?.obstacles||[],!!grid,scale,skin.active()?skin.key():null]);
   if(stages.has(key))return stages.get(key);
-  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);paintRearWall(g,ARENA_HEADROOM,grid,false);paintCourtyard(g,arena,grid);
+  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);if(skin.active())skin.terrain(g,arena);else{paintRearWall(g,ARENA_HEADROOM,grid,false);paintCourtyard(g,arena,grid);}
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}
  }
  function invalidateTerrain(){stages.clear();obstacleSprites.clear();}
  function terrain(ctx,arena,grid,scale=1){const stage=prepareTerrain(arena,grid,scale);if(!stage)return false;ctx.drawImage(stage,0,-ARENA_HEADROOM,720,520+ARENA_HEADROOM);return true;}
  function prepareObstacle(o,grid,scale=1){
-  const style=obstacleStyle(o,appearanceSeed),p=obstacleProjection(o),key=JSON.stringify([o.x,o.y,o.w,o.h,style,!!grid,scale]);
+  const style=obstacleStyle(o,appearanceSeed),p=obstacleProjection(o),key=JSON.stringify([o.x,o.y,o.w,o.h,style,!!grid,scale,skin.active()?skin.key():null]);
   if(obstacleSprites.has(key))return obstacleSprites.get(key);
   try{const c=makeCanvas(Math.ceil(p.w*scale),Math.ceil(p.h*scale)),g=c.getContext('2d');if(!g)return null;
-   g.setTransform(scale,0,0,scale,-p.x*scale,-p.y*scale);paintObstacle(g,o,style,grid);
+   g.setTransform(scale,0,0,scale,-p.x*scale,-p.y*scale);if(skin.active())skin.obstacle(g,o);else paintObstacle(g,o,style,grid);
    if(obstacleSprites.size>=12)obstacleSprites.delete(obstacleSprites.keys().next().value);
    const entry={c,...p};obstacleSprites.set(key,entry);return entry;
   }catch{return null;}
@@ -109,7 +111,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function obstacle(ctx,o,grid,scale=1){
   const p=prepareObstacle(o,grid,scale);
   if(p)ctx.drawImage(p.c,p.x,p.y,p.c.width/scale,p.c.height/scale);
-  else paintObstacle(ctx,o,obstacleStyle(o,appearanceSeed),grid);
+  else if(skin.active())skin.obstacle(ctx,o);else paintObstacle(ctx,o,obstacleStyle(o,appearanceSeed),grid);
  }
  function* warmTasks(pieces,arena,grid,scale,animate=true){
   if(arena){yield ()=>prepareTerrain(arena,grid,scale);for(const o of arena.obstacles||[])yield ()=>prepareObstacle(o,grid,scale);}
@@ -183,5 +185,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:drawCourtyardAmbient,piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

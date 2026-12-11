@@ -1,3 +1,4 @@
+import {mountGlassmireControls} from './browser/glassmire-skin.js?v=glassmire-stage-1';
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-10-terrain-readability-5926';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-10-terrain-readability-5926';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
@@ -610,3 +611,5 @@ function connectQuick(type,resume=null){
  }});
  online=client;onlineClock=setInterval(updateOnlineClock,100);if(resume)client.resume(resume);else client.start(type);
 }
+
+mountGlassmireControls(document.getElementById("settingsPanel"));
