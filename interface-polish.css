@@ -300,10 +300,16 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #phaseInfo .tutorial-briefing-button{min-height:28px}
 }
 
-/* Short nonmodal match introduction; never intercept input or change draft layout. */
+
+/* Arena opening: full-width engraved strip inside the actual arena, not a page modal. */
 .arena-host-banner[hidden]{display:none!important}
-.arena-host-banner{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 24px;background:linear-gradient(160deg,#383b35,#242b2c 70%);border:1px solid var(--ui-gold,#d9bc84);border-radius:5px;box-shadow:0 4px 12px #0008,inset 0 0 0 2px #ffffff0a;color:var(--paper,#e9dfc7);pointer-events:none;overflow-wrap:anywhere}
-.arena-host-kicker{font-size:11px;color:var(--ui-gold,#d9bc84);text-transform:uppercase;letter-spacing:.1em}
-#arenaHostName{font-family:var(--heading);font-size:clamp(18px,4vw,25px);line-height:1.15;color:var(--paper,#e9dfc7)}
-#arenaHostPlayer{font-size:13px;color:var(--muted,#c2beb3)}
-@media(orientation:landscape) and (max-height:480px){.arena-host-banner{top:calc(env(safe-area-inset-top,0px) + 38px);padding:6px 20px;gap:1px}}
+#layout[data-phase=intro]{display:grid;grid-template-columns:minmax(0,1fr);gap:0;justify-items:center;align-items:start}
+#layout[data-phase=intro]>:not(#battlePanel){display:none!important}
+#layout[data-phase=intro]>#battlePanel{display:block;grid-column:1/-1;width:min(100%,780px);min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
+#layout[data-phase=intro] #arenaHeading,#layout[data-phase=intro] #fighterInfo,#layout[data-phase=intro] #portraitFighters{display:none!important}
+#layout[data-phase=intro] #arenaStage,#layout[data-phase=intro] #arenaSurface{position:relative;width:100%;height:auto;min-height:0;max-height:none;overflow:hidden;display:block}
+#layout[data-phase=intro] #arena{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.arena-host-banner{position:absolute;z-index:12;left:0;right:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px 12px;flex-wrap:wrap;text-align:center;padding:6px 8px;background:linear-gradient(180deg,#343b38f5,#20292cf5);border-block:1px solid var(--ui-gold,#d9bc84);color:var(--paper,#e9dfc7);pointer-events:none;overflow-wrap:anywhere}
+#arenaHostName{font-family:var(--heading);font-size:clamp(15px,3.5vw,20px);line-height:1.15;color:var(--paper,#e9dfc7)}
+#arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
+@media(orientation:landscape) and (max-height:540px){#layout[data-phase=intro]>#battlePanel{width:min(100%,calc((100dvh - 62px)*720/632))}.arena-host-banner{padding:4px 8px}}
