@@ -62,7 +62,7 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage}=
   };
  }
  function mount(root){
-  if(!root||root.querySelector('[data-arena-skin]'))return;
+  if(!root||typeof root.querySelector!=='function'||root.querySelector('[data-arena-skin]'))return;
   const panel=document.createElement('details');panel.className='option-group';panel.dataset.arenaSkin='true';panel.dataset.glassmire='true';
   const summary=document.createElement('summary');summary.textContent='Arena appearance · staging';panel.append(summary);
   const wrap=document.createElement('div');wrap.className='option-content';panel.append(wrap);

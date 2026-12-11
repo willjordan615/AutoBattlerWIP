@@ -28,3 +28,7 @@ test('decode failure stays on fallback and can retry',async()=>{
  assert.equal(await s.load(),false);assert.equal(s.status().ready,false);assert.match(s.status().error,/decode/);
  fail=false;assert.equal(await s.load(),true);assert.equal(s.status().ready,true);
 });
+
+test('settings mount tolerates headless and mocked browser roots',()=>{
+ const s=createArenaSkinSystem({storage});assert.doesNotThrow(()=>s.mount({}));assert.doesNotThrow(()=>s.mount(null));
+});

@@ -29,12 +29,11 @@ function prop(c,b,m,time,i,animate,high,units){
 }
 export function createEnvironmentPainter(){
  // Resolve the small placement list only when selection or asset set changes.
- let key=null,resolved=[];
+ let key=null,lastImages=null,resolved=[],lights=[];
  return function paint(c,manifest,selection,images,arena,time,{animate=true,high=false,units=[]}={}){
   const k=JSON.stringify(selection);
-  if(key!==k){key=k;resolved=manifest.placements.flatMap((p,i)=>{const id=selection[p.slot],im=images.get(id);return im?[{...place(im,p),p,i,behavior:manifest.props[id]}]:[];});}
+  if(key!==k||lastImages!==images){key=k;lastImages=images;resolved=manifest.placements.flatMap((p,i)=>{const id=selection[p.slot],im=images.get(id);return im?[{...place(im,p),p,i,behavior:manifest.props[id]}]:[];});lights=resolved.filter(b=>b.behavior.light);}
   const t=animate&&Number.isFinite(time)?Math.max(0,time):0;
-  const lights=resolved.filter(b=>b.behavior.light);
   const flicker=b=>animate?Math.max(.73,Math.min(1.27,1+2*(ambientPose(t,b.i,true).flicker-1))):1;
   c.save();
   // Broad light behind fixtures and combatants; spill stays inside the field and off obstacle bases.
