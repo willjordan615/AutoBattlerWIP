@@ -13,7 +13,7 @@ function fixture(hps=[10,10,50]){
 test('standings experiment adds exactly the intended weight without rewriting player weights',()=>{
  const {b,u,a,e}=fixture(),before=structuredClone(u.chassis.weights);
  const low=targetScoreDetails(b,u,a,[a,e]),high=targetScoreDetails(b,u,e,[a,e]);
- for(const w of [0,.5,1,1.5,2]){
+ for(const w of [0,.05,.1,.15,.2,.25,.5,1,1.5,2]){
   b.standingsPressureWeight=w;
   const l=targetScoreDetails(b,u,a,[a,e]),h=targetScoreDetails(b,u,e,[a,e]);
   assert.equal(l.standingsPressure,0);assert.equal(h.standingsPressure,w);

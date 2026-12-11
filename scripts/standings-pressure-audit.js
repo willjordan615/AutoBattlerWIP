@@ -6,7 +6,7 @@ import {rankRound,createMatch,draftPool,beginCombat,completeCombat,assign,skipDr
 import {chooseCpuDraft} from '../src/draft-ai.js';
 import {builds,equip,types} from './final-audit-builds.js';
 const weight=Number(process.argv[2]),shard=Number(process.argv[3]);
-assert.ok([0,.5,1,1.5,2].includes(weight));assert.ok([0,1,2].includes(shard));
+assert.ok([0,.05,.1,.15,.2,.25,.5,1,1.5,2].includes(weight));assert.ok([0,1,2].includes(shard));
 const newMetrics=()=>({rounds:0,time:0,timeouts:0,leaderRounds:0,leaderWins:0,leaderPlace:0,leaderDamageTaken:0,otherDamageTaken:0,leaderHpLost:0,leaderEliminations:0,lowEliminations:0,lowCount:0,lowSurvived:0,focusLeader:0,focusOther:0,eligibleFocus:0,navRecovery:0});
 function add(o,r){for(const [k,v] of Object.entries(r))o[k]=(o[k]||0)+v;}
 function play(b,players,leader){
@@ -46,7 +46,7 @@ for(const n of [3,4])for(const profile of ['equal','unequal'])for(const size of 
   rankingMetrics(r,rank,actual);add(group,r);
  }
 }
-// Same cyclic cross-build tournament schedule across all five weights. A
+// Same cyclic cross-build tournament schedule across all tested weights. A
 // rotating leader is independent of build identity; equal-HP arm is a placebo.
 for(const profile of ['equal','unequal']){
  const group={metrics:newMetrics(),builds:Object.fromEntries(builds.map(b=>[b.name,{n:0,wins:0,place:0,leaderN:0,leaderWins:0,otherN:0,otherWins:0}]))};tournament[profile]=group;
