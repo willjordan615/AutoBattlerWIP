@@ -1,5 +1,7 @@
 name: Balance audit
 on:
+  push:
+    branches: [audit/balance-5927-baseline]
   workflow_dispatch:
 jobs:
   preflight:
