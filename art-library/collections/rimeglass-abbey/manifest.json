@@ -138,7 +138,7 @@
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
     "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Open or rasterize actual reference plates; next generation-only turn request one new headwear overlay using attached actual plate. Follow with separate processing-only rig fitting. Existing environment transfers still pending.",
+  "nextStep": "Inspect actual generated source and computationally fit to verified PNG/rig geometry; no generated preview. Verify occlusion, fit and catalog novelty before more wearable generation.",
   "pilot": {
     "required": {
       "head": 1,
@@ -735,17 +735,28 @@
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "Separate generation-only turn: one original foreground headwear overlay conditioned on actual headwear-neutral reference plate and coverage guide, no character or preview. Do not reuse rejected wearable concepts/art as positive references.",
-      "requiresAttachment": true
+      "source": "One isolated foreground overlay; actual PNG plates visually inspected and displayed in conversation. Reference-conditioning injection not independently verifiable. Preserve right-facing 3q, forehead only, no face or rear underside. Next turn computational fit only.",
+      "requiresAttachment": false
     },
     "catalogNovelty": {
       "head": {
-        "status": "previous-batch-rejected; new concept pending",
-        "liveAtlasBlob": "55bfdd0e0226ba5807edd105fd781d24f126a96d"
+        "status": "single-new-concept-selected",
+        "liveAtlasBlob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+        "concepts": [
+          {
+            "id": "rimeglass-head-warden",
+            "name": "Furnace-tender's baffled cap",
+            "closest": [
+              "head-03",
+              "head-15"
+            ],
+            "difference": "Asymmetric low fitted crown with three overlapping broad angled refractory-cloth baffles sweeping toward the rear (left of image), exposed right-facing face, no brim underside, no round lenses, no hood, no crown spikes. A practical heat-deflecting folded work cap, purple woven material, pale ceramic reinforced folded edge, small bronze seam fastener."
+          }
+        ]
       }
     },
     "wearableReference": {
-      "status": "svg-plates-staged",
+      "status": "rasterized-visually-inspected",
       "sourceCommit": "9e50b3839ec3fcf494d3d1b3174c99a5faebd7fc",
       "files": [
         "art-library/collections/rimeglass-abbey/references/neutral-paperdoll.svg",
@@ -994,7 +1005,36 @@
           "SVG composition not browser/runtime validated; source geometry inspected and repository bytes verified."
         ]
       },
-      "renderStatus": "Deterministic source-pixel SVG composition; independent browser raster verification pending."
+      "renderStatus": "Actual CairoSVG PNGs viewed via connector. Neutral and live example verified visually; coverage guide shows actual head pixels, bounds and eye markers, but cyan alpha silhouette filter unsupported in rasterizer. Use visible actual outline, not missing cyan tint. Not live browser capture.",
+      "rasterFiles": [
+        {
+          "name": "headwear-neutral.png",
+          "blob": "67c8dca761570d273316ee5a5a92bfcca37ad53c",
+          "path": "art-library/collections/rimeglass-abbey/references/headwear-neutral.png",
+          "dimensions": [
+            960,
+            976
+          ]
+        },
+        {
+          "name": "headwear-live-example.png",
+          "blob": "c2e35f66091fca6da25f2ebc693c83a5bdb7a3b1",
+          "path": "art-library/collections/rimeglass-abbey/references/headwear-live-example.png",
+          "dimensions": [
+            960,
+            976
+          ]
+        },
+        {
+          "name": "headwear-coverage-guide.png",
+          "blob": "ec5f2e38f677453dbbed8bfa8666bf7a0b1adbb9",
+          "path": "art-library/collections/rimeglass-abbey/references/headwear-coverage-guide.png",
+          "dimensions": [
+            960,
+            976
+          ]
+        }
+      ]
     }
   }
 }
