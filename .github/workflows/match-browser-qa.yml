@@ -1,7 +1,7 @@
 name: Responsive match browser QA
 on:
   push:
-    branches: [main]
+    branches: [main, 'ui-audit-*']
     paths:
       - 'presentation.css'
       - 'style.css'

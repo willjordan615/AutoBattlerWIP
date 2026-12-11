@@ -1,7 +1,7 @@
 name: Shared arena staging browser QA
 on:
   push:
-    branches: ['staging', 'main']
+    branches: ['staging', 'main', 'ui-audit-*']
   workflow_dispatch:
 jobs:
   collection:
