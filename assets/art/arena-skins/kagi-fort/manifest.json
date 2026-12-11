@@ -1,0 +1,229 @@
+{
+  "collection": "kagi-fort",
+  "status": "staging-only",
+  "source_stage": "B accepted",
+  "geometry": {
+    "field": [
+      720,
+      520
+    ],
+    "headroom": 112,
+    "playable": [
+      20,
+      20,
+      680,
+      480
+    ]
+  },
+  "assets": [
+    {
+      "id": "floor-cedar",
+      "dimensions": [
+        680,
+        480
+      ],
+      "bytes": 34202,
+      "sha256": "72396c814567014874f5775d193280fddebb25edcdb804553d47f3f1a9d35fd9",
+      "git_blob_sha1": "7e1292d131785691a8c15609ba57107874e6080a",
+      "file": "assets/art/arena-skins/kagi-fort/floor-cedar.webp"
+    },
+    {
+      "id": "floor-earth",
+      "dimensions": [
+        680,
+        480
+      ],
+      "bytes": 22528,
+      "sha256": "cdf5e6aa05dedbe54a43e49bd782d542981f3d2316c039d81daae983d1c5c98c",
+      "git_blob_sha1": "0cfb88cc5cc07681d767bd306af8d182bd2a5a51",
+      "file": "assets/art/arena-skins/kagi-fort/floor-earth.webp"
+    },
+    {
+      "id": "floor-flagstone",
+      "dimensions": [
+        680,
+        480
+      ],
+      "bytes": 40406,
+      "sha256": "7e683b4d2559774088a59ca5d9e24407637b08a083147f120b7ad69d2d72499b",
+      "git_blob_sha1": "a69f18d54f6baf856a13e54f744a11cfc9a8c32b",
+      "file": "assets/art/arena-skins/kagi-fort/floor-flagstone.webp"
+    },
+    {
+      "id": "wall-dojo",
+      "dimensions": [
+        1440,
+        234
+      ],
+      "bytes": 91378,
+      "sha256": "a9a10b5ab54764efc48be9148fc1a2dfe5b4a320ca4a24e9522d64ffa6bce652",
+      "git_blob_sha1": "aca988fdb685ecedd394cae5e6831032e5e97212",
+      "file": "assets/art/arena-skins/kagi-fort/wall-dojo.webp"
+    },
+    {
+      "id": "wall-fort",
+      "dimensions": [
+        1440,
+        215
+      ],
+      "bytes": 79708,
+      "sha256": "d86d2e3cf42d8f43443777a19233fd1e02855009d960b848171e96499c564246",
+      "git_blob_sha1": "3db33718b253f3877edb645b4f3ec86af9654201",
+      "file": "assets/art/arena-skins/kagi-fort/wall-fort.webp"
+    },
+    {
+      "id": "edge-horizontal",
+      "dimensions": [
+        120,
+        57
+      ],
+      "bytes": 1906,
+      "sha256": "a49c8363570c624630e0bd3ad3ccaacbe02b796f7be1b2181f9dd66e818e7110",
+      "git_blob_sha1": "cc92a275f7a06075624e27f19b60a6a549363690",
+      "file": "assets/art/arena-skins/kagi-fort/edge-horizontal.webp"
+    },
+    {
+      "id": "edge-vertical",
+      "dimensions": [
+        57,
+        182
+      ],
+      "bytes": 2938,
+      "sha256": "ab0f1cbd4ce8c6319bba16072cc7e28e9c4749b2e596ae6b2b43ed9b377b82c4",
+      "git_blob_sha1": "9774138fb3a4f957628e356a71f6d6b6ab450470",
+      "file": "assets/art/arena-skins/kagi-fort/edge-vertical.webp"
+    },
+    {
+      "id": "edge-corner",
+      "dimensions": [
+        64,
+        64
+      ],
+      "bytes": 1262,
+      "sha256": "759eb92cdfaedb46cffc2a6a1f5d9bd3194f5d9f797a38486c49b02286b8d81c",
+      "git_blob_sha1": "f33036fd7e0d7c32c75f3961e0bb0b921ff9023b",
+      "file": "assets/art/arena-skins/kagi-fort/edge-corner.webp"
+    },
+    {
+      "id": "face-wood",
+      "dimensions": [
+        256,
+        164
+      ],
+      "bytes": 7220,
+      "sha256": "316b88be1c674d5b378524f785e9b7fd31dccc67b38c6374e3157ce609b22d10",
+      "git_blob_sha1": "ea6faf47add2e89ad2f8fb226ea091845b3eab0a",
+      "file": "assets/art/arena-skins/kagi-fort/face-wood.webp"
+    },
+    {
+      "id": "face-plaster",
+      "dimensions": [
+        256,
+        165
+      ],
+      "bytes": 8004,
+      "sha256": "525f9840e9a47fff85792951915e0a8c0a0c9667048895293d3aa6291d7d9aae",
+      "git_blob_sha1": "725ed172cd77bbbd183a4facf3e16d0208cc2705",
+      "file": "assets/art/arena-skins/kagi-fort/face-plaster.webp"
+    },
+    {
+      "id": "face-jade",
+      "dimensions": [
+        256,
+        160
+      ],
+      "bytes": 6946,
+      "sha256": "c460acf71143c90516dba2bb90a06094808b1114d4e1502ea1e43302023d754a",
+      "git_blob_sha1": "0422d94618c03d5f389e2ca37ba042f93167ecd5",
+      "file": "assets/art/arena-skins/kagi-fort/face-jade.webp"
+    },
+    {
+      "id": "face-stone",
+      "dimensions": [
+        256,
+        154
+      ],
+      "bytes": 7504,
+      "sha256": "d0534139ffff499653392454c17ead4bd75db370e27479957347e901ab036816",
+      "git_blob_sha1": "dc434b906cbccea42e8551cd61def0a4ccad8d6f",
+      "file": "assets/art/arena-skins/kagi-fort/face-stone.webp"
+    },
+    {
+      "id": "cap-stone",
+      "dimensions": [
+        256,
+        97
+      ],
+      "bytes": 5042,
+      "sha256": "f4c51882be2234c1e4405aede6866e655083526f6634b4dff0a8028bc65fcb47",
+      "git_blob_sha1": "4469db8274f8606651048f6bbfb4baae7d36c786",
+      "file": "assets/art/arena-skins/kagi-fort/cap-stone.webp"
+    },
+    {
+      "id": "stone-lantern",
+      "dimensions": [
+        225,
+        288
+      ],
+      "bytes": 18760,
+      "sha256": "9c0a2678a83b6e0fd6e79d0c682af72deaa9a259d94a77e58cc814a47b46f590",
+      "git_blob_sha1": "536b4f90979f0a0d76a84af904d02d5cf82d97d5",
+      "file": "assets/art/arena-skins/kagi-fort/stone-lantern.webp"
+    },
+    {
+      "id": "wind-chime",
+      "dimensions": [
+        168,
+        288
+      ],
+      "bytes": 12840,
+      "sha256": "7879adea2389d19a92480ab9cdbffd27b6cb5c5d48bd3c04ea8aac387a1d3462",
+      "git_blob_sha1": "eb395d812eac3547f28370e473d015b7a5b50c9c",
+      "file": "assets/art/arena-skins/kagi-fort/wind-chime.webp"
+    },
+    {
+      "id": "noren",
+      "dimensions": [
+        288,
+        235
+      ],
+      "bytes": 16882,
+      "sha256": "e6dd5e22688ce8e7512de5dcba1759bd33f8cb8fa7b1dee7ee2f2709cfb0543a",
+      "git_blob_sha1": "ffc4b76210d6aebfd54017d67f4cd841560160ef",
+      "file": "assets/art/arena-skins/kagi-fort/noren.webp"
+    },
+    {
+      "id": "red-banner",
+      "dimensions": [
+        217,
+        288
+      ],
+      "bytes": 10460,
+      "sha256": "372f136f2a6d8ce891686cc51f88b7aeee103df18646f8abf8e3c003c99c7d6c",
+      "git_blob_sha1": "fcb52b8c82748f26f2a8f98644e210a7c0039994",
+      "file": "assets/art/arena-skins/kagi-fort/red-banner.webp"
+    },
+    {
+      "id": "bonsai",
+      "dimensions": [
+        284,
+        288
+      ],
+      "bytes": 22962,
+      "sha256": "63e2d46047f93a77d692334789574e55ceaf3919b2284b03ea4fbfc9d02e9863",
+      "git_blob_sha1": "690cd0b71cf4722ca7b4568a5dd138153aa2cf89",
+      "file": "assets/art/arena-skins/kagi-fort/bonsai.webp"
+    },
+    {
+      "id": "water-basin",
+      "dimensions": [
+        288,
+        277
+      ],
+      "bytes": 24602,
+      "sha256": "ffcbcc506de19f60785862fbb3e8733f9d4310f998330095515ffd34be148bf5",
+      "git_blob_sha1": "97da76bc79d1bd9c537215c615f974c5740e3cfd",
+      "file": "assets/art/arena-skins/kagi-fort/water-basin.webp"
+    }
+  ]
+}
