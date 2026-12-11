@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "9e50b3839ec3fcf494d3d1b3174c99a5faebd7fc",
+  "descriptorBlob": "c6afce2991d1eb6b8bbd5c7a00fe077035f2b847",
+  "atlases": {
+    "base": {
+      "blob": "cead8aefe6ccfc0570e7a6e4d999bc73e9898e46",
+      "dimensions": [
+        512,
+        276
+      ]
+    },
+    "head": {
+      "blob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+      "dimensions": [
+        384,
+        384
+      ]
+    },
+    "armor": {
+      "blob": "4d84b610ebc14921d2e1866e7fef6b64c1044399",
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "canvas": [
+    240,
+    244
+  ],
+  "anchor": [
+    120,
+    225
+  ],
+  "head": {
+    "source": [
+      3,
+      3,
+      68,
+      69
+    ],
+    "dest": [
+      61,
+      17,
+      131,
+      127
+    ],
+    "pivot": [
+      120,
+      130
+    ],
+    "fallbackEyes": [
+      [
+        148,
+        81,
+        7,
+        14
+      ],
+      [
+        175,
+        76,
+        5,
+        13
+      ],
+      [
+        143,
+        77,
+        16,
+        4
+      ],
+      [
+        172,
+        73,
+        10,
+        4
+      ]
+    ],
+    "example": {
+      "id": "head-02",
+      "name": "Traveler hood",
+      "slot": "head",
+      "dest": [
+        44,
+        10,
+        155,
+        141
+      ],
+      "layer": "headFront",
+      "combinedHeadOuter": false,
+      "tintable": true,
+      "rect": [
+        100,
+        3,
+        87,
+        90
+      ],
+      "occupies": [
+        "head"
+      ]
+    }
+  },
+  "torso": {
+    "source": [
+      343,
+      3,
+      134,
+      118
+    ],
+    "dest": [
+      79,
+      127,
+      91,
+      67
+    ],
+    "pivot": [
+      121,
+      176
+    ],
+    "example": {
+      "id": "armor-02",
+      "name": "Laced leather",
+      "slot": "armor",
+      "dest": [
+        53,
+        119,
+        132,
+        94
+      ],
+      "layer": "torsoFront",
+      "combinedHeadOuter": false,
+      "tintable": true,
+      "rect": [
+        99,
+        4,
+        90,
+        88
+      ],
+      "occupies": [
+        "armor"
+      ]
+    }
+  },
+  "armPivots": {
+    "near": [
+      87,
+      142
+    ],
+    "far": [
+      155,
+      142
+    ]
+  },
+  "idle": {
+    "near": {
+      "arm": "arm-0",
+      "armDest": [
+        59,
+        130,
+        41,
+        55
+      ],
+      "hand": "hand-0",
+      "handDest": [
+        59,
+        169,
+        30,
+        26
+      ],
+      "wrist": [
+        74.28,
+        175.39
+      ],
+      "grip": [
+        74.28,
+        183.99
+      ]
+    },
+    "far": {
+      "arm": "arm-5",
+      "armDest": [
+        143,
+        133,
+        39,
+        44
+      ],
+      "hand": "hand-1",
+      "handDest": [
+        158,
+        162,
+        27,
+        24
+      ],
+      "wrist": [
+        171.34,
+        168.23
+      ],
+      "grip": [
+        171.34,
+        176.42
+      ]
+    },
+    "legs": "legs-0",
+    "legsDest": [
+      73,
+      170,
+      103,
+      55
+    ]
+  },
+  "battleScale": 0.42897777777777774,
+  "plateScale": 4,
+  "layerOrder": [
+    "far arm",
+    "legs",
+    "torso",
+    "near arm",
+    "armor torso and sleeves (idle angles zero)",
+    "outer if equipped",
+    "far hand",
+    "near hand",
+    "body headBack attachments if any",
+    "head-3q",
+    "under-face",
+    "equipped headFront",
+    "over-face beard"
+  ],
+  "notes": [
+    "Default body, original atlas purple colors, no optional face/hair, neutral idle. Fallback eyes from renderer.",
+    "Neutral plate deliberately omits mandatory live armor for source fitting only; headwear plate uses actual armor-02.",
+    "SVG clips actual atlas rectangles and maps to dest with preserveAspectRatio none. No generated anatomy.",
+    "Guide silhouette is visual evidence, not a universal subtractive mask. No equipment headBack support.",
+    "SVG composition not browser/runtime validated; source geometry inspected and repository bytes verified."
+  ]
+}

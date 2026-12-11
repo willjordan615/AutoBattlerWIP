@@ -1,0 +1,7 @@
+# Rimeglass wearable reference plates
+
+Source: 9e50b3839ec3fcf494d3d1b3174c99a5faebd7fc. These are deterministic SVG images using embedded original game atlas pixels, not new illustrations. Each full plate has a 240 × 244 coordinate system displayed at 4× (960 × 976). Transparent neutral plates have no guides baked into the artwork. Guide plates separately show exact source alpha, destinations and pivots; orange marks fallback eye/brow geometry, not the entire face. The neutral head and torso source files preserve the exact source crop.
+
+Use **headwear-neutral.svg** for the next single foreground headwear overlay. Use **headwear-coverage-guide.svg** and **headwear-live-example.svg** as fit/occlusion and technique references, not as new design sources. Do not include the reference character in the generated source. Preserve face visibility and omit rear brim/lining that belongs behind the head. Actual rig facing is unchanged. Use neutral-paperdoll.svg and armor-coverage-guide.svg for later armor work, only after one representative headwear passes actual fitting review.
+
+Original purple atlas colors are intentionally preserved (no team tint). The isolated neutral body is a reference composition; runtime normally equips armor. No live files changed. SVG render/browser gate remains pending; open the original SVG in a browser or rasterize it to PNG at 960 × 976 before attaching to a generator. See geometry.json for exact renderer coordinates and source blob hashes.
