@@ -4,7 +4,8 @@
 > v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 Owner direction, 2026-12-10. Build arenas and fitted character art in tandem. The arena gives the theme room to breathe at a larger scale; characters express the same world through strong small-scale silhouettes. This supersedes the character-only pilot sequence. No new art is approved merely by adopting this workflow.
 
-## Standard pass and counting
+## Expanded combined pass and counting
+The [arena-first scope](arena-first.md) is the default. The following combined inventory applies only when matching character and profile cosmetics are explicitly requested; its arena subset remains the primary deliverable.
 Each round is a single coherent theme. Three chassis-inspired creative directions may guide apparel and held equipment (substantial/protective, light/agile, arcane/scouting), never restrict compatibility by fashion. The current rig and actual renderer contracts are authoritative.
 
 | Collectible designs or packages | Per standard round |
@@ -21,7 +22,7 @@ Each round is a single coherent theme. Three chassis-inspired creative direction
 | Environmental decorations | 4–6 |
 | Total | 22–24 |
 
-The 4–6 decoration count is a planning default; avoid padding the catalog. Held equipment and base are retained from the proposed expanded inventory. Animations, particle appearances and profile titles are explicitly separate pipelines, not required outputs. Existing motion/effects still must render correctly. A tileset is one collectible package, not one file; count individually collectible decoration assets separately, and track technical tile components, masks, recolors and derivatives as files rather than extra collectibles. A combined-slot piece counts once. Larger thematic expansions can be multiple standard rounds. The [modular environment contract](modular-environment.md) is mandatory. A standard collection request executes the full round under [full collection execution](full-collection-execution.md). The small [pilot](pilot-production.md) is optional and only used on explicit request. Preserve existing terrain behavior and semantic cues.
+The 4–6 decoration count is a planning default; avoid padding the catalog. Held equipment and base are retained from the proposed expanded inventory. Animations, particle appearances and profile titles are explicitly separate pipelines, not required outputs. Existing motion/effects still must render correctly. A tileset is one collectible package, not one file; count individually collectible decoration assets separately, and track technical tile components, masks, recolors and derivatives as files rather than extra collectibles. A combined-slot piece counts once. Larger thematic expansions can be multiple standard rounds. The [modular environment contract](modular-environment.md) is mandatory. A default collection request executes the arena subset under [full collection execution](full-collection-execution.md); an explicitly expanded request includes the combined inventory. The small [pilot](pilot-production.md) is optional and only used on explicit request. Preserve existing terrain behavior and semantic cues.
 
 ## Production route
 Use full-collection-execution.md and single-asset-generation.md. Establish environment from independently extracted and delivered components; assemble actual previews under review-assembly.md. No image-generated collection or arena anchor. Preserve the dual-scale and catalog gates.

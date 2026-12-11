@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "1.0",
+  "skillVersion": "1.1",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -31,15 +31,8 @@
     }
   },
   "targets": {
-    "head": 3,
-    "armor": 3,
-    "outer": 3,
-    "heldProp": 3,
-    "tabletopBase": 1,
     "rearWall": 2,
     "arenaTileset": 1,
-    "profileBackground": 1,
-    "profileFrame": 1,
     "environmentDecoration": {
       "min": 4,
       "max": 6
@@ -50,7 +43,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Generate high-density source sheets in creative stage; hand off actual files and index to batch acceptance.",
+  "nextStep": "Generate a complete arena environment source pool using actual game references; hand off to batch acceptance.",
   "pilot": {
     "required": {
       "head": 1,
@@ -112,7 +105,7 @@
     "tileComponents": [],
     "assemblyEvidence": []
   },
-  "mode": "standard",
+  "mode": "arena",
   "execution": {
     "status": "pending",
     "branch": null,
@@ -162,14 +155,7 @@
     "sequence": [
       "arenaTileset",
       "rearWall",
-      "environmentDecoration",
-      "head",
-      "armor",
-      "outer",
-      "heldProp",
-      "tabletopBase",
-      "profileBackground",
-      "profileFrame"
+      "environmentDecoration"
     ],
     "generatorRoute": "native-first",
     "earlyDeliveryCheckpoint": {
@@ -209,6 +195,21 @@
       "creative": null,
       "acceptance": null,
       "delivery": null
+    }
+  },
+  "expandedTargets": {
+    "head": 3,
+    "armor": 3,
+    "outer": 3,
+    "heldProp": 3,
+    "tabletopBase": 1,
+    "profileBackground": 1,
+    "profileFrame": 1,
+    "rearWall": 2,
+    "arenaTileset": 1,
+    "environmentDecoration": {
+      "min": 4,
+      "max": 6
     }
   }
 }

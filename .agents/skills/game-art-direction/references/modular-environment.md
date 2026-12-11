@@ -1,4 +1,5 @@
-# Modular arena art and profile cosmetics — v0.9
+# Modular arena art and optional profile cosmetics — v1.1
+[Arena-first scope](arena-first.md) governs the default collection. The profile and character section applies only to expanded requests.
 The arena tileset, rear-wall treatments, and environmental decorations are separate collectible categories. An assembled arena is a preview of a combination, not a baked background and not an extra collectible. The same tile grammar supports many original themes: infernal realms, celestial courts, dungeons, verdant forests, starry temporal sanctums, vintage cartoon-inspired spaces and other imaginative worlds. Preserve the game's legibility and visual cohesion; use original expressions of inspirations rather than copying identifiable third-party characters, logos or artwork.
 
 ## Tileset contract
