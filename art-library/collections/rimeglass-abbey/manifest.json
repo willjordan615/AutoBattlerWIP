@@ -94,13 +94,24 @@
   "assetIds": [],
   "terrainCoverage": [],
   "layoutChecks": [],
-  "reviewLog": [],
-  "knownGaps": [
-    "No candidate binaries transferred yet; generated source and seam correction available in this conversation.",
-    "Native reference injection not verified; actual reference pixels inspected.",
-    "Engine preview, tile footprint and all other collection assets pending."
+  "reviewLog": [
+    {
+      "date": "2026-12-10",
+      "status": "rejected",
+      "reason": "Unrelated Tanuki promotional boards; no extraction or cataloging",
+      "sourceIds": [
+        "file_000000006ab4822f8a2ac6617887d40a",
+        "file_00000000ab1c822f8e608187c056784d"
+      ]
+    }
   ],
-  "nextStep": "Extract independent perimeter and obstacle surface assets, finish first modular arena composition, continue decorations; preserve unresolved transfer.",
+  "knownGaps": [
+    "Three small component binaries verified; larger floor/walls, masters and other collectibles not transferred.",
+    "No full tileset certification or runtime integration yet.",
+    "Generation misrouting persists; use narrow explicit fresh asset instruction on continuation.",
+    "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c."
+  ],
+  "nextStep": "Resume Rimeglass Abbey independent decorations; continue verified large binary transfer and engine staging. Do not reuse rejected Tanuki art.",
   "pilot": {
     "required": {
       "head": 1,
@@ -160,7 +171,18 @@
     "rearWallIds": [],
     "decorationIds": [],
     "tileComponents": [],
-    "assemblyEvidence": []
+    "assemblyEvidence": [
+      {
+        "kind": "actual-file surface composition; not engine",
+        "fileId": "file_000000007568822f9ff101dda19f5345",
+        "wall": "cloister"
+      },
+      {
+        "kind": "actual-file surface composition; not engine",
+        "fileId": "file_000000009d9c822fb2c1864ae8c7eb73",
+        "wall": "glassworks"
+      }
+    ]
   },
   "mode": "standard",
   "execution": {
@@ -243,6 +265,80 @@
             },
             "processing": "80px cosine crossfade paired opposite edges, preserve interior; LANCZOS resize 384px, WebP quality 88 method 6",
             "validation": "Actual 2x2 repeat visually inspected; mean absolute runtime edge discontinuities 1.40 and 1.61 RGB levels, original 4.43 and 4.18; engine test pending."
+          },
+          {
+            "id": "rimeglass-perimeter-cap",
+            "status": "verified-runtime-blob",
+            "runtime": {
+              "filename": "rimeglass-perimeter-cap.webp",
+              "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-perimeter-cap.webp",
+              "gitBlob": "0a67fbdb4c54cb3f654a2b346bf6552ac2b2c5bf",
+              "bytes": 534,
+              "dimensions": [
+                144,
+                36
+              ],
+              "sha256": "9ed4acf11d58f1300448a0e2033270a932b035cfc6b86486942b61c963e89ea0"
+            },
+            "source": "Deterministic extraction from accepted cloister wall pixels; edge crossfade and rotation/miter as applicable. Master transfer pending."
+          },
+          {
+            "id": "rimeglass-perimeter-corner",
+            "status": "verified-runtime-blob",
+            "runtime": {
+              "filename": "rimeglass-perimeter-corner.png",
+              "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-perimeter-corner.png",
+              "gitBlob": "5ec27b47e5e82802692fe3228457d2c97ebd6d08",
+              "bytes": 1393,
+              "dimensions": [
+                36,
+                36
+              ],
+              "sha256": "06e2cf788daadc7dd48fd547add6ff2025a55c2650510fade6f16466d4830ae3"
+            },
+            "source": "Deterministic extraction from accepted cloister wall pixels; edge crossfade and rotation/miter as applicable. Master transfer pending."
+          },
+          {
+            "id": "rimeglass-obstacle-face",
+            "status": "verified-runtime-blob",
+            "runtime": {
+              "filename": "rimeglass-obstacle-face.webp",
+              "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-obstacle-face.webp",
+              "gitBlob": "5534af049f8b89cad79acc686878b9b5ae87a36e",
+              "bytes": 1604,
+              "dimensions": [
+                192,
+                96
+              ],
+              "sha256": "d8a78b28766abf0554107a35969892677e7bc18f68617954e076b1a462dfd6db"
+            },
+            "source": "Deterministic extraction from accepted cloister wall pixels; edge crossfade and rotation/miter as applicable. Master transfer pending."
+          },
+          {
+            "id": "rimeglass-obstacle-cap",
+            "status": "processed-local-not-transferred",
+            "master": {
+              "fileId": "file_000000007fc4822f90e9e5809eb8a509",
+              "filename": "rimeglass-obstacle-cap-master.png",
+              "dimensions": [
+                1254,
+                1254
+              ],
+              "bytes": 2164705,
+              "sha256": "2cda038d95ef730202c0a75a4d2ca4e2c2fed472bb3cecfe0150987f9941b623",
+              "gitBlob": "e39dcba4584248dfdf73be2ab9bb9deb29ea81d8"
+            },
+            "runtime": {
+              "filename": "rimeglass-obstacle-cap.webp",
+              "dimensions": [
+                384,
+                384
+              ],
+              "bytes": 17060,
+              "sha256": "ac5118f5480c4452b79e7840d699fa0a33e822a8248d0e9e9afb581236bad7c2",
+              "gitBlob": "318078786e279208c5a1eaeaf18bb59ee5404cab"
+            },
+            "source": "Corrected floor material with 14% brightness increase; geometry unchanged."
           }
         ]
       },
@@ -331,7 +427,26 @@
         "validation": "True alpha; extracted bounding box; fitted 720x112 at runtime, 2x derivative; visually checked actual-file surface preview. Engine and binary transfer pending."
       }
     ],
-    "deliveryCheckpoints": [],
+    "deliveryCheckpoints": [
+      {
+        "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-perimeter-cap.webp",
+        "gitBlob": "0a67fbdb4c54cb3f654a2b346bf6552ac2b2c5bf",
+        "bytes": 534,
+        "verified": true
+      },
+      {
+        "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-perimeter-corner.png",
+        "gitBlob": "5ec27b47e5e82802692fe3228457d2c97ebd6d08",
+        "bytes": 1393,
+        "verified": true
+      },
+      {
+        "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-obstacle-face.webp",
+        "gitBlob": "5534af049f8b89cad79acc686878b9b5ae87a36e",
+        "bytes": 1604,
+        "verified": true
+      }
+    ],
     "review": {
       "owner": "pending",
       "referenceConditioning": "pending",
@@ -356,15 +471,16 @@
       "generatedExtractableAssets": "pending"
     },
     "metrics": {
-      "generationCalls": 2,
-      "rejectedOutputs": null,
+      "generationCalls": 4,
+      "rejectedOutputs": 2,
       "revisionRounds": null,
       "manualCorrections": null,
-      "transferAttempts": null,
+      "transferAttempts": 3,
       "elapsedMinutes": null
     },
     "blockers": [
-      "Container cannot resolve github.com; connector cannot read local binary paths. Original and runtime hashes reverified. Verified chunk transfer remains pending."
+      "Two subsequent native generation calls ignored narrow Rimeglass requests and returned unrelated Tanuki promotional boards. Rejected both.",
+      "Container cannot resolve github.com; connector cannot read local binary paths. Larger masters and derivatives require verified chunk transfer or another supported bridge."
     ],
     "sequence": [
       "arenaTileset",
@@ -380,19 +496,23 @@
     ],
     "generatorRoute": "native-first",
     "earlyDeliveryCheckpoint": {
-      "status": "pending-transfer",
-      "assetId": "rimeglass-floor",
-      "verifiedBlob": null,
+      "status": "runtime-components-verified",
+      "assetId": "rimeglass-tileset",
+      "verifiedBlob": "0a67fbdb4c54cb3f654a2b346bf6552ac2b2c5bf",
       "commit": null,
       "candidateGenerated": true,
-      "byteAccess": "original and corrected master accessible in current conversation; connector requires verified binary transfer"
+      "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
       "kind": "generate",
       "assetIds": [
-        "rimeglass-tileset"
+        "rimeglass-decoration-sconce",
+        "rimeglass-decoration-bell",
+        "rimeglass-decoration-tapestry",
+        "rimeglass-decoration-reliquary",
+        "rimeglass-decoration-planter"
       ],
-      "source": "Separate perimeter strip, corner and obstacle material source components, no assembled arena. Maintain existing collision and cap/front-face projection.",
+      "source": "Independent small environment fixture source, no promotional sheet or characters. First group: bronze wall sconce and monastery bell. Continue transferring pending large binaries separately.",
       "requiresAttachment": false
     }
   }
