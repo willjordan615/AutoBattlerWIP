@@ -313,3 +313,19 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #arenaHostName{font-family:var(--heading);font-size:clamp(15px,3.5vw,20px);line-height:1.15;color:var(--paper,#e9dfc7)}
 #arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
 @media(orientation:landscape) and (max-height:540px){#layout[data-phase=intro]>#battlePanel{width:min(100%,calc((100dvh - 62px)*720/632))}.arena-host-banner{padding:4px 8px}}
+
+/* Persistent arena behind the native draft controls. */
+#layout[data-phase=draft]{position:relative;isolation:isolate}
+#layout[data-phase=draft]>#battlePanel{display:block!important;position:absolute;inset:0;z-index:-1;padding:0;border:0;background:transparent;box-shadow:none;pointer-events:none;overflow:hidden}
+#layout[data-phase=draft] #battlePanel :is(#arenaHeading,#portraitFighters,#fighterInfo,.battle-head){display:none!important}
+#layout[data-phase=draft] #arenaStage,#layout[data-phase=draft] #arenaSurface{width:100%;height:100%;display:grid;place-items:start center;overflow:hidden;min-height:0}
+#layout[data-phase=draft] #arena{width:100%;height:auto;max-height:none;object-fit:contain;margin:0}
+#layout[data-phase=draft]>#decision{background:linear-gradient(180deg,#20292bd9,#20292bf5 55%);border:1px solid #70654e;box-shadow:0 4px 18px #0005;z-index:1}
+#layout[data-phase=draft] #squadDock #squad>.fighter::before{display:block}
+#layout[data-phase=draft]>.standings-panel{z-index:1;background:#20292bdc}
+#layout[data-phase=intro] .arena-host-banner{flex-wrap:nowrap;padding:4px 8px;font-size:clamp(11px,2.8vw,15px);line-height:1.25}
+#layout[data-phase=intro] .arena-host-banner>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:1000px) and (min-height:600px){
+ #layout[data-phase=draft]>#decision{width:min(100%,1050px);justify-self:center}
+ #layout[data-phase=draft] #arena{width:min(100%,1150px)}
+}
