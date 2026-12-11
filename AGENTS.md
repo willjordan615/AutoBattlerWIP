@@ -17,6 +17,7 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 | Engine, simulation, AI, rules, balance | [Engine](docs/agent-guides/engine.md); relevant engineering design/verification sections |
 | Animation, clip selection, timing, keyframes | [Animation skill](.agents/skills/character-animation/SKILL.md) |
 | Emotes, entrance, defeat, victory, celebrations | [Emotes](docs/agent-guides/character-emotes.md); animation skill for pose or timing changes |
+| Creative art, collections, asset catalog | [Game art direction](.agents/skills/game-art-direction/SKILL.md) |
 | Character art, equipment, new atlases | [Art production](docs/agent-guides/character-art-production.md); linked required production gates |
 | Armory, cosmetic profiles, facial or body customization | [Cosmetics](docs/agent-guides/character-cosmetics.md); [runtime](docs/agent-guides/character-runtime.md) if renderer changes |
 | Shared character renderer, atlas loading, sockets | [Runtime](docs/agent-guides/character-runtime.md); relevant motion or cosmetic sections |

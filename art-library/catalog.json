@@ -1,0 +1,2314 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b",
+  "scope": "Existing fitted head, armor and outerwear only; development metadata; no entitlements",
+  "records": [
+    {
+      "id": "head-01",
+      "name": "Plumed knight helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "plumed",
+        "knight",
+        "helm"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          6,
+          3,
+          83,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          40,
+          -17,
+          161,
+          157
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-02",
+      "name": "Traveler hood",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "traveler",
+        "hood"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          100,
+          3,
+          87,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          44,
+          10,
+          155,
+          141
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-03",
+      "name": "Wizard hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "arcane"
+      ],
+      "materials": [
+        "cloth",
+        "metal",
+        "gem"
+      ],
+      "tags": [
+        "wizard",
+        "hat"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          195,
+          10,
+          90,
+          76
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          29,
+          -20,
+          185,
+          142
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-04",
+      "name": "Jeweled crown",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "metal",
+        "gem"
+      ],
+      "tags": [
+        "jeweled",
+        "crown"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          291,
+          9,
+          90,
+          77
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          46,
+          -4,
+          150,
+          100
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-05",
+      "name": "Winter hood",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "cloth",
+        "fur"
+      ],
+      "tags": [
+        "winter",
+        "hood"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          3,
+          99,
+          89,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          43,
+          4,
+          156,
+          150
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-06",
+      "name": "Winged helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "feather"
+      ],
+      "tags": [
+        "winged",
+        "helm"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          100,
+          99,
+          87,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          42,
+          -4,
+          160,
+          152
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-07",
+      "name": "Plague mask hood",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "occult"
+      ],
+      "materials": [
+        "cloth",
+        "leather"
+      ],
+      "tags": [
+        "plague",
+        "mask",
+        "hood"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          195,
+          100,
+          90,
+          88
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          44,
+          4,
+          169,
+          143
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-08",
+      "name": "Veiled headwrap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "desert"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "veiled",
+        "headwrap"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          291,
+          99,
+          89,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          51,
+          21,
+          140,
+          135
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-09",
+      "name": "Corsair hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "corsair"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "corsair",
+        "hat"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          3,
+          197,
+          90,
+          86
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          35,
+          -7,
+          168,
+          135
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-10",
+      "name": "Artificer goggles",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "artificer"
+      ],
+      "materials": [
+        "cloth",
+        "metal",
+        "glass"
+      ],
+      "tags": [
+        "artificer",
+        "goggles"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          99,
+          195,
+          89,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          45,
+          4,
+          159,
+          147
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-11",
+      "name": "Horned fur helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "metal",
+        "fur",
+        "horn"
+      ],
+      "tags": [
+        "horned",
+        "fur",
+        "helm"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          195,
+          196,
+          90,
+          87
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          32,
+          -13,
+          184,
+          155
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-12",
+      "name": "Quilted coif",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "quilted",
+        "coif"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          291,
+          195,
+          89,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          55,
+          9,
+          137,
+          141
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-13",
+      "name": "Desert veil",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "desert"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "desert",
+        "veil"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          4,
+          291,
+          88,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          52,
+          20,
+          143,
+          136
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-14",
+      "name": "Royal headcloth",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth",
+        "gem"
+      ],
+      "tags": [
+        "royal",
+        "headcloth"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          99,
+          293,
+          90,
+          86
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          45,
+          4,
+          153,
+          146
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-15",
+      "name": "Feathered cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth",
+        "feather"
+      ],
+      "tags": [
+        "feathered",
+        "cap"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          195,
+          297,
+          90,
+          77
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          30,
+          -7,
+          180,
+          136
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-16",
+      "name": "Deep hood",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "legacy-armory",
+      "themes": [
+        "occult"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "deep",
+        "hood"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-head.webp",
+        "rect": [
+          295,
+          291,
+          81,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          47,
+          12,
+          153,
+          144
+        ],
+        "occupies": [
+          "head"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-01",
+      "name": "Knight plate",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth",
+        "leather"
+      ],
+      "tags": [
+        "knight",
+        "plate"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          3,
+          3,
+          90,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-02",
+      "name": "Laced leather",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "leather",
+        "cloth"
+      ],
+      "tags": [
+        "laced",
+        "leather"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          99,
+          4,
+          90,
+          88
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-03",
+      "name": "Scale plate",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "scale",
+        "plate"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          196,
+          3,
+          87,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-04",
+      "name": "Quilted coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "quilted",
+        "coat"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          291,
+          8,
+          90,
+          80
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-05",
+      "name": "Heraldic tabard",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "heraldic",
+        "tabard"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          4,
+          99,
+          88,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-06",
+      "name": "Court robe",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth",
+        "gem"
+      ],
+      "tags": [
+        "court",
+        "robe"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          101,
+          99,
+          85,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-07",
+      "name": "Embroidered coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "embroidered",
+        "coat"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          197,
+          99,
+          86,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-08",
+      "name": "Fur raider armor",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "fur",
+        "leather"
+      ],
+      "tags": [
+        "fur",
+        "raider",
+        "armor"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          291,
+          100,
+          90,
+          88
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-09",
+      "name": "Studded leather",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "leather",
+        "metal"
+      ],
+      "tags": [
+        "studded",
+        "leather"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          3,
+          195,
+          90,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-10",
+      "name": "Lion tabard",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "lion",
+        "tabard"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          107,
+          195,
+          73,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-11",
+      "name": "Travel mantle",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "travel",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          196,
+          195,
+          88,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-12",
+      "name": "Arcane robe",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "arcane"
+      ],
+      "materials": [
+        "cloth",
+        "gem"
+      ],
+      "tags": [
+        "arcane",
+        "robe"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          291,
+          196,
+          90,
+          88
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-13",
+      "name": "Plate tabard",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "plate",
+        "tabard"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          3,
+          292,
+          90,
+          87
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-14",
+      "name": "Ranger leather",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "woodland"
+      ],
+      "materials": [
+        "leather",
+        "cloth"
+      ],
+      "tags": [
+        "ranger",
+        "leather"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          101,
+          291,
+          86,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-15",
+      "name": "Officer coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "officer",
+        "coat"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          195,
+          293,
+          90,
+          85
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "armor-16",
+      "name": "Temple robe",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "legacy-armory",
+      "themes": [
+        "temple"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "temple",
+        "robe"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-armor.webp",
+        "rect": [
+          291,
+          291,
+          90,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-01",
+      "name": "Gem hood mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "arcane"
+      ],
+      "materials": [
+        "cloth",
+        "gem"
+      ],
+      "tags": [
+        "gem",
+        "hood",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          10,
+          3,
+          75,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          43,
+          8,
+          157,
+          176
+        ],
+        "occupies": [
+          "head",
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-02",
+      "name": "Winter mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "cloth",
+        "fur"
+      ],
+      "tags": [
+        "winter",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          101,
+          3,
+          85,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "headFront",
+        "dest": [
+          39,
+          4,
+          165,
+          184
+        ],
+        "occupies": [
+          "head",
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-03",
+      "name": "Buckle scarf",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "buckle",
+        "scarf"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          195,
+          7,
+          90,
+          81
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-04",
+      "name": "High collar cape",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth",
+        "gem"
+      ],
+      "tags": [
+        "high",
+        "collar",
+        "cape"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          291,
+          9,
+          90,
+          78
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-05",
+      "name": "Layered mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "royal"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "layered",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          3,
+          104,
+          90,
+          80
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-06",
+      "name": "Fur clasp mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "fur",
+        "cloth"
+      ],
+      "tags": [
+        "fur",
+        "clasp",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          99,
+          106,
+          90,
+          76
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-07",
+      "name": "Plate mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "plate",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          195,
+          106,
+          90,
+          76
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-08",
+      "name": "Leaf mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "woodland"
+      ],
+      "materials": [
+        "leaf",
+        "cloth"
+      ],
+      "tags": [
+        "leaf",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          291,
+          100,
+          90,
+          87
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-09",
+      "name": "Tattered cloak",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "occult"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "tattered",
+        "cloak"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          4,
+          195,
+          88,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-10",
+      "name": "Embroidered cape",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "arcane"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "embroidered",
+        "cape"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          99,
+          198,
+          90,
+          83
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-11",
+      "name": "Coin scarf",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "desert"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "coin",
+        "scarf"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          195,
+          195,
+          90,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-12",
+      "name": "Fur shoulder plates",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "winter"
+      ],
+      "materials": [
+        "fur",
+        "metal"
+      ],
+      "tags": [
+        "fur",
+        "shoulder",
+        "plates"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          291,
+          198,
+          90,
+          84
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-13",
+      "name": "Striped scarf",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "travel"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "striped",
+        "scarf"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          4,
+          291,
+          88,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-14",
+      "name": "Leather lamellar mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "leather",
+        "cloth"
+      ],
+      "tags": [
+        "leather",
+        "lamellar",
+        "mantle"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          99,
+          298,
+          90,
+          75
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-15",
+      "name": "Temple stole",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "temple"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "temple",
+        "stole"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          195,
+          291,
+          89,
+          90
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "outer-16",
+      "name": "Chained pauldrons",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "legacy-armory",
+      "themes": [
+        "knightly"
+      ],
+      "materials": [
+        "metal",
+        "cloth"
+      ],
+      "tags": [
+        "chained",
+        "pauldrons"
+      ],
+      "status": "legacy-live",
+      "review": "not-recertified",
+      "art": {
+        "atlas": "assets/art/armory-outer.webp",
+        "rect": [
+          291,
+          296,
+          90,
+          79
+        ],
+        "tintMask": "assets/art/armory-outer-mask.png",
+        "teamTint": true
+      },
+      "runtime": {
+        "catalog": "src/armory-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ]
+      },
+      "provenance": {
+        "source": "existing repository armory catalog",
+        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    }
+  ]
+}

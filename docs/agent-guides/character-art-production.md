@@ -2,6 +2,8 @@
 
 Scoped instructions. Read the [root guide](../../AGENTS.md) and only the sections relevant to your task. Paths in prose are repository-relative.
 
+For new creative assets and cataloging, start with [game art direction](../../.agents/skills/game-art-direction/SKILL.md); its reference-guided creative and library workflow complements the existing production gates. For new cosmetics, use the current measured shared Armory rig rather than creating another base. Do not duplicate or recursively reload skills.
+
 ## Binding redraw direction
 
 Read [miniature art direction](miniature-art-direction.md); consult [character animation](../../.agents/skills/character-animation/SKILL.md) only when authoring or changing motion. They supersede legacy runtime descriptions: bold stylized figures, expansive shared cosmetic catalog, prominent team tint on most gear and authored motion. Preserve gameplay and particles. Reuse architecture, not old proportions or class restrictions.

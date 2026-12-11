@@ -1,0 +1,23 @@
+---
+name: game-art-direction
+description: Create desirable original game-native illustrated assets and cohesive cosmetic collections for AutoBattlerWIP; use for art briefs, reference-guided generation, reviews, cataloging, and environment visual design. Not a replacement for the existing paperdoll, animation, or transfer skills.
+---
+# Game art department — v0.1 (collaborative draft)
+Objective: artwork players would choose to earn and equip, not merely acceptable placeholders. One earnable in-game currency, no gameplay advantage; this skill does not implement an economy.
+
+## Read in order
+1. [Visual DNA and canonical prompt](references/visual-dna.md). Actually inspect the referenced images; text is not a substitute for visual anchoring. Use the current assembled Armory preview for fit. If pixels cannot be inspected or supplied to the generation tool, disclose that and label text-only results exploratory.
+2. [Catalog and review contract](references/catalog-contract.md). Read the [current inventory](../../../art-library/catalog.json) for existing items and avoid duplicates.
+3. For fitted art use [character art production](../../../docs/agent-guides/character-art-production.md) and its existing mandatory paperdoll/equipment gates. For animation, use the existing character-animation skill; for binary delivery use the verified transfer skill. Do not rebuild the rig or retune simulation to fit an asset.
+
+## Workflow
+- Brief: define a specific fantasy, collection, visual hook, item slot, intended combinations and reference assets. Distinguish aesthetic invention from invariant rig, perspective, lighting and linework.
+- Generate reference-guided candidates. Keep one deliberate variable per revision, preserve approved anchors, avoid redundant concept boards. Do not substitute SVG approximations or inventory icons for finished illustrated clothing.
+- Review enlarged AND assembled at measured gameplay size, against original references and a plain starter outfit. Ask whether it has a distinctive, desirable silhouette even when tinted or mixed with unrelated gear. Obtain owner visual approval; no automatic promotion based on AI self-scoring.
+- Convert only approved creative candidates into clean independent parts; validate true alpha, crop/pivots/layers, all team hues, face and hair compatibility, motion and mobile rendering under existing production gates.
+- Register stable IDs, metadata, provenance, asset paths and review evidence. Keep masters outside the shipped runtime bundle; pack runtime textures and use bounded caches. Never rewrite existing IDs or authorize game access via catalog tags.
+- Record corrections as concrete reference-linked rules in the visual DNA or review log. Update this version only after an actual lesson; preserve previous reference revisions and rejected examples with explanations.
+- Report what was inspected, generated, reviewed and technically verified separately. Approval is not deployment.
+
+## Scope and priority
+First prove desirable character cosmetics using the existing rig; no bulk asset production or arena skin work until the owner accepts the pilot. Later environment themes must skin reusable terrain semantics and multiple independent tactical layouts, never tie competitive terrain access to cosmetic ownership. All gameplay geometry remains independently authored.
