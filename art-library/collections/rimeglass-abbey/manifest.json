@@ -100,7 +100,7 @@
     "Native reference injection not verified; actual reference pixels inspected.",
     "Engine preview, tile footprint and all other collection assets pending."
   ],
-  "nextStep": "Continue existing Rimeglass Abbey: transfer verified floor source and derivative, generate independent perimeter surfaces and walls; do not restart theme.",
+  "nextStep": "Extract and validate both wall strips from the next source, then generate perimeter and obstacle surfaces. Preserve pending floor transfer.",
   "pilot": {
     "required": {
       "head": 1,
@@ -213,14 +213,15 @@
               "gitBlob": "9865c14f3c479bfcf623e6ac8dd544d49cc863c2"
             },
             "processedMaster": {
-              "fileId": "file_000000009a80822f981a7dc3219bd2bf",
+              "fileId": "file_000000003f38822f94a557492aa1d02c",
               "filename": "rimeglass-floor-seam-corrected.png",
               "dimensions": [
                 1254,
                 1254
               ],
               "bytes": 2023373,
-              "sha256": "e374594365f8a531d7be37859f022ec4530c2561795a292f63ace3984ae47c6d"
+              "sha256": "e374594365f8a531d7be37859f022ec4530c2561795a292f63ace3984ae47c6d",
+              "gitBlob": "547fab36cc76742de4b782ee08eb8b26e235da2e"
             },
             "runtime": {
               "filename": "rimeglass-floor.webp",
@@ -233,7 +234,7 @@
               "gitBlob": "6be79924790200f32cfa0cf731d9b40a9c1ebbd6"
             },
             "preview": {
-              "fileId": "file_00000000d2b0822fb0120c7177360529",
+              "fileId": "file_0000000076c4822fadac376e0b7644c5",
               "filename": "rimeglass-floor-repeat-preview.png",
               "dimensions": [
                 768,
@@ -279,7 +280,7 @@
       "elapsedMinutes": null
     },
     "blockers": [
-      "No direct sandbox-to-GitHub file bridge available; verified chunk transfer or equivalent required."
+      "Container cannot resolve github.com; connector cannot read local binary paths. Original and runtime hashes reverified. Verified chunk transfer remains pending."
     ],
     "sequence": [
       "arenaTileset",
@@ -303,11 +304,12 @@
       "byteAccess": "original and corrected master accessible in current conversation; connector requires verified binary transfer"
     },
     "pendingOperation": {
-      "kind": "transfer",
+      "kind": "generate",
       "assetIds": [
-        "rimeglass-tileset"
+        "rimeglass-wall-cloister",
+        "rimeglass-wall-glassworks"
       ],
-      "source": "Existing original/corrected floor PNG in this chat; reconstruct derivative if necessary, verify binary transfer. Then generate separate perimeter/edge/corner and wall surfaces.",
+      "source": "Two independent high resolution wide shallow rear-wall strips, 720:112 world ratio, stacked with generous blank separation for extraction. No floor, characters, props or arena preview. Cloister limestone stepped arches with dark recesses; glassworks blue ceramic and inset frosted blue glass windows. Straight-on frontal game projection; no lateral shear.",
       "requiresAttachment": false
     }
   }
