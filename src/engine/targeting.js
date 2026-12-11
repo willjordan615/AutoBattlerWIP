@@ -155,6 +155,13 @@ export function observeEngagement(state,u,enemies){
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
 export function targetScoreDetails(state,u,e,enemies=[e]){
+ // Explicit diagnostic: target-score-only ablation. Keep attack access,
+ // commitment, taunt and obstruction recovery in the existing selector.
+ if(state.nearestUndraftedTargeting&&!Object.values(u.chassis.tactics||{}).some(n=>n>0)){
+  const st=stats(u),d=distance(u,e),access=engagementAccess(state,u,e,st);
+  const baseTotal=-d/100+(access?2:0)+(u.focus===e.id?.2:0),viabilityPenalty=engagementPenalty(state,u,e,st);
+  return {total:baseTotal-viabilityPenalty,baseTotal,viabilityPenalty,features:{distance:-d/100},contributions:{distance:-d/100},situational:0,opportunities:{},standingsPressure:0};
+ }
  const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
  const isolated=enemyAllies.length?Math.min(...enemyAllies.map(a=>distance(a,e)))/200:1,nearAllies=allies.length?Math.min(...allies.map(a=>distance(a,e))):250;

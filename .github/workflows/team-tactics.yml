@@ -1,0 +1,35 @@
+name: Squad tactics role-value audit
+on:
+  push:
+    branches: [audit/tactics-team-value]
+  workflow_dispatch:
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/engine-team-tactics.test.js tests/engine-tactical-profiles.test.js
+      - run: npm run audit:architecture
+  audit:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [reference, nearest]
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/team-tactics-audit.js ${{ matrix.policy }} ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-tactics-${{ matrix.policy }}-${{ matrix.shard }}
+          path: audit-results/*.json
+          retention-days: 14
