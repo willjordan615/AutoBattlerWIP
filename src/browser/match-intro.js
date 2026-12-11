@@ -49,12 +49,11 @@ export function drawCourtNames(ctx,scene,camera,scale,names,colors,cssWidth,fram
   ctx.globalAlpha=alpha;let short=name;
   while(short.length>1&&ctx.measureText(short+'…').width>limit)short=short.slice(0,-1);
   if(short!==name)short+='…';
-  const width=Math.min(limit,ctx.measureText(short).width)+14;
-  ctx.fillStyle='#172126ed';ctx.fillRect(u.x-width/2,y-font*.75,width,font*1.5);
-  ctx.fillStyle=colors[u.owner];ctx.fillRect(u.x-width/2,y-font*.75,local?4:2,font*1.5);if(local){ctx.strokeStyle=colors[u.owner];ctx.lineWidth=1.5;ctx.strokeRect(u.x-width/2,y-font*.75,width,font*1.5);}
-  // Match the existing B/R/A chassis rune typography, with a small team glow.
-  ctx.save();ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.strokeStyle='#171d1e';ctx.strokeText(short,u.x,y,limit);
-  ctx.shadowColor=colors[u.owner];ctx.shadowBlur=Math.min(4,2.5*s);ctx.fillStyle='#eee9d9';ctx.fillText(short,u.x,y,limit);ctx.restore();
+  // Same glyph styling as the B/R/A runes. Glow follows the letter outline,
+  // never a rectangular plate, and remains subtle at every camera scale.
+  ctx.save();ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.strokeStyle='#171d1e';
+  ctx.shadowColor=colors[u.owner];ctx.shadowBlur=Math.min(5,3*s);ctx.strokeText(short,u.x,y,limit);
+  ctx.shadowBlur=0;ctx.fillStyle='#eee9d9';ctx.fillText(short,u.x,y,limit);ctx.restore();
  }
  ctx.restore();
 }

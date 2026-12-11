@@ -27,3 +27,13 @@ test('intro and actual combat share seeded starting positions without consuming 
   assert.deepEqual(coords(prepared),coords(actual),'final drafted roster preview matches combat tick zero');
  }
 });
+
+test('intro names use glowing chassis-style lettering without any rectangular nameplate',async()=>{
+ const {drawCourtNames}=await import('../src/browser/match-intro.js');
+ const strokes=[],fills=[],rectangles=[];
+ const ctx={save(){},restore(){},setTransform(){},measureText(text){return {width:text.length*7};},fillRect(...args){rectangles.push(args);},strokeRect(...args){rectangles.push(args);},strokeText(text){strokes.push({text,font:this.font,color:this.strokeStyle,glow:this.shadowColor,blur:this.shadowBlur});},fillText(text){fills.push({text,font:this.font,color:this.fillStyle});}};
+ drawCourtNames(ctx,{units:[{id:0,owner:0,x:200,y:100},{id:100,owner:1,x:500,y:300}]},{zoom:1,left:0,top:0},1,['Player','Bot 1'],['#58adff','#ff7777'],390,{actors:[{summon:null},{summon:null}]},0);
+ assert.deepEqual(rectangles,[]);assert.equal(strokes.length,2);assert.equal(fills.length,2);
+ assert.ok(strokes.every(s=>s.font==='bold 13px system-ui'&&s.color==='#171d1e'&&s.blur>0));
+ assert.deepEqual(strokes.map(s=>s.glow),['#58adff','#ff7777']);assert.ok(fills.every(s=>s.color==='#eee9d9'));
+});
