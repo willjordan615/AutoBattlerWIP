@@ -100,7 +100,7 @@
     "Native reference injection not verified; actual reference pixels inspected.",
     "Engine preview, tile footprint and all other collection assets pending."
   ],
-  "nextStep": "Extract and validate both wall strips from the next source, then generate perimeter and obstacle surfaces. Preserve pending floor transfer.",
+  "nextStep": "Extract independent perimeter and obstacle surface assets, finish first modular arena composition, continue decorations; preserve unresolved transfer.",
   "pilot": {
     "required": {
       "head": 1,
@@ -245,6 +245,90 @@
             "validation": "Actual 2x2 repeat visually inspected; mean absolute runtime edge discontinuities 1.40 and 1.61 RGB levels, original 4.43 and 4.18; engine test pending."
           }
         ]
+      },
+      {
+        "id": "rimeglass-wall-cloister",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_00000000d22c822fb1910383cace57e8",
+          "dimensions": [
+            2172,
+            724
+          ]
+        },
+        "master": {
+          "fileId": "file_0000000023d4822f8a5a89e7f0c68f64",
+          "filename": "rimeglass-wall-cloister-master.png",
+          "dimensions": [
+            2134,
+            299
+          ],
+          "bytes": 919480,
+          "sha256": "b0b18ffef5796abe5ab18905907657162c730f6f30289e14b8de00894c994f88",
+          "gitBlob": "f5c2d8555dc229400c7bff5b31ed490e10768b95"
+        },
+        "runtime": {
+          "filename": "rimeglass-wall-cloister.webp",
+          "dimensions": [
+            1440,
+            224
+          ],
+          "bytes": 78364,
+          "sha256": "d201505126532f40589a2469e06be60cd49edc56d5c98064a365ecb1bf89038b",
+          "gitBlob": "c8fc7c27c2ad7b102f1ce61f28188329d2a9d4e8"
+        },
+        "preview": {
+          "fileId": "file_00000000429c822faa974ff4e0453c6e",
+          "filename": "rimeglass-cloister-surface-preview.png",
+          "dimensions": [
+            720,
+            632
+          ],
+          "kind": "actual-file floor/wall composition, no engine or units"
+        },
+        "validation": "True alpha; extracted bounding box; fitted 720x112 at runtime, 2x derivative; visually checked actual-file surface preview. Engine and binary transfer pending."
+      },
+      {
+        "id": "rimeglass-wall-glassworks",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_00000000d22c822fb1910383cace57e8",
+          "dimensions": [
+            2172,
+            724
+          ]
+        },
+        "master": {
+          "fileId": "file_000000000e68822fa363c2f53a4156e7",
+          "filename": "rimeglass-wall-glassworks-master.png",
+          "dimensions": [
+            2134,
+            302
+          ],
+          "bytes": 947605,
+          "sha256": "0590dbcfdbaffa8eecc3c22366e6a685187b4fcda315331322641ff3eac7d0c1",
+          "gitBlob": "cb188774df284f4e7a55780c939d4a66d0597f73"
+        },
+        "runtime": {
+          "filename": "rimeglass-wall-glassworks.webp",
+          "dimensions": [
+            1440,
+            224
+          ],
+          "bytes": 82930,
+          "sha256": "f0721a6c1e81bf1498adaed4b6e2cd35446314d79de03be61307a6b6c5da4404",
+          "gitBlob": "27e03c218dbe4e0e7a3ac8f6d02afdfd92b59d3d"
+        },
+        "preview": {
+          "fileId": "file_00000000a618822f8369976c26e00ba5",
+          "filename": "rimeglass-glassworks-surface-preview.png",
+          "dimensions": [
+            720,
+            632
+          ],
+          "kind": "actual-file floor/wall composition, no engine or units"
+        },
+        "validation": "True alpha; extracted bounding box; fitted 720x112 at runtime, 2x derivative; visually checked actual-file surface preview. Engine and binary transfer pending."
       }
     ],
     "deliveryCheckpoints": [],
@@ -272,7 +356,7 @@
       "generatedExtractableAssets": "pending"
     },
     "metrics": {
-      "generationCalls": 1,
+      "generationCalls": 2,
       "rejectedOutputs": null,
       "revisionRounds": null,
       "manualCorrections": null,
@@ -306,10 +390,9 @@
     "pendingOperation": {
       "kind": "generate",
       "assetIds": [
-        "rimeglass-wall-cloister",
-        "rimeglass-wall-glassworks"
+        "rimeglass-tileset"
       ],
-      "source": "Two independent high resolution wide shallow rear-wall strips, 720:112 world ratio, stacked with generous blank separation for extraction. No floor, characters, props or arena preview. Cloister limestone stepped arches with dark recesses; glassworks blue ceramic and inset frosted blue glass windows. Straight-on frontal game projection; no lateral shear.",
+      "source": "Separate perimeter strip, corner and obstacle material source components, no assembled arena. Maintain existing collision and cap/front-face projection.",
       "requiresAttachment": false
     }
   }
