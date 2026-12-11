@@ -178,11 +178,14 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  await game.reload();
  // Recover the actual queued seat and check the server-selected host banner.
  await game.locator('#queueChassis button:enabled').first().waitFor({timeout:30000});assert.equal(await game.locator('#queueChassis [aria-pressed=true]').getAttribute('data-art'),'rogue');
- await game.locator('#queueReady').click();
+ await game.emulateMedia({reducedMotion:'reduce'});
+ const introStart=await arenaBounds();await game.locator('#queueReady').click();
  await game.locator('#arenaHostBanner').waitFor({state:'visible',timeout:30000});
  assert.equal(await game.locator('#arenaHostName').isVisible(),false);
  const bannerBounds=await game.locator('#arenaHostBanner').boundingBox(),openingBounds=await game.locator('#arena').boundingBox();assert.ok(Math.abs(bannerBounds.y+bannerBounds.height/2-openingBounds.y-openingBounds.height/2)<2,'host banner centered');
  assert.match(await game.locator('#arenaHostPlayer').textContent(),/^Hosted by /);
+ assert.equal(await game.locator('#arena').getAttribute('data-opening-motion'),'full','OS preference must not override enabled in-game intro motion');
+ await assertSameArena(introStart,'queue -> establishing shot');
  assert.equal(await game.locator('#layout').getAttribute('data-phase'),'intro');
  assert.equal(await game.locator('#choices .draft-card').count(),0);
  assert.equal(await game.locator('#arenaSurface #arenaHostBanner').count(),1);
@@ -190,7 +193,8 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  await game.waitForFunction(async id=>{const {arenaSkinStatus}=await import('/src/browser/arena-skin.js?v=arena-skin-stage-4');return arenaSkinStatus().selection.skin===id&&arenaSkinStatus().ready;},chosen.id,{timeout:30000});
  assert.deepEqual(await game.evaluate(()=>JSON.parse(localStorage.getItem('ab-arena-skin-v2'))),saved);
  await game.locator('#arenaHostBanner').waitFor({state:'hidden',timeout:10000});
- for(let seat=0;seat<4;seat++){await game.waitForFunction(({seat,threshold})=>{const c=document.querySelector('#arena');return Number(c.dataset.openingSeat)===seat&&Number(c.dataset.openingProgress)>=threshold&&Number(c.dataset.openingSummoned)===seat+1;},{seat,threshold:INTRO_BANNER_MS+seat*INTRO_ACTOR_MS+INTRO_SWEEP_MS+INTRO_SUMMON_MS},{timeout:5000});assert.equal(await game.locator('#choices .draft-card').count(),0);await game.screenshot({path:dir+'/intro-seat-'+seat+'.png'});}
+ const shots=[];for(let seat=0;seat<4;seat++){await game.waitForFunction(({seat,threshold})=>{const c=document.querySelector('#arena');return Number(c.dataset.openingSeat)===seat&&Number(c.dataset.openingProgress)>=threshold&&Number(c.dataset.openingSummoned)===seat+1&&JSON.parse(c.dataset.openingEmote||'null')?.[0]===seat*100;},{seat,threshold:INTRO_BANNER_MS+seat*INTRO_ACTOR_MS+INTRO_SWEEP_MS+INTRO_SUMMON_MS},{timeout:5000});assert.equal(await game.locator('#choices .draft-card').count(),0);const camera=JSON.parse(await game.locator('#arena').getAttribute('data-opening-camera'));shots.push({camera,bounds:await arenaBounds(),emote:JSON.parse(await game.locator('#arena').getAttribute('data-opening-emote'))});await game.screenshot({path:dir+'/intro-seat-'+seat+'.png'});}
+ assert.ok(shots[3].bounds.height>introStart.height+30,'portrait viewport expands toward match size');assert.ok(shots.some((s,i)=>i>0&&Math.abs(s.camera[0]-shots[i-1].camera[0])+Math.abs(s.camera[1]-shots[i-1].camera[1])>20),'actual camera changes between fighters');await game.emulateMedia({reducedMotion:'no-preference'});
  await game.locator('#layout[data-phase="draft"]').waitFor({timeout:10000});
  assert.ok(await game.locator('#choices .draft-card').count()>0);
  console.log('Arena hosting browser QA PASS: actual join, host snapshot, reconnect banner, equipped arena preserved');

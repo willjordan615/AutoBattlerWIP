@@ -24,6 +24,6 @@ export function createSettingsUI({onChange,onPreview}={}){
  $('keepAwake').onchange=()=>update({...settings,keepAwake:$('keepAwake').checked});
  $('reducedMotion').onchange=()=>update({...settings,reducedMotion:$('reducedMotion').checked});
  $('applyRecommendation').onclick=()=>{if(recommended)update(recommended==='fps30'?{...settings,frameRate:30}:{...settings,preset:recommended});};
- $('resetGraphics').onclick=()=>update({...settings,preset:'balanced',frameRate:null,reducedMotion:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches});
+ $('resetGraphics').onclick=()=>update({...settings,preset:'balanced',frameRate:null,reducedMotion:false});
  show();return {get:()=>settings,recommend};
 }

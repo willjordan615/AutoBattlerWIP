@@ -386,3 +386,15 @@ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
 #layout[data-phase=intro] .arena-host-banner{top:50%;transform:translateY(-50%);padding:8px 10px;flex-wrap:nowrap;transition:none;}
 #layout[data-phase=intro] #arenaHostPlayer{font:600 clamp(16px,4vw,24px)/1.2 var(--heading);color:#f3dfb3;white-space:normal;overflow-wrap:anywhere;}
 #layout[data-phase=intro] #arenaHostName[hidden]{display:none}
+
+/* Intro viewport grows from the captured courtyard to the match-sized surface.
+   Its backing uses the same bounded portrait camera pixel budget as combat. */
+main:has(>#layout[data-phase=intro]){box-sizing:border-box;height:100dvh;width:100%;max-width:none;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;overflow:hidden}
+main:has(>#layout[data-phase=intro])>#gameHud{box-sizing:border-box;height:30px;min-height:0;margin:0;overflow:hidden}
+main:has(>#layout[data-phase=intro])>:is(#graphicsLoading,#connectionNotice){position:absolute;z-index:20;top:36px;left:8px;right:8px;pointer-events:none}
+#layout[data-phase=intro]{height:100%;min-height:0;width:100%;padding:0}
+#layout[data-phase=intro]>#battlePanel{width:100%;height:100%;max-width:none;min-height:0}
+#layout[data-phase=intro] #arenaStage{width:100%;height:100%;overflow:visible}
+#layout[data-phase=intro] #arenaSurface{position:fixed;left:var(--intro-left,0px);top:var(--intro-top,30px);width:var(--intro-width,100vw);height:var(--intro-height,calc(100dvh - 30px));max-width:none;max-height:none;min-height:0;aspect-ratio:auto;overflow:hidden;display:block;background:#202827}
+#layout[data-phase=intro] #arenaSurface>#arena{width:100%;height:100%;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;object-fit:fill}
+#layout[data-phase=intro] #arenaSurface>:not(#arena,#arenaHostBanner){display:none!important}

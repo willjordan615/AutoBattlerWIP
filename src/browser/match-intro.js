@@ -1,8 +1,7 @@
 import {draftTableau} from './draft-scene.js?v=2026-12-10-terrain-readability-5926';
 import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-10-terrain-readability-5926';
 import {sceneSummonPose} from './summoning.js?v=2026-12-10-terrain-readability-5926';
-import {replayCamera} from './victory-replay.js?v=2026-12-10-terrain-readability-5926';
-import {sweepRectangle,cameraSweepDuration} from './portrait-camera.js?v=2026-12-10-terrain-readability-5926';
+import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-10-terrain-readability-5926';
 // Presentation-only staging: clockwise seats, unchanged combat geometry.
 const anchors=[[180,155],[540,155],[540,365],[180,365]];
 function court(match,seat){
@@ -10,24 +9,27 @@ function court(match,seat){
  scene.units=match.players.flatMap((p,owner)=>draftTableau(match,owner).units.map((u,i,a)=>({...u,x:anchors[owner][0]+(i-(a.length-1)/2)*52,y:anchors[owner][1]})));
  return scene;
 }
-function rectangle(owner,headroom){
- const [x,y]=anchors[owner]||[360,260];
- const c=owner<0?{zoom:1,left:0,top:-headroom}:replayCamera({x,y,spreadX:0,spreadY:0},1,headroom);
- return {...c,width:720/c.zoom,height:(520+headroom)/c.zoom};
+function rectangle(owner,headroom,aspect){
+ if(owner<0){
+  const width=Math.max(720,(520+headroom)*aspect),height=width/aspect;
+  return {left:(720-width)/2,top:(520-headroom-height)/2,width,height};
+ }
+ const [x,y]=anchors[owner]||[360,260],unit={x,y,id:owner*100,owner,hp:1};
+ return followRectangle(unit,[unit],aspect,headroom);
 }
-export function openingScene(match,seat,elapsed,{reduced,headroom,saver,emoteFor}){
+export function openingScene(match,seat,elapsed,{reduced,headroom,aspect,backingWidth,scale,saver,emoteFor}){
  const frame=introFrame(elapsed,reduced),scene=court(match,seat),summons=new Map();
  scene.units=scene.units.filter(u=>frame.actors[u.owner].visible).map(u=>{
   const a=frame.actors[u.owner];
   if(a.summon!==null)summons.set(u.id,sceneSummonPose(a.summon,'in',{saver}));
   return a.emote===null?u:{...u,visualEmote:{id:emoteFor(u),progress:a.emote}};
  });
- const overview=rectangle(-1,headroom);let c=overview;
+ const overview=rectangle(-1,headroom,aspect);let c=overview;
  if(!reduced&&frame.index>=0){
-  const target=rectangle(frame.index,headroom),from=rectangle(frame.index-1,headroom);
+  const target=rectangle(frame.index,headroom,aspect),from=rectangle(frame.index-1,headroom,aspect);
   c=frame.settling?sweepRectangle(target,overview,frame.settle):sweepRectangle(from,target,Math.min(1,frame.age/Math.min(INTRO_SWEEP_MS,cameraSweepDuration(from,target))));
  }
- return {frame,scene,camera:{...c,zoom:720/c.width},summons};
+ return {frame,scene,camera:{...c,zoom:backingWidth/(scale*c.width)},summons};
 }
 export function drawCourtNames(ctx,scene,camera,scale,names,colors,cssWidth,frame){
  const s=scale*camera.zoom,font=Math.max(13,12*720/Math.max(240,cssWidth)/camera.zoom);

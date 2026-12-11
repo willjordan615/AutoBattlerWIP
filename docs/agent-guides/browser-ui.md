@@ -82,3 +82,5 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 - WebGL particles sample one shared 64×64 RGBA lookup texture (16 KiB) with linear filtering. The texture stores edge-masked Gaussian core/halo and highlight separately, preserving per-particle glow and color; CPU bytes are cached across context recovery. One upload per context and one batched draw per frame, with existing Canvas fallback and quality limits unchanged.
 
 - Courtyard rewards now have 128-unit diameter (64-unit radius); individual spikes retain their original size with 21 sockets across the circle. Particle spread doubles, but particle sprite scale increases only up to 1.4× to protect mobile fill rate; existing emission caps and terrain stats remain unchanged.
+
+- Intro starts from the measured queued canvas rectangle and gradually expands one arena surface toward the combat-sized viewport during the four reveals. Use the shared follow-camera rectangle and backing pixel budget; do not stretch world coordinates or restart the opening on polling. The in-game reduced-motion setting controls the cinematic rather than applying an additional system-motion veto.
