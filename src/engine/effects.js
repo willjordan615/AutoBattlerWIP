@@ -3,7 +3,7 @@ import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
-import {CHASSIS,radiusOf,KNOCKBACK_PER_STACK,STEADFAST_PER_STACK} from './config.js?v=engine-360-r16';
+import {radiusOf,KNOCKBACK_PER_STACK,STEADFAST_PER_STACK} from './config.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 

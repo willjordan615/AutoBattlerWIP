@@ -2,7 +2,7 @@
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
 import {terrainLayers,terrainRouteCost,terrainLayer,runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {radiusOf} from './config.js?v=engine-360-r16';
 
 // Exact physical clearance is used only to connect a chassis already hugging
 // a corner to the stable terrain graph. Ordinary graph edges remain conservative.

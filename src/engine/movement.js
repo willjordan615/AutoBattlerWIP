@@ -1,6 +1,6 @@
 // Engine subsystem: movement. See AGENTS.md for ownership and test routes.
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
-import {CHASSIS,radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
+import {radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
 import {movementLine,clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {actorClearance,navigationPath,navigationCost,physicalLineClear ,recoverClearance} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';

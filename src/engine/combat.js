@@ -1,7 +1,7 @@
 // Engine subsystem: combat. See AGENTS.md for ownership and test routes.
 import {interceptMeleeRelease} from './intercept.js?v=engine-360-r16';
 import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
-import {attackLine,clearLine,distance,inRearSector,projectileLine} from './geometry.js?v=engine-360-r16';
+import {attackLine,distance,inRearSector,projectileLine} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';

@@ -5,7 +5,7 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainContains} from './terrain.js?v=engine-360-r16';
-import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
+import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
 export const terrainTeamworkEnabled=s=>s.terrainTeamwork!==false&&(s.objectivePolicy??'unified-v2')==='unified-v2'&&(s.aiExperiment??'production')==='production';

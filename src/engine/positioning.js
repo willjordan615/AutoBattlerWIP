@@ -5,7 +5,7 @@ import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
-import {METRICS,STEP,CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {METRICS,STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
