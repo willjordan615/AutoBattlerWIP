@@ -7,6 +7,7 @@ import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
 import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-10-terrain-readability-5926';
 import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-10-terrain-readability-5926';
 import {QuickClient,savedSession} from './quick-client.js?v=2026-12-10-terrain-readability-5926';
+import {makeArenaCatalog} from './browser/arena-skin-catalog.js?v=arena-skin-stage-4';
 import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-10-terrain-readability-5926';
 import {loadGuest} from './guest-client.js?v=2026-12-10-terrain-readability-5926';
 import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-10-terrain-readability-5926';
@@ -107,8 +108,8 @@ const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(stan
 chassisPortraits.refresh(standees);
 let localOutfit=null;try{localOutfit=readArmoryProfile(localStorage);}catch{}
 function syncArmory(){
- // Arena equipment is local for menu/Solo; shared Quick Play hosting is not yet implemented.
- if(mode==='quick')setArenaSkin({skin:'courtyard'},{persist:false});else reloadEquippedArena();
+ // Quick Play uses the server's immutable match snapshot; never overwrite local equipment.
+ if(mode==='quick')setArenaSkin(onlineState?.arenaHost?.selection||{skin:'courtyard'},{persist:false});else reloadEquippedArena();
  const shared=mode==='quick'&&Array.isArray(onlineState?.outfits)?onlineState.outfits:null;
  const values=shared||[localOutfit||defaultArmoryProfile(),null,null,null],seat=shared&&Number.isInteger(onlineState?.seat)?onlineState.seat:0;
  const changed=standees.setArmoryOutfits(values,seat);
@@ -233,7 +234,7 @@ function showTutorialBriefing(){
 function rememberTutorialOffer(){tutorialOffered=true;try{localStorage.setItem(tutorialOfferKey,'yes');}catch{}}
 function offerTutorial(){if(view!=='mode'||online||tutorialOffered)return;try{if(localStorage.getItem(tutorialOfferKey)==='yes'){tutorialOffered=true;return;}}catch{}const dialog=$('tutorialInvite');if(dialog.open)return;rememberTutorialOffer();dialog.showModal();}
 function startTutorial(){if(online||!['mode','options'].includes(view))return;rememberTutorialOffer();if($('tutorialInvite').open)$('tutorialInvite').close();mode='tutorial';view='start';render();}
-function reset(){tutorialBriefedRound=0;if($('tutorialBriefing').open)$('tutorialBriefing').close();draftAssignment=null;if($('draftRestartDialog').open)$('draftRestartDialog').close();pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';syncArmory();connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
+function reset(){clearHostBanner();tutorialBriefedRound=0;if($('tutorialBriefing').open)$('tutorialBriefing').close();draftAssignment=null;if($('draftRestartDialog').open)$('draftRestartDialog').close();pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';syncArmory();connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
 function activeMatchView(){return ['draft','fight','results'].includes(view);}
 let matchMenuRequest=0;
 async function openMatchMenu(){
@@ -579,7 +580,18 @@ function updateOnlineClock(){
   el.textContent=(ms/1000).toFixed(1)+'s';const missed=onlineState.missed?.[i]||0;el.title=missed?missed+' consecutive missed picks · next manual pick restores 20s':'20 seconds per turn';el.style.color=onlineState.turn===i?'#f4d16f':'#a4b5ce';
  }
 }
+const hostCatalog=makeArenaCatalog();
+let hostBannerTimer=null;
+function clearHostBanner(){clearTimeout(hostBannerTimer);hostBannerTimer=null;const el=$('arenaHostBanner');if(el)el.hidden=true;}
+function showHostBanner(host){
+ const el=$('arenaHostBanner');if(!el||!host?.selection)return;
+ const name=hostCatalog.byId.get(host.selection.skin)?.label||'Original courtyard';
+ clearHostBanner();
+ $('arenaHostName').textContent=name;$('arenaHostPlayer').textContent='Hosted by '+host.name;el.hidden=false;
+ hostBannerTimer=setTimeout(clearHostBanner,4400);
+}
 function connectQuick(type,resume=null){
+ clearHostBanner();
  healthGeneration++;setHudConnection('checking',null,true);
  if($('tutorialInvite').open)$('tutorialInvite').close();if(online)online.stop();onlineState=null;mode='quick';syncArmory();view='queue';connectionMessage='';setConnectionNotice('');render();
  const client=new QuickClient({shareDraftStats:draftStatsPreference,prepare:async()=>{const p=await loadGuest();if(online===client)$('guestName').textContent=p.name;},onState:s=>{
@@ -587,6 +599,7 @@ function connectQuick(type,resume=null){
   setHudConnection('online',client.lastLatencyMs);
   const previous=onlineState,hadError=!!connectionMessage;onlineState=s;syncArmory();onlineObserved=performance.now();connectionMessage='';setConnectionNotice('');
   if(s.status==='queued'){if(view!=='queue'){view='queue';render();}updateOnlineClock();return;}
+  if(!previous?.arenaHost&&s.arenaHost)showHostBanner(s.arenaHost);
   if(!s.match){if(hadError&&view==='draft')$('phaseInfo').textContent=s.turn===localSeat?'Your turn · choose one upgrade.':'Waiting for '+(match.players[s.turn]?.name||'other players')+'.';updateOnlineClock();return;}
   localSeat=s.seat;initialTypes=s.types;const oldView=view;match=s.match;
   match.players[localSeat].name='You';

@@ -1,3 +1,4 @@
+import {readEquippedArena} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=2026-12-10-terrain-readability-5926';
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
 const KEY='autobattler-quick-session',LEAVE='autobattler-quick-pending-leave';
@@ -8,8 +9,8 @@ export function savedSession(){try{return sessionStorage.getItem(KEY);}catch{ret
 const reason=e=>e?.status===401?'auth':e?.status>=500?'server':e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e instanceof TypeError?'network':'client';
 const temporary=e=>!e?.status||e.status===408||e.status===429||e.status>=500;
 export class QuickClient{
- constructor({onState,onError,prepare=async()=>{},fetcher=(...args)=>globalThis.fetch(...args),pollMs=500,shareDraftStats=()=>false,getOutfit=()=>{try{return readArmoryProfile(globalThis.localStorage);}catch{return null;}}}={}){
-  this.getOutfit=getOutfit;this.shareDraftStats=shareDraftStats;this.joinOutfit=undefined;this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;this.lastLatencyMs=null;this.intentRevision=null;this.intentSeq=0;this.intentPending=null;
+ constructor({onState,onError,prepare=async()=>{},fetcher=(...args)=>globalThis.fetch(...args),pollMs=500,shareDraftStats=()=>false,getArena=readEquippedArena,getOutfit=()=>{try{return readArmoryProfile(globalThis.localStorage);}catch{return null;}}}={}){
+  this.getArena=getArena;this.joinArena=undefined;this.getOutfit=getOutfit;this.shareDraftStats=shareDraftStats;this.joinOutfit=undefined;this.onState=onState;this.onError=onError;this.prepare=prepare;this.fetcher=fetcher;this.pollMs=pollMs;this.token=null;this.revision=null;this.closed=false;this.busy=false;this.pendingPick=false;this.status=null;this.polling=null;this.timer=null;this.generation=0;this.failures=0;this.failure=null;this.authFailures=0;this.joining=false;this.joinType=null;this.retryJoin=false;this.lastLatencyMs=null;this.intentRevision=null;this.intentSeq=0;this.intentPending=null;
  }
  async request(path,method='GET',data,token=this.token){
   const headers={Accept:'application/json'};
@@ -52,7 +53,8 @@ export class QuickClient{
    await this.prepare();await this.leavePending();if(this.closed||generation!==this.generation)return;
    if(this.retryJoin){const existing=await this.lookup();if(this.closed||generation!==this.generation)return;if(existing){this.retryJoin=false;this.adopt(existing);return;}}
    if(this.joinOutfit===undefined)this.joinOutfit=validateSeatOutfits(this.getOutfit());
-   const s=await this.request('join','POST',{type,...(this.joinOutfit?{outfit:this.joinOutfit}:{}),...(this.shareDraftStats()?{shareDraftStats:true}:{})},null);
+   if(this.joinArena===undefined){const a=this.getArena();this.joinArena=a?.skin&&a.skin!=='courtyard'?a:null;}
+   const s=await this.request('join','POST',{type,...(this.joinArena?{arena:this.joinArena}:{}),...(this.joinOutfit?{outfit:this.joinOutfit}:{}),...(this.shareDraftStats()?{shareDraftStats:true}:{})},null);
    if(this.closed||generation!==this.generation){this.request('leave','POST',undefined,s.token).catch(()=>{});return;}
    this.retryJoin=false;this.adopt(s.token);delete s.token;this.accept(s);
   }catch(e){

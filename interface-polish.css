@@ -299,3 +299,11 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #tutorialBriefing .tutorial-briefing-footer{padding:6px 14px 8px}
  #phaseInfo .tutorial-briefing-button{min-height:28px}
 }
+
+/* Short nonmodal match introduction; never intercept input or change draft layout. */
+.arena-host-banner[hidden]{display:none!important}
+.arena-host-banner{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:10px 24px;background:linear-gradient(160deg,#383b35,#242b2c 70%);border:1px solid var(--ui-gold,#d9bc84);border-radius:5px;box-shadow:0 4px 12px #0008,inset 0 0 0 2px #ffffff0a;color:var(--paper,#e9dfc7);pointer-events:none;overflow-wrap:anywhere}
+.arena-host-kicker{font-size:11px;color:var(--ui-gold,#d9bc84);text-transform:uppercase;letter-spacing:.1em}
+#arenaHostName{font-family:var(--heading);font-size:clamp(18px,4vw,25px);line-height:1.15;color:var(--paper,#e9dfc7)}
+#arenaHostPlayer{font-size:13px;color:var(--muted,#c2beb3)}
+@media(orientation:landscape) and (max-height:480px){.arena-host-banner{top:calc(env(safe-area-inset-top,0px) + 38px);padding:6px 20px;gap:1px}}
