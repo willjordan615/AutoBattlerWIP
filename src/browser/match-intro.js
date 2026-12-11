@@ -1,7 +1,7 @@
 import {previewCombatSpawn} from '../headless.js?v=engine-360-r16';
-import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-10-terrain-readability-5926';
-import {sceneSummonPose} from './summoning.js?v=2026-12-10-terrain-readability-5926';
-import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-10-terrain-readability-5926';
+import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-11-kagi-fort-5927';
+import {sceneSummonPose} from './summoning.js?v=2026-12-11-kagi-fort-5927';
+import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-11-kagi-fort-5927';
 // The server already supplies the seed, round, squads and prior slots. The
 // actual spawn function is pure here; presentation never chooses new corners.
 export function openingFormation(match){return previewCombatSpawn(match);}
