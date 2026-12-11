@@ -96,10 +96,11 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [
-    "Native generator reference conditioning and output byte access not yet verified",
-    "Engine preview and all delivery gates pending"
+    "No candidate binaries transferred yet; generated source and seam correction available in this conversation.",
+    "Native reference injection not verified; actual reference pixels inspected.",
+    "Engine preview, tile footprint and all other collection assets pending."
   ],
-  "nextStep": "Inspect and extract native floor tile, verify seams and transfer original, then generate separate perimeter and wall surfaces.",
+  "nextStep": "Continue existing Rimeglass Abbey: transfer verified floor source and derivative, generate independent perimeter surfaces and walls; do not restart theme.",
   "pilot": {
     "required": {
       "head": 1,
@@ -192,7 +193,59 @@
       "rimeglass-profile-background",
       "rimeglass-profile-frame"
     ],
-    "items": [],
+    "items": [
+      {
+        "id": "rimeglass-tileset",
+        "status": "source-generated",
+        "components": [
+          {
+            "id": "rimeglass-floor",
+            "status": "processed-local-not-transferred",
+            "source": {
+              "fileId": "file_00000000517c822f9a70e80045d4ea7a",
+              "filename": "a_seamless_tileable_top_down_2d_game_floor_textu.png",
+              "dimensions": [
+                1254,
+                1254
+              ],
+              "bytes": 2242349,
+              "sha256": "80280f3e00ac7ee39d099fca217b39e6ac3f79b86648112c9fa393059009e9ed",
+              "gitBlob": "9865c14f3c479bfcf623e6ac8dd544d49cc863c2"
+            },
+            "processedMaster": {
+              "fileId": "file_000000009a80822f981a7dc3219bd2bf",
+              "filename": "rimeglass-floor-seam-corrected.png",
+              "dimensions": [
+                1254,
+                1254
+              ],
+              "bytes": 2023373,
+              "sha256": "e374594365f8a531d7be37859f022ec4530c2561795a292f63ace3984ae47c6d"
+            },
+            "runtime": {
+              "filename": "rimeglass-floor.webp",
+              "dimensions": [
+                384,
+                384
+              ],
+              "bytes": 15116,
+              "sha256": "603583c1c0bb6a9a0bcdc39261ca673c8ac336911d6ebf2f056492a70d4026d9",
+              "gitBlob": "6be79924790200f32cfa0cf731d9b40a9c1ebbd6"
+            },
+            "preview": {
+              "fileId": "file_00000000d2b0822fb0120c7177360529",
+              "filename": "rimeglass-floor-repeat-preview.png",
+              "dimensions": [
+                768,
+                768
+              ]
+            },
+            "processing": "80px cosine crossfade paired opposite edges, preserve interior; LANCZOS resize 384px, WebP quality 88 method 6",
+            "validation": "Actual 2x2 repeat visually inspected; mean absolute runtime edge discontinuities 1.40 and 1.61 RGB levels, original 4.43 and 4.18; engine test pending."
+          }
+        ]
+      }
+    ],
     "deliveryCheckpoints": [],
     "review": {
       "owner": "pending",
@@ -218,14 +271,16 @@
       "generatedExtractableAssets": "pending"
     },
     "metrics": {
-      "generationCalls": null,
+      "generationCalls": 1,
       "rejectedOutputs": null,
       "revisionRounds": null,
       "manualCorrections": null,
       "transferAttempts": null,
       "elapsedMinutes": null
     },
-    "blockers": [],
+    "blockers": [
+      "No direct sandbox-to-GitHub file bridge available; verified chunk transfer or equivalent required."
+    ],
     "sequence": [
       "arenaTileset",
       "rearWall",
@@ -240,19 +295,19 @@
     ],
     "generatorRoute": "native-first",
     "earlyDeliveryCheckpoint": {
-      "status": "pending",
-      "assetId": null,
+      "status": "pending-transfer",
+      "assetId": "rimeglass-floor",
       "verifiedBlob": null,
       "commit": null,
-      "candidateGenerated": false,
-      "byteAccess": "pending"
+      "candidateGenerated": true,
+      "byteAccess": "original and corrected master accessible in current conversation; connector requires verified binary transfer"
     },
     "pendingOperation": {
-      "kind": "generate",
+      "kind": "transfer",
       "assetIds": [
         "rimeglass-tileset"
       ],
-      "source": "Native image generation; first source is a single square orthographic seamless low-contrast slate floor material tile, no walls, edges, props, hazards or scene.",
+      "source": "Existing original/corrected floor PNG in this chat; reconstruct derivative if necessary, verify binary transfer. Then generate separate perimeter/edge/corner and wall surfaces.",
       "requiresAttachment": false
     }
   }
