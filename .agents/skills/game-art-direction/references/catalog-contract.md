@@ -1,4 +1,4 @@
-# Asset library contract — v0.6
+# Asset library contract — v0.7
 The [catalog](../../../../art-library/catalog.json) is a development inventory, not the runtime armory catalog or an entitlement system. Existing runtime definitions remain authoritative for rendering. Initial inventory indexes the 48 existing head/armor/outer items with provisional manually assigned themes/materials, sourced from current names and inspected sheets; these labels are editable, not canonical lore or approval decisions.
 
 ## Records and organization
@@ -29,3 +29,5 @@ Each primary design must have its own manifest checkpoint, independent master/de
 Standard collection records distinguish independently collectible rear walls, tileset package, environment decorations, held gear, tabletop bases, profile backgrounds and frames. Use explicit component IDs for tileset files and placement/compatibility metadata for environmental props. See modular-environment.md. Animation, particle appearance and title production is separate.
 
 Use full-collection-execution.md as the default execution route. Distinguish planned IDs from actual delivered asset records, per-file checkpoints, technical validation and owner certification. Per-component tile checkpoints must survive chat boundaries.
+
+Record actual single-asset prompt/conditioning, first-asset delivery gate and per-file checkpoints. Review preview provenance must identify the real input assets; generated boards cannot certify rendering.

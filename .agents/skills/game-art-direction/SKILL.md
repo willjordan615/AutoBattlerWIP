@@ -1,25 +1,16 @@
 ---
 name: game-art-direction
-description: Execute original illustrated thematic collectible collections for AutoBattlerWIP, including modular arenas, independent decorations, fitted apparel, gear, bases and profile art; stage, transfer, verify and present complete collections. Use for requests to produce a collection or standalone game art.
+description: Produce original game-compatible collectible art, one isolated asset at a time, with verified repository delivery and previews assembled from actual files.
 ---
-# Game art department — v0.6 (complete collection execution)
-Create desirable game-native artwork players choose to earn and equip. One earnable currency, no gameplay advantage; no economy implementation in this skill.
+# Game art production — v0.7
+A request for a collection is an instruction to execute production, never an image prompt. Default: standard 22–24 collectibles, original theme if unspecified. Do not make a concept board or marketing image. Start by getting one real floor tile into GitHub; verify before generating another asset.
 
-## Entry point
-"Produce a [theme] collection" means the complete standard round (22–24 collectibles) unless an explicit smaller scope or pilot is requested. Choose a coherent original theme if omitted. Execute, do not stop at a plan, prompt, sheet or anchor. Work through the whole requested round and stage candidates independently without routine approval pauses. Owner review gates final certification and live promotion, not candidate generation/staging.
+## Mandatory routes
+1. [Execution](references/full-collection-execution.md) and [single-asset generation](references/single-asset-generation.md): narrow explicit prompts, first-file gate, per-asset checkpoints.
+2. [Visual DNA](references/visual-dna.md): inspect actual reference images and renderer geometry. Use actual image conditioning where supported.
+3. [Collection counts](references/collection-production.md), [modular environment](references/modular-environment.md) and [creative delivery](references/creative-delivery.md): independent tilesets/walls/decor, no literal motif repetition.
+4. [Review assembly](references/review-assembly.md): previews computed from actual files, never image-generated.
+5. [Catalog](references/catalog-contract.md), [manifest](../../../art-library/collections/template.json), [inventory](../../../art-library/catalog.json), [dual-scale gates](references/pilot-production.md) and applicable [character production](../../../docs/agent-guides/character-art-production.md), [battlefield](../../../docs/agent-guides/battlefield.md), [binary transfer](../github-binary-asset-transfer/SKILL.md).
 
-## Required routes
-1. [Full collection execution contract](references/full-collection-execution.md) — authoritative order, delivery and completion rules.
-2. [Visual DNA](references/visual-dna.md) — inspect actual approved images, fitted rig and current art; record actual image conditioning.
-3. [Collection production](references/collection-production.md) and [modular environment/profile contract](references/modular-environment.md) — exact target counts, independent tileset, walls, decorations, equipment, base and profile visuals; [battlefield](../../../docs/agent-guides/battlefield.md) for rendering.
-4. [Creative and delivery corrections](references/creative-delivery.md) — theme grammar, arena first, sequential verified files.
-5. [Dual-scale standard and retrospective](references/pilot-production.md) — apply quality and efficiency gates to all assets; pilot counts only on explicit pilot request.
-6. [Catalog contract](references/catalog-contract.md), [inventory](../../../art-library/catalog.json), [manifest template](../../../art-library/collections/template.json) — stable IDs, evidence and checkpoints.
-7. [Character art production](../../../docs/agent-guides/character-art-production.md) and its mandatory fitted gear gates; [binary transfer](../github-binary-asset-transfer/SKILL.md) for each real binary. Existing animation and effect behavior remains intact.
-
-## Non-negotiable
-- Real reference-conditioned original artwork, native-resolution masters, packed derivatives, masks, fit and true alpha. Review actual Armory/maximum zoom, close-ups and phone battle scale; preserve team identity, rig, occupancy and animation.
-- Theme comes from materials, construction, architecture and shape vocabulary; never repeated literal logos. Arena is composed from independent tileable floor, perimeter/obstacle treatments, rear wall and separately mounted environmental decorations (e.g. tapestry, torch); preserve existing terrain semantics, layout independence and gameplay.
-- Generate/process/verify and commit each independent asset or tile component before proceeding. No massive sheet-only handoff, invented binary bytes or silently reduced source quality. Preserve checkpoints and report exact blockers.
-- Staged candidates are not live defaults. No paid external generation without explicit permission. Animations, new particle appearances and titles use separate pipelines. No changes to rules or economy.
-- Complete as much actual requested work as feasible in the current response, persist it, provide verified paths and previews, and report exact shortfalls and remaining gates. Never promise asynchronous work.
+## Rules
+Generate/process/verify one asset before the next. No collection images, invented rosters, traits, ranks, posters, full outfits or mock arena scenes. Preserve real rig, camera, gameplay, team identity, high-res masters and packed derivatives. Validate actual phone and enlarged views. Transfer each binary independently, use existing verified chunk route if needed. No paid external service without permission. Owner review gates final certification, not staging; no unapproved live publication. Animations, new particle appearances and titles are separate pipelines. Keep completed checkpoints if partial; report actual results, not plans or promises. Explicit pilot requests use smaller counts only.

@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.6",
+  "skillVersion": "0.7",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -50,7 +50,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Inspect current references, stage the modular arena first, then execute every standard collection target.",
+  "nextStep": "Produce, process and verify one repeatable floor component before any further image generation.",
   "pilot": {
     "required": {
       "head": 1,
@@ -140,7 +140,9 @@
       "heldGearFit": "pending",
       "baseOwnership": "pending",
       "bothRearWalls": "pending",
-      "multipleLayouts": "pending"
+      "multipleLayouts": "pending",
+      "generatedSingleAssets": "pending",
+      "previewFromActualFiles": "pending"
     },
     "metrics": {
       "generationCalls": null,
@@ -162,6 +164,12 @@
       "tabletopBase",
       "profileBackground",
       "profileFrame"
-    ]
+    ],
+    "firstAssetGate": {
+      "status": "pending",
+      "assetId": null,
+      "verifiedBlob": null,
+      "commit": null
+    }
   }
 }
