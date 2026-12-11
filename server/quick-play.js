@@ -6,8 +6,7 @@ import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,comple
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 
-import {MATCH_INTRO_MS} from '../src/match-intro-timing.js';
-export {MATCH_INTRO_MS};
+export const MATCH_INTRO_MS=2400;
 export const RULES=Object.freeze({queueMs:120000,initialMs:20000,missPenaltyMs:3000,minTurnMs:5000,resultMs:3000,queueLeaseMs:60000,finishedMs:600000,abandonedMs:300000,maxSessions:256,maxMatches:16});
 export class QuickError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(status,message)=>{throw new QuickError(status,message);};
@@ -113,7 +112,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function state(s,revision){
   const t=now();
-  if(!s.game)return {status:'queued',connectionRef:s.connectionRef,serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready};
+  if(!s.game)return {status:'queued',connectionRef:s.connectionRef,serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready,type:s.type};
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
@@ -141,10 +140,10 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function connection(id,input,guestId){const s=authenticate(id,guestId);const reasons=['network','timeout','auth','server','client'];if(!input||Object.keys(input).length!==2||!reasons.includes(input.reason)||!Number.isSafeInteger(input.durationMs)||input.durationMs<0||input.durationMs>86400000)fail(400,'Invalid connection report');const t=now();if(s.lastDiagnostic===undefined||t-s.lastDiagnostic>=10000){s.lastDiagnostic=t;report('client_reconnected',{ref:s.connectionRef,reason:input.reason,durationMs:input.durationMs});}return {ok:true};}
  function ready(id,input,guestId){
   const s=authenticate(id,guestId);
-  if(!input||typeof input.ready!=='boolean'||Object.keys(input).length!==1)fail(400,'Expected a ready vote');
+  if(!input||typeof input.ready!=='boolean'||Object.keys(input).some(k=>k!=='ready'&&k!=='type')||(Object.hasOwn(input,'type')&&(!Object.hasOwn(CHASSIS,input.type)||typeof input.type!=='string')))fail(400,'Expected a ready vote or valid starting chassis');
   s.lastSeen=now();pump();
   // A full queue or deadline may have matched this player while the vote was in transit.
-  if(!s.game){s.ready=input.ready;pump();}
+  if(!s.game){if(Object.hasOwn(input,'type'))s.type=input.type;s.ready=input.ready;pump();}
   return state(s);
  }
  function stage(id,input,guestId){

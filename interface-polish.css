@@ -83,12 +83,12 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 /* Shared game viewport, fitted world and compact navigation. The arena's
    full native aspect is retained, rather than stretching a background crop. */
 #menuArena[hidden],#menuArenaControl[hidden]{display:none!important}
-#layout[data-phase=mode]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
-#layout[data-phase=mode]>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
-#layout[data-phase=mode] #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
-#layout[data-phase=mode] #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
-#layout[data-phase=mode]>#decision{flex:none;width:min(100%,460px);max-width:460px;min-height:0;margin:0 auto;padding:4px 6px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;}
-#layout[data-phase=mode]>#decision::before{display:none;content:none}
+#layout:is([data-phase=mode],[data-phase=queue]){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
+#layout:is([data-phase=mode],[data-phase=queue])>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision{flex:none;width:min(100%,460px);max-width:460px;min-height:0;margin:0 auto;padding:4px 6px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision::before{display:none;content:none}
 #layout[data-phase=mode] #phaseTitle{font-size:18px;line-height:1.1;text-align:left;margin:0 0 5px;color:#f3dfb3;text-shadow:0 1px 3px #111917}
 #layout[data-phase=mode] #phaseInfo{display:none}
 #layout[data-phase=mode] #choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;gap:5px;}
@@ -101,11 +101,11 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 #layout[data-phase=mode] #choices>.mode-choice span{display:none}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:block;font-size:10px;line-height:1.1;margin:1px 0 0;}
 #layout[data-phase=mode] #soloResume button{margin-top:4px;min-height:32px;padding:4px 8px;font-size:12px;}
-#layout[data-phase=mode] #menuArenaControl{position:absolute;top:5px;right:5px;z-index:2;width:auto;min-height:28px;padding:4px 7px;border:1px solid #81938c88;border-radius:5px;background:#182120d9;color:#e5dbc0;font:600 10px/1.3 system-ui;box-shadow:none;}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArenaControl{position:absolute;top:5px;right:5px;z-index:2;width:auto;min-height:28px;padding:4px 7px;border:1px solid #81938c88;border-radius:5px;background:#182120d9;color:#e5dbc0;font:600 10px/1.3 system-ui;box-shadow:none;}
 @media(orientation:landscape) and (min-width:500px){
- #layout[data-phase=mode]{flex-direction:row;align-items:center;gap:12px;padding:0 4px;}
- #layout[data-phase=mode]>#menuArena{height:100%;width:auto;min-width:0;}
- #layout[data-phase=mode]>#decision{width:min(34vw,330px);max-width:330px;margin:0;padding:6px;}
+ #layout:is([data-phase=mode],[data-phase=queue]){flex-direction:row;align-items:center;gap:12px;padding:0 4px;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{height:100%;width:auto;min-width:0;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{width:min(34vw,330px);max-width:330px;margin:0;padding:6px;}
  #layout[data-phase=mode] #phaseTitle{font-size:20px;}
  #layout[data-phase=mode] #choices{grid-template-columns:repeat(6,minmax(0,1fr));}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
@@ -115,7 +115,7 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){padding:5px 8px 5px 36px;align-items:flex-start;text-align:left;}
 }
 @media(orientation:landscape) and (max-height:360px){
- #layout[data-phase=mode]{min-height:190px;gap:5px}
+ #layout:is([data-phase=mode],[data-phase=queue]){min-height:190px;gap:5px}
  #layout[data-phase=mode] #choices>.mode-choice{min-height:35px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:38px;}
  #layout[data-phase=mode] #phaseTitle{font-size:16px;margin-bottom:3px;}
@@ -125,10 +125,10 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 html::after{content:"";position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2147483646;transition:opacity 1.5s ease;}
 html[data-ambient-dim=true]::after{opacity:.60;}
 html:not([data-ambient-dim=true])::after{transition:none;}
-#layout[data-phase=mode]>#decision{transition:opacity 1.5s ease;}
-html[data-ambient-dim=true] #layout[data-phase=mode]>#decision{opacity:.65;}
-html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:none;}
-@media(prefers-reduced-motion:reduce){html::after,#layout[data-phase=mode]>#decision{transition:none!important}}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:opacity 1.5s ease;}
+html[data-ambient-dim=true] #layout:is([data-phase=mode],[data-phase=queue])>#decision{opacity:.65;}
+html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:none;}
+@media(prefers-reduced-motion:reduce){html::after,#layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:none!important}}
 
 /* Plain community controls; no decorative borders or filigree. */
 #recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden]{display:none!important}
@@ -152,7 +152,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 
 /* Two-row play controls leave room for the recognition strip on wide displays. */
 @media(orientation:landscape) and (min-width:500px){
- #layout[data-phase=mode]>#decision{padding:4px;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{padding:4px;}
  #layout[data-phase=mode] #phaseTitle{display:none;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:44px;padding:5px 4px 5px 28px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
@@ -314,27 +314,15 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
 @media(orientation:landscape) and (max-height:540px){#layout[data-phase=intro]>#battlePanel{width:min(100%,calc((100dvh - 62px)*720/632))}.arena-host-banner{padding:4px 8px}}
 
-/* Persistent arena behind the native draft controls. */
-#layout[data-phase=draft]{position:relative;isolation:isolate}
-#layout[data-phase=draft]>#battlePanel{display:block!important;position:absolute;inset:0;z-index:-1;padding:0;border:0;background:transparent;box-shadow:none;pointer-events:none;overflow:hidden}
-#layout[data-phase=draft] #battlePanel :is(#arenaHeading,#portraitFighters,#fighterInfo,.battle-head){display:none!important}
-#layout[data-phase=draft] #arenaStage,#layout[data-phase=draft] #arenaSurface{width:100%;height:100%;display:grid;place-items:start center;overflow:hidden;min-height:0}
-#layout[data-phase=draft] #arena{width:100%;height:auto;max-height:none;object-fit:contain;margin:0}
-#layout[data-phase=draft]>#decision{background:linear-gradient(180deg,#20292bd9,#20292bf5 55%);border:1px solid #70654e;box-shadow:0 4px 18px #0005;z-index:1}
-#layout[data-phase=draft] #squadDock #squad>.fighter::before{display:block}
-#layout[data-phase=draft]>.standings-panel{z-index:1;background:#20292bdc}
-#layout[data-phase=intro] .arena-host-banner{flex-wrap:nowrap;padding:4px 8px;font-size:clamp(11px,2.8vw,15px);line-height:1.25}
-#layout[data-phase=intro] .arena-host-banner>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(min-width:1000px) and (min-height:600px){
- #layout[data-phase=draft]>#decision{width:min(100%,1050px);justify-self:center}
- #layout[data-phase=draft] #arena{width:min(100%,1150px)}
-}
-
-/* Tall phones show the arena above the translucent draft tray; compact screens keep controls first. */
-@media (orientation:portrait) and (min-height:760px){
- #layout[data-phase=draft]>#decision{margin-top:clamp(54px,12dvh,100px)}
-}
-@media(min-width:1200px) and (min-height:650px){
- #layout[data-phase=draft]>#decision{width:min(79%,1050px);justify-self:end}
- #layout[data-phase=draft] #arenaSurface{place-items:center start}
-}
+/* Queue replaces only the menu controls, never the live arena. */
+#layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
+#layout[data-phase=queue] #phaseInfo{margin:0 0 5px;font:500 11px/1.25 system-ui;white-space:normal}
+#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
+#layout[data-phase=queue] .queue-chassis-label{grid-column:1;grid-row:1;font-size:11px;color:var(--ui-muted);margin:0}
+#layout[data-phase=queue] #queueChassis{grid-column:1;grid-row:2;min-width:0;width:100%;min-height:36px;margin:0;padding:4px 6px}
+#layout[data-phase=queue] #queueReady{grid-column:2;grid-row:1/3;margin:0;min-height:48px;padding:5px 7px;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.2}
+#layout[data-phase=queue] #restart{min-height:32px;margin:5px 0 0;padding:4px 7px}
+#layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
+@media(orientation:portrait){#layout[data-phase=queue]>#decision{min-height:var(--queue-dock-height,0px)}}
+@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] #phaseTitle{font-size:15px}#layout[data-phase=queue] #queueReady{min-height:39px}#layout[data-phase=queue] #restart{min-height:30px}}

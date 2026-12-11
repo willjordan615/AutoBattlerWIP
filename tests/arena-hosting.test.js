@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {validateArenaEquipment,pickArenaHost,openArenaHosting,memoryArenaHosting} from '../server/arena-hosting.js';
-import {createQuickPlay,MATCH_INTRO_MS} from '../server/quick-play.js';
+import {createQuickPlay} from '../server/quick-play.js';
 import {ARENA_SKINS} from '../src/browser/arena-skin-catalog.js';
 const ids=['a','b','c','d'],players=ids.map(name=>({name})),humans=ids.map(guestId=>({guestId,arenaEquipment:{skin:'courtyard'}}));
 test('strict arena selections are data-only; omitted selections use courtyard',()=>{
@@ -35,16 +35,16 @@ test('Quick Play snapshots one host and equipment across viewers and reconnects;
 });
 
 test('opening phase shows host before draft and gives the first human the full clock',()=>{
- let now=1000,n=0;const q=createQuickPlay({now:()=>now,makeSeed:()=>42,makeToken:()=>String(++n),drawHost:()=>0,openingMs:MATCH_INTRO_MS});
+ let now=1000,n=0;const q=createQuickPlay({now:()=>now,makeSeed:()=>42,makeToken:()=>String(++n),drawHost:()=>0,openingMs:2400});
  const a=q.join('rogue',{id:'intro-player',name:'Host'},null,false,{skin:'infernal-foundry'});
  const start=q.ready(a.token,{ready:true},'intro-player');
  assert.equal(start.phase,'intro');assert.equal(start.turn,null);assert.equal(start.clocks[0],20000);
- assert.equal(start.deadline,1000+MATCH_INTRO_MS);assert.equal(start.openingAt,1000);assert.equal(start.arenaHost.selection.skin,'infernal-foundry');
+ assert.equal(start.deadline,3400);assert.equal(start.openingAt,1000);assert.equal(start.arenaHost.selection.skin,'infernal-foundry');
  assert.ok(!start.match.draft?.pool?.length);
  assert.throws(()=>q.pick(a.token,{revision:start.revision,skip:true},'intro-player'),/Not your draft turn/);
- now=1000+MATCH_INTRO_MS-1;assert.equal(q.get(a.token,undefined,'intro-player').phase,'intro');
- now=1000+MATCH_INTRO_MS;const draft=q.get(a.token,undefined,'intro-player');
- assert.equal(draft.phase,'draft');assert.equal(draft.turn,0);assert.equal(draft.clocks[0],20000);assert.equal(draft.deadline,1000+MATCH_INTRO_MS+20000);
+ now=3399;assert.equal(q.get(a.token,undefined,'intro-player').phase,'intro');
+ now=3400;const draft=q.get(a.token,undefined,'intro-player');
+ assert.equal(draft.phase,'draft');assert.equal(draft.turn,0);assert.equal(draft.clocks[0],20000);assert.equal(draft.deadline,23400);
  assert.ok(draft.match.draft.pool.length);assert.deepEqual(draft.arenaHost,start.arenaHost);
- now=1100+MATCH_INTRO_MS;assert.equal(q.get(a.token,undefined,'intro-player').clocks[0],19900);
+ now=3500;assert.equal(q.get(a.token,undefined,'intro-player').clocks[0],19900);
 });

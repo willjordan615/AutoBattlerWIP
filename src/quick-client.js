@@ -89,10 +89,10 @@ export class QuickClient{
    }
   }finally{this.busy=false;this.polling=null;this.schedule();}
  }
- async setReady(ready){
+ async setReady(ready,type){
   if(this.closed||this.pendingPick||!this.token||this.status!=='queued')return false;
   this.pendingPick=true;clearTimeout(this.timer);
-  try{if(this.polling)await this.polling.catch(()=>{});if(this.closed||this.status!=='queued'||this.failure)return false;clearTimeout(this.timer);this.busy=true;this.accept(await this.request('ready','POST',{ready}));return true;}
+  try{if(this.polling)await this.polling.catch(()=>{});if(this.closed||this.status!=='queued'||this.failure)return false;clearTimeout(this.timer);this.busy=true;this.accept(await this.request('ready','POST',{ready,...(type===undefined?{}:{type})}));return true;}
   catch(e){if(!this.closed){if(temporary(e)||e.status===401)this.interrupted(e);else this.onError?.(e,false);}return false;}
   finally{this.busy=false;this.pendingPick=false;this.schedule();}
  }

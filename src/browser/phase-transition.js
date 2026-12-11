@@ -27,7 +27,7 @@ export function createPhaseTransitions(getNode){
   // Alternate animation names so even consecutive rapid phase changes restart
   // the CSS reveal, including WebViews without Element.animate().
   const veil=getNode('phaseVeil'),reveal=typeof veil?.setAttribute==='function';
-  if(reveal&&!(phase==='draft'&&previous.startsWith('intro:'))){
+  if(reveal){
    veil.setAttribute('data-handoff',String((phase==='fight'&&previous.startsWith('draft:'))||(phase==='draft'&&previous.startsWith('results:'))));
    veil.setAttribute('data-pace',/^(draft|fight|results|over)$/.test(phase)?'match':'menu');
    veil.setAttribute('data-reveal',++token%2?'a':'b');
