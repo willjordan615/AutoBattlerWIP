@@ -137,6 +137,12 @@
       "sourceIds": [
         "file_000000009d14822fab61621fd68b0606"
       ]
+    },
+    {
+      "date": "2026-12-10",
+      "status": "diagnostic-fit-owner-review-pending",
+      "assetId": "rimeglass-head-warden",
+      "reason": "Actual-file comparison inspected; fit 1 preferred. No eye occlusion across tested placements. Full-size and runtime validation remain."
     }
   ],
   "knownGaps": [
@@ -146,7 +152,7 @@
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
     "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Inspect next source for recognizable cap construction and actual alpha. If viable extract and computationally fit against existing reference; do not generate other wearables before review.",
+  "nextStep": "Review fit 1 in actual-file comparison. On approval continue processing/transfer and real rig checks, then next separate wearable generation turn.",
   "pilot": {
     "required": {
       "head": 1,
@@ -664,7 +670,7 @@
       {
         "id": "rimeglass-head-warden",
         "name": "Winter pilgrim felt cap",
-        "status": "diagnostic-fit-pending",
+        "status": "diagnostic-fit-reviewed-owner-pending",
         "source": {
           "fileId": "file_000000007008822fa2e0c38db0e46f11",
           "dimensions": [
@@ -685,7 +691,9 @@
             106,
             1313,
             874
-          ]
+          ],
+          "sha256": "76170370adf6cff2e52c545790af8dcd0a864f8af1bc2c3ac5af3740204fcb2b",
+          "gitBlob": "354a9ef8158d9145aba70de9f2376d512f45362a"
         },
         "diagnostic": {
           "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-fit-proxy.webp",
@@ -708,7 +716,64 @@
           "status": "local only"
         },
         "processing": "True source alpha, remap alpha 16..253 to 0..255, clear transparent RGB, crop; no redraw. Original preserved.",
-        "validation": "Recognizable felt cap, actual face fit pending."
+        "validation": "Recognizable, distinct low felt crown and broad wool cuff; true alpha; diagnostic actual-pixel fit visually inspected. No fallback eye pixels covered. Final certification pending.",
+        "mask": {
+          "filename": "rimeglass-felt-cap-mask.png",
+          "fileId": "file_00000000d75c822f9bc53dc723f1a570",
+          "dimensions": [
+            292,
+            210
+          ],
+          "bytes": 7947,
+          "gitBlob": "9ed1a6d5cac3115abca74f8b210f472631ca5271",
+          "sha256": "7f202a5d4a8250ee5926b323abdc0ce71bad7c51af4006d28ae81a6f86f5c6aa",
+          "status": "local preliminary purple material selection; tint review pending"
+        },
+        "fit": {
+          "dest": [
+            53,
+            -5,
+            146,
+            105
+          ],
+          "layer": "headFront",
+          "strategy": "front-only, no added rear geometry or repaint",
+          "comparison": {
+            "path": "art-library/collections/rimeglass-abbey/references/felt-cap-fit-comparison.png",
+            "gitBlob": "0770f1cd313f4dde4adcdce9b3732d5801697715"
+          },
+          "eyeOcclusionNativePixels": [
+            0,
+            0,
+            0
+          ],
+          "testedDestinations": [
+            [
+              53,
+              -5,
+              146,
+              105
+            ],
+            [
+              53,
+              -13,
+              146,
+              105
+            ],
+            [
+              53,
+              3,
+              146,
+              105
+            ]
+          ],
+          "method": "Pillow deterministic alpha composite of hash-verified 1x diagnostic derivative and rasterized actual live neutral rig, 4x and measured battle scale. Fit 1 preferred visually.",
+          "limitations": "Not live engine render; actual 2x derivative, tint, hair/beard, motion, mirrored and mixed outfit checks pending. Owner review required before further art."
+        },
+        "bundle": {
+          "fileId": "file_000000002174822fa6241473e8229fdd",
+          "filename": "rimeglass-felt-cap-candidate.zip"
+        }
       }
     ],
     "deliveryCheckpoints": [
@@ -788,11 +853,11 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "process",
+      "kind": "review",
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "Inspect actual-file fitted diagnostic comparisons from staging workflow; choose placement or reject; transfer 2x derivative, mask and master after fit review.",
+      "source": "Owner review actual-file diagnostic comparison, preferred fit 1. If accepted verify full-size runtime, tint, live rendering and transfer individual source/master/runtime/mask. Do not expand until representative wearable approved.",
       "requiresAttachment": false
     },
     "catalogNovelty": {
