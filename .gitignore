@@ -5,3 +5,5 @@ test-results/
 __pycache__/
 *.py[cod]
 .DS_Store
+audit-results/
+audit-summary.json

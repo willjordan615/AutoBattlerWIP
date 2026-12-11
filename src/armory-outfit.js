@@ -1,5 +1,5 @@
 import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-11-kagi-fort-5927';
-import {pieceScale,normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-11-kagi-fort-5927';
+import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-11-kagi-fort-5927';
 import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-11-kagi-fort-5927';
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-11-kagi-fort-5927';
 import {ARMORY} from './armory-data.js?v=2026-12-11-kagi-fort-5927';

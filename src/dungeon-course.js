@@ -1,6 +1,6 @@
 // Continuous dungeon testbed. All opponents exist at tick zero; checkpoints
 // are observations, not scripted movement goals or encounter transitions.
-import {ARENAS,STEP,spawn,makeChassis,stats,distance,bound} from './simulation.js?v=engine-360-r16';
+import {ARENAS,STEP,spawn,distance,bound} from './simulation.js?v=engine-360-r16';
 import {expeditionSquad} from './dungeon-draft.js';
 import {dungeonDifficulty} from './dungeon-progression.js';
 import {dungeonMook} from './dungeon-lab.js';

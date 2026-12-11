@@ -5,7 +5,7 @@ import {refineCoherenceParts} from './draft-coherence.js?v=engine-360-r16';
 import {measuredParts} from './draft-empirical.js?v=engine-360-r16';
 import {EMPIRICAL_MODEL} from './draft-empirical-model.js?v=engine-360-r16';
 import {botProfile} from './bot-profiles.js?v=engine-360-r16';
-import {legal,canEquip,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r16';
+import {legal,canEquip,TARGET_MODULES,TACTIC_DEFINITIONS,COOPERATIVE_KEYS} from './headless.js?v=engine-360-r16';
 
 // A seeded, persistent tactical inclination, not a preselected build.
 export const TRAITS=['mobility','control','survival','focusFire','teamwork','coverage'];

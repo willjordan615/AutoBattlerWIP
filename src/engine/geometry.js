@@ -1,5 +1,5 @@
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
-import {ARENAS,CHASSIS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
+import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 

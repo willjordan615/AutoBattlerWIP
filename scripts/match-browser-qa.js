@@ -277,8 +277,8 @@ try{
  // Compare actual menu pixels to the exact shared match terrain/ambient pass.
  // Keep the sample above the playable floor except for the isolated torch spill.
  const sampleTorch=()=>page.evaluate(async()=>{
-  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-08-ticker-581');
-  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-08-ticker-581');
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-11-kagi-fort-5927');
+  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-11-kagi-fort-5927');
   const {ARENAS,STEP}=await import('/src/simulation.js?v=engine-360-r16');
   const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
   const time=Number(canvas.dataset.renderedTick)*STEP,scale=canvas.width/720;
@@ -333,9 +333,11 @@ try{
  await page.locator('#livingMenu').evaluate(el=>{el.closest('details').open=true;});await page.locator('#livingMenu').check();
  await page.locator('#restart').click();await phase('mode');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.tick)>0);
- assert.equal(await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(197, 166, 110)','primary brass base');
- assert.ok((await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'),'primary play uses static material depth');
- assert.notEqual(await page.locator('#choices .mode-choice[data-art=quick]').evaluate(el=>getComputedStyle(el).backgroundImage),await page.locator('#choices .mode-choice[data-art=solo]').evaluate(el=>getComputedStyle(el).backgroundImage),'primary and secondary actions distinct');
+ const playStyles=await page.locator('#choices .mode-choice:is([data-art=solo],[data-art=quick])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return {material:s.backgroundImage,glyph:getComputedStyle(el,'::before').maskImage,height:el.getBoundingClientRect().height};}));
+ assert.equal(playStyles.length,2);
+ assert.ok(playStyles.every(s=>s.material.includes('linear-gradient')&&s.height>0),'play controls retain material depth');
+ assert.equal(playStyles[0].material,playStyles[1].material,'Solo and Quick Play share their resting control material');
+ assert.notEqual(playStyles[0].glyph,playStyles[1].glyph,'play modes retain distinct glyphs');
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isDisabled(),'ranked remains disabled');
  const secondaryStyles=await page.locator('#choices .mode-choice:is([data-art=armory],[data-art=guide],[data-art=options])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el),icon=getComputedStyle(el,'::before'),label=getComputedStyle(el.querySelector('strong'));return {height:s.height,padding:s.padding,background:s.backgroundColor,border:s.borderColor,iconSize:icon.width+' '+icon.height,iconColor:icon.backgroundColor,iconDisplay:icon.display,iconPosition:icon.position,mask:icon.maskImage,labelFont:label.fontFamily+' '+label.fontSize+' '+label.fontWeight,content:icon.content};}));
  assert.equal(secondaryStyles.length,3);
