@@ -89,3 +89,25 @@
  .armory-fit #preview{max-width:164px}
  .armory-item canvas,.armory-empty{max-width:38px}
 }
+
+/* Armory sections share the existing engraved controls and fitted workbench. */
+.armory-heading-block{grid-column:1/-1;min-width:0}
+.armory-mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 8px}
+.armory-mode-tabs button{min-height:44px;font-size:14px}
+#armory-fighter-top[hidden],#armory-fighter-preview[hidden],#armory-fighter-bottom[hidden],#armoryArenaPanel[hidden]{display:none!important}
+.armory-arena-panel{grid-column:1/-1;min-width:0;display:grid;gap:10px;align-items:start}
+.armory-arena-preview,.armory-arena-customize{min-width:0}
+.armory-arena-stage{background:#242d30}
+#arenaCosmeticPreview{display:block;width:100%;height:auto;aspect-ratio:720/632}
+.armory-arena-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--paper)}
+.armory-arena-field select{width:100%;min-height:44px;font:inherit;padding:7px 9px;min-width:0}
+.armory-arena-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.armory-arena-equipped,.armory-arena-note{font-size:12px;margin:6px 0;overflow-wrap:anywhere}
+.armory-arena-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.armory-arena-actions button{margin:0;min-height:44px;min-width:0}
+@media(min-width:960px),(orientation:landscape) and (min-width:700px){
+ .armory-arena-panel{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(10px,2vw,24px)}
+ .armory-arena-preview{position:sticky;top:8px}
+}
+@media(orientation:landscape) and (max-height:540px){.armory-arena-preview{position:static}}
+@media(max-width:330px){.armory-arena-fields{grid-template-columns:minmax(0,1fr)}}

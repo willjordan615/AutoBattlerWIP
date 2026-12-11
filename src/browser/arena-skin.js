@@ -1,7 +1,17 @@
 import {obstacleProjection} from './obstacle-art.js?v=2026-12-10-terrain-readability-5926';
-import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-3';
-import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-3';
-const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-3';
+import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
+import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-4';
+const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-4';
+const getStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
+export function readEquippedArena(storage=getStorage(),catalog=makeArenaCatalog()){
+ let v;try{v=JSON.parse(storage?.getItem(KEY)||storage?.getItem(OLD_KEY)||'null');}catch{}
+ if(!catalog.byId.has(v?.skin)&&v?.skin!=='courtyard')v={skin:'courtyard'};
+ return normalizeSkinSelection(v,catalog);
+}
+export function saveEquippedArena(value,storage=getStorage(),catalog=makeArenaCatalog()){
+ if(!storage)return false;
+ try{storage.setItem(KEY,JSON.stringify(normalizeSkinSelection(value,catalog)));return true;}catch{return false;}
+}
 function draw(c,images,id,x,y,w,h){const im=images.get(id);if(im)c.drawImage(im,x,y,w,h);}
 function crop(c,images,id,[sx,sy,sw,sh],x,y,w,h){const im=images.get(id);if(im&&w>0&&h>0)c.drawImage(im,im.width*sx,im.height*sy,im.width*sw,im.height*sh,x,y,w,h);}
 function repeat(c,images,id,x,y,w,h,tw){const im=images.get(id);if(!im)return;const th=tw*im.height/im.width;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();for(let yy=y;yy<y+h;yy+=th)for(let xx=x;xx<x+w;xx+=tw)c.drawImage(im,xx,yy,tw,th);c.restore();}
@@ -22,11 +32,11 @@ function obstacle(c,o,m,images,selection){
 }
 // Injected catalog/image loader allows data-only second-skin and load-failure tests.
 // Keep only the selected collection's decoded images; stale loads cannot replace current selection.
-export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage}={}){
+export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage,defaultSkin}={}){
  const catalog=makeArenaCatalog(manifests),listeners=new Set();
  if(storage===undefined){try{storage=globalThis.localStorage;}catch{storage=null;}}
  let saved;try{saved=JSON.parse(storage?.getItem(KEY)||storage?.getItem(OLD_KEY)||'null');}catch{}
- let selection=normalizeSkinSelection(saved,catalog),selectionKey=JSON.stringify(selection),images=new Map(),loadedId=null,pendingId=null,pending=null,error=null,epoch=0;
+ let selection=normalizeSkinSelection(defaultSkin==='courtyard'&&!catalog.byId.has(saved?.skin)&&saved?.skin!=='courtyard'?{skin:'courtyard'}:saved,catalog),selectionKey=JSON.stringify(selection),images=new Map(),loadedId=null,pendingId=null,pending=null,error=null,epoch=0;
  const notify=()=>{for(const f of listeners)f();};
  const loader=loadImage|| (typeof Image==='function'?async url=>{const im=new Image();im.src=url;await im.decode();return im;}:null);
  function load(){
@@ -42,11 +52,11 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage}=
   return pending;
  }
  function current(){return {...selection};}
- function set(v={}){
+ function set(v={}, {persist=true}={}){
   const next=normalizeSkinSelection({...selection,...v},catalog),key=JSON.stringify(next);if(key===selectionKey)return false;
   const changed=next.skin!==selection.skin;selection=next;selectionKey=key;
   if(changed){epoch++;pending=null;pendingId=null;error=null;images=new Map();loadedId=null;}
-  try{storage?.setItem(KEY,selectionKey);}catch{}
+  if(persist)try{storage?.setItem(KEY,selectionKey);}catch{}
   if(changed)load();notify();return true;
  }
  const active=()=>loadedId===selection.skin&&catalog.byId.has(selection.skin);
@@ -68,10 +78,11 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage}=
   const wrap=document.createElement('div');wrap.className='option-content';panel.append(wrap);
   const title=v=>v.replaceAll('-',' ').replace(/^./,l=>l.toUpperCase());
   function control(label,values,value,change){const l=document.createElement('label');l.textContent=label;const s=document.createElement('select');s.setAttribute('aria-label',label);for(const [v,name] of values){const o=document.createElement('option');o.value=v;o.textContent=name;s.append(o);}s.value=value;s.addEventListener('change',()=>change(s.value));l.append(s);wrap.append(l);}
-  function rebuild(){wrap.replaceChildren();control('Environment',[['courtyard','Original courtyard'],...catalog.list.map(m=>[m.id,m.label])],selection.skin,v=>{set({skin:v});rebuild();});const m=catalog.byId.get(selection.skin);if(m)for(const [k,s] of Object.entries(m.slots))control(s.label,s.values.map(v=>[v,title(v)]),selection[k],v=>set({[k]:v}));}
+  function rebuild(){wrap.replaceChildren();control('Environment',[['courtyard','Original courtyard'],...catalog.list.map(m=>[m.id,m.label])],selection.skin,v=>{set({skin:v},{persist:false});rebuild();});const m=catalog.byId.get(selection.skin);if(m)for(const [k,s] of Object.entries(m.slots))control(s.label,s.values.map(v=>[v,title(v)]),selection[k],v=>set({[k]:v},{persist:false}));}
   rebuild();root.prepend(panel);
  }
  return {load,current,set,status,create,mount,catalog};
 }
-const system=createArenaSkinSystem();
+const system=createArenaSkinSystem({defaultSkin:'courtyard'});
+export const reloadEquippedArena=()=>system.set(readEquippedArena(),{persist:false});
 export const loadArenaSkin=system.load,currentArenaSkin=system.current,setArenaSkin=system.set,arenaSkinStatus=system.status,createArenaSkin=system.create,mountArenaSkinControls=system.mount;
