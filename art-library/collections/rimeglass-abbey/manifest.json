@@ -149,6 +149,12 @@
       "status": "owner-approved-fit",
       "assetId": "rimeglass-head-warden",
       "reason": "Owner explicitly confirmed first placement, dest [53,-5,146,105]."
+    },
+    {
+      "date": "2026-12-10",
+      "status": "representative-wearable-runtime-validated",
+      "assetId": "rimeglass-head-warden",
+      "reason": "Owner approved placement 1; runtime and mask individually transferred with exact hash; actual browser QA passed. Owner approval covers fit and appearance, no live promotion. Source/master transfer pending."
     }
   ],
   "knownGaps": [
@@ -156,9 +162,10 @@
     "No full tileset certification or runtime integration yet.",
     "Generation misrouting persists; use narrow explicit fresh asset instruction on continuation.",
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
-    "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
+    "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet.",
+    "First approved felt cap runtime and mask verified and shared renderer QA passed; original/master remain preserved in local archive, not transferred to GitHub. Production catalog/atlas integration pending."
   ],
-  "nextStep": "Validate exact 2x candidate and material mask in actual shared renderer; retain master transfer pending.",
+  "nextStep": "Continue: reload current skill, choose next recognizable headwear concept, generate single isolated overlay in separate generation-only turn. Preserve all environment and source/master delivery gaps; do not deploy.",
   "pilot": {
     "required": {
       "head": 1,
@@ -676,7 +683,7 @@
       {
         "id": "rimeglass-head-warden",
         "name": "Winter pilgrim felt cap",
-        "status": "owner-approved-runtime-transferred",
+        "status": "owner-approved-runtime-validated-staged",
         "source": {
           "fileId": "file_000000007008822fa2e0c38db0e46f11",
           "dimensions": [
@@ -699,7 +706,8 @@
             874
           ],
           "sha256": "76170370adf6cff2e52c545790af8dcd0a864f8af1bc2c3ac5af3740204fcb2b",
-          "gitBlob": "354a9ef8158d9145aba70de9f2376d512f45362a"
+          "gitBlob": "354a9ef8158d9145aba70de9f2376d512f45362a",
+          "status": "local preserved; verified hash, repository transfer pending"
         },
         "diagnostic": {
           "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-fit-proxy.webp",
@@ -719,11 +727,11 @@
           "bytes": 13744,
           "gitBlob": "cbbc8a8a8dfeea873b38d269d0ae8ff7594e57c6",
           "sha256": "9f167e0c5e92d5e8e0cddb2d677075caf3be97fac25c64dca17eef72fb0fb48e",
-          "status": "verified repository blob",
+          "status": "verified repository blob and actual shared-renderer QA passed",
           "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-runtime-candidate.webp"
         },
         "processing": "True source alpha, remap alpha 16..253 to 0..255, clear transparent RGB, crop; no redraw. Original preserved.",
-        "validation": "Recognizable, distinct low felt crown and broad wool cuff; true alpha; diagnostic actual-pixel fit visually inspected. No fallback eye pixels covered. Final certification pending.",
+        "validation": "Owner-approved first placement; exact 2x runtime and mask verified in staging; actual shared-renderer QA 24/24 sampled poses, no tested top-edge clipping; visually inspected four team colors, mixed outfits and beard. Not live.",
         "mask": {
           "filename": "rimeglass-felt-cap-mask.png",
           "fileId": "file_00000000d75c822f9bc53dc723f1a570",
@@ -734,7 +742,7 @@
           "bytes": 7947,
           "gitBlob": "9ed1a6d5cac3115abca74f8b210f472631ca5271",
           "sha256": "7f202a5d4a8250ee5926b323abdc0ce71bad7c51af4006d28ae81a6f86f5c6aa",
-          "status": "verified repository blob; tint review pending",
+          "status": "verified repository blob; four tint colors visually and computationally validated",
           "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-mask.png"
         },
         "fit": {
@@ -776,14 +784,37 @@
             ]
           ],
           "method": "Pillow deterministic alpha composite of hash-verified 1x diagnostic derivative and rasterized actual live neutral rig, 4x and measured battle scale. Fit 1 preferred visually.",
-          "limitations": "Not live engine render; actual 2x derivative, tint, hair/beard, motion, mirrored and mixed outfit checks pending. Owner review required before further art.",
+          "limitations": "Full source/master transfer still pending; local original and cropped master preserved in candidate archive. Browser QA sampled walk and attack, not every animation/emote or device. Production atlas integration and explicit release remain pending.",
           "ownerApproval": {
             "placement": 1,
             "date": "2026-12-10"
+          },
+          "runtimeQA": {
+            "sourceCommit": "d1b8cdda97effff7f88d9e93cbaa13cc68eca61c",
+            "workflowRun": 48703202578,
+            "status": "passed",
+            "samples": 24,
+            "topEdgeClipping": 0,
+            "teamColors": [
+              "#64b3ff",
+              "#f58086",
+              "#f4d16f",
+              "#d3a2ff"
+            ],
+            "opaquePixels": {
+              "tintSelected": 13459,
+              "untinted": 24934
+            },
+            "preview": {
+              "path": "art-library/collections/rimeglass-abbey/references/felt-cap-runtime-qa.png",
+              "gitBlob": "5bdb715b8240fbe84c40c3b4ce9bcf506e20e83d"
+            },
+            "metricsPath": "art-library/collections/rimeglass-abbey/references/felt-cap-runtime-qa.json",
+            "method": "Actual current shared browser renderer, isolated test-only descriptor injection and 384x384 temporary atlas packing at 2x source resolution. Walk/attack poses on 3 chassis, alternating horizontal mirrors, mixed existing outfits, selected actual face features and beard. Current hair rule hides equipped hair for this new id. Verified head group/layer ordering and exact unchanged dest, alpha, unmasked material RGB. No live catalog mutation."
           }
         },
         "bundle": {
-          "fileId": "file_000000002174822fa6241473e8229fdd",
+          "fileId": "file_00000000a268822f93d9b6ece7836801",
           "filename": "rimeglass-felt-cap-candidate.zip"
         }
       }
@@ -805,6 +836,18 @@
         "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-obstacle-face.webp",
         "gitBlob": "5534af049f8b89cad79acc686878b9b5ae87a36e",
         "bytes": 1604,
+        "verified": true
+      },
+      {
+        "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-runtime-candidate.webp",
+        "gitBlob": "cbbc8a8a8dfeea873b38d269d0ae8ff7594e57c6",
+        "bytes": 13744,
+        "verified": true
+      },
+      {
+        "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-mask.png",
+        "gitBlob": "9ed1a6d5cac3115abca74f8b210f472631ca5271",
+        "bytes": 7947,
         "verified": true
       }
     ],
@@ -865,11 +908,11 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "process",
+      "kind": "generate",
       "assetIds": [
-        "rimeglass-head-warden"
+        "rimeglass-head-pilgrim"
       ],
-      "source": "Full 2x sprite and mask transferred. Run actual shared renderer QA, confirm colors and motion; preserve pending master transfer.",
+      "source": "Separate generation-only turn. Representative felt cap owner-approved and actual renderer validated. Select one new recognizable garment with distinct construction against complete live head atlas and accepted felt cap; use verified real head reference. No generated fitting previews, no character, no abstract crest. Check source alpha and fit next processing-only turn.",
       "requiresAttachment": false
     },
     "catalogNovelty": {
