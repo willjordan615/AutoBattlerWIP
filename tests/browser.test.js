@@ -16,7 +16,7 @@ class FakeNode{
  focus(){this.focused=true}
  showModal(){this.open=true}
  close(){this.open=false}
- getContext(){return new Proxy({},{get:()=>()=>{}})}
+ getContext(){return new Proxy({},{get:(_target,key)=>key==='measureText'?(s=>({width:String(s).length*8})):()=>{}})}
 }
 test('browser adapter shares headless draft and combat lifecycle',async()=>{
  const nodes=new Map();
@@ -24,7 +24,7 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  globalThis.document={getElementById(id){for(const node of nodes.values()){const found=find(node,id);if(found)return found}if(!nodes.has(id))nodes.set(id,new FakeNode(id));return nodes.get(id)},createElement:tag=>new FakeNode(tag)};
  // The match shell has a single standings node that changes parent by phase.
  const layout=document.getElementById('layout'),panel=new FakeNode('standingsPanel'),stage=document.getElementById('arenaStage'),surface=document.getElementById('arenaSurface');
- panel.append(document.getElementById('standings'));layout.append(panel,document.getElementById('decision'),document.getElementById('battlePanel'));document.getElementById('battlePanel').append(stage);stage.append(surface);surface.append(document.getElementById('arena'));
+ panel.append(document.getElementById('standings'));layout.append(panel,document.getElementById('decision'),document.getElementById('battlePanel'));document.getElementById('battlePanel').append(stage);stage.append(surface);surface.append(document.getElementById('arena'));document.getElementById('arena').ownerDocument=document;
  const callbacks=new Map();let nextId=0,now=1000,scrollOptions;
  globalThis.requestAnimationFrame=fn=>{callbacks.set(++nextId,fn);return nextId};
  globalThis.cancelAnimationFrame=id=>callbacks.delete(id);
@@ -42,9 +42,12 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('phaseTitle').textContent,'Choose your starting chassis');
  assert.equal($('layout')['data-phase'],'start');
  $('choices').children[0].onclick();
+ assert.equal($('layout')['data-phase'],'intro');assert.equal($('choices').children.length,0);
+ assert.equal(stage.parentElement,$('battlePanel'));assert.equal($('arenaHostBanner').hidden,false);
+ for(let i=0;i<200&&$('layout')['data-phase']==='intro';i++)frame();
  assert.match($('phaseTitle').textContent,/draft/);
- assert.equal(stage.parentElement,$('draftScene'));
- assert.equal($('draftScene').hidden,false);
+ assert.equal(stage.parentElement,$('battlePanel'));
+ assert.equal($('draftScene').hidden,true);assert.equal($('arenaHostBanner').hidden,true);
  const fighter=$('squad').children.find(x=>x.className==='fighter');const slots=fighter.children.find(x=>x.className==='fighter-slots');assert.equal(slots.children.length,3);assert.equal(slots.children[1].textContent,'Empty');assert.equal(slots.children[2].textContent,'Empty');
  assert.equal($('choices').children.length>=4,true);
  const choice=$('choices').children.find(x=>x.onclick&&!x.disabled);

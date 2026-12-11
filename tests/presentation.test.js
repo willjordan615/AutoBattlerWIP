@@ -67,9 +67,9 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
  assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
  assert.match(game,/const anchor=fits\?hud:decision/);
- assert.match(game,/\$\('battlePanel'\)\.hidden=view==='draft'/);
- assert.match(game,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
- assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
+ assert.match(game,/\$\('battlePanel'\)\.hidden=false/);
+ assert.match(game,/if\(view==='draft'\)\{drawCourt\(\);return;\}/);
+ assert.match(read('interface-polish.css'),/#layout\[data-phase=draft\]>#battlePanel\{display:block!important;position:absolute/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
  assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
 });
@@ -169,7 +169,7 @@ test('draft scene reuses the persistent arena canvas rather than another rendere
  assert.equal(html.split('id="arena"').length,2);
  assert.match(html,/id="draftScene"/);
  assert.match(game,/function syncDraftStage\(\)/);
- assert.match(game,/draftTableau\(match,localSeat\)/);
+ assert.match(game,/const parent=panel;/);assert.match(game,/openingScene\(match,localSeat,elapsed/);
 });
 
 test('round results share the arena heading and retain a bounded breakdown',()=>{

@@ -329,3 +329,12 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #layout[data-phase=draft]>#decision{width:min(100%,1050px);justify-self:center}
  #layout[data-phase=draft] #arena{width:min(100%,1150px)}
 }
+
+/* Tall phones show the arena above the translucent draft tray; compact screens keep controls first. */
+@media (orientation:portrait) and (min-height:760px){
+ #layout[data-phase=draft]>#decision{margin-top:clamp(54px,12dvh,100px)}
+}
+@media(min-width:1200px) and (min-height:650px){
+ #layout[data-phase=draft]>#decision{width:min(79%,1050px);justify-self:end}
+ #layout[data-phase=draft] #arenaSurface{place-items:center start}
+}
