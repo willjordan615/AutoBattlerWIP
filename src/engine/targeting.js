@@ -63,14 +63,14 @@ export function productiveOpportunity(state,u,e,st,d,enemyStats){
 export function standingsFeatures(state,u,e){
  const result={matchElimination:0,roundElimination:0,underdog:0};
  const players=state.players,w=u.chassis.weights;
- if(!players||!(w.matchElimination||w.roundElimination||w.underdog))return result;
+ if(!players||!(w.matchElimination||w.roundElimination||w.underdog||state.standingsPressureWeight))return result;
  const active=players.filter(p=>p.hp>0).length;
  const owners=[...new Set(state.units.filter(a=>a.hp>0).map(a=>a.owner))];
  const opponents=owners.filter(i=>i!==u.owner&&players[i]?.hp>0);
  if(active<3||opponents.length<2||!opponents.includes(e.owner))return result;
  if(w.matchElimination)result.matchElimination=placementRisk(players[e.owner],state.round||1,owners.length,active);
  if(w.roundElimination)result.roundElimination=(1-teamPercent(state,e.owner));
- if(w.underdog){
+ if(w.underdog||state.standingsPressureWeight){
   const hps=opponents.map(i=>players[i].hp);
   result.underdog=(players[e.owner].hp-Math.min(...hps))/Math.max(20,Math.max(...hps)-Math.min(...hps));
  }
@@ -190,10 +190,14 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
    }
   }
  }
+ // Explicit diagnostic arm: additive, separate from drafted weights, neutral
+ // in duels and equal standings. No additional stat or RNG changes.
+ const standingsPressure=(state.standingsPressureWeight||0)*features.underdog;
+ situational+=standingsPressure;
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
  const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
  situational+=recognition.bonus;
- return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
+ return {standingsPressure,opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}

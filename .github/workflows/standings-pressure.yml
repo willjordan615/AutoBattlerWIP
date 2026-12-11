@@ -1,0 +1,36 @@
+name: Strategic standings pressure
+on:
+  push:
+    branches: [audit/standings-pressure]
+  workflow_dispatch:
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/engine-standings-pressure.test.js tests/engine-tactical-profiles.test.js
+      - run: npm run audit:architecture
+  audit:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        weight: [0, 0.5, 1, 1.5, 2]
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/standings-pressure-audit.js ${{ matrix.weight }} ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standings-${{ matrix.weight }}-${{ matrix.shard }}
+          path: audit-results/*.json
+          retention-days: 14
