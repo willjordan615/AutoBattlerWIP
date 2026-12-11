@@ -143,6 +143,12 @@
       "status": "diagnostic-fit-owner-review-pending",
       "assetId": "rimeglass-head-warden",
       "reason": "Actual-file comparison inspected; fit 1 preferred. No eye occlusion across tested placements. Full-size and runtime validation remain."
+    },
+    {
+      "date": "2026-12-10",
+      "status": "owner-approved-fit",
+      "assetId": "rimeglass-head-warden",
+      "reason": "Owner explicitly confirmed first placement, dest [53,-5,146,105]."
     }
   ],
   "knownGaps": [
@@ -152,7 +158,7 @@
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
     "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Review fit 1 in actual-file comparison. On approval continue processing/transfer and real rig checks, then next separate wearable generation turn.",
+  "nextStep": "Validate exact 2x candidate and material mask in actual shared renderer; retain master transfer pending.",
   "pilot": {
     "required": {
       "head": 1,
@@ -670,7 +676,7 @@
       {
         "id": "rimeglass-head-warden",
         "name": "Winter pilgrim felt cap",
-        "status": "diagnostic-fit-reviewed-owner-pending",
+        "status": "owner-approved-runtime-transferred",
         "source": {
           "fileId": "file_000000007008822fa2e0c38db0e46f11",
           "dimensions": [
@@ -713,7 +719,8 @@
           "bytes": 13744,
           "gitBlob": "cbbc8a8a8dfeea873b38d269d0ae8ff7594e57c6",
           "sha256": "9f167e0c5e92d5e8e0cddb2d677075caf3be97fac25c64dca17eef72fb0fb48e",
-          "status": "local only"
+          "status": "verified repository blob",
+          "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-runtime-candidate.webp"
         },
         "processing": "True source alpha, remap alpha 16..253 to 0..255, clear transparent RGB, crop; no redraw. Original preserved.",
         "validation": "Recognizable, distinct low felt crown and broad wool cuff; true alpha; diagnostic actual-pixel fit visually inspected. No fallback eye pixels covered. Final certification pending.",
@@ -768,7 +775,11 @@
             ]
           ],
           "method": "Pillow deterministic alpha composite of hash-verified 1x diagnostic derivative and rasterized actual live neutral rig, 4x and measured battle scale. Fit 1 preferred visually.",
-          "limitations": "Not live engine render; actual 2x derivative, tint, hair/beard, motion, mirrored and mixed outfit checks pending. Owner review required before further art."
+          "limitations": "Not live engine render; actual 2x derivative, tint, hair/beard, motion, mirrored and mixed outfit checks pending. Owner review required before further art.",
+          "ownerApproval": {
+            "placement": 1,
+            "date": "2026-12-10"
+          }
         },
         "bundle": {
           "fileId": "file_000000002174822fa6241473e8229fdd",
@@ -853,11 +864,11 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "review",
+      "kind": "process",
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "Owner review actual-file diagnostic comparison, preferred fit 1. If accepted verify full-size runtime, tint, live rendering and transfer individual source/master/runtime/mask. Do not expand until representative wearable approved.",
+      "source": "Full 2x sprite transferred; transfer mask and validate runtime tint and animation before next generation.",
       "requiresAttachment": false
     },
     "catalogNovelty": {
