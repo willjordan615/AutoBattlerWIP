@@ -1,4 +1,4 @@
-import {mountArenaSkinControls} from './browser/arena-skin.js?v=arena-skin-stage-2';
+import {mountArenaSkinControls} from './browser/arena-skin.js?v=arena-skin-stage-3';
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-10-terrain-readability-5926';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-10-terrain-readability-5926';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
