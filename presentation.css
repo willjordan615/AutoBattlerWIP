@@ -42,9 +42,6 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .layout[data-phase=mode] .mode-choice::before{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 .layout[data-phase=mode] .mode-choice strong{font-family:var(--heading);font-size:19px;line-height:1.15;font-weight:600}
 .layout[data-phase=mode] .mode-choice span{color:#d1cbbd;line-height:1.3;font-size:12px;margin-top:2px}
-.layout[data-phase=mode] .mode-choice:first-child{background:#bda574;color:#171c20;border-color:#dfc693;box-shadow:inset 0 0 0 2px #a78b57}
-.layout[data-phase=mode] .mode-choice:first-child span{color:#292a25}
-.layout[data-phase=mode] .mode-choice:first-child::before{background:#292a25}
 .layout[data-phase=mode] .mode-choice:disabled{background:#23292b;color:#93968d;border-color:#484b45;box-shadow:none}
 .layout[data-phase=mode] .mode-choice:disabled span{color:#93968d}
 .layout[data-phase=mode] .mode-choice:disabled::before{opacity:.45}
@@ -156,7 +153,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .layout[data-phase=mode] #phaseTitle{font-size:32px;text-transform:uppercase;letter-spacing:.085em;text-shadow:0 2px 3px #11191b;margin-bottom:3px}
 .layout[data-phase=mode] #phaseInfo{font-family:var(--heading);font-size:14px;color:#d8c49e;letter-spacing:.03em;margin:3px 0 15px}
 .layout[data-phase=mode] .mode-choice{background-color:#273237;background-image:var(--menu-grain),linear-gradient(110deg,#384347,#222b30);border:1px solid #a28a61;box-shadow:inset 0 0 0 2px #242b2d,inset 0 0 0 3px #5d503b;border-radius:4px}
-.layout[data-phase=mode] .mode-choice:first-child,#advance:not(:disabled){background-color:#b49b68;background-image:var(--menu-grain),linear-gradient(170deg,#dfc896,#b69b66 55%,#9b814f);border-color:#dfc68f;color:#29251d;box-shadow:inset 0 0 0 2px #887044,inset 0 0 0 3px #ddc18c}
+#advance:not(:disabled){background-color:#b49b68;background-image:var(--menu-grain),linear-gradient(170deg,#dfc896,#b69b66 55%,#9b814f);border-color:#dfc68f;color:#29251d;box-shadow:inset 0 0 0 2px #887044,inset 0 0 0 3px #ddc18c}
 .layout[data-phase=mode] .mode-choice:disabled{background:#252c2e;border-color:#5c594b;box-shadow:none}
 .layout[data-phase=draft] #phaseTitle,.layout[data-phase=start] #phaseTitle{text-align:center;font-size:23px;color:#f0e1bc;margin:7px 0 5px}
 .layout[data-phase=draft] #phaseInfo,.layout[data-phase=start] #phaseInfo{text-align:center}
