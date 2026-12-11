@@ -1,4 +1,4 @@
-# Arena source sheet contract — v1.2
+# Arena source sheet contract — v1.3
 Creative output is isolated components, not a finished scene. A thematic arena request is an orchestration instruction, not an image assignment. Never send a request to illustrate an arena, board, battlefield layout or a collection overview to the image generator. Use the actual game camera and renderer geometry for the parts, not the perspective of a concept illustration.
 
 ## Source batches
@@ -13,3 +13,5 @@ Example first assignment: "A flat 2D game texture source sheet, six separate squ
 Acceptance composes real parts and checks seams, geometry and semantic cues. Delivery integrates accepted files and runs consolidated renderer QA. No generated scene is a substitute for either. No paid generation or runtime change in A.
 
 The successful Glassmire trial used four sheets: ground, low architecture, rear-wall modules, decor. Use [Glassmire lessons](glassmire-lessons.md) for exact geometry constraints, style matching and behavior-oriented props. No printed checkerboard or baked fixtures. Separate wall strips and low architecture when aspect ratios differ.
+
+**v1.3 mandatory tooling contract:** Read [Foundry lessons](foundry-lessons.md). Skills orchestrate checked-in tools, not write replacement tools during a collection. Stage B delivers ready-packed assets, validated manifest and standalone byte-transfer JSONL; Stage C uses the direct checked-in batch transfer route and shared renderer/QA. Missing tooling is a separate maintenance blocker. Review floor repetition at phone scale; compare continuous material treatment without adding runtime work.

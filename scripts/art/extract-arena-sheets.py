@@ -24,6 +24,8 @@ def components(im, spec):
     rgb = rgba[:, :, :3].astype(np.int16)
     if rgba[:, :, 3].min() < 255:
         foreground = rgba[:, :, 3] > spec.get('alphaThreshold', 8)
+    elif spec.get('matte') == 'black':
+        foreground = rgb.max(2) > spec.get('blackThreshold', 18)
     else:
         foreground = ((rgb.min(2) < spec['darkThreshold']) |
                       (rgb.max(2)-rgb.min(2) > spec['saturationThreshold']))
@@ -63,6 +65,28 @@ def cells(im, spec):
         yield box,im.crop(box)
 
 
+def boxes(im, spec):
+    for box in spec['boxes']:
+        if len(box)!=4 or not (0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height):
+            raise ValueError('Invalid crop box')
+        out=np.array(im.crop(box).convert('RGBA'))
+        if out[:,:,3].min()<255:
+            mask=(out[:,:,3]>spec.get('alphaThreshold',8)).astype('uint8')
+        elif spec.get('matte','black')=='black':
+            mask=(out[:,:,:3].max(2)>spec.get('blackThreshold',8)).astype('uint8')
+        else:
+            rgb=out[:,:,:3].astype(np.int16)
+            mask=((rgb.min(2)<spec['darkThreshold'])|(rgb.max(2)-rgb.min(2)>spec['saturationThreshold'])).astype('uint8')
+        mask=cv2.morphologyEx(mask,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
+        if spec.get('fillInterior',True):
+            contours,_=cv2.findContours(mask,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+            cv2.drawContours(mask,[c for c in contours if cv2.contourArea(c)>60],-1,1,-1)
+        out[:,:,3]=np.minimum(out[:,:,3],mask*255)
+        art=Image.fromarray(out)
+        if not art.getbbox():raise ValueError('Empty crop')
+        yield box,art.crop(art.getbbox())
+
+
 def run(recipe_path, output):
     recipe=json.loads(recipe_path.read_text())
     output.mkdir(parents=True,exist_ok=True)
@@ -70,7 +94,8 @@ def run(recipe_path, output):
     for spec in recipe['sheets']:
         source=recipe_path.parent/spec['file']; im=Image.open(source)
         sources[spec['id']]=digest(source)
-        parts=list(cells(im,spec) if spec['mode']=='grid' else components(im,spec))
+        parts=list({'grid':cells,'components':components,'boxes':boxes}[spec['mode']](im,spec))
+        if len(parts)!=len(spec['ids']):raise ValueError('Crop count mismatch')
         for id,(box,art) in zip(spec['ids'],parts):
             if not id or Path(id).name!=id or id in seen: raise ValueError(f'Invalid or duplicate ID: {id}')
             seen.add(id); path=output/(id+'.png'); art.save(path)

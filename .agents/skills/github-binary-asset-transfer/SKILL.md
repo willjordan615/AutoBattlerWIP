@@ -7,6 +7,9 @@ compatibility: Requires Python 3 in the source workspace and authorized GitHub c
 
 This is a development-only workflow. It creates the exact original binary in GitHub without requiring a manual transfer, public file host, runtime base64 wrapper or a temporary branch deployment.
 
+## Default batch route (v1.3)
+For prepared arena collections, use the Stage B byte-transfer.jsonl and delivery-manifest.json produced by scripts/art/arena-pack.py. Execute the checked-in scripts/art/transfer-batch.code-mode.js routine with Files.read and GitHub.create_blob in the same connector execution. This direct bridge avoids the model carrying base64, validates every record against the approved manifest, skips identical committed assets, and verifies returned blob hashes. It was tested with 34 readable Foundry records and exact uploads of two assets. Keep chunked transfer below as fallback, not the default. Do not recreate transfer software in Stage C. 
+
 ## 1. Establish the source of truth
 
 Read the actual source file in its own workspace. Validate its format and relevant dimensions or decodability before transfer. Record byte length, SHA-256, and Git blob SHA-1 (SHA-1 of the bytes prefixed with `blob <length>\0`). Git object identity differs from the plain SHA-1 of the file.

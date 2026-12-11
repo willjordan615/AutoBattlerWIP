@@ -1,0 +1,453 @@
+{
+  "derivatives": [
+    {
+      "id": "floor-castiron",
+      "source": "floor-castiron",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.12
+        },
+        {
+          "op": "seam",
+          "width": 10
+        }
+      ]
+    },
+    {
+      "id": "floor-basalt",
+      "source": "floor-basalt",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.12
+        },
+        {
+          "op": "seam",
+          "width": 10
+        }
+      ]
+    },
+    {
+      "id": "floor-steel",
+      "source": "floor-steel",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.12
+        },
+        {
+          "op": "seam",
+          "width": 10
+        }
+      ]
+    },
+    {
+      "id": "floor-firebrick",
+      "source": "floor-firebrick",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.12
+        },
+        {
+          "op": "seam",
+          "width": 10
+        }
+      ]
+    },
+    {
+      "id": "wall-furnace-bay",
+      "source": "bay-furnace",
+      "ops": [
+        {
+          "op": "dim-warm-region",
+          "region": [
+            0.19,
+            0.39,
+            0.81,
+            1
+          ],
+          "strength": 0.58
+        }
+      ]
+    },
+    {
+      "id": "bay-gear",
+      "source": "bay-gear",
+      "ops": []
+    },
+    {
+      "id": "wall-blank-wide",
+      "source": "wall-blank-wide",
+      "ops": []
+    },
+    {
+      "id": "pillar-furnace-wide",
+      "source": "pillar-furnace-wide",
+      "ops": []
+    },
+    {
+      "id": "pillar-gear-wide",
+      "source": "pillar-gear-wide",
+      "ops": []
+    },
+    {
+      "id": "end-furnace",
+      "source": "end-furnace",
+      "ops": []
+    },
+    {
+      "id": "end-gear",
+      "source": "end-gear",
+      "ops": []
+    },
+    {
+      "id": "cap-iron",
+      "source": "cap-iron",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.48
+        }
+      ]
+    },
+    {
+      "id": "cap-stone",
+      "source": "cap-stone",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.48
+        }
+      ]
+    },
+    {
+      "id": "face-iron",
+      "source": "face-iron",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.27
+        }
+      ]
+    },
+    {
+      "id": "face-steel",
+      "source": "face-steel",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.27
+        }
+      ]
+    },
+    {
+      "id": "face-stone",
+      "source": "face-stone",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.27
+        }
+      ]
+    },
+    {
+      "id": "face-brick",
+      "source": "face-brick",
+      "ops": [
+        {
+          "op": "brightness",
+          "factor": 1.27
+        }
+      ]
+    },
+    {
+      "id": "edge-iron",
+      "source": "edge-iron",
+      "ops": []
+    },
+    {
+      "id": "corner-iron",
+      "source": "corner-iron",
+      "ops": []
+    },
+    {
+      "id": "edge-horizontal",
+      "source": "edge-iron",
+      "ops": [
+        {
+          "op": "crop",
+          "box": [
+            2,
+            2,
+            333,
+            164
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edge-vertical",
+      "source": "edge-iron",
+      "ops": [
+        {
+          "op": "crop",
+          "box": [
+            2,
+            2,
+            333,
+            164
+          ]
+        },
+        {
+          "op": "rotate",
+          "degrees": 90
+        }
+      ]
+    },
+    {
+      "id": "edge-corner",
+      "source": "corner-iron",
+      "ops": [
+        {
+          "op": "resize",
+          "size": [
+            160,
+            160
+          ]
+        },
+        {
+          "op": "crop",
+          "box": [
+            80,
+            0,
+            160,
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chain-drape",
+      "source": "chain-drape",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chain-hook",
+      "source": "chain-hook",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brazier",
+      "source": "brazier",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lantern",
+      "source": "lantern",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "banner-flame",
+      "source": "banner-flame",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "banner-gear",
+      "source": "banner-gear",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pouring-ladle",
+      "source": "pouring-ladle",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "source": "gear",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valve",
+      "source": "valve",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipes",
+      "source": "pipes",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bellows",
+      "source": "bellows",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "source": "bell",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "furnace-grate",
+      "source": "furnace-grate",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ore-cart",
+      "source": "ore-cart",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anvil",
+      "source": "anvil",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "molten-ore",
+      "source": "molten-ore",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crucible",
+      "source": "crucible",
+      "ops": [
+        {
+          "op": "thumbnail",
+          "size": [
+            320,
+            320
+          ]
+        }
+      ]
+    }
+  ]
+}
