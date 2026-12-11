@@ -6,7 +6,8 @@ import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,comple
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
 
-export const MATCH_INTRO_MS=2400;
+import {MATCH_INTRO_MS} from '../src/match-intro-timing.js';
+export {MATCH_INTRO_MS};
 export const RULES=Object.freeze({queueMs:120000,initialMs:20000,missPenaltyMs:3000,minTurnMs:5000,resultMs:3000,queueLeaseMs:60000,finishedMs:600000,abandonedMs:300000,maxSessions:256,maxMatches:16});
 export class QuickError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(status,message)=>{throw new QuickError(status,message);};

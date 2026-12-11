@@ -122,7 +122,9 @@ export function rankRound(match,battle){
   groups.splice(0,groups.length,...surviving.map(i=>[i]),...eliminated);
  }
  const ranking=[];for(const group of groups){if(group.length===1){ranking.push(group[0]);continue}const wins=new Map(group.map(i=>[i,0]));for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){const winner=duel(match,group[i],group[j],battle.mobilityTimingExperiment);wins.set(winner,wins.get(winner)+1)}ranking.push(...group.sort((a,b)=>wins.get(b)-wins.get(a)||a-b))}return ranking}
-export function beginCombat(match){if(match.phase!=='combat')throw Error('Complete the draft first');const battle=spawn(match.players,ARENAS[(match.round-1)%ARENAS.length],match.seed+match.round*991,match.round,match.lastSpawnSlots);match.lastSpawnSlots=battle.spawnSlots.slice();return battle}
+// Read-only prediction of the exact seeded formation used by beginCombat. No match RNG is consumed.
+export function previewCombatSpawn(match){return spawn(match.players,ARENAS[(match.round-1)%ARENAS.length],match.seed+match.round*991,match.round,match.lastSpawnSlots);}
+export function beginCombat(match){if(match.phase!=='combat')throw Error('Complete the draft first');const battle=previewCombatSpawn(match);match.lastSpawnSlots=battle.spawnSlots.slice();return battle}
 export function completeCombat(match,battle){if(match.phase!=='combat')throw Error('Combat already resolved');const ranking=rankRound(match,battle);const before=match.players.map(p=>p.hp);resolvePlayerHP(match.players,ranking,match.round);match.lastRanking=ranking;const result={round:match.round,ranking,damage:before.map((hp,i)=>hp-match.players[i].hp),remaining:match.players.map(p=>p.hp),time:battle.time,eliminations:battle.eliminations,
  ...(battle.moduleTelemetry?{moduleTelemetry:battle.moduleTelemetry}:{}),
  combatReport:battle.units.map(u=>({id:u.id,owner:u.owner,type:u.type,

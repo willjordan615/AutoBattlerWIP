@@ -381,3 +381,45 @@ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
  background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold)
 }
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active::before{background:#292a25}
+
+/* Host title is an arena-centered engraved strip, not a screen modal. */
+#layout[data-phase=intro] .arena-host-banner{top:50%;transform:translateY(-50%);padding:8px 10px;flex-wrap:nowrap;transition:none;}
+#layout[data-phase=intro] #arenaHostPlayer{font:600 clamp(16px,4vw,24px)/1.2 var(--heading);color:#f3dfb3;white-space:normal;overflow-wrap:anywhere;}
+#layout[data-phase=intro] #arenaHostName[hidden]{display:none}
+
+/* Intro viewport grows from the captured courtyard to the match-sized surface.
+   Its backing uses the same bounded portrait camera pixel budget as combat. */
+main:has(>#layout[data-phase=intro]){box-sizing:border-box;height:100dvh;width:100%;max-width:none;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;overflow:hidden}
+main:has(>#layout[data-phase=intro])>#gameHud{box-sizing:border-box;height:30px;min-height:0;margin:0;overflow:hidden}
+main:has(>#layout[data-phase=intro])>:is(#graphicsLoading,#connectionNotice){position:absolute;z-index:20;top:36px;left:8px;right:8px;pointer-events:none}
+#layout[data-phase=intro]{height:100%;min-height:0;width:100%;padding:0}
+#layout[data-phase=intro]>#battlePanel{width:100%;height:100%;max-width:none;min-height:0}
+#layout[data-phase=intro] #arenaStage{width:100%;height:100%;overflow:visible}
+#layout[data-phase=intro] #arenaSurface{position:fixed;left:var(--intro-left,0px);top:var(--intro-top,30px);width:var(--intro-width,100vw);height:var(--intro-height,calc(100dvh - 30px));max-width:none;max-height:none;min-height:0;aspect-ratio:auto;overflow:hidden;display:block;background:#202827}
+#layout[data-phase=intro] #arenaSurface>#arena{width:100%;height:100%;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;object-fit:fill}
+#layout[data-phase=intro] #arenaSurface>:not(#arena,#arenaHostBanner){display:none!important}
+
+/* Shared actual first-draft board: the one live canvas sits behind native controls. */
+main:has(>#layout[data-intro-board=true]){box-sizing:border-box;height:100dvh;width:100%;max-width:1480px;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;padding:4px;overflow:hidden}
+main:has(>#layout[data-intro-board=true])>#gameHud{box-sizing:border-box;height:30px;min-height:0;margin:0;overflow:hidden}
+main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice){position:absolute;z-index:20;top:36px;left:8px;right:8px;pointer-events:none}
+#layout[data-intro-board=true]{--intro-standings:70px;display:grid;grid-row:2;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--intro-standings) minmax(0,1fr);gap:4px;width:100%;height:100%;min-height:0;max-width:1400px;margin:0 auto;padding:0;align-items:stretch;justify-items:stretch;align-content:stretch}
+#layout[data-intro-board=true]>.standings-panel{display:block!important;grid-row:1;grid-column:1;min-height:0;overflow:hidden}
+#layout[data-intro-board=true]>#decision{display:grid!important;grid-row:2;grid-column:1;min-width:0;min-height:0;width:100%;height:100%;box-sizing:border-box;position:relative;isolation:isolate;border:1px solid var(--hud-edge,#817453);border-radius:6px}
+#layout[data-intro-board=true]>#battlePanel{display:none!important}
+#layout[data-intro-board=true][data-phase=intro]>.standings-panel{visibility:hidden}
+#layout[data-intro-board=true][data-phase=intro]>#decision{background:transparent;border-color:transparent;box-shadow:none;overflow:visible;pointer-events:none}
+#layout[data-intro-board=true][data-phase=intro]>#decision>:not(#arenaStage){visibility:hidden}
+#layout[data-intro-board=true] #decision>#arenaStage{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;overflow:visible;z-index:0;pointer-events:none}
+#layout[data-intro-board=true] #decision>#arenaStage #arenaSurface{position:fixed;left:var(--intro-left,0px);top:var(--intro-top,34px);width:var(--intro-width,100vw);height:var(--intro-height,calc(100dvh - 34px));display:block;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;overflow:hidden;background:#202827;border-radius:5px;pointer-events:none}
+#layout[data-intro-board=true] #decision>#arenaStage #arenaSurface>#arena{display:block;width:100%;height:100%;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;object-fit:fill;margin:0;border:0}
+#layout[data-intro-board=true] #decision>#arenaStage #arenaSurface>:not(#arena,#arenaHostBanner){display:none!important}
+#layout[data-intro-board=true][data-phase=draft]>#decision{background:transparent;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+#layout[data-intro-board=true][data-phase=draft]>#decision>:not(#arenaStage){position:relative;z-index:1}
+#layout[data-intro-board=true][data-phase=draft] #draftScene{background:transparent;border:0;box-shadow:none;min-height:0;height:0;display:none}
+#layout[data-intro-board=true][data-phase=draft] #squadDock{background:transparent;min-height:clamp(90px,17dvh,150px)}
+#layout[data-intro-board=true][data-phase=draft] #squadDock>#squad{background:transparent}
+#layout[data-intro-board=true][data-phase=draft] #squadDock #squad>.fighter{background:#222b30d9}
+#layout[data-intro-board=true][data-phase=draft] #phaseTitle,#layout[data-intro-board=true][data-phase=draft] #phaseInfo,#layout[data-intro-board=true][data-phase=draft] #draftSelection{background:#20282be8;border-radius:4px;padding:3px 5px}
+/* The existing phase-transition controller deals the first draft's cards once, without animating the arena or the board container. */
+@media(orientation:landscape) and (min-width:500px){#layout[data-intro-board=true]{--intro-standings:52px}#layout[data-intro-board=true][data-phase=draft] #squadDock{min-height:70px}}
