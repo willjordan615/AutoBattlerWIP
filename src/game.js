@@ -466,13 +466,13 @@ function render(){const returningToMenu=view==='mode'&&(audioPhase==='start'||au
   const chassis=document.createElement('div');chassis.id='queueChassis';chassis.setAttribute('role','group');chassis.setAttribute('aria-label','Starting chassis');
   for(const [id,c] of Object.entries(CHASSIS)){
    const choice=button(c.name,'',async()=>{const client=online;if(!client||client.pendingPick||client.failure||onlineState?.status!=='queued'||queueChassis===id)return;for(const item of chassis.children)item.disabled=true;const vote=$('queueReady');if(vote)vote.disabled=true;await client.setReady(false,id);if(online===client&&view==='queue')updateOnlineClock();});
-   choice.classList.add('chassis-choice','queue-chassis-choice');choice.dataset.chassis=id;choice.setAttribute('data-art',id);choice.setAttribute('aria-pressed',String(queueChassis===id));choice.disabled=true;chassis.append(choice);
+   choice.classList.add('mode-choice','chassis-choice','queue-chassis-choice');choice.dataset.chassis=id;choice.setAttribute('data-art',id);choice.setAttribute('aria-pressed',String(queueChassis===id));choice.disabled=true;chassis.append(choice);
   }
   const stats=document.createElement('p');stats.id='queueChassisStats';stats.setAttribute('aria-live','polite');stats.textContent=queueStats(queueChassis);
   const actions=document.createElement('div');actions.className='queue-actions';
   const ready=button('Ready','Start early when all are ready.',async()=>{const c=online;if(!c||c.pendingPick||c.failure||onlineState?.status!=='queued')return;const vote=!onlineState.ready;ready.disabled=true;for(const item of chassis.children)item.disabled=true;await c.setReady(vote);if(online===c&&view==='queue')updateOnlineClock();});
-  ready.id='queueReady';ready.disabled=true;ready.setAttribute('aria-pressed','false');
-  const leave=button('Leave queue','',()=>leaveQueue());leave.id='queueLeave';actions.append(ready,leave);root.append(chassis,stats,actions);
+  ready.id='queueReady';ready.classList.add('mode-choice');ready.disabled=true;ready.setAttribute('aria-pressed','false');
+  const leave=button('Leave queue','',()=>leaveQueue());leave.id='queueLeave';leave.classList.add('mode-choice');actions.append(ready,leave);root.append(chassis,stats,actions);
  }
  if(view==='intro'){status.textContent='Entering arena';phase.textContent='Entering arena';info.textContent='The first draft begins shortly.';}
  if(view==='start'){status.textContent='Choose a chassis';phase.textContent='Choose your starting chassis';info.textContent=(mode==='quick'?'Choose your fighter before entering Quick Play. Up to two minutes to find players. ':'Choose a fighter, then draft one upgrade each round. ')+(connectionMessage||'Combat is automatic.');if(mode==='tutorial')info.textContent='Training · four directed rounds. Choose any chassis. Your squad and match HP carry over; rival builds change between exercises. Draft to shape how your fighters act.';for(const [id,c] of Object.entries(CHASSIS)){const b=button(c.name,c.desc+' · HP '+c.hp+' · Damage '+c.damage,()=>create(id));b.setAttribute('data-art',id);b.classList.add('chassis-choice');root.append(b)}}
