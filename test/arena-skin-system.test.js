@@ -32,3 +32,10 @@ test('decode failure stays on fallback and can retry',async()=>{
 test('settings mount tolerates headless and mocked browser roots',()=>{
  const s=createArenaSkinSystem({storage});assert.doesNotThrow(()=>s.mount({}));assert.doesNotThrow(()=>s.mount(null));
 });
+
+test('every registered skin uses the shared catalog with exact geometry',async()=>{
+ const c=makeArenaCatalog();assert.ok(c.byId.has('glassmire')&&c.byId.has('infernal-foundry'));
+ const system=createArenaSkinSystem({storage:null,loadImage:async()=>image()});
+ for(const m of c.list){validateSkin(m);system.set({skin:m.id});assert.equal(await system.load(),true);assert.equal(system.status().loaded,Object.keys(m.assets).length);assert.equal(system.current().skin,m.id);}
+ system.set({skin:'courtyard'});assert.equal(system.status().loaded,0);assert.equal(system.status().ready,false);
+});

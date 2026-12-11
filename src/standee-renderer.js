@@ -1,4 +1,4 @@
-import {createArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-2';
+import {createArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-3';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-10-terrain-readability-5926';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-10-terrain-readability-5926';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-10-terrain-readability-5926';

@@ -1,7 +1,7 @@
 import {obstacleProjection} from './obstacle-art.js?v=2026-12-10-terrain-readability-5926';
-import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-2';
-import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-2';
-const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-2';
+import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-3';
+import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-3';
+const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-3';
 function draw(c,images,id,x,y,w,h){const im=images.get(id);if(im)c.drawImage(im,x,y,w,h);}
 function crop(c,images,id,[sx,sy,sw,sh],x,y,w,h){const im=images.get(id);if(im&&w>0&&h>0)c.drawImage(im,im.width*sx,im.height*sy,im.width*sw,im.height*sh,x,y,w,h);}
 function repeat(c,images,id,x,y,w,h,tw){const im=images.get(id);if(!im)return;const th=tw*im.height/im.width;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();for(let yy=y;yy<y+h;yy+=th)for(let xx=x;xx<x+w;xx+=tw)c.drawImage(im,xx,yy,tw,th);c.restore();}

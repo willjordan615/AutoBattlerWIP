@@ -1,0 +1,14 @@
+{
+  "id": "infernal-foundry",
+  "name": "Infernal Foundry",
+  "status": "staging-candidate",
+  "presentation": "src/browser/arena-skin-infernal-foundry.js",
+  "asset_manifest": "assets/art/arena-skins/infernal-foundry/manifest.json",
+  "source_archive": {
+    "file": "infernal-foundry-stage-b.zip",
+    "sha256": "c38eed20f864041448aeec7b57e263d0fae824762a14f7d833d29dc76e5aa484"
+  },
+  "source_archive_location": "owner conversation artifact; original source archive not shipped in runtime",
+  "runtime_asset_count": 34,
+  "notes": "Stage C: shared renderer only; owner approval required before production."
+}

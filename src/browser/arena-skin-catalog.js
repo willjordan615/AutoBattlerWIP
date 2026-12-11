@@ -1,6 +1,7 @@
-import glassmire from './arena-skin-glassmire.js?v=arena-skin-stage-2';
+import glassmire from './arena-skin-glassmire.js?v=arena-skin-stage-3';
 // Data-only registry: add a manifest here, not a renderer per collection.
-export const ARENA_SKINS=Object.freeze([glassmire]);
+import infernalFoundry from './arena-skin-infernal-foundry.js?v=arena-skin-stage-3';
+export const ARENA_SKINS=Object.freeze([glassmire,infernalFoundry]);
 const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const number=(x)=>typeof x==='number'&&Number.isFinite(x);
 const rect=(a)=>Array.isArray(a)&&a.length===4&&a.every(number)&&a[2]>0&&a[3]>0;
