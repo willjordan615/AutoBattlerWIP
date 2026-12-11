@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "id": "rimeglass-abbey",
+  "name": "Rimeglass Abbey",
+  "status": "in-production",
+  "skillVersion": "0.9",
+  "brief": {
+    "fantasy": "High mountain monastery of glassworkers and winter pilgrims; slate cloisters, frosted blue ceramic, pale limestone and aged bronze.",
+    "materials": [
+      "blue-gray slate",
+      "frosted ceramic",
+      "limestone",
+      "aged bronze",
+      "heavy woven cloth"
+    ],
+    "palette": [
+      "muted slate blue",
+      "warm ivory",
+      "oxidized bronze",
+      "deep indigo",
+      "purple tintable cloth"
+    ],
+    "motifs": [
+      "stepped arches",
+      "broad beveled edges",
+      "interlocking masonry"
+    ],
+    "lighting": "soft cold daylight with warm highlights",
+    "exclusions": [
+      "literal snowflake repetition",
+      "baked hazards or glow",
+      "new gameplay"
+    ],
+    "designDirections": {
+      "bruiser": "heavy ceramic lamellar",
+      "rogue": "asymmetric pilgrim layers",
+      "ranged": "glassworker scholar"
+    }
+  },
+  "references": [
+    {
+      "path": "docs/agent-guides/miniature-style-reference.webp",
+      "blob": "503b1ca5853a41b95774f32c5cd2b502f5d1f0e9",
+      "inspection": "pixels viewed via GitHub connector; native reference injection unconfirmed"
+    },
+    {
+      "path": "assets/art/armory-base.webp",
+      "blob": "cead8aefe6ccfc0570e6e4d999bc73e9898e46",
+      "inspection": "pixels viewed via GitHub connector; native reference injection unconfirmed"
+    },
+    {
+      "path": "assets/art/armory-head.webp",
+      "blob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+      "inspection": "pixels viewed via GitHub connector; native reference injection unconfirmed"
+    },
+    {
+      "path": "assets/art/armory-armor.webp",
+      "blob": "4d84b610ebc14921d2e1866e7fef6b64c1044399",
+      "inspection": "pixels viewed via GitHub connector; native reference injection unconfirmed"
+    },
+    {
+      "path": "assets/art/armory-outer.webp",
+      "blob": "048366ebc1d61b2999eb5a0a780163e1223256ab",
+      "inspection": "pixels viewed via GitHub connector; native reference injection unconfirmed"
+    }
+  ],
+  "anchors": {
+    "arena": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    },
+    "character": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    }
+  },
+  "targets": {
+    "head": 3,
+    "armor": 3,
+    "outer": 3,
+    "heldProp": 3,
+    "tabletopBase": 1,
+    "rearWall": 2,
+    "arenaTileset": 1,
+    "profileBackground": 1,
+    "profileFrame": 1,
+    "environmentDecoration": {
+      "min": 4,
+      "max": 6
+    }
+  },
+  "assetIds": [],
+  "terrainCoverage": [],
+  "layoutChecks": [],
+  "reviewLog": [],
+  "knownGaps": [
+    "Native generator reference conditioning and output byte access not yet verified",
+    "Engine preview and all delivery gates pending"
+  ],
+  "nextStep": "Inspect and extract native floor tile, verify seams and transfer original, then generate separate perimeter and wall surfaces.",
+  "pilot": {
+    "required": {
+      "head": 1,
+      "armor": 1,
+      "outer": 1,
+      "rearWall": 1
+    },
+    "items": [],
+    "status": "not-requested",
+    "review": {
+      "owner": "pending",
+      "referenceConditioning": "pending",
+      "armoryZoom": "pending",
+      "mobileCombat": "pending",
+      "combatCloseup": "pending",
+      "wallInContext": "pending",
+      "actualVisibleRendering": "pending",
+      "httpBytes": "pending",
+      "motionAndTint": "pending",
+      "arenaInContext": "pending",
+      "themeWithoutLiteralEmblem": "pending",
+      "individualTransfer": "pending",
+      "tileSeams": "pending",
+      "separateEnvironmentAssets": "pending"
+    },
+    "metrics": {
+      "generationCalls": null,
+      "rejectedOutputs": null,
+      "revisionRounds": null,
+      "manualCorrections": null,
+      "transferAttempts": null,
+      "elapsedMinutes": null
+    },
+    "blockers": [],
+    "sequence": [
+      "arenaTileset",
+      "rearWall",
+      "environmentDecoration",
+      "head",
+      "armor",
+      "outer"
+    ],
+    "deliveryCheckpoints": [],
+    "supportingArenaFiles": [],
+    "supportRequired": {
+      "arenaTileset": 1,
+      "environmentDecoration": 1
+    }
+  },
+  "separatePipelines": [
+    "animation",
+    "particle-appearance",
+    "profile-title"
+  ],
+  "arenaKit": {
+    "tilesetId": null,
+    "rearWallIds": [],
+    "decorationIds": [],
+    "tileComponents": [],
+    "assemblyEvidence": []
+  },
+  "mode": "standard",
+  "execution": {
+    "status": "in-progress",
+    "branch": "art/rimeglass-abbey",
+    "baseCommit": "cc2d1d2c3dd3a4e9386c0cbdb0ef959a7f173aeb",
+    "lastVerifiedCommit": null,
+    "plannedIds": [
+      "rimeglass-tileset",
+      "rimeglass-wall-cloister",
+      "rimeglass-wall-glassworks",
+      "rimeglass-decoration-sconce",
+      "rimeglass-decoration-bell",
+      "rimeglass-decoration-tapestry",
+      "rimeglass-decoration-reliquary",
+      "rimeglass-decoration-planter",
+      "rimeglass-head-warden",
+      "rimeglass-head-pilgrim",
+      "rimeglass-head-scholar",
+      "rimeglass-armor-warden",
+      "rimeglass-armor-pilgrim",
+      "rimeglass-armor-scholar",
+      "rimeglass-outer-warden",
+      "rimeglass-outer-pilgrim",
+      "rimeglass-outer-scholar",
+      "rimeglass-held-warden",
+      "rimeglass-held-pilgrim",
+      "rimeglass-held-scholar",
+      "rimeglass-base",
+      "rimeglass-profile-background",
+      "rimeglass-profile-frame"
+    ],
+    "items": [],
+    "deliveryCheckpoints": [],
+    "review": {
+      "owner": "pending",
+      "referenceConditioning": "pending",
+      "armoryZoom": "pending",
+      "mobileCombat": "pending",
+      "combatCloseup": "pending",
+      "wallInContext": "pending",
+      "actualVisibleRendering": "pending",
+      "httpBytes": "pending",
+      "motionAndTint": "pending",
+      "arenaInContext": "pending",
+      "themeWithoutLiteralEmblem": "pending",
+      "individualTransfer": "pending",
+      "tileSeams": "pending",
+      "separateEnvironmentAssets": "pending",
+      "profileInContext": "pending",
+      "heldGearFit": "pending",
+      "baseOwnership": "pending",
+      "bothRearWalls": "pending",
+      "multipleLayouts": "pending",
+      "previewFromActualFiles": "pending",
+      "generatedExtractableAssets": "pending"
+    },
+    "metrics": {
+      "generationCalls": null,
+      "rejectedOutputs": null,
+      "revisionRounds": null,
+      "manualCorrections": null,
+      "transferAttempts": null,
+      "elapsedMinutes": null
+    },
+    "blockers": [],
+    "sequence": [
+      "arenaTileset",
+      "rearWall",
+      "environmentDecoration",
+      "head",
+      "armor",
+      "outer",
+      "heldProp",
+      "tabletopBase",
+      "profileBackground",
+      "profileFrame"
+    ],
+    "generatorRoute": "native-first",
+    "earlyDeliveryCheckpoint": {
+      "status": "pending",
+      "assetId": null,
+      "verifiedBlob": null,
+      "commit": null,
+      "candidateGenerated": false,
+      "byteAccess": "pending"
+    },
+    "pendingOperation": {
+      "kind": "generate",
+      "assetIds": [
+        "rimeglass-tileset"
+      ],
+      "source": "Native image generation; first source is a single square orthographic seamless low-contrast slate floor material tile, no walls, edges, props, hazards or scene.",
+      "requiresAttachment": false
+    }
+  }
+}
