@@ -1,0 +1,24 @@
+name: Weight sensitivity discovery
+on:
+  push:
+    branches: [audit/weight-sensitivity]
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/weight-sensitivity-audit.js ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weight-sensitivity-${{ matrix.shard }}
+          path: audit-results/*.json
+          retention-days: 14
