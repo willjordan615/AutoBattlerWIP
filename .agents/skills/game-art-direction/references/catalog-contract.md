@@ -1,4 +1,4 @@
-# Asset library contract — v0.3
+# Asset library contract — v0.4
 The [catalog](../../../../art-library/catalog.json) is a development inventory, not the runtime armory catalog or an entitlement system. Existing runtime definitions remain authoritative for rendering. Initial inventory indexes the 48 existing head/armor/outer items with provisional manually assigned themes/materials, sourced from current names and inspected sheets; these labels are editable, not canonical lore or approval decisions.
 
 ## Records and organization
@@ -23,3 +23,5 @@ Separate visual skin ID from tactical layout ID. Every skin must render the full
 Collection records live in art-library/collections/<collection-id>/manifest.json; follow the template and collection-production.md. Reference individual catalog IDs, track candidate and approved counts separately, and link each arena skin to its semantic coverage matrix. A skin ID is not a layout ID.
 
 For the active four-design trial, record actual reference-conditioning inputs, per-stage checks and process metrics in the pilot manifest. Unknown values stay null or pending, never zero or passed by default. See pilot-production.md.
+
+Each primary design must have its own manifest checkpoint, independent master/derivative file entries (paths or durable links, bytes, dimensions, source Git blob SHA where applicable, verified status), and candidate staging commit before the next design begins. Record arena supporting files separately. No approval or readiness inferred from transfer success.
