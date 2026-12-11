@@ -2,32 +2,43 @@ import {draftTableau} from './draft-scene.js?v=2026-12-10-terrain-readability-59
 import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-10-terrain-readability-5926';
 import {sceneSummonPose} from './summoning.js?v=2026-12-10-terrain-readability-5926';
 import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-10-terrain-readability-5926';
-// Presentation-only staging: clockwise seats, unchanged combat geometry.
-const anchors=[[180,155],[540,155],[540,365],[180,365]];
-function court(match,seat){
+// Viewer-local presentation court. Engine spawns and timing are unchanged.
+const rivals=[[160,150],[560,150],[160,390]];
+function anchorFor(owner,localSeat,boardAspect){
+ if(owner===localSeat)return boardAspect>1.3?[545,210]:[360,365];
+ return rivals[(owner-localSeat+4)%4-1];
+}
+function court(match,seat,boardAspect){
  const scene=draftTableau(match,seat);
- scene.units=match.players.flatMap((p,owner)=>draftTableau(match,owner).units.map((u,i,a)=>({...u,x:anchors[owner][0]+(i-(a.length-1)/2)*52,y:anchors[owner][1]})));
+ scene.units=match.players.flatMap((p,owner)=>{
+  const [x,y]=anchorFor(owner,seat,boardAspect);
+  return draftTableau(match,owner).units.map((u,i,a)=>({...u,x:x+(i-(a.length-1)/2)*52,y}));
+ });
  return scene;
 }
-function rectangle(owner,headroom,aspect){
- if(owner<0){
-  const width=Math.max(720,(520+headroom)*aspect),height=width/aspect;
-  return {left:(720-width)/2,top:(520-headroom-height)/2,width,height};
- }
- const [x,y]=anchors[owner]||[360,260],unit={x,y,id:owner*100,owner,hp:1};
+function rectangle(owner,localSeat,headroom,aspect,boardAspect){
+ if(owner<0){const width=Math.max(720,(520+headroom)*aspect),height=width/aspect;return {left:(720-width)/2,top:(520-headroom-height)/2,width,height};}
+ const [x,y]=anchorFor(owner,localSeat,boardAspect),unit={x,y,id:owner*100,owner,hp:1};
  return followRectangle(unit,[unit],aspect,headroom);
 }
-export function openingScene(match,seat,elapsed,{reduced,headroom,aspect,backingWidth,scale,saver,emoteFor}){
- const frame=introFrame(elapsed,reduced),scene=court(match,seat),summons=new Map();
+export function preparationBoardCamera(localSeat,aspect,boardAspect,headroom=0){
+ const [x,y]=anchorFor(localSeat,localSeat,boardAspect),landscape=boardAspect>1.3;
+ const width=landscape?Math.min(720,Math.max(470,(520+headroom)*aspect*.85)):Math.min(410,Math.max(300,aspect*(520+headroom)*.94)),height=width/aspect;
+ return {left:x-width*(landscape?.81:.5),top:y-height*(landscape?.34:.76),width,height};
+}
+export function openingScene(match,seat,elapsed,{reduced,headroom,aspect,boardAspect=aspect,backingWidth,scale,saver,emoteFor,preparation=false}){
+ const frame=introFrame(elapsed,reduced,seat),scene=court(match,seat,boardAspect),summons=new Map();
  scene.units=scene.units.filter(u=>frame.actors[u.owner].visible).map(u=>{
   const a=frame.actors[u.owner];
   if(a.summon!==null)summons.set(u.id,sceneSummonPose(a.summon,'in',{saver}));
   return a.emote===null?u:{...u,visualEmote:{id:emoteFor(u),progress:a.emote}};
  });
- const overview=rectangle(-1,headroom,aspect);let c=overview;
- if(!reduced&&frame.index>=0){
-  const target=rectangle(frame.index,headroom,aspect),from=rectangle(frame.index-1,headroom,aspect);
-  c=frame.settling?sweepRectangle(target,overview,frame.settle):sweepRectangle(from,target,Math.min(1,frame.age/Math.min(INTRO_SWEEP_MS,cameraSweepDuration(from,target))));
+ const overview=rectangle(-1,seat,headroom,aspect,boardAspect);let c=overview;
+ if(preparation||reduced&&frame.index===3)c=preparationBoardCamera(seat,aspect,boardAspect,headroom);
+ else if(!reduced&&frame.index>=0){
+  const from=rectangle(frame.index===0?-1:frame.order[frame.index-1],seat,headroom,aspect,boardAspect);
+  const target=frame.index===3?preparationBoardCamera(seat,aspect,boardAspect,headroom):rectangle(frame.seat,seat,headroom,aspect,boardAspect);
+  c=sweepRectangle(from,target,Math.min(1,frame.age/Math.min(INTRO_SWEEP_MS,cameraSweepDuration(from,target))));
  }
  return {frame,scene,camera:{...c,zoom:backingWidth/(scale*c.width)},summons};
 }
