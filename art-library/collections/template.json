@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.2",
+  "skillVersion": "0.3",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -55,5 +55,35 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Define brief and produce paired anchor candidates; owner review before expanding."
+  "nextStep": "Run the 1/1/1/1 pilot and owner review before expanding.",
+  "pilot": {
+    "required": {
+      "head": 1,
+      "armor": 1,
+      "outer": 1,
+      "rearWall": 1
+    },
+    "items": [],
+    "status": "pending",
+    "review": {
+      "owner": "pending",
+      "referenceConditioning": "pending",
+      "armoryZoom": "pending",
+      "mobileCombat": "pending",
+      "combatCloseup": "pending",
+      "wallInContext": "pending",
+      "actualVisibleRendering": "pending",
+      "httpBytes": "pending",
+      "motionAndTint": "pending"
+    },
+    "metrics": {
+      "generationCalls": null,
+      "rejectedOutputs": null,
+      "revisionRounds": null,
+      "manualCorrections": null,
+      "transferAttempts": null,
+      "elapsedMinutes": null
+    },
+    "blockers": []
+  }
 }
