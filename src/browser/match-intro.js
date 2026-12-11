@@ -39,8 +39,8 @@ export function openingScene(match,seat,elapsed,{reduced,headroom,aspect,boardAs
  return {frame,scene,camera:{...c,zoom:backingWidth/(scale*c.width)},summons};
 }
 export function drawCourtNames(ctx,scene,camera,scale,names,colors,cssWidth,frame,localSeat){
- const s=scale*camera.zoom,font=Math.max(13,12*720/Math.max(240,cssWidth)/camera.zoom);
- ctx.save();ctx.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);ctx.font='600 '+font+'px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const s=scale*camera.zoom,font=13;
+ ctx.save();ctx.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);ctx.font='bold '+font+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
  for(const u of scene.units){
   if(u.id%100!==0)continue;
   const a=frame.actors[u.owner],alpha=a.summon===null?1:a.summon;
@@ -52,7 +52,9 @@ export function drawCourtNames(ctx,scene,camera,scale,names,colors,cssWidth,fram
   const width=Math.min(limit,ctx.measureText(short).width)+14;
   ctx.fillStyle='#172126ed';ctx.fillRect(u.x-width/2,y-font*.75,width,font*1.5);
   ctx.fillStyle=colors[u.owner];ctx.fillRect(u.x-width/2,y-font*.75,local?4:2,font*1.5);if(local){ctx.strokeStyle=colors[u.owner];ctx.lineWidth=1.5;ctx.strokeRect(u.x-width/2,y-font*.75,width,font*1.5);}
-  ctx.fillStyle='#f5ecd6';ctx.fillText(short,u.x,y,limit);
+  // Match the existing B/R/A chassis rune typography, with a small team glow.
+  ctx.save();ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.strokeStyle='#171d1e';ctx.strokeText(short,u.x,y,limit);
+  ctx.shadowColor=colors[u.owner];ctx.shadowBlur=Math.min(4,2.5*s);ctx.fillStyle='#eee9d9';ctx.fillText(short,u.x,y,limit);ctx.restore();
  }
  ctx.restore();
 }
