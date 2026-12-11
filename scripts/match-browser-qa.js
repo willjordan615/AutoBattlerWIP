@@ -180,7 +180,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-10-terrain-readability-5926';
+  const tag='2026-12-11-kagi-fort-5927';
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
@@ -225,7 +225,7 @@ try{
  assert.equal(await tickerPage.locator('#layout').getAttribute('data-phase'),'mode','spectator is not automatically queued');
  assert.deepEqual(await layoutSnapshot(),tickerBefore,'queue announcement preserves courtyard geometry');
  const noticeX=await textX();await tickerPage.waitForTimeout(400);assert.ok(await textX()<noticeX-5,'matchmaking notice scrolls right to left');
- await joiningPage.locator('#restart').click();
+ await joiningPage.locator('#queueLeave').click();
  await tickerPage.waitForFunction(()=>!document.querySelector('#recognitionBanner').textContent.includes('player waiting in the Quick Play lobby'),null,{timeout:12000});
  await joiningPage.close();
  queueFeed=true;
@@ -235,7 +235,7 @@ try{
  assert.ok(await tickerPage.locator('#achievementTicker').isVisible(),'ticker remains visible while finding players');
  assert.equal(await tickerPage.locator('.recognition-bar').isVisible(),false,'commendations remain menu only');
  await tickerPage.waitForFunction(()=>document.querySelector('#recognitionBanner').textContent.includes('Queue Rival'),null,{timeout:20000});
- const queueGeometry=()=>tickerPage.evaluate(()=>['#achievementTicker','#phaseTitle','#phaseInfo','#queueReady','#restart'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
+ const queueGeometry=()=>tickerPage.evaluate(()=>['#achievementTicker','#phaseTitle','#phaseInfo','#queueReady','#queueLeave'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
  const queueBefore=await queueGeometry(),queueX=await textX();
  await tickerPage.waitForTimeout(400);
  assert.ok(await textX()<queueX-5,'queue ticker scrolls right to left');

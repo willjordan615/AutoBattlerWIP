@@ -1,0 +1,7 @@
+node_modules/
+qa-artifacts/
+playwright-report/
+test-results/
+__pycache__/
+*.py[cod]
+.DS_Store

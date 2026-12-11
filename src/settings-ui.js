@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-10-terrain-readability-5926';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-11-kagi-fort-5927';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
