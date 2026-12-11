@@ -1,4 +1,7 @@
 # Collection creative and delivery corrections — v0.9
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 Owner feedback, 2026-12-10, following the first Lanternwatch trial. The illustrated equipment matched the game aesthetic; retain the existing visual DNA. The repeated literal lantern ornament on multiple items was undesirable, the isolated wall strip did not establish a compelling arena, and delivery must be asset-by-asset. This feedback approves style fidelity only, not individual assets or integration.
 
 ## Theme is a culture and a place, not a logo

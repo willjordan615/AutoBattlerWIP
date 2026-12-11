@@ -1,4 +1,7 @@
 # Thematic collection production — v0.9
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 Owner direction, 2026-12-10. Build arenas and fitted character art in tandem. The arena gives the theme room to breathe at a larger scale; characters express the same world through strong small-scale silhouettes. This supersedes the character-only pilot sequence. No new art is approved merely by adopting this workflow.
 
 ## Standard pass and counting

@@ -1,4 +1,7 @@
 # Wearable occlusion and layer-safe art — v0.9.3
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 Current renderer contract: src/armory-data.js defines equipped head items as headFront. src/armory-renderer.js draws body headBack attachments, the base head, under-face features, then equipped headwear (or combined outer), then the over-face beard. Armory and battlefield share that assembly. Do not assume an equipped headBack layer exists simply because body attachments use that name. Inspect current source before relying on new layers.
 
 The headwear source is an overlay, not an illustration of an empty hat viewed in isolation. Its transparent opening must match the actual neutral head's three-quarter face geometry. Every retained opaque pixel must be appropriate in front of the fitted head. A brim underside, far-side return, rear neck flap, inside hood or lining that should be occluded by the head must not be drawn across the face on the front overlay. A transparent background alone does not establish an occlusion-safe face opening.

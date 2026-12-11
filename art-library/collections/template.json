@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.9.6",
+  "skillVersion": "1.0",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -50,7 +50,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Generate useful modular environment source; continue processing actual output across requests and verify individual delivery.",
+  "nextStep": "Generate high-density source sheets in creative stage; hand off actual files and index to batch acceptance.",
   "pilot": {
     "required": {
       "head": 1,
@@ -196,6 +196,19 @@
       "rasterFiles": [],
       "visualCheck": "pending",
       "conditioning": "pending"
+    },
+    "stage": "creative",
+    "sheetIndex": [],
+    "stageHandoffs": {
+      "creative": null,
+      "acceptance": null,
+      "delivery": null
+    },
+    "sheetCalibration": [],
+    "batchMetrics": {
+      "creative": null,
+      "acceptance": null,
+      "delivery": null
     }
   }
 }

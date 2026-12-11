@@ -1,4 +1,7 @@
 # Asset library contract — v0.9
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 The [catalog](../../../../art-library/catalog.json) is a development inventory, not the runtime armory catalog or an entitlement system. Existing runtime definitions remain authoritative for rendering. Initial inventory indexes the 48 existing head/armor/outer items with provisional manually assigned themes/materials, sourced from current names and inspected sheets; these labels are editable, not canonical lore or approval decisions.
 
 ## Records and organization

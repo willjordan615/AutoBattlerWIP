@@ -1,4 +1,7 @@
 # Practical generation and multi-turn delivery — v0.9.5
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 The user accepts a multi-request, manual-assisted, or inelegant development workflow. Professional end-user artwork, compatibility and rendering quality matter more than a seamless internal workflow. A collection request authorizes a whole collection, not a guarantee that one response can deliver it. Work in useful stages; make the next user action simple.
 
 ## Generation

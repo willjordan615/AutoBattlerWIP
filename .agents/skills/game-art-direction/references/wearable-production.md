@@ -1,4 +1,7 @@
 # Wearable generation and fitting: separate turns — v0.9.6
+
+
+> v1.0 workflow precedence: [staged-pipeline.md](staged-pipeline.md) supersedes any earlier per-item production order, first-item approval/fit gates before generation, mandatory separate transfer before continuing, or single-asset defaults. Retain technical and artistic standards in this reference at the applicable stage. Do not apply B/C gates during A.
 Owner rejected the Rimeglass wearable batch after the generated fitting illustration and armor outputs. No wearable in that batch is accepted. Preserve source history only; do not use rejected designs or generated model heads as positive references. This does not reject the separately reviewed environmental art.
 
 A fitting request is a computational image-processing task, NOT an image-generation task. Never invoke an image generator to show how an existing asset fits. Never ask it to redraw the neutral head or assemble a mock character. Use actual base pixels from the current repo, measured source rectangles, destinations, layer order and exact candidate pixels. A genuine fitted preview may be a deterministic pixel composite if engine access is unavailable; label the distinction. Missing source bytes require an original attachment, not a replacement illustration.
