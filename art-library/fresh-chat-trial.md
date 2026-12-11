@@ -9,3 +9,5 @@ If generation ignores the theme or produces a poster, do not simply repeat "Cont
 Inspect the actual current category atlas before choosing new designs; specify genuinely new concepts, not themed variants. Catalog novelty and theme identity are separate from style and fit.
 
 Headwear must be occlusion-safe for the current headFront overlay; inspect actual fitted preview before extending apparel. See wearable-occlusion.md.
+
+For apparel, prepare actual reference plates in a processing-only turn, generate one source in a separate turn, then fit it computationally in another. Never combine fit and new generation. See wearable-production.md.

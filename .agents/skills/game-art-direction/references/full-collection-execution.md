@@ -8,3 +8,5 @@ Default standard targets in collection-production.md (22–24). Smaller pilot on
 5. Assemble actual previews and validate per review-assembly.md. Return concise actual previews/links, counts, branch/commit, manifest and blockers. Owner approval and technical checks gate production-ready certification. If incomplete, state progress and give a simple next request, normally "Continue". Never promise asynchronous work.
 
 Before expanding any wearable category, perform a real fitted occlusion preview of the representative first item under wearable-occlusion.md. This is a technical checkpoint, not a mandatory owner approval pause.
+
+Use wearable-production.md for the first representative of each wearable category. Separate reference preparation, generation and computational fit turns; do not ask the generator to make fitted previews. A rejected batch does not advance inventory or provide positive references.

@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.9.3",
+  "skillVersion": "0.9.4",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -145,7 +145,8 @@
       "generatedExtractableAssets": "pending",
       "catalogNovelty": "pending",
       "themeIdentity": "pending",
-      "wearableOcclusion": "pending"
+      "wearableOcclusion": "pending",
+      "actualRigComposite": "pending"
     },
     "metrics": {
       "generationCalls": null,
@@ -184,6 +185,7 @@
       "requiresAttachment": false,
       "recoveryRequest": null
     },
-    "conceptChecks": []
+    "conceptChecks": [],
+    "wearableMode": "prepare-reference"
   }
 }
