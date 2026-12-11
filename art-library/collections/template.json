@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "1.1",
+  "skillVersion": "1.1.1",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -43,7 +43,7 @@
   "layoutChecks": [],
   "reviewLog": [],
   "knownGaps": [],
-  "nextStep": "Generate a complete arena environment source pool using actual game references; hand off to batch acceptance.",
+  "nextStep": "Generate isolated top-down ground material swatches; then architecture modules and decoration sheets. Assemble only during acceptance.",
   "pilot": {
     "required": {
       "head": 1,
@@ -195,7 +195,12 @@
       "creative": null,
       "acceptance": null,
       "delivery": null
-    }
+    },
+    "sourceSheetSequence": [
+      "groundMaterials",
+      "architectureModules",
+      "decorations"
+    ]
   },
   "expandedTargets": {
     "head": 3,

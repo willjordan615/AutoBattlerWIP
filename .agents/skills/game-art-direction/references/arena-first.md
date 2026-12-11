@@ -1,5 +1,7 @@
-# Arena-first art production — v1.1
+# Arena-first art production — v1.1.1
 The immediate product priority is complete, attractive and reusable arena environments. Wearables are a secondary extension, not the measure of success of the art pipeline. A generic thematic collection request defaults to an arena collection; only add apparel, held gear, tabletop bases and profile cosmetics when requested or after the environment collection is established. The full 22–24 collectible combined collection remains available as an explicit expanded scope. Do not turn a new arena request into a wearable diagnostic or spend turns refining a hat.
+
+Read [arena source sheet contract](arena-source-sheets.md) before generating. Complete scene illustrations are not usable source sheets; compose the finished environment in acceptance from actual independent components.
 
 ## Default arena collection
 Generate enough useful source artwork to select one complete modular tileset package, two distinct structural rear walls and 4–6 independently collectible environmental decorations. These are 7–9 final collectible packages/items; generate surplus candidates as useful. The tileset itself contains all appropriate repeatable floor surfaces/variations, edge/perimeter/corner transitions and obstacle top/side treatments required by the actual renderer. Do not count technical variants or derivatives as separate collectible packages. Treat the wall and decorations as independent from the tileset and each other.
