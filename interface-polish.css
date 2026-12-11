@@ -324,10 +324,7 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
  border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-control);box-shadow:var(--ui-bevel);color:var(--ui-text)
 }
 #layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave) strong{font-family:var(--heading);font-size:14px;line-height:1.15;white-space:normal}
-#layout[data-phase=queue] .queue-chassis-choice::before{content:"";display:block;width:19px;height:19px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
-#layout[data-phase=queue] .queue-chassis-choice[data-art=bruiser]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%204%2012%202l7%202v8q0%206-7%2010-7-4-7-10Z%20M12%206v11%20M8%2010h8%22%2F%3E%3C%2Fsvg%3E")}
-#layout[data-phase=queue] .queue-chassis-choice[data-art=rogue]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020%206%2012l6-9%206%209%202%208-8%202Z%20M6%2012l6%202%206-2%20M9%2017h6%22%2F%3E%3C%2Fsvg%3E")}
-#layout[data-phase=queue] .queue-chassis-choice[data-art=ranged]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203q19%209%200%2018L9%2012Z%20M3%2012h18%20M17%208l4%204-4%204%22%2F%3E%3C%2Fsvg%3E")}
+#layout[data-phase=queue] .queue-chassis-choice::before{content:"";display:block;width:43px;height:47px;background:var(--portrait) center/contain no-repeat;mask:none;-webkit-mask:none}
 #layout[data-phase=queue] .queue-chassis-choice[aria-pressed=true],#layout[data-phase=queue] #queueReady[aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22}
 #layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave):focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
 #layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady):disabled{opacity:.6}
@@ -337,5 +334,19 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 #layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.2;color:var(--ui-muted);text-align:center}
 #layout[data-phase=queue] #restart{display:none!important}
 #layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
-@media(orientation:portrait){#layout[data-phase=queue]>#decision{min-height:var(--queue-dock-height,0px)}}
-@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] #phaseTitle{font-size:15px}#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){min-height:39px}#queueChassisStats{font-size:11px}}
+/* A shared, responsive dock is independent of the number/height of controls.
+   Both phases therefore fit the arena into exactly the same rectangle. */
+@media(orientation:portrait), (orientation:landscape) and (max-width:499px){
+ #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(218px,46dvh);}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 var(--menu-dock-block);height:var(--menu-dock-block);min-height:0;max-height:var(--menu-dock-block);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+@media(orientation:landscape) and (min-width:500px){
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 min(34vw,330px);min-width:0;max-width:min(34vw,330px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+#layout[data-phase=queue] #phaseTitle{display:none}
+#layout[data-phase=queue] #phaseInfo{min-height:1.25em}
+#layout[data-phase=queue] .queue-chassis-choice{min-height:68px}
+#layout[data-phase=queue] #queueChassisStats{min-height:2.6em}
+@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] :is(#queueReady,#queueLeave){min-height:39px}#layout[data-phase=queue] .queue-chassis-choice{min-height:60px}#layout[data-phase=queue] .queue-chassis-choice::before{width:37px;height:40px}#queueChassisStats{font-size:11px}}

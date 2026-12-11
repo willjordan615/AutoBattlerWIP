@@ -138,17 +138,26 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  await game.goto(origin+'/');
  await game.locator('#layout[data-phase=mode] #arena').waitFor();
  await game.evaluate(()=>{window.queueCanvas=document.querySelector('#arena');window.queueTick=Number(window.queueCanvas.dataset.renderedTick||0);});
+ const arenaBounds=()=>game.locator('#arena').boundingBox();
+ const assertSameArena=async(before,label)=>{const after=await arenaBounds();assert.ok(before&&after,label+' missing arena');for(const k of ['x','y','width','height'])assert.ok(Math.abs(before[k]-after[k])<=1,label+' '+k+': '+before[k]+' -> '+after[k]);};
+ const portraitMenuBounds=await arenaBounds();
  await game.locator('#choices [data-art=quick]').click();
  await game.locator('#queueChassis button:enabled').first().waitFor({timeout:30000});
  assert.equal(await game.evaluate(()=>window.queueCanvas===document.querySelector('#menuArena>#arena')),true);
+ await assertSameArena(portraitMenuBounds,'portrait menu -> queue');
  await game.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>window.queueTick);
  assert.equal(await game.locator('#queueChassis button').count(),3);await game.locator('#queueChassis [data-art=rogue]').click();await game.locator('#queueChassis button:enabled').first().waitFor();
  assert.equal(await game.locator('#queueChassis [aria-pressed=true]').getAttribute('data-art'),'rogue');assert.match(await game.locator('#queueChassisStats').textContent(),/HP 95 · Damage 18/);
+ await game.waitForFunction(()=>['bruiser','rogue','ranged'].every(type=>{const b=document.querySelector('#queueChassis [data-art='+type+']');return getComputedStyle(b,'::before').backgroundImage.startsWith('url("data:image/png;base64,');}));
+ await assertSameArena(portraitMenuBounds,'portrait chassis selection');
  await game.screenshot({path:dir+'/queue-portrait.png'});
- await game.setViewportSize({width:844,height:390});await game.screenshot({path:dir+'/queue-landscape.png'});
- await game.setViewportSize({width:1280,height:800});await game.screenshot({path:dir+'/queue-desktop.png'});
+ for(const [label,width,height] of [['landscape',844,390],['desktop',1280,800],['compact portrait',360,640]]){
+  await game.setViewportSize({width,height});const queued=await arenaBounds();await game.locator('#queueLeave').click();await game.locator('#layout[data-phase=mode]').waitFor();await assertSameArena(queued,label+' queue -> menu');
+  await game.locator('#choices [data-art=quick]').click();await game.locator('#queueChassis button:enabled').first().waitFor();await assertSameArena(queued,label+' menu -> queue');
+  await game.screenshot({path:dir+'/queue-'+label.replaceAll(' ','-')+'.png'});
+ }
  await game.setViewportSize({width:390,height:844});await game.locator('#queueLeave').click();
- await game.locator('#layout[data-phase=mode]').waitFor();assert.equal(await game.evaluate(()=>window.queueCanvas===document.querySelector('#menuArena>#arena')),true);
+ await game.locator('#layout[data-phase=mode]').waitFor();assert.equal(await game.evaluate(()=>window.queueCanvas===document.querySelector('#menuArena>#arena')),true);await assertSameArena(portraitMenuBounds,'portrait queue -> menu');
  await game.locator('#choices [data-art=quick]').click();await game.locator('#queueChassis button:enabled').first().waitFor();assert.equal(await game.locator('#queueChassis [aria-pressed=true]').getAttribute('data-art'),'rogue');
  await game.reload();
  // Recover the actual queued seat and check the server-selected host banner.
