@@ -32,47 +32,7 @@ for(const p of production){
   for(const raw of m[1].split(',')){
    const name=raw.trim().split(/\s+as\s+/).at(-1);
    if(!/^[A-Za-z_$][\w$]*$/.test(name))continue;
-   const escaped=name.replaceAll('(p=>/^scripts\/.*\.(?:js|mjs|py)$/.test(p)&&p!=='scripts/audit-cleanup.js');
-report('Standalone scripts without filename references (may be manual entry points)',tooling.filter(p=>!referrers(p).length));
-const art=files.filter(p=>/^assets\/.*\.(?:webp|png|jpg|jpeg|svg|ogg|wav|mp3)$/i.test(p));
-report('Assets without literal basename references (check dynamic atlases/manifests)',art.filter(p=>!referrers(p).length));
-const blobs=new Map();
-for(const line of git('ls-files','-s','-z').split('\0').filter(Boolean)){
- const m=line.match(/^\d+ ([a-f0-9]+) \d+\t([\s\S]+)$/);
- if(m&&art.includes(m[2])){const group=blobs.get(m[1])||[];group.push(m[2]);blobs.set(m[1],group);}
-}
-report('Byte-identical asset groups (keep distinct logical IDs if intentional)',[...blobs.values()].filter(a=>a.length>1).map(a=>a.join(' = ')));
-const version=JSON.parse(text.get('build.json')).version;
-const stale=[];
-for(const [p,s] of text){
- if(!(/^(src|server|scripts)\//.test(p)||p.endsWith('.html'))||!/\.(?:js|mjs|html)$/.test(p))continue;
- for(const v of new Set(s.match(/202\d-\d\d-\d\d-[a-z0-9-]+/g)||[]))if(v!==version)stale.push(p+' | '+v);
-}
-report('Date-style cache identifiers different from build.json (review context)',stale);
-const generated=files.filter(p=>/(?:^|\/)(?:node_modules|qa-artifacts|playwright-report|test-results|__pycache__)(?:\/|$)|\.py[co]$|(?:^|\/)\.DS_Store$/.test(p));
-report('Tracked local/generated output (should normally be ignored)',generated);
-if(generated.length)process.exitCode=1;
-,'\\(p=>/^scripts\/.*\.(?:js|mjs|py)$/.test(p)&&p!=='scripts/audit-cleanup.js');
-report('Standalone scripts without filename references (may be manual entry points)',tooling.filter(p=>!referrers(p).length));
-const art=files.filter(p=>/^assets\/.*\.(?:webp|png|jpg|jpeg|svg|ogg|wav|mp3)$/i.test(p));
-report('Assets without literal basename references (check dynamic atlases/manifests)',art.filter(p=>!referrers(p).length));
-const blobs=new Map();
-for(const line of git('ls-files','-s','-z').split('\0').filter(Boolean)){
- const m=line.match(/^\d+ ([a-f0-9]+) \d+\t([\s\S]+)$/);
- if(m&&art.includes(m[2])){const group=blobs.get(m[1])||[];group.push(m[2]);blobs.set(m[1],group);}
-}
-report('Byte-identical asset groups (keep distinct logical IDs if intentional)',[...blobs.values()].filter(a=>a.length>1).map(a=>a.join(' = ')));
-const version=JSON.parse(text.get('build.json')).version;
-const stale=[];
-for(const [p,s] of text){
- if(!(/^(src|server|scripts)\//.test(p)||p.endsWith('.html'))||!/\.(?:js|mjs|html)$/.test(p))continue;
- for(const v of new Set(s.match(/202\d-\d\d-\d\d-[a-z0-9-]+/g)||[]))if(v!==version)stale.push(p+' | '+v);
-}
-report('Date-style cache identifiers different from build.json (review context)',stale);
-const generated=files.filter(p=>/(?:^|\/)(?:node_modules|qa-artifacts|playwright-report|test-results|__pycache__)(?:\/|$)|\.py[co]$|(?:^|\/)\.DS_Store$/.test(p));
-report('Tracked local/generated output (should normally be ignored)',generated);
-if(generated.length)process.exitCode=1;
-);
+   const escaped=name.replaceAll('$','\\$');
    if([...s.matchAll(new RegExp('(?<![\\w$])'+escaped+'(?![\\w$])','g'))].length===1)unusedImports.push(p+' | '+name);
   }
  }
