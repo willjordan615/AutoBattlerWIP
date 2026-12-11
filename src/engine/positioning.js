@@ -5,13 +5,22 @@ import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
-import {METRICS,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {METRICS,BASE_WEIGHTS,STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
 
+// Diagnostic calibration adjusts only the chassis baseline. Drafted additions
+// remain exactly additive, and the target scorer never sees this adjustment.
+export function positionWeight(state,u,key){
+ const current=u.chassis.weights[key]||0;
+ const scale=state.positionBaselineScale?.[key];
+ if(scale==null||scale===1)return current;
+ const baseline=BASE_WEIGHTS[u.type][METRICS.indexOf(key)]||0;
+ return current+baseline*(scale-1);
+}
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
- if((state.aiExperiment??'production')!=='production'||!(u.chassis.weights.safety>0))return null;
+ if((state.aiExperiment??'production')!=='production'||!(positionWeight(state,u,'safety')>0))return null;
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  if(new Set(live.map(e=>e.owner)).size<2)return null;
  const threats=live.map(e=>{
@@ -114,7 +123,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  // Do not change standing/retreating opponent pressure or drafted weights.
  if(experiment==='production')features.safety-=.12*approachingThreat;
  features.safety-=1.5*encirclementRisk(encirclement,point);
- let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
+ let score=METRICS.reduce((sum,k)=>sum+positionWeight(state,u,k)*(features[k]||0),0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.
  // The preference is relative: a bold ranged build may stand its ground.
  // A coordinator attracts teammates toward a formation radius without overriding terrain or evasion.
@@ -125,9 +134,9 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   const excess=Math.max(0,distance(point,coordinator)-desired);
   score-=.65*coordinationStacks(coordinator)*Math.min(2,excess/100);
  }
- const mySafety=w.safety||0;
+ const mySafety=positionWeight(state,u,'safety');
  for(const ally of allies){
-  const theirSafety=ally.chassis.weights.safety||0;
+  const theirSafety=positionWeight(state,ally,'safety');
   const yielding=Math.max(0,mySafety-theirSafety);
   if(!yielding)continue;
   const separation=distance(point,ally),now=distance(u,ally);
@@ -188,8 +197,8 @@ export function holdingOpportunity(state,u,target,st,enemies){
  // Holding must not override deliberately extreme targeting weights: a
  // distance-focused fighter can press forward, a safety-focused one retreat.
  const w=u.chassis.weights;
- const preferenceScale=1+Math.max(0,(w.distance||0)-1)*.75+
-  Math.max(0,(w.safety||0)-1)*.75;
+ const preferenceScale=1+Math.max(0,positionWeight(state,u,'distance')-1)*.75+
+  Math.max(0,positionWeight(state,u,'safety')-1)*.75;
  return Math.max(0,inRangeBonus+incomingBonus+stableBonus-exposedPenalty-(tooNear?.17:0))/preferenceScale*(1+Math.min(1,(u.chassis.mods.patience||0)*.3));
 }
 // Support a real ally engagement, not merely an ally having selected a target.

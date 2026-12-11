@@ -4,7 +4,7 @@ import {radiusOf,ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r
 import {movementLine,clearLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {actorClearance,navigationPath,navigationCost,physicalLineClear ,recoverClearance} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
-import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
+import {cooperativeEngagement,positionWeight,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks,stats as statsForExposure} from './stats.js?v=engine-360-r16';
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
@@ -153,7 +153,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
  const clearance=recoverClearance(state,u,step);
  if(clearance&&!u.attack){u.navigation=null;u.assistedRoute=null;return clearance;}
- const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
+ const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=positionWeight(state,u,'safety');
  // Recovery and environmental goals use the same movement tick as combat.
  const unified=unifiedObjectives(state);
  const objective=unified?selectObjective(state,u,target,st,enemies,state.exploration?.goals?.[u.id]):null;

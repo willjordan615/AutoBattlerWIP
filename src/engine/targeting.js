@@ -72,7 +72,9 @@ export function standingsFeatures(state,u,e){
  if(w.roundElimination)result.roundElimination=(1-teamPercent(state,e.owner));
  if(w.underdog||state.standingsPressureWeight){
   const hps=opponents.map(i=>players[i].hp);
-  result.underdog=(players[e.owner].hp-Math.min(...hps))/Math.max(20,Math.max(...hps)-Math.min(...hps));
+  const gap=players[e.owner].hp-Math.min(...hps),span=Math.max(...hps)-Math.min(...hps);
+  result.underdog=gap/Math.max(20,span);
+  if(state.standingsPressureFloor)result.baselineUnderdog=gap/Math.max(state.standingsPressureFloor,span);
  }
  return result;
 }
@@ -192,7 +194,7 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
  }
  // Explicit diagnostic arm: additive, separate from drafted weights, neutral
  // in duels and equal standings. No additional stat or RNG changes.
- const standingsPressure=(state.standingsPressureWeight||0)*features.underdog;
+ const standingsPressure=(state.standingsPressureWeight||0)*(features.baselineUnderdog??features.underdog);
  situational+=standingsPressure;
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
  const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};

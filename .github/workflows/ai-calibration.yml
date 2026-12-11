@@ -1,0 +1,37 @@
+name: AI calibration and player behavior
+on:
+  push:
+    branches: [audit/ai-calibration-round2]
+  workflow_dispatch:
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/engine-ai-calibration.test.js tests/engine-standings-pressure.test.js tests/engine-tactical-profiles.test.js
+      - run: npm run audit:architecture
+  audit:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        arm: [control, standings10, standings20, gentle20, safetyLow, safetyHigh, allyLow, allyHigh, distanceLow, distanceHigh]
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ai-calibration-audit.js ${{ matrix.arm }} ${{ matrix.shard }}
+      - run: node scripts/tactic-identity-audit.js ${{ matrix.arm }} ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibration-${{ matrix.arm }}-${{ matrix.shard }}
+          path: audit-results/*.json
+          retention-days: 14
