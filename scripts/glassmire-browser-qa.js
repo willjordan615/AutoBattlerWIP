@@ -3,9 +3,10 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import {createApp} from '../server/index.js';
+import {createQuickPlay} from '../server/quick-play.js';
 import {ARENAS} from '../src/simulation.js';
 import {ARENA_SKINS} from '../src/browser/arena-skin-catalog.js';
-const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/glassmire';await mkdir(dir,{recursive:true});let browser;
+const server=createApp({service:createQuickPlay({drawHost:()=>0})});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/glassmire';await mkdir(dir,{recursive:true});let browser;
 const skins=[{id:'courtyard',label:'Original courtyard',assets:{}},...ARENA_SKINS];
 const selection=(m,layout)=>({skin:m.id,...Object.fromEntries(Object.entries(m.slots||{}).map(([k,s])=>{const v=s.values.filter(x=>x!=='none');return [k,v[layout%v.length]||s.default];}))});
 const parity=new Map();
@@ -133,5 +134,24 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  assert.equal(await game.locator('#armoryArenaPanel').isVisible(),false);
  assert.equal(await game.locator('#armory-fighter-top').isVisible(),true);
  console.log('Armory arena QA PASS: catalog, previews, saved equipment, no save on browse, return to game, responsive layout');
+ // Recover an actual Quick Play seat from Armory and check the server-selected host banner.
+ const hosting=await game.evaluate(async()=>{
+  const {QuickClient}=await import('/src/quick-client.js?v=arena-hosting-1');
+  const {loadGuest}=await import('/src/guest-client.js?v=2026-12-10-terrain-readability-5926');
+  let state;const client=new QuickClient({prepare:loadGuest,pollMs:1e9,onState:s=>state=s});
+  await client.start('rogue');if(state?.status!=='queued')throw Error('Expected queue');
+  if(!await client.setReady(true)||!state?.arenaHost)throw Error('Expected hosted match');
+  const result=state.arenaHost;client.stop(false);return result;
+ });
+ assert.equal(hosting.seat,0);assert.equal(hosting.selection.skin,chosen.id);assert.equal(hosting.selection.floor,floor);
+ await game.goto(origin+'/');
+ await game.locator('#arenaHostBanner').waitFor({state:'visible',timeout:30000});
+ assert.equal(await game.locator('#arenaHostName').textContent(),chosen.label);
+ assert.equal(await game.locator('#arenaHostPlayer').textContent(),'Hosted by '+hosting.name);
+ await game.screenshot({path:dir+'/arena-host-banner.png'});
+ await game.waitForFunction(async id=>{const {arenaSkinStatus}=await import('/src/browser/arena-skin.js?v=arena-skin-stage-4');return arenaSkinStatus().selection.skin===id&&arenaSkinStatus().ready;},chosen.id,{timeout:30000});
+ assert.deepEqual(await game.evaluate(()=>JSON.parse(localStorage.getItem('ab-arena-skin-v2'))),saved);
+ await game.locator('#arenaHostBanner').waitFor({state:'hidden',timeout:10000});
+ console.log('Arena hosting browser QA PASS: actual join, host snapshot, reconnect banner, equipped arena preserved');
 assert.equal(errors.length,0,errors.join('\n'));await writeFile(`${dir}/report.json`,JSON.stringify({cases,verified,budgets,environment,engineParity:true,shared,cues,gameMenu,errors},null,2));console.log('Shared arena browser QA PASS:',cases.length,'cases;',verified.length,'byte-verified HTTP assets');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -6,7 +6,7 @@ import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from 
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
 import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-10-terrain-readability-5926';
 import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-10-terrain-readability-5926';
-import {QuickClient,savedSession} from './quick-client.js?v=2026-12-10-terrain-readability-5926';
+import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
 import {makeArenaCatalog} from './browser/arena-skin-catalog.js?v=arena-skin-stage-4';
 import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-10-terrain-readability-5926';
 import {loadGuest} from './guest-client.js?v=2026-12-10-terrain-readability-5926';

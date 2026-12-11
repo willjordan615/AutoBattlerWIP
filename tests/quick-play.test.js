@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {memoryArenaHosting} from '../server/arena-hosting.js';
 import {createQuickPlay,RULES} from '../server/quick-play.js';
 import {createApp} from '../server/index.js';
 import {legal,canEquip,beginCombat,rankRound} from '../src/headless.js';
 import {STEP,tick} from '../src/simulation.js';
 import {QuickClient} from '../src/quick-client.js';
-function setup(overrides={}){let t=1000,n=0;const q=createQuickPlay({now:()=>t,makeSeed:()=>12345,makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9,...overrides}});return {q,advance:ms=>{t+=ms;q.pump();},now:()=>t};}
+function setup(overrides={},options={}){let t=1000,n=0;const q=createQuickPlay({now:()=>t,makeSeed:()=>12345,makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9,...overrides},...options});return {q,advance:ms=>{t+=ms;q.pump();},now:()=>t};}
 const join4=q=>Array.from({length:4},(_,i)=>q.join(['bruiser','rogue','ranged','bruiser'][i]));
 const pick=(q,token,s=q.get(token))=>q.pick(token,{uid:s.match.draft.pool[0].uid,slot:0,passiveSlot:0,revision:s.revision});
 test('first queue deadline does not reset; deadline fills remaining seats with bots',()=>{
@@ -101,7 +102,7 @@ test('miss penalty has a recoverable lower bound and no negative deadlines',()=>
 });
 
 test('finished guests can rejoin the same FIFO with newcomers and old leave cannot remove new seat',()=>{
- const {q,advance}=setup();
+ const arenaHosting=memoryArenaHosting();const {q,advance}=setup({},{arenaHosting,drawHost:()=>0});
  const guests=Array.from({length:5},(_,i)=>({id:'guest-'+i,name:'Guest-'+i}));
  const types=['rogue','ranged','bruiser','rogue'];
  const old=types.map((type,i)=>q.join(type,guests[i]));
@@ -113,6 +114,8 @@ test('finished guests can rejoin the same FIFO with newcomers and old leave cann
   s=read();
  }
  assert.equal(s.phase,'finished');
+ assert.equal(s.arenaHost.seat,0);assert.equal(arenaHosting.misses(guests[0].id),0);for(const g of guests.slice(1,4))assert.equal(arenaHosting.misses(g.id),1);
+ read();read();for(const g of guests.slice(1,4))assert.equal(arenaHosting.misses(g.id),1);
  const newcomer=q.join('bruiser',guests[4]);
  const replay=q.join(types[0],guests[0]);
  assert.equal(replay.queueDeadline,newcomer.queueDeadline);
