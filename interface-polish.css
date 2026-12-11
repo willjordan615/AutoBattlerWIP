@@ -358,3 +358,21 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 main:has(>#layout:is([data-phase=mode],[data-phase=queue])){position:relative;overflow-anchor:none}
 main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>:is(#graphicsLoading,#connectionNotice):not([hidden]){position:absolute;z-index:10;top:38px;left:8px;right:8px;margin:0 auto;max-width:460px;pointer-events:none}
 main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#connectionNotice:not([hidden]){background:#202a2cef;padding:5px 8px}
+
+/* The shared menu scene owns a fixed viewport. Status updates, dock scrolling,
+   and mobile browser chrome changes cannot independently displace the arena. */
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])){
+ box-sizing:border-box;height:100dvh;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;overflow:hidden
+}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
+ box-sizing:border-box;min-height:0;height:30px;margin:0;min-width:0;overflow:hidden
+}
+#layout:is([data-phase=mode],[data-phase=queue]){height:100%;min-height:0}
+/* Reveal only the incoming queue controls; never animate the canvas or its dock. */
+@keyframes queue-controls-enter{from{opacity:0}to{opacity:1}}
+#layout[data-phase=queue]:not([data-static-ui=true]) :is(#phaseInfo,#choices){
+ animation:queue-controls-enter 320ms cubic-bezier(.2,.65,.35,1) both
+}
+@media(prefers-reduced-motion:reduce){
+ #layout[data-phase=queue] :is(#phaseInfo,#choices){animation:none!important}
+}
