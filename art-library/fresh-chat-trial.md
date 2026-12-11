@@ -13,3 +13,5 @@ Headwear must be occlusion-safe for the current headFront overlay; inspect actua
 For apparel, prepare actual reference plates in a processing-only turn, generate one source in a separate turn, then fit it computationally in another. Never combine fit and new generation. See wearable-production.md.
 
 Reference preparation automatically includes rasterization, visual verification and usable image attachments. On Continue reload the latest skill and execute the current mode. Supply the next copy-ready request when a separate turn is necessary.
+
+Recognizable, desirable objects precede novelty. Use concrete garment concepts, never abstract shapes solely to differentiate from the catalog. Reject failed designs before fitting and inspect actual alpha.

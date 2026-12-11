@@ -24,3 +24,5 @@ Wearables: use wearable-occlusion.md before generating and fitting. Specify fron
 Follow wearable-production.md for apparel. A fit, crop, mask, preview or transfer request must not invoke image generation. Before requesting more artwork, finish the actual-pixel fitting turn. The rejected Rimeglass batch is not a positive reference.
 
 For wearable reference preparation, rasterize and visually verify real rig plates before handing off. Provide actual supported raster inputs, not SVG links alone. The next copy-ready instruction is part of the skill's output; see wearable-production.md.
+
+Before any generation assignment, choose a recognizable named object, plausible construction and purpose; novelty is not abstract shape invention. Inspect actual alpha and reject baked checkerboards or correct cleanly when practical. See catalog-novelty.md's recognizable-object gate.

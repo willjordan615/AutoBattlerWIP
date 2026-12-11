@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.9.5",
+  "skillVersion": "0.9.6",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -146,7 +146,9 @@
       "catalogNovelty": "pending",
       "themeIdentity": "pending",
       "wearableOcclusion": "pending",
-      "actualRigComposite": "pending"
+      "actualRigComposite": "pending",
+      "recognizableConstruction": "pending",
+      "trueAlpha": "pending"
     },
     "metrics": {
       "generationCalls": null,

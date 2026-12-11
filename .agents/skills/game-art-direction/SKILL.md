@@ -2,8 +2,8 @@
 name: game-art-direction
 description: Produce original game-compatible collectible art using practical single-asset or small-batch generation, verified individual file delivery, and actual-file previews.
 ---
-# Game art production — v0.9.5
-A collection request means production, not a marketing image. Default standard scope: 22–24 collectibles; choose an original theme if unspecified. Use built-in generation first. Multiple turns, small extraction sheets, and manual source reattachment are acceptable. Professional finished art matters more than backend workflow elegance. New collectibles must add genuinely new design concepts, not simply themed variants of the live catalog.
+# Game art production — v0.9.6
+A collection request means production, not a marketing image. Default standard scope: 22–24 collectibles; choose an original theme if unspecified. Use built-in generation first. Multiple turns, small extraction sheets, and manual source reattachment are acceptable. Professional finished art matters more than backend workflow elegance. New collectibles must be recognizable, desirable objects with distinct construction or silhouette, not themed duplicates or abstract forms invented for novelty. Plausible familiar garment types are welcome when materially distinct from the catalog.
 
 ## Required routes
 1. [Execution](references/full-collection-execution.md) and [practical generation](references/single-asset-generation.md): native generator first, useful batches, multi-turn handoff.
