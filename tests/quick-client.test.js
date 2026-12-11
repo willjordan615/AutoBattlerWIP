@@ -104,3 +104,8 @@ test('highlight changes stage private revision-bound intent without submitting a
   assert.equal(c.revision,4);
  }finally{c.stop(false);}
 });
+
+test('queued chassis update uses authenticated ready endpoint and does not rejoin',async()=>{
+ const calls=[],states=[];const c=new QuickClient({pollMs:1e9,onState:s=>states.push(s),fetcher:async(path,opts)=>{calls.push({path,opts});if(path.endsWith('join'))return response({token:'secret',status:'queued',type:'bruiser'});return response({status:'queued',ready:false,type:'rogue'});}});
+ try{await c.start('bruiser');assert.equal(await c.setReady(false,'rogue'),true);assert.deepEqual(JSON.parse(calls.at(-1).opts.body),{ready:false,type:'rogue'});assert.equal(states.at(-1).type,'rogue');assert.equal(calls.filter(x=>x.path.endsWith('join')).length,1);}finally{c.stop(false);}
+});

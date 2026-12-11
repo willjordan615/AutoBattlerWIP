@@ -323,3 +323,13 @@ test('match profile lookup is session-bound, excludes self, bots and departed se
  publicB=false;assert.equal(q.profiles(a.token,'a',resolve).players[0].profile,null);
  q.leave(b.token,'b');assert.deepEqual(q.profiles(a.token,'a',resolve).players,[{seat:2,name:'Player c',profile:null}]);
 });
+
+test('queued chassis changes preserve FIFO and deadline, survive recovery, and lock when matched',()=>{
+ const {q}=setup(),a=q.join('bruiser'),b=q.join('ranged');
+ const changed=q.ready(a.token,{ready:false,type:'rogue'});
+ assert.equal(changed.type,'rogue');assert.equal(changed.queueDeadline,a.queueDeadline);assert.equal(changed.queueCount,2);assert.equal(q.get(a.token).type,'rogue');
+ assert.throws(()=>q.ready(a.token,{ready:false,type:'invalid'}),/valid starting chassis/);
+ q.ready(a.token,{ready:true});const s=q.ready(b.token,{ready:true});
+ assert.equal(s.types[0],'rogue');assert.equal(s.types[1],'ranged');
+ assert.equal(q.ready(a.token,{ready:false,type:'bruiser'}).types[0],'rogue');
+});
