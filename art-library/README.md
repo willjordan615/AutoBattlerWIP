@@ -5,3 +5,5 @@ The [catalog](catalog.json) indexes 48 legacy fitted headwear, armor and outerwe
 v0.9 permits isolated assets and clean extraction groups, multi-turn processing and manual source reattachment. Individual verified delivery and actual-file preview assembly remain mandatory.
 
 Native generation first; attempt actual artwork and check output access. No additional paid services required. Use practical multi-turn handoffs; no hard first-file generation gate.
+
+v0.9.1 adds explicit next-asset recovery when the generator drifts, with optional narrow fresh-chat generation and source reattachment. Retain the existing collection checkpoint and independently transfer accepted files.

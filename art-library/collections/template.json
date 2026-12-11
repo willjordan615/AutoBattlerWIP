@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.9",
+  "skillVersion": "0.9.1",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -178,7 +178,8 @@
       "kind": "generate",
       "assetIds": [],
       "source": null,
-      "requiresAttachment": false
+      "requiresAttachment": false,
+      "recoveryRequest": null
     }
   }
 }
