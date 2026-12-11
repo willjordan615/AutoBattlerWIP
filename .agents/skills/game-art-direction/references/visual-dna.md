@@ -1,4 +1,4 @@
-# Visual DNA and canonical generation brief — v0.5
+# Visual DNA and canonical generation brief — v0.6
 Draft for owner calibration. The existing [binding miniature art direction](../../../../docs/agent-guides/miniature-art-direction.md) remains in force. This document adds concrete reference observations and generation controls; it is not permission to replace current character geometry.
 
 ## Reference ladder
