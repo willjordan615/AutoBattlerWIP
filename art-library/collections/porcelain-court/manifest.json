@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "id": "porcelain-court",
+  "name": "The Porcelain Court",
+  "status": "concept",
+  "skillVersion": "0.6",
+  "brief": {
+    "fantasy": "A court of ceramic artisans in a mountainside palace, where kiln-fired stoneware, carved cedar and glazed rooflines shape a whimsical martial tradition.",
+    "materials": [
+      "ivory porcelain",
+      "cobalt glaze",
+      "celadon",
+      "dark cedar",
+      "aged brass",
+      "woven silk"
+    ],
+    "palette": [
+      "warm ivory",
+      "muted slate blue",
+      "celadon",
+      "umber",
+      "brass",
+      "team-tint purple"
+    ],
+    "motifs": [
+      "scalloped tile edges",
+      "stepped eaves",
+      "broad ceramic inlays",
+      "woven seams"
+    ],
+    "lighting": "Warm upper-left highlights, low contrast matte arena floor.",
+    "exclusions": [
+      "repeated literal emblem",
+      "baked decoration",
+      "baked hazards",
+      "thin filigree"
+    ],
+    "designDirections": {
+      "bruiser": "Layered ceramic plates and lacquered guards",
+      "rogue": "Cedar and silk travel dress",
+      "ranged": "Glazed ceremonial scholar robes"
+    }
+  },
+  "references": [
+    {
+      "path": "docs/agent-guides/miniature-style-reference.webp",
+      "blob": "503b1ca5853a41b95774f32c5cd2b502f5d1f0e9",
+      "inspected": true
+    },
+    {
+      "path": "assets/art/armory-base.webp",
+      "blob": "cead8aefe6ccfc0570e6e4d999bc73e9898e46",
+      "inspected": true
+    },
+    {
+      "path": "assets/art/armory-head.webp",
+      "blob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+      "inspected": true
+    },
+    {
+      "path": "assets/art/armory-armor.webp",
+      "blob": "4d84b610ebc14921d2e1866e7fef6b64c1044399",
+      "inspected": true
+    },
+    {
+      "path": "assets/art/armory-outer.webp",
+      "blob": "048366ebc1d61b2999eb5a0a780163e1223256ab",
+      "inspected": true
+    }
+  ],
+  "anchors": {
+    "arena": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    },
+    "character": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    }
+  },
+  "targets": {
+    "head": 3,
+    "armor": 3,
+    "outer": 3,
+    "heldProp": 3,
+    "tabletopBase": 1,
+    "rearWall": 2,
+    "arenaTileset": 1,
+    "profileBackground": 1,
+    "profileFrame": 1,
+    "environmentDecoration": {
+      "min": 4,
+      "max": 4
+    }
+  },
+  "assetIds": [],
+  "terrainCoverage": [],
+  "layoutChecks": [],
+  "reviewLog": [],
+  "knownGaps": [
+    "No asset bytes or runtime validation at this checkpoint."
+  ],
+  "nextStep": "Generate individual repeatable floor component; preserve source, verify seams, stage independently before walls. Reference conditioning and runtime checks are pending.",
+  "pilot": {
+    "required": {
+      "head": 1,
+      "armor": 1,
+      "outer": 1,
+      "rearWall": 1
+    },
+    "items": [],
+    "status": "not-requested",
+    "review": {
+      "owner": "pending",
+      "referenceConditioning": "pending",
+      "armoryZoom": "pending",
+      "mobileCombat": "pending",
+      "combatCloseup": "pending",
+      "wallInContext": "pending",
+      "actualVisibleRendering": "pending",
+      "httpBytes": "pending",
+      "motionAndTint": "pending",
+      "arenaInContext": "pending",
+      "themeWithoutLiteralEmblem": "pending",
+      "individualTransfer": "pending",
+      "tileSeams": "pending",
+      "separateEnvironmentAssets": "pending"
+    },
+    "metrics": {
+      "generationCalls": null,
+      "rejectedOutputs": null,
+      "revisionRounds": null,
+      "manualCorrections": null,
+      "transferAttempts": null,
+      "elapsedMinutes": null
+    },
+    "blockers": [],
+    "sequence": [
+      "arenaTileset",
+      "rearWall",
+      "environmentDecoration",
+      "head",
+      "armor",
+      "outer"
+    ],
+    "deliveryCheckpoints": [],
+    "supportingArenaFiles": [],
+    "supportRequired": {
+      "arenaTileset": 1,
+      "environmentDecoration": 1
+    }
+  },
+  "separatePipelines": [
+    "animation",
+    "particle-appearance",
+    "profile-title"
+  ],
+  "arenaKit": {
+    "tilesetId": null,
+    "rearWallIds": [],
+    "decorationIds": [],
+    "tileComponents": [],
+    "assemblyEvidence": []
+  },
+  "mode": "standard",
+  "execution": {
+    "status": "in-progress",
+    "branch": "art/porcelain-court",
+    "baseCommit": "a061b1cefd81325acb9c91044c57a91840474322",
+    "lastVerifiedCommit": null,
+    "plannedIds": [
+      "porcelain-tileset-courtyard",
+      "porcelain-wall-kiln-gallery",
+      "porcelain-wall-moon-gate",
+      "porcelain-deco-glazed-sconce",
+      "porcelain-deco-woven-scroll",
+      "porcelain-deco-cedar-bracket",
+      "porcelain-deco-ceramic-planter",
+      "porcelain-head-kiln-guard",
+      "porcelain-head-traveler-cap",
+      "porcelain-head-scholar-hat",
+      "porcelain-armor-glazed-lamellar",
+      "porcelain-armor-lacquer-vest",
+      "porcelain-armor-silk-coat",
+      "porcelain-outer-shoulder-tiles",
+      "porcelain-outer-travel-sash",
+      "porcelain-outer-scholar-mantle",
+      "porcelain-gear-ceramic-shield",
+      "porcelain-gear-lacquer-daggers",
+      "porcelain-gear-glazed-staff",
+      "porcelain-base-glazed-pedestal",
+      "porcelain-profile-courtyard",
+      "porcelain-profile-porcelain-frame"
+    ],
+    "items": [],
+    "deliveryCheckpoints": [],
+    "review": {
+      "owner": "pending",
+      "referenceConditioning": "pending",
+      "armoryZoom": "pending",
+      "mobileCombat": "pending",
+      "combatCloseup": "pending",
+      "wallInContext": "pending",
+      "actualVisibleRendering": "pending",
+      "httpBytes": "pending",
+      "motionAndTint": "pending",
+      "arenaInContext": "pending",
+      "themeWithoutLiteralEmblem": "pending",
+      "individualTransfer": "pending",
+      "tileSeams": "pending",
+      "separateEnvironmentAssets": "pending",
+      "profileInContext": "pending",
+      "heldGearFit": "pending",
+      "baseOwnership": "pending",
+      "bothRearWalls": "pending",
+      "multipleLayouts": "pending"
+    },
+    "metrics": {
+      "generationCalls": null,
+      "rejectedOutputs": null,
+      "revisionRounds": null,
+      "manualCorrections": null,
+      "transferAttempts": null,
+      "elapsedMinutes": null
+    },
+    "blockers": [],
+    "sequence": [
+      "arenaTileset",
+      "rearWall",
+      "environmentDecoration",
+      "head",
+      "armor",
+      "outer",
+      "heldProp",
+      "tabletopBase",
+      "profileBackground",
+      "profileFrame"
+    ]
+  }
+}
