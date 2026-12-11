@@ -1,4 +1,4 @@
-# Art production — v0.9.2
+# Art production — v0.9.5
 Start: "Produce a thematic collection for AutoBattlerWIP using our art production skill. Surprise me with the theme."
 Use built-in generation. Full standard scope; work in practical individual assets or clean extraction groups across requests. Process actual source, upload individual verified binaries and assemble actual previews. If the generation turn ends, user can say "Continue"; if source bytes are inaccessible, ask for original attachment. Do not restart the theme. No promotional boards or fictional game content. No paid generation or unapproved release.
 Resume: "Continue" or "Resume [collection]." Load current checkpoint and process pending source before generating unrelated art.
@@ -11,3 +11,5 @@ Inspect the actual current category atlas before choosing new designs; specify g
 Headwear must be occlusion-safe for the current headFront overlay; inspect actual fitted preview before extending apparel. See wearable-occlusion.md.
 
 For apparel, prepare actual reference plates in a processing-only turn, generate one source in a separate turn, then fit it computationally in another. Never combine fit and new generation. See wearable-production.md.
+
+Reference preparation automatically includes rasterization, visual verification and usable image attachments. On Continue reload the latest skill and execute the current mode. Supply the next copy-ready request when a separate turn is necessary.

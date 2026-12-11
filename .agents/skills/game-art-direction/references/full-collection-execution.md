@@ -1,4 +1,4 @@
-# Collection execution — v0.9.2
+# Collection execution — v0.9.5
 Default standard targets in collection-production.md (22–24). Smaller pilot only on explicit request. Use practical generation and multi-turn delivery in single-asset-generation.md. No routine approval pauses, paid external generation, gameplay/economy change or unapproved publication.
 
 1. Inspect current repository, real reference pixels and relevant renderer geometry. Brief in a few lines: materials, shape vocabulary, palette. Start/resume isolated staging branch and minimal manifest. Read binary transfer route; attempt native generation without making exact prompt control or direct conditioning prerequisites.
@@ -10,3 +10,5 @@ Default standard targets in collection-production.md (22–24). Smaller pilot on
 Before expanding any wearable category, perform a real fitted occlusion preview of the representative first item under wearable-occlusion.md. This is a technical checkpoint, not a mandatory owner approval pause.
 
 Use wearable-production.md for the first representative of each wearable category. Separate reference preparation, generation and computational fit turns; do not ask the generator to make fitted previews. A rejected batch does not advance inventory or provide positive references.
+
+Reference preparation includes rasterization and actual visual inspection, not merely committed SVG links. Complete that gate automatically per wearable-production.md. On each processing turn, provide the next copy-ready operation; on Continue reload current main skill and execute the pending step without requiring user-authored technical instructions.

@@ -3,7 +3,7 @@
   "id": "example-theme",
   "name": "Example theme (template only)",
   "status": "concept",
-  "skillVersion": "0.9.4",
+  "skillVersion": "0.9.5",
   "brief": {
     "fantasy": "",
     "materials": [],
@@ -183,9 +183,17 @@
       "assetIds": [],
       "source": null,
       "requiresAttachment": false,
-      "recoveryRequest": null
+      "recoveryRequest": null,
+      "nextRequest": null
     },
     "conceptChecks": [],
-    "wearableMode": "prepare-reference"
+    "wearableMode": "prepare-reference",
+    "referencePreparation": {
+      "status": "pending",
+      "sourceRevision": null,
+      "rasterFiles": [],
+      "visualCheck": "pending",
+      "conditioning": "pending"
+    }
   }
 }

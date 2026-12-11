@@ -1,4 +1,4 @@
-# Practical generation and multi-turn delivery — v0.9.2
+# Practical generation and multi-turn delivery — v0.9.5
 The user accepts a multi-request, manual-assisted, or inelegant development workflow. Professional end-user artwork, compatibility and rendering quality matter more than a seamless internal workflow. A collection request authorizes a whole collection, not a guarantee that one response can deliver it. Work in useful stages; make the next user action simple.
 
 ## Generation
@@ -22,3 +22,5 @@ Wearables: use wearable-occlusion.md before generating and fitting. Specify fron
 
 ## Separate processing and generation
 Follow wearable-production.md for apparel. A fit, crop, mask, preview or transfer request must not invoke image generation. Before requesting more artwork, finish the actual-pixel fitting turn. The rejected Rimeglass batch is not a positive reference.
+
+For wearable reference preparation, rasterize and visually verify real rig plates before handing off. Provide actual supported raster inputs, not SVG links alone. The next copy-ready instruction is part of the skill's output; see wearable-production.md.

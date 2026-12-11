@@ -8,3 +8,5 @@ Use actual generated and processed asset files, not new image generation, for al
 For wearable reviews apply wearable-occlusion.md. Demonstrate actual head/face opening, hair/beard and far-side brim occlusion with the current renderer or explicitly labeled real-pixel composite. Record layer support gaps separately.
 
 A fitting or preview request is processing-only. Never call image generation to assemble existing pixels. Use the real base/overlay and actual transform; if unavailable request source bytes. See wearable-production.md.
+
+Reference plates are not verified by repository readback alone. Inspect actual rendered raster pixels and preserve their provenance, dimensions and any approximations; see wearable-production.md.
