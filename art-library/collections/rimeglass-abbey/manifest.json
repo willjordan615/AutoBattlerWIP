@@ -660,6 +660,55 @@
           83
         ],
         "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
+      },
+      {
+        "id": "rimeglass-head-warden",
+        "name": "Winter pilgrim felt cap",
+        "status": "diagnostic-fit-pending",
+        "source": {
+          "fileId": "file_000000007008822fa2e0c38db0e46f11",
+          "dimensions": [
+            1536,
+            1024
+          ],
+          "sha256": "fee0780ff7608a4d6e422880b700d00f50b7b6b3e78379008ab9ea66ec343269"
+        },
+        "master": {
+          "fileId": "file_0000000039d4822f9ef0e105aa0877ef",
+          "filename": "rimeglass-felt-cap-master.png",
+          "dimensions": [
+            1072,
+            768
+          ],
+          "crop": [
+            241,
+            106,
+            1313,
+            874
+          ]
+        },
+        "diagnostic": {
+          "path": "art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-fit-proxy.webp",
+          "gitBlob": "be6e7aeb98a7cb866a79fdf6397fa67835aa2929",
+          "dimensions": [
+            146,
+            105
+          ],
+          "bytes": 4040
+        },
+        "runtime": {
+          "filename": "rimeglass-felt-cap-runtime-candidate.webp",
+          "dimensions": [
+            292,
+            210
+          ],
+          "bytes": 13744,
+          "gitBlob": "cbbc8a8a8dfeea873b38d269d0ae8ff7594e57c6",
+          "sha256": "9f167e0c5e92d5e8e0cddb2d677075caf3be97fac25c64dca17eef72fb0fb48e",
+          "status": "local only"
+        },
+        "processing": "True source alpha, remap alpha 16..253 to 0..255, clear transparent RGB, crop; no redraw. Original preserved.",
+        "validation": "Recognizable felt cap, actual face fit pending."
       }
     ],
     "deliveryCheckpoints": [
@@ -743,7 +792,7 @@
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "Next native generation: one recognizable winter pilgrim felt cap foreground overlay. Use existing inspected right-facing PNG geometry as visual reference; actual generator conditioning unconfirmed, exploratory source until fit. Genuine alpha preferred; otherwise uniform solid neutral background. No character, fitting illustration or other items.",
+      "source": "Inspect actual-file fitted diagnostic comparisons from staging workflow; choose placement or reject; transfer 2x derivative, mask and master after fit review.",
       "requiresAttachment": false
     },
     "catalogNovelty": {

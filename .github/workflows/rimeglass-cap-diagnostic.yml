@@ -1,0 +1,58 @@
+name: Rimeglass cap diagnostic fit
+on:
+  push:
+    branches: ['art/rimeglass-abbey']
+    paths: ['.github/workflows/rimeglass-cap-diagnostic.yml']
+permissions:
+  contents: write
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Actual-file overlay fit
+        run: |
+          python - <<'PY'
+          from PIL import Image,ImageDraw,ImageFont
+          from pathlib import Path
+          root=Path('art-library/collections/rimeglass-abbey')
+          base=Image.open(root/'references/headwear-neutral.png').convert('RGBA')
+          cap=Image.open(root/'candidates/rimeglass-felt-cap-fit-proxy.webp').convert('RGBA')
+          assert base.size==(960,976) and cap.size==(146,105)
+          # Same native coordinate system, no generated anatomy, no new layer.
+          board=Image.new('RGB',(1200,620),'#e9e5dd')
+          draw=ImageDraw.Draw(board)
+          for i,(x,y) in enumerate([(53,-5),(53,-13),(53,3)]):
+              # extra top margin preserves negative destinations
+              canvas=Image.new('RGBA',(960,1072))
+              canvas.alpha_composite(base,(0,96))
+              overlay=cap.resize((584,420),Image.Resampling.LANCZOS)
+              canvas.alpha_composite(overlay,(x*4,y*4+96))
+              # review actual fallback eye regions
+              eyes=[(148,81,7,14),(175,76,5,13),(143,77,16,4),(172,73,10,4)]
+              occluded=0
+              for ex,ey,ew,eh in eyes:
+                  for v in range(ey,ey+eh):
+                      for u in range(ex,ex+ew):
+                          if x<=u<x+146 and y<=v<y+105 and cap.getpixel((u-x,v-y))[3]>127: occluded+=1
+              print((x,y,146,105),'eye pixels occluded:',occluded)
+              canvas.save(root/f'references/felt-cap-fit-{i}.png')
+              display=canvas.resize((400,447),Image.Resampling.LANCZOS)
+              board.paste(display,(i*400,30),display)
+              # battle scale: 76*1.27/225
+              small=canvas.resize((103,115),Image.Resampling.LANCZOS)
+              board.paste(small,(i*400+148,485),small)
+              draw.text((i*400+12,8),f'Fit {i+1}: dest [{x}, {y}, 146, 105] | eye occlusion {occluded}',fill='#222')
+          board.save(root/'references/felt-cap-fit-comparison.png')
+          PY
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add art-library/collections/rimeglass-abbey/references/felt-cap-fit-*.png
+          git commit -m 'Add actual-pixel cap fitting comparisons'
+          git push
