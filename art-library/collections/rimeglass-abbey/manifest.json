@@ -3,7 +3,7 @@
   "id": "rimeglass-abbey",
   "name": "Rimeglass Abbey",
   "status": "in-production",
-  "skillVersion": "0.9.4",
+  "skillVersion": "0.9.6",
   "brief": {
     "fantasy": "High mountain monastery of glassworkers and winter pilgrims; slate cloisters, frosted blue ceramic, pale limestone and aged bronze.",
     "materials": [
@@ -129,6 +129,14 @@
         "file_0000000083a4822fb9ff82c187cc7644",
         "file_00000000e6b4822faeaadaaefece7bc4"
       ]
+    },
+    {
+      "date": "2026-12-10",
+      "status": "rejected-concept-and-source",
+      "reason": "Owner rejected furnace-tender folded crest as unrecognizable headwear; v0.9.6 documents baked checkerboard and fully opaque alpha. No fitting or catalog acceptance.",
+      "sourceIds": [
+        "file_000000009d14822fab61621fd68b0606"
+      ]
     }
   ],
   "knownGaps": [
@@ -138,7 +146,7 @@
     "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
     "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Inspect actual generated source and computationally fit to verified PNG/rig geometry; no generated preview. Verify occlusion, fit and catalog novelty before more wearable generation.",
+  "nextStep": "Inspect next source for recognizable cap construction and actual alpha. If viable extract and computationally fit against existing reference; do not generate other wearables before review.",
   "pilot": {
     "required": {
       "head": 1,
@@ -731,26 +739,27 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "generate",
+      "kind": "process",
       "assetIds": [
         "rimeglass-head-warden"
       ],
-      "source": "One isolated foreground overlay; actual PNG plates visually inspected and displayed in conversation. Reference-conditioning injection not independently verifiable. Preserve right-facing 3q, forehead only, no face or rear underside. Next turn computational fit only.",
+      "source": "Next native generation: one recognizable winter pilgrim felt cap foreground overlay. Use existing inspected right-facing PNG geometry as visual reference; actual generator conditioning unconfirmed, exploratory source until fit. Genuine alpha preferred; otherwise uniform solid neutral background. No character, fitting illustration or other items.",
       "requiresAttachment": false
     },
     "catalogNovelty": {
       "head": {
-        "status": "single-new-concept-selected",
+        "status": "new-recognizable-concept-selected",
         "liveAtlasBlob": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
         "concepts": [
           {
             "id": "rimeglass-head-warden",
-            "name": "Furnace-tender's baffled cap",
+            "name": "Winter pilgrim's felt cap",
             "closest": [
-              "head-03",
-              "head-15"
+              "head-12",
+              "head-15",
+              "head-05"
             ],
-            "difference": "Asymmetric low fitted crown with three overlapping broad angled refractory-cloth baffles sweeping toward the rear (left of image), exposed right-facing face, no brim underside, no round lenses, no hood, no crown spikes. A practical heat-deflecting folded work cap, purple woven material, pale ceramic reinforced folded edge, small bronze seam fastener."
+            "difference": "Low rounded flat-topped felt crown and broad continuous turned-up wool cuff, small bronze side clasp. No visor, feather, pointed peak, full hood or face covering. Familiar winter travel garment; distinctive cuff and squat crown."
           }
         ]
       }
