@@ -109,9 +109,10 @@
     "Three small component binaries verified; larger floor/walls, masters and other collectibles not transferred.",
     "No full tileset certification or runtime integration yet.",
     "Generation misrouting persists; use narrow explicit fresh asset instruction on continuation.",
-    "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c."
+    "Local ZIP includes all accepted current originals, derivatives, previews, and checksums; file_00000000886c822fac13c590c0a9191c.",
+    "Five decoration masters and 2x runtime files generated and preserved in rimeglass-environment-decorations.zip (file_0000000097c4822f9c8b73d1b317a163), with checksums and previews; no decoration binary verified on GitHub yet."
   ],
-  "nextStep": "Resume Rimeglass Abbey independent decorations; continue verified large binary transfer and engine staging. Do not reuse rejected Tanuki art.",
+  "nextStep": "Transfer the existing five decoration binaries and masters; finish prior arena delivery and integration checks, then generate fitted headwear. Do not regenerate accepted decorations.",
   "pilot": {
     "required": {
       "head": 1,
@@ -181,6 +182,16 @@
         "kind": "actual-file surface composition; not engine",
         "fileId": "file_000000009d9c822fb2c1864ae8c7eb73",
         "wall": "glassworks"
+      },
+      {
+        "kind": "actual-file wall/floor/decoration composition",
+        "wall": "cloister",
+        "fileId": "file_00000000abd0822f893fcc150eef305e"
+      },
+      {
+        "kind": "actual-file wall/floor/decoration composition",
+        "wall": "glassworks",
+        "fileId": "file_000000006830822f9a08c0455589133c"
       }
     ]
   },
@@ -425,6 +436,196 @@
           "kind": "actual-file floor/wall composition, no engine or units"
         },
         "validation": "True alpha; extracted bounding box; fitted 720x112 at runtime, 2x derivative; visually checked actual-file surface preview. Engine and binary transfer pending."
+      },
+      {
+        "id": "rimeglass-decoration-sconce",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_000000006938822f9f370c1fe610825e",
+          "dimensions": [
+            1536,
+            1024
+          ]
+        },
+        "master": {
+          "fileId": "file_00000000bcf8822f89a6b07a67c45b8a",
+          "filename": "rimeglass-sconce-master.png",
+          "dimensions": [
+            285,
+            483
+          ]
+        },
+        "runtime": {
+          "filename": "rimeglass-sconce.webp",
+          "dimensions": [
+            64,
+            108
+          ],
+          "bytes": 4230,
+          "gitBlob": "b4b4ed730f27a054061df2c2e8f9679032de0562"
+        },
+        "worldSize": [
+          32,
+          54
+        ],
+        "mountAnchor": "center of fixture bounding box; rear wall local coordinates; no collision",
+        "previewPosition": [
+          128,
+          53
+        ],
+        "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
+      },
+      {
+        "id": "rimeglass-decoration-bell",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_000000006938822f9f370c1fe610825e",
+          "dimensions": [
+            1536,
+            1024
+          ]
+        },
+        "master": {
+          "fileId": "file_00000000ca64822f85bac1da135e8339",
+          "filename": "rimeglass-bell-master.png",
+          "dimensions": [
+            387,
+            451
+          ]
+        },
+        "runtime": {
+          "filename": "rimeglass-bell.webp",
+          "dimensions": [
+            94,
+            110
+          ],
+          "bytes": 5980,
+          "gitBlob": "f5be2abf5b6492d31f628235294a33f168043b4a"
+        },
+        "worldSize": [
+          47,
+          55
+        ],
+        "mountAnchor": "center of fixture bounding box; rear wall local coordinates; no collision",
+        "previewPosition": [
+          360,
+          44
+        ],
+        "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
+      },
+      {
+        "id": "rimeglass-decoration-tapestry",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_000000006938822f9f370c1fe610825e",
+          "dimensions": [
+            1536,
+            1024
+          ]
+        },
+        "master": {
+          "fileId": "file_00000000484c822f8f740e1272f15c57",
+          "filename": "rimeglass-tapestry-master.png",
+          "dimensions": [
+            456,
+            537
+          ]
+        },
+        "runtime": {
+          "filename": "rimeglass-tapestry.webp",
+          "dimensions": [
+            140,
+            166
+          ],
+          "bytes": 8834,
+          "gitBlob": "c21038b0de58b78814ecc5d074736838ded736e1"
+        },
+        "worldSize": [
+          70,
+          83
+        ],
+        "mountAnchor": "center of fixture bounding box; rear wall local coordinates; no collision",
+        "previewPosition": [
+          128,
+          51
+        ],
+        "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
+      },
+      {
+        "id": "rimeglass-decoration-reliquary",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_000000006938822f9f370c1fe610825e",
+          "dimensions": [
+            1536,
+            1024
+          ]
+        },
+        "master": {
+          "fileId": "file_000000002df4822fae9ca8bbb6ab1e27",
+          "filename": "rimeglass-reliquary-master.png",
+          "dimensions": [
+            383,
+            525
+          ]
+        },
+        "runtime": {
+          "filename": "rimeglass-reliquary.webp",
+          "dimensions": [
+            94,
+            128
+          ],
+          "bytes": 6028,
+          "gitBlob": "58a7b891c714463962bcbaf4c9a7c85ae609aaf0"
+        },
+        "worldSize": [
+          47,
+          64
+        ],
+        "mountAnchor": "center of fixture bounding box; rear wall local coordinates; no collision",
+        "previewPosition": [
+          602,
+          56
+        ],
+        "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
+      },
+      {
+        "id": "rimeglass-decoration-planter",
+        "status": "processed-local-not-transferred",
+        "source": {
+          "fileId": "file_000000006938822f9f370c1fe610825e",
+          "dimensions": [
+            1536,
+            1024
+          ]
+        },
+        "master": {
+          "fileId": "file_00000000aa08822fb07fd80633e4b4d9",
+          "filename": "rimeglass-planter-master.png",
+          "dimensions": [
+            562,
+            372
+          ]
+        },
+        "runtime": {
+          "filename": "rimeglass-planter.webp",
+          "dimensions": [
+            112,
+            74
+          ],
+          "bytes": 5360,
+          "gitBlob": "f89d7618d7a06529909fbbdb9a4290018d4d6558"
+        },
+        "worldSize": [
+          56,
+          37
+        ],
+        "mountAnchor": "center of fixture bounding box; rear wall local coordinates; no collision",
+        "previewPosition": [
+          602,
+          83
+        ],
+        "validation": "Separate alpha-connected source region cropped with 6px clearance; true alpha, invisible RGB cleared; 2x WebP quality 88. Actual-file wall composition visually inspected; engine and delivery pending. Full checksums in ZIP."
       }
     ],
     "deliveryCheckpoints": [
@@ -471,7 +672,7 @@
       "generatedExtractableAssets": "pending"
     },
     "metrics": {
-      "generationCalls": 4,
+      "generationCalls": 5,
       "rejectedOutputs": 2,
       "revisionRounds": null,
       "manualCorrections": null,
@@ -504,7 +705,7 @@
       "byteAccess": "available; direct verified small blob transfer succeeded"
     },
     "pendingOperation": {
-      "kind": "generate",
+      "kind": "transfer",
       "assetIds": [
         "rimeglass-decoration-sconce",
         "rimeglass-decoration-bell",
@@ -512,7 +713,7 @@
         "rimeglass-decoration-reliquary",
         "rimeglass-decoration-planter"
       ],
-      "source": "Independent small environment fixture source, no promotional sheet or characters. First group: bronze wall sconce and monastery bell. Continue transferring pending large binaries separately.",
+      "source": "rimeglass-environment-decorations.zip; original and separate masters plus 2x runtime WebP, checksums, wall previews. Transfer independently, then proceed with fitted apparel.",
       "requiresAttachment": false
     }
   }
