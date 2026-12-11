@@ -17,6 +17,7 @@ import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainTeamworkEnabled,hazardPosition,wakeTeamProposal,rallyTravelProposal,teamTerrainEnded} from './terrain-decisions.js?v=engine-360-r16';
 import {opportunityProposals,opportunityEnded} from './opportunity-recognition.js?v=engine-360-r16';
+import {hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 import {groundCastProposal} from './ground-cast.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -333,6 +334,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
 export function selectObjective(state,u,target,st,enemies,goal=null){
  if(!unifiedObjectives(state))return null;
  const previous=u.objectivePlan;
+ const staleCapability=previous?.kind==='ground-cast'&&!hasReasoning(state,u,'hazardousGroundPlacement');
  const hasTarget=!!target,previousTarget=previous?.contextTarget??null;
  const contextChanged=previousTarget!==(target?.id??null)||!!previous?.contextGoal!==!!goal||
   (goal&&previous?.contextGoal&&distance(goal,previous.contextGoal)>12);
@@ -343,8 +345,8 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const teamChoice=['ground-cast','rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
- if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
- if(previous&&!urgentGround&&!teamRefresh&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!['recuperate','observe'].includes(previous.kind)&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
+ if(previous?.evaluatedAt===state.time&&!staleCapability&&!contextChanged&&committed===!!previous.locked)return previous;
+ if(previous&&!staleCapability&&!urgentGround&&!teamRefresh&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!['recuperate','observe'].includes(previous.kind)&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
  const memory=refinedObjectives(state)?updateObjectiveMemory(state,u,previous,objectiveCompetence(u)):{};
  // Hysteresis gives a useful choice time to work, but never keeps invalid

@@ -3,9 +3,11 @@
 import {distance,attackLine,projectileLine} from './geometry.js?v=engine-360-r16';
 import {PROJECTILE_RADIUS,radiusOf} from './config.js?v=engine-360-r16';
 import {groundDanger,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
+import {hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 import {hazardousRadius} from './effects.js?v=engine-360-r16';
 export function groundCastProposal(state,u,st,enemies){
  if(state.hazardousGroundCast===false||(state.aiExperiment??'production')!=='production'||st.delivery!=='projectile'||!u.chassis.mods.hazardous||u.cd>0||u.attack)return null;
+ if(!hasReasoning(state,u,'hazardousGroundPlacement'))return null;
  if(groundDanger(state,u,u,1)>=1||u.effectActivations?.hazardous?.until>state.time)return null;
  const direct=e=>distance(u,e)<=st.range&&attackLine(u,e,state.arena,st);
  const directAvailable=enemies.some(direct);
