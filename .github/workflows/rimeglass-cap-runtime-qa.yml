@@ -1,0 +1,38 @@
+name: Rimeglass cap runtime QA
+on:
+  push:
+    branches: ['art/rimeglass-abbey']
+    paths: ['.github/workflows/rimeglass-cap-runtime-qa.yml']
+permissions:
+  contents: write
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 'd1b8cdda97effff7f88d9e93cbaa13cc68eca61c'
+          path: current-runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare isolated current-runtime checkout
+        run: |
+          mkdir -p current-runtime/art-library/collections/rimeglass-abbey/{candidates,references}
+          cp art-library/collections/rimeglass-abbey/candidates/rimeglass-felt-cap-{runtime-candidate.webp,mask.png} current-runtime/art-library/collections/rimeglass-abbey/candidates/
+          cp art-library/collections/rimeglass-abbey/references/runtime-qa.mjs current-runtime/
+          cd current-runtime
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium --with-deps
+          node runtime-qa.mjs
+      - name: Preserve actual runtime results on staging branch
+        run: |
+          cp current-runtime/art-library/collections/rimeglass-abbey/references/felt-cap-runtime-qa.* art-library/collections/rimeglass-abbey/references/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add art-library/collections/rimeglass-abbey/references/felt-cap-runtime-qa.*
+          git commit -m 'Record actual shared renderer felt cap QA'
+          git push
