@@ -1,4 +1,4 @@
-import {createGlassmireSkin} from './browser/glassmire-skin.js?v=glassmire-stage-1';
+import {createArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-2';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-10-terrain-readability-5926';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-10-terrain-readability-5926';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './armory-motion.js?v=2026-12-10-terrain-readability-5926';
@@ -60,7 +60,7 @@ export function standeeWeaponPoint(piece,time,animate=true,outfit=STARTER_OUTFIT
 }
 export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>{},loadArmory}={}){
  const stages=new Map(),obstacleSprites=new Map();
- const skin=createGlassmireSkin(()=>{invalidateTerrain();onReady();});
+ const skin=createArenaSkin(()=>{invalidateTerrain();onReady();});
  const armory=createArmoryRenderer({makeCanvas,onReady,frameLimit:256,...(loadArmory?{load:loadArmory}:{})});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
