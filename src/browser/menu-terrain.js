@@ -47,9 +47,9 @@ export function createMenuTerrain(battle){
  }
  return {update,tap,selection,get pending(){return pending;},get next(){return next;},get count(){return patches.length;}};
 }
-import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-10-terrain-readability-5926';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-10-terrain-readability-5926';
-import {BUDGETS} from './vfx-particles.js?v=2026-12-10-terrain-readability-5926';
+import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-11-kagi-fort-5927';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-11-kagi-fort-5927';
+import {BUDGETS} from './vfx-particles.js?v=2026-12-11-kagi-fort-5927';
 // Soft circular decals match the actual ground-effect radius.
 const STYLES=Object.freeze({
  periodic:{rgb:'146,110,102',alpha:.045},
