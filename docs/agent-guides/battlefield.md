@@ -4,6 +4,8 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 
 ## Redraw direction
 
+For new thematic arena skins use [game art direction](../../.agents/skills/game-art-direction/SKILL.md) and its collection production contract. Keep visual skin, rear wall variations, floor/decor and semantic terrain coverage independent from gameplay layout. Ordinary rendering fixes do not need the creative workflow.
+
 Follow [binding miniature art direction](miniature-art-direction.md) for new environment, supporting art and team indicators. Preserve all existing particle effects, semantic cues, exact arena geometry and gameplay; these existing rendering notes describe the current implementation.
 
 ## Effects and semantic cues

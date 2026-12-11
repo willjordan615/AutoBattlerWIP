@@ -1,4 +1,4 @@
-# Visual DNA and canonical generation brief — v0.1
+# Visual DNA and canonical generation brief — v0.2
 Draft for owner calibration. The existing [binding miniature art direction](../../../../docs/agent-guides/miniature-art-direction.md) remains in force. This document adds concrete reference observations and generation controls; it is not permission to replace current character geometry.
 
 ## Reference ladder
@@ -24,4 +24,4 @@ Avoid: realistic anatomy, 3D-render look, plastic mannequin styling, anime-style
 ## Candidate critique
 Compare at equal scale: (a) owner-approved lineup, (b) current neutral assembly, (c) proposed asset, (d) mixed outfit, (e) actual mobile gameplay. Say specifically what matches and what drifts; do not pass a design because it is attractive at large size alone. For revisions preserve all accepted properties and identify the single requested change. Store approved references with hashes and review evidence; rejected examples should name the failure and correction, not be silently reused as positive references.
 
-First pilot: choose one distinctive head/armor/outerwear collection collaboratively; start with a single hero piece and validate it before expanding. Collection names, palette and design motifs are intentionally undecided.
+First pilot: choose a theme and produce the paired arena and character anchors following [collection production](collection-production.md). Environment visual language uses the same bold shape language and warm highlights, with lower contrast and detail on the playable floor, clear structural silhouette and controlled rear-wall decoration. Do not treat character-specific proportions or outline weights as literal environment geometry. Collection name, palette and design motifs are chosen per brief.

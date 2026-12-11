@@ -2,13 +2,14 @@
 name: game-art-direction
 description: Create desirable original game-native illustrated assets and cohesive cosmetic collections for AutoBattlerWIP; use for art briefs, reference-guided generation, reviews, cataloging, and environment visual design. Not a replacement for the existing paperdoll, animation, or transfer skills.
 ---
-# Game art department — v0.1 (collaborative draft)
+# Game art department — v0.2 (thematic collection trial)
 Objective: artwork players would choose to earn and equip, not merely acceptable placeholders. One earnable in-game currency, no gameplay advantage; this skill does not implement an economy.
 
 ## Read in order
 1. [Visual DNA and canonical prompt](references/visual-dna.md). Actually inspect the referenced images; text is not a substitute for visual anchoring. Use the current assembled Armory preview for fit. If pixels cannot be inspected or supplied to the generation tool, disclose that and label text-only results exploratory.
 2. [Catalog and review contract](references/catalog-contract.md). Read the [current inventory](../../../art-library/catalog.json) for existing items and avoid duplicates.
-3. For fitted art use [character art production](../../../docs/agent-guides/character-art-production.md) and its existing mandatory paperdoll/equipment gates. For animation, use the existing character-animation skill; for binary delivery use the verified transfer skill. Do not rebuild the rig or retune simulation to fit an asset.
+3. For a collection or arena theme read [thematic collection production](references/collection-production.md); it defines the paired anchors, production counts and modular arena contract. For environment rendering consult [battlefield](../../../docs/agent-guides/battlefield.md) only as needed.
+4. For fitted art use [character art production](../../../docs/agent-guides/character-art-production.md) and its existing mandatory paperdoll/equipment gates. For animation, use the existing character-animation skill; for binary delivery use the verified transfer skill. Do not rebuild the rig or retune simulation to fit an asset.
 
 ## Workflow
 - Brief: define a specific fantasy, collection, visual hook, item slot, intended combinations and reference assets. Distinguish aesthetic invention from invariant rig, perspective, lighting and linework.
@@ -20,4 +21,4 @@ Objective: artwork players would choose to earn and equip, not merely acceptable
 - Report what was inspected, generated, reviewed and technically verified separately. Approval is not deployment.
 
 ## Scope and priority
-First prove desirable character cosmetics using the existing rig; no bulk asset production or arena skin work until the owner accepts the pilot. Later environment themes must skin reusable terrain semantics and multiple independent tactical layouts, never tie competitive terrain access to cosmetic ownership. All gameplay geometry remains independently authored.
+Produce coherent arena skins and character cosmetics in tandem as thematic collections. Use the paired-anchor workflow in collection-production.md before expanding. Standalone cosmetic requests still use the same visual DNA and production gates. Keep arena visual skins independent of tactical layouts and terrain rules; no competitive access restriction. All gameplay geometry remains independently authored. One earnable currency is a future retention mechanism, not a monetization requirement.

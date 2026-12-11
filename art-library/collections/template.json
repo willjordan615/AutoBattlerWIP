@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "example-theme",
+  "name": "Example theme (template only)",
+  "status": "concept",
+  "skillVersion": "0.2",
+  "brief": {
+    "fantasy": "",
+    "materials": [],
+    "palette": [],
+    "motifs": [],
+    "lighting": "",
+    "exclusions": [],
+    "designDirections": {
+      "bruiser": "",
+      "rogue": "",
+      "ranged": ""
+    }
+  },
+  "references": [],
+  "anchors": {
+    "arena": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    },
+    "character": {
+      "status": "pending",
+      "art": null,
+      "evidence": []
+    }
+  },
+  "targets": {
+    "head": {
+      "bruiser": 5,
+      "rogue": 5,
+      "ranged": 5
+    },
+    "armor": {
+      "bruiser": 5,
+      "rogue": 5,
+      "ranged": 5
+    },
+    "outer": {
+      "bruiser": 5,
+      "rogue": 5,
+      "ranged": 5
+    },
+    "rearWall": 4,
+    "floor": 2,
+    "environmentDecoration": 4
+  },
+  "assetIds": [],
+  "terrainCoverage": [],
+  "layoutChecks": [],
+  "reviewLog": [],
+  "knownGaps": [],
+  "nextStep": "Define brief and produce paired anchor candidates; owner review before expanding."
+}
