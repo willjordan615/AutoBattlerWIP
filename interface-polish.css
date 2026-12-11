@@ -17,23 +17,24 @@
 #layout[data-phase=mode] #decision::before{border-color:var(--ui-line)}
 #layout[data-phase=mode] #phaseTitle{color:#f3dfb3;text-shadow:0 1px #101719}
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options]) #phaseInfo{color:var(--ui-muted)}
-#layout[data-phase=mode] #choices>.mode-choice:not(:disabled),
-#layout[data-phase=start] #choices>.chassis-choice:not(:disabled),
-#layout[data-phase=queue] #queueReady:not(:disabled){
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled),
+#layout[data-phase=start] #choices>.chassis-choice:not(:disabled){
  background:var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;
  box-shadow:var(--ui-bevel);color:var(--ui-text)
 }
-#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled){
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active,
+#layout[data-phase=queue] #queueChassis>.mode-choice[aria-pressed=true],
+#layout[data-phase=queue] #queueReady.mode-choice[aria-pressed=true],
+#layout[data-phase=queue] #queueReady.mode-choice:not(:disabled):active{
  background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold);
  box-shadow:inset 0 1px #fff2cb88,inset 0 -2px #70552b88,0 2px 3px #10171955
 }
-#layout[data-phase=mode] #choices>.mode-choice[data-art=solo] span{color:#30342a}
-#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo]):not(:disabled) span{color:var(--ui-muted)}
-#layout[data-phase=mode] #choices>.mode-choice:disabled{
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:active span,#layout[data-phase=queue] #queueReady:is([aria-pressed=true],:active) span{color:#30342a}
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):not(:active):not([aria-pressed=true]) span{color:var(--ui-muted)}
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:disabled{
  background:#232b2d;border-color:var(--ui-divider);box-shadow:none;border-radius:6px;color:#adb2a8
 }
-#layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled),
-#layout[data-phase=queue] #queueReady[aria-pressed=true]{
+#layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled){
  background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22
 }
 #layout[data-phase=options] .option-group{background:transparent;border-color:var(--ui-divider);box-shadow:none}
@@ -63,13 +64,13 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 .armory-page .armory-browse-tools input{border-color:var(--ui-line);border-radius:5px}
 .armory-page .armory-status{color:var(--ui-muted)}
 @media(hover:hover) and (pointer:fine){
- #layout[data-phase=mode] #choices>.mode-choice:not(:disabled):hover,
+ #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):hover,
  #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):hover,
  .armory-page .armory-gear .armory-item:not(:disabled):hover{border-color:var(--ui-gold)}
 }
 
 /* Familiar tactile action feedback, with stable layout and reduced-motion support. */
-#layout[data-phase=mode] #choices>.mode-choice:not(:disabled):active,
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):active,
 #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):active,
 .armory-page .armory-tabs button:not(:disabled):active,
 .armory-page .armory-gear .armory-item:not(:disabled):active{
@@ -83,29 +84,30 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 /* Shared game viewport, fitted world and compact navigation. The arena's
    full native aspect is retained, rather than stretching a background crop. */
 #menuArena[hidden],#menuArenaControl[hidden]{display:none!important}
-#layout[data-phase=mode]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
-#layout[data-phase=mode]>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
-#layout[data-phase=mode] #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
-#layout[data-phase=mode] #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
-#layout[data-phase=mode]>#decision{flex:none;width:min(100%,460px);max-width:460px;min-height:0;margin:0 auto;padding:4px 6px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;}
-#layout[data-phase=mode]>#decision::before{display:none;content:none}
+#layout:is([data-phase=mode],[data-phase=queue]){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
+#layout:is([data-phase=mode],[data-phase=queue])>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision{flex:none;width:min(100%,460px);max-width:460px;min-height:0;margin:0 auto;padding:4px 6px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision::before{display:none;content:none}
 #layout[data-phase=mode] #phaseTitle{font-size:18px;line-height:1.1;text-align:left;margin:0 0 5px;color:#f3dfb3;text-shadow:0 1px 3px #111917}
 #layout[data-phase=mode] #phaseInfo{display:none}
 #layout[data-phase=mode] #choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;gap:5px;}
-#layout[data-phase=mode] #choices>.mode-choice{grid-column:span 2;min-height:42px;margin:0;padding:5px 4px 5px 28px;justify-content:center;gap:1px;box-shadow:inset 0 0 0 1px #121819a6;}
+#layout[data-phase=mode] #choices>.mode-choice{grid-column:span 2;min-height:42px;margin:0;padding:5px 4px 5px 28px;justify-content:center;gap:1px;}
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice{box-shadow:inset 0 0 0 1px #121819a6;}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:46px;padding-left:34px;}
 #layout[data-phase=mode] #choices>.mode-choice::before{left:7px;width:16px;height:16px}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:8px;width:21px;height:21px}
-#layout[data-phase=mode] #choices>.mode-choice strong{font-size:15px;line-height:1.1;white-space:nowrap}
-#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:17px;}
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice strong{font:600 15px/1.1 var(--heading);white-space:nowrap}
+#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:17px;}
 #layout[data-phase=mode] #choices>.mode-choice span{display:none}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:block;font-size:10px;line-height:1.1;margin:1px 0 0;}
 #layout[data-phase=mode] #soloResume button{margin-top:4px;min-height:32px;padding:4px 8px;font-size:12px;}
-#layout[data-phase=mode] #menuArenaControl{position:absolute;top:5px;right:5px;z-index:2;width:auto;min-height:28px;padding:4px 7px;border:1px solid #81938c88;border-radius:5px;background:#182120d9;color:#e5dbc0;font:600 10px/1.3 system-ui;box-shadow:none;}
+#layout:is([data-phase=mode],[data-phase=queue]) #menuArenaControl{position:absolute;top:5px;right:5px;z-index:2;width:auto;min-height:28px;padding:4px 7px;border:1px solid #81938c88;border-radius:5px;background:#182120d9;color:#e5dbc0;font:600 10px/1.3 system-ui;box-shadow:none;}
 @media(orientation:landscape) and (min-width:500px){
- #layout[data-phase=mode]{flex-direction:row;align-items:center;gap:12px;padding:0 4px;}
- #layout[data-phase=mode]>#menuArena{height:100%;width:auto;min-width:0;}
- #layout[data-phase=mode]>#decision{width:min(34vw,330px);max-width:330px;margin:0;padding:6px;}
+ #layout:is([data-phase=mode],[data-phase=queue]){flex-direction:row;align-items:center;gap:12px;padding:0 4px;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{height:100%;width:auto;min-width:0;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{width:min(34vw,330px);max-width:330px;margin:0;padding:6px;}
  #layout[data-phase=mode] #phaseTitle{font-size:20px;}
  #layout[data-phase=mode] #choices{grid-template-columns:repeat(6,minmax(0,1fr));}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
@@ -115,7 +117,7 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){padding:5px 8px 5px 36px;align-items:flex-start;text-align:left;}
 }
 @media(orientation:landscape) and (max-height:360px){
- #layout[data-phase=mode]{min-height:190px;gap:5px}
+ #layout:is([data-phase=mode],[data-phase=queue]){min-height:190px;gap:5px}
  #layout[data-phase=mode] #choices>.mode-choice{min-height:35px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:38px;}
  #layout[data-phase=mode] #phaseTitle{font-size:16px;margin-bottom:3px;}
@@ -125,10 +127,10 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 html::after{content:"";position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2147483646;transition:opacity 1.5s ease;}
 html[data-ambient-dim=true]::after{opacity:.60;}
 html:not([data-ambient-dim=true])::after{transition:none;}
-#layout[data-phase=mode]>#decision{transition:opacity 1.5s ease;}
-html[data-ambient-dim=true] #layout[data-phase=mode]>#decision{opacity:.65;}
-html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:none;}
-@media(prefers-reduced-motion:reduce){html::after,#layout[data-phase=mode]>#decision{transition:none!important}}
+#layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:opacity 1.5s ease;}
+html[data-ambient-dim=true] #layout:is([data-phase=mode],[data-phase=queue])>#decision{opacity:.65;}
+html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:none;}
+@media(prefers-reduced-motion:reduce){html::after,#layout:is([data-phase=mode],[data-phase=queue])>#decision{transition:none!important}}
 
 /* Plain community controls; no decorative borders or filigree. */
 #recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden]{display:none!important}
@@ -152,11 +154,11 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 
 /* Two-row play controls leave room for the recognition strip on wide displays. */
 @media(orientation:landscape) and (min-width:500px){
- #layout[data-phase=mode]>#decision{padding:4px;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{padding:4px;}
  #layout[data-phase=mode] #phaseTitle{display:none;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:44px;padding:5px 4px 5px 28px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
- #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:14px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:14px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
   #recognitionMenu{margin-bottom:5px;}
 }
@@ -181,7 +183,7 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
 #layout[data-phase=mode] #choices{grid-template-columns:repeat(12,minmax(0,1fr));}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;padding:4px;align-items:center;text-align:center;}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
-#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;white-space:normal;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices #queueChassis .mode-choice strong{font-size:12px;white-space:normal;}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
 
 /* Codex replaces controls without changing the courtyard's fitted rectangle. */
@@ -299,3 +301,70 @@ html:not([data-ambient-dim=true]) #layout[data-phase=mode]>#decision{transition:
  #tutorialBriefing .tutorial-briefing-footer{padding:6px 14px 8px}
  #phaseInfo .tutorial-briefing-button{min-height:28px}
 }
+
+
+/* Queue keeps the courtyard and the familiar beveled menu controls. */
+#layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
+#layout[data-phase=queue] #phaseInfo{margin:0 0 5px;font:500 12px/1.25 var(--heading);white-space:normal}
+#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#queueChassis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){
+ position:relative;min-width:0;min-height:44px;margin:0;padding:4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ text-align:center;
+}
+#layout[data-phase=queue] .queue-chassis-choice::before{content:"";position:static;transform:none;display:block;width:43px;height:47px;background:var(--portrait) center/contain no-repeat;mask:none;-webkit-mask:none}
+#layout[data-phase=queue] .queue-actions .mode-choice::before{display:none}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave):focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#layout[data-phase=queue] .queue-chassis-choice[aria-pressed=true]:disabled{border-color:var(--ui-gold)}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueLeave) span{display:none}
+#queueChassisStats{min-height:2.6em;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ui-muted);font:500 12px/1.3 var(--heading)}
+.queue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.1;text-align:center}
+#layout[data-phase=queue] #restart{display:none!important}
+#layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
+/* A shared, responsive dock is independent of the number/height of controls.
+   Both phases therefore fit the arena into exactly the same rectangle. */
+@media(orientation:portrait), (orientation:landscape) and (max-width:499px){
+ #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(218px,46dvh);}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 var(--menu-dock-block);height:var(--menu-dock-block);min-height:0;max-height:var(--menu-dock-block);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+@media(orientation:landscape) and (min-width:500px){
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 min(34vw,330px);min-width:0;max-width:min(34vw,330px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+#layout[data-phase=queue] #phaseTitle{display:none}
+#layout[data-phase=queue] #phaseInfo{min-height:1.25em}
+#layout[data-phase=queue] .queue-chassis-choice{min-height:68px}
+#layout[data-phase=queue] #queueChassisStats{min-height:2.6em}
+@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] :is(#queueReady,#queueLeave){min-height:39px}#layout[data-phase=queue] .queue-chassis-choice{min-height:60px}#layout[data-phase=queue] .queue-chassis-choice::before{width:37px;height:40px}#queueChassisStats{font-size:11px}}
+
+/* Menu notices must not participate in the persistent arena's layout. */
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])){position:relative;overflow-anchor:none}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>:is(#graphicsLoading,#connectionNotice):not([hidden]){position:absolute;z-index:10;top:38px;left:8px;right:8px;margin:0 auto;max-width:460px;pointer-events:none}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#connectionNotice:not([hidden]){background:#202a2cef;padding:5px 8px}
+
+/* The shared menu scene owns a fixed viewport. Status updates, dock scrolling,
+   and mobile browser chrome changes cannot independently displace the arena. */
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])){
+ box-sizing:border-box;height:100dvh;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;overflow:hidden
+}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
+ box-sizing:border-box;min-height:0;height:30px;margin:0;min-width:0;overflow:hidden
+}
+#layout:is([data-phase=mode],[data-phase=queue]){height:100%;min-height:0}
+/* Reveal only the incoming queue controls; never animate the canvas or its dock. */
+@keyframes queue-controls-enter{from{opacity:0}to{opacity:1}}
+#layout[data-phase=queue]:not([data-static-ui=true]) :is(#phaseInfo,#choices){
+ animation:queue-controls-enter 320ms cubic-bezier(.2,.65,.35,1) both
+}
+@media(prefers-reduced-motion:reduce){
+ #layout[data-phase=queue] :is(#phaseInfo,#choices){animation:none!important}
+}
+
+/* Gold is confirmation, not an idle call-to-action. Keep it visible while an
+   acknowledged selection is temporarily locked during a server request. */
+#layout[data-phase=queue] #choices :is(.queue-chassis-choice,#queueReady)[aria-pressed=true]{
+ background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold)
+}
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active::before{background:#292a25}
