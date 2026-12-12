@@ -1,4 +1,4 @@
-import {createResourceGovernor,sceneFps} from './resource-governor.js?v=2026-12-12-beta-602';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-beta-602';
 import {visualCue} from './visual-cues.js?v=2026-12-12-beta-602';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-12-beta-602';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.

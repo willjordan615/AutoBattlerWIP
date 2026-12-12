@@ -45,7 +45,7 @@ import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-12
 import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-12-beta-602';
 import {createHealthTrails} from './browser/health-trail.js?v=2026-12-12-beta-602';
 import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-12-beta-602';
-import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-12-beta-602';
+import {createFinishBuffer,replayViewportCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-12-beta-602';
 import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-12-beta-602';
 import {drawArena} from './browser/arena-renderer.js?v=2026-12-12-beta-602';
 import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-12-beta-602';
@@ -60,7 +60,7 @@ import {createRecognitionUI} from './browser/recognition-ui.js?v=2026-12-12-beta
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHandoff=null;
 let introNames=[],introViewport=null;
-const introBoard=()=>!!introViewport&&(view==='intro'||view==='draft'&&match?.round===1);
+const introBoard=()=>!!introViewport&&(view==='intro'||view==='draft'&&mode!=='tutorial');
 const menuStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)};
 const COLORS=TEAM_COLORS;
 const portraitCamera=createPortraitCamera({canvas,layout:$('layout'),button:$('cameraToggle'),map:$('cameraMap'),label:$('cameraLabel')});
@@ -359,7 +359,9 @@ function finishFinale(){
 function startFinale(sequence,result,draft){
  const lastBattle=sequence.frames.at(-1).battle,highFives=profile.qualityFps<=20||sequence.hold<650?new Map():pairGroupCelebrations(lastBattle.units,sequence.winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),lastBattle.arena?.obstacles||[],u=>standees.groupEmotesFor(u),result.round||1);
  stopFrame();replayDone=true;finale={sequence,result,draft,started:performance.now(),lastDraw:-Infinity};
- $('speed').disabled=true;$('round').textContent='Final moments';syncPortraitCamera(null,false);
+ $('speed').disabled=true;$('round').textContent='Final moments';
+ // Keep the live combat slot and backing through the finale. Reframe the camera, not the DOM.
+ $('cameraToggle').hidden=true;
  const renderFinale=now=>{
   if(!finale)return;
   const elapsed=now-finale.started,celebration=elapsed>=sequence.duration;
@@ -368,9 +370,10 @@ function startFinale(sequence,result,draft){
    finale.lastDraw=now;
    const shot=celebration?sequence.frames.at(-1):replayFrame(sequence,elapsed);
    const headroom=standeeActive?ARENA_HEADROOM:0;
-   let camera=sequence.reducedMotion?null:replayCamera(sequence.focus,elapsed/420,headroom);
-   if(camera&&celebration&&sequence.celebrate){
-    const end=replayCamera(sequence.winnerFocus,1,headroom),p=Math.min(1,(elapsed-sequence.duration)/280),e=p*p*(3-2*p);
+   const fitted=(focus,p)=>replayViewportCamera(focus,p,headroom,canvas.width,canvas.height,profile.scale);
+   let camera=fitted(sequence.focus,sequence.reducedMotion?0:elapsed/420);
+   if(!sequence.reducedMotion&&camera&&celebration&&sequence.celebrate){
+    const end=fitted(sequence.winnerFocus,1),p=Math.min(1,(elapsed-sequence.duration)/280),e=p*p*(3-2*p);
     // Interpolate the visible rectangle rather than moving any combat units.
     const zoom=1/((1-e)/camera.zoom+e/end.zoom);
     camera={zoom,left:camera.left+(end.left-camera.left)*e,top:camera.top+(end.top-camera.top)*e};
@@ -506,7 +509,7 @@ function render(){
  maybeShowTelemetryNotice();
  performanceTelemetry.setScene(menuViewport()?'menu':mode,['fight','intro'].includes(view));
  // Both modes share the first-draft court; Solo skips the timed opening.
- if(view==='draft'&&match?.round===1&&mode!=='tutorial'&&!introViewport){introNames=match.players.map(p=>p.name);startIntroViewport();}
+ if(view==='draft'&&match&&mode!=='tutorial'&&!introViewport){introNames=match.players.map(p=>p.name);startIntroViewport();}
  const openingDraftReveal=view==='draft'&&audioPhase!==view&&introBoard();const returningToMenu=view==='mode'&&(audioPhase==='start'||audioPhase==='over'||audioPhase==='results'||audioPhase==='fight');if(view!=='mode'&&sceneHandoff)finishHandoff();if(view!=='mode'&&codexPlayer?.active)closeCodex(false);if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialog').close();if(view!=='draft'&&$('tutorialBriefing').open)$('tutorialBriefing').close();if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close();if(!activeMatchView()&&$('matchMenuDialog').open)$('matchMenuDialog').close();if(audioPhase!==view){if(audioPhase==='fight')audio.stop('combat');if(view==='fight')audio.play('start');else if((view==='results'||view==='over')&&audioPhase==='fight')audio.play('finish');audioPhase=view;}syncAnalytics();$('layout').setAttribute('data-phase',view);$('layout').dataset.introBoard=String(introBoard());$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()||view==='queue';syncMenuViewport();syncCombatTray();syncEventTray();$('draftFeedback').setAttribute('data-static',String(settings.reducedMotion));$('battlePanel').hidden=view==='draft';syncDraftStage();syncResultHeading();$('seedInfo').textContent=match?'Seed: '+match.seed+' · Starting fighters: '+initialTypes.join(', '):'Start a match to see reproducibility data.';$('exportMatch').disabled=!match;const root=$('choices');root.replaceChildren();const selection=$('draftSelection');selection.replaceChildren();selection.hidden=true;$('round').textContent='Round '+(view==='results'&&lastResult?lastResult.round:match?.round||1);const phase=$('phaseTitle'),info=$('phaseInfo'),status=$('status'),advance=$('advance');advance.style.display='none';advance.disabled=true;const skip=$('skipDraft');skip.style.display='none';skip.disabled=true;
  if(view==='mode'){status.textContent='Choose mode';phase.textContent='Play';info.textContent='Choose how to play.';const solo=button('Solo','Instant · 3 bots',()=>handoff(()=>{mode='solo';view='start';render()},false)),quick=button('Quick Play','Find other players',()=>connectQuick(queueChassis)),ranked=button('Ranked','Coming soon',null),armory=button('Armory','Customize fighters and arenas',()=>openSideScene('armory')),guide=button('Codex','Explore modules and live examples',()=>handoff(openCodex)),options=button('Options','Graphics, sound, accounts, history and privacy',()=>{view='options';render();historyUI?.refreshLocal();if($('historyPanel').open)historyUI?.refreshOnline();if($('accountPanel').open)accountUI?.refresh()});ranked.disabled=true;for(const [key,b] of [['solo',solo],['quick',quick],['ranked',ranked],['armory',armory],['guide',guide],['options',options]]){b.classList.add('mode-choice');b.setAttribute('data-art',key);root.append(b);}}
  if(view==='options'){status.textContent='Options';phase.textContent='Options';info.textContent='Manage device settings, saved matches and optional data sharing.';if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('assetQA')){const lab=button('Dungeon Lab','Developer diagnostic scene',()=>openSideScene('dungeon'));lab.classList.add('secondary');root.append(lab);}}
@@ -546,8 +549,8 @@ canvas.addEventListener('click',event=>{
  if(!match||finale)return;
  if(view==='draft'){
   const slot=$('slot'),row=$('squad').children;
-  const point=draftScenePoint(canvas.getBoundingClientRect(),event.clientX,event.clientY);
-  const closest=draftTableau(match,localSeat).units.find(u=>Math.hypot(u.x-point.x,u.y-point.y)<=radiusOf(u)+30);
+  const bounds=canvas.getBoundingClientRect(),prepared=introBoard()&&introViewport.camera,point=prepared?{x:prepared.left+(event.clientX-bounds.left)*prepared.width/bounds.width,y:prepared.top+(event.clientY-bounds.top)*prepared.height/bounds.height}:draftScenePoint(bounds,event.clientX,event.clientY);
+  const closest=(prepared?openingFormationForMatch().units.filter(u=>u.owner===localSeat):draftTableau(match,localSeat).units).find(u=>Math.hypot(u.x-point.x,u.y-point.y)<=radiusOf(u)+30);
   if(closest){const button=Array.from(row).find(n=>n.dataset.draftSlot===String(closest.id%100)&&n.dataset.selectable==='true');button?.onclick?.();}
   return;
  }
@@ -644,7 +647,7 @@ function updateIntroViewport(elapsed,reduced,headroom,preparation=false){
  return {...v,backingWidth:canvas.width*v.rect.width/v.surface.width};
 }
 function openingFormationForMatch(){
- const roster=JSON.stringify(match.players.map(p=>p.squad));
+ const roster=JSON.stringify([match.round,match.players.map(p=>[p.hp,p.squad])]);
  if(introViewport.formationMatch!==match||introViewport.formationRoster!==roster){introViewport.formationMatch=match;introViewport.formationRoster=roster;introViewport.formation=openingFormation(match);}
  return introViewport.formation;
 }
@@ -745,9 +748,9 @@ function connectQuick(type,resume=null){
   if(s.phase==='intro'){
    if(oldView!=='intro'){startIntroViewport();cancelFinale();stopFrame();battle=null;chosen=null;view='intro';render();syncPortraitCamera(null,false,true);showHostBanner(s.arenaHost);drawOpeningArena();restartFrame();}
   }else if(s.phase==='draft'){
-   clearHostBanner(s.match?.round===1&&!!introViewport);cancelFinale();stopFrame();battle=null;view='draft';if(previous?.revision!==s.revision){draftAssignment=s.turn===localSeat?s.draftIntent||null:null;chosen=draftAssignment?.uid||null;}render();
+   clearHostBanner(oldView==='intro'||oldView==='draft');cancelFinale();stopFrame();battle=null;view='draft';if(previous?.revision!==s.revision){draftAssignment=s.turn===localSeat?s.draftIntent||null:null;chosen=draftAssignment?.uid||null;}render();
   }else if(s.phase==='combat'){
-   const openingCamera=oldView==='draft'&&match.round===1?introViewport?.camera:null;
+   const openingCamera=oldView==='draft'?introViewport?.camera:null;
    clearHostBanner();
    if(oldView!=='fight'||previous?.startedAt!==s.startedAt){chosen=null;startCombat(openingCamera);}
   }else if(s.phase==='results'||s.phase==='finished'){

@@ -112,3 +112,14 @@ export function replayFrame(sequence,elapsed){
  if(!after||index<0||until<=before.battle.time||sequence.reducedMotion)return before;
  return {...before,battle:replayRenderBattle(before.battle,after.battle,until)};
 }
+
+// Fit the replay inside the already allocated viewport, including portrait
+// follow. At overview zoom, letterbox rather than stretch the battlefield.
+export function replayViewportCamera(focus,progress,headroom,backingWidth,backingHeight,scale){
+ const aspect=Math.max(.05,backingWidth/Math.max(1,backingHeight)),worldH=520+headroom;
+ const fullW=Math.max(720,worldH*aspect),fullH=fullW/aspect;
+ const targetW=Math.min(fullW,Math.max(fullW/1.55,focus.spreadX+180,(focus.spreadY+210)*aspect));
+ const p=Math.max(0,Math.min(1,progress)),e=p*p*(3-2*p),w=fullW+(targetW-fullW)*e,h=w/aspect;
+ const axis=(center,size,min,max)=>size>=max-min?(min+max-size)/2:Math.max(min,Math.min(max-size,center-size/2));
+ return {left:axis(focus.x,w,0,720),top:axis(focus.y-34,h,-headroom,520),zoom:backingWidth/(scale*w),width:w,height:h};
+}

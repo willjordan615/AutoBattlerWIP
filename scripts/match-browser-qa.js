@@ -697,6 +697,7 @@ try{
   if((width>=1101&&height>=650)||(width<height&&height>=520)){
    const arena=page.locator('#arena'),before=await arena.boundingBox();
    assert.ok(before&&before.width>80&&before.height>60,name+' visible final court');
+   if(width<height)assert.ok(before.width>=width*.80,name+' final court keeps at least 80% screen width '+JSON.stringify(before));
    assert.ok(before.x>=-1&&before.x+before.width<=width+1,name+' final court fits horizontally');
    const slot=await page.locator('#arenaStage').boundingBox();
    const ratio=await arena.evaluate(el=>el.dataset.wall==='true'?720/632:720/520);
@@ -716,9 +717,9 @@ try{
  await page.setViewportSize({width:360,height:640});
  await page.locator('#advance').click();
  await phase('draft');
- assert.equal(await page.locator('#draftScene #arena').count(),1);
- const draftBacking=await page.locator('#arena').evaluate(el=>({w:el.width,h:el.height}));
- assert.ok(Math.abs(draftBacking.w/draftBacking.h-2.5)<.02,'draft crop backing restored');
+ assert.equal(await page.locator('#decision > #arenaStage #arena').count(),1,'later round shares the preparation court');
+ const draftBacking=await page.locator('#arena').evaluate(el=>({ratio:el.width/el.height,display:el.clientWidth/el.clientHeight,width:el.clientWidth}));
+ assert.ok(Math.abs(draftBacking.ratio-draftBacking.display)<.03&&draftBacking.width>=300,'later draft retains a substantial uniformly projected arena');
  await page.locator('#skipDraft').click();
  await page.locator('#advance').click();
  await phase('fight');
