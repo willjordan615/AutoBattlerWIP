@@ -4,21 +4,32 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {championBot,qualifyChampionBots,openChampionBots} from '../server/champions-bots.js';
+import {championBot,openChampionBots} from '../server/champions-bots.js';
+import {constructChampionBuild,CHAMPION_ARCHETYPES} from '../server/champions-builds.js';
+import {simulateChampionSeries} from '../src/champions-match.js';
 import {openHistory} from '../server/history.js';
 import {createGuests} from '../server/guest.js';
 import {makeChassis} from '../src/simulation.js';
-const fixture=(ids)=>({botId:ids[0],squad:[makeChassis('rogue')],rounds:10});
-test('computer qualification actually plays a complete drafted ordinary match',()=>{
- const result=qualifyChampionBots([0,1,2,3],912345);
- assert.ok(result);assert.ok([0,1,2,3].includes(result.botId));assert.ok(result.rounds>1);
- assert.ok(result.squad.some(c=>c.modules.length>0));assert.ok(result.squad.length<=3);
- assert.deepEqual(championBot(0),championBot(0));assert.notEqual(championBot(0).name,championBot(1).name);
+const fixture=(profile)=>({botId:profile.id,squad:[makeChassis('rogue')],rounds:12});
+test('designed opponents use legal bounded picks, stable archetypes and learned variation',()=>{
+ const generated=CHAMPION_ARCHETYPES.map((_,i)=>constructChampionBuild(championBot(i),912345+i));
+ assert.equal(new Set(generated.map(b=>b.archetype)).size,CHAMPION_ARCHETYPES.length);
+ for(const [i,b] of generated.entries()){
+  assert.equal(b.botId,i);assert.equal(b.squad.length,3);assert.ok(b.picks.length>=12&&b.picks.length<=16);
+  assert.equal(b.picks.filter(p=>['bruiser','rogue','ranged'].includes(p.key)).length,2);
+  assert.ok(b.squad.every(c=>c.passives.length<=2));
+  for(const [slot,key] of CHAMPION_ARCHETYPES[i].core)assert.ok(b.squad[slot].passives.includes(key)||b.squad[slot].mods[key]>0||b.squad[slot].tactics?.[key]>0);
+ }
+ assert.deepEqual(generated[0],constructChampionBuild(championBot(0),912345));
+ assert.notDeepEqual(generated[0].squad,constructChampionBuild(championBot(0),912346).squad);
+ for(let i=0;i<generated.length;i+=2){
+  const r=simulateChampionSeries([{name:'A',squad:generated[i].squad},{name:'B',squad:generated[i+1].squad}],123+i);assert.equal(r.wins[r.winner],2);
+ }
 });
 test('stable limits, persistent identities, settlement preserves build without rewards',()=>{
  const db=new DatabaseSync(':memory:');
  try{
-  const b=openChampionBots(db,{now:()=>1000,qualify:fixture});
+  const b=openChampionBots(db,{now:()=>1000,generate:fixture});
   for(let i=0;i<500;i++){if(!b.trainOne().trained)break;}
   assert.equal(b.stats().ready,128);assert.equal(b.stats().entries,384);
   const selected=b.select(100);assert.equal(selected.length,100);assert.equal(new Set(selected.map(x=>x.bot_id)).size,100);
@@ -29,7 +40,7 @@ test('stable limits, persistent identities, settlement preserves build without r
 });
 test('human nominees take precedence in a 100-team field; computer roster survives restart and abort',()=>{
  const dir=mkdtempSync(join(tmpdir(),'ab-bot-field-')),path=join(dir,'db.sqlite');let h=openHistory(path,{now:()=>1000});h.close();
- const db=new DatabaseSync(path);const bots=openChampionBots(db,{now:()=>1000,qualify:fixture});
+ const db=new DatabaseSync(path);const bots=openChampionBots(db,{now:()=>1000,generate:fixture});
  for(let i=0;i<110;i++)bots.trainOne();assert.equal(bots.stats().ready,110);db.close();
  h=openHistory(path,{now:()=>1000});
  try{

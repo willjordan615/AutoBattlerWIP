@@ -8,7 +8,7 @@ if(!dir)throw Error('Persistent history volume required');
 const history=openHistory(resolve(dir,'history.sqlite'));
 try{
  if(id==='train'){
-  const count=Number(start||1);if(!Number.isInteger(count)||count<1||count>500)throw Error('Training count must be 1–500');
+  const count=Number(start||1);if(!Number.isInteger(count)||count<1||count>500)throw Error('Build count must be 1–500');
   for(let i=0;i<count;i++){const result=history.championsDay.bots.trainOne();console.log(JSON.stringify(result));if(!result.trained||result.ready>=110)break;}
  }else if(id==='abort'){console.log({aborted:history.championsDay.abort(start)});}
  else{

@@ -57,7 +57,7 @@ export function startChampionScheduler(store,{config=championSchedule(),now=Date
    if(event&&t>=event.batchAt-3600000&&t<event.startAt){child?.kill();return;}
    if(child||t-last<300000||store.bots.stats().ready>=AI_READY_TARGET)return;
    last=t;child=launch(['train','4']);
-   child.once('error',()=>{child=null;console.error('Champion qualification worker launch failed');});
+   child.once('error',()=>{child=null;console.error('Champion build worker launch failed');});
    child.once('exit',()=>{child=null;});
   }
   const timer=setInterval(pump,10000);timer.unref();pump();
