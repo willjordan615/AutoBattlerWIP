@@ -87,4 +87,6 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 
 - Cinematic and first preparation board use the actual seeded combat formation through the shared read-only spawn preview. The viewer's starter is revealed last at the real spawn corner, with an explicit You nameplate and the same local marker as combat. Refresh the preview on authoritative draft snapshots (recruitment can adjust individual positions inside the corner). The first combat camera starts from the last preparation crop rather than an invented staging position.
 
+- Solo skips the timed opening cinematic and immediately enters the same seeded first-draft board as Quick Play, including the shared preparation camera and one-shot card reveal. First-round reconnect/resume also uses the shared board without replaying the cinematic. The board remeasures on physical viewport resize. Tutorial retains its directed preparation flow.
+
 - The opening draft handoff deals its existing six module cards in a short stagger and fades the HUD and native controls once via the shared phase-transition controller. Never animate the arena or the board container, change layout, lock input or delay the authoritative clock. Respect the game reduced-motion preference; polling and selection must not replay the reveal.

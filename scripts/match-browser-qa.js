@@ -431,8 +431,13 @@ try{
  for(const [name,width,height] of [['portrait',390,844],['landscape',844,390],['desktop',1366,768],['laptop',1280,720],['large-desktop',1920,1080]]){
   await page.setViewportSize({width,height});
   await page.waitForTimeout(150);
-  assert.equal(await page.locator('#draftScene #arena').count(),1,name+' shared canvas in preparation scene');
-  assert.ok(await page.locator('#draftScene #arena').isVisible(),name+' preparation courtyard visible');
+  assert.equal(await page.locator('#decision > #arenaStage #arena').count(),1,name+' shared opening draft canvas');
+  assert.equal(await page.locator('#layout').getAttribute('data-intro-board'),'true',name+' opening board shared with Quick Play');
+  assert.ok(await page.locator('#decision > #arenaStage #arena').isVisible(),name+' preparation court visible');
+  assert.equal(await page.locator('#arenaHostBanner').isVisible(),false,name+' Solo skips opening cinematic');
+  const board=await page.locator('#decision').boundingBox(),court=await page.locator('#arena').boundingBox();
+  assert.ok(court.width>=board.width-4&&court.height>=board.height-4,name+' full draft board court');
+  await page.waitForFunction(()=>{const a=document.querySelector('#arena');return Math.abs(a.width/a.height-a.clientWidth/a.clientHeight)<.02;});
   assert.equal(await page.locator('#battlePanel').isVisible(),false,name+' inactive combat controls hidden');
   assert.equal(await page.locator('#choices .draft-card').count(),6);
   for(const selector of ['#advance','#skipDraft','#squad'])assert.ok(await page.locator(selector).isVisible(),name+' '+selector);

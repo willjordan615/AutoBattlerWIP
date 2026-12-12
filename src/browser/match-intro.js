@@ -1,7 +1,7 @@
 import {previewCombatSpawn} from '../headless.js?v=engine-360-r16';
-import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-12-necromancy-5929';
-import {sceneSummonPose} from './summoning.js?v=2026-12-12-necromancy-5929';
-import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-12-necromancy-5929';
+import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-12-solo-board-5930';
+import {sceneSummonPose} from './summoning.js?v=2026-12-12-solo-board-5930';
+import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-12-solo-board-5930';
 // The server already supplies the seed, round, squads and prior slots. The
 // actual spawn function is pure here; presentation never chooses new corners.
 export function openingFormation(match){return previewCombatSpawn(match);}
@@ -45,7 +45,7 @@ export function drawCourtNames(ctx,scene,camera,scale,names,colors,cssWidth,fram
   if(u.id%100!==0)continue;
   const a=frame.actors[u.owner],alpha=a.summon===null?1:a.summon;
   if(alpha<=0)continue;
-  const local=u.owner===localSeat,name=(local?'You · ':'')+String(names[u.owner]||'Player '+(u.owner+1)),y=u.y+34,limit=185;
+  const local=u.owner===localSeat,display=String(names[u.owner]||(local?'You':'Player '+(u.owner+1))),name=local&&display!=='You'?'You · '+display:display,y=u.y+34,limit=185;
   ctx.globalAlpha=alpha;let short=name;
   while(short.length>1&&ctx.measureText(short+'…').width>limit)short=short.slice(0,-1);
   if(short!==name)short+='…';

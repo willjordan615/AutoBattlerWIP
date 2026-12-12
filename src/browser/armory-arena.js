@@ -2,10 +2,10 @@
 import {ARENAS} from '../simulation.js?v=engine-360-r16';
 import {makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
 import {createArenaSkinSystem,readEquippedArena,saveEquippedArena} from './arena-skin.js?v=arena-skin-stage-4';
-import {paintCourtyard,paintRearWall} from '../courtyard-art.js?v=2026-12-12-necromancy-5929';
-import {drawCourtyardAmbient} from './courtyard-ambient.js?v=2026-12-12-necromancy-5929';
-import {paintObstacle,obstacleStyle} from './obstacle-art.js?v=2026-12-12-necromancy-5929';
-import {loadSettings,saveSettings} from '../performance-settings.js?v=2026-12-12-necromancy-5929';
+import {paintCourtyard,paintRearWall} from '../courtyard-art.js?v=2026-12-12-solo-board-5930';
+import {drawCourtyardAmbient} from './courtyard-ambient.js?v=2026-12-12-solo-board-5930';
+import {paintObstacle,obstacleStyle} from './obstacle-art.js?v=2026-12-12-solo-board-5930';
+import {loadSettings,saveSettings} from '../performance-settings.js?v=2026-12-12-solo-board-5930';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
 export function mountArmoryArena(){
  const $=id=>document.getElementById(id),panel=$('armoryArenaPanel');

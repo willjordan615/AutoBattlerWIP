@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 class FakeNode{
- constructor(id=''){this.id=id;this.children=[];this.style={};this.dataset={};this.value='0';this.textContent='';this.disabled=false;this.className='';this.classList={add:(name)=>{this.className+=' '+name}}}
+ constructor(id=''){this.id=id;this.children=[];this.style={setProperty(key,value){this[key]=value},removeProperty(key){delete this[key]}};this.dataset={};this.value='0';this.textContent='';this.disabled=false;this.className='';this.classList={add:(name)=>{this.className+=' '+name},contains:name=>this.className.split(/\s+/).includes(name)};this.clientWidth=400;this.clientHeight=400;this.clientLeft=0;this.clientTop=0}
  setAttribute(name,value){this[name]=value}
  get parentElement(){return this.parent||null}
  append(...children){for(const c of children){if(c.parent)c.remove();c.parent=this;this.children.push(c)}}
@@ -16,7 +16,7 @@ class FakeNode{
  focus(){this.focused=true}
  showModal(){this.open=true}
  close(){this.open=false}
- getContext(){return new Proxy({},{get:()=>()=>{}})}
+ getContext(){return new Proxy({},{get:(_,key)=>key==='measureText'?text=>({width:text.length*7}):()=>{}})}
 }
 test('browser adapter shares headless draft and combat lifecycle',async()=>{
  const nodes=new Map();
@@ -43,8 +43,12 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('layout')['data-phase'],'start');
  $('choices').children[0].onclick();
  assert.match($('phaseTitle').textContent,/draft/);
- assert.equal(stage.parentElement,$('draftScene'));
- assert.equal($('draftScene').hidden,false);
+ assert.equal(stage.parentElement,$('decision'));
+ assert.equal($('layout').dataset.introBoard,'true');
+ assert.equal($('draftScene').hidden,true);
+ assert.equal($('arenaHostBanner').hidden,true);
+ assert.equal(JSON.parse($('arena').dataset.preparationPositions).length>=4,true);
+ assert.ok(JSON.parse($('arena').dataset.preparationCamera).every(Number.isFinite));
  const fighter=$('squad').children.find(x=>x.className==='fighter');const slots=fighter.children.find(x=>x.className==='fighter-slots');assert.equal(slots.children.length,3);assert.equal(slots.children[1].textContent,'Empty');assert.equal(slots.children[2].textContent,'Empty');
  assert.equal($('choices').children.length>=4,true);
  const choice=$('choices').children.find(x=>x.onclick&&!x.disabled);
@@ -57,6 +61,8 @@ test('browser adapter shares headless draft and combat lifecycle',async()=>{
  assert.equal($('layout')['data-phase'],'fight');assert.equal($('menuArena').hidden,true);assert.equal($('arena').parentElement,$('arenaSurface'));
  assert.equal(panel.parentElement,surface);
  assert.equal(stage.parentElement,$('battlePanel'));
+ assert.equal($('layout').dataset.introBoard,'false');
+ assert.equal($('arenaSurface').style['--intro-width'],undefined);
  assert.equal($('draftScene').hidden,true);
  assert.match($('draftFeedback').textContent,/^(Acquired|Recruited) · /);assert.equal($('draftFeedback').hidden,false);
  assert.equal($('fighterInfo').open,false);

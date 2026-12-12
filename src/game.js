@@ -1,56 +1,56 @@
-import {castCueDuration} from './browser/vfx-cast-utilities.js?v=2026-12-12-necromancy-5929';
+import {castCueDuration} from './browser/vfx-cast-utilities.js?v=2026-12-12-solo-board-5930';
 import {reloadEquippedArena,setArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
-import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-12-necromancy-5929';
-import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-12-necromancy-5929';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-12-solo-board-5930';
+import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-12-solo-board-5930';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
-import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-12-necromancy-5929';
-import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-12-necromancy-5929';
+import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-12-solo-board-5930';
+import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-12-solo-board-5930';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
-import {openingScene,openingFormation,drawCourtNames} from './browser/match-intro.js?v=2026-12-12-necromancy-5929';
-import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from './match-intro-timing.js?v=2026-12-12-necromancy-5929';
-import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-12-necromancy-5929';
-import {loadGuest} from './guest-client.js?v=2026-12-12-necromancy-5929';
-import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-12-necromancy-5929';
-import {setupHistory} from './history-client.js?v=2026-12-12-necromancy-5929';
-import {setupAccounts} from './account-client.js?v=2026-12-12-necromancy-5929';
-import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-12-necromancy-5929';
-import {createSettingsUI} from './settings-ui.js?v=2026-12-12-necromancy-5929';
-import {ambientEligible,createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-12-necromancy-5929';
-import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-12-necromancy-5929';
-import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-12-necromancy-5929';
-import {createAudioManager} from './audio-manager.js?v=2026-12-12-necromancy-5929';
-import {createMusicManager} from './music-manager.js?v=2026-12-12-necromancy-5929';
-import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-12-necromancy-5929';
-import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-12-necromancy-5929';
-import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-12-necromancy-5929';
-import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-12-necromancy-5929';
-import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-12-necromancy-5929';
-import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-12-necromancy-5929';
-import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-12-necromancy-5929';
-import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-12-necromancy-5929';
-import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-12-necromancy-5929';
-import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-12-necromancy-5929';
-import {summonWarmTasks,sceneSummonPose,SCENE_SUMMON_MS} from './browser/summoning.js?v=2026-12-12-necromancy-5929';
-import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-12-necromancy-5929';
-import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-12-necromancy-5929';
-import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-12-necromancy-5929';
-import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-12-necromancy-5929';
-import {createHealthTrails} from './browser/health-trail.js?v=2026-12-12-necromancy-5929';
-import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-12-necromancy-5929';
-import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-12-necromancy-5929';
-import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-12-necromancy-5929';
-import {drawArena} from './browser/arena-renderer.js?v=2026-12-12-necromancy-5929';
-import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-12-necromancy-5929';
-import {createPortraitCamera,portraitBacking,sweepRectangle} from './browser/portrait-camera.js?v=2026-12-12-necromancy-5929';
-import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-12-necromancy-5929';
-import {renderDraftView,renderSquadView,renderOpponentBuilds} from './browser/draft-view.js?v=2026-12-12-necromancy-5929';
-import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-12-necromancy-5929';
-import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-12-necromancy-5929';
-import {createMenuScene} from './browser/menu-scene.js?v=2026-12-12-necromancy-5929';
-import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-12-necromancy-5929';
-import {createRecognitionUI} from './browser/recognition-ui.js?v=2026-12-12-necromancy-5929';
+import {openingScene,openingFormation,drawCourtNames} from './browser/match-intro.js?v=2026-12-12-solo-board-5930';
+import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from './match-intro-timing.js?v=2026-12-12-solo-board-5930';
+import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-12-solo-board-5930';
+import {loadGuest} from './guest-client.js?v=2026-12-12-solo-board-5930';
+import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-12-solo-board-5930';
+import {setupHistory} from './history-client.js?v=2026-12-12-solo-board-5930';
+import {setupAccounts} from './account-client.js?v=2026-12-12-solo-board-5930';
+import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-12-solo-board-5930';
+import {createSettingsUI} from './settings-ui.js?v=2026-12-12-solo-board-5930';
+import {ambientEligible,createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-12-solo-board-5930';
+import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-12-solo-board-5930';
+import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-12-solo-board-5930';
+import {createAudioManager} from './audio-manager.js?v=2026-12-12-solo-board-5930';
+import {createMusicManager} from './music-manager.js?v=2026-12-12-solo-board-5930';
+import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-12-solo-board-5930';
+import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-12-solo-board-5930';
+import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-12-solo-board-5930';
+import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-12-solo-board-5930';
+import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-12-solo-board-5930';
+import {weaponWarmTasks} from './browser/weapon-glow.js?v=2026-12-12-solo-board-5930';
+import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-particles.js?v=2026-12-12-solo-board-5930';
+import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-12-solo-board-5930';
+import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-12-solo-board-5930';
+import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-12-solo-board-5930';
+import {summonWarmTasks,sceneSummonPose,SCENE_SUMMON_MS} from './browser/summoning.js?v=2026-12-12-solo-board-5930';
+import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-12-solo-board-5930';
+import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-12-solo-board-5930';
+import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-12-solo-board-5930';
+import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-12-solo-board-5930';
+import {createHealthTrails} from './browser/health-trail.js?v=2026-12-12-solo-board-5930';
+import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-12-solo-board-5930';
+import {createFinishBuffer,replayCamera,replayFrame,pairGroupCelebrations} from './browser/victory-replay.js?v=2026-12-12-solo-board-5930';
+import {ENTRANCE_MS} from './armory-emotes.js?v=2026-12-12-solo-board-5930';
+import {drawArena} from './browser/arena-renderer.js?v=2026-12-12-solo-board-5930';
+import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-12-solo-board-5930';
+import {createPortraitCamera,portraitBacking,sweepRectangle} from './browser/portrait-camera.js?v=2026-12-12-solo-board-5930';
+import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-12-solo-board-5930';
+import {renderDraftView,renderSquadView,renderOpponentBuilds} from './browser/draft-view.js?v=2026-12-12-solo-board-5930';
+import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-12-solo-board-5930';
+import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-12-solo-board-5930';
+import {createMenuScene} from './browser/menu-scene.js?v=2026-12-12-solo-board-5930';
+import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-12-solo-board-5930';
+import {createRecognitionUI} from './browser/recognition-ui.js?v=2026-12-12-solo-board-5930';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHandoff=null;
 let introNames=[],introViewport=null;
@@ -313,7 +313,7 @@ function stageHighlighted(){
 function choose(card){if(pendingDraft||chosen===card.uid)return;draftAssignment=null;chosen=card.uid;render();stageHighlighted();if(settings.reducedMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||document.hidden)return;const selected=Array.from($('choices').children).find(b=>b.getAttribute?.('aria-pressed')==='true');try{selected?.animate?.([{transform:'scale(.985)',filter:'brightness(1.18)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:160,easing:'ease-out'});}catch{}}
 async function submitOnlineDraft(card,chassis,passive){const client=online,token={client,chosen},flight=draftTransfer(card,chassis);pendingDraft=token;render();let accepted=false;try{accepted=await (card?client.pick(card.uid,chassis,passive):client.skip());}finally{if(pendingDraft===token&&online===client){pendingDraft=null;if(accepted)draftConfirmed(card,flight);if(view==='draft'){render();if(!accepted&&chosen===token.chosen&&card&&card.kind!=='unit'){const slot=$('slot');if(slot){slot.value=String(chassis);slot.onchange?.();}const utility=$('passiveSlot');if(utility){utility.value=String(passive);utility.onchange?.();}}}}}}
 function takePick(){if(!chosen||pendingDraft||view!=='draft'||(online&&onlineState?.turn!==localSeat))return;if(chosen==='skip'){if(online){submitOnlineDraft(null,0,0);return;}skipDraft(match,0);log('You skipped the draft');chosen=null;draftConfirmed(null);processBots();render();return;}const card=match.draft.pool.find(c=>c.uid===chosen);if(!card)return;const chassis=Number($('slot')?.value||0),passive=Number($('passiveSlot')?.value||0);if(online){submitOnlineDraft(card,chassis,passive);return;}const flight=draftTransfer(card,chassis);assign(match,0,card.uid,chassis,passive);match.draft.picks.at(-1).passiveSlot=passive;log('You draft '+card.name);chosen=null;draftConfirmed(card,flight);processBots();render()}
-function startCombat(openingCamera=null){cancelFinale();prewarmer.stop();warmKey='';replayDone=false;$('fighterInfo').open=false;inspectPage='stats';advancedOpen=false;inspected=null;portraitCamera.reset(localSeat,settings.reducedMotion,view==='draft'&&(!!openingCamera||!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),openingCamera);recentCombatEvents=[];effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();battle=beginCombat(match);canvas.dataset.combatSpawn=JSON.stringify(battle.units.map(u=>[u.id,u.x,u.y]));previousMotion=null;animationMotion.reset();visualBattle=animationMotion.decorate(battle);finishBuffer.reset(match);defeatTracker.reset();healthTrails.reset(battle);view='fight';last=performance.now();localCombatStart=last+ENTRANCE_MS;acc=0;$('speed').disabled=!!online;if(online)$('speed').value='1';log('Round '+match.round+' begins: '+battle.arena.name);restartFrame();render();draw();const roundBattle=battle;requestAnimationFrame(()=>{if(view==='fight'&&battle===roundBattle){window.scrollTo({top:0,left:0,behavior:'instant'});}})}
+function startCombat(openingCamera=null){if(introViewport){openingCamera??=introViewport.camera;clearHostBanner();}cancelFinale();prewarmer.stop();warmKey='';replayDone=false;$('fighterInfo').open=false;inspectPage='stats';advancedOpen=false;inspected=null;portraitCamera.reset(localSeat,settings.reducedMotion,view==='draft'&&(!!openingCamera||!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),openingCamera);recentCombatEvents=[];effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();battle=beginCombat(match);canvas.dataset.combatSpawn=JSON.stringify(battle.units.map(u=>[u.id,u.x,u.y]));previousMotion=null;animationMotion.reset();visualBattle=animationMotion.decorate(battle);finishBuffer.reset(match);defeatTracker.reset();healthTrails.reset(battle);view='fight';last=performance.now();localCombatStart=last+ENTRANCE_MS;acc=0;$('speed').disabled=!!online;if(online)$('speed').value='1';log('Round '+match.round+' begins: '+battle.arena.name);restartFrame();render();draw();const roundBattle=battle;requestAnimationFrame(()=>{if(view==='fight'&&battle===roundBattle){window.scrollTo({top:0,left:0,behavior:'instant'});}})}
 function cancelFinale(){cancelAnimationFrame(finaleFrame);finaleFrame=0;finale=null;}
 function finishFinale(){
  if(!finale)return;const {result,draft}=finale;cancelFinale();presentResult(result,draft);
@@ -399,6 +399,9 @@ globalThis.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change'
  if(view==='draft'){draftScrollKey=null;alignNewDraft();}
  else if(view==='fight')requestAnimationFrame(()=>{if(view==='fight')window.scrollTo({top:0,left:0,behavior:'instant'});});
 });
+// Remeasure the shared board on physical viewport changes.
+let boardResizeFrame=0;
+globalThis.addEventListener?.('resize',()=>{if(!introBoard()||view!=='draft'||boardResizeFrame)return;boardResizeFrame=requestAnimationFrame(()=>{boardResizeFrame=0;if(view==='draft'&&introBoard())draw();});});
 function syncResultHeading(){
  const headline=$('resultHeadline'),parent=view==='results'?$('arenaHeading'):$('resultsPanel');
  if(headline.parentElement!==parent){if(view==='results')parent.append(headline);else parent.prepend(headline);}
@@ -454,14 +457,17 @@ function syncMenuViewport(){
 }
 function syncDraftStage(){
  const stage=$('arenaStage'),dock=$('draftScene'),panel=$('battlePanel');
- dock.hidden=view!=='draft';
+ dock.hidden=view!=='draft'||introBoard();
  const parent=introBoard()?$('decision'):view==='draft'?dock:panel;
  if(stage.parentElement!==parent){
   if(introBoard())parent.prepend(stage);else if(view==='draft')parent.append(stage);else if($('portraitFighters').parentElement===parent)parent.insertBefore(stage,$('portraitFighters'));else parent.append(stage);
   portraitCamera.invalidate();
  }
 }
-function render(){const openingDraftReveal=view==='draft'&&audioPhase==='intro'&&introBoard();const returningToMenu=view==='mode'&&(audioPhase==='start'||audioPhase==='over'||audioPhase==='results'||audioPhase==='fight');if(view!=='mode'&&sceneHandoff)finishHandoff();if(view!=='mode'&&codexPlayer?.active)closeCodex(false);if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialog').close();if(view!=='draft'&&$('tutorialBriefing').open)$('tutorialBriefing').close();if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close();if(!activeMatchView()&&$('matchMenuDialog').open)$('matchMenuDialog').close();if(audioPhase!==view){if(audioPhase==='fight')audio.stop('combat');if(view==='fight')audio.play('start');else if((view==='results'||view==='over')&&audioPhase==='fight')audio.play('finish');audioPhase=view;}syncAnalytics();$('layout').setAttribute('data-phase',view);$('layout').dataset.introBoard=String(introBoard());$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()||view==='queue';syncMenuViewport();syncCombatTray();syncEventTray();$('draftFeedback').setAttribute('data-static',String(settings.reducedMotion));$('battlePanel').hidden=view==='draft';syncDraftStage();syncResultHeading();$('seedInfo').textContent=match?'Seed: '+match.seed+' · Starting fighters: '+initialTypes.join(', '):'Start a match to see reproducibility data.';$('exportMatch').disabled=!match;const root=$('choices');root.replaceChildren();const selection=$('draftSelection');selection.replaceChildren();selection.hidden=true;$('round').textContent='Round '+(view==='results'&&lastResult?lastResult.round:match?.round||1);const phase=$('phaseTitle'),info=$('phaseInfo'),status=$('status'),advance=$('advance');advance.style.display='none';advance.disabled=true;const skip=$('skipDraft');skip.style.display='none';skip.disabled=true;
+function render(){
+ // Both modes share the first-draft court; Solo skips the timed opening.
+ if(view==='draft'&&match?.round===1&&mode!=='tutorial'&&!introViewport){introNames=match.players.map(p=>p.name);startIntroViewport();}
+ const openingDraftReveal=view==='draft'&&audioPhase!==view&&introBoard();const returningToMenu=view==='mode'&&(audioPhase==='start'||audioPhase==='over'||audioPhase==='results'||audioPhase==='fight');if(view!=='mode'&&sceneHandoff)finishHandoff();if(view!=='mode'&&codexPlayer?.active)closeCodex(false);if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialog').close();if(view!=='draft'&&$('tutorialBriefing').open)$('tutorialBriefing').close();if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close();if(!activeMatchView()&&$('matchMenuDialog').open)$('matchMenuDialog').close();if(audioPhase!==view){if(audioPhase==='fight')audio.stop('combat');if(view==='fight')audio.play('start');else if((view==='results'||view==='over')&&audioPhase==='fight')audio.play('finish');audioPhase=view;}syncAnalytics();$('layout').setAttribute('data-phase',view);$('layout').dataset.introBoard=String(introBoard());$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()||view==='queue';syncMenuViewport();syncCombatTray();syncEventTray();$('draftFeedback').setAttribute('data-static',String(settings.reducedMotion));$('battlePanel').hidden=view==='draft';syncDraftStage();syncResultHeading();$('seedInfo').textContent=match?'Seed: '+match.seed+' · Starting fighters: '+initialTypes.join(', '):'Start a match to see reproducibility data.';$('exportMatch').disabled=!match;const root=$('choices');root.replaceChildren();const selection=$('draftSelection');selection.replaceChildren();selection.hidden=true;$('round').textContent='Round '+(view==='results'&&lastResult?lastResult.round:match?.round||1);const phase=$('phaseTitle'),info=$('phaseInfo'),status=$('status'),advance=$('advance');advance.style.display='none';advance.disabled=true;const skip=$('skipDraft');skip.style.display='none';skip.disabled=true;
  if(view==='mode'){status.textContent='Choose mode';phase.textContent='Play';info.textContent='Choose how to play.';const solo=button('Solo','Instant · 3 bots',()=>handoff(()=>{mode='solo';view='start';render()},false)),quick=button('Quick Play','Find other players',()=>connectQuick(queueChassis)),ranked=button('Ranked','Coming soon',null),armory=button('Armory','Customize fighters and arenas',()=>{window.location.href='./armory.html';}),guide=button('Codex','Explore modules and live examples',()=>handoff(openCodex)),options=button('Options','Graphics, sound, accounts, history and privacy',()=>{view='options';render();historyUI?.refreshLocal();if($('historyPanel').open)historyUI?.refreshOnline();if($('accountPanel').open)accountUI?.refresh()});ranked.disabled=true;for(const [key,b] of [['solo',solo],['quick',quick],['ranked',ranked],['armory',armory],['guide',guide],['options',options]]){b.classList.add('mode-choice');b.setAttribute('data-art',key);root.append(b);}}
  if(view==='options'){status.textContent='Options';phase.textContent='Options';info.textContent='Manage device settings, saved matches and optional data sharing.';}
  if(view==='queue'){
@@ -586,7 +592,8 @@ function updateIntroViewport(elapsed,reduced,headroom,preparation=false){
  return {aspect:canvas.width/canvas.height,boardAspect,rect};
 }
 function openingFormationForMatch(){
- if(introViewport.formationMatch!==match){introViewport.formationMatch=match;introViewport.formation=openingFormation(match);}
+ const roster=JSON.stringify(match.players.map(p=>p.squad));
+ if(introViewport.formationMatch!==match||introViewport.formationRoster!==roster){introViewport.formationMatch=match;introViewport.formationRoster=roster;introViewport.formation=openingFormation(match);}
  return introViewport.formation;
 }
 function drawOpeningArena(){
@@ -612,7 +619,7 @@ function drawOpeningDraft(){
 function draw(alpha=1){if(view==='draft'&&introBoard()){drawOpeningDraft();return;}if(view==='intro'){drawOpeningArena();return;}if(menuViewport()){if(sceneHandoff){drawHandoff(Math.min(1,Math.max(0,(performance.now()-sceneHandoff.started)/SCENE_SUMMON_MS)));return;}if(codexPlayer?.active)codexPlayer.draw(alpha);else menuDemo?.draw();return;}if(finale)return;if(view==='results'){syncPortraitCamera(null,false);standees.setAppearanceSeed(match?.seed);const scene=confirmedResultScene(battle,lastResult);drawArena({ctx,profile,standeeActive,standees,battle:scene.battle,COLORS,localSeat,inspected:scene.confirmed?inspected:null,settings:{...settings,reducedMotion:true},animatePieces:false,appearance:appearanceFor,drawEffects:()=>{}});return;}if(view==='draft'){syncPortraitCamera(null,false,true);standees.setAppearanceSeed(match?.seed);const tableau=draftTableau(match,localSeat),camera=draftSceneCamera(canvas,profile.scale);const recipient=Array.from($('squad').children).find(n=>n.dataset.recipient==='true');const selection=recipient?{owner:localSeat,slot:Number(recipient.dataset.draftSlot)}:null;drawArena({ctx,profile,standeeActive,standees,battle:tableau,COLORS,localSeat,inspected:selection,settings:{...settings,reducedMotion:true},animatePieces:false,appearance:appearanceFor,camera,drawEffects:()=>{}});drawDraftSlotLabels(ctx,tableau,camera,profile.scale,selection,COLORS);return;}standees.setAppearanceSeed(match?.seed);const artBattle=battle&&visualBattle?.tick===battle.tick?visualBattle:battle;const renderBattle=view==='fight'&&!replayDone?liveRenderBattle(previousMotion,artBattle,alpha):artBattle;const camera=syncPortraitCamera(renderBattle,view==='fight'&&!replayDone);drawArena({ctx,profile,standeeActive,standees,battle:renderBattle,COLORS,localSeat,inspected:camera?.focus||inspected,settings,camera,entrance:entranceElapsed(),summoning:view==='fight'&&!replayDone&&(!battle||battle.tick===0||battle.time<.35)&&(!online?localCombatStart===0||settings.reducedMotion||entranceElapsed()!==null:entranceElapsed()!==null),appearance:appearanceFor,healthTrails:healthTrails.poses,defeats:effects,drawEffects:()=>drawEffects(renderBattle),drawMovementEffects:()=>drawMovement(renderBattle)});}
 function step(){if(view!=='fight'||replayDone||finale)return;previousMotion=motionSnapshot(visualBattle||battle);const result=tick(battle,STEP);visualBattle=animationMotion.decorate(battle);healthTrails.sync(battle);collectEffects(result!==null);if(!settings.reducedMotion||result!==null)finishBuffer.capture(visualBattle,settings.reducedMotion?effects.filter(e=>e.kind==='defeat'):effects,settings.reducedMotion?[]:particles.active,result!==null,healthTrails.poses);for(const event of battle.events.splice(0)){log(event);recentCombatEvents.unshift(battle.time.toFixed(1)+'s · '+event);if(recentCombatEvents.length>24)recentCombatEvents.pop();}if(result!==null){$('timer').textContent=battle.time.toFixed(1)+'s';}if(result!==null){if(online)replayDone=true;else endCombat();}else if(battle.tick%6===0){if(eventTrayOpen)refreshCombatEvents($('combatEventFeed'),recentCombatEvents);if(combatTrayOpen){refreshPortraitDashboard({root:$('portraitFighters'),match,inspected,battle,events:recentCombatEvents});if(inspected&&$('fighterInfo').open)refreshInspectorLive({root:$('inspector'),match,inspected,battle});}}}
 function loop(now){if(view==='intro'){if(!document.hidden){if(frameGate.due(now,profile.fps))drawOpeningArena();if(estimatedServerTime()<onlineState?.deadline)scheduleFrame();}return;}if(menuViewport()){if(sceneHandoff&&!document.hidden){updateHandoff(now);return;}const scene=codexPlayer?.active?codexPlayer:menuDemo;if(scene?.playing&&!document.hidden){try{scene.frame(now);}finally{scheduleFrame();}}return;}if(document.hidden||view!=='fight'||replayDone)return;const elapsed=Math.max(0,now-last),dt=Math.min(.08,elapsed/1000),workStart=performance.now();last=now;if(entranceElapsed()!==null){$('round').textContent='Round '+match.round+' · Ready';if(frameGate.due(now,profile.fps))draw();scheduleFrame();return;}if(battle?.tick===0)$('round').textContent='Round '+match.round;if(view==='fight'&&!replayDone){if(online){const target=Math.max(0,Math.floor((estimatedServerTime()-onlineState.startedAt)/(STEP*1000)));let count=0;while(battle.tick<target&&count++<30&&!replayDone&&view==='fight')step();}else{acc+=dt*Number($('speed').value||1);let count=0;while(acc>=STEP&&count++<12&&view==='fight'){step();acc-=STEP}}}if(view!=='fight'||replayDone||frameGate.due(now,profile.fps)){const timer=$('timer'),value=battle.time.toFixed(1)+'s';if(timer.textContent!==value)timer.textContent=value;const alpha=online?(estimatedServerTime()-onlineState.startedAt)/(STEP*1000)-battle.tick:acc/STEP;draw(alpha);}if(view==='fight'&&!replayDone&&!finale){if(settingsUI&&Number($('speed').value||1)===1)settingsUI.recommend(advisor.observe({elapsed,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset}));scheduleFrame();}}
-$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.9.27',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';draftAssignment=null;render();stageHighlighted();}};$('restart').onclick=requestRestart;$('matchMenu').onclick=openMatchMenu;$('matchMenuExit').onclick=requestRestart;$('matchMenuSelf').onclick=()=>{$('matchMenuDialog').close();$('guestName').click();};$('matchMenuDialog').addEventListener('close',()=>{matchMenuRequest++;});$('draftRestartConfirm').onclick=()=>{if(activeMatchView()&&$('draftRestartDialog').open){$('draftRestartDialog').close();reset();}};
+$('exportMatch').onclick=()=>{if(!match)return;const data={version:'5.9.30',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';draftAssignment=null;render();stageHighlighted();}};$('restart').onclick=requestRestart;$('matchMenu').onclick=openMatchMenu;$('matchMenuExit').onclick=requestRestart;$('matchMenuSelf').onclick=()=>{$('matchMenuDialog').close();$('guestName').click();};$('matchMenuDialog').addEventListener('close',()=>{matchMenuRequest++;});$('draftRestartConfirm').onclick=()=>{if(activeMatchView()&&$('draftRestartDialog').open){$('draftRestartDialog').close();reset();}};
 const menuMount=document.createElement('div');menuMount.id='menuArena';menuMount.hidden=true;$('layout').prepend(menuMount);
 menuDemo=createMenuScene({canvas,standees,settingsFor:()=>settings,profileFor:()=>profile,illustratedFor:()=>standeeActive,colors:COLORS,storage:menuStorage,seedFor:freshSeed,particleGPU,onMilestone:kills=>recognitionUI?.courtyard(kills),onPlaybackChange:()=>{if(menuViewport())restartFrame();}});
 globalThis.addEventListener?.('pagehide',()=>{if(menuViewport()){menuDemo.flushRecord();stopFrame();}});

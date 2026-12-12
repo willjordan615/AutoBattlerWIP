@@ -1,16 +1,16 @@
-import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-12-necromancy-5929';
-import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-12-necromancy-5929';
-import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-12-necromancy-5929';
+import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-12-solo-board-5930';
+import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-12-solo-board-5930';
+import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-12-solo-board-5930';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-necromancy-5929';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-12-necromancy-5929';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-necromancy-5929';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-12-necromancy-5929';
-import {drawArena} from './arena-renderer.js?v=2026-12-12-necromancy-5929';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-necromancy-5929';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-12-necromancy-5929';
-import {moduleMask} from './module-glyphs.js?v=2026-12-12-necromancy-5929';
-import {sceneSummonPose} from './summoning.js?v=2026-12-12-necromancy-5929';
+import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-solo-board-5930';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-12-solo-board-5930';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-solo-board-5930';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-12-solo-board-5930';
+import {drawArena} from './arena-renderer.js?v=2026-12-12-solo-board-5930';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-solo-board-5930';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-12-solo-board-5930';
+import {moduleMask} from './module-glyphs.js?v=2026-12-12-solo-board-5930';
+import {sceneSummonPose} from './summoning.js?v=2026-12-12-solo-board-5930';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
