@@ -35,7 +35,7 @@ for(const scenario of scenarios)for(let j=0;j<18;j++){
  if(scenario==='early'||scenario==='developed'){for(let i=0;i<4;i++)randomPicks(p,i,scenario==='early'?2:8,rng(seed+i*19));}
  if(tactics.includes(scenario)){
   for(let i=0;i<4;i++)if(i!==seat)randomPicks(p,i,4,rng(seed+i*19));
-  equip(p,seat,0,scenario);if(j%2)equip(p,seat,0,scenario);
+  equip(p,seat,0,scenario);if(j%2&&scenario!=='pathfinder')equip(p,seat,0,scenario);
   if(scenario==='recuperation')equip(p,seat,0,'regen');
   if(scenario==='pathfinder')equip(p,seat,1,'dash');
   if(scenario==='combatsense'){const ranged=p[seat].squad.findIndex((c,k)=>k!==0&&c.type==='ranged');if(ranged>=0)equip(p,seat,ranged,'hazardous');}

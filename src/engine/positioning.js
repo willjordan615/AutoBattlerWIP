@@ -70,7 +70,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  // Basic chassis-appropriate attack access, stand at usable range, and
  // preserve terrain safety. Collision/navigation are handled elsewhere.
  const idealBasic=st.range*.85;
- const basic=(visible&&d<=st.range?1:0)-Math.abs(d-idealBasic)/Math.max(35,st.range)+.08*(d<old?1:0);
+ const basic=gated?(visible&&d<=st.range?1:0)-Math.abs(d-idealBasic)/Math.max(35,st.range)+.08*(d<old?1:0):0;
  if(gated&&!detailedPositionMask(mask)&&!hasDraftedWeights(u,METRICS.slice(0,10))&&!coordinationStacks(u)&&!state.units.some(a=>a.owner===u.owner&&a.hp>0&&coordinationStacks(a))){
   measure(state,u,'reasoning','simplePosition');
   return basic+terrainPositionValue(state,u,point);

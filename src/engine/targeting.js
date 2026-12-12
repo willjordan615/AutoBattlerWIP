@@ -155,8 +155,8 @@ export function observeEngagement(state,u,enemies){
 }
 export function targetScoreDetails(state,u,e,enemies=[e]){
  const gated=capabilityPolicy(state),mask=gated?reasoningMask(state,u):0;
- const st=stats(u),d0=distance(u,e),restless=u.chassis.mods.restless||0;
- const basic=-(d0/100)+(engagementAccess(state,u,e,st)?2:0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restless)*(u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0);
+ const st=stats(u),d0=gated?distance(u,e):0,restless=u.chassis.mods.restless||0;
+ const basic=gated?-(d0/100)+(engagementAccess(state,u,e,st)?2:0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restless)*(u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0):0;
  if(gated&&!detailedTargetMask(mask)&&!hasDraftedWeights(u)){
   measure(state,u,'reasoning','simpleTarget');
   const viabilityPenalty=engagementPenalty(state,u,e,st);

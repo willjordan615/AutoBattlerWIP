@@ -1,7 +1,5 @@
 name: Shared reasoning capability pilot
 on:
-  push:
-    branches: [audit/intelligence-capabilities]
   workflow_dispatch:
 jobs:
   preflight:
