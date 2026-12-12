@@ -26,5 +26,8 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 | Online play, accounts, persistence | [Quick Play](docs/agent-guides/quick-play.md) |
 | Binary asset transfer | [Verified transfer skill](.agents/skills/github-binary-asset-transfer/SKILL.md) |
 
+## Open design ideas
+- [Project corkboard](docs/corkboard.md): living collection of uncommitted concepts, questions and experiments. Record promising ideas when asked; keep them distinct from approved implementation scope.
+
 ## Context discipline
 The routes are scoped mandatory instructions, not a recursive reading list. Follow explicitly applicable gates, but do not follow every cross-reference or load unrelated skills. Read each file once per task; prefer headings and line ranges, targeted source/test excerpts, and summarized tool results over full files, diffs, logs or base64. Never print binary payloads or complete generated pose/atlas data into chat. For large changes, implement and verify one coherent subsystem at a time. Keep this root under 4 KB; place detailed rules in scoped guides, without duplicating them. Preserve required art/animation acceptance gates.

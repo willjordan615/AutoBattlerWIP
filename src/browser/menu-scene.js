@@ -1,20 +1,20 @@
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-scout-604';
-import {visualCue} from './visual-cues.js?v=2026-12-12-scout-604';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-12-scout-604';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-ability-tags-605';
+import {visualCue} from './visual-cues.js?v=2026-12-12-ability-tags-605';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-12-ability-tags-605';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-12-scout-604';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-12-ability-tags-605';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-scout-604';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-12-scout-604';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-scout-604';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-12-scout-604';
-import {drawArena} from './arena-renderer.js?v=2026-12-12-scout-604';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-scout-604';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-12-scout-604';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-12-scout-604';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-ability-tags-605';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-12-ability-tags-605';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-ability-tags-605';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-12-ability-tags-605';
+import {drawArena} from './arena-renderer.js?v=2026-12-12-ability-tags-605';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-ability-tags-605';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-12-ability-tags-605';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-12-ability-tags-605';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-12-scout-604';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-12-scout-604';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-12-ability-tags-605';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-12-ability-tags-605';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
