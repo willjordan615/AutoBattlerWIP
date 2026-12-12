@@ -56,6 +56,7 @@ export function runMatch(seed,{mode,policies}){
   const result=completeCombat(match,battle);
   for(const row of result.combatReport){
    const u=battle.units.find(x=>x.id===row.id),r=usage[row.owner];
+   if(!r)continue; // neutral summoned combatants are not player draft usage
    r.unitRounds++;r.damage+=row.damage;r.attacks+=row.attacks;r.hits+=row.hits;
    for(const [key,v] of Object.entries(row.moduleDamage||{}))inc(r.moduleDamage,key,v);
    for(const key of ['momentum','precision','burning','hazardous','expose','resonance','chain','sunder'])if(u?.chassis.mods[key]>0)inc(r.moduleExposure,key);

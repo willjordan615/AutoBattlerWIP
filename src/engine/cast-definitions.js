@@ -6,7 +6,7 @@ export const CAST_UTILITIES=Object.freeze({
   "cooldown": 6,
   "range": 180,
   "speed": 300,
-  "description": "Launch a dodgeable hook that catches the first opponent in its path, pulls them up to 72 units toward the caster and stuns for 0.4 seconds. Range adds 8 units per stack, Area widens contact, Projectiles adds spread hooks, and Ricochet rebounds off walls. Each enemy can be pulled only once per cast."
+  "description": "Launch a dodgeable hook that catches the first opponent in its path, pulls them up to 72 units toward the caster and stuns for 0.4 seconds. Range adds 8 units per stack, Area widens contact, Projectiles adds spread hooks, and Ricochet rebounds off walls, and Velocity speeds travel. Each enemy can be pulled only once per cast."
  },
  "whirlwind": {
   "name": "Whirlwind",
@@ -93,3 +93,36 @@ export const castSuppressed=(state,u)=>(u.suppressedUntil||0)>state.time;
 export const inStasis=(state,u)=>(u.stasisUntil||0)>state.time;
 
 export const hexDamageMultiplier=(state,u)=>u.hexUntil>state.time?1.5:1;
+
+// Descriptive tags are separate from executable capabilities. Mode-specific
+// variants can extend a profile in the future, but competitive play always
+// uses this immutable canonical registry.
+const ability=(tags,capabilities,proc)=>Object.freeze({tags:Object.freeze(tags.split(' ')),capabilities:Object.freeze(capabilities.split(' ').filter(Boolean)),proc});
+export const ABILITY_PROFILES=Object.freeze({
+ hook:ability('Spell Projectile Contact Movement Debuff','reach spread area bounce velocity',0),
+ whirlwind:ability('Spell Hit Area Melee','area',.5),
+ phantom:ability('Spell Hit','reach',1),
+ quake:ability('Spell Area Ground Duration DoT Debuff','reach area',0),
+ suppress:ability('Spell Debuff Duration','',0),
+ exchange:ability('Spell Movement','',0),
+ tether:ability('Spell DoT Duration','reach',0),
+ echo:ability('Attack Hit Triggered','reach spread area pierce bounce velocity',.5),
+ hex:ability('Spell Debuff Duration','',0),
+ stasis:ability('Spell Buff Duration','',0),
+ summon:ability('Spell Summon','',0),
+ enlarge:ability('Spell Buff Duration','',0)
+});
+const hitModifiers=['chain','burning','hazardous','sunder','precision','expose','disruption','resonance','knockback','taunt','siphon','fortify','steadfast','restless'];
+const geometry={projectiles:'spread',piercing:'pierce',area:'area',range:'reach',ricochet:'bounce',velocity:'velocity'};
+export function supportsModifier(abilityKey,modifier,type){
+ if(!abilityKey)return true;
+ const p=ABILITY_PROFILES[abilityKey];if(!p)return false;
+ if(abilityKey==='echo'&&modifier==='velocity'&&type&&type!=='ranged')return false;
+ if(Object.hasOwn(geometry,modifier))return p.capabilities.includes(geometry[modifier]);
+ if(hitModifiers.includes(modifier))return p.tags.includes('Hit');
+ if(modifier==='momentum'||modifier==='rally')return p.tags.includes('Attack');
+ return false;
+}
+export const abilityProc=key=>key?ABILITY_PROFILES[key]?.proc??0:1;
+export const hitProc=(hit,key)=>hit.secondary||hit.indirect||!supportsModifier(hit.abilityKey,key,hit.source?.type)?0:abilityProc(hit.abilityKey);
+export const compatibleModifiers=(key,type)=>[...Object.keys(geometry),...hitModifiers,'momentum','rally'].filter(m=>supportsModifier(key,m,type));

@@ -1,3 +1,4 @@
+import {ABILITY_PROFILES,compatibleModifiers,supportsModifier} from './engine/cast-definitions.js?v=engine-360-r16';
 import {horizonFeatures,draftStructure,horizonParts,HORIZON_POLICIES} from './draft-horizon.js?v=engine-360-r16';
 import {HORIZON_MODELS} from './draft-horizon-model.js?v=engine-360-r16';
 import {draftContext,refineDraftParts,standingsDraftParts} from './draft-policy.js?v=engine-360-r16';
@@ -88,6 +89,8 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
    const amount=otherKind==='passive'?Number(has(other)):stack(other);
    if(amount)add(parts,'Works with '+other,Math.min(5,strength*amount));
   };
+  if(card.kind==='attack'){const matches=slots.filter(k=>Object.hasOwn(ABILITY_PROFILES,k)&&supportsModifier(k,card.key,type));if(matches.length)add(parts,'Compatible utility synergy',Math.min(4,matches.length*2));}
+  if(card.kind==='utility'&&Object.hasOwn(ABILITY_PROFILES,card.key)){const value=compatibleModifiers(card.key,type).reduce((n,k)=>n+Math.min(2,stack(k)),0);if(value)add(parts,'Equipped compatible modifiers',Math.min(4,value));}
   synergy('piercing','projectiles',4);synergy('projectiles','piercing',4);
   synergy('area','piercing',2);synergy('piercing','area',2);
   synergy('hazardous','disruption',4);synergy('disruption','hazardous',4);

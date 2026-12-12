@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,STEP,spawn,tick,makeChassis,stats,teamPercent,morphologyTier} from '../src/simulation.js?v=engine-360-r16';
 import {catalog,createMatch,assign} from '../src/headless.js?v=engine-360-r16';
-import {CAST_KEYS,CAST_UTILITIES,castCooldown} from '../src/engine/cast-definitions.js?v=engine-360-r16';
+import {CAST_KEYS,CAST_UTILITIES,castCooldown,ABILITY_PROFILES,supportsModifier,hitProc} from '../src/engine/cast-definitions.js?v=engine-360-r16';
 import {considerCast,advanceCast,advanceCastEffects,castAftermath,resolveHookContact} from '../src/engine/cast-utilities.js?v=engine-360-r16';
+import {resolveAttackModules} from '../src/engine/effects.js?v=engine-360-r16';
 import {advanceProjectiles} from '../src/engine/projectiles.js?v=engine-360-r16';
 import {applyTerrainEffects,prepareTerrainStep} from '../src/engine/terrain-effects.js?v=engine-360-r16';
 import {cardDetail,cardSummary} from '../src/module-info.js';
@@ -187,4 +188,32 @@ test('Necromancy completes a one-second cast and cannot recast for fifteen secon
   b.time=15;assert.ok(start());assert.equal(u.cast.until,16);
   b.time=16;advanceCast(b,u,[]);assert.equal(count(),2);
  }
+});
+
+test('ability compatibility distinguishes hits, geometry, contact, summons and triggered attacks',()=>{
+ assert.deepEqual(Object.keys(ABILITY_PROFILES),CAST_KEYS);
+ assert.ok(supportsModifier('hook','projectiles'));assert.ok(supportsModifier('hook','velocity'));assert.ok(!supportsModifier('hook','burning'));assert.ok(!supportsModifier('summon','projectiles'));
+ assert.ok(supportsModifier('quake','area'));assert.ok(!supportsModifier('quake','chain'));
+ assert.ok(supportsModifier('phantom','burning'));assert.ok(!supportsModifier('phantom','momentum'));
+ assert.ok(supportsModifier('echo','piercing'));assert.ok(!supportsModifier('echo','followthrough'));assert.ok(!supportsModifier('echo','velocity','rogue'));
+ assert.equal(hitProc({abilityKey:'echo',secondary:true},'burning'),0);
+});
+test('spell hits apply scaled effects without recursive secondary hits',()=>{
+ for(const [key,proc] of [['whirlwind',.5],['phantom',1]]){
+  const {b,u,t,other}=fixture(key);Object.assign(u.chassis.mods,{burning:1,chain:1,sunder:2,momentum:2});
+  assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));b.time=u.cast.until;
+  const attacks=[];advanceCast(b,u,attacks);assert.ok(attacks.length);assert.ok(attacks.every(h=>h.abilityKey===key));
+  const hits=resolveAttackModules(b,attacks);assert.equal(t.effects.burn.dps,2*proc);assert.equal(t.effects.sunder,2*proc);
+  assert.ok(hits.every(h=>!h.moduleDamage?.momentum));const secondary=hits.filter(h=>h.secondary);assert.ok(secondary.length);
+  assert.deepEqual(resolveAttackModules(b,secondary),secondary);
+ }
+});
+test('Quake scales area and reach, not damage or hit effects',()=>{
+ const {b,u,t,other}=fixture('quake');Object.assign(u.chassis.mods,{area:2,range:1,burning:1,chain:1});
+ assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));b.time=u.cast.until;const attacks=[];advanceCast(b,u,attacks);
+ assert.equal(attacks.length,0);assert.equal(b.zones[0].radius,72);assert.equal(b.zones[0].dps,4);
+});
+test('Echo propagates ability identity through projectile delivery',()=>{
+ const {b,u,t}=fixture('echo');u.type='ranged';u.chassis.type='ranged';u.echoPending={at:0,targetId:t.id,direction:0};
+ castAftermath(b,STEP,[]);assert.ok(b.projectiles.length);assert.ok(b.projectiles.every(p=>p.volley.abilityKey==='echo'));
 });

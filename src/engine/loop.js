@@ -5,7 +5,7 @@ import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terra
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
 import {isShambler,shamblerTarget,stepShambler} from './shambler-ai.js?v=engine-360-r16';
 import {advanceCastEffects,advanceCast,considerCast,releaseOrphanedWithered,castAftermath,resolveHookContact} from './cast-utilities.js?v=engine-360-r16';
-import {inStasis,castSuppressed,hexDamageMultiplier} from './cast-definitions.js?v=engine-360-r16';
+import {inStasis,castSuppressed,hexDamageMultiplier,hitProc} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -255,7 +255,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
     if(a.chainRedirected)combat.chainRedirected=(combat.chainRedirected||0)+
      a.chainRedirected*dealt/Math.max(1e-9,a.damage);
    }
-   if(!a.indirect&&!a.secondary&&a.source.hp>0&&a.source.chassis.mods.siphon){const value=dealt*Math.min(.24,.06*a.source.chassis.mods.siphon);a.source.pendingSiphon=(a.source.pendingSiphon||0)+value;const contacts=siphonContacts.get(a.source)||[];contacts.push({target:a.target,value});siphonContacts.set(a.source,contacts);}
+   if(!a.indirect&&!a.secondary&&a.source.hp>0&&a.source.chassis.mods.siphon&&hitProc(a,'siphon')){const value=dealt*Math.min(.24,.06*a.source.chassis.mods.siphon)*hitProc(a,'siphon');a.source.pendingSiphon=(a.source.pendingSiphon||0)+value;const contacts=siphonContacts.get(a.source)||[];contacts.push({target:a.target,value});siphonContacts.set(a.source,contacts);}
    if(state.players[a.source.owner])state.damageDealt[a.source.owner]+=dealt;
    a.source.combatStats&&(a.source.combatStats.damage+=dealt);
    if(state.diagnostics&&state.diagnostics.units[a.source.id])state.diagnostics.units[a.source.id].damage+=dealt;
@@ -264,7 +264,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  }
  // Retaliation answers a landed direct melee hit, not projectiles, chain or hazards.
  for(const hit of resolved){
-  if(!hit.projectile&&!hit.secondary&&!hit.indirect&&hit.damage>0&&
+  if(!hit.abilityKey&&!hit.projectile&&!hit.secondary&&!hit.indirect&&hit.damage>0&&
      hit.target.hp>0&&hit.target.chassis.passives.includes('retaliation')){
    hit.target.retaliationReady=state.time+4;
   }

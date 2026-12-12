@@ -3,6 +3,7 @@ import {interceptProjectileContact,forecastInterceptContact} from './intercept.j
 import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {PROJECTILE_SPEED,PROJECTILE_RADIUS,CHASSIS,radiusOf,morphologyTier} from './config.js?v=engine-360-r16';
+import {abilityProc,supportsModifier} from './cast-definitions.js?v=engine-360-r16';
 import {placeHazardousPatch} from './effects.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,clearLine,segmentBoxHit,segmentCircleHit,inRearSector} from './geometry.js?v=engine-360-r16';
@@ -11,9 +12,9 @@ import {stats} from './stats.js?v=engine-360-r16';
 // World-space projectile simulation. Every projectile is resolved in the
 // deterministic combat tick; rendering reads state.projectiles without inferring hits.
 
-export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false,groundPoint=null){
+export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,followthroughBonus=false,flankBonus=false,groundPoint=null,abilityKey=null){
  const angle=aimAngle??Math.atan2(t.y-u.y,t.x-u.x);
- const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus,...(flankBonus?{flankBonus:true}:{})};
+ const volley={hitIds:new Set(),attackId:attackId??state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,followthroughBonus,...(abilityKey?{abilityKey}:{}),...(flankBonus?{flankBonus:true}:{})};
  state.projectiles ||= [];
  const headings=volleyHeadings(angle,groundPoint?1:st.projectiles);
  for(let i=0;i<headings.length;i++){
@@ -23,7 +24,7 @@ export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,f
    id:state.nextProjectileId++,owner:u.owner,source:u,aimedAtId:t.id,lane:i,landedCount:0,
    x:u.x,y:u.y,vx:Math.cos(heading),vy:Math.sin(heading),
    speed:PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0)),bounces:groundPoint?0:Math.min(2,u.chassis.mods.ricochet||0),remaining:groundPoint?Math.min(st.range,distance(u,groundPoint)):st.range,originalRange:st.range,segmentDistance:0,distanceTraveled:0,radius:PROJECTILE_RADIUS+Math.max(0,st.area)*3,damage:st.damage,
-   knockback:st.knockback,taunt:st.taunt,penetration:Math.max(0,st.piercing),
+   knockback:abilityKey?st.knockback*abilityProc(abilityKey):st.knockback,taunt:abilityKey?st.taunt*abilityProc(abilityKey):st.taunt,penetration:Math.max(0,st.piercing),
    hitIds:new Set(),volley,...(groundPoint?{groundPoint:{x:groundPoint.x,y:groundPoint.y}}:{})
   });
  }
@@ -33,15 +34,15 @@ export function spawnProjectileVolley(state,u,t,st,aimAngle=null,attackId=null,f
 // At most one extra location activation of each compatible module per volley.
 function applyRicochetLocationEffects(state,shot,attacks){
  const source=shot.source,mods=source.chassis.mods,volley=shot.volley;
- if(mods.hazardous&&!volley.ricochetHazard&&placeHazardousPatch(state,source,shot,volley.attackId)){
+ if(mods.hazardous&&supportsModifier(volley.abilityKey,'hazardous')&&!volley.ricochetHazard&&placeHazardousPatch(state,source,shot,volley.attackId,abilityProc(volley.abilityKey))){
   volley.ricochetHazard=true;
   measure(state,source,'ricochet','hazardActivations');
  }
- if(mods.chain&&!volley.ricochetChain){
+ if(mods.chain&&supportsModifier(volley.abilityKey,'chain')&&!volley.ricochetChain){
   const target=state.units.filter(u=>u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==source.owner&&!volley.hitIds.has(u.id)&&distance(u,shot)<=95&&clearLine(shot,u,state.arena)).sort((a,b)=>distance(a,shot)-distance(b,shot)||a.id-b.id)[0];
   if(target){
    volley.ricochetChain=true;volley.hitIds.add(target.id);
-   const fraction=Math.min(.6,.15*mods.chain),redirected=shot.damage*fraction;
+   const fraction=Math.min(.6,.15*mods.chain)*abilityProc(volley.abilityKey),redirected=shot.damage*fraction;
    const damage=Math.max(0,shot.damage-stats(target).defense)*fraction;
    attacks.push({source,target,rawDamage:redirected,damage,secondary:true,attackId:volley.attackId,moduleDamage:{chain:damage}});
    state.visualEvents.push({kind:'chain',x:shot.x,y:shot.y,toX:target.x,toY:target.y,owner:source.owner});
@@ -126,7 +127,7 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
     if(shot.landedCount>0&&shot.source.chassis.mods.piercing>0)deliveredBy.push('piercing');
     shot.landedCount++;if(shot.bounced)measure(state,shot.source,'ricochet','postBounceContacts');if(shot.source.chassis.mods.velocity){measure(state,shot.source,'velocity','projectileContacts');measure(state,shot.source,'velocity','nominalTravelSecondsSaved',shot.distanceTraveled/PROJECTILE_SPEED-shot.distanceTraveled/shot.speed);}
     if(shot.source.combatStats&&victim.id!==shot.aimedAtId)shot.source.combatStats.interceptions++;
-    attacks.push({source:shot.source,target:victim,projectile:true,interceptBlocked:shot.interceptedBy===victim.id,attackId:shot.volley.attackId,followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
+    attacks.push({source:shot.source,target:victim,projectile:true,interceptBlocked:shot.interceptedBy===victim.id,attackId:shot.volley.attackId,...(shot.volley.abilityKey?{abilityKey:shot.volley.abilityKey}:{}),followthroughBonus:!!shot.volley.followthroughBonus,...(shot.volley.flankBonus?{flankBonus:true}:{}),
      attackOrigin:shot.volley.origin,attackDirection:shot.volley.direction,postBounce:!!shot.bounced,...(shot.groundPoint?{groundCast:true}:{}),
      rearHit:inRearSector(victim,-shot.vx,-shot.vy),
       rawDamage:shot.damage,damage:Math.max(1,shot.damage-stats(victim).defense),

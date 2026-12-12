@@ -2,6 +2,7 @@
 import {interceptMeleeRelease} from './intercept.js?v=engine-360-r16';
 import {ATTACK_TIMING,CHASSIS,radiusOf,attackTimeScale,morphologyTier,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 import {attackLine,distance,inRearSector,projectileLine} from './geometry.js?v=engine-360-r16';
+import {applyAttackRally} from './effects.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -99,7 +100,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
      knockback:st.knockback,taunt:st.taunt,deliveredBy});
    }
   }
-  if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally);ally.rallySource=u.id;measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
+  applyAttackRally(state,u);
   u.cd+=st.rate+profile.windup*timing-attackWindup(u);
   const conditional=u.chassis.utilityExperiment?.disengage??!u.chassis.utilityExperiment;
   const retreat=u.chassis.mods.disengage&&conditional&&!attack.followthroughBonus&&!attack.flankBonus&&!u.followthroughCommit?conditionalDisengage(state,u,target,st):0;

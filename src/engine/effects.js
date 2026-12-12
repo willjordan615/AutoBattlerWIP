@@ -1,5 +1,6 @@
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
 import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
+import {abilityProc,hitProc,supportsModifier} from './cast-definitions.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
@@ -22,12 +23,12 @@ export function claimAttackEffect(source,key,attackId,now){
 }
 
 export function hazardousRadius(source){return 18+Math.min(4,source.chassis.mods.hazardous||0)*3;}
-export function placeHazardousPatch(state,source,point,attackId){
+export function placeHazardousPatch(state,source,point,attackId,proc=1){
  const stacks=source.chassis.mods.hazardous||0;
- if(!stacks||!claimAttackEffect(source,'hazardous',attackId,state.time))return false;
- const own=state.zones.filter(z=>z.source.id===source.id);
+ if(!stacks||!proc||!claimAttackEffect(source,'hazardous',attackId,state.time))return false;
+ const own=state.zones.filter(z=>z.source.id===source.id&&!z.spellKey);
  if(own.length>=2){const oldest=own.sort((a,b)=>a.until-b.until)[0];state.zones.splice(state.zones.indexOf(oldest),1);}
- state.zones.push({x:point.x,y:point.y,owner:source.owner,source,radius:hazardousRadius(source),dps:Math.min(10,2*stacks),until:state.time+2.5});
+ state.zones.push({x:point.x,y:point.y,owner:source.owner,source,radius:hazardousRadius(source),dps:Math.min(10,2*stacks)*proc,until:state.time+2.5});
  return true;
 }
 
@@ -54,7 +55,7 @@ export function applyKnockback(state,{source,target,knockback}){
 // Melee Ricochet uses the committed attack footprint, not the actor's later facing.
 export function applyRicochetSlide(state,hit){
  const {source,target}=hit;
- const stacks=Math.min(4,source.chassis.mods.ricochet||0);
+ const stacks=Math.min(4,source.chassis.mods.ricochet||0)*(hitProc(hit,'ricochet')>0?1:0);
  if(!stacks||source.type==='ranged'||hit.projectile||hit.secondary||hit.indirect||hit.damage<=0||target.hp<=0)return false;
  const origin=hit.attackOrigin||source;
  const heading=hit.attackDirection??Math.atan2(target.y-origin.y,target.x-origin.x);
@@ -105,7 +106,7 @@ export function resolveAttackModules(state,attacks){
  const output=[];
  for(const hit of attacks){
   if(hit.secondary||hit.indirect){output.push(hit);continue}
-  const source=hit.source,target=hit.target,mods=source.chassis.mods;
+  const source=hit.source,target=hit.target,proc=abilityProc(hit.abilityKey),mods=hit.abilityKey?Object.fromEntries(Object.entries(source.chassis.mods).filter(([k])=>supportsModifier(hit.abilityKey,k,source.type))):source.chassis.mods;
   const effects=target.effects||(target.effects={}),contributions={};
   const add=(key,damage)=>{if(damage>0)contributions[key]=(contributions[key]||0)+damage};
   const initialRaw=hit.rawDamage??hit.damage,baseDefense=stats(target).defense;
@@ -120,7 +121,7 @@ export function resolveAttackModules(state,attacks){
   if(mods.resonance&&target.lastAllyHit?.owner===source.owner&&target.lastAllyHit.sourceId!==source.id&&state.time-target.lastAllyHit.time<=1.5)gain('resonance',Math.min(4,mods.resonance)*1.5);
   if(mods.precision&&target.hp/target.maxHp>.75)gain('precision',mods.precision*2);
   if(mods.momentum)gain('momentum',mods.momentum*2*traveledRecently(source,state.time)/100);
-  if(source.retaliationReady>state.time){gain('retaliation',3);source.retaliationReady=0}
+  if(!hit.abilityKey&&source.retaliationReady>state.time){gain('retaliation',3);source.retaliationReady=0}
   if(effects.expose&&effects.expose.until>state.time&&
      effects.expose.owner===source.owner&&effects.expose.sourceId!==source.id){
    gain('expose',2*effects.expose.stacks);effects.expose=null;
@@ -132,7 +133,7 @@ export function resolveAttackModules(state,attacks){
   if(state.moduleTelemetry){for(const key of ['resolve','fortify','anchor']){if(key==='resolve'?!target.chassis.mods.resolve:!(target[key+'Until']>state.time))continue;const without=Math.max(0,defenseOf(target,key)-sunderStrength);measure(state,target,key,'nominalDamagePrevented',Math.max(0,Math.max(1,raw-without)-hit.damage));}}
   const chained=mods.chain?state.units.filter(u=>u!==target&&u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==source.owner&&
    distance(u,target)<=95&&clearLine(target,u,state.arena)).sort((a,b)=>distance(a,target)-distance(b,target)||a.id-b.id)[0]:null;
-  const split=mods.chain?Math.min(.60,.15*mods.chain):0;
+  const split=mods.chain?Math.min(.60,.15*mods.chain)*proc:0;
   hit.chainRedirected=0;
   const rearMultiplier=hit.rearHit?1.15:1;
   hit.damage*=rearMultiplier;
@@ -149,18 +150,18 @@ export function resolveAttackModules(state,attacks){
     damage,secondary:true,moduleDamage:{chain:damage}});
    state.visualEvents.push({kind:'chain',x:target.x,y:target.y,toX:chained.x,toY:chained.y,owner:source.owner,fromTargetId:target.id,toTargetId:chained.id});
   }
-  if(mods.sunder){effects.sunder=Math.min(3,mods.sunder);effects.sunderUntil=state.time+2}
-  if(mods.expose)effects.expose={owner:source.owner,sourceId:source.id,stacks:Math.min(4,mods.expose),until:state.time+1.5};
+  if(mods.sunder){effects.sunder=Math.min(3,mods.sunder)*proc;effects.sunderUntil=state.time+2}
+  if(mods.expose)effects.expose={owner:source.owner,sourceId:source.id,stacks:Math.min(4,mods.expose)*proc,until:state.time+1.5};
   if(mods.disruption){
-   effects.slowStrength=Math.min(.45,.08*mods.disruption);
+   effects.slowStrength=Math.min(.45,.08*mods.disruption)*proc;
    effects.slowUntil=state.time+.6;
   }
   if(mods.burning&&claimAttackEffect(source,'burning',hit.attackId,state.time))
-   effects.burn={source,dps:Math.min(12,2*mods.burning),until:state.time+2};
-  if(mods.hazardous){const placed=placeHazardousPatch(state,source,target,hit.attackId);if(hit.groundCast)measure(state,source,'hazardous',placed?'groundCastContactPatches':'groundCastCooldownDenied');}
+   effects.burn={source,dps:Math.min(12,2*mods.burning)*proc,until:state.time+2};
+  if(mods.hazardous){const placed=placeHazardousPatch(state,source,target,hit.attackId,proc);if(hit.groundCast)measure(state,source,'hazardous',placed?'groundCastContactPatches':'groundCastCooldownDenied');}
   target.lastAllyHit={owner:source.owner,sourceId:source.id,time:state.time};
-  if(mods.fortify){measure(state,source,'fortify','landedHits');source.fortifyUntil=state.time+1;source.fortifyStrength=Math.min(4,mods.fortify);}
-  if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*STEADFAST_PER_STACK);}
+  if(mods.fortify){measure(state,source,'fortify','landedHits');source.fortifyUntil=state.time+1;source.fortifyStrength=Math.min(4,mods.fortify)*proc;}
+  if(mods.steadfast){measure(state,source,'steadfast','landedHits');source.steadfastUntil=state.time+1;source.steadfastStrength=Math.min(1,mods.steadfast*STEADFAST_PER_STACK)*proc;}
   source.lastAttacked=target.id;source.lastAttackAt=state.time;
  }
  if(state.zones.length>60)state.zones.splice(0,state.zones.length-60);
@@ -186,4 +187,8 @@ export function environmentalAttacks(state,dt){
   }
  }
  return hits;
+}
+
+export function applyAttackRally(state,u,proc=1){
+ if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally)*proc;ally.rallySource=u.id;measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
 }

@@ -1,10 +1,10 @@
 import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './engine/config.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r16';
-import {CAST_UTILITIES,castCooldown} from './engine/cast-definitions.js?v=engine-360-r16';
+import {CAST_UTILITIES,castCooldown,ABILITY_PROFILES,compatibleModifiers} from './engine/cast-definitions.js?v=engine-360-r16';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
 export const DETAILS={
- ...Object.fromEntries(Object.entries(CAST_UTILITIES).map(([key,d])=>['utility:'+key,d.description+' Cast '+d.cast+'s · cooldown '+d.cooldown+'s (two copies: '+castCooldown(key,2).toFixed(1)+'s). Uses one utility slot.'])),
+ ...Object.fromEntries(Object.entries(CAST_UTILITIES).map(([key,d])=>['utility:'+key,d.description+' Cast '+d.cast+'s · cooldown '+d.cooldown+'s (two copies: '+castCooldown(key,2).toFixed(1)+'s). Uses one utility slot. Tags: '+ABILITY_PROFILES[key].tags.join(', ')+'. Compatible modifiers: '+(compatibleModifiers(key).join(', ')||'none')+'.'+(key==='echo'?' Delivery inherits the original attack; Velocity affects projectiles only.':'')+(ABILITY_PROFILES[key].proc>0?' Hit-effect strength: '+(100*ABILITY_PROFILES[key].proc)+'%.':'')])),
  "morphology:growth":"One morphology slot: +12% radius, +30% HP, +10% damage, +12% melee or +6% ranged reach, -10% movement speed and attack frequency, +10% windup and recovery. Replaces Shrink; no stacking or utility slot.",
  "morphology:shrink":"One morphology slot: -12% radius, -15% HP, -10% damage, -12% melee or -6% ranged reach, +15% movement speed and attack frequency, -15% windup and recovery. Replaces Growth; no stacking or utility slot.",
  "attack:velocity":"Ranged: +25% projectile speed per stack. Melee: shorter windup with the saved time added to recovery and cooldown, preserving attack frequency.",

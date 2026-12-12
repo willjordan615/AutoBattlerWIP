@@ -229,7 +229,7 @@ export function resolveFollowthroughImpacts(state,attacks){
  const pending=state.followthroughPending||(state.followthroughPending=new Map());
  const immediate=new Map();
  for(const hit of attacks){
-  if(hit.followthroughBonus||hit.secondary||hit.indirect||hit.damage<=0||!hit.source?.chassis?.mods?.followthrough)continue;
+  if(hit.abilityKey||hit.followthroughBonus||hit.secondary||hit.indirect||hit.damage<=0||!hit.source?.chassis?.mods?.followthrough)continue;
   const key=hit.attackId??-1-hit.source.id;
   const store=hit.projectile?pending:immediate;
   const existing=store.get(key);

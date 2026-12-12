@@ -1,5 +1,5 @@
 // Shared deterministic cast-time utility actions. No new targeting policy.
-import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis} from './cast-definitions.js?v=engine-360-r16';
+import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis,supportsModifier,abilityProc} from './cast-definitions.js?v=engine-360-r16';
 import {radiusOf,CHASSIS,morphologyTier} from './config.js?v=engine-360-r16';
 import {stats,makeChassis} from './stats.js?v=engine-360-r16';
 import {initializeUnit} from './round.js?v=engine-360-r16';
@@ -12,6 +12,7 @@ import {attackAccess,routeReachTime} from './engagement-route.js?v=engine-360-r1
 import {positionScore} from './positioning.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
+import {applyAttackRally} from './effects.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 const alive=(state,u)=>u?.hp>0&&!inStasis(state,u);
 const visible=(state,u,v,range)=>alive(state,v)&&distance(u,v)<=range&&clearLine(u,v,state.arena);
@@ -130,7 +131,8 @@ function displacementTarget(state,u,key,near,enemies){
 function hasActivated(v){
  return v.chassis.passives.some(k=>CAST_KEYS.includes(k)||['dash','dodge','backstep','flank','intercept','bulwark','haste','focus','aegis','anchor','repulsion'].includes(k));
 }
-function castReach(u,key,st){return key==='hook'?CAST_UTILITIES.hook.range+8*(u.chassis.mods.range||0):CAST_UTILITIES[key].range||st.range;}
+const castArea=(u,key,base)=>base+(supportsModifier(key,'area')?9*(u.chassis.mods.area||0):0);
+function castReach(u,key,st){const base=CAST_UTILITIES[key].range;if(!base)return st.range;return base+(supportsModifier(key,'range')?8*(u.chassis.mods.range||0):0)+(key==='whirlwind'?9*(u.chassis.mods.area||0):0);}
 function castTarget(state,u,key,target,st,enemies,awareness){
  const def=CAST_UTILITIES[key],now=state.time;
  const near=enemies.filter(v=>visible(state,u,v,castReach(u,key,st)));
@@ -139,7 +141,7 @@ function castTarget(state,u,key,target,st,enemies,awareness){
  case 'hook':return displacementTarget(state,u,key,near,enemies);
  case 'whirlwind':return near.length>=2||near.length&&u.cd>.25?near[0]:null;
  case 'phantom':return pick;
- case 'quake':return near.find(v=>distance(v,u)<=st.range+35||near.some(a=>a!==v&&distance(a,v)<54))||null;
+ case 'quake':return near.find(v=>distance(v,u)<=st.range+35||near.some(a=>a!==v&&distance(a,v)<castArea(u,'quake',54)))||null;
  case 'suppress':return near.find(v=>hasActivated(v)&&!(v.suppressedUntil>now))||null;
  case 'exchange':return displacementTarget(state,u,key,near,enemies);
  case 'tether':return !u.tether&&pick;
@@ -171,14 +173,14 @@ export function considerCast(state,u,target,st,enemies,awareness){
  }
  return false;
 }
-function strike(state,u,t,damage,attacks,attackId,st=stats(u)){
- attacks.push({source:u,target:t,rawDamage:damage,damage:Math.max(1,damage-stats(t).defense),knockback:st.knockback,taunt:st.taunt,attackId,attackOrigin:{x:u.x,y:u.y},attackDirection:Math.atan2(t.y-u.y,t.x-u.x)});
+function strike(state,u,t,damage,attacks,attackId,abilityKey,st=stats(u)){
+ attacks.push({source:u,target:t,rawDamage:damage,damage:Math.max(1,damage-stats(t).defense),abilityKey,knockback:st.knockback*abilityProc(abilityKey),taunt:st.taunt*abilityProc(abilityKey),attackId,attackOrigin:{x:u.x,y:u.y},attackDirection:Math.atan2(t.y-u.y,t.x-u.x)});
 }
 function patternedAttack(state,u,target,st,type,factor,attacks,angle=null){
  if(!target||!alive(state,target)||distance(u,target)>st.range||!attackLine(u,target,state.arena,st))return false;
  const direction=angle??Math.atan2(target.y-u.y,target.x-u.x),id=state.nextAttackId++,scaled={...st,damage:st.damage*factor};
- if(st.delivery==='projectile')spawnProjectileVolley(state,u,target,scaled,direction,id);
- else for(const t of meleeAttackTargets(state,{...u,type},direction,scaled))strike(state,u,t,scaled.damage,attacks,id,scaled);
+ if(st.delivery==='projectile')spawnProjectileVolley(state,u,target,scaled,direction,id,false,false,null,'echo');
+ else for(const t of meleeAttackTargets(state,{...u,type},direction,scaled))strike(state,u,t,scaled.damage,attacks,id,'echo',scaled);
  return true;
 }
 function pushTo(state,u,p,key,source){
@@ -190,7 +192,7 @@ function launchHook(state,u,target){
  const angle=Math.atan2(target.y-u.y,target.x-u.x),def=CAST_UTILITIES.hook,st=stats(u),range=castReach(u,'hook',st);
  const volley={hitIds:new Set(),attackId:state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,utility:'hook'};
  const headings=volleyHeadings(angle,st.projectiles);
- for(const [lane,heading] of headings.entries())(state.projectiles||=[]).push({id:state.nextProjectileId++,utility:'hook',owner:u.owner,source:u,aimedAtId:target.id,lane,landedCount:0,x:u.x,y:u.y,vx:Math.cos(heading),vy:Math.sin(heading),speed:def.speed,remaining:range,originalRange:range,segmentDistance:0,distanceTraveled:0,radius:4+3*Math.max(0,st.area),damage:0,penetration:0,bounces:Math.min(2,u.chassis.mods.ricochet||0),hookCorners:[],hitIds:new Set(),volley});
+ for(const [lane,heading] of headings.entries())(state.projectiles||=[]).push({id:state.nextProjectileId++,utility:'hook',owner:u.owner,source:u,aimedAtId:target.id,lane,landedCount:0,x:u.x,y:u.y,vx:Math.cos(heading),vy:Math.sin(heading),speed:def.speed*(1+.25*(u.chassis.mods.velocity||0)),remaining:range,originalRange:range,segmentDistance:0,distanceTraveled:0,radius:4+3*Math.max(0,st.area),damage:0,penetration:0,bounces:Math.min(2,u.chassis.mods.ricochet||0),hookCorners:[],hitIds:new Set(),volley});
 }
 export function resolveHookContact(state,shot,target){
  const u=shot.source;
@@ -226,19 +228,19 @@ function release(state,u,cast,attacks){
  case 'hook':if(valid&&target.owner!==u.owner){launchHook(state,u,target);done=true;}break;
  case 'whirlwind':{
   const id=state.nextAttackId++;
-  for(const t of opponents(state,u))if(visible(state,u,t,def.range+radiusOf(t))){strike(state,u,t,st.damage*.65,attacks,id);done=true;}
+  for(const t of opponents(state,u))if(visible(state,u,t,castReach(u,key,st)+radiusOf(t))){strike(state,u,t,st.damage*.65,attacks,id,key);done=true;}
   break;
  }
- case 'phantom':if(valid&&target.owner!==u.owner){strike(state,u,target,st.damage*.55,attacks,state.nextAttackId++);done=true;}break;
+ case 'phantom':if(valid&&target.owner!==u.owner){strike(state,u,target,st.damage*.55,attacks,state.nextAttackId++,key);done=true;}break;
  case 'quake':if(valid&&target.owner!==u.owner){
-  state.zones.push({x:target.x,y:target.y,owner:u.owner,source:u,radius:54,dps:4,spellSlow:.20,spellKey:'quake',until:now+2.5});done=true;
+  state.zones.push({x:target.x,y:target.y,owner:u.owner,source:u,radius:castArea(u,key,54),dps:4,spellSlow:.20,spellKey:'quake',until:now+2.5});done=true;
  }break;
  case 'suppress':if(valid&&target.owner!==u.owner){target.suppressedUntil=now+1.8;target.cast=null;done=true;}break;
  case 'exchange':if(target&&displacementScore(state,u,target,key,u,opponents(state,u),0)>.12){
   const p={x:u.x,y:u.y},q={x:target.x,y:target.y};
   pushTo(state,u,q,key,u);pushTo(state,target,p,key,u);done=true;
  }break;
- case 'tether':if(valid&&target.owner!==u.owner){u.tether={targetId:target.id,until:now+2.4};done=true;}break;
+ case 'tether':if(valid&&target.owner!==u.owner){u.tether={targetId:target.id,until:now+2.4,range:castReach(u,key,st)+15};done=true;}break;
  case 'echo':u.echoUntil=now+3;done=true;break;
  case 'hex':if(valid&&target.owner!==u.owner){morph(state,target,-1,3);target.hexUntil=now+3;target.hexSourceId=u.id;done=true;}break;
  case 'stasis':u.stasisUntil=now+1.15;u.attack=null;stop(u);done=true;break;
@@ -280,13 +282,13 @@ export function castAftermath(state,dt,attacks){
   }
   if(u.tether){
    const t=state.units.find(v=>v.id===u.tether.targetId);
-   if(u.tether.until<=state.time||!visible(state,u,t,145)||inStasis(state,u))u.tether=null;
+   if(u.tether.until<=state.time||!visible(state,u,t,u.tether.range??145)||inStasis(state,u))u.tether=null;
    else {const damage=4*dt;attacks.push({source:u,target:t,damage,rawDamage:damage,indirect:true,moduleDamage:{tether:damage}});}
   }
   if(u.echoPending?.at<=state.time){
    const pending=u.echoPending;u.echoPending=null;
    const target=state.units.find(v=>v.id===pending.targetId);
-   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction)){cue(state,u,'echo','release',target,{echoAttack:true});measure(state,u,'echo','echoAttackReleased');}
+   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction)){applyAttackRally(state,u,abilityProc('echo'));cue(state,u,'echo','release',target,{echoAttack:true});measure(state,u,'echo','echoAttackReleased');}
   }
  }
 }
