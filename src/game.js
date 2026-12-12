@@ -508,7 +508,7 @@ canvas.addEventListener('click',event=>{
  if(finale||view==='results'&&!confirmedResultScene(battle,lastResult).confirmed)return;const bounds=canvas.getBoundingClientRect();const {x,y}=portraitCamera.point(bounds,event.clientX,event.clientY)||arenaPoint(bounds,event.clientX,event.clientY,standeeActive?ARENA_HEADROOM:0);
  let closest=null,d=Infinity;
  for(const u of battle.units){const r=radiusOf(u)+13,dist=Math.hypot(u.x-x,u.y-y);if(dist<=r&&dist<d){closest=u;d=dist}}
- if(closest)selectFighter(closest.owner,closest.id%100);
+ if(closest&&closest.summonedBy==null&&match?.players[closest.owner])selectFighter(closest.owner,closest.id%100);
 });
 function renderDraftHistory(){drawDraftHistory({$,view,completedDraft,match,COLORS});}
 function renderStandings(){

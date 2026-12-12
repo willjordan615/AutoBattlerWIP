@@ -6,7 +6,7 @@ const UTILITY_COOLDOWNS={dash:5,dodge:5,backstep:4.5,flank:4,intercept:5};
 const fmt=n=>Number(n).toFixed(2).replace(/\.00$/,'');
 export function fighterInspectionStats(match,inspected,battle){
  const player=match?.players[inspected?.owner],ch=player?.squad[inspected?.slot];if(!ch)return null;
- const live=battle?.units.find(u=>u.owner===inspected.owner&&u.id%100===inspected.slot);
+ const live=battle?.units.find(u=>u.summonedBy==null&&u.owner===inspected.owner&&u.id%100===inspected.slot);
  const st=live?stats(live):stats({type:ch.type,chassis:ch,squadSize:player.squad.length});
  return {state:live?(live.hp>0?'Active':'Defeated'):'Between rounds / not deployed',hp:live?fmt(Math.max(0,live.hp))+' / '+fmt(live.maxHp):fmt(st.hp)+' maximum',damage:fmt(st.damage)+' / '+st.defense,range:fmt(st.range)+' / '+fmt(st.rate)+'s',speed:fmt(st.speed)};
 }
@@ -49,7 +49,7 @@ export function draftedModuleEntries(ch){
 export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
  if(root.hidden||!battle)return;
  for(const card of root.querySelectorAll?.('.portrait-fighter-card')||[]){
-  const unit=battle.units.find(u=>u.owner===Number(card.dataset.owner)&&u.id%100===Number(card.dataset.slot));
+  const unit=battle.units.find(u=>u.summonedBy==null&&u.owner===Number(card.dataset.owner)&&u.id%100===Number(card.dataset.slot));
   if(!unit)continue;
   const hp=Math.max(0,unit.hp),percent=Math.max(0,Math.min(100,100*hp/Math.max(1,unit.maxHp)));
   const text=card.querySelector('.portrait-card-hp'),fill=card.querySelector('.portrait-hp-fill');
@@ -141,7 +141,7 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
  root.append(picker);
  if(!inspected)return;
  const player=match.players[inspected.owner],ch=player?.squad[inspected.slot];if(!ch)return;
- const live=(view==='fight'||view==='results'||view==='over')&&battle?.units.find(u=>u.owner===inspected.owner&&u.id%100===inspected.slot);
+ const live=(view==='fight'||view==='results'||view==='over')&&battle?.units.find(u=>u.summonedBy==null&&u.owner===inspected.owner&&u.id%100===inspected.slot);
  const st=stats({type:ch.type,chassis:ch,squadSize:player.squad.length});
  let destination=root;
  if(view==='fight'){
@@ -188,7 +188,7 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
   section('Combat decision · '+format(battle.time)+'s');
   const enemies=battle.units.filter(u=>u.hp>0&&u.owner!==live.owner);
   const target=enemies.find(e=>e.id===live.focus);
-  line('Current target',target?match.players[target.owner].name+' · '+CHASSIS[target.type].name+' #'+(target.id%100+1):'None');
+  line('Current target',target?(match.players[target.owner]?.name||'Neutral Withered')+' · '+CHASSIS[target.type].name+' #'+(target.id%100+1):'None');
   if(target){const details=targetScoreDetails(battle,live,target);
    line('Target score',format(details.total));
    const ranked=Object.entries(details.contributions).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));

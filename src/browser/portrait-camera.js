@@ -80,7 +80,7 @@ function paintMap(canvas,units,arena,rectangle,colors,focus){
   ctx.fillStyle='#0005';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e3d5ae28';ctx.fillRect(x,y,rectangle.width,bottom-y);
   ctx.strokeStyle='#f5e8cb';ctx.lineWidth=9;ctx.strokeRect(x,y,rectangle.width,bottom-y);
  }
- for(const u of units){if(!living(u))continue;ctx.beginPath();ctx.fillStyle=colors[u.owner];ctx.arc(u.x,u.y,u.id===focus?.id?22:14,0,Math.PI*2);ctx.fill();
+ for(const u of units){if(!living(u))continue;ctx.beginPath();ctx.fillStyle=colors[u.owner]||'#a9a7a0';ctx.arc(u.x,u.y,u.id===focus?.id?22:14,0,Math.PI*2);ctx.fill();
   if(u.id===focus?.id){ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();}
  }
 }

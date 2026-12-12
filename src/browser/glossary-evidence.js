@@ -39,6 +39,7 @@ export function observeBenefit(card,b,previous=null){
  const result=(label,value=1)=>({label,value,tick:b.tick});
  
  if(CAST_UTILITIES[k]){
+  if(k==='summon')return tele.raised?result('Fallen fighter raised as a permanent Withered',tele.raised):null;
   if(k==='echo')return tele.echoAttackReleased?result('Echo attack released',tele.echoAttackReleased):null;
   if(k==='hook')return tele.stunSeconds?result('Opponent pulled and stunned for 0.4s',tele.stunSeconds):null;
   if(k==='hex')return tele.nominalAmplifiedDamage?result(fmt(tele.nominalAmplifiedDamage)+' potential bonus damage from Hex',tele.nominalAmplifiedDamage):null;

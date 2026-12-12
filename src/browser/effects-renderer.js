@@ -39,12 +39,12 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
     const matched=candidates.filter(u=>u.visualMobility?.ability===e.ability&&u.visualMobility?.toX===e.toX&&u.visualMobility?.toY===e.toY);
     const id=e.id??(matched.length===1?matched[0].id:candidates.length===1?candidates[0].id:undefined);
     const actor=candidates.find(u=>u.id===id);
-    if(!standeeActive||!standees.ghost(ctx,{...e,id,menuOutfitOverride:actor?.menuOutfitOverride||e.menuOutfitOverride,facing:actor?.facing,r:e.radius??CHASSIS[e.type]?.radius??11,color:COLORS[e.owner],trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
+    if(!standeeActive||!standees.ghost(ctx,{...e,id,menuOutfitOverride:actor?.menuOutfitOverride||e.menuOutfitOverride,facing:actor?.facing,r:e.radius??CHASSIS[e.type]?.radius??11,color:(COLORS[e.owner]||'#a9a7a0'),trailColor:trail},t,animate))drawUtilityAfterimage(ctx,e,t,COLORS,CHASSIS,trail);
     if(animate)drawMovementAccent(ctx,e,t,trail,pal.highlight);
    }
    else{
     // Follow Through retains its own continuous movement trace.
-    ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,e.ability==='followthrough'?trail:COLORS[e.owner],(1-t)*(1-t)*.7,7);ctx.restore();
+    ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,e.ability==='followthrough'?trail:(COLORS[e.owner]||'#a9a7a0'),(1-t)*(1-t)*.7,7);ctx.restore();
    }
  }
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
@@ -68,7 +68,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   if(e.kind==='defeat')continue;
   if(e.kind==='moduleCue'){
    if(standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
-    const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:Math.max(25,Math.min(695,e.toX+(e.x<e.toX?43:-43))),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'phantom'},t,true);
+    const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:Math.max(25,Math.min(695,e.toX+(e.x<e.toX?43:-43))),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:(COLORS[u.owner]||'#a9a7a0'),trailColor:effectPalette('phantom').primary,ability:'phantom'},t,true);
    }
    if(e.cue==='castUtility')drawCastCue(ctx,e,t,battle,standeeActive,true,cosmetics,'front');else drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);
   }
@@ -120,9 +120,9 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    }
    softStroke(ctx,'#f8d991',1.5,1-t);ctx.restore();
   }else if(e.kind==='impact'){
-   ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=COLORS[e.owner];
+   ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=(COLORS[e.owner]||'#a9a7a0');
    ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,3+t*9,0,Math.PI*2);
-   softStroke(ctx,COLORS[e.owner],2,1-t);ctx.restore();
+   softStroke(ctx,(COLORS[e.owner]||'#a9a7a0'),2,1-t);ctx.restore();
   }else if(e.kind==='damage'||e.kind==='heal'){
    const healing=e.kind==='heal';
    ctx.save();ctx.globalAlpha=Math.max(0,1-t);ctx.font='bold 16px system-ui';
@@ -136,7 +136,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
  for(const shot of battle.projectiles||[]){
   if(shot.utility==='hook')continue;
   const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
-  const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
+  const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=(COLORS[shot.owner]||'#a9a7a0')||pal.primary;
   const pos=projectilePoint(shot,standeeActive,skin,true,standees?.projectileSocket);
   drawWeaponGlow(ctx,[pos],shot.source?.chassis?.mods,now,animate,orb?.90:.75);
   ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(Math.atan2(shot.vy,shot.vx));

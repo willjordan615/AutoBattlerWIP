@@ -76,7 +76,7 @@ export const CAST_UTILITIES=Object.freeze({
   "cast": 0.45,
   "cooldown": 9,
   "range": 145,
-  "description": "Raise a nearby fallen ally or enemy as a Withered with half its maximum HP and basic attack damage, its original chassis and simple pursuit AI. Each fallen fighter can be raised once. One living Withered per caster, lasting up to 7 seconds or until the caster falls."
+  "description": "Raise a nearby fallen ally or enemy as a Withered with half its maximum HP and basic attack damage, its original chassis and simple pursuit AI. Each fallen fighter can be raised once. One living Withered per caster, lasting until defeated or the round ends. If its caster falls, it becomes neutral and hostile to all player teams."
  },
  "enlarge": {
   "name": "Enlarge",

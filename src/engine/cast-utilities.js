@@ -35,15 +35,17 @@ function morph(state,u,tier,duration){
  const ratio=u.hp/u.maxHp;u.spellMorphTier=tier;u.spellMorphUntil=state.time+duration;
  u.maxHp=stats(u).hp;u.hp=ratio*u.maxHp;bound(u,state.arena);resetNav(u);
 }
-export function expireSummons(state){
- for(const u of state.units)if(u.hp>0&&u.summonedBy!=null&&
- (u.summonUntil<=state.time||!state.units.some(v=>v.id===u.summonedBy&&v.hp>0))){
-  u.hp=0;u.reported=true;
-  cue(state,u,'summon','expire');
+// Withered survive for the round. Losing their caster frees them from team allegiance.
+export function releaseOrphanedWithered(state){
+ for(const u of state.units)if(u.hp>0&&u.summonedBy!=null&&u.owner!==-1&&!state.units.some(v=>v.id===u.summonedBy&&v.hp>0)){
+  u.owner=-1;u.focus=null;u.attack=null;u.tauntedBy=null;u.tauntedUntil=0;u.shamblerRoute=null;resetNav(u);
+  // Remove pre-conversion shots instead of assigning them to the wrong team.
+  state.projectiles=(state.projectiles||[]).filter(s=>s.source?.id!==u.id);
+  cue(state,u,'summon','unbound');
  }
 }
 export function advanceCastEffects(state){
- expireSummons(state);
+ releaseOrphanedWithered(state);
  for(const u of state.units){
   if(u.spellMorphTier!=null&&u.spellMorphUntil<=state.time){
    const ratio=u.hp/u.maxHp;delete u.spellMorphTier;delete u.spellMorphUntil;
@@ -244,7 +246,7 @@ function release(state,u,cast,attacks){
    c.mods.damage=(stats(target).damage*.5-CHASSIS[target.type].damage)/2;
    const id=state.nextSummonId??10000;state.nextSummonId=id+1;
    const v=initializeUnit(c,u.owner,id,1,p,state.arena,state.random);
-   v.summonedBy=u.id;v.summonUntil=now+7;v.bodyModOverride='withered';v.stateTime=now;
+   v.summonedBy=u.id;v.bodyModOverride='withered';v.stateTime=now;
    v.raisedFromId=target.id;v.appearanceOwner=target.appearanceOwner??target.owner;
    if(target.menuOutfitOverride)v.menuOutfitOverride=target.menuOutfitOverride;
    target.raisedWithered=true;v.facing=target.facing;

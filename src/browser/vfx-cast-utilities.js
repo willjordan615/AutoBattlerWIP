@@ -53,7 +53,7 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
  }
  else if(key==='hex'&&front){line(ctx,a,b,p.primary,fade,2,-16);diamond(ctx,b.x,b.y,24-11*t,p.highlight,fade);rays(ctx,b.x,b.y,21+8*t,p.primary,fade,4,Math.PI/4);}
  else if(key==='stasis'&&front){ellipse(ctx,a.x,a.y,Math.max(14,a.rx||18)+7*t,Math.max(18,a.ry||18)+8*t,p.highlight,fade,3);rays(ctx,a.x,a.y,24+8*t,p.primary,fade,6);}
- else if(key==='summon'&&ground){if(e.phase!=='release')portal(ctx,e.toX??e.x,e.toY??e.y,12+22*(e.phase==='expire'?t:1-t),p,fade,t*3);else portal(ctx,e.toX??e.x,e.toY??e.y,18+12*t,p,fade,t*3);}
+ else if(key==='summon'&&ground){if(e.phase==='unbound'){portal(ctx,e.x,e.y,18+12*t,p,fade,t*3);}else if(e.phase!=='release')portal(ctx,e.toX??e.x,e.toY??e.y,12+22*(e.phase==='expire'?t:1-t),p,fade,t*3);else portal(ctx,e.toX??e.x,e.toY??e.y,18+12*t,p,fade,t*3);}
  else if(key==='enlarge'&&ground){line(ctx,a,b,p.primary,fade,2,-20);for(let i=0;i<2;i++){const y=b.y+14-i*13-18*t;line(ctx,{x:b.x-12,y:y+7},{x:b.x,y},p.highlight,fade,3);line(ctx,{x:b.x,y},{x:b.x+12,y:y+7},p.highlight,fade,3);}}
  ctx.restore();
 }
