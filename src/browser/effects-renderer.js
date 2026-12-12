@@ -29,7 +29,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawCastStates(ctx,battle,standeeActive,animate,cosmetics,true,'ground');
  for(const e of effects){
   if(e.kind==='moduleCue'&&e.cue==='castUtility'&&now-e.born<e.duration)drawCastCue(ctx,e,Math.max(0,(now-e.born)/e.duration),battle,standeeActive,true,cosmetics,'ground');
-  if(e.kind==='mobility'&&e.ability==='exchange'&&now-e.born<e.duration){const pal=effectPalette('exchange',cosmetics(e.owner,e.sourceId,'exchange')?.palette);drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,pal.primary,Math.max(0,1-(now-e.born)/e.duration)*.55,5);}
+  if(e.kind==='mobility'&&e.ability==='exchange'&&now-e.born<e.duration){const pal=effectPalette('exchange',cosmetics(e.owner,e.sourceId,'exchange')?.palette);ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,pal.primary,Math.max(0,1-(now-e.born)/e.duration)*.55,5);ctx.restore();}
   if(e.kind!=='mobility'||now-e.born>=e.duration||e.ability==='hook'||e.ability==='exchange')continue;
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
    const pal=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory'),trail=pal.primary;

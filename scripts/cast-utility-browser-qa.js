@@ -38,7 +38,7 @@ try{
     const settings={preset,frameRate:fps,reducedMotion:reduced},profile=renderProfile(settings);
     c.width=Math.round(720*profile.scale);c.height=Math.round((520+ARENA_HEADROOM)*profile.scale);
     const b=createGlossaryBattle(card),motion=createAnimationMotion(),particles=createParticles(),initial=motion.decorate(b);
-    let visual=initial,effects=[],release=null,wind=null,echo=null,frames=0,poses=0,renderedCastFrames=0,drawMs=0,after=0,windShot=false;
+    let visual=initial,effects=[],release=null,wind=null,echo=null,latch=null,pullFrames=0,flightFrames=0,frames=0,poses=0,renderedCastFrames=0,drawMs=0,after=0,windShot=false;
     const capture=(i,label)=>{const x=i*208;g.fillStyle='#eee4d1';g.font='12px sans-serif';g.fillText(label,x+4,13);
      g.drawImage(c,175*profile.scale,(135+ARENA_HEADROOM)*profile.scale,370*profile.scale,260*profile.scale,x,18,200,141);};
     const draw=(rb)=>{const start=performance.now();const args={battle:rb,ctx,effects,standeeActive:true,standees,COLORS:colors,settings,profile,localSeat:0,appearance:u=>standees.projectileAppearance(u)??5,reducedMotion:reduced,animate:!reduced};
@@ -52,6 +52,8 @@ try{
      if(wind===null&&ev.some(e=>e.phase==='windup'))wind=b.time;
      if(release===null&&ev.some(e=>e.phase==='release'&&!e.echoAttack))release=b.time;
      if(echo===null&&ev.some(e=>e.echoAttack))echo=b.time;
+     if(latch===null&&ev.some(e=>e.phase==='latch'))latch=b.time;
+     if(key==='hook'){if(b.projectiles.some(s=>s.utility==='hook'))flightFrames++;if(b.units.some(u=>u.hookPull))pullFrames++;}
      effects=effects.filter(e=>b.time-e.born<e.duration);
      for(const e of b.visualEvents){const d=e.cue==='castUtility'?castCueDuration(e):({damage:.85,heal:.85,impact:.18,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3,wallImpact:.16})[e.kind];if(d&&!(e.kind==='mobility'&&!profile.afterimages))effects.push({...e,born:b.time,duration:d});}
      effects=effects.slice(-profile.effectLimit);
@@ -59,13 +61,13 @@ try{
      if(fps===60)draw(liveRenderBattle(before,visual,.5));draw(visual);
      if(preset==='balanced'){
       if(wind!==null&&release===null&&!windShot&&(b.time-wind>=.035||['hook','stasis'].includes(key))){capture(0,key+' / cast');windShot=true;}
-      if(release!==null&&after===0){capture(1,'release');after=1;}
-      if(release!==null&&after===1&&b.time>=release+.20){capture(2,'+200 ms');after=2;}
-      if(release!==null&&after===2&&(key==='echo'?echo!==null:b.time>=release+.65)){capture(3,key==='echo'?'actual repeat':'+650 ms');after=3;}
+      if(release!==null&&after===0&&(key!=='hook'||b.time>=release+.12)){capture(1,key==='hook'?'in flight':'release');after=1;}
+      if(release!==null&&after===1&&(key==='hook'?latch!==null:b.time>=release+.20)){capture(2,key==='hook'?'latch':'+200 ms');after=2;}
+      if(release!==null&&after===2&&(key==='echo'?echo!==null:key==='hook'?latch!==null&&b.time>=latch+.10:b.time>=release+.65)){capture(3,key==='echo'?'actual repeat':key==='hook'?'pulling':'+650 ms');after=3;}
      }
      if(release!==null&&b.time>=release+(key==='echo'?2:1))break;
     }
-    results.push({key,preset,fps,reduced,wind,release,echo,frames,poses,renderedCastFrames,meanMs:Math.round(drawMs/frames*100)/100});
+    results.push({key,preset,fps,reduced,wind,release,echo,latch,pullFrames,flightFrames,frames,poses,renderedCastFrames,meanMs:Math.round(drawMs/frames*100)/100});
    }
    images[key]=sheet.toDataURL('image/jpeg',.65).split(',')[1];
   }
@@ -82,6 +84,7 @@ try{
  console.log('CASTRESULT '+JSON.stringify(result.results));
  assert.deepEqual(errors,[]);
  assert.ok(result.results.every(r=>r.renderedCastFrames>0),'real shared cast poses stay animated with reduced motion');
+ assert.ok(result.results.filter(r=>r.key==='hook').every(r=>r.latch>r.release&&r.flightFrames>0&&r.pullFrames>0),'Hook must show flight, delayed contact and pull in every preset');
  assert.ok(result.results.every(r=>r.wind!==null&&r.release!==null),'every real lesson casts and resolves');
  assert.ok(result.results.filter(r=>r.key==='echo').every(r=>r.echo!==null),'Echo actual second attack observed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

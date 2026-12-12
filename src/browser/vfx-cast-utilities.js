@@ -83,9 +83,9 @@ export function drawCastGround(ctx,battle,animate){
 // The travelling hook and attached line follow real simulation coordinates.
 export function drawHookLines(ctx,battle,standee,cosmetics=()=>null,resolveWeapon=null){
  const units=battle.units||[],now=battle.time;
- const sourcePoint=u=>weaponPoint(u,now,standee,0,true,resolveWeapon);
+ const sourcePoint=u=>{const a=weaponPoint(u,now,standee,0,true,resolveWeapon);if(!standee)return a;const b=bodyBounds(u,now,true,true);return {...a,y:Math.min(b.y+b.ry*.15,Math.max(b.y-b.ry*.35,a.y))};};
  const head=(a,b,p)=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));ctx.beginPath();ctx.moveTo(-7,-6);ctx.lineTo(3,-6);ctx.quadraticCurveTo(11,0,3,6);ctx.lineTo(-5,6);softStroke(ctx,p.highlight,3,1,p.primary);ctx.restore();};
- for(const shot of battle.projectiles||[]){if(shot.utility!=='hook')continue;const u=units.find(v=>v.id===shot.source.id)||shot.source,a=sourcePoint(u),origin=shot.volley.origin;
+ for(const shot of battle.projectiles||[]){if(shot.utility!=='hook')continue;const u=units.find(v=>v.id===shot.source.id)||shot.source,a=sourcePoint(u);
   const yOffset=standee?a.y-u.y:0,blend=Math.min(1,(shot.distanceTraveled||0)/24),b={x:shot.x+(a.x-u.x)*(1-blend),y:shot.y+yOffset};const p=palette('hook',cosmetics,shot.owner,u.id);
   chain(ctx,a,b,p,1,now*8);head(a,b,p);
  }

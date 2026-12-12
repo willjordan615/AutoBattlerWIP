@@ -15,3 +15,10 @@ test('cast pose uses shared clip and never overrides actual attack',()=>{const c
 test('motion decorator clears canceled windup and preserves real release',()=>{const m=createAnimationMotion(),u={id:1,type:'bruiser',hp:20,x:50,y:70,cast:{key:'hook',until:1.2}},b={time:1,tick:30,units:[u],visualEvents:[]};assert.equal(m.decorate(b).units[0].visualCast.phase,'windup');assert.equal(m.decorate({...b,time:1.1,units:[{...u,cast:null}]}).units[0].visualCast,undefined);assert.equal(m.decorate({...b,time:1.2,units:[{...u,cast:null}],visualEvents:[{kind:'moduleCue',cue:'castUtility',phase:'release',sourceId:1,ability:'hook'}]}).units[0].visualCast.phase,'recovery');});
 
 test('quake retains an exact ground cue until authoritative expiry',()=>{const c=canvas();drawCastGround(c.ctx,{time:1,zones:[{x:100,y:100,radius:54,spellKey:'quake',until:2}]},true);c.check();});
+
+import {drawMovementEffects} from '../src/browser/effects-renderer.js';
+test('exchange ground trails restore canvas alpha before drawing miniatures',()=>{
+ const stack=[],ctx=new Proxy({globalAlpha:1},{get(o,k){if(k==='save')return ()=>stack.push(o.globalAlpha);if(k==='restore')return ()=>{o.globalAlpha=stack.pop();};if(k in o)return o[k];return ()=>undefined;}});
+ drawMovementEffects({ctx,battle:{time:1,units:[]},effects:[{kind:'mobility',ability:'exchange',owner:0,sourceId:1,x:50,y:50,toX:100,toY:100,born:.9,duration:.3}],standeeActive:false,COLORS:['#abcdef']});
+ assert.equal(ctx.globalAlpha,1);assert.equal(stack.length,0);
+});
