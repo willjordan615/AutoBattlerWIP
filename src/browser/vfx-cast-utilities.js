@@ -9,6 +9,15 @@ function ellipse(ctx,x,y,rx,ry,p,a,w=2){ctx.beginPath();ctx.ellipse(x,y,Math.max
 function line(ctx,a,b,p,alpha,w=2,bend=0){ctx.beginPath();ctx.moveTo(a.x,a.y);if(bend)ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+bend,b.x,b.y);else ctx.lineTo(b.x,b.y);softStroke(ctx,p,w,alpha);}
 function rays(ctx,x,y,r,p,a,count=6,angle=0){ctx.beginPath();for(let i=0;i<count;i++){const k=angle+i*TAU/count,c=Math.cos(k),s=Math.sin(k);ctx.moveTo(x+c*r*.55,y+s*r*.55);ctx.lineTo(x+c*r,y+s*r);}softStroke(ctx,p,2,a);}
 function diamond(ctx,x,y,r,p,a){ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.6,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.6,y);ctx.closePath();softStroke(ctx,p,2,a);}
+function statusGlyph(ctx,x,y,p,kind){
+ ctx.save();ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.fillStyle='#1a2226';ctx.globalAlpha=.93;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=p.primary;ctx.lineWidth=1.8;ctx.stroke();ctx.beginPath();
+ if(kind==='suppress'){ctx.moveTo(x-4,y+4);ctx.lineTo(x+4,y-4);ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y+4);}else{ctx.moveTo(x-4,y-2);ctx.lineTo(x,y+4);ctx.lineTo(x+4,y-2);ctx.moveTo(x,y-5);ctx.lineTo(x,y+1);}
+ ctx.strokeStyle=p.highlight;ctx.lineWidth=2.3;ctx.lineCap='round';ctx.stroke();ctx.restore();
+}
+function fracturedGround(ctx,x,y,r,p,a){
+ ctx.beginPath();for(let i=0;i<6;i++){const k=i*TAU/6+.3,side=i%2?1:-1;const pt=(f,j)=>[x+Math.cos(k+j)*r*f,y+Math.sin(k+j)*r*f];ctx.moveTo(...pt(.08,0));ctx.lineTo(...pt(.28,side*.15));ctx.lineTo(...pt(.45,-side*.09));ctx.lineTo(...pt(.68,side*.12));ctx.lineTo(...pt(.94,0));ctx.moveTo(...pt(.45,-side*.09));ctx.lineTo(...pt(.66,-side*.30));ctx.lineTo(...pt(.77,-side*.35));}
+ ctx.save();ctx.strokeStyle='#362a27';ctx.globalAlpha=a*.72;ctx.lineWidth=4;ctx.lineJoin='round';ctx.stroke();ctx.restore();softStroke(ctx,p.highlight,1.8,a,p.secondary);
+}
 function portal(ctx,x,y,r,p,a,phase=0){ellipse(ctx,x,y,r,r*.55,p.primary,a,3);ellipse(ctx,x,y,r*.7,r*.39,p.highlight,a*.8,1.5);rays(ctx,x,y,r*1.2,p.highlight,a*.7,5,phase);}
 function chain(ctx,a,b,p,alpha,phase=0){line(ctx,a,b,p.secondary,alpha,3);const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<1)return;const count=Math.max(2,Math.min(10,Math.ceil(d/15)));ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(dy,dx));ctx.beginPath();for(let i=0;i<count;i++){const x=(i+.5)*d/count;ctx.moveTo(x+4,0);ctx.ellipse(x,0,4,2.2+Math.abs(Math.sin(i+phase)),0,0,TAU);}softStroke(ctx,p.highlight,1.8,alpha);ctx.restore();}
 export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>null){
@@ -20,7 +29,7 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
  if(e.phase==='windup'){
   if(!units.some(u=>u.id===e.sourceId&&u.hp>0&&u.cast?.key===key)){ctx.restore();return;}
   portal(ctx,e.x,e.y,19+5*t,p,.8,-t*2);
-  const y=standee?a.headY-16:e.y-26;
+  const y=standee?a.headY-36:e.y-45;
   ctx.globalAlpha=.95;ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#171d1e';ctx.strokeText(CAST_UTILITIES[key].name,e.x,y);ctx.fillStyle=p.highlight;ctx.fillText(CAST_UTILITIES[key].name,e.x,y);
  }else if(e.phase==='fizzle'){rays(ctx,a.x,a.y,12+8*t,p.secondary,fade*.5,4);}
  else if(key==='hook'){
@@ -35,7 +44,7 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
   ellipse(ctx,b.x,b.y,15+14*t,9+8*t,p.primary,fade,3);line(ctx,{x:b.x-24,y:b.y+14},{x:b.x+23,y:b.y-16},p.highlight,fade,4,-12);rays(ctx,b.x,b.y,23,p.primary,fade,4);
  }else if(key==='quake'){
   const x=e.toX??e.x,y=e.toY??e.y,r=54*Math.min(1,.28+t*2);
-  ellipse(ctx,x,y,r,r,p.primary,fade,3);ctx.beginPath();for(let i=0;i<6;i++){const k=i*TAU/6+.3;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(k+.16)*r*.45,y+Math.sin(k+.16)*r*.45);ctx.lineTo(x+Math.cos(k)*r*.93,y+Math.sin(k)*r*.93);}softStroke(ctx,p.highlight,2.5,fade,p.secondary);
+  ellipse(ctx,x,y,r,r,p.primary,fade,3);fracturedGround(ctx,x,y,r,p,fade);
  }else if(key==='suppress'){line(ctx,a,b,p.primary,fade,2,-10);diamond(ctx,b.x,b.y,18+4*t,p.highlight,fade);line(ctx,{x:b.x-11,y:b.y+10},{x:b.x+11,y:b.y-10},p.highlight,fade,3);}
  else if(key==='exchange'){portal(ctx,e.x,e.y,20+12*t,p,fade,t*4);portal(ctx,e.toX,e.toY,20+12*t,p,fade,-t*4);line(ctx,a,b,p.highlight,fade*.8,2,-25);line(ctx,b,a,p.primary,fade*.8,2,25);}
  else if(key==='tether'){chain(ctx,a,b,p,fade,t*6);ellipse(ctx,b.x,b.y,13,16,p.highlight,fade);}
@@ -55,11 +64,11 @@ export function drawCastStates(ctx,battle,standee,animate,cosmetics=()=>null){
  for(const u of units){if(u.hp<=0||!(u.stasisUntil>now||u.hexUntil>now||u.suppressedUntil>now||u.spellMorphTier>0&&u.spellMorphUntil>now||u.echoUntil>now||u.tether?.until>now))continue;
   const b=bodyBounds(u,now,standee,animate),get=k=>palette(k,cosmetics,u.owner,u.id),rx=Math.max(11,b.rx),ry=Math.max(12,b.ry);
   if(u.stasisUntil>now){const p=get('stasis');ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,rx+4,ry+4,0,0,TAU);softFill(ctx,p.primary,.17,4);softStroke(ctx,p.highlight,2,.86,p.primary);diamond(ctx,b.x,b.y,ry+5,p.primary,.65);ctx.restore();}
-  if(u.hexUntil>now){const p=get('hex');diamond(ctx,b.x-rx-6,b.y-ry*.65,7,p.highlight,.92);ellipse(ctx,u.x,u.y,rx+3,8,p.primary,.65);}
-  if(u.suppressedUntil>now){const p=get('suppress'),y=b.y-ry*.65,x=b.x+rx+6;diamond(ctx,x,y,7,p.primary,.9);line(ctx,{x:x-5,y:y+5},{x:x+5,y:y-5},p.highlight,.9);}
+  if(u.hexUntil>now){const p=get('hex');statusGlyph(ctx,b.x-rx-9,b.y-ry*.48,p,'hex');ellipse(ctx,u.x,u.y,rx+3,8,p.primary,.65);}
+  if(u.suppressedUntil>now){const p=get('suppress'),y=b.y-ry*.48,x=b.x+rx+9;statusGlyph(ctx,x,y,p,'suppress');}
   if(u.spellMorphTier>0&&u.spellMorphUntil>now){const p=get('enlarge');ellipse(ctx,u.x,u.y,rx+3,8,p.highlight,.75);rays(ctx,u.x,u.y,rx+7,p.primary,.55,4,phase*.1);}
   if(u.echoUntil>now){const p=get('echo');ellipse(ctx,b.x+5,b.y,rx+2,ry+2,p.primary,.38);ellipse(ctx,b.x-5,b.y,rx+2,ry+2,p.highlight,.30);}
-  if(u.tether?.until>now){const v=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(v){const p=get('tether');chain(ctx,b,bodyBounds(v,now,standee,animate),p,.75,phase);}}
+  if(u.tether?.until>now){const v=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(v){const p=get('tether'),d=bodyBounds(v,now,standee,animate);chain(ctx,b,d,p,.92,phase);ellipse(ctx,u.x,u.y,rx+2,8,p.primary,.75,2);ellipse(ctx,v.x,v.y,Math.max(11,d.rx)+2,8,p.primary,.75,2);}}
  }
 }
 
@@ -68,8 +77,6 @@ export function drawCastGround(ctx,battle,animate){
  const now=battle?.time??0;
  for(const z of battle?.zones||[]){if(z.spellKey!=='quake'||z.until<=now)continue;
   const p=effectPalette('quake'),r=z.radius,a=Math.min(1,(z.until-now)*3),pulse=animate?.78+.12*Math.sin(now*7):.85;
-  ctx.save();ellipse(ctx,z.x,z.y,r,r,p.primary,a*.75,2);ctx.beginPath();
-  for(let i=0;i<6;i++){const k=i*TAU/6+.3;ctx.moveTo(z.x+Math.cos(k)*r*.12,z.y+Math.sin(k)*r*.12);ctx.lineTo(z.x+Math.cos(k+.16)*r*.45,z.y+Math.sin(k+.16)*r*.45);ctx.lineTo(z.x+Math.cos(k)*r*.93,z.y+Math.sin(k)*r*.93);}
-  softStroke(ctx,p.highlight,1.7,a*pulse,p.secondary);ctx.restore();
+  ctx.save();ellipse(ctx,z.x,z.y,r,r,p.primary,a*.6,1.8);fracturedGround(ctx,z.x,z.y,r,p,a*pulse);ctx.restore();
  }
 }

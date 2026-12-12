@@ -61,7 +61,7 @@ try{
       if(wind!==null&&release===null&&!windShot&&(b.time-wind>=.035||['hook','stasis'].includes(key))){capture(0,key+' / cast');windShot=true;}
       if(release!==null&&after===0){capture(1,'release');after=1;}
       if(release!==null&&after===1&&b.time>=release+.20){capture(2,'+200 ms');after=2;}
-      if(release!==null&&after===2&&b.time>=release+.65){capture(3,'+650 ms');after=3;}
+      if(release!==null&&after===2&&(key==='echo'?echo!==null:b.time>=release+.65)){capture(3,key==='echo'?'actual repeat':'+650 ms');after=3;}
      }
      if(release!==null&&b.time>=release+(key==='echo'?2:1))break;
     }
