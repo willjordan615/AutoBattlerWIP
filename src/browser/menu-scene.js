@@ -1,3 +1,4 @@
+import {createResourceGovernor,sceneFps} from './resource-governor.js?v=2026-12-12-beta-602';
 import {visualCue} from './visual-cues.js?v=2026-12-12-beta-602';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-12-beta-602';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
@@ -25,7 +26,8 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const paused=()=>settingsFor().livingMenu===false;
  const showcaseEnabled=()=>illustratedFor()&&!paused();
  const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
- const menuProfile=()=>({...profileFor(),damageNumbers:false});
+ const governor=createResourceGovernor();
+ const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
  function flushRecord(){if(run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
  function reset(){
   seed=seedFor();run=readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
@@ -92,13 +94,13 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
-  acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  const workStart=performance.now();acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   let count=0;while(acc>=STEP&&count++<8){step(p);acc-=STEP;}
   if(encounter.restartReady){flushRecord();reset();draw();return;}
-  draw(acc/STEP);
+  draw(acc/STEP);governor.observe({now,work:performance.now()-workStart,fps:p.fps,preset:settingsFor().preset});
  }
  function refresh(){
-  if(!active||suspended||document.hidden)return;
+  governor.suspend();  if(!active||suspended||document.hidden)return;
   if(!encounter)reset();
   last=performance.now();nextDraw=0;acc=0;
   updatePlayback();draw();onPlaybackChange();
@@ -110,5 +112,5 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length}),get playing(){return active&&!suspended&&!paused();}};
+ return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;governor.suspend();},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),get playing(){return active&&!suspended&&!paused();}};
 }

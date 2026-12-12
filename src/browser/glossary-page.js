@@ -1,3 +1,4 @@
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-beta-602';
 import {visualCue} from './visual-cues.js?v=2026-12-12-beta-602';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-beta-602';
 import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-12-beta-602';
@@ -15,7 +16,7 @@ import {sceneSummonPose} from './summoning.js?v=2026-12-12-beta-602';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const profile=renderProfile(settings),illustrated=settings.theme!=='classic',COLORS=TEAM_COLORS;
+const governor=createResourceGovernor();let profile=governor.profile(renderProfile(settings),'codex');const illustrated=settings.theme!=='classic',COLORS=TEAM_COLORS;
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>draw()}),motion=createAnimationMotion(),particles=createParticles();
 let selected=entries.find(x=>x.key==='chain')||entries[0],enabled=true,active=false,paused=false,battle=null,visual=null,previous=null,effects=[],last=0,acc=0,nextDraw=0,frame=0,ended=false,lastStats=-1,observed=null,firstObserved=null,attackFrames=0,mobilityFrames=0;
 const DEMO_SETTLE_MS=100,DEMO_ARRIVAL_MS=420,DEMO_EXIT_MS=620,DEMO_EMPTY_MS=220,REDUCED_FADE_MS=320;
@@ -66,7 +67,7 @@ function schedule(){if(!external&&active&&!frame&&!paused&&!document.hidden)fram
 function loop(now){
  frame=0;if(!active||paused||document.hidden)return;
  if(now<nextDraw){schedule();return;}
- const elapsed=Math.min(150,Math.max(0,now-last));last=now;presentationTime+=elapsed/1000;nextDraw=now+1000/profile.fps;
+ const workStart=performance.now(),elapsed=Math.min(150,Math.max(0,now-last));last=now;presentationTime+=elapsed/1000;nextDraw=now+1000/profile.fps;
  if(demoPhase!=='play'){
   phaseElapsed+=elapsed;
   if(demoPhase==='in'){

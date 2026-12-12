@@ -27,7 +27,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    if(name==='dungeon'){
     state.parent=canvas.parentElement;state.attributes=[...canvas.attributes].map(a=>[a.name,a.value]);
     root.querySelector('#field').replaceWith(canvas);canvas.setAttribute('aria-hidden','false');canvas.setAttribute('aria-label','Live dungeon combat and navigation routes');
-    state.controller=modules[0].mountDungeonLab({root,sharedCanvas:canvas,sharedStandees:standees,sharedGPU:particleGPU,external:true});
+    state.controller=modules[0].mountDungeonLab({root,sharedCanvas:canvas,sharedStandees:standees,sharedGPU:particleGPU,external:true,onPlaybackChange});
    }else{
     state.arena=modules[1].mountArmoryArena({root,onExit:close,initialArena:false});
     const controller=await modules[0].startArmory({root,sharedRenderer:standees.armoryRenderer,onExit:close,external:true,onPlaybackChange});
@@ -50,5 +50,5 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
  }
  globalThis.addEventListener('popstate',()=>{const name=history.state?.gameScene;if(current&&current.name!==name)close(false);if(name&&!current)open(name,{fromHistory:true});});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){e.preventDefault();close();}});
- return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
+ return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get targetFps(){return current?.controller?.targetFps||30;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
 }

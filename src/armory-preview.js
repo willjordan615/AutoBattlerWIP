@@ -1,3 +1,4 @@
+import {sceneFps} from './browser/resource-governor.js?v=2026-12-12-beta-602';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-12-beta-602';
 import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-12-beta-602';
 import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-12-beta-602';
@@ -20,7 +21,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const faceReady=await renderer.prepareFaces();
  await Promise.all(Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit))));
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
- const lifetime=new AbortController();let playing=false,start=0,raf=0;
+ const lifetime=new AbortController();let playing=false,start=0,raf=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
  const outfit=()=>profile[role];
  const facial=()=>FACE_SLOTS.includes(slot);
  const selected=()=>facial()?outfit().face?.[slot]||'':outfit()[slot];
@@ -31,7 +32,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
  function render(pose){
-  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:60,canvas,estimate:()=>{const c=renderer.cacheSizes();return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4;}}):null;
+  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:previewFps,canvas,estimate:()=>{const c=renderer.cacheSizes();return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4;}}):null;
   resizeBacking(canvas,264,280);
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
   try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);}
@@ -129,9 +130,9 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
  $('nudgeReset').onclick=()=>{stop();moveSelected(0,0,true);draw(true);};
  $('pose').onchange=()=>{stop();draw();};
- function tick(now){if(!playing)return;const emote=$('clip').value.split('Emote:')[1],group=Object.keys(EMOTE_GROUPS).find(g=>EMOTE_GROUPS[g].includes(emote));const duration=group?EMOTE_SECONDS[group]*1000:$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));if(!external)raf=requestAnimationFrame(tick);}
+ function tick(now){if(!playing)return;if(now<nextDraw-1){if(!external)raf=requestAnimationFrame(tick);return;}nextDraw=now+1000/previewFps;const emote=$('clip').value.split('Emote:')[1],group=Object.keys(EMOTE_GROUPS).find(g=>EMOTE_GROUPS[g].includes(emote));const duration=group?EMOTE_SECONDS[group]*1000:$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));if(!external)raf=requestAnimationFrame(tick);}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
- $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();$('play').textContent='Pause clip';if(external)onPlaybackChange();else raf=requestAnimationFrame(tick);};
+ $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();nextDraw=0;$('play').textContent='Pause clip';if(external)onPlaybackChange();else raf=requestAnimationFrame(tick);};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
  $('clip').onchange=()=>{stop();$('scrub').value='0';render(sampleArmoryClip($('clip').value,0));};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal:lifetime.signal});
@@ -141,7 +142,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw(true);};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw(true);};
  clips();gear();draw(true);
- return {frame:tick,draw:()=>render($('pose').value),get playing(){return playing;},dispose(){lifetime.abort();bodyRequest++;stop();}};
+ return {frame:tick,draw:()=>render($('pose').value),get targetFps(){return previewFps;},get playing(){return playing;},dispose(){lifetime.abort();bodyRequest++;stop();}};
 }
 if(typeof document!=='undefined'&&document.querySelector('.armory-page')){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-12-beta-602').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});

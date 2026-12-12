@@ -72,7 +72,7 @@ export function drawGroundLighting(ctx,battle,{profile,settings,standeeActive,ce
  }
  // Standard alpha compositing keeps lights subtle and cheaper than a full
  // additive offscreen lighting pass; the pools lie beneath all miniatures.
- const limit=quality<=20?10:quality>=60?32:24;
+ const limit=Math.min(profile?.lightLimit??Infinity,quality<=20?10:quality>=60?32:24);
  for(const light of groundLights(battle,appearance,limit))pool(ctx,light.kind,light.x,light.y,light.r,light.r*.72,light.alpha*actorAlpha);
  ctx.restore();
 }
