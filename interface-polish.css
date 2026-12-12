@@ -426,3 +426,8 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* Animate only the compositor clip over a fixed, uniformly projected canvas. */
 #layout[data-intro-board=true][data-phase=intro] #arenaSurface{clip-path:var(--intro-clip,none);will-change:clip-path}
+
+/* Read-only counterplay scouting shares the squad rail without moving draft inputs. */
+#layout[data-phase=draft] #squad .draft-scout{display:block;width:100%;max-width:100%;min-height:26px;margin:0;padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#layout[data-phase=draft] #squad .draft-scout-fighter{cursor:pointer;min-width:0;overflow:hidden}
+#layout[data-phase=draft] #squad .draft-scout-modules{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;font-size:10px;color:var(--paper);overflow-wrap:anywhere}

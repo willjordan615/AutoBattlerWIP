@@ -66,6 +66,23 @@ try{
   for(let i=0;i<4;i++)assert.ok(Math.abs(a.arena[i]-b.arena[i])<=3,name+' same arena geometry '+JSON.stringify({solo:a.arena,quick:b.arena}));
   await solo.screenshot({path:'qa-artifacts/solo-'+name+'.png'});await quick.screenshot({path:'qa-artifacts/quick-'+name+'.png'});
  }
+ // Cycle each public team without mutating the draft or the persistent viewport.
+ for(const [mode,p] of [['solo',solo],['quick',quick]]){
+  await p.setViewportSize({width:390,height:844});
+  const control=p.locator('.draft-scout'),own=await control.getAttribute('data-scout-seat'),before=await measure(p);
+  const available=p.locator('#choices .draft-card:not(:disabled)').first();if(await available.count())await available.click();
+  const selection=await p.locator('#draftSelection').textContent(),chosen=await p.locator('#choices .draft-card.selected').count();
+  const visited=new Set([own]);
+  for(let i=0;i<3;i++){
+   await control.click();const seat=await control.getAttribute('data-scout-seat');assert.ok(!visited.has(seat),mode+' unique opponent');visited.add(seat);
+   assert.equal(await p.locator('#arena').getAttribute('data-scout-seat'),seat);
+   assert.ok(await p.locator('.draft-scout-fighter').count()>0);assert.equal(await p.locator('#squad [data-draft-slot]').count(),0,'enemy rows cannot receive upgrades');
+   const state=await measure(p);assert.notDeepEqual(state.camera,before.camera,mode+' camera scouts enemy');assert.deepEqual(state.arena,before.arena,mode+' stable arena geometry');
+   assert.equal(await p.locator('#draftSelection').textContent(),selection);assert.equal(await p.locator('#choices .draft-card.selected').count(),chosen);
+  }
+  await control.click();assert.equal(await control.getAttribute('data-scout-seat'),own);assert.deepEqual((await measure(p)).camera,before.camera);
+  await p.screenshot({path:'qa-artifacts/scout-return-'+mode+'.png'});
+ }
  await solo.setViewportSize({width:390,height:844});
  const before=await measure(solo);
  const card=solo.locator('#choices .draft-card:not(:disabled)').first();
