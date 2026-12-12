@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openHistory} from '../server/history.js';
 import {createGuests} from '../server/guest.js';
+import {createQuickPlay,RULES} from '../server/quick-play.js';
+import {legal,canEquip} from '../src/headless.js';
 import {createApp} from '../server/index.js';
 import {makeChassis} from '../src/simulation.js';
 const key='test-key-not-for-production-0000000000000';
@@ -46,4 +48,30 @@ test('Champions API authenticates and never accepts client-provided winning squa
   assert.equal((await post('/api/champions',{retire:list.entries[0].id},cb)).status,404);
   const retired=await post('/api/champions',{retire:list.entries[0].id},ca);assert.equal(retired.status,200);assert.deepEqual((await retired.json()).entries,[]);
  }finally{await new Promise(r=>server.close(r));}
+});
+
+test('a real completed Quick Play match qualifies exactly its winning human and preserves the final build',()=>{
+ const h=openHistory();let time=1000,n=0;
+ try{
+  const issuer=createGuests({key}),profiles=Array.from({length:4},()=>issuer.issue().profile);
+  for(const p of profiles)h.accounts.ensureDevice(p);
+  const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9},onFinished:e=>h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit)});
+  const seats=['rogue','ranged','bruiser','rogue'].map((type,i)=>q.join(type,profiles[i]));
+  const read=()=>q.get(seats[0].token,undefined,profiles[0].id);
+  let s=read();
+  for(let i=0;i<250&&s.phase!=='finished';i++){
+   if(s.phase==='draft'){
+    const seat=s.turn,p=s.match.players[seat],card=s.match.draft.pool.find(c=>legal(p,c)),slot=card.kind==='unit'?0:p.squad.findIndex(u=>canEquip(u,card));
+    q.pick(seats[seat].token,{uid:card.uid,slot,passiveSlot:0,revision:s.revision},profiles[seat].id);
+   }else{time+=Math.max(1,s.deadline-s.serverNow);q.pump();}
+   s=read();
+  }
+  assert.equal(s.phase,'finished');const winner=s.match.players.findIndex(p=>p.hp>0);assert.ok(winner>=0);
+  for(let i=0;i<profiles.length;i++){
+   const entries=h.champions.read(profiles[i].id).entries;
+   assert.equal(entries.length,i===winner?1:0);
+   if(i===winner)assert.deepEqual(entries[0].squad,s.match.players[i].squad);
+  }
+  read();read();assert.equal(h.champions.read(profiles[winner].id).entries.length,1);
+ }finally{h.close();}
 });

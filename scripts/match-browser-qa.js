@@ -358,6 +358,12 @@ try{
  assert.equal(playStyles[0].material,playStyles[1].material,'Solo and Quick Play share their resting control material');
  assert.notEqual(playStyles[0].glyph,playStyles[1].glyph,'play modes retain distinct glyphs');
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isEnabled(),'Champions stable is available');
+ await page.locator('#choices .mode-choice[data-art=ranked]').click();
+ await page.locator('#championsDialog').waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.querySelector('#championsStatus')?.textContent.includes('eligible squads'));
+ assert.match(await page.locator('#championsEntries').innerText(),/Win a completed Quick Play match/);
+ await page.locator('#championsDialog button').last().click();
+ await page.locator('#championsDialog').waitFor({state:'hidden'});
  const secondaryStyles=await page.locator('#choices .mode-choice:is([data-art=armory],[data-art=guide],[data-art=options])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el),icon=getComputedStyle(el,'::before'),label=getComputedStyle(el.querySelector('strong'));return {height:s.height,padding:s.padding,background:s.backgroundColor,border:s.borderColor,iconSize:icon.width+' '+icon.height,iconColor:icon.backgroundColor,iconDisplay:icon.display,iconPosition:icon.position,mask:icon.maskImage,labelFont:label.fontFamily+' '+label.fontSize+' '+label.fontWeight,content:icon.content};}));
  assert.equal(secondaryStyles.length,3);
  const {mask:armoryMask,...armoryStyle}=secondaryStyles[0],{mask:guideMask,...guideStyle}=secondaryStyles[1],{mask:optionsMask,...optionsStyle}=secondaryStyles[2];
