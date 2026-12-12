@@ -29,7 +29,7 @@ test('all cast cards equip, describe, stack and occupy ordinary utility slots',(
   const m=createMatch(['bruiser','rogue'],17);
   function equip(){m.phase='draft';m.draft={pool:[{...card,uid:'test'}],order:[0],turn:0,picks:[]};assign(m,0,'test',0,0);}
   equip();equip();const c=m.players[0].squad[0];
-  assert.equal(c.mods[key],2);assert.deepEqual(c.passives,[key]);if(key==='summon'){assert.equal(castCooldown(key,1),9);assert.equal(castCooldown(key,2),9);assert.match(cardDetail(card),/two copies: 9\.0s/);assert.match(cardSummary(card),/same cooldown/);assert.doesNotMatch(cardDetail(card),/halves the cooldown/);}else assert.ok(castCooldown(key,2)<CAST_UTILITIES[key].cooldown);
+  assert.equal(c.mods[key],2);assert.deepEqual(c.passives,[key]);if(key==='summon'){assert.equal(card.name,'Utility: Necromancy');assert.equal(CAST_UTILITIES[key].cast,1);assert.equal(castCooldown(key,1),15);assert.equal(castCooldown(key,2),15);assert.match(cardDetail(card),/two copies: 15\.0s/);assert.match(cardSummary(card),/same cooldown/);assert.doesNotMatch(cardDetail(card),/halves the cooldown/);}else assert.ok(castCooldown(key,2)<CAST_UTILITIES[key].cooldown);
  }
 });
 test('every spell commits a windup and releases through real shared simulation',()=>{
@@ -60,7 +60,7 @@ test('every spell commits a windup and releases through real shared simulation',
    case 'echo':assert.ok(u.echoUntil>b.time);break;
    case 'hex':assert.equal(morphologyTier(t),-1);assert.equal(t.hexUntil,b.time+3);break;
    case 'stasis':assert.ok(u.stasisUntil>b.time);break;
-   case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,other.maxHp*.5);assert.ok(Math.abs(stats(s).damage-stats(other).damage*.5)<1e-9);assert.equal(s.type,other.type);assert.equal(s.appearanceOwner,other.owner);assert.equal(s.raisedFromId,other.id);assert.equal(s.bodyModOverride,'withered');assert.ok(other.raisedWithered);assert.equal(teamPercent(b,0),1);b.time+=12;advanceCastEffects(b);assert.ok(s.hp>0);const hp=s.hp;u.hp=0;advanceCastEffects(b);assert.equal(s.hp,hp);assert.equal(s.owner,-1);break;}
+   case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,other.maxHp*.5);assert.ok(Math.abs(stats(s).damage-stats(other).damage*.25)<1e-9);assert.equal(s.type,other.type);assert.equal(s.appearanceOwner,other.owner);assert.equal(s.raisedFromId,other.id);assert.equal(s.bodyModOverride,'withered');assert.ok(other.raisedWithered);assert.equal(teamPercent(b,0),1);b.time+=12;advanceCastEffects(b);assert.ok(s.hp>0);const hp=s.hp;u.hp=0;advanceCastEffects(b);assert.equal(s.hp,hp);assert.equal(s.owner,-1);break;}
    case 'enlarge':assert.equal(morphologyTier(ally),1);break;
   }
   if(key==='hex'||key==='enlarge'){const v=key==='hex'?t:ally;v.hp*=.5;b.time+=4;advanceCastEffects(b);assert.equal(morphologyTier(v),0);assert.ok(Math.abs(v.hp/v.maxHp-.5)<1e-8);}
@@ -131,7 +131,7 @@ test('necromancy requires a fallen fighter, supports allies, and consumes each s
  assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));
  assert.equal(u.cast.targetId,ally.id);b.time=u.cast.until;advanceCast(b,u,[]);
  const raised=b.units.find(v=>v.summonedBy===u.id);assert.ok(raised);
- assert.equal(raised.hp,ally.maxHp*.5);assert.ok(Math.abs(stats(raised).damage-stats(ally).damage*.5)<1e-9);
+ assert.equal(raised.hp,ally.maxHp*.5);assert.ok(Math.abs(stats(raised).damage-stats(ally).damage*.25)<1e-9);
  assert.deepEqual(raised.menuOutfitOverride,ally.menuOutfitOverride);
  assert.equal(raised.owner,u.owner);assert.equal(raised.appearanceOwner,ally.owner);assert.equal(ally.hp,0);
  assert.equal(raised.chassis.aiPolicy,'shambler');assert.deepEqual(raised.chassis.passives,[]);
@@ -172,5 +172,19 @@ test('Necromancy supports two living Withered per module, frees slots on defeat 
   assert.equal(b.units.filter(v=>v.raisedFromId===consumed).length,1,'a fallen source cannot be reused');
   b.time+=20;advanceCastEffects(b);assert.equal(active().length,copies*2);
   u.hp=0;advanceCastEffects(b);assert.ok(active().every(v=>v.owner===-1));
+ }
+});
+
+test('Necromancy completes a one-second cast and cannot recast for fifteen seconds with either copy count',()=>{
+ for(const copies of [1,2]){
+  const {b,u,ally,t,other}=fixture('summon');u.chassis.mods.summon=copies;ally.hp=0;other.hp=0;
+  const start=()=>considerCast(b,u,t,stats(u),[t],{incoming:0,close:[]});
+  const count=()=>b.units.filter(v=>v.summonedBy===u.id).length;
+  assert.ok(start());assert.equal(u.cast.until,1);assert.equal(u.mobilityCd.summon,15);
+  b.time=1-STEP;advanceCast(b,u,[]);assert.equal(count(),0);
+  b.time=1;advanceCast(b,u,[]);assert.equal(count(),1);
+  b.time=15-STEP;assert.equal(start(),false);
+  b.time=15;assert.ok(start());assert.equal(u.cast.until,16);
+  b.time=16;advanceCast(b,u,[]);assert.equal(count(),2);
  }
 });

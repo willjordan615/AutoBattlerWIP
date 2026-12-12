@@ -11,7 +11,7 @@ const crowd=new Set(['projectiles','piercing','area','chain','repulsion','bulwar
 const ranged=new Set(['projectiles','piercing','area','range','velocity','chain','burning','hazardous','ricochet','disengage','wake','skirmish']);
 const reactive=new Set(['dodge','backstep','bulwark','retaliation','anchor','repulsion','resolve','steadfast','aegis','intercept']);
 const notes={
- summon:'A weakened opponent falls first. Watch the blue fighter raise it as a Withered using its original equipment and half its strength.',
+ summon:'A weakened opponent falls first. Watch the blue fighter raise it as a Withered using its original equipment, half its maximum HP and one quarter of its basic damage.',
  chain:'Two opponents are close together. The primary hit retains its full damage and a nearby opponent receives additional damage.',
  burning:'Watch damage continue after the initial hit.',
  hazardous:'Watch the ground patch and the damage it deals while an opponent remains inside.',

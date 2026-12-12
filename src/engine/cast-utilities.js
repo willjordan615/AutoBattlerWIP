@@ -247,7 +247,7 @@ function release(state,u,cast,attacks){
   if(p&&summonCapacityAvailable(state,u)){
    const c=makeChassis(target.type);c.aiPolicy='shambler';
    c.mods.hp=(target.maxHp*.5-CHASSIS[target.type].hp)/20;
-   c.mods.damage=(stats(target).damage*.5-CHASSIS[target.type].damage)/2;
+   c.mods.damage=(stats(target).damage*.25-CHASSIS[target.type].damage)/2;
    const id=state.nextSummonId??10000;state.nextSummonId=id+1;
    const v=initializeUnit(c,u.owner,id,1,p,state.arena,state.random);
    v.summonedBy=u.id;v.bodyModOverride='withered';v.stateTime=now;
