@@ -33,7 +33,8 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const liveQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? AND offset_ms>? ORDER BY lane');
  const completedQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? ORDER BY idx');
  const nextOwnQ=q('SELECT offset_ms FROM champion_series WHERE event_id=? AND offset_ms>? AND (a=? OR b=?) ORDER BY offset_ms LIMIT 1');
- let standingsCache=null;
+ let standingsCache=null,finalCache=null;
+ const lastEvent=q("SELECT * FROM champion_events WHERE status='settled' AND ends>? ORDER BY ends DESC LIMIT 1");
  const nextQ=q('SELECT * FROM champion_series WHERE event_id=? AND result IS NULL ORDER BY idx LIMIT 1');
  const setResult=q('UPDATE champion_series SET result=? WHERE event_id=? AND idx=? AND result IS NULL');
  const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
@@ -107,8 +108,16 @@ export function openChampionsDay(db,{now=Date.now}={}){
   for(const e of field)if(e.entry_id)(winners.has(e.seat)?release:eliminate).run(e.entry_id);
   markSettled.run(id);expireEvents.run(now()-7*DAY);return true;
  });}
- function settleDue(){const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
+ function settleDue(){expireEvents.run(now()-7*DAY);const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
  // Operator recovery: abort unpublished batch and return its reserved entries, even after a missed start.
  function abort(id){return tx(()=>{const e=getEvent.get(id);if(!e||e.status!=='building')return false;for(const row of entrantsQ.all(id))if(row.entry_id)release.run(row.entry_id);q('DELETE FROM champion_events WHERE id=?').run(id);return true;});}
- return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,status:id=>getEvent.get(id)?.status||null};
+ function latestCompleted(id){
+  const event=lastEvent.get(now()-7*DAY);if(!event)return null;
+  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null;
+  const stamp=event.id+':'+field.filter(e=>e.account_id===null).length;
+  if(finalCache?.stamp!==stamp)finalCache={stamp,rows:ranked(field,seriesQ.all(event.id),Infinity)};
+  const place=own===null?0:finalCache.rows.findIndex(r=>r.seat===own)+1;
+  return {id:event.id,ends:event.ends,advanceCount:event.advance_count,placement:place||null,advanced:place?place<=event.advance_count:null,standings:finalCache.rows};
+ }
+ return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,status:id=>getEvent.get(id)?.status||null};
 }

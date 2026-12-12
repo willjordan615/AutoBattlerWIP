@@ -54,6 +54,8 @@ test('durable event reserves nominations, resumes batch, reveals on clock, follo
   t=start+SERIES_SLOT_MS;v=h.championsDay.view(profiles[0].id);assert.ok(v.standings.every(r=>r.played===1));
   assert.equal(h.championsDay.settle(event.id),false);t=event.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.settleDue(),false);
   assert.equal(profiles.reduce((n,p)=>n+h.champions.read(p.id).entries.length,0),1);
+  for(const p of profiles){const result=h.championsDay.latestCompleted(p.id);assert.equal(result.standings.length,4);assert.ok(result.placement>=1);assert.equal(result.advanced,h.champions.read(p.id).entries.length===1);}
+  t+=8*86400000;h.championsDay.settleDue();assert.equal(h.championsDay.latestCompleted(profiles[0].id),null);
  }finally{h.close();rmSync(dir,{recursive:true,force:true});}
 });
 test('failed unpublished batch can be aborted and slots restored',()=>{

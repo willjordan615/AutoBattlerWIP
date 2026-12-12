@@ -135,7 +135,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    if(path==='/api/champions'){
     const a=identity(req);if(!a)throw new QuickError(401,'Profile required');
-    if(req.method==='GET')return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id)});
+    if(req.method==='GET')return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id)});
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     budget('account');const v=await body(req);
     if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
@@ -149,7 +149,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
      const result=history.champions.accept(a.id,v.candidate,v.replace);
      if(result!==200)throw new QuickError(result,result===409?'Stable full; choose a squad to replace.':'Squad unavailable; reopen the stable.');
     }else throw new QuickError(400,'Invalid stable action');
-    return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id)});
+    return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id)});
    }
    if(path==='/api/history'){
     const guest=identity(req);if(!guest)throw new QuickError(401,'Guest profile required');

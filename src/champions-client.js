@@ -10,6 +10,13 @@ export function createChampionsUI({prepare}){
  function show(data,seq){
   if(seq!==revision||!dialog.open)return;
   body.replaceChildren();status.textContent=data.entries.length+' / '+data.limit+' eligible squads'+(data.candidate?' · Latest victory waiting for a slot.':'');
+  if(data.lastEvent){
+   const e=data.lastEvent,row=el('div','','round-stat');row.append(el('strong','Last Champions Day · '+e.id));
+   if(e.placement!==null)row.append(el('span','Finished #'+e.placement+' / '+e.standings.length+(e.advanced?' · Advanced, squad returned to stable':' · Eliminated')));
+   const details=el('details','');details.append(el('summary','Final standings'));const list=el('div','','champions-live-standings');
+   for(const [i,r] of e.standings.entries())list.append(el('div',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(i<e.advanceCount?' · Advanced':'')));
+   details.append(list);row.append(details);body.append(row);
+  }
   if(!data.entries.length&&!data.candidate)body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));
   const describe=(entry,label)=>{
    const row=el('div','','round-stat');row.append(el('strong',label+' · '+entry.squad.map(c=>c.type[0].toUpperCase()+c.type.slice(1)).join(' · ')),el('span',entry.rounds+' rounds · '+new Date(entry.earnedAt).toLocaleDateString()));
