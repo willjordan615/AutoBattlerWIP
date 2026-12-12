@@ -9,7 +9,7 @@ import {resolve,sep,extname} from 'node:path';
 import {createQuickPlay,QuickError,MATCH_INTRO_MS} from './quick-play.js';
 import {createGuests} from './guest.js';
 import {createPresence} from './presence.js';
-import {startChampionScheduler} from './champions-scheduler.js';
+import {startChampionScheduler,startChampionTraining} from './champions-scheduler.js';
 import {openHistory} from './history.js';
 import {mkdirSync} from 'node:fs';
 const gzipAsync=promisify(gzip);
@@ -233,4 +233,4 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  server.requestTimeout=10000;server.headersTimeout=10000;
  return server;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const server=createApp({history});const stopChampions=startChampionScheduler(history.championsDay);server.once('close',stopChampions);server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const server=createApp({history});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}

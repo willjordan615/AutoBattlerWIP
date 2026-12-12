@@ -1,8 +1,15 @@
 // Opt-in weekly Sunday Arena Day or explicit one-off. No hidden registration.
 // Batch runs in a separate process, not in the Quick Play simulation loop.
 import {spawn} from 'node:child_process';
+import {setPriority} from 'node:os';
+import {AI_READY_TARGET} from './champions-bots.js';
 import {fileURLToPath} from 'node:url';
 const worker=fileURLToPath(new URL('../scripts/champions-day.js',import.meta.url));
+function launchWorker(args){
+ const child=spawn(process.execPath,[worker,...args],{stdio:'inherit'});
+ try{if(child.pid)setPriority(child.pid,10);}catch{} // best effort; no elevated permissions required
+ return child;
+}
 export function championSchedule(env=process.env){
  if(env.CHAMPIONS_WEEKLY==='true'){
   const advanceCount=Number(env.CHAMPIONS_ADVANCE_COUNT);
@@ -21,7 +28,7 @@ export function weeklyChampionWindow(time,advanceCount){
  d.setUTCHours(10,0,0,0);const batchAt=d.getTime(),startAt=batchAt+3600000;
  return {id:new Date(startAt).toISOString().slice(0,10),batchAt,startAt,start:new Date(startAt).toISOString(),advanceCount};
 }
-export function startChampionScheduler(store,{config=championSchedule(),now=Date.now,launch=(args)=>spawn(process.execPath,[worker,...args],{stdio:'inherit'})}={}){
+export function startChampionScheduler(store,{config=championSchedule(),now=Date.now,launch=launchWorker}={}){
  if(!config)return ()=>{};
  let attempted=null,child=null;
  function pump(){
@@ -40,3 +47,19 @@ export function startChampionScheduler(store,{config=championSchedule(),now=Date
  const timer=setInterval(pump,10000);timer.unref();pump();
  return ()=>{clearInterval(timer);child?.kill();};
 }
+
+ // Optional replenishment between events; separate worker, bounded batches, no HTTP work.
+ export function startChampionTraining(store,{enabled=process.env.CHAMPIONS_TRAIN==='true',now=Date.now,launch=launchWorker,config=championSchedule()}={}){
+  if(!enabled)return ()=>{};
+  let child=null,last=-Infinity;
+  function pump(){
+   const t=now(),event=config?.weekly?weeklyChampionWindow(t,config.advanceCount):config;
+   if(event&&t>=event.batchAt-3600000&&t<event.startAt){child?.kill();return;}
+   if(child||t-last<300000||store.bots.stats().ready>=AI_READY_TARGET)return;
+   last=t;child=launch(['train','4']);
+   child.once('error',()=>{child=null;console.error('Champion qualification worker launch failed');});
+   child.once('exit',()=>{child=null;});
+  }
+  const timer=setInterval(pump,10000);timer.unref();pump();
+  return ()=>{clearInterval(timer);child?.kill();};
+ }

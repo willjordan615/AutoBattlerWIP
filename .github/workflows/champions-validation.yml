@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/champions.test.js tests/champions-day.test.js tests/accounts.test.js
+      - run: node --test tests/champions.test.js tests/champions-day.test.js tests/champions-bots.test.js tests/accounts.test.js
       - run: npm run audit:architecture
       - run: node scripts/champions-benchmark.js
 
