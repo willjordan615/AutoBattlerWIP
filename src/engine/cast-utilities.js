@@ -66,8 +66,12 @@ function raisePoint(state,fallen){
 function eligibleFallen(state,u,v){
  return v!==u&&v.hp<=0&&v.summonedBy==null&&!v.raisedWithered&&distance(u,v)<=CAST_UTILITIES.summon.range&&clearLine(u,v,state.arena)&&!!raisePoint(state,v);
 }
+function summonCapacityAvailable(state,u){
+ const cap=2*Math.min(2,Math.max(0,u.chassis.mods.summon||0));
+ return state.units.filter(v=>v.hp>0&&v.summonedBy===u.id).length<cap;
+}
 function summonTarget(state,u){
- if(state.units.some(v=>v.hp>0&&v.summonedBy===u.id))return null;
+ if(!summonCapacityAvailable(state,u))return null;
  return state.units.filter(v=>eligibleFallen(state,u,v)).sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id)[0]||null;
 }
 function exchangeLegal(state,u,t){
@@ -240,7 +244,7 @@ function release(state,u,cast,attacks){
  case 'stasis':u.stasisUntil=now+1.15;u.attack=null;stop(u);done=true;break;
  case 'summon':{
   const p=target&&eligibleFallen(state,u,target)&&raisePoint(state,target);
-  if(p&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)){
+  if(p&&summonCapacityAvailable(state,u)){
    const c=makeChassis(target.type);c.aiPolicy='shambler';
    c.mods.hp=(target.maxHp*.5-CHASSIS[target.type].hp)/20;
    c.mods.damage=(stats(target).damage*.5-CHASSIS[target.type].damage)/2;

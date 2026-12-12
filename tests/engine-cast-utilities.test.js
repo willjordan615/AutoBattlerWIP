@@ -155,3 +155,22 @@ test('orphaned Withered persist, fight all player teams, and cannot add a standi
  for(let i=0;i<60;i++){tick(b,STEP);assert.ok(b.units.every(v=>Number.isFinite(v.hp+v.x+v.y)));assert.equal(b.damageDealt.length,2);assert.ok(b.eliminations.every(e=>e.owner>=0));}
  assert.notEqual(s.focus,u.id);
 });
+
+test('Necromancy supports two living Withered per module, frees slots on defeat and neutralizes all on caster defeat',()=>{
+ for(const copies of [1,2]){
+  const {b,u,t,other}=fixture('summon');u.chassis.mods.summon=copies;
+  for(const [i,[x,y]] of [[250,185],[355,185],[380,250],[360,345],[245,345]].entries()){
+   b.units.push({...structuredClone(other),id:500+i,x,y,hp:0,reported:true});
+  }
+  const active=()=>b.units.filter(v=>v.summonedBy===u.id&&v.hp>0);
+  function start(){u.mobilityCd.summon=0;return considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]});}
+  function finish(){b.time=u.cast.until;advanceCast(b,u,[]);}
+  for(let i=0;i<copies*2;i++){assert.ok(start());finish();assert.equal(active().length,i+1);}
+  assert.equal(start(),false,'living cap');
+  const consumed=active()[0].raisedFromId;active()[0].hp=0;
+  assert.ok(start(),'defeat frees a slot');finish();assert.equal(active().length,copies*2);
+  assert.equal(b.units.filter(v=>v.raisedFromId===consumed).length,1,'a fallen source cannot be reused');
+  b.time+=20;advanceCastEffects(b);assert.equal(active().length,copies*2);
+  u.hp=0;advanceCastEffects(b);assert.ok(active().every(v=>v.owner===-1));
+ }
+});
