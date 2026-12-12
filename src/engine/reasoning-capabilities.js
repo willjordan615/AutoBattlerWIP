@@ -22,15 +22,28 @@ const bits=Object.fromEntries(keys.map((k,i)=>[k,1<<i]));
 const all=(1<<keys.length)-1;
 const tacticBits={};
 for(const k of keys)for(const t of definitions[k])tacticBits[t]=(tacticBits[t]||0)|bits[k];
-const ownMask=u=>{let mask=0;for(const [key,count] of Object.entries(u.chassis.tactics||{}))if(count>0)mask|=tacticBits[key]||0;return mask;};
+const ownMask=(state,u)=>{
+ let mask=0;
+ for(const [key,count] of Object.entries(u.chassis.tactics||{}))if(count>0){
+  let grant=tacticBits[key]||0;
+  // Audit-only filter on this Tactic's own grants, never other carriers.
+  const audit=state.combatSenseAudit;
+  if(key==='combatsense'&&audit?.owner===u.owner){
+   if(audit.allow)grant&=audit.allow.reduce((n,k)=>n|(bits[k]||0),0);
+   if(audit.extra)grant|=audit.extra.reduce((n,k)=>n|(bits[k]||0),0);
+  }
+  mask|=grant;
+ }
+ return mask;
+};
 // Live masks are small, deterministic, bounded by squad size. No mutable
 // cached grants survive a carrier death, and no perception is shared.
 export function reasoningMask(state,u){
  const mode=state.reasoningPolicy??'legacy';
  if(mode==='legacy')return all;
  if(u.hp<=0)return 0;
- let mask=ownMask(u);
- if(mode==='shared'||mode==='capability-shared')for(const a of state.units)if(a!==u&&a.hp>0&&a.owner===u.owner)mask|=ownMask(a);
+ let mask=ownMask(state,u);
+ if(mode==='shared'||mode==='capability-shared')for(const a of state.units)if(a!==u&&a.hp>0&&a.owner===u.owner)mask|=ownMask(state,a);
  return capabilityPolicy(state)?mask:(all&~bits.hazardousGroundPlacement)|(mask&bits.hazardousGroundPlacement);
 }
 export function hasReasoning(state,u,capability,mask=undefined){

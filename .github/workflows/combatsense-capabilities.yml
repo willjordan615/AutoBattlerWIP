@@ -1,0 +1,33 @@
+name: Combat Sense causal capability audit
+on:
+  push:
+    branches: [audit/combatsense-capabilities]
+  workflow_dispatch:
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/engine-combatsense-audit.test.js tests/engine-capability-expansion.test.js tests/engine-reasoning-capabilities.test.js
+      - run: npm run audit:architecture
+  audit:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/combatsense-capability-audit.js ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combat-sense-${{ matrix.shard }}
+          path: audit-results/*.json
