@@ -185,5 +185,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {dispose:()=>{skin.dispose?.();invalidateTerrain();},emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {armoryRenderer:armory,dispose:()=>{skin.dispose?.();invalidateTerrain();},emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

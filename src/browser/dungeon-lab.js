@@ -17,13 +17,15 @@ import {nextRewardKills} from '../dungeon-progression.js';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
-const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
+export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false}={}){
+const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 const color=TEAM_COLORS;
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
 const settings=loadSettings(),profile=renderProfile(settings),illustrated=settings.theme!=='classic',headroom=illustrated?ARENA_HEADROOM:0;
-const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=createParticleGPU(),gate=createFrameGate();
+const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=sharedGPU||createParticleGPU(),gate=createFrameGate();
 let visual=null,prior=null,effects=[],identity=null,stamp=-1;
-const standees=createStandeeRenderer({onReady:()=>{if(run)draw();}});
+let disposed=false,raf=0;
+const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
 function resetPresentation(){
@@ -106,7 +108,7 @@ function drawDiagnostics(b){
  ctx.restore();
 }
 function draw(){
- if(!run||document.hidden)return;
+ if(disposed||!run||document.hidden)return;
  fullFieldBacking(canvas,profile.scale,headroom);
  const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,acc/STEP));
  const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
@@ -115,13 +117,17 @@ function draw(){
  canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
 function frame(now){
- const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;if(document.hidden){acc=0;requestAnimationFrame(frame);return;}
+ if(disposed)return;
+ const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;if(document.hidden){acc=0;if(!external)raf=requestAnimationFrame(frame);return;}
  if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
- if(!document.hidden&&gate.due(now,profile.fps))draw();requestAnimationFrame(frame);
+ if(!document.hidden&&gate.due(now,profile.fps))draw();if(!external)raf=requestAnimationFrame(frame);
 }
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
-reset();requestAnimationFrame(frame);
+reset();if(!external)raf=requestAnimationFrame(frame);
+return {frame,draw,get playing(){return !disposed;},dispose(){disposed=true;cancelAnimationFrame(raf);particles.clear();if(!sharedStandees)standees.dispose();}};
+}
+if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();

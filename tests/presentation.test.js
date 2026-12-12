@@ -110,7 +110,7 @@ test('desktop Armory has one responsive preview and one set of customization con
  assert.match(css,/\.armory-selection-bottom\{grid-column:2;grid-row:3\}/);
  assert.match(css,/\.armory-gear\{[^}]*overflow:auto/);
  assert.ok(preview.includes("matchMedia?.('(min-width:960px)')"));
- assert.match(preview,/canvas\.width!==264\|\|canvas\.height!==280/);
+ assert.match(preview,/resizeBacking\(canvas,264,280\)/);
  assert.doesNotMatch(preview,/ctx\.scale\(resolution,resolution\)/);
  assert.match(css,/width:min\(100%,264px\);max-width:264px/);
  assert.ok(server.includes('armory-layout\\.css'));

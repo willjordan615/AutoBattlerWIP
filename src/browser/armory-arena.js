@@ -7,8 +7,8 @@ import {drawArena} from './arena-renderer.js?v=2026-12-12-presentation-600';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-presentation-600';
 import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-presentation-600';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
-export function mountArmoryArena(){
- const $=id=>document.getElementById(id),panel=$('armoryArenaPanel');
+export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas'}={}){
+ const $=id=>root.querySelector('#'+id),panel=$('armoryArenaPanel');
  if(!panel)return;
  const catalog=makeArenaCatalog(),fighters=[$('armory-fighter-top'),$('armory-fighter-preview'),$('armory-fighter-bottom')],canvas=$('arenaCosmeticPreview'),ctx=canvas.getContext('2d'),collection=$('arenaCollection'),slots=$('arenaCosmeticSlots'),layout=$('arenaPreviewLayout'),status=$('arenaPreviewStatus'),equip=$('arenaEquip'),reset=$('arenaReset');
  const equipped=readEquippedArena(undefined,catalog);let draft={...equipped},preview=null,standees=null,shown=false,request=0;
@@ -62,8 +62,9 @@ export function mountArmoryArena(){
  collection.addEventListener('change',()=>{draft=drafts.get(collection.value)||defaults(collection.value);drafts.set(draft.skin,draft);refreshFields();update();});
  layout.addEventListener('change',draw);
  reset.addEventListener('click',()=>{draft=defaults(draft.skin);drafts.set(draft.skin,draft);refreshFields();update();});
- equip.addEventListener('click',()=>{if(equip.disabled)return;if(!saveEquippedArena(draft)){status.textContent='Could not save the arena on this device.';return;}if(draft.skin!=='courtyard')saveSettings({...loadSettings(),theme:'standees'});location.href='./';});
+ equip.addEventListener('click',()=>{if(equip.disabled)return;if(!saveEquippedArena(draft)){status.textContent='Could not save the arena on this device.';return;}if(draft.skin!=='courtyard')saveSettings({...loadSettings(),theme:'standees'});onExit();});
  // No continuous preview loop or additional combat simulation. Native controls and static lighting respect reduced motion.
- if(location.hash==='#arenas')showArena(true);
+ if(initialArena)showArena(true);
+ return {draw,dispose(){shown=false;request++;standees?.dispose();preview=standees=null;}};
 }
-if(typeof document!=='undefined')mountArmoryArena();
+if(typeof document!=='undefined'&&document.querySelector('.armory-page'))mountArmoryArena();
