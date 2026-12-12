@@ -5,14 +5,14 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {championBot,openChampionBots} from '../server/champions-bots.js';
-import {constructChampionBuild,CHAMPION_ARCHETYPES,COMPUTER_DRAFT_MIN,COMPUTER_DRAFT_MAX} from '../server/champions-builds.js';
+import {constructChampionBuild,CHAMPION_ARCHETYPES,COMPUTER_DRAFT_MIN,COMPUTER_DRAFT_MAX,championRosterSize} from '../server/champions-builds.js';
 import {simulateChampionSeries} from '../src/champions-match.js';
 import {openHistory} from '../server/history.js';
 import {createGuests} from '../server/guest.js';
 import {makeChassis} from '../src/simulation.js';
-const fixture=(profile)=>({botId:profile.id,squad:[makeChassis('rogue')],rounds:9});
+const fixture=(profile)=>({botId:profile.id,squad:Array.from({length:championRosterSize(profile.id)},()=>makeChassis('rogue')),rounds:9});
 test('designed opponents use legal bounded picks, stable archetypes and learned variation',()=>{
- const generated=CHAMPION_ARCHETYPES.map((_,i)=>constructChampionBuild(championBot(i),912345+i));
+ const generated=CHAMPION_ARCHETYPES.map((_,i)=>constructChampionBuild(championBot(i),912345+i,{size:3}));
  assert.equal(new Set(generated.map(b=>b.archetype)).size,CHAMPION_ARCHETYPES.length);
  for(const [i,b] of generated.entries()){
   assert.equal(b.botId,i);assert.equal(b.squad.length,3);assert.ok(b.picks.length>=COMPUTER_DRAFT_MIN&&b.picks.length<=COMPUTER_DRAFT_MAX);
@@ -20,10 +20,23 @@ test('designed opponents use legal bounded picks, stable archetypes and learned 
   assert.ok(b.squad.every(c=>c.passives.length<=2));
   for(const [slot,key] of CHAMPION_ARCHETYPES[i].core)assert.ok(b.squad[slot].passives.includes(key)||b.squad[slot].mods[key]>0||b.squad[slot].tactics?.[key]>0);
  }
- assert.deepEqual(generated[0],constructChampionBuild(championBot(0),912345));
- assert.notDeepEqual(generated[0].squad,constructChampionBuild(championBot(0),912346).squad);
+ assert.deepEqual(generated[0],constructChampionBuild(championBot(0),912345,{size:3}));
+ assert.notDeepEqual(generated[0].squad,constructChampionBuild(championBot(0),912346,{size:3}).squad);
  for(let i=0;i<generated.length;i+=2){
   const r=simulateChampionSeries([{name:'A',squad:generated[i].squad},{name:'B',squad:generated[i+1].squad}],123+i);assert.equal(r.wins[r.winner],2);
+ }
+});
+test('solo and duo variants preserve legal cores and modest budgets',()=>{
+ const distribution=[0,0,0];
+ for(let id=0;id<100;id++)distribution[championRosterSize(id)-1]++;
+ assert.deepEqual(distribution,[10,70,20]);
+ for(const size of [1,2])for(let id=0;id<CHAMPION_ARCHETYPES.length;id++){
+  const b=constructChampionBuild(championBot(id),12121+id,{size});
+  assert.equal(b.squad.length,size);
+  assert.equal(b.picks.filter(p=>['bruiser','rogue','ranged'].includes(p.key)).length,size-1);
+  assert.ok(b.picks.length>=9&&b.picks.length<=11);
+  assert.ok(b.picks.every(p=>p.slot<size));
+  for(const [slot,key] of b.core)assert.ok(b.squad[slot].passives.includes(key)||b.squad[slot].mods[key]>0||b.squad[slot].tactics?.[key]>0);
  }
 });
 test('stable limits, persistent identities, settlement preserves build without rewards',()=>{
@@ -32,9 +45,9 @@ test('stable limits, persistent identities, settlement preserves build without r
   const b=openChampionBots(db,{now:()=>1000,generate:fixture});
   for(let i=0;i<500;i++){if(!b.trainOne().trained)break;}
   assert.equal(b.stats().ready,128);assert.equal(b.stats().entries,384);
-  const selected=b.select(100);assert.equal(selected.length,100);assert.equal(new Set(selected.map(x=>x.bot_id)).size,100);
+  const selected=b.select(100);assert.equal(selected.length,100);assert.equal(new Set(selected.map(x=>x.bot_id)).size,100);assert.deepEqual([1,2,3].map(n=>selected.filter(e=>JSON.parse(e.squad).length===n).length),[10,70,20]);
   const entry=selected[0];assert.equal(b.enter(entry.id),true);assert.equal(b.settle(entry.id,true),true);
-  const preserved=b.select(1)[0];assert.equal(preserved.id,entry.id);assert.equal(preserved.squad,entry.squad);assert.equal(preserved.advanced,1);
+  const preserved=b.select(128)[0];assert.equal(preserved.id,entry.id);assert.equal(preserved.squad,entry.squad);assert.equal(preserved.advanced,1);
   assert.equal(b.enter(entry.id),true);assert.equal(b.settle(entry.id,false),true);assert.ok(!b.select(128).some(x=>x.id===entry.id));
  }finally{db.close();}
 });

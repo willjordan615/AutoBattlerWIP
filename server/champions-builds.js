@@ -1,5 +1,5 @@
 // Purpose-built tournament opponents. Audit archetypes are hypotheses, not proven win rates.
-import {createMatch,catalog,assign,canEquip} from '../src/headless.js';
+import {createMatch,catalog,assign,canEquip,COOPERATIVE_KEYS} from '../src/headless.js';
 import {evaluateDraftHorizon,draftPersonality} from '../src/draft-ai.js';
 import {rng} from '../src/simulation.js';
 import {botProfile} from '../src/bot-profiles.js';
@@ -19,10 +19,14 @@ export const CHAMPION_ARCHETYPES=Object.freeze([
  {name:'cast delivery',types:['ranged','bruiser','rogue'],core:[[0,'hook'],[0,'projectiles'],[0,'ricochet'],[1,'whirlwind'],[1,'area'],[2,'phantom']]},
  {name:'durable frontline',types:['bruiser','bruiser','ranged'],core:[[0,'growth'],[0,'bulwark'],[0,'fortify'],[1,'enlarge'],[1,'aegis'],[2,'precision']]}
 ]);
-// Deliberately modest development: two recruits plus seven to nine module selections.
+// Deliberately modest development: recruits count against the same draft budget.
 export const COMPUTER_DRAFT_MIN=9,COMPUTER_DRAFT_MAX=11;
-export function constructChampionBuild(profile,seed){
- const archetype=CHAMPION_ARCHETYPES[profile.id%CHAMPION_ARCHETYPES.length],random=rng(seed);
+// Stable, interleaved 10/70/20 identity mix; selection also targets proportional quotas.
+export function championRosterSize(id){const band=(id*7)%10;return band===0?1:band>=8?3:2;}
+export function constructChampionBuild(profile,seed,{size=championRosterSize(profile.id)}={}){
+ if(![1,2,3].includes(size))throw Error('Invalid computer squad size');
+ const soloArchetypes=[0,2,4,5,7,10,11];
+ const archetype=CHAMPION_ARCHETYPES[size===1?soloArchetypes[Math.floor(profile.id/10)%soloArchetypes.length]:profile.id%CHAMPION_ARCHETYPES.length],random=rng(seed);
  const budget=COMPUTER_DRAFT_MIN+Math.floor(random()*(COMPUTER_DRAFT_MAX-COMPUTER_DRAFT_MIN+1)),match=createMatch([archetype.types[0]],seed),player=match.players[0],picks=[];
  function equip(key,slot=0){
   const card=cards.get(key);if(!card)throw Error('Unknown champion draft key '+key);
@@ -31,13 +35,14 @@ export function constructChampionBuild(profile,seed){
   match.phase='draft';match.round=picks.length+1;match.draft={pool:[pick],originalPool:[pick],order:[0],turn:0,picks:[]};
   assign(match,0,pick.uid,slot);picks.push({key,slot});
  }
- equip(archetype.types[1]);equip(archetype.types[2]);
- for(const [slot,key] of archetype.core)equip(key,slot);
+ for(let i=1;i<size;i++)equip(archetype.types[i]);
+ const core=archetype.core.filter(([slot,key])=>slot<size&&(size!==1||!COOPERATIVE_KEYS.has(key)));
+ for(const [slot,key] of core)equip(key,slot);
  const preferences=botProfile(seed,0,draftPersonality(seed,0),{style:profile.style,skill:profile.skill}).preferences;
  // Learned multi-round valuation ranks legal additions to the designed core.
  // Sample candidate cards to retain variety; never overwrite an anchor or inflate the budget.
  while(picks.length<budget){
-  const pool=catalog.filter(c=>c.kind!=='unit').map(c=>({c,roll:random()})).sort((a,b)=>a.roll-b.roll).slice(0,18).map(x=>x.c);
+  const pool=catalog.filter(c=>c.kind!=='unit'&&(size!==1||!COOPERATIVE_KEYS.has(c.key))).map(c=>({c,roll:random()})).sort((a,b)=>a.roll-b.roll).slice(0,18).map(x=>x.c);
   let best=null;
   for(const card of pool)for(const [slot,u] of player.squad.entries()){
    if(!canEquip(u,card))continue;
@@ -47,8 +52,8 @@ export function constructChampionBuild(profile,seed){
    const score=evaluateDraftHorizon('horizonBlend',player,card,slot,0,preferences,{round:picks.length+1,activeCount:2,playersRemaining:2},undefined,0.7).score+random()*3;
    if(Number.isFinite(score)&&(!best||score>best.score))best={key:card.key,slot,score};
   }
-  if(!best){equip('combatsense',picks.length%3);continue;}
+  if(!best){equip('combatsense',picks.length%size);continue;}
   equip(best.key,best.slot);
  }
- return {botId:profile.id,squad:structuredClone(player.squad),rounds:budget,archetype:archetype.name,picks};
+ return {botId:profile.id,squad:structuredClone(player.squad),rounds:budget,archetype:archetype.name,core,picks};
 }

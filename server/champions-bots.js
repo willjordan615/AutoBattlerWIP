@@ -19,14 +19,14 @@ export function openChampionBots(db,{now=Date.now,generate=constructChampionBuil
  `);
  db.exec("CREATE TABLE IF NOT EXISTS champion_ai_build_version(singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)");
  const migration=db.prepare('SELECT version FROM champion_ai_build_version WHERE singleton=1').get();
- if(!migration||migration.version<2){
+ if(!migration||migration.version<3){
   db.exec('BEGIN IMMEDIATE');
   try{
    const version=db.prepare('SELECT version FROM champion_ai_build_version WHERE singleton=1').get()?.version||0;
-   if(version<2){
+   if(version<3){
     // No production tournament has run yet. Refresh unentered legacy builds only.
-    db.prepare("DELETE FROM champion_ai_entries WHERE state='eligible' AND (?=0 OR rounds>?)").run(version,COMPUTER_DRAFT_MAX);
-    db.exec("INSERT INTO champion_ai_build_version VALUES(1,2) ON CONFLICT(singleton) DO UPDATE SET version=2");
+    db.prepare("DELETE FROM champion_ai_entries WHERE state='eligible' AND (?=0 OR rounds>? OR (advanced=0 AND json_array_length(squad)<>CASE WHEN (bot_id*7)%10=0 THEN 1 WHEN (bot_id*7)%10>=8 THEN 3 ELSE 2 END))").run(version,COMPUTER_DRAFT_MAX);
+    db.exec("INSERT INTO champion_ai_build_version VALUES(1,3) ON CONFLICT(singleton) DO UPDATE SET version=3");
    }
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
@@ -58,11 +58,21 @@ export function openChampionBots(db,{now=Date.now,generate=constructChampionBuil
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function select(limit){
-  const seen=new Set(),out=[];
+  const seen=new Set(),candidates=[];
   for(const e of available.all()){
-   if(out.length>=limit)break;if(seen.has(e.bot_id))continue;
-   seen.add(e.bot_id);const b=championBot(e.bot_id);out.push({...e,name:b.name,outfit:JSON.stringify(b.outfit)});
-  }return out;
+   if(seen.has(e.bot_id))continue;
+   seen.add(e.bot_id);candidates.push({...e,size:JSON.parse(e.squad).length});
+  }
+  const n=Math.min(Math.max(0,limit),candidates.length);
+  // Largest-remainder rounding keeps the desired proportions even for small fields.
+  const quotas=[.1,.7,.2].map((weight,i)=>({size:i+1,raw:n*weight,count:Math.floor(n*weight)}));
+  let remaining=n-quotas.reduce((sum,q)=>sum+q.count,0);
+  for(const q of quotas.slice().sort((a,b)=>(b.raw-b.count)-(a.raw-a.count)||b.raw-a.raw))if(remaining>0){q.count++;remaining--;}
+  const selected=new Set();
+  for(const q of quotas)for(const e of candidates.filter(e=>e.size===q.size).slice(0,q.count))selected.add(e.id);
+  // Fill any shortages with available unique identities rather than shrink the tournament.
+  for(const e of candidates){if(selected.size>=n)break;selected.add(e.id);}
+  return candidates.filter(e=>selected.has(e.id)).map(e=>{const b=championBot(e.bot_id);return {...e,name:b.name,outfit:JSON.stringify(b.outfit)};});
  }
  // AI settlement preserves the original squad byte-for-byte, never grants augment modules.
  function enter(id){return !!mark.run(id).changes;}
