@@ -51,16 +51,22 @@ export function advanceCastEffects(state){
   }
  }
 }
-function summonPoint(state,u,target){
- const angle=Math.atan2((target?.y??u.y)-u.y,(target?.x??u.x+1)-u.x);
- // Probe ordinary chassis clearance; never insert inside actors or walls.
- const probe={type:'bruiser',chassis:makeChassis('bruiser'),x:u.x,y:u.y};
- const gap=radiusOf(probe)+radiusOf(u)+10;
- for(const off of [0,.65,-.65,1.3,-1.3,2.2,-2.2,Math.PI]){
-  const p={x:u.x+Math.cos(angle+off)*gap,y:u.y+Math.sin(angle+off)*gap};
-  if(legalPoint(state,probe,p,u)&&physicalLineClear(u,p,state.arena,radiusOf(probe)+3,true))return p;
+// Each fallen drafted fighter can supply one Withered.
+function raisePoint(state,fallen){
+ const probe={type:fallen.type,chassis:makeChassis(fallen.type)};
+ if(legalPoint(state,probe,fallen))return {x:fallen.x,y:fallen.y};
+ for(const r of [18,30,42])for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,p={x:fallen.x+Math.cos(a)*r,y:fallen.y+Math.sin(a)*r};
+  if(legalPoint(state,probe,p)&&physicalLineClear(fallen,p,state.arena,radiusOf(probe)+3,true))return p;
  }
  return null;
+}
+function eligibleFallen(state,u,v){
+ return v!==u&&v.hp<=0&&v.summonedBy==null&&!v.raisedWithered&&distance(u,v)<=CAST_UTILITIES.summon.range&&clearLine(u,v,state.arena)&&!!raisePoint(state,v);
+}
+function summonTarget(state,u){
+ if(state.units.some(v=>v.hp>0&&v.summonedBy===u.id))return null;
+ return state.units.filter(v=>eligibleFallen(state,u,v)).sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id)[0]||null;
 }
 function exchangeLegal(state,u,t){
  return visible(state,u,t,CAST_UTILITIES.exchange.range)&&legalMove(state,u,t,t)&&legalMove(state,t,u,u);
@@ -134,7 +140,7 @@ function castTarget(state,u,key,target,st,enemies,awareness){
  case 'echo':return !u.echoPending&&!(u.echoUntil>now)&&target&&distance(u,target)<=st.range+25&&clearLine(u,target,state.arena)?target:null;
  case 'hex':return near.find(v=>!(v.hexUntil>now))||null;
  case 'stasis':return (awareness.incoming>=Math.max(8,u.hp*.24)||u.hp/u.maxHp<.25&&awareness.close.length>=2)?u:null;
- case 'summon':return target&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)&&summonPoint(state,u,target)?u:null;
+ case 'summon':return summonTarget(state,u);
  case 'enlarge':return allies(state,u).filter(a=>visible(state,u,a,def.range)&&morphologyTier(a)<=0&&!(a.spellMorphUntil>now)).sort((a,b)=>stats(b).damage-stats(a).damage||a.id-b.id)[0]||null;
  default:return null;
  }
@@ -231,13 +237,18 @@ function release(state,u,cast,attacks){
  case 'hex':if(valid&&target.owner!==u.owner){morph(state,target,-1,3);target.hexUntil=now+3;target.hexSourceId=u.id;done=true;}break;
  case 'stasis':u.stasisUntil=now+1.15;u.attack=null;stop(u);done=true;break;
  case 'summon':{
-  const p=summonPoint(state,u,enemy);
+  const p=target&&eligibleFallen(state,u,target)&&raisePoint(state,target);
   if(p&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)){
-   const c=makeChassis('bruiser');c.aiPolicy='shambler';c.mods.hp=(28-CHASSIS.bruiser.hp)/20;c.mods.damage=(5-CHASSIS.bruiser.damage)/2;c.mods.speed=(45-CHASSIS.bruiser.speed)/18;
+   const c=makeChassis(target.type);c.aiPolicy='shambler';
+   c.mods.hp=(target.maxHp*.5-CHASSIS[target.type].hp)/20;
+   c.mods.damage=(stats(target).damage*.5-CHASSIS[target.type].damage)/2;
    const id=state.nextSummonId??10000;state.nextSummonId=id+1;
    const v=initializeUnit(c,u.owner,id,1,p,state.arena,state.random);
    v.summonedBy=u.id;v.summonUntil=now+7;v.bodyModOverride='withered';v.stateTime=now;
-   state.units.push(v);cue(state,u,key,'summoned',v);done=true;
+   v.raisedFromId=target.id;v.appearanceOwner=target.appearanceOwner??target.owner;
+   if(target.menuOutfitOverride)v.menuOutfitOverride=target.menuOutfitOverride;
+   target.raisedWithered=true;v.facing=target.facing;
+   state.units.push(v);cue(state,u,key,'summoned',v,{fallenId:target.id});measure(state,u,key,'raised');done=true;
   }break;
  }
  case 'enlarge':if(valid&&target.owner===u.owner&&target!==u){morph(state,target,1,3);done=true;}break;

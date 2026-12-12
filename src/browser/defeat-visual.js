@@ -17,7 +17,7 @@ export function createDefeatTracker(){
    // A fighter may be defeated on the first simulated tick.
    if(!seen.has(u.id)&&battle.tick!==1)continue;
    const direction=Math.cos(u.facing||0)>=0?-1:1;
-   out.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,x:u.x,y:u.y,facing:u.facing||0,direction,
+   out.push({kind:'defeat',id:u.id,type:u.type,appearanceOwner:u.appearanceOwner,bodyModOverride:u.bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,owner:u.owner,x:u.x,y:u.y,facing:u.facing||0,direction,
     radius:null,variant:defeatVariant(u.id,battle.tick,battle.round||0),burn:!!(u.effects?.burn?.until>now),shock:now-(shocked.get(u.id)??-Infinity)<=CHAIN_MEMORY,born:now,duration:DEFEAT_DURATION});
   }
   return out;

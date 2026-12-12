@@ -24,7 +24,7 @@ export function weaponPoint(u,time,standee=false,appearance=0,animate=true,resol
   const a=Number.isFinite(u.facing)?u.facing:0;
   return {x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,scale:1};
  }
- const piece={id:u.id,type:u.type,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
+ const piece={id:u.id,type:u.type,appearanceOwner:u.appearanceOwner,bodyModOverride:u.bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,x:u.x,y:u.y,r,facing:u.facing,moving:Math.hypot(u.intent?.x||0,u.intent?.y||0)>.1,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,...animationFields(u)};
  return resolve?resolve(piece,time,animate):standeeWeaponPoint(piece,time,animate,piece.type==='ranged'?fallbackFit(appearance):STARTER_OUTFITS[piece.type]);
 }
 export function bodyBounds(u,time,standee=false,animate=true){

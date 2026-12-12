@@ -67,7 +67,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function setArmoryOutfits(values,seat=0){const next=Array.from({length:4},(_,i)=>validateSeatOutfits(values?.[i]));const nextSeat=Number.isInteger(seat)&&seat>=0&&seat<4?seat:0,key=JSON.stringify([next,nextSeat]);if(key===armoryKey)return false;armoryKey=key;armorySeats=next;portraitSeat=nextSeat;prewarmBodies();return true;}
  function armoryOutfit(p){
   if(!armoryEnabled||!Number.isInteger(p?.id))return null;
-  const fit=p.menuOutfitOverride||resolveArmoryOutfit(armorySeats,appearanceSeed,Math.floor(p.id/100),p.type);
+  const fit=p.menuOutfitOverride||resolveArmoryOutfit(armorySeats,appearanceSeed,p.appearanceOwner??Math.floor(p.id/100),p.type);
   return p.bodyModOverride?setArmoryBody(fit,p.bodyModOverride):fit;
  }
  function renderedBodyStyle(p){const fit=armoryOutfit(p);if(!fit||!armory.ready())return null;const id=bodyModId(fit);return armory.bodyReady(id)?id:'default';}

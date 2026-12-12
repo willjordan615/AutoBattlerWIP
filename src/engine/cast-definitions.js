@@ -75,8 +75,8 @@ export const CAST_UTILITIES=Object.freeze({
   "name": "Summon Withered",
   "cast": 0.45,
   "cooldown": 9,
-  "range": 0,
-  "description": "Summon one allied melee Withered with 28 HP, 5 damage and simple pursuit AI for up to 7 seconds. At most one living summon per caster; it disappears if its summoner falls."
+  "range": 145,
+  "description": "Raise a nearby fallen ally or enemy as a Withered with half its maximum HP and basic attack damage, its original chassis and simple pursuit AI. Each fallen fighter can be raised once. One living Withered per caster, lasting up to 7 seconds or until the caster falls."
  },
  "enlarge": {
   "name": "Enlarge",

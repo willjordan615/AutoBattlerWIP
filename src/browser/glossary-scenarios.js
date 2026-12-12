@@ -11,6 +11,7 @@ const crowd=new Set(['projectiles','piercing','area','chain','repulsion','bulwar
 const ranged=new Set(['projectiles','piercing','area','range','velocity','chain','burning','hazardous','ricochet','disengage','wake','skirmish']);
 const reactive=new Set(['dodge','backstep','bulwark','retaliation','anchor','repulsion','resolve','steadfast','aegis','intercept']);
 const notes={
+ summon:'A weakened opponent falls first. Watch the blue fighter raise it as a Withered using its original equipment and half its strength.',
  chain:'Two opponents are close together. The primary hit retains its full damage and a nearby opponent receives additional damage.',
  burning:'Watch damage continue after the initial hit.',
  hazardous:'Watch the ground patch and the damage it deals while an opponent remains inside.',
@@ -74,6 +75,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  else if(crowd.has(k)||card.kind==='target'&&k!=='pathfinder')red.squad.push(makeChassis('rogue'));
  if(k==='recuperation')blue.squad[0].passives.push('regen');
  if(k==='exchange')red.squad[0]=makeChassis('ranged');
+ if(k==='summon'){red.squad[0]=makeChassis('rogue');red.squad.push(makeChassis('bruiser'));}
  if(k==='suppress'){red.squad[0].mods.dash=1;red.squad[0].passives.push('dash');}
  if(k==='dodge')red.squad[0]=makeChassis('ranged');
  if(k==='anchor')red.squad[0].mods.followthrough=2;
@@ -104,6 +106,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  if(k==='dodge'){place(hero,330,260,1);place(foes[0],245,260,2);spawnProjectileVolley(b,foes[0],hero,stats(foes[0]),0);b.projectiles[0].x=hero.x-45;}
  if(['hook','exchange'].includes(k)){place(hero,270,260,1);place(foes[0],390,260,1);if(allies[0])place(allies[0],270,310,.1);}
  if(['phantom','tether','echo','enlarge','summon','quake','hex','suppress','whirlwind'].includes(k)){hero.cd=1;if(foes[0])foes[0].cd=1;}
+ if(k==='summon'){place(hero,270,260,0);place(foes[0],315,260,3);foes[0].hp=1;place(foes[1],410,280,3);}
  if(k==='stasis'){hero.hp=hero.maxHp*.2;hero.cd=1;place(foes[0],hero.x+45,hero.y,0);commit(foes[0],hero,.16);}
  if(k==='backstep'){place(hero,300,260,.6);place(foes[0],350,260,0);commit(foes[0],hero,.25);}
  if(['bulwark','repulsion','anchor','retaliation'].includes(k)){place(hero,315,260,k==='retaliation'?.65:.25);place(foes[0],352,260,0);commit(foes[0],hero,.23);}

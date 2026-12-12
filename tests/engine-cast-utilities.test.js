@@ -36,6 +36,7 @@ test('every spell commits a windup and releases through real shared simulation',
  for(const key of CAST_KEYS){
   const {b,u,ally,t,other}=fixture(key);
   if(key==='exchange'){ally.x=300;ally.y=215;ally.cd=.1;}
+  if(key==='summon')other.hp=0;
   const before=JSON.stringify(b.players);
   assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:100,close:[t,other]}),true,key+' starts');
   assert.equal(u.cast.key,key);
@@ -59,7 +60,7 @@ test('every spell commits a windup and releases through real shared simulation',
    case 'echo':assert.ok(u.echoUntil>b.time);break;
    case 'hex':assert.equal(morphologyTier(t),-1);assert.equal(t.hexUntil,b.time+3);break;
    case 'stasis':assert.ok(u.stasisUntil>b.time);break;
-   case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,28);assert.equal(teamPercent(b,0),1);u.hp=0;advanceCastEffects(b);assert.equal(s.hp,0);break;}
+   case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,other.maxHp*.5);assert.equal(stats(s).damage,stats(other).damage*.5);assert.equal(s.type,other.type);assert.equal(s.appearanceOwner,other.owner);assert.equal(s.raisedFromId,other.id);assert.equal(s.bodyModOverride,'withered');assert.ok(other.raisedWithered);assert.equal(teamPercent(b,0),1);u.hp=0;advanceCastEffects(b);assert.equal(s.hp,0);break;}
    case 'enlarge':assert.equal(morphologyTier(ally),1);break;
   }
   if(key==='hex'||key==='enlarge'){const v=key==='hex'?t:ally;v.hp*=.5;b.time+=4;advanceCastEffects(b);assert.equal(morphologyTier(v),0);assert.ok(Math.abs(v.hp/v.maxHp-.5)<1e-8);}
@@ -121,4 +122,26 @@ test('ricochet Hook uses actual wall rebound, not damaging location effects',()=
  b.arena={name:'rebound',obstacles:[{x:350,y:225,w:10,h:70}]};
  for(let i=0;i<8;i++){b.time+=STEP;advanceProjectiles(b,STEP,[],resolveHookContact);}
  const s=b.projectiles[0];assert.ok(s);assert.equal(s.bounces,0);assert.ok(s.vx<0);assert.equal(s.hookCorners.length,1);assert.equal(b.zones.length,0);
+});
+
+test('necromancy requires a fallen fighter, supports allies, and consumes each source once',()=>{
+ const {b,u,ally,t,other}=fixture('summon');
+ assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),false);
+ ally.hp=0;ally.menuOutfitOverride={hair:'test-hair',armor:'test-armor'};ally.chassis.mods.damage=3;
+ assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));
+ assert.equal(u.cast.targetId,ally.id);b.time=u.cast.until;advanceCast(b,u,[]);
+ const raised=b.units.find(v=>v.summonedBy===u.id);assert.ok(raised);
+ assert.equal(raised.hp,ally.maxHp*.5);assert.equal(stats(raised).damage,stats(ally).damage*.5);
+ assert.deepEqual(raised.menuOutfitOverride,ally.menuOutfitOverride);
+ assert.equal(raised.owner,u.owner);assert.equal(raised.appearanceOwner,ally.owner);assert.equal(ally.hp,0);
+ assert.equal(raised.chassis.aiPolicy,'shambler');assert.deepEqual(raised.chassis.passives,[]);
+ raised.hp=0;u.mobilityCd.summon=0;b.time+=1;
+ assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),false);
+});
+test('two casters cannot raise the same fallen fighter',()=>{
+ const {b,u,ally,t,other}=fixture('summon');other.hp=0;ally.chassis.passives.push('summon');ally.chassis.mods.summon=1;
+ assert.ok(considerCast(b,u,t,stats(u),[t],{incoming:0,close:[]}));
+ assert.ok(considerCast(b,ally,t,stats(ally),[t],{incoming:0,close:[]}));
+ b.time=u.cast.until;advanceCast(b,u,[]);advanceCast(b,ally,[]);
+ assert.equal(b.units.filter(v=>v.raisedFromId===other.id).length,1);
 });
