@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {ARENAS,STEP,spawn,tick,makeChassis,stats,teamPercent,morphologyTier} from '../src/simulation.js?v=engine-360-r16';
 import {catalog,createMatch,assign} from '../src/headless.js?v=engine-360-r16';
 import {CAST_KEYS,CAST_UTILITIES,castCooldown} from '../src/engine/cast-definitions.js?v=engine-360-r16';
-import {considerCast,advanceCast,advanceCastEffects,castAftermath} from '../src/engine/cast-utilities.js?v=engine-360-r16';
+import {considerCast,advanceCast,advanceCastEffects,castAftermath,resolveHookContact} from '../src/engine/cast-utilities.js?v=engine-360-r16';
+import {advanceProjectiles} from '../src/engine/projectiles.js?v=engine-360-r16';
 import {applyTerrainEffects,prepareTerrainStep} from '../src/engine/terrain-effects.js?v=engine-360-r16';
 import {cardDetail,cardSummary} from '../src/module-info.js';
 import {createGlossaryBattle} from '../src/browser/glossary-scenarios.js';
@@ -48,7 +49,7 @@ test('every spell commits a windup and releases through real shared simulation',
   assert.ok(b.visualEvents.some(e=>e.ability===key&&e.phase==='release'),key+' releases');
   assert.equal(JSON.stringify(b.players),before,key+' does not mutate draft');
   switch(key){
-   case 'hook':assert.ok(t.x<420);assert.ok(t.ricochetStunUntil>b.time+.39);break;
+   case 'hook':{assert.equal(t.x,420);assert.equal(b.projectiles[0].utility,'hook');for(let i=0;i<20&&b.projectiles.length;i++){b.time+=STEP;advanceProjectiles(b,STEP,attacks,resolveHookContact);}assert.ok(t.hookPull);assert.ok(t.ricochetStunUntil>b.time+.39);for(let i=0;i<7;i++){b.time+=STEP;castAftermath(b,STEP,attacks);}assert.ok(t.x<420);assert.equal(attacks.length,0);break;}
    case 'whirlwind':assert.equal(attacks.length,2);break;
    case 'phantom':assert.equal(attacks.length,1);break;
    case 'quake':assert.equal(b.zones[0].spellKey,key);break;
@@ -86,4 +87,20 @@ test('Hex multiplies real incoming ground damage by 1.5 and expires',()=>{
  const {b,t}=fixture('hex');b.arena={name:'Hex damage test',obstacles:[],terrain:[{x:330,y:240,w:60,h:60,tags:['damage']}]};
  t.hp=t.maxHp;t.hexUntil=3;const hp=t.hp;applyTerrainEffects(b,.5,prepareTerrainStep(b));assert.ok(Math.abs(hp-t.hp-9)<1e-8);
  b.time=3;t.hp=t.maxHp;applyTerrainEffects(b,.5,prepareTerrainStep(b));assert.ok(Math.abs(t.maxHp-t.hp-6)<1e-8);
+});
+
+test('Hook uses real swept collision, misses moved targets, respects dodge and walls, and pulls over time',()=>{
+ for(const mode of ['hit','move','dodge','wall','body']){
+  const {b,u,t,other}=fixture('hook');assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));
+  b.time=u.cast.until;advanceCast(b,u,[]);assert.equal(t.x,420);assert.equal(b.projectiles.length,1);
+  if(mode==='move')t.y+=70;
+  if(mode==='dodge')t.evadingUntil=b.time+1;
+  if(mode==='wall')b.arena={name:'blocked',obstacles:[{x:350,y:220,w:10,h:80}]};
+  if(mode==='body')Object.assign(other,{x:372,y:260});
+  for(let i=0;i<20&&b.projectiles.length;i++){b.time+=STEP;advanceProjectiles(b,STEP,[],resolveHookContact);}
+  assert.equal(b.projectiles.length,0);
+  assert.equal(!!t.hookPull,mode==='hit');assert.equal(!!other.hookPull,mode==='body');
+  if(mode==='hit'){assert.equal(t.x,420);b.time+=STEP;castAftermath(b,STEP,[]);assert.ok(t.x<420&&t.x>348);for(let i=0;i<8;i++){b.time+=STEP;castAftermath(b,STEP,[]);}assert.ok(t.x>=348-1e-7&&t.x<420);assert.equal(t.hookPull,undefined);}
+  else assert.equal(t.x,420);
+ }
 });

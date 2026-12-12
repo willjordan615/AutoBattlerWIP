@@ -31,7 +31,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
   // A blocking wall means the shot will not reach this fighter.
   const hitPoint={x:shot.x+(end.x-shot.x)*impact,y:shot.y+(end.y-shot.y)*impact};
   if(!projectileLine(shot,hitPoint,state.arena,shot.radius||PROJECTILE_RADIUS))continue;
-  shots.push({shot,when,damage:Math.max(1,shot.damage-st.defense)});
+  shots.push({shot,when,damage:shot.utility==='hook'?12:Math.max(1,shot.damage-st.defense)});
  }
  shots.sort((a,b)=>a.when-b.when||a.shot.id-b.shot.id);
  const melee=enemies.filter(e=>e.type!=='ranged'&&

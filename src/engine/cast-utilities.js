@@ -172,13 +172,43 @@ function pushTo(state,u,p,key,source){
  const before={x:u.x,y:u.y};u.x=p.x;u.y=p.y;resetNav(u);
  state.visualEvents.push({kind:'mobility',ability:key,sourceId:source.id,owner:u.owner,type:u.type,x:before.x,y:before.y,toX:u.x,toY:u.y});
 }
+// Hook uses the ordinary swept projectile lane, but resolves control rather than damage.
+function launchHook(state,u,target){
+ const angle=Math.atan2(target.y-u.y,target.x-u.x),def=CAST_UTILITIES.hook;
+ const volley={hitIds:new Set(),attackId:state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,utility:'hook'};
+ (state.projectiles||=[]).push({id:state.nextProjectileId++,utility:'hook',owner:u.owner,source:u,aimedAtId:target.id,lane:0,landedCount:0,x:u.x,y:u.y,vx:Math.cos(angle),vy:Math.sin(angle),speed:def.speed,remaining:def.range,originalRange:def.range,segmentDistance:0,distanceTraveled:0,radius:4,damage:0,penetration:0,bounces:0,hitIds:new Set(),volley});
+}
+export function resolveHookContact(state,shot,target){
+ const u=shot.source;
+ if(!alive(state,u)||!alive(state,target))return false;
+ if(target.evadingUntil>state.time){measure(state,u,'hook','evaded');if(target.combatStats)target.combatStats.evaded++;state.visualEvents.push({kind:'moduleCue',cue:'evade',x:target.x,y:target.y,targetId:target.id,owner:target.owner});return false;}
+ const p=hookDestination(state,u,target);if(!p)return false;
+ target.hookPull={sourceId:u.id,remaining:distance(target,p),until:state.time+.24,speed:distance(target,p)/.20};
+ target.ricochetStunUntil=Math.max(target.ricochetStunUntil||0,state.time+.4);
+ target.attack=null;target.cast=null;target.followthroughCommit=null;delete target.followthroughStepStart;target.flankBonusPending=null;delete target.interceptHold;target.disengageUntil=0;resetNav(target);stop(target);
+ cue(state,u,'hook','latch',target);measure(state,u,'hook','stunSeconds',.4);measure(state,u,'hook','contacts');return true;
+}
+function advanceHookPull(state,target,dt){
+ const pull=target.hookPull;if(!pull)return;
+ const u=state.units.find(v=>v.id===pull.sourceId),end=()=>{delete target.hookPull;};
+ if(!alive(state,u)||!alive(state,target)||state.time>pull.until+1e-8){end();return;}
+ const d=distance(u,target),gap=radiusOf(u)+radiusOf(target)+6;
+ let length=Math.min(pull.remaining,pull.speed*dt,d-gap);
+ if(length<=.01){end();return;}
+ // Revalidate every step against live blockers; never move through a solid or another fighter.
+ let p=null;
+ for(let n=length;n>.01;n*=.5){const q={x:target.x+(u.x-target.x)*n/d,y:target.y+(u.y-target.y)*n/d};if(legalMove(state,target,q)){p=q;length=n;break;}}
+ if(!p){end();return;}
+ target.x=p.x;target.y=p.y;pull.remaining-=length;resetNav(target);stop(target);measure(state,u,'hook','pullDistance',length);
+ if(pull.remaining<=.01)end();
+}
 function release(state,u,cast,attacks){
  const {key}=cast,def=CAST_UTILITIES[key],st=stats(u),target=state.units.find(v=>v.id===cast.targetId),enemy=state.units.find(v=>v.id===cast.enemyId);
  const valid=visible(state,u,target,def.range||st.range),now=state.time;
  const origin={fromX:u.x,fromY:u.y,targetFromX:target?.x??u.x,targetFromY:target?.y??u.y};
  let done=false;
  switch(key){
- case 'hook':{const p=valid&&hookDestination(state,u,target);if(p){pushTo(state,target,p,key,u);target.ricochetStunUntil=Math.max(target.ricochetStunUntil||0,now+.4);target.attack=null;target.cast=null;target.followthroughCommit=null;delete target.followthroughStepStart;target.flankBonusPending=null;delete target.interceptHold;target.disengageUntil=0;stop(target);measure(state,u,key,'stunSeconds',.4);done=true;}break;}
+ case 'hook':if(valid&&target.owner!==u.owner){launchHook(state,u,target);done=true;}break;
  case 'whirlwind':{
   const id=state.nextAttackId++;
   for(const t of opponents(state,u))if(visible(state,u,t,def.range+radiusOf(t))){strike(state,u,t,st.damage*.65,attacks,id);done=true;}
@@ -223,7 +253,8 @@ export function advanceCast(state,u,attacks){
 // This function never starts another cast or duplicates an echo.
 export function castAftermath(state,dt,attacks){
  for(const u of state.units){
-  if(u.hp<=0){u.tether=null;u.echoPending=null;continue;}
+  if(u.hp<=0){u.tether=null;u.echoPending=null;delete u.hookPull;continue;}
+  advanceHookPull(state,u,dt);
   if(castSuppressed(state,u)){
    for(const cds of [u.mobilityCd,u.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time-dt)cds[key]+=dt;
   }

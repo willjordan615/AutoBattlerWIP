@@ -5,7 +5,8 @@ export const CAST_UTILITIES=Object.freeze({
   "cast": 0.15,
   "cooldown": 6,
   "range": 150,
-  "description": "Pull an opponent up to 72 units toward the caster and stun for 0.4 seconds, interrupting unfinished actions. Uses existing engagement and pursuit appraisal."
+  "speed": 300,
+  "description": "Launch a dodgeable hook that catches the first opponent in its path, pulls them up to 72 units toward the caster and stuns for 0.4 seconds. Walls block it."
  },
  "whirlwind": {
   "name": "Whirlwind",

@@ -107,7 +107,7 @@ function shotThreat(state,u,st,p,shot,horizon,evade=0){
  const hit=segmentCircleHit(shot,end,p,radiusOf(u)+(shot.radius||3));
  if(hit===null||hit*duration<=evade&&evade>0)return 0;
  const impact={x:shot.x+(end.x-shot.x)*hit,y:shot.y+(end.y-shot.y)*hit};
- return projectileLine(shot,impact,state.arena,shot.radius||3)?Math.max(1,shot.damage-st.defense):0;
+ return projectileLine(shot,impact,state.arena,shot.radius||3)?(shot.utility==='hook'?12:Math.max(1,shot.damage-st.defense)):0;
 }
 function meleeThreat(state,u,st,p,e,horizon,evade=0){
  if(e.hp<=0||e.owner===u.owner||e.type==='ranged'||e.attack?.phase!=='windup'||!e.attack.locked)return 0;

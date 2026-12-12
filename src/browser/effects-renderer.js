@@ -6,7 +6,7 @@ import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-par
 import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-11-kagi-fort-5927';
 import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-11-kagi-fort-5927';
 import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-11-kagi-fort-5927';
-import {drawCastStates} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
+import {drawCastCue,drawCastStates,drawHookLines} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-11-kagi-fort-5927';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-11-kagi-fort-5927';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
@@ -26,7 +26,10 @@ export function drawChainArc(ctx,a,b,t,pal){
 export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,COLORS,cosmetics=()=>null,animate=true}){
  if(!battle)return;
  const now=battle.time;
+ drawCastStates(ctx,battle,standeeActive,animate,cosmetics,true,'ground');
  for(const e of effects){
+  if(e.kind==='moduleCue'&&e.cue==='castUtility'&&now-e.born<e.duration)drawCastCue(ctx,e,Math.max(0,(now-e.born)/e.duration),battle,standeeActive,true,cosmetics,'ground');
+  if(e.kind==='mobility'&&e.ability==='exchange'&&now-e.born<e.duration){const pal=effectPalette('exchange',cosmetics(e.owner,e.sourceId,'exchange')?.palette);drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,pal.primary,Math.max(0,1-(now-e.born)/e.duration)*.55,5);}
   if(e.kind!=='mobility'||now-e.born>=e.duration||e.ability==='hook'||e.ability==='exchange')continue;
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
    const pal=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory'),trail=pal.primary;
@@ -57,7 +60,8 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   drawWeaponGlow(ctx,[weaponPoint(u,now,false)],u.chassis.mods,now,animate,.85);
  }
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate,true);
- drawCastStates(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics,true);
+ drawCastStates(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics,true,'front');
+ drawHookLines(ctx,battle,standeeActive,cosmetics,standees?.weaponPoint);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
@@ -66,12 +70,9 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
    if(standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
     const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:Math.max(25,Math.min(695,e.toX+(e.x<e.toX?43:-43))),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'phantom'},t,true);
    }
-   drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);
+   if(e.cue==='castUtility')drawCastCue(ctx,e,t,battle,standeeActive,true,cosmetics,'front');else drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);
   }
   else if(e.kind==='mobility'){
-   if(e.ability==='hook'||e.ability==='exchange'){
-    if(animate&&!reducedMotion){const pal=effectPalette(e.ability,cosmetics(e.owner,e.sourceId,e.ability)?.palette);ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,pal.primary,(1-t)*(1-t)*.85,6);ctx.restore();}
-   }
    if(e.ability==='intercept'){
     const source=units.find(u=>u.id===e.id&&u.hp>0),ally=units.find(u=>u.id===e.allyId&&u.hp>0&&u.owner===e.owner);
     if(source&&ally)drawSupportLink(ctx,bodyBounds(source,now,standeeActive,true),bodyBounds(ally,now,standeeActive,true),effectPalette('intercept',cosmetics(source.owner,source.id,'intercept')?.palette),now,source.id,animate&&!reducedMotion,1-t);
@@ -133,6 +134,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   }
  }
  for(const shot of battle.projectiles||[]){
+  if(shot.utility==='hook')continue;
   const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
   const pal=resolvePalette(custom?.palette,orb?'arcane':'ivory'),team=COLORS[shot.owner]||pal.primary;
   const pos=projectilePoint(shot,standeeActive,skin,true,standees?.projectileSocket);

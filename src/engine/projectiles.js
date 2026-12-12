@@ -50,7 +50,7 @@ function applyRicochetLocationEffects(state,shot,attacks){
   }
  }
 }
-export function advanceProjectiles(state,dt,attacks=[]){
+export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false){
  if(!state.projectiles?.length||dt<=0)return attacks;
  const remaining=[],blockedVolleys=new Map();
  for(const shot of state.projectiles){
@@ -107,10 +107,11 @@ export function advanceProjectiles(state,dt,attacks=[]){
      continue;
     }
     // Ignore side lanes, deliberate bounces, boundary expiry and successful volleys.
-    if(shot.lane===0&&collision.pad>0&&!shot.bounced&&!shot.volley.hitIds.size)shot.volley.terrainBlocked=true;
+    if(!shot.utility&&shot.lane===0&&collision.pad>0&&!shot.bounced&&!shot.volley.hitIds.size)shot.volley.terrainBlocked=true;
     active=false;break;
    }
    const victim=collision.unit;
+   if(shot.utility==='hook'){if(resolveUtility(state,shot,victim))shot.volley.presentationContact=true;active=false;break;}
    if(shot.groundPoint)measure(state,shot.source,'hazardous','groundCastContacts');
    shot.hitIds.add(victim.id);
    if(!shot.volley.hitIds.has(victim.id)){

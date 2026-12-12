@@ -1,7 +1,7 @@
 name: Cast utility focused validation
 on:
   push:
-    branches: [feature/cast-utilities]
+    branches: [feature/cast-utilities, feature/hook-depth]
   workflow_dispatch:
 jobs:
   validate:

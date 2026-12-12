@@ -4,7 +4,7 @@ import {recordMotion} from './motion-history.js?v=engine-360-r16';
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terrain-effects.js?v=engine-360-r16';
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
 import {isShambler,shamblerTarget,stepShambler} from './shambler-ai.js?v=engine-360-r16';
-import {advanceCastEffects,advanceCast,considerCast,expireSummons,castAftermath} from './cast-utilities.js?v=engine-360-r16';
+import {advanceCastEffects,advanceCast,considerCast,expireSummons,castAftermath,resolveHookContact} from './cast-utilities.js?v=engine-360-r16';
 import {inStasis,castSuppressed,hexDamageMultiplier} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
@@ -38,7 +38,7 @@ export function emitAttackOutcomes(state,landed,before){
  for(const shot of before)if(shot.volley)volleys.set(shot.volley,shot);
  for(const [volley,shot] of volleys){
   if(landedIds.has(volley.attackId))volley.presentationContact=true;
-  if(!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,attackId:volley.attackId});
+  if(!shot.utility&&!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,attackId:volley.attackId});
  }
 }
 
@@ -198,7 +198,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  }
  castAftermath(state,dt,attacks);
  const projectilesBefore=state.projectiles||[];
- advanceProjectiles(state,dt,attacks);
+ advanceProjectiles(state,dt,attacks,resolveHookContact);
  // Evasion blocks impacts and their on-hit effects before any status is applied.
  const landed=attacks.filter(a=>{
   if(inStasis(state,a.target))return false;
