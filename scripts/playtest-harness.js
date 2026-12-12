@@ -86,7 +86,7 @@ export function createPlaytest({seed=12345,types=['bruiser','rogue','ranged','br
   if(trace)frames.push(snapshot(battle));
   for(let i=0;i<900;i++){
    outcome=tick(battle,STEP);
-   for(const u of battle.units){const prior=previous.get(u.id),owner=telemetry.byOwner[u.owner]||(telemetry.byOwner[u.owner]={targetSwitches:0,blockedUnitTicks:0,stationaryUnitTicks:0,aliveUnitTicks:0,outOfRangeUnitTicks:0,travelDistance:0,damageTaken:0});
+   for(const u of battle.units){const prior=previous.get(u.id)||{x:u.x,y:u.y,hp:u.hp,focus:null},owner=telemetry.byOwner[u.owner]||(telemetry.byOwner[u.owner]={targetSwitches:0,blockedUnitTicks:0,stationaryUnitTicks:0,aliveUnitTicks:0,outOfRangeUnitTicks:0,travelDistance:0,damageTaken:0});
     if(prior.focus!==null&&u.focus!==prior.focus){telemetry.targetSwitches++;owner.targetSwitches++}
     const travelled=Math.hypot(u.x-prior.x,u.y-prior.y);telemetry.travelDistance+=travelled;owner.travelDistance+=travelled;
     const damage=Math.max(0,prior.hp-u.hp);telemetry.damageTaken+=damage;owner.damageTaken+=damage;
