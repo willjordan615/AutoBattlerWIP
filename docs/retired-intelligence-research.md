@@ -1,0 +1,2 @@
+# Retired competitive AI research
+The experimental competitive AI redesign was rejected on 2026-12-11. Production keeps the existing competitive intelligence. The [archival commit](https://github.com/willjordan615/AutoBattlerWIP/tree/8860abfa4c3a60fbc382572b6f2597a8332e9bc4) preserves benchmark aggregate JSON, conclusions and links to exact runnable tests and source revisions via Git ancestry. No experimental AI is enabled in this tree. Reproduce only by checking out the archived revisions, not by adopting them.
