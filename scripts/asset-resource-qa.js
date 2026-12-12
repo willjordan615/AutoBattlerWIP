@@ -7,8 +7,7 @@ const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port,report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.']};
 let browser;
 const cycles=Math.max(3,Math.min(120,Number(process.env.ASSET_CYCLES)||6));
-const enduranceMs=Math.max(0,Math.min(3600000,Number(process.env.ASSET_ENDURANCE_MS)||0));
-const maxCycles=enduranceMs?120:cycles;
+
 const percentile=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.min(a.length-1,Math.floor(a.length*p))]||0;
 async function cdpMetrics(cdp){const [{metrics},{usedSize,totalSize},dom]=await Promise.all([cdp.send('Performance.getMetrics'),cdp.send('Runtime.getHeapUsage'),cdp.send('Memory.getDOMCounters')]);return {heapUsed:usedSize,heapTotal:totalSize,...dom,...Object.fromEntries(metrics.filter(m=>['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration','JSHeapUsedSize'].includes(m.name)).map(m=>[m.name,m.value]))};}
 async function sample(page,ms=500){const frames=await page.evaluate(ms=>new Promise(resolve=>{const a=[];let start,prior;function frame(t){start??=t;if(prior!==undefined)a.push(t-prior);prior=t;if(t-start>=ms)resolve(a);else requestAnimationFrame(frame);}requestAnimationFrame(frame);}),ms);return {samples:frames.length,p50:percentile(frames,.5),p95:percentile(frames,.95),max:Math.max(0,...frames)};}
@@ -28,7 +27,7 @@ try{
   const checkpoint=async()=>{await cdp.send('HeapProfiler.collectGarbage');return {browser:await cdpMetrics(cdp),assets:await page.evaluate(()=>window.gameAssetQA.snapshot())};};
   result.baseline=await checkpoint();
   const enduranceStart=Date.now();
-  for(let i=0;i<maxCycles&&(i<cycles||Date.now()-enduranceStart<enduranceMs);i++){
+  for(let i=0;i<cycles;i++){
    const row={cycle:i+1};result.cycles.push(row);let start=Date.now();
    await page.locator('#choices [data-art=armory]').click();
    const arm=page.locator('#sceneHost[data-scene=armory]');await arm.locator('#play').waitFor({state:'attached',timeout:30000});await arm.locator('.armory-motion').evaluate(e=>e.open=true);await arm.locator('#play:enabled').waitFor({timeout:30000});row.armoryMs=Date.now()-start;

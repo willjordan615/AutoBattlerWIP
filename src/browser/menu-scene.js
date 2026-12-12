@@ -29,8 +29,9 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const governor=createResourceGovernor();
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
  function flushRecord(){if(run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
+ let enduranceSeed=null;
  function reset(){
-  seed=seedFor();run=readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
+  seed=enduranceSeed===null?seedFor():enduranceSeed++;run=readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
   attacks=0;defeats=0;animatedAttackFrames=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
  }
  function step(p){
@@ -112,5 +113,5 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;governor.suspend();},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),get playing(){return active&&!suspended&&!paused();}};
+ return {beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;governor.suspend();},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),get playing(){return active&&!suspended&&!paused();}};
 }
