@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {roundRobin,simulateChampionSeries,championBattle,championRoundWinner,SERIES_SLOT_MS,ROUND_SLOT_MS} from '../src/champions-match.js';
 import {makeChassis,tick,STEP} from '../src/simulation.js';
 import {openHistory} from '../server/history.js';
-import {championSchedule,startChampionScheduler} from '../server/champions-scheduler.js';
+import {championSchedule,startChampionScheduler,weeklyChampionWindow} from '../server/champions-scheduler.js';
 import {EventEmitter} from 'node:events';
 import {createGuests} from '../server/guest.js';
 const key='test-key-not-for-production-0000000000000';
@@ -83,4 +83,19 @@ test('optional scheduler is disabled by default and launches exactly one worker 
  const stop=startChampionScheduler({status:()=>null},{config,now:()=>config.batchAt,launch});assert.equal(calls,1);child.emit('exit',0);stop();
  const stop2=startChampionScheduler({status:()=> 'ready'},{config,now:()=>config.batchAt,launch});stop2();assert.equal(calls,1);
  const stop3=startChampionScheduler({status:()=>null},{config,now:()=>config.startAt,launch});stop3();assert.equal(calls,1);
+});
+
+test('weekly Champions capture is Sunday 10:00 UTC, presentation 11:00 UTC, and requires explicit opt-in',()=>{
+ const config=championSchedule({CHAMPIONS_WEEKLY:'true',CHAMPIONS_ADVANCE_COUNT:'10'});
+ assert.deepEqual(config,{weekly:true,advanceCount:10});
+ assert.throws(()=>championSchedule({CHAMPIONS_WEEKLY:'true'}));
+ const sunday=Date.parse('2026-12-13T10:00:00Z'),window=weeklyChampionWindow(sunday,10);
+ assert.equal(window.batchAt,sunday);assert.equal(window.start,'2026-12-13T11:00:00.000Z');
+ assert.equal(weeklyChampionWindow(Date.parse('2026-12-14T10:00:00Z'),10),null);
+ assert.equal(weeklyChampionWindow(Date.parse('2027-07-04T10:00:00Z'),10).start,'2027-07-04T11:00:00.000Z');
+ let calls=0;const launch=args=>{calls++;assert.equal(args[0],'2026-12-13');const c=new EventEmitter();c.kill=()=>{};return c;};
+ startChampionScheduler({status:()=>null},{config,now:()=>sunday-1,launch})();
+ startChampionScheduler({status:()=>null},{config,now:()=>sunday+10000,launch})();assert.equal(calls,1);
+ startChampionScheduler({status:()=>null},{config,now:()=>sunday+120000,launch})();assert.equal(calls,1);
+ startChampionScheduler({status:()=> 'building'},{config,now:()=>sunday+120000,launch})();assert.equal(calls,2);
 });
