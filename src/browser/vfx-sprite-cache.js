@@ -1,4 +1,4 @@
-import {rasterStats,trimOldest} from './asset-lifecycle.js?v=2026-12-12-performance-601';
+import {rasterStats,trimOldest} from './asset-lifecycle.js?v=2026-12-12-beta-602';
 const caches=new Set();
 export function vfxCacheStats(){let entries=0,estimatedBytes=0,instances=0;for(const ref of caches){const c=ref.deref();if(!c){caches.delete(ref);continue;}const s=c.resourceStats();entries+=s.entries;estimatedBytes+=s.estimatedBytes;instances++;}return {instances,entries,estimatedBytes};}
 export function trimVfxCaches(level){for(const ref of caches){const c=ref.deref();if(!c)caches.delete(ref);else c.trim(level);}}

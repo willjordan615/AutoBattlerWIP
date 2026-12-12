@@ -1,6 +1,6 @@
 // Client-only spell accents. All outcomes and footprints come from actual events.
-import {eventBody,bodyBounds,weaponPoint} from './vfx-anchor.js?v=2026-12-12-performance-601';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-12-performance-601';
+import {eventBody,bodyBounds,weaponPoint} from './vfx-anchor.js?v=2026-12-12-beta-602';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-12-beta-602';
 import {CAST_UTILITIES} from '../engine/cast-definitions.js?v=engine-360-r16';
 const TAU=2*Math.PI,clamp=t=>Math.max(0,Math.min(1,t));
 export function castCueDuration(e){return e.phase==='windup'?Math.max(.1,e.castSeconds||.3):e.phase==='fizzle'?.2:e.ability==='summon'?.75:e.ability==='quake'?.65:.48;}

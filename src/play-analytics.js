@@ -1,5 +1,5 @@
 // Anonymous deltas, not per-profile or per-session histories.
-import {telemetryPreference} from './telemetry-preferences.js?v=2026-12-12-performance-601';
+import {telemetryPreference} from './telemetry-preferences.js?v=2026-12-12-beta-602';
 const BUILD='2026-12-12-beta-602';
 export const analyticsPreference=()=>telemetryPreference('playtime');
 export function createPlayAnalytics({now=()=>performance.now(),visible=()=>!document.hidden,send=data=>fetch('./api/playtest/activity',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true})}={}){

@@ -8,7 +8,7 @@ export function telemetryPreference(kind,storage){
 }
 export function setTelemetryPreference(kind,value,storage){
  if(!storage&&!value)blockedThisTab.add(kind);
- try{const key=TELEMETRY_KEYS[kind];if(!key)return false;(storage??globalThis.localStorage).setItem(key,value?'yes':'no');if(!storage&&value)blockedThisTab.delete(kind);return true;}catch{return false;}
+ try{const key=TELEMETRY_KEYS[kind];if(!key)return false;(storage??globalThis.localStorage).setItem(key,value?'yes':'no');if(!storage)blockedThisTab.delete(kind);return true;}catch{return false;}
 }
 export function completeTelemetryNotice({disableAll=false}={},storage){
  if(disableAll){let ok=true;for(const kind of Object.keys(TELEMETRY_KEYS))if(!setTelemetryPreference(kind,false,storage))ok=false;if(!ok)return false;}
