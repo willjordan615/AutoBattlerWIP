@@ -97,7 +97,7 @@ const menuViewport=()=>view==='mode'||view==='queue';
 let sceneHost=null;
 async function openSideScene(name){
  if(sceneHost?.pending)return;
- if(!sceneHost){const {createSceneHost}=await import('./browser/scene-host.js?v=2026-12-12-presentation-600');if(sceneHost?.pending)return;sceneHost=createSceneHost({canvas,standees,particleGPU,reducedMotion:()=>settings.reducedMotion,onPlaybackChange:restartFrame,onEnter:()=>{menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';},onExit:(name,error)=>{if(error){setConnectionNotice('Could not open '+name+'.');return;}try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();applyGraphics(loadSettings());if(view!=='mode'){view='mode';render();}menuDemo?.resume();draw();}});}
+ if(!sceneHost){const {createSceneHost}=await import('./browser/scene-host.js?v=2026-12-12-presentation-600');if(sceneHost?.pending)return;sceneHost=createSceneHost({canvas,standees,particleGPU,reducedMotion:()=>settings.reducedMotion,onPlaybackChange:restartFrame,onEnter:()=>{menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';ambient.update(false);wakeLock.update(false);},onExit:(name,error)=>{if(error)setConnectionNotice('Could not open '+name+'.');try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();applyGraphics(loadSettings());if(view!=='mode'){view='mode';render();}menuDemo?.resume();syncWake();draw();}});}
  if(view==='mode'||view==='options')sceneHost.open(name);
 }
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
@@ -135,7 +135,7 @@ const prewarmer=createGraphicsPrewarmer({onProgress:(done,total)=>{
  if(show){$('graphicsProgress').max=total;$('graphicsProgress').value=done;}
 }});
 function prepareGraphics(force=false){
- if(view==='fight'||document.hidden){prewarmer.stop();warmKey='';return;}
+ if(sceneHost?.active||view==='fight'||document.hidden){prewarmer.stop();warmKey='';return;}
  const drafting=view==='draft'&&match, pieces=drafting?draftWarmPieces(match,COLORS):[];
  const arena=drafting?ARENAS[(match.round-1)%ARENAS.length]:null;
  const key=JSON.stringify([settings.preset,settings.frameRate,settings.theme,settings.reducedMotion,match?.seed,arena?.name,pieces]);
@@ -158,7 +158,7 @@ globalThis.addEventListener?.('pageshow',()=>{audio.visibility(document.hidden);
 document.addEventListener?.('click',e=>{const b=e.target?.closest?.('button');const draftAdvance=b?.id==='advance'&&view==='draft';if(b&&!b.disabled&&b.id!=='previewSound')audio.unlock().then(ok=>{if(ok)audio.play(b.id==='advance'&&!draftAdvance?'confirm':'click');});},true);
 const ambient=createAmbientIdle({onDim:dimmed=>{document.documentElement.dataset.ambientDim=String(dimmed);}});
 const wakeLock=createScreenWakeLock({onStatus:state=>{$('wakeStatus').textContent=({active:'Screen is being kept awake.',idle:'Active during matches and matchmaking, or in fullscreen Ambient Mode.',unsupported:'Screen wake lock is not supported by this browser.',unavailable:'Screen wake lock unavailable; your device sleep settings apply.'})[state];}});
-function syncWake(retry=false){const fullscreen=!!document.fullscreenElement,eligible=ambientEligible({enabled:settings.ambientMode,livingMenu:settings.livingMenu,fullscreen,hidden:document.hidden,phase:codexPlayer?.active?'codex':view});ambient.update(eligible);wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false,ambient:eligible}),{retry});}
+function syncWake(retry=false){if(sceneHost?.active){ambient.update(false);wakeLock.update(false);return;}const fullscreen=!!document.fullscreenElement,eligible=ambientEligible({enabled:settings.ambientMode,livingMenu:settings.livingMenu,fullscreen,hidden:document.hidden,phase:codexPlayer?.active?'codex':view});ambient.update(eligible);wakeLock.update(shouldKeepAwake({enabled:settings.keepAwake,hidden:document.hidden,phase:view,paused:false,ambient:eligible}),{retry});}
 for(const event of ['pointerdown','pointermove','keydown','wheel','touchstart'])document.addEventListener?.(event,()=>ambient.activity(),{capture:true,passive:true});
 document.addEventListener?.('pointerdown',()=>syncWake(true));
 document.addEventListener?.('fullscreenchange',()=>syncWake());
@@ -195,7 +195,7 @@ function restartFrame(){stopFrame();last=performance.now();frameGate.reset();adv
 function recoverArenaGraphics(){if(document.hidden||sceneHost?.active)return;canvas.width=canvas.width;standees.invalidateTerrain();}
 canvas.addEventListener?.('contextrestored',()=>{if(document.hidden)return;recoverArenaGraphics();draw();});
 globalThis.addEventListener?.('pageshow',event=>{if(event.persisted&&!document.hidden){recoverArenaGraphics();draw();}});
-document.addEventListener?.('visibilitychange',()=>{syncWake();if(sceneHost?.active){if(document.hidden)stopFrame();else{sceneHost.draw();restartFrame();}return;}if(!document.hidden)recoverArenaGraphics();if(document.hidden){phaseTransitions.cancel();stopFrame();prewarmer.stop();warmKey='';if(finale)finishFinale();}else if(menuViewport()){if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo?.refresh();}else if(view==='fight'){draw();restartFrame();}else{if(view==='intro'){draw();restartFrame();}else if(view==='draft'||view==='results')draw();prepareGraphics();}});
+document.addEventListener?.('visibilitychange',()=>{syncWake();if(sceneHost?.active){if(document.hidden)stopFrame();else{sceneHost.resume();sceneHost.draw();restartFrame();}return;}if(!document.hidden)recoverArenaGraphics();if(document.hidden){phaseTransitions.cancel();stopFrame();prewarmer.stop();warmKey='';if(finale)finishFinale();}else if(menuViewport()){if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo?.refresh();}else if(view==='fight'){draw();restartFrame();}else{if(view==='intro'){draw();restartFrame();}else if(view==='draft'||view==='results')draw();prepareGraphics();}});
 function checkpoint(){if(!online&&mode==='solo'&&match&&['draft','combat'].includes(match.phase))saveSolo(match,initialTypes,draftArchive);}
 function resumeSolo(){const saved=loadSolo();if(!saved||view!=='mode')return;mode='solo';match=saved.match;initialTypes=saved.initialTypes;draftArchive=saved.draftArchive;view='draft';chosen=null;try{processBots();render();}catch{clearSolo();reset();$('historyStatus').textContent='Saved match could not be restored.';}}
 const analytics=createPlayAnalytics();
@@ -508,6 +508,7 @@ function renderInspector(){
  renderInspectorView({$,match,inspected,view,battle,advancedOpen,onAdvancedOpen:value=>{advancedOpen=value;},selectFighter,COLORS,localSeat,page:inspectPage,onPageChange:page=>{inspectPage=page;for(const node of $('inspector').querySelectorAll?.('[data-inspect-page]')||[]){const selected=node.dataset.inspectPage===page;if(node.tagName==='BUTTON')node.setAttribute('aria-pressed',String(selected));else node.hidden=!selected;}}});
 }
 canvas.addEventListener('click',event=>{
+ if(sceneHost?.active)return;
  if(menuViewport()){if(!codexPlayer?.active&&!sceneHandoff){const point=arenaPoint(canvas.getBoundingClientRect(),event.clientX,event.clientY,standeeActive?ARENA_HEADROOM:0);menuDemo?.tap(point.x,point.y);}return;}
  if(!match||finale)return;
  if(view==='draft'){

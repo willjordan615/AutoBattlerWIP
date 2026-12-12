@@ -118,7 +118,7 @@ function draw(){
 }
 function frame(now){
  if(disposed)return;
- const elapsed=previous?Math.min(.1,(now-previous)/1000):0;previous=now;if(document.hidden){acc=0;if(!external)raf=requestAnimationFrame(frame);return;}
+ const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;if(document.hidden){acc=0;if(!external)raf=requestAnimationFrame(frame);return;}
  if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(!document.hidden&&gate.due(now,profile.fps))draw();if(!external)raf=requestAnimationFrame(frame);
@@ -128,6 +128,6 @@ $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 reset();if(!external)raf=requestAnimationFrame(frame);
-return {frame,draw,get playing(){return !disposed;},dispose(){disposed=true;cancelAnimationFrame(raf);particles.clear();if(!sharedStandees)standees.dispose();}};
+return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get playing(){return !disposed;},dispose(){disposed=true;cancelAnimationFrame(raf);particles.clear();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();
