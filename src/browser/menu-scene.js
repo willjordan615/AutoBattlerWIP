@@ -1,3 +1,4 @@
+import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-11-kagi-fort-5927';
 import {STEP} from '../simulation.js?v=engine-360-r16';
@@ -45,7 +46,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
    facing:u.facing,direction:Math.cos(u.facing||0)>=0?-1:1,variant:defeatVariant(u.id,b.tick,1),born:b.time,duration:DEFEAT_DURATION});
   for(const e of b.visualEvents){
    if(!durations[e.kind]||e.kind==='damage'||e.kind==='dotDamage'||e.kind==='mobility'&&!p.afterimages)continue;
-   effects.push({...e,...(e.owner===1&&e.kind==='mobility'?{bodyModOverride:MENU_ENEMY_BODY}:{}),born:b.time,duration:durations[e.kind]});
+   effects.push({...e,...(e.owner===1&&e.kind==='mobility'?{bodyModOverride:MENU_ENEMY_BODY}:{}),born:b.time,duration:e.cue==='castUtility'?castCueDuration(e):durations[e.kind]});
   }
   if(effects.length>p.effectLimit)effects=effects.slice(-p.effectLimit);
   const standeeActive=illustratedFor();

@@ -1,7 +1,7 @@
 // Short, bounded Canvas cues for actual resolved module activations. No engine mutation.
 import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-12-11-kagi-fort-5927';
 import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-11-kagi-fort-5927';
-import {CAST_UTILITIES} from '../engine/cast-definitions.js?v=engine-360-r16';
+import {drawCastCue} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 const TAU=Math.PI*2;
 export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosmetics=()=>null){
  const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,animate,{id});
@@ -12,11 +12,7 @@ export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosme
  const angle=Number.isFinite(e.angle)?e.angle:0;
  ctx.save();
  if(e.cue==='castUtility'){
-  const key=e.ability,source=at(e.x,e.y,e.sourceId),target=at(e.toX??e.x,e.toY??e.y,e.targetId),p=color(key,['stasis','enlarge','summon'].includes(key)?'frost':'arcane');
-  const wind=e.phase==='windup',fizzle=e.phase==='fizzle';
-  ring(source.x,source.y,(wind?18+8*t:14+20*t)*s,(wind?10+6*t:9+12*t)*s,0,p.primary,fade*.9,2.5);
-  if(!wind&&!fizzle){star(target.x,target.y,13*s,p);if(e.sourceId!==e.targetId){ctx.beginPath();ctx.moveTo(source.x,source.y);ctx.lineTo(target.x,target.y);softStroke(ctx,p.highlight,2.5,fade*.8);}}
-  if(wind){ctx.globalAlpha=.95;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=p.highlight;ctx.fillText(CAST_UTILITIES[key]?.name||key,source.x,source.y-34);}
+  drawCastCue(ctx,e,t,battle,standee,animate&&!reducedMotion,cosmetics);
  }else if(e.cue==='enhancedHit'){
   const cues=e.cues||[],has=k=>cues.includes(k);
   if(has('precision'))star(b.x,b.y,12*s,color('precision','ivory'),.2);

@@ -1,3 +1,4 @@
+import {castCueDuration} from './browser/vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 import {reloadEquippedArena,setArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-11-kagi-fort-5927';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-11-kagi-fort-5927';
@@ -539,7 +540,7 @@ function collectEffects(flush=false){
   }else if(e.kind==='moduleCue'){
    // DoT absorption can occur every tick; retain a single visible ripple per target.
    if(e.cue==='shieldAbsorb'&&effects.some(v=>v.kind==='moduleCue'&&v.targetId===e.targetId&&v.cue==='shieldAbsorb'&&now-v.born<.15))continue;
-   effects.push({...e,born:now,duration:e.cue==='aegisTransfer'?.48:e.cue==='shieldBreak'?.4:.30});
+   effects.push({...e,born:now,duration:e.cue==='castUtility'?castCueDuration(e):e.cue==='aegisTransfer'?.48:e.cue==='shieldBreak'?.4:.30});
   }
   else if(e.kind==='damage')effects.push({...e,born:now,duration:1.1});
   else if(e.kind==='mobility')effects.push({...e,born:now,duration:isUtilityAfterimage(e)?AFTERIMAGE_DURATION:.3});

@@ -1,3 +1,4 @@
+import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-11-kagi-fort-5927';
 import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-11-kagi-fort-5927';
 import {STEP} from '../simulation.js?v=engine-360-r16';
@@ -54,7 +55,7 @@ function reset({automatic=false,hostArrival=initialHostArrival}={}){
  visual=motion.decorate(battle);previous=null;ended=false;last=performance.now();acc=0;nextDraw=0;lastStats=-1;draw();schedule();
 }
 function step(){previous=motionSnapshot(visual);const result=advanceDemo(battle);visual=motion.decorate(battle);effects=effects.filter(e=>battle.time-e.born<e.duration);
- for(const e of battle.visualEvents){if(durations[e.kind]&&(e.kind!=='mobility'||profile.afterimages))effects.push({...e,born:battle.time,duration:durations[e.kind]});}
+ for(const e of battle.visualEvents){if(durations[e.kind]&&(e.kind!=='mobility'||profile.afterimages))effects.push({...e,born:battle.time,duration:e.cue==='castUtility'?castCueDuration(e):durations[e.kind]});}
  effects=effects.slice(-profile.effectLimit);
  particles.sync(visual,profile,{battleIdentity:battle,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance:u=>illustrated?(standees.projectileAppearance(u)??5):0,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  if(enabled){const next=observeBenefit(selected,battle,observed);if(next){if(firstObserved===null)firstObserved=battle.time;observed=next;$('outcome').textContent=next.label;}}

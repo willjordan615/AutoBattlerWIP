@@ -21,6 +21,7 @@ export const EFFECT_FAMILIES=Object.freeze({
  precision:'ivory',momentum:'ivory',rear:'ivory',area:'ivory',focus:'ivory',bounce:'ivory',sunder:'ivory',retaliation:'ember',
  aegis:'frost',bulwark:'frost',fortify:'frost',shieldAbsorb:'frost',shieldBreak:'frost',inspiration:'frost',disruption:'frost',wake:'frost',
  resonance:'arcane',expose:'arcane',coordinated:'arcane',chain:'lightning',chainWeapon:'lightning',chainProjectile:'lightning',burningWeapon:'ember',burningProjectile:'ember',repulsion:'arcane',
+ hook:'ivory',whirlwind:'ivory',phantom:'arcane',quake:'ember',suppress:'stability',exchange:'lightning',tether:'arcane',echo:'lightning',hex:'crimson',stasis:'frost',summon:'emerald',enlarge:'agility',
  regen:'emerald',siphon:'crimson',burning:'ember',hazard:'ember',taunt:'ember',stun:'ivory'
 });
 export function effectPalette(kind,override,fallback='ivory'){return resolvePalette(override,Object.hasOwn(EFFECT_FAMILIES,kind)?EFFECT_FAMILIES[kind]:fallback);}

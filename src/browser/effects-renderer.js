@@ -6,6 +6,7 @@ import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-par
 import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-11-kagi-fort-5927';
 import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-11-kagi-fort-5927';
 import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-11-kagi-fort-5927';
+import {drawCastStates} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-11-kagi-fort-5927';
 import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-11-kagi-fort-5927';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
@@ -56,16 +57,21 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   drawWeaponGlow(ctx,[weaponPoint(u,now,false)],u.chassis.mods,now,animate,.85);
  }
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate,true);
- for(const u of units){if(u.hp<=0)continue;
-  if(u.stasisUntil>now||u.hexUntil>now||u.cast){ctx.save();ctx.strokeStyle=u.stasisUntil>now?'#bde9ff':u.hexUntil>now?'#d994ff':'#e7cdff';ctx.globalAlpha=.68;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,u.y,24,13,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
-  if(u.tether){const target=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(target){ctx.save();ctx.strokeStyle='#b394ee';ctx.globalAlpha=.64;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(u.x,u.y-12);ctx.lineTo(target.x,target.y-12);ctx.stroke();ctx.restore();}}
- }
+ drawCastStates(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
   if(e.kind==='defeat')continue;
-  if(e.kind==='moduleCue'){drawModuleCue(ctx,e,t,battle,standeeActive,true,reducedMotion,cosmetics);}
+  if(e.kind==='moduleCue'){
+   if(animate&&!reducedMotion&&standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
+    const u=units.find(v=>v.id===e.sourceId);if(u)standees.ghost(ctx,{...u,x:e.toX-17,y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'flank'},t,true);
+   }
+   drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);
+  }
   else if(e.kind==='mobility'){
+   if(e.ability==='hook'||e.ability==='exchange'){
+    if(animate&&!reducedMotion){const pal=effectPalette(e.ability,cosmetics(e.owner,e.sourceId,e.ability)?.palette);ctx.save();drawFadingTrail(ctx,e.x,e.y,e.toX,e.toY,pal.primary,(1-t)*(1-t)*.85,6);ctx.restore();}
+   }
    if(e.ability==='intercept'){
     const source=units.find(u=>u.id===e.id&&u.hp>0),ally=units.find(u=>u.id===e.allyId&&u.hp>0&&u.owner===e.owner);
     if(source&&ally)drawSupportLink(ctx,bodyBounds(source,now,standeeActive,true),bodyBounds(ally,now,standeeActive,true),effectPalette('intercept',cosmetics(source.owner,source.id,'intercept')?.palette),now,source.id,animate&&!reducedMotion,1-t);

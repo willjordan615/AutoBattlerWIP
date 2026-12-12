@@ -56,10 +56,16 @@ export function createAnimationMotion({chooseEmote=()=>null}={}){
   for(const e of battle.visualEvents||[])if(e.kind==='mobility'&&e.ability!=='followthrough'&&Object.hasOwn(ARMORY_MOBILITY_DURATION,e.ability)){
    const id=mobilityActor(e,raw,battle.time);if(id!==undefined)bursts.set(id,e);
   }
+  const castReleases=new Map((battle.visualEvents||[]).filter(e=>e.kind==='moduleCue'&&e.cue==='castUtility'&&e.phase==='release').map(e=>[e.sourceId,e]));
   const units=raw.map(u=>{
    const previous=actors.get(u.id),st=style(u.type);
    const distance=previous?Math.hypot(u.x-previous.x,u.y-previous.y):0;
    const burst=bursts.get(u.id);
+   const cast=u.cast,release=castReleases.get(u.id);let visualCast;
+   if(cast){const old=previous?.cast;visualCast={key:cast.key,phase:'windup',until:cast.until,born:old?.phase==='windup'&&old.until===cast.until?old.born:battle.time};}
+   else if(release)visualCast={key:release.ability,phase:'recovery',born:battle.time,until:battle.time+.24};
+   else if(previous?.cast?.phase==='recovery'&&previous.cast.until>battle.time)visualCast=previous.cast;
+   if(u.hp<=0||u.attack||u.stasisUntil>battle.time||u.ricochetStunUntil>battle.time)visualCast=undefined;
    const target=u.hp>0&&dt>0&&!burst?clamp(distance/(dt*35)):0;
    const w=previous?mix(previous.weight,target,1-Math.exp(-dt/st.settle)):0;
    // Distance-driven stride freezes at rest and never races through a teleport.
@@ -93,19 +99,19 @@ export function createAnimationMotion({chooseEmote=()=>null}={}){
    }
    let pending=credits.has(u.id)?battle.time:previous?.pending,emote=previous?.emote,emoteCount=previous?.emoteCount||0;
    const idleDue=w<.12&&battle.time>2&&(battle.tick+(u.id||0)*37)%240===0;
-   const safe=(pending!==undefined||emote||idleDue)&&!visualMobility&&!loss&&safeEmote(u,battle);
+   const safe=(pending!==undefined||emote||idleDue)&&!visualMobility&&!visualCast&&!loss&&safeEmote(u,battle);
    if(!safe||emote&&battle.time-emote.born>=emote.duration)emote=undefined;
    if(pending!==undefined&&battle.time-pending>.40)pending=undefined;
    if(safe&&pending!==undefined){const id=chooseEmote(u,'taunt',++emoteCount);pending=undefined;if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.taunt};}
    else if(safe&&!emote&&idleDue){const id=chooseEmote(u,'idle',++emoteCount);if(id)emote={id,born:battle.time,duration:EMOTE_SECONDS.idle};}
-   actors.set(u.id,{pending,emote,emoteCount,x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
+   actors.set(u.id,{cast:visualCast,pending,emote,emoteCount,x:u.x,y:u.y,hp:u.hp,weight:w,gait,inertia,recoil,phase,elapsed,cycle,mobility:visualMobility,attackMobility:visualAttackMobility,attackMobilityProgress:visualAttackMobilityProgress,consumed});
    const timing=CHASSIS[u.type]&&u.chassis&&u.attack?ATTACK_TIMING[u.type]:null;
    const duration=timing?(u.attack.phase==='windup'?attackWindup(u):timing.recovery*attackTimeScale(u)+timing.windup*attackTimeScale(u)-attackWindup(u)):undefined;
-   return {...u,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualAttackMobilityProgress,visualMobility,visualEmote:emote,attackDuration:duration};
+   return {...u,visualCast,motionBlend:w,gaitPhase:gait,motionInertia:inertia,visualRecoil:recoil,visualAttackVariant,visualAttackMobility,visualAttackMobilityProgress,visualMobility,visualEmote:emote,attackDuration:duration};
   });
   lastTime=battle.time;
   return {...battle,units};
  }
  return {reset,decorate};
 }
-export function animationFields(u){return {motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualAttackMobilityProgress:u.visualAttackMobilityProgress,visualMobility:u.visualMobility,visualEmote:u.visualEmote,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}
+export function animationFields(u){return {visualCast:u.visualCast,motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,visualAttackVariant:u.visualAttackVariant,visualAttackMobility:u.visualAttackMobility,visualAttackMobilityProgress:u.visualAttackMobilityProgress,visualMobility:u.visualMobility,visualEmote:u.visualEmote,poseTime:u.poseTime,poseElapsed:u.poseElapsed,attackDuration:u.attackDuration};}

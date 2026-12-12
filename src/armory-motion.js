@@ -468,6 +468,12 @@ function gaitPose(type,phase,weight){
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);
+ // Reuse accepted chassis anticipation/recovery clips; never alter an actual attack socket.
+ const cast=piece.visualCast,clock=piece.poseTime??time;
+ if(!piece.attackPhase&&cast&&clock<cast.until&&clock>=cast.born){
+  const duration=Math.max(.001,cast.until-cast.born);
+  return armoryMotionPose({...piece,visualCast:undefined,visualAttackMobility:undefined,visualMobility:undefined,attackPhase:cast.phase,attackDuration:duration,poseElapsed:clock-cast.born},time,true);
+ }
  const t=clamp((piece.poseElapsed??piece.attackElapsed??0)/Math.max(.001,piece.attackDuration||.2),0,1);
  const dodge=piece.visualMobility?.ability==='dodge'&&(piece.poseTime??time)-piece.visualMobility.born<(piece.visualMobility.duration||ARMORY_MOBILITY_DURATION.dodge);
  if(ARMORY_MOVEMENT_ATTACKS.includes(piece.visualAttackMobility)&&(piece.attackPhase==='windup'||piece.attackPhase==='recovery')&&!(dodge&&piece.attackPhase==='recovery'&&t>=.12))return movementAttackPose(type,piece.visualAttackMobility,piece.attackPhase,t,piece.visualAttackMobilityProgress??.22);
