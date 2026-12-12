@@ -92,7 +92,9 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null).length;
   if(standingsCache?.stamp!==stamp)standingsCache={stamp,rows:ranked(field,completedQ.all(event.id,elapsed-SERIES_SLOT_MS),elapsed)};
   const ownLive=live.find(s=>s.a===own||s.b===own);
-  const chosen=(lane===null?ownLive:live.find(s=>s.lane===lane))||live[0];
+  const positions=new Map(standingsCache.rows.map((r,i)=>[r.seat,i]));
+  const featured=live.slice().sort((x,y)=>Math.min(positions.get(x.a),positions.get(x.b))-Math.min(positions.get(y.a),positions.get(y.b))||Math.max(positions.get(x.a),positions.get(x.b))-Math.max(positions.get(y.a),positions.get(y.b))||x.lane-y.lane)[0];
+  const chosen=(lane===null?ownLive:live.find(s=>s.lane===lane))||featured;
   const next=own===null?null:nextOwnQ.get(event.id,elapsed,own,own);
   let playback=null;
   if(chosen){

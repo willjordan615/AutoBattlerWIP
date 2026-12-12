@@ -52,6 +52,8 @@ test('durable event reserves nominations, resumes batch, reveals on clock, follo
   assert.ok(v.playback.teams.every(x=>x.account_id===undefined));assert.deepEqual(v.playback.score,[0,0]);
   t+=ROUND_SLOT_MS;v=h.championsDay.view(profiles[0].id);assert.equal(v.playback.score.reduce((a,b)=>a+b,0),1);assert.ok(v.standings.every(r=>r.played===0));
   t=start+SERIES_SLOT_MS;v=h.championsDay.view(profiles[0].id);assert.ok(v.standings.every(r=>r.played===1));
+  const featured=h.championsDay.view(null);assert.ok(featured.playback.teams.some(team=>team.seat===featured.standings[0].seat));
+  const otherLane=featured.lanes.find(l=>l!==featured.playback.lane);assert.equal(h.championsDay.view(null,otherLane).playback.lane,otherLane);
   assert.equal(h.championsDay.settle(event.id),false);t=event.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.settleDue(),false);
   assert.equal(profiles.reduce((n,p)=>n+h.champions.read(p.id).entries.length,0),1);
   for(const p of profiles){const result=h.championsDay.latestCompleted(p.id);assert.equal(result.standings.length,4);assert.ok(result.placement>=1);assert.equal(result.advanced,h.champions.read(p.id).entries.length===1);}
