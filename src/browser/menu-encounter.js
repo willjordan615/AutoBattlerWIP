@@ -73,6 +73,7 @@ export function menuDifficulty(seconds){
 }
 function mook(type,d=menuDifficulty(0)){
  const c=makeChassis(type),base=CHASSIS[type];
+ c.aiPolicy='shambler';
  c.mods.damage=(d.damage-base.damage)/2;
  c.mods.hp=(d.hp-base.hp)/20;
  c.mods.speed=(d.speed-base.speed)/18;
