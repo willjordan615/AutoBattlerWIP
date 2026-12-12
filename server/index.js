@@ -6,7 +6,6 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve,sep,extname} from 'node:path';
 import {createQuickPlay,QuickError,MATCH_INTRO_MS} from './quick-play.js';
-import {createPlaytestSink} from './playtest.js';
 import {createGuests} from './guest.js';
 import {createPresence} from './presence.js';
 import {openHistory} from './history.js';
@@ -22,7 +21,7 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,playtest=createPlaytestSink(),guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
@@ -151,10 +150,11 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path==='/api/playtest/performance'&&req.method==='POST'){
     const status=history.performanceTelemetry.record(await body(req));return json(res,status,{ok:status===200});
    }
-   if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST'){
-    if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
-    const status=playtest(await body(req),path==='/api/playtest/guest'?identity(req)?.analyticsId:undefined);return json(res,status,{ok:status===200});
+   if(path==='/api/playtest/activity'&&req.method==='POST'){
+    const status=history.activityTelemetry.record(await body(req));return json(res,status,{ok:status===200});
    }
+   // Old profile-linked collection has been retired; stale clients fail closed.
+   if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST')return json(res,410,{ok:false});
    if(path.startsWith('/api/quick/')){
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
     const guest=identity(req);
@@ -194,10 +194,11 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  // Bound aggregate retention even when no new playtest reports arrive.
  let lastPerformanceReview='';
  const maintenance=setInterval(()=>{try{
-  history.performanceTelemetry.cleanup();
+  history.performanceTelemetry.cleanup();history.activityTelemetry.cleanup();history.draftInsights.cleanup();
   const rows=history.performanceTelemetry.report(1).filter(r=>r.reports>=10).sort((a,b)=>b.frames-a.frames).slice(0,12);
-  const signature=JSON.stringify(rows);
-  if(rows.length&&signature!==lastPerformanceReview){lastPerformanceReview=signature;console.info(JSON.stringify({type:'beta_performance_daily',rows}));}
+  const activity=history.activityTelemetry.report(1).filter(r=>r.reports>=10);
+  const signature=JSON.stringify([rows,activity]);
+  if((rows.length||activity.length)&&signature!==lastPerformanceReview){lastPerformanceReview=signature;console.info(JSON.stringify({type:'beta_performance_daily',rows,activity}));}
  }catch{console.error('Performance retention cleanup failed');}},6*3600000);maintenance.unref();
  server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);history.close();});
  server.requestTimeout=10000;server.headersTimeout=10000;

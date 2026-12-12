@@ -14,6 +14,7 @@ import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutor
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
 import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,openingSurfaceCamera} from './browser/match-intro.js?v=2026-12-12-performance-601';
 import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from './match-intro-timing.js?v=2026-12-12-performance-601';
+import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from './telemetry-preferences.js?v=2026-12-12-performance-601';
 import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=2026-12-12-performance-601';
 import {loadGuest} from './guest-client.js?v=2026-12-12-performance-601';
 import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-12-performance-601';
@@ -206,12 +207,32 @@ document.addEventListener?.('visibilitychange',()=>{syncWake();if(sceneHost?.act
 function checkpoint(){if(!online&&mode==='solo'&&match&&['draft','combat'].includes(match.phase))saveSolo(match,initialTypes,draftArchive);}
 function resumeSolo(){const saved=loadSolo();if(!saved||view!=='mode')return;mode='solo';match=saved.match;initialTypes=saved.initialTypes;draftArchive=saved.draftArchive;view='draft';chosen=null;try{processBots();render();}catch{clearSolo();reset();$('historyStatus').textContent='Saved match could not be restored.';}}
 const analytics=createPlayAnalytics();
-analytics.enable(analyticsPreference());
-const draftStatsPreference=()=>{try{return localStorage.getItem('ab-share-draft-stats-v1')==='yes';}catch{return false;}};
-const draftConsent=$('draftStatsConsent');draftConsent.checked=draftStatsPreference();draftConsent.onchange=()=>{try{localStorage.setItem('ab-share-draft-stats-v1',draftConsent.checked?'yes':'no');}catch{draftConsent.checked=false;}};
-const performanceConsent=$('performanceConsent');if(performanceConsent){performanceConsent.checked=performancePreference();performanceConsent.onchange=()=>setPerformancePreference(performanceConsent.checked);}
-const consent=$('playtestConsent');consent.checked=analyticsPreference();
-consent.onchange=()=>analytics.enable(consent.checked);
+const draftStatsPreference=()=>telemetryPreference('draft');
+const draftConsent=$('draftStatsConsent'),performanceConsent=$('performanceConsent'),consent=$('playtestConsent');
+let telemetryUIReady=false,telemetryNoticeDismissed=false;
+function refreshTelemetryPreferences(){
+ draftConsent.checked=draftStatsPreference();performanceConsent.checked=performancePreference();consent.checked=analyticsPreference();
+ analytics.enable(consent.checked);performanceTelemetry.enable(performanceConsent.checked);
+}
+draftConsent.onchange=()=>{setTelemetryPreference('draft',draftConsent.checked);refreshTelemetryPreferences();};
+performanceConsent.onchange=()=>{setPerformancePreference(performanceConsent.checked);refreshTelemetryPreferences();};
+consent.onchange=()=>{setTelemetryPreference('playtime',consent.checked);refreshTelemetryPreferences();syncAnalytics();};
+function disableBetaStatistics(){completeTelemetryNotice({disableAll:true});refreshTelemetryPreferences();}
+function finishTelemetryNotice(disableAll){
+ telemetryNoticeDismissed=true;completeTelemetryNotice({disableAll});refreshTelemetryPreferences();syncAnalytics();
+ const dialog=$('betaStatisticsNotice');if(dialog.open)dialog.close();if(view==='mode'&&!online)discoverQuick();
+}
+function maybeShowTelemetryNotice(){
+ if(!telemetryUIReady||telemetryNoticeDismissed||telemetryNoticeSeen()||view!=='mode'||online||sceneHost?.pending)return;
+ const dialog=$('betaStatisticsNotice');if(dialog&&!dialog.open&&!$('tutorialInvite').open)dialog.showModal();
+}
+$('betaStatisticsContinue').onclick=()=>finishTelemetryNotice(false);
+$('betaStatisticsDecline').onclick=()=>finishTelemetryNotice(true);
+$('disableBetaStatistics').onclick=disableBetaStatistics;
+$('betaStatisticsNotice').addEventListener('cancel',event=>{event.preventDefault();finishTelemetryNotice(true);});
+$('betaStatisticsNotice').addEventListener('close',()=>{if(!telemetryNoticeSeen()&&!telemetryNoticeDismissed)finishTelemetryNotice(true);});
+globalThis.addEventListener?.('storage',e=>{if(isTelemetryKey(e.key)){refreshTelemetryPreferences();syncAnalytics();if(telemetryNoticeSeen()&&$('betaStatisticsNotice').open)$('betaStatisticsNotice').close();}});
+refreshTelemetryPreferences();
 document.addEventListener?.('visibilitychange',()=>analytics.visibility());
 globalThis.addEventListener?.('pagehide',()=>analytics.flush());
 if(typeof window!=='undefined'){setInterval(()=>analytics.flush(),60000);}
@@ -254,7 +275,7 @@ function showTutorialBriefing(){
  tutorialBriefedRound=match.round;if(!dialog.open)dialog.showModal();$('tutorialBriefingContinue').focus();
 }
 function rememberTutorialOffer(){tutorialOffered=true;try{localStorage.setItem(tutorialOfferKey,'yes');}catch{}}
-function offerTutorial(){if(sceneHost?.pending||view!=='mode'||online||tutorialOffered)return;try{if(localStorage.getItem(tutorialOfferKey)==='yes'){tutorialOffered=true;return;}}catch{}const dialog=$('tutorialInvite');if(dialog.open)return;rememberTutorialOffer();dialog.showModal();}
+function offerTutorial(){if($('betaStatisticsNotice').open||sceneHost?.pending||view!=='mode'||online||tutorialOffered)return;try{if(localStorage.getItem(tutorialOfferKey)==='yes'){tutorialOffered=true;return;}}catch{}const dialog=$('tutorialInvite');if(dialog.open)return;rememberTutorialOffer();dialog.showModal();}
 function startTutorial(){if(online||!['mode','options'].includes(view))return;rememberTutorialOffer();if($('tutorialInvite').open)$('tutorialInvite').close();mode='tutorial';view='start';render();}
 function reset(){clearHostBanner();tutorialBriefedRound=0;if($('tutorialBriefing').open)$('tutorialBriefing').close();draftAssignment=null;if($('draftRestartDialog').open)$('draftRestartDialog').close();pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';syncArmory();connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
 function activeMatchView(){return ['intro','draft','fight','results'].includes(view);}
@@ -480,6 +501,7 @@ function syncDraftStage(){
  }
 }
 function render(){
+ maybeShowTelemetryNotice();
  performanceTelemetry.setScene(menuViewport()?'menu':mode,['fight','intro'].includes(view));
  // Both modes share the first-draft court; Solo skips the timed opening.
  if(view==='draft'&&match?.round===1&&mode!=='tutorial'&&!introViewport){introNames=match.players.map(p=>p.name);startIntroViewport();}
@@ -663,8 +685,8 @@ globalThis.addEventListener?.('pagehide',()=>{if(menuViewport()){menuDemo.flushR
 globalThis.addEventListener?.('pageshow',()=>{if(menuViewport()){if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo.refresh();}});
 $('tutorialStart').onclick=startTutorial;$('replayTutorial').onclick=startTutorial;
 $('codexClose').onclick=()=>handoff(()=>closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&codexPlayer?.active){event.preventDefault();handoff(()=>closeCodex());}});
-applyGraphics(settings);reset();if(typeof window!=='undefined'){recognitionUI=createRecognitionUI({prepare:loadGuest,reducedMotion:()=>!settings.tickerMotion});recognitionUI?.sync(view);historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;recognitionUI?.identityChanged();},onIdentityChange:()=>{recognitionUI?.identityChanged();analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;
-async function discoverQuick(){if(sceneHost?.pending||discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode'&&!sceneHost?.pending)connectQuick(null,token);else offerTutorial();}catch{if(!online){$('guestName').textContent='Local guest';offerTutorial();}}finally{discovering=false;}}
+applyGraphics(settings);reset();if(typeof window!=='undefined'){recognitionUI=createRecognitionUI({prepare:loadGuest,reducedMotion:()=>!settings.tickerMotion});recognitionUI?.sync(view);historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;recognitionUI?.identityChanged();},onIdentityChange:()=>{recognitionUI?.identityChanged();analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;telemetryUIReady=typeof window!=='undefined';if(!resumeToken)maybeShowTelemetryNotice();
+async function discoverQuick(){if($('betaStatisticsNotice').open||sceneHost?.pending||discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode'&&!sceneHost?.pending)connectQuick(null,token);else offerTutorial();}catch{if(!online){$('guestName').textContent='Local guest';offerTutorial();}}finally{discovering=false;}}
 if(typeof window!=='undefined'){if(resumeToken&&view==='mode'){connectQuick(null,resumeToken);loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{});}else discoverQuick();
  setInterval(checkServerHealth,30000);checkServerHealth();
  const recoverNow=()=>{if(online)online.wake();else{discoverQuick();checkServerHealth();}};globalThis.addEventListener?.('online',recoverNow);globalThis.addEventListener?.('pageshow',recoverNow);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)recoverNow();});

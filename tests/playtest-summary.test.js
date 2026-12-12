@@ -10,12 +10,12 @@ test('final placement follows elimination round and ranking, including simultane
  ]};
  const r=summarizeMatch(match,0);assert.deepEqual(r.standings.map(p=>p.seat),[1,0,2,3]);assert.equal(r.placement,2);assert.equal(r.rounds,2);assert.equal(r.totals.damage,50);assert.equal(r.totals.prevented,6);assert.equal(r.squad[0].survived,1);assert.deepEqual(r.moduleDamage,[['chain',5]]);
 });
-test('optional analytics count foreground time and deduplicate completion',()=>{
- let time=0,shown=true;const sent=[],id='12345678-1234-1234-1234-123456789012';
- const a=createPlayAnalytics({now:()=>time,visible:()=>shown,send:v=>sent.push(v),makeId:()=>id});
+test('optional anonymous analytics count foreground time and deduplicate completion',()=>{
+ let time=0,shown=true;const sent=[];
+ const a=createPlayAnalytics({now:()=>time,visible:()=>shown,send:v=>sent.push(v)});
  a.update({phase:'draft',mode:'solo',playing:true});assert.equal(sent.length,0);
  a.enable(true);a.update({phase:'draft',mode:'solo',playing:true});time=10000;shown=false;a.visibility();time=60000;shown=true;a.visibility();time=65000;a.update({phase:'fight',mode:'solo',playing:false});time=75000;a.update({phase:'over',mode:'solo'});a.update({phase:'over',mode:'solo'});a.flush();
- assert.equal(sent.at(-1).seconds,15);assert.equal(sent.at(-1).finishes,1);assert.equal(sent.at(-1).starts,1);assert.equal(validPlaytest(sent.at(-1)),true);
+ assert.equal(sent.reduce((n,r)=>n+r.soloSeconds,0),15);assert.equal(sent.reduce((n,r)=>n+r.finishes,0),1);assert.equal(sent.reduce((n,r)=>n+r.starts,0),1);assert.ok(sent.every(r=>!('id' in r)&&!('guest' in r)));
  a.enable(false);const n=sent.length;a.flush();assert.equal(sent.length,n);
 });
 test('server rejects extra identifying fields and invalid counts',()=>{

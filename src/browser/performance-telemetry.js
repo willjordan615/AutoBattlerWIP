@@ -1,10 +1,10 @@
-// Separate, explicitly opted-in performance telemetry. No identifiers, cookies,
+// Optional anonymous beta performance telemetry. No identifiers, cookies,
  // raw traces, device specs, battery status or browser memory fingerprinting.
-const KEY='autobattler-share-performance-v1';
+import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-12-performance-601';
 const BUILD='2026-12-12-performance-601';
 const SCENES=['menu','solo','quick','tutorial','codex','armory','dungeon'];
 const PRESETS=['saver','balanced','high','legacy'];
-export function performancePreference(){try{return localStorage.getItem(KEY)==='yes';}catch{return false;}}
+export function performancePreference(){return telemetryPreference('performance');}
 const buckets=(n,edges)=>{const i=edges.findIndex(x=>n<=x);return i<0?edges.length:i;};
 const increment=(a,i)=>a[i]++;
 export function createPerformanceTelemetry({now=()=>performance.now(),visible=()=>!document.hidden,send=data=>fetch('./api/playtest/performance',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true}),initial=false}={}){
@@ -42,9 +42,9 @@ export function createPerformanceTelemetry({now=()=>performance.now(),visible=()
  return {enable,setScene,begin,finish,flush,visibility,get enabled(){return enabled;}};
 }
 export const performanceTelemetry=createPerformanceTelemetry({initial:typeof document!=='undefined'&&performancePreference()});
-export function setPerformancePreference(value){try{localStorage.setItem(KEY,value?'yes':'no');}catch{}performanceTelemetry.enable(value);}
+export function setPerformancePreference(value){setTelemetryPreference('performance',value);performanceTelemetry.enable(performancePreference());}
 if(typeof document!=='undefined'&&typeof window!=='undefined'){
- window.addEventListener?.('storage',e=>{if(e.key===KEY)performanceTelemetry.enable(performancePreference());});
+ window.addEventListener?.('storage',e=>{if(isTelemetryKey(e.key))performanceTelemetry.enable(performancePreference());});
  document.addEventListener?.('visibilitychange',()=>performanceTelemetry.visibility());
  window.addEventListener?.('pagehide',()=>performanceTelemetry.flush());
 }

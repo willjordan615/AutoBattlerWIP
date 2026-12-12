@@ -54,5 +54,5 @@ export function openDraftInsights(db,{now=Date.now}={}){
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function tips(){const time=now();return rotatingArenaTips(time,research,liveDraftTips(read.all(Math.floor(time/DAY)-29)));}
- return {record,tips};
+ return {record,tips,cleanup:()=>prune.run(Math.floor(now()/DAY)-29)};
 }
