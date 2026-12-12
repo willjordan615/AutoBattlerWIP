@@ -2,7 +2,7 @@
 import {randomUUID} from 'node:crypto';
 import {summarizeMatch} from '../src/match-summary.js';
 import {validateSeatOutfits} from '../src/armory-outfit.js';
-export const STABLE_LIMIT=100;
+export const STABLE_LIMIT=3;
 export const CHAMPION_FORMAT=1;
 const TYPES=new Set(['bruiser','rogue','ranged']);
 export function openChampions(db,{now=Date.now}={}){

@@ -75,3 +75,18 @@ test('a real completed Quick Play match qualifies exactly its winning human and 
   read();read();assert.equal(h.champions.read(profiles[winner].id).entries.length,1);
  }finally{h.close();}
 });
+
+test('three-slot stable never silently overwrites a champion and retirement frees one slot',()=>{
+ const h=openHistory();
+ try{
+  const p=createGuests({key}).issue().profile;h.accounts.ensureDevice(p);
+  const save=id=>h.champions.record(p.id,id,match(),0);
+  for(const id of ['one','two','three'])assert.equal(save(id),true);
+  const before=h.champions.read(p.id);assert.equal(before.limit,3);assert.equal(before.entries.length,3);
+  assert.equal(save('four'),false);assert.deepEqual(h.champions.read(p.id),before);
+  assert.equal(h.champions.discard(p.id,before.entries[0].id),true);
+  assert.equal(save('five'),true);
+  const after=h.champions.read(p.id);assert.equal(after.entries.length,3);
+  assert.ok(before.entries.slice(1).every(e=>after.entries.some(a=>a.id===e.id)));
+ }finally{h.close();}
+});
