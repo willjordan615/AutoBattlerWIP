@@ -10,12 +10,12 @@ import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=202
 import {visualCue} from './visual-cues.js?v=2026-12-12-ability-tags-605';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
- let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,choicesKey='';
+ let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='';
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  function clock(){return (data?.serverNow||0)+Math.max(0,performance.now()-observedAt);}
  function ensurePanel(){
   if(panel||!canvas.ownerDocument)return;
-  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','Next arena','secondary');follow=el('button','Follow my team','secondary');selector=document.createElement('select');selector.setAttribute('aria-label','Watch champion or arena');selector.className='champions-watch-select';const details=el('details','');details.append(el('summary','Standings'));table=el('div','','champions-live-standings');details.append(table);const controls=el('div','','champions-menu-controls');controls.append(selector,cycle,follow,details);panel.append(heading,controls);
+  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','Next arena','secondary');follow=el('button','Follow my team','secondary');selector=document.createElement('select');selector.setAttribute('aria-label','Watch champion or arena');selector.className='champions-watch-select';const details=el('details','','champions-standings-details');standingSummary=el('summary','Standings');details.append(standingSummary);table=el('div','','champions-live-standings');details.append(table);leaders=el('div','','champions-leaders');leaders.setAttribute('aria-label','Current tournament leaders');const controls=el('div','','champions-menu-controls');controls.append(selector,cycle,follow,details);panel.append(heading,leaders,controls);
   cycle.type=follow.type='button';cycle.onclick=()=>{if(!data?.lanes?.length)return;const at=data.lanes.indexOf(data.playback?.lane);lane=data.lanes[(at+1)%data.lanes.length];watch=null;poll();};follow.onclick=()=>{lane=null;watch=null;poll();};
   selector.onchange=()=>{const value=selector.value;lane=value.startsWith('lane:')?Number(value.slice(5)):null;watch=value.startsWith('team:')?Number(value.slice(5)):null;poll();};
   panel.hidden=true;canvas.parentElement?.append(panel);
@@ -45,7 +45,22 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   }
   selector.value=watch!==null?'team:'+watch:lane!==null?'lane:'+lane:'auto';
   if(!selector.value)selector.value='auto';
-  const rows=data.standings.map((r,i)=>{
+  const standings=data.standings,ownIndex=standings.findIndex(r=>r.seat===data.own);
+  standingSummary.textContent='Standings · '+standings.length;
+  const top=standings.slice(0,3).map((r,i)=>({r,i}));
+  if(ownIndex>=3)top.push({r:standings[ownIndex],i:ownIndex});
+  const summaryKey=JSON.stringify([top,data.own,watch,standings.length]);
+  if(leaders.dataset.key!==summaryKey){
+   leaders.dataset.key=summaryKey;
+   leaders.replaceChildren(...top.map(({r,i})=>{
+    const item=el('button','','champion-leader'+(r.seat===data.own?' champion-leader-own':''));
+    item.type='button';item.setAttribute('aria-label','Follow '+r.name+', rank '+(i+1)+', '+r.wins+' wins, '+(r.played-r.wins)+' losses');
+    item.setAttribute('aria-pressed',String(watch===r.seat));
+    item.append(el('span','#'+(i+1),'champion-leader-rank'),el('span',r.seat===data.own?'You':r.name,'champion-leader-name'),el('span',r.wins+'–'+(r.played-r.wins),'champion-leader-record'));
+    item.onclick=()=>{watch=r.seat;lane=null;poll();};return item;
+   }));
+  }
+  const rows=standings.map((r,i)=>{
    const row=el('button',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(r.seat===data.own?' · You':'')+(matches.some(m=>!m.finished&&m.seats.includes(r.seat))?' · Live':''),'secondary champion-watch-row');
    row.type='button';row.setAttribute('aria-pressed',String(watch===r.seat));row.onclick=()=>{watch=r.seat;lane=null;poll();};return row;
   });

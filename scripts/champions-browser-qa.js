@@ -28,6 +28,7 @@ try{
  await page.goto(origin);
  await page.waitForFunction(()=>document.querySelector('#arena')?.dataset.champions==='true'&&Number(document.querySelector('#arena').dataset.tick)>0,null,{timeout:30000});
  const strip=page.locator('.champions-menu-strip');assert.match(await strip.innerText(),/Your squad/);
+ const leaders=strip.locator('.champions-leaders');assert.ok(await leaders.isVisible());assert.ok(await leaders.locator('button').count()>=3);assert.equal(await leaders.locator('.champion-leader-own').count(),1);assert.match(await leaders.innerText(),/0–0/);
  await strip.getByRole('button',{name:'Next arena'}).click();
  await page.waitForFunction(()=>!document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
  await strip.getByRole('button',{name:'Follow my team'}).click();
@@ -43,6 +44,9 @@ try{
  await strip.locator('summary').click();
  t=start+SERIES_SLOT_MS+1000;
  await page.waitForFunction(()=>document.querySelector('.champions-live-standings')?.textContent.includes('/1 wins'),null,{timeout:15000});
+ assert.match(await leaders.innerText(),/1–0/);assert.ok(await leaders.locator('.champion-leader-own').isVisible());
+ await page.setViewportSize({width:844,height:390});assert.ok(await leaders.isVisible());assert.ok(await leaders.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ await page.setViewportSize({width:390,height:844});
  await page.locator('#choices [data-art=solo]').click();await page.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
  assert.equal(await strip.isVisible(),false);
  await page.locator('#restart').click();await page.waitForFunction(()=>document.querySelector('#arena').dataset.champions==='true',null,{timeout:20000});
