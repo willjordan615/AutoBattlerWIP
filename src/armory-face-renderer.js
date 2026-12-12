@@ -1,4 +1,4 @@
-import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-12-cast-utilities-5928';
+import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-12-necromancy-5929';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){

@@ -1,7 +1,7 @@
 import {previewCombatSpawn} from '../headless.js?v=engine-360-r16';
-import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-12-cast-utilities-5928';
-import {sceneSummonPose} from './summoning.js?v=2026-12-12-cast-utilities-5928';
-import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-12-cast-utilities-5928';
+import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-12-necromancy-5929';
+import {sceneSummonPose} from './summoning.js?v=2026-12-12-necromancy-5929';
+import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-12-necromancy-5929';
 // The server already supplies the seed, round, squads and prior slots. The
 // actual spawn function is pure here; presentation never chooses new corners.
 export function openingFormation(match){return previewCombatSpawn(match);}

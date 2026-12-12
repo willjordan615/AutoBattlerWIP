@@ -47,9 +47,9 @@ export function createMenuTerrain(battle){
  }
  return {update,tap,selection,get pending(){return pending;},get next(){return next;},get count(){return patches.length;}};
 }
-import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-12-cast-utilities-5928';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-12-cast-utilities-5928';
-import {BUDGETS} from './vfx-particles.js?v=2026-12-12-cast-utilities-5928';
+import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-12-necromancy-5929';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-12-necromancy-5929';
+import {BUDGETS} from './vfx-particles.js?v=2026-12-12-necromancy-5929';
 // Soft circular decals match the actual ground-effect radius.
 const STYLES=Object.freeze({
  periodic:{rgb:'146,110,102',alpha:.045},
