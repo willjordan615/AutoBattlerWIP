@@ -1,4 +1,5 @@
-import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-12-presentation-600';
+import {visualCue} from './visual-cues.js?v=2026-12-12-presentation-600';
+import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-presentation-600';
 import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-12-presentation-600';
 import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-12-presentation-600';
 import {STEP} from '../simulation.js?v=engine-360-r16';
@@ -14,9 +15,8 @@ import {sceneSummonPose} from './summoning.js?v=2026-12-12-presentation-600';
 export function createGlossaryPlayer({root,canvas,sharedStandees=null,graphics=loadSettings(),external=false,particleGPU=null,onPlaybackChange=()=>{}}){
 const $=id=>root.querySelector('#'+id),ctx=canvas.getContext('2d'),settings={...graphics};
 settings.reducedMotion=settings.reducedMotion||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const profile=renderProfile(settings),illustrated=settings.theme!=='classic',COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
+const profile=renderProfile(settings),illustrated=settings.theme!=='classic',COLORS=TEAM_COLORS;
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>draw()}),motion=createAnimationMotion(),particles=createParticles();
-const durations={damage:.85,heal:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3,repulsion:.35};
 let selected=entries.find(x=>x.key==='chain')||entries[0],enabled=true,active=false,paused=false,battle=null,visual=null,previous=null,effects=[],last=0,acc=0,nextDraw=0,frame=0,ended=false,lastStats=-1,observed=null,firstObserved=null,attackFrames=0,mobilityFrames=0;
 const DEMO_SETTLE_MS=100,DEMO_ARRIVAL_MS=420,DEMO_EXIT_MS=620,DEMO_EMPTY_MS=220,REDUCED_FADE_MS=320;
 let demoPhase='play',phaseElapsed=0,demoCycle=0,initialHostArrival=false,pendingOutcome=null,presentationTime=0;
@@ -33,7 +33,7 @@ function updateStats(){if(!battle)return;const s=demoStats(battle),n=v=>Number(v
 function draw(alpha=1,sceneSummon=null){if(!active||!battle||document.hidden||!ctx)return;
  const ownPose=phasePose();sceneSummon=sceneSummon?(ownPose?{...sceneSummon,opacity:Math.min(sceneSummon.opacity,ownPose.opacity)}:sceneSummon):ownPose;
  canvas.dataset.codexDemoPhase=demoPhase;canvas.dataset.codexDemoCycle=String(demoCycle);canvas.dataset.codexDemoOpacity=String(sceneSummon?.opacity??1);canvas.dataset.codexDemoLift=String(sceneSummon?.actorLift??0);standees.setAppearanceSeed(716);const headroom=illustrated?ARENA_HEADROOM:0;
- const w=Math.round(720*profile.scale),h=Math.round((520+headroom)*profile.scale);if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;if(!external)canvas.style.aspectRatio='720 / '+(520+headroom);
+ fullFieldBacking(canvas,profile.scale,headroom);if(!external)canvas.style.aspectRatio='720 / '+(520+headroom);
  const sampled=liveRenderBattle(previous,visual,alpha),b=sceneSummon?{...sampled,units:sceneSummon.opacity<=0?[]:sampled.units,projectiles:[],zones:[]}:sampled,appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
  const args={battle:b,ctx,effects,standeeActive:illustrated,standees,COLORS,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion};
  canvas.dataset.tick=String(battle.tick);canvas.dataset.codexTick=String(battle.tick);drawArena({...args,profile,presentationTime:settings.reducedMotion?null:presentationTime,localSeat:0,inspected:null,settings,sceneSummon,animatePieces:true,onPieceRendered:(piece,animated)=>{if(animated&&standees.armoryReady()){if(piece.attackPhase)attackFrames++;if(piece.visualMobility)mobilityFrames++;}},drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},drawEffects:()=>{if(sceneSummon)return;if(!settings.reducedMotion&&particles.active.length&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
@@ -55,7 +55,7 @@ function reset({automatic=false,hostArrival=initialHostArrival}={}){
  visual=motion.decorate(battle);previous=null;ended=false;last=performance.now();acc=0;nextDraw=0;lastStats=-1;draw();schedule();
 }
 function step(){previous=motionSnapshot(visual);const result=advanceDemo(battle);visual=motion.decorate(battle);effects=effects.filter(e=>battle.time-e.born<e.duration);
- for(const e of battle.visualEvents){if(durations[e.kind]&&(e.kind!=='mobility'||profile.afterimages))effects.push({...e,born:battle.time,duration:e.cue==='castUtility'?castCueDuration(e):durations[e.kind]});}
+ for(const e of battle.visualEvents){const cue=visualCue(e,battle.time,{...profile,damageNumbers:true,reducedMotion:settings.reducedMotion});if(cue)effects.push(cue);}
  effects=effects.slice(-profile.effectLimit);
  particles.sync(visual,profile,{battleIdentity:battle,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance:u=>illustrated?(standees.projectileAppearance(u)??5):0,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  if(enabled){const next=observeBenefit(selected,battle,observed);if(next){if(firstObserved===null)firstObserved=battle.time;observed=next;$('outcome').textContent=next.label;}}

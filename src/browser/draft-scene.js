@@ -1,3 +1,4 @@
+import {resizeBacking} from './render-surface.js?v=2026-12-12-presentation-600';
 // Static, presentation-only staging of the confirmed local roster.
 // Not a prediction of combat positions; no simulation RNG or mutable match state.
 import {ARENAS} from '../simulation.js?v=engine-360-r16';
@@ -18,8 +19,7 @@ export function draftTableau(match,seat){
 }
 export function draftSceneCamera(canvas,scale){
  const width=Math.round(DRAFT_CROP.width*scale),height=Math.round(DRAFT_CROP.height*scale);
- if(canvas.width!==width)canvas.width=width;
- if(canvas.height!==height)canvas.height=height;
+ resizeBacking(canvas,width,height);
  return {...DRAFT_CROP,zoom:width/(scale*DRAFT_CROP.width)};
 }
 export function draftScenePoint(bounds,x,y){

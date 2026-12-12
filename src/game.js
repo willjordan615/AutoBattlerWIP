@@ -1,4 +1,5 @@
-import {castCueDuration} from './browser/vfx-cast-utilities.js?v=2026-12-12-presentation-600';
+import {visualCue} from './browser/visual-cues.js?v=2026-12-12-presentation-600';
+import {fullFieldBacking,resizeBacking,TEAM_COLORS} from './browser/render-surface.js?v=2026-12-12-presentation-600';
 import {reloadEquippedArena,setArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from './armory-outfit.js?v=2026-12-12-presentation-600';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-12-presentation-600';
@@ -6,7 +7,6 @@ import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-36
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
 import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-12-presentation-600';
-import {isUtilityAfterimage,AFTERIMAGE_DURATION} from './mobility-visual.js?v=2026-12-12-presentation-600';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
 import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,openingSurfaceCamera} from './browser/match-intro.js?v=2026-12-12-presentation-600';
 import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from './match-intro-timing.js?v=2026-12-12-presentation-600';
@@ -56,7 +56,7 @@ let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHando
 let introNames=[],introViewport=null;
 const introBoard=()=>!!introViewport&&(view==='intro'||view==='draft'&&match?.round===1);
 const menuStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)};
-const COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
+const COLORS=TEAM_COLORS;
 const portraitCamera=createPortraitCamera({canvas,layout:$('layout'),button:$('cameraToggle'),map:$('cameraMap'),label:$('cameraLabel')});
 $('cameraToggle').onclick=()=>{portraitCamera.toggle();draw();};
 let combatTrayOpen=true,eventTrayOpen=false;
@@ -173,7 +173,7 @@ document.addEventListener?.('fullscreenchange',()=>syncWake());
  }
 globalThis.addEventListener?.('pagehide',()=>{ambient.update(false);wakeLock.update(false);});
 globalThis.addEventListener?.('pageshow',()=>syncWake());
-function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion||settings.livingMenu!==value.livingMenu;settings=value;$('layout').dataset.staticUi=String(value.reducedMotion);if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;canvas.width=Math.round(720*profile.scale);canvas.height=Math.round((520+(standeeActive?ARENA_HEADROOM:0))*profile.scale);canvas.dataset.wall=standeeActive?'true':'false';portraitCamera.invalidate();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();menuDemo?.refresh();syncWake();prepareGraphics(true);}
+function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion||settings.livingMenu!==value.livingMenu;settings=value;$('layout').dataset.staticUi=String(value.reducedMotion);if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;fullFieldBacking(canvas,profile.scale,standeeActive?ARENA_HEADROOM:0);canvas.dataset.wall=standeeActive?'true':'false';portraitCamera.invalidate();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();menuDemo?.refresh();syncWake();prepareGraphics(true);}
 function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
 function scheduleFrame(){
  if(menuViewport()){if((sceneHandoff||(codexPlayer?.active?codexPlayer.playing:menuDemo?.playing))&&!document.hidden&&canvas.ownerDocument)frame=requestAnimationFrame(loop);return;}
@@ -546,15 +546,8 @@ function collectEffects(flush=false){
   }else if(e.kind==='moduleCue'){
    // DoT absorption can occur every tick; retain a single visible ripple per target.
    if(e.cue==='shieldAbsorb'&&effects.some(v=>v.kind==='moduleCue'&&v.targetId===e.targetId&&v.cue==='shieldAbsorb'&&now-v.born<.15))continue;
-   effects.push({...e,born:now,duration:e.cue==='castUtility'?castCueDuration(e):e.cue==='aegisTransfer'?.48:e.cue==='shieldBreak'?.4:.30});
-  }
-  else if(e.kind==='damage')effects.push({...e,born:now,duration:1.1});
-  else if(e.kind==='mobility')effects.push({...e,born:now,duration:isUtilityAfterimage(e)?AFTERIMAGE_DURATION:.3});
-  else if(e.kind==='impact')effects.push({...e,born:now,duration:.18});
-  else if(e.kind==='wallImpact')effects.push({...e,born:now,duration:.16});
-  else if(e.kind==='attackCommit')effects.push({...e,born:now,duration:.14});
-  else if(e.kind==='chain')effects.push({...e,born:now,duration:.18});
-  else if(e.kind==='reaction'&&e.ability==='repulsion'&&!settings.reducedMotion)effects.push({...e,kind:'repulsion',born:now,duration:.32});
+   const cue=visualCue(e,now,{...profile,reducedMotion:settings.reducedMotion});if(cue)effects.push(cue);
+  }else if(e.kind!=='heal'){const cue=visualCue(e,now,{...profile,reducedMotion:settings.reducedMotion});if(cue)effects.push(cue);}
  }
  for(const [id,entry] of dotReadouts){
   if(now-entry.lastShown<.4)continue;
@@ -597,7 +590,7 @@ function updateIntroViewport(elapsed,reduced,headroom,preparation=false){
   introViewport.geometryKey=key;
  }
  const dims=portraitBacking(v.surface.width/v.surface.height,profile.scale,headroom);
- if(canvas.width!==dims.width)canvas.width=dims.width;if(canvas.height!==dims.height)canvas.height=dims.height;
+ resizeBacking(canvas,dims.width,dims.height);
  const clip=v.clip.map(n=>n.toFixed(3)+'px').join(' ');
  if(clip!==introViewport.clip){surface.style.setProperty('--intro-clip','inset('+clip+' round 5px)');introViewport.clip=clip;}
  if(!preparation&&elapsed<=INTRO_BANNER_MS){

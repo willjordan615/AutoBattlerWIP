@@ -1,3 +1,4 @@
+import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-12-presentation-600';
 import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-12-presentation-600';
 import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-12-presentation-600';
 import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-12-presentation-600';
@@ -29,8 +30,8 @@ export async function startArmory(){
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
  function render(pose){
-  if(canvas.width!==264||canvas.height!==280){canvas.width=264;canvas.height=280;}
-  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(12,25);
+  resizeBacking(canvas,264,280);
+  clearSurface(ctx);ctx.save();ctx.translate(12,25);
   try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();}
  }
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';}

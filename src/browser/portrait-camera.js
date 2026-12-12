@@ -1,3 +1,4 @@
+import {resizeBacking} from './render-surface.js?v=2026-12-12-presentation-600';
 // Presentation-only portrait viewport. All coordinates remain in arena space.
 const W=720,H=520;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -122,8 +123,7 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
     if(Math.abs(fraction-visibleFraction)>.001){rectangle=null;sweep=null;}
     visibleFraction=fraction;
    }else{visibleFraction=1;dimensions={width:Math.round(W*scale),height:Math.round((H+headroom)*scale)};}
-   if(canvas.width!==dimensions.width)canvas.width=dimensions.width;
-   if(canvas.height!==dimensions.height)canvas.height=dimensions.height;
+   resizeBacking(canvas,dimensions.width,dimensions.height);
   }
   if(mode==='follow'&&target){
    if(reducedMotion||entryProgress===null||entryProgress>=1)opening=false;

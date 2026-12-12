@@ -1,4 +1,5 @@
-import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-12-presentation-600';
+import {visualCue} from './visual-cues.js?v=2026-12-12-presentation-600';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-12-presentation-600';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-12-presentation-600';
 import {STEP} from '../simulation.js?v=engine-360-r16';
@@ -14,7 +15,6 @@ import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-12-pre
 import {createMenuShowcase} from './menu-showcase.js?v=2026-12-12-presentation-600';
 import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-12-presentation-600';
 
-const durations={damage:.85,dotDamage:.85,impact:.18,wallImpact:.16,attackCommit:.14,chain:.18,moduleCue:.35,mobility:.3};
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
  let active=false,suspended=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
@@ -45,8 +45,8 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,bodyModOverride:u.bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,x:u.x,y:u.y,
    facing:u.facing,direction:Math.cos(u.facing||0)>=0?-1:1,variant:defeatVariant(u.id,b.tick,1),born:b.time,duration:DEFEAT_DURATION});
   for(const e of b.visualEvents){
-   if(!durations[e.kind]||e.kind==='damage'||e.kind==='dotDamage'||e.kind==='mobility'&&!p.afterimages)continue;
-   effects.push({...e,...(e.owner===1&&e.kind==='mobility'?{bodyModOverride:MENU_ENEMY_BODY}:{}),born:b.time,duration:e.cue==='castUtility'?castCueDuration(e):durations[e.kind]});
+   if(e.kind==='damage'||e.kind==='dotDamage'||e.kind==='heal')continue;
+   const cue=visualCue(e,b.time,{...p,reducedMotion:reduced()});if(cue)effects.push({...cue,...(e.owner===1&&e.kind==='mobility'?{bodyModOverride:MENU_ENEMY_BODY}:{})});
   }
   if(effects.length>p.effectLimit)effects=effects.slice(-p.effectLimit);
   const standeeActive=illustratedFor();
@@ -69,8 +69,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   canvas.dataset.menuWave=String(menuDifficulty(encounter.survivalSeconds).wave);canvas.dataset.menuSurvival=String(Math.floor(encounter.survivalSeconds));canvas.dataset.menuFinished=String(encounter.finished);
   canvas.dataset.menuEmotes=battle.units.filter(u=>u.owner===0&&u.visualEmote?.id&&u.x>=0&&u.x<=720&&u.y>=-headroom&&u.y<=520).map(u=>u.visualEmote.id).join(',');
   canvas.dataset.visibleEnemies=String(battle.units.filter(u=>u.owner===1&&u.hp>0&&u.x>=0&&u.x<=720&&u.y>=-headroom&&u.y<=520).length);
-  const w=Math.max(1,Math.round(720*profile.scale)),h=Math.max(1,Math.round((520+headroom)*profile.scale));
-  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+  fullFieldBacking(canvas,profile.scale,headroom);
   standees.setAppearanceSeed(seed);
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
