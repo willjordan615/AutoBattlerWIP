@@ -10,21 +10,25 @@ export function openChampions(db,{now=Date.now}={}){
   id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   source_match TEXT NOT NULL,earned_at INTEGER NOT NULL,format INTEGER NOT NULL,
   ruleset TEXT NOT NULL,squad TEXT,outfit TEXT,rounds INTEGER NOT NULL,
-  state TEXT NOT NULL CHECK(state IN('eligible','retired','entered')),
+  state TEXT NOT NULL CHECK(state IN('eligible','retired','entered','candidate')),
   UNIQUE(account_id,source_match)
  );
+ CREATE UNIQUE INDEX IF NOT EXISTS champion_one_candidate ON champion_stable(account_id) WHERE state='candidate';
  CREATE INDEX IF NOT EXISTS champion_owner_state ON champion_stable(account_id,state,earned_at DESC);
  `);
  const account=db.prepare('SELECT 1 FROM accounts WHERE id=?');
  const list=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds FROM champion_stable WHERE account_id=? AND state='eligible' ORDER BY earned_at DESC,id DESC");
- const count=db.prepare("SELECT count(*) AS n FROM champion_stable WHERE account_id=? AND state='eligible'");
- const insert=db.prepare("INSERT OR IGNORE INTO champion_stable VALUES(?,?,?,?,?,?,?,?,?,'eligible')");
+ const pending=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds FROM champion_stable WHERE account_id=? AND state='candidate'");
+ const receipt=db.prepare('SELECT 1 FROM champion_stable WHERE account_id=? AND source_match=?');
+ const retirePending=db.prepare("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE account_id=? AND state='candidate'");
+ const promote=db.prepare("UPDATE champion_stable SET state='eligible' WHERE account_id=? AND id=? AND state='candidate'");
+ const count=db.prepare("SELECT count(*) AS n FROM champion_stable WHERE account_id=? AND state IN('eligible','entered')");
+ const insert=db.prepare("INSERT OR IGNORE INTO champion_stable VALUES(?,?,?,?,?,?,?,?,?,?)");
  const retire=db.prepare("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE account_id=? AND id=? AND state='eligible'");
  // Match completion is delivered once; retain recent retirement receipts for idempotency.
  const trim=db.prepare("DELETE FROM champion_stable WHERE account_id=? AND state='retired' AND id IN (SELECT id FROM champion_stable WHERE account_id=? AND state='retired' ORDER BY earned_at DESC,id DESC LIMIT -1 OFFSET 200)");
- function read(id){
-  return {limit:STABLE_LIMIT,entries:list.all(id).map(r=>({id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds}))};
- }
+ const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds}:null;
+ function read(id){return {limit:STABLE_LIMIT,entries:list.all(id).map(decode),candidate:decode(pending.get(id))};}
  function record(id,matchId,match,seat,outfit=null){
   if(!account.get(id)||typeof matchId!=='string'||!matchId||match.phase!=='finished'||!Number.isInteger(seat))return false;
   const player=match.players?.[seat];
@@ -35,7 +39,11 @@ export function openChampions(db,{now=Date.now}={}){
   if(squad.length>32768)return false;
   db.exec('BEGIN IMMEDIATE');
   try{
-   const changed=count.get(id).n<STABLE_LIMIT&&!!insert.run(randomUUID(),id,matchId,now(),CHAMPION_FORMAT,'ability-tags-605',squad,fit?JSON.stringify(fit):null,report.rounds).changes;
+   if(receipt.get(id,matchId)){db.exec('COMMIT');return false;}
+   retirePending.run(id);
+   const state=count.get(id).n<STABLE_LIMIT?'eligible':'candidate';
+   const changed=!!insert.run(randomUUID(),id,matchId,now(),CHAMPION_FORMAT,'ability-tags-605',squad,fit?JSON.stringify(fit):null,report.rounds,state).changes;
+   trim.run(id,id);
    db.exec('COMMIT');return changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
@@ -44,5 +52,15 @@ export function openChampions(db,{now=Date.now}={}){
   if(changed)trim.run(id,id);
   return changed;
  }
- return {read,record,discard};
+ function accept(id,candidateId,replaceId=null){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   if(pending.get(id)?.id!==candidateId){db.exec('COMMIT');return 404;}
+   if(replaceId!==null&&!retire.run(id,replaceId).changes){db.exec('COMMIT');return 404;}
+   if(count.get(id).n>=STABLE_LIMIT){db.exec('ROLLBACK');return 409;}
+   if(!promote.run(id,candidateId).changes)throw Error('Candidate changed');
+   trim.run(id,id);db.exec('COMMIT');return 200;
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ return {read,record,discard,accept};
 }

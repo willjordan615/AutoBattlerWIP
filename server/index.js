@@ -134,8 +134,13 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     budget('account');const v=await body(req);
     if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
     requireIdle(a.id);
-    if(Object.keys(v).length!==1||typeof v.retire!=='string'||!(/^[a-f0-9-]{36}$/).test(v.retire))throw new QuickError(400,'Invalid stable action');
-    if(!history.champions.discard(a.id,v.retire))throw new QuickError(404,'Eligible squad unavailable');
+    const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+    if(Object.keys(v).length===1&&validId(v.retire)){
+     if(!history.champions.discard(a.id,v.retire))throw new QuickError(404,'Eligible squad unavailable');
+    }else if(Object.keys(v).length===2&&validId(v.candidate)&&(v.replace===null||validId(v.replace))){
+     const result=history.champions.accept(a.id,v.candidate,v.replace);
+     if(result!==200)throw new QuickError(result,result===409?'Stable full; choose a squad to replace.':'Squad unavailable; reopen the stable.');
+    }else throw new QuickError(400,'Invalid stable action');
     return json(res,200,history.champions.read(a.id));
    }
    if(path==='/api/history'){

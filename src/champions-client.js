@@ -9,22 +9,38 @@ export function createChampionsUI({prepare}){
  }
  function show(data,seq){
   if(seq!==revision||!dialog.open)return;
-  body.replaceChildren();status.textContent=data.entries.length+' / '+data.limit+' eligible squads'+(data.entries.length>=data.limit?' · Stable full. Retire an entry before your next victory.':'');
-  if(!data.entries.length)body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));
-  for(const entry of data.entries){
-   const row=el('div','','round-stat');row.append(el('strong',entry.squad.map(c=>c.type[0].toUpperCase()+c.type.slice(1)).join(' · ')),el('span',entry.rounds+' rounds · '+new Date(entry.earnedAt).toLocaleDateString()));
+  body.replaceChildren();status.textContent=data.entries.length+' / '+data.limit+' eligible squads'+(data.candidate?' · Latest victory waiting for a slot.':'');
+  if(!data.entries.length&&!data.candidate)body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));
+  const describe=(entry,label)=>{
+   const row=el('div','','round-stat');row.append(el('strong',label+' · '+entry.squad.map(c=>c.type[0].toUpperCase()+c.type.slice(1)).join(' · ')),el('span',entry.rounds+' rounds · '+new Date(entry.earnedAt).toLocaleDateString()));
    for(const [i,c] of entry.squad.entries()){
     const modules=(c.modules||[]).map(m=>m.name).filter(Boolean);
     row.append(el('small',(i+1)+'. '+c.type+': '+(modules.join(' · ')||'Starting fighter'),'muted'));
    }
-   const retire=el('button','Retire squad','secondary');retire.type='button';
-   retire.onclick=async()=>{
-    if(busy||seq!==revision||!globalThis.confirm('Permanently retire this eligible squad?'))return;
-    busy=true;retire.disabled=true;
-    try{show(await request({retire:entry.id}),seq);}catch(e){if(seq===revision)status.textContent=e.message;}finally{busy=false;retire.disabled=false;}
+   return row;
+  };
+  const action=(row,label,payload,confirmation=null)=>{
+   const button=el('button',label,'secondary');button.type='button';
+   button.onclick=async()=>{
+    if(busy||seq!==revision||(confirmation&&!globalThis.confirm(confirmation)))return;
+    busy=true;button.disabled=true;
+    try{show(await request(payload),seq);}catch(e){if(seq===revision)status.textContent=e.message;}finally{busy=false;button.disabled=false;}
    };
-   row.append(retire);body.append(row);
+   row.append(button);
+  };
+  if(data.candidate){
+   const row=describe(data.candidate,'Latest victory · not entered');
+   row.append(el('p','This squad is held outside your three slots until you save it or win another match.','muted'));
+   if(data.entries.length<data.limit)action(row,'Save to empty slot',{candidate:data.candidate.id,replace:null});
+   body.append(row);
   }
+  for(const [i,entry] of data.entries.entries()){
+   const row=describe(entry,'Team '+(i+1));
+   if(data.candidate)action(row,'Replace with latest winner',{candidate:data.candidate.id,replace:entry.id},'Replace this saved squad with your latest winner? The old squad will be permanently retired.');
+   action(row,'Retire squad',{retire:entry.id},'Permanently retire this eligible squad?');
+   body.append(row);
+  }
+  for(let i=data.entries.length;i<data.limit;i++)body.append(el('div','Team '+(i+1)+' · Empty','round-stat muted'));
  }
  async function open(){
   const seq=++revision;body.replaceChildren();status.textContent='Loading eligible squads…';if(!dialog.open)dialog.showModal();
