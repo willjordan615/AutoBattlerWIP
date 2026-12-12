@@ -7,11 +7,14 @@ const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;
 if(!dir)throw Error('Persistent history volume required');
 const history=openHistory(resolve(dir,'history.sqlite'));
 try{
- if(id==='abort'){console.log({aborted:history.championsDay.abort(start)});}
+ if(id==='train'){
+  const count=Number(start||1);if(!Number.isInteger(count)||count<1||count>500)throw Error('Training count must be 1–500');
+  for(let i=0;i<count;i++){const result=history.championsDay.bots.trainOne();console.log(JSON.stringify(result));if(!result.trained||result.ready>=110)break;}
+ }else if(id==='abort'){console.log({aborted:history.championsDay.abort(start)});}
  else{
   const starts=Date.parse(start),count=Number(advance);if(!start?.endsWith('Z'))throw Error('Specify UTC start ending in Z');
   history.championsDay.settleDue();
-  const event=history.championsDay.prepare(id,starts,count),t=performance.now();
+  const event=history.championsDay.prepare(id,starts,count,{fieldSize:100}),t=performance.now();
   const result=history.championsDay.batch(id);
   console.log(JSON.stringify({event:event.id,...result,elapsedMs:Math.round(performance.now()-t)}));
   if(!result.published)process.exitCode=1;

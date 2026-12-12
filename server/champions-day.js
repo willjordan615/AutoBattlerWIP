@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {openChampionBots} from './champions-bots.js';
 import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS,CHAMPION_LANES} from '../src/champions-match.js';
 const DAY=86400000;
 const hash=(id,index)=>createHash('sha256').update(id+':'+index).digest().readUInt32LE(0);
@@ -12,6 +13,10 @@ export function openChampionsDay(db,{now=Date.now}={}){
  CREATE TABLE IF NOT EXISTS champion_series(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,idx INTEGER NOT NULL,stage INTEGER NOT NULL,lane INTEGER NOT NULL,offset_ms INTEGER NOT NULL,a INTEGER NOT NULL,b INTEGER NOT NULL,result TEXT,PRIMARY KEY(event_id,idx));
  CREATE INDEX IF NOT EXISTS champion_series_clock ON champion_series(event_id,offset_ms,lane);
  `);
+ const columns=db.prepare('PRAGMA table_info(champion_entrants)').all().map(c=>c.name);
+ if(!columns.includes('bot_id'))db.exec('ALTER TABLE champion_entrants ADD COLUMN bot_id INTEGER');
+ if(!columns.includes('bot_entry'))db.exec('ALTER TABLE champion_entrants ADD COLUMN bot_entry TEXT');
+ const bots=openChampionBots(db,{now});
  const q=s=>db.prepare(s);
  const addActivity=q('INSERT INTO champion_activity VALUES(?,?,1) ON CONFLICT(account_id,day) DO UPDATE SET matches=matches+1');
  const prune=q('DELETE FROM champion_activity WHERE day<?');
@@ -24,10 +29,10 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const unfinished=q("SELECT id FROM champion_events WHERE status IN('building','ready') LIMIT 1");
  const insertEvent=q("INSERT INTO champion_events VALUES(?,?,?,'building',?,?)");
  const enter=q("UPDATE champion_stable SET state='entered' WHERE id=? AND account_id=? AND state='eligible'");
- const insertEntrant=q('INSERT INTO champion_entrants VALUES(?,?,?,?,?,?,?)');
+ const insertEntrant=q('INSERT INTO champion_entrants(event_id,seat,account_id,entry_id,name,squad,outfit,bot_id,bot_entry) VALUES(?,?,?,?,?,?,?,?,?)');
  const insertSeries=q('INSERT INTO champion_series VALUES(?,?,?,?,?,?,?,NULL)');
  const entrantsQ=q('SELECT * FROM champion_entrants WHERE event_id=? ORDER BY seat');
- const fieldMeta=q('SELECT seat,account_id,name FROM champion_entrants WHERE event_id=? ORDER BY seat');
+ const fieldMeta=q('SELECT seat,account_id,name,bot_id FROM champion_entrants WHERE event_id=? ORDER BY seat');
  const entrantQ=q('SELECT * FROM champion_entrants WHERE event_id=? AND seat=?');
  const seriesQ=q('SELECT * FROM champion_series WHERE event_id=? ORDER BY idx');
  const liveQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? AND offset_ms>? ORDER BY lane');
@@ -46,24 +51,35 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
  function nomination(id){return nominee.get(id)?.entry_id||null;}
  function nominate(id,entry){return tx(()=>{if(entry===null){clear.run(id);return true;}if(!q("SELECT 1 FROM champion_stable WHERE account_id=? AND id=? AND state='eligible'").get(id,entry))return false;nominateQ.run(id,entry);return true;});}
- function prepare(id,starts,advanceCount){
+ function prepare(id,starts,advanceCount,{fieldSize=null}={}){
   if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(id)||!Number.isSafeInteger(starts)||starts<=now()||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>100)throw Error('Invalid event configuration');
   return tx(()=>{
    const old=getEvent.get(id);if(old){if(old.status!=='building'||old.starts!==starts||old.advance_count!==advanceCount||old.ruleset!==CHAMPION_RULESET)throw Error('Existing event configuration differs');return old;}
    if(unfinished.get())throw Error('An event is already pending or active');
-   const field=eligible.all(Math.floor(now()/DAY)-29);if(field.length<2)throw Error('At least two nominated active champions are required');
+   const humans=eligible.all(Math.floor(now()/DAY)-29),field=humans.slice();
+   if(fieldSize!==null){
+    if(!Number.isInteger(fieldSize)||fieldSize<2||fieldSize>100)throw Error('Invalid target field size');
+    for(const b of bots.select(Math.max(0,fieldSize-field.length)))field.push({...b,account_id:null});
+   }
+   if(field.length<2)throw Error('At least two qualified champions are required');
    const schedule=roundRobin(field.length);
    if(advanceCount>=field.length)throw Error('Advancement cutoff must be smaller than entrant count');
    insertEvent.run(id,starts,starts+schedule.durationMs,CHAMPION_RULESET,advanceCount);
    for(const [seat,e] of field.entries()){
-    if(!enter.run(e.id,e.account_id).changes)throw Error('Entry changed');
-    insertEntrant.run(id,seat,e.account_id,e.id,e.name,e.squad,e.outfit);clear.run(e.account_id);
+    if(e.bot_id!=null){
+     if(!bots.enter(e.id))throw Error('Computer entry changed');
+     insertEntrant.run(id,seat,null,null,e.name,e.squad,e.outfit,e.bot_id,e.id);
+    }else{
+     if(!enter.run(e.id,e.account_id).changes)throw Error('Entry changed');
+     insertEntrant.run(id,seat,e.account_id,e.id,e.name,e.squad,e.outfit,null,null);clear.run(e.account_id);
+    }
    }
    for(const s of schedule.series)insertSeries.run(id,s.index,s.round,s.lane,s.offsetMs,s.a,s.b);
    return getEvent.get(id);
   });
  }
- const decode=e=>({seat:e.seat,name:e.account_id?e.name:'Former champion',squad:JSON.parse(e.squad),outfit:e.outfit?JSON.parse(e.outfit):null});
+ const displayName=e=>e.account_id||e.bot_id!=null?e.name:'Former champion';
+ const decode=e=>({seat:e.seat,name:displayName(e),squad:JSON.parse(e.squad),outfit:e.outfit?JSON.parse(e.outfit):null});
  function batch(id,{limit=Infinity}={}){
   const event=getEvent.get(id);if(!event||event.status!=='building'||event.ruleset!==CHAMPION_RULESET)throw Error('No compatible pending event');
   const field=entrantsQ.all(id).map(decode);let simulated=0,s;
@@ -77,7 +93,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
   return {simulated,complete,published:complete&&getEvent.get(id).status==='ready'};
  }
  function ranked(field,series,elapsed){
-  const rows=field.map(e=>({seat:e.seat,name:e.account_id?e.name:'Former champion',played:0,wins:0,roundWins:0,roundLosses:0}));
+  const rows=field.map(e=>({seat:e.seat,name:displayName(e),played:0,wins:0,roundWins:0,roundLosses:0}));
   for(const s of series){
    if(!s.result||s.offset_ms+SERIES_SLOT_MS>elapsed)continue;
    const r=JSON.parse(s.result);rows[s.a].played++;rows[s.b].played++;rows[r.winner===0?s.a:s.b].wins++;
@@ -87,9 +103,9 @@ export function openChampionsDay(db,{now=Date.now}={}){
  }
  function view(id,lane=null,watch=null){
   const t=now(),event=current.get(t,t);if(!event||event.ruleset!==CHAMPION_RULESET)return {active:false,serverNow:t};
-  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts;
+  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id!==null&&e.account_id===id)?.seat??null,elapsed=t-event.starts;
   const live=liveQ.all(event.id,elapsed,elapsed-SERIES_SLOT_MS);
-  const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null).length;
+  const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null&&e.bot_id==null).length;
   if(standingsCache?.stamp!==stamp)standingsCache={stamp,rows:ranked(field,completedQ.all(event.id,elapsed-SERIES_SLOT_MS),elapsed)};
   // Only advertise a series as finished after its final combat has played.
   const finishAt=s=>{const r=JSON.parse(s.result),last=r.rounds.at(-1);return s.offset_ms+(r.rounds.length-1)*ROUND_SLOT_MS+Math.ceil(last.ticks*1000/30)+1500;};
@@ -101,7 +117,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const chosen=(lane===null?ownLive:running.find(s=>s.lane===lane))||featured;
   const next=own===null?null:nextOwnQ.get(event.id,elapsed,own,own);
   const nextFollow=followed===null?null:nextOwnQ.get(event.id,elapsed,followed,followed);
-  const liveMatches=live.map(s=>({lane:s.lane,seats:[s.a,s.b],names:[field[s.a].account_id?field[s.a].name:'Former champion',field[s.b].account_id?field[s.b].name:'Former champion'],finished:elapsed>=finishAt(s)}));
+  const liveMatches=live.map(s=>({lane:s.lane,seats:[s.a,s.b],names:[displayName(field[s.a]),displayName(field[s.b])],finished:elapsed>=finishAt(s)}));
   let playback=null;
   if(chosen){
    const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[Math.min(slot,r.rounds.length-1)];
@@ -113,19 +129,19 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;
   const field=entrantsQ.all(id),series=seriesQ.all(id);if(series.some(s=>!s.result))throw Error('Incomplete event');
   const rows=ranked(field,series,Infinity),winners=new Set(rows.slice(0,event.advance_count).map(r=>r.seat));
-  for(const e of field)if(e.entry_id)(winners.has(e.seat)?release:eliminate).run(e.entry_id);
+  for(const e of field){if(e.bot_entry)bots.settle(e.bot_entry,winners.has(e.seat));else if(e.entry_id)(winners.has(e.seat)?release:eliminate).run(e.entry_id);}
   markSettled.run(id);expireEvents.run(now()-7*DAY);return true;
  });}
  function settleDue(){expireEvents.run(now()-7*DAY);const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
  // Operator recovery: abort unpublished batch and return its reserved entries, even after a missed start.
- function abort(id){return tx(()=>{const e=getEvent.get(id);if(!e||e.status!=='building')return false;for(const row of entrantsQ.all(id))if(row.entry_id)release.run(row.entry_id);q('DELETE FROM champion_events WHERE id=?').run(id);return true;});}
+ function abort(id){return tx(()=>{const e=getEvent.get(id);if(!e||e.status!=='building')return false;for(const row of entrantsQ.all(id)){if(row.bot_entry)bots.abort(row.bot_entry);else if(row.entry_id)release.run(row.entry_id);}q('DELETE FROM champion_events WHERE id=?').run(id);return true;});}
  function latestCompleted(id){
   const event=lastEvent.get(now()-7*DAY);if(!event)return null;
-  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null;
-  const stamp=event.id+':'+field.filter(e=>e.account_id===null).length;
+  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id!==null&&e.account_id===id)?.seat??null;
+  const stamp=event.id+':'+field.filter(e=>e.account_id===null&&e.bot_id==null).length;
   if(finalCache?.stamp!==stamp)finalCache={stamp,rows:ranked(field,seriesQ.all(event.id),Infinity)};
   const place=own===null?0:finalCache.rows.findIndex(r=>r.seat===own)+1;
   return {id:event.id,ends:event.ends,advanceCount:event.advance_count,placement:place||null,advanced:place?place<=event.advance_count:null,standings:finalCache.rows};
  }
- return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,status:id=>getEvent.get(id)?.status||null};
+ return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,bots,status:id=>getEvent.get(id)?.status||null};
 }
