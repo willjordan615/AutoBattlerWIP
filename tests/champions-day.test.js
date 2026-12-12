@@ -6,6 +6,8 @@ import {join} from 'node:path';
 import {roundRobin,simulateChampionSeries,championBattle,championRoundWinner,SERIES_SLOT_MS,ROUND_SLOT_MS} from '../src/champions-match.js';
 import {makeChassis,tick,STEP} from '../src/simulation.js';
 import {openHistory} from '../server/history.js';
+import {championSchedule,startChampionScheduler} from '../server/champions-scheduler.js';
+import {EventEmitter} from 'node:events';
 import {createGuests} from '../server/guest.js';
 const key='test-key-not-for-production-0000000000000';
 const build=(type)=>({name:type,squad:[makeChassis(type)]});
@@ -62,4 +64,15 @@ test('failed unpublished batch can be aborted and slots restored',()=>{
   h.championsDay.prepare('2026-12-12',2000,1);t=2001;assert.equal(h.championsDay.batch('2026-12-12').published,false);assert.equal(h.championsDay.abort('2026-12-12'),true);
   assert.ok(ps.every(p=>h.champions.read(p.id).entries[0].state==='eligible'));
  }finally{h.close();}
+});
+
+test('optional scheduler is disabled by default and launches exactly one worker only within configured window',()=>{
+ assert.equal(championSchedule({}),null);
+ assert.throws(()=>championSchedule({CHAMPIONS_BATCH_AT:'2026-12-12T02:00:00Z'}));
+ const config=championSchedule({CHAMPIONS_BATCH_AT:'2026-12-12T02:00:00Z',CHAMPIONS_START_AT:'2026-12-12T04:00:00Z',CHAMPIONS_ADVANCE_COUNT:'10'});
+ let calls=0,child;
+ const launch=args=>{calls++;assert.deepEqual(args,['2026-12-12','2026-12-12T04:00:00Z','10']);child=new EventEmitter();child.kill=()=>{};return child;};
+ const stop=startChampionScheduler({status:()=>null},{config,now:()=>config.batchAt,launch});assert.equal(calls,1);child.emit('exit',0);stop();
+ const stop2=startChampionScheduler({status:()=> 'ready'},{config,now:()=>config.batchAt,launch});stop2();assert.equal(calls,1);
+ const stop3=startChampionScheduler({status:()=>null},{config,now:()=>config.startAt,launch});stop3();assert.equal(calls,1);
 });

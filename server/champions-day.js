@@ -110,5 +110,5 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function settleDue(){const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
  // Operator recovery: abort unpublished batch and return its reserved entries, even after a missed start.
  function abort(id){return tx(()=>{const e=getEvent.get(id);if(!e||e.status!=='building')return false;for(const row of entrantsQ.all(id))if(row.entry_id)release.run(row.entry_id);q('DELETE FROM champion_events WHERE id=?').run(id);return true;});}
- return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort};
+ return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,status:id=>getEvent.get(id)?.status||null};
 }

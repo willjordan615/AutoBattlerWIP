@@ -14,6 +14,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/champions.test.js tests/champions-day.test.js tests/accounts.test.js
       - run: npm run audit:architecture
+      - run: node scripts/champions-benchmark.js
 
   browser:
     runs-on: ubuntu-latest
