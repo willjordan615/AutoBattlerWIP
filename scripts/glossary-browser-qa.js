@@ -84,7 +84,7 @@ try{
  }
  const embedded=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  embedded.on('pageerror',e=>errors.push(e.message));embedded.on('response',r=>{if(r.status()>=400&&/\.css(?:\?|$)/.test(r.url()))errors.push(r.status()+' '+r.url());});
- await embedded.addInitScript(()=>localStorage.setItem('ab-tutorial-invited-v1','yes'));
+ await embedded.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');});
  await embedded.goto(url+'/');
  await embedded.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.tick)>5);
  const original=embedded.url(),arena=embedded.locator('#arena');
@@ -123,7 +123,7 @@ try{
  await embedded.close();
  const animated=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
  animated.on('pageerror',e=>errors.push(e.message));
- await animated.addInitScript(()=>localStorage.setItem('ab-tutorial-invited-v1','yes'));
+ await animated.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');});
  await animated.goto(url+'/');
  await animated.waitForFunction(()=>Number(document.querySelector('#arena')?.dataset.tick)>5);
  const a=animated.locator('#arena');await animated.locator('#choices [data-art=guide]').scrollIntoViewIfNeeded();const rect=await a.boundingBox();

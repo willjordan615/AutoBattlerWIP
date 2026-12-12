@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGuests} from '../server/guest.js';
 import {createQuickPlay} from '../server/quick-play.js';
 import {createApp} from '../server/index.js';
-import {createPlaytestSink} from '../server/playtest.js';
+import {openHistory} from '../server/history.js';
 const key='test-key-not-for-production-0000000000000';
 test('signed cookie survives process recreation, renews name, rejects tampering and expires',()=>{
  let t=1000000;const a=createGuests({key,secure:true,now:()=>t}),b=createGuests({key,now:()=>t});
@@ -23,8 +23,8 @@ test('one active seat per guest, matching guest credential required, leave relea
  q.leave(a.token,g.id);assert.equal(q.join('bruiser',g).status,'queued');
  q.leave(b.token,h.id);
 });
-test('HTTP guest identity is separate from public name and analytics uses only scoped ID',async()=>{
- const logs=[],guests=createGuests({key}),server=createApp({guests,playtest:createPlaytestSink({write:v=>logs.push(v)})});
+test('HTTP guest identity remains separate and old profile-linked telemetry is retired',async()=>{
+ const history=openHistory(),guests=createGuests({key}),server=createApp({guests,history});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  const post=(path,data,cookie)=>fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});
  try{
@@ -36,6 +36,8 @@ test('HTTP guest identity is separate from public name and analytics uses only s
   const other=(await post('/api/guest',{})).headers.get('set-cookie').split(';')[0];
   assert.equal((await fetch(url+'/api/quick/state',{headers:{Authorization:'Bearer '+token,Cookie:other}})).status,401);
   const v={id:'12345678-1234-1234-1234-123456789012',seq:1,seconds:1,soloSeconds:1,quickSeconds:0,starts:1,finishes:0,exits:0};
-  assert.equal((await post('/api/playtest/guest',v,cookie)).status,200);assert.equal(logs[0].guest,guests.read(cookie).analyticsId);assert.notEqual(logs[0].guest,guests.read(cookie).id);assert.equal(logs[0].name,undefined);assert.equal((await post('/api/playtest',v,cookie)).status,200);assert.equal(logs[1].guest,undefined);
+  assert.equal((await post('/api/playtest/guest',v,cookie)).status,410);assert.equal((await post('/api/playtest',v,cookie)).status,410);
+  const activity={schema:1,build:'2026-12-12-beta-602',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
+  assert.equal((await post('/api/playtest/activity',activity,cookie)).status,200);const row=history.activityTelemetry.report()[0];assert.equal(row.starts,1);assert.equal(row.guest,undefined);assert.equal(row.id,undefined);assert.equal(row.name,undefined);
  }finally{await new Promise(r=>server.close(r));}
 });

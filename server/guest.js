@@ -8,7 +8,7 @@ export function createGuests({key=process.env.GUEST_SIGNING_KEY||randomBytes(32)
  const mac=(domain,value)=>createHmac('sha256',key).update(domain+'\0'+value).digest('hex');
  const describe=id=>{
   const b=Buffer.from(mac('name',id),'hex');
-  return {id,name:adjectives[b[0]%adjectives.length]+animals[b[1]%animals.length]+'-'+String(b.readUInt32BE(2)%100000).padStart(5,'0'),analyticsId:mac('analytics',id).slice(0,32)};
+  return {id,name:adjectives[b[0]%adjectives.length]+animals[b[1]%animals.length]+'-'+String(b.readUInt32BE(2)%100000).padStart(5,'0')};
  };
  function read(header=''){
   const raw=header.split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);

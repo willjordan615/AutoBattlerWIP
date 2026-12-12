@@ -19,7 +19,7 @@ try{
  // Seed one earned reward in a test-only module response. Exercise the real
  // menu canvas, hit-testing, mobile touch input, and visible terrain pixels.
  const terrainPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- await terrainPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
+ await terrainPage.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
  await terrainPage.route('**/src/browser/menu-encounter.js?*',async route=>{
   const response=await route.fetch(),body=await response.text();
   assert.ok(body.includes('terrain=createMenuTerrain(battle);'));
@@ -95,10 +95,25 @@ try{
   if(!aftermath.hidden)throw Error('solo props visible');
  });
  await propsPage.close();
+ // Migration: keep an earlier explicit opt-out, default-enable the other anonymous categories only after the visible notice.
+ const betaPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await betaPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');});
+ await betaPage.goto(origin);await betaPage.locator('#betaStatisticsNotice[open]').waitFor();
+ assert.deepEqual(await betaPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[false,false,false]);
+ await betaPage.locator('#betaStatisticsContinue').click();
+ assert.deepEqual(await betaPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[true,false,true]);
+ await betaPage.locator('#choices [data-art=options]').click();await betaPage.locator('summary').filter({hasText:'Privacy & playtest statistics'}).click();
+ await betaPage.locator('#disableBetaStatistics').click();
+ assert.deepEqual(await betaPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[false,false,false]);await betaPage.close();
  // Fresh browsers see the invitation; test the real dialog and its responsive materials.
  await mkdir('qa-artifacts',{recursive:true});
  const tutorialPage=await browser.newPage({viewport:{width:390,height:844}});
  await tutorialPage.goto(origin);
+ await tutorialPage.locator('#betaStatisticsNotice[open]').waitFor();
+ const notice=await tutorialPage.locator('#betaStatisticsNotice').evaluate(el=>{const r=el.getBoundingClientRect();return {fits:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,actions:[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44)};});
+ assert.ok(notice.fits&&notice.actions,'privacy notice and both choices fit mobile');
+ await tutorialPage.locator('#betaStatisticsDecline').click();
+ assert.deepEqual(await tutorialPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[false,false,false]);
  await tutorialPage.locator('#tutorialInvite[open]').waitFor();
  for(const [name,width,height] of [['compact',360,640],['portrait',390,844],['landscape',844,390],['desktop',1366,768]]){
   await tutorialPage.setViewportSize({width,height});
@@ -117,6 +132,7 @@ try{
  assert.equal(await tutorialPage.evaluate(()=>localStorage.getItem('ab-tutorial-invited-v1')),'yes');
  assert.equal(await tutorialPage.locator('#tutorialInvite[open]').count(),0);
  await tutorialPage.locator('#choices [data-art=options]').click();
+ assert.deepEqual(await tutorialPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[false,false,false],'opt-out persists after reload');
  await tutorialPage.locator('#replayTutorial').click();
  await tutorialPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
  // Play the whole tutorial through its real UI, without changing normal saves.
@@ -168,7 +184,7 @@ try{
  await tutorialPage.close();
  // The actual menu controller must animate even when combat motion is reduced.
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
- await tickerPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true}));});
+ await tickerPage.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true}));});
  await mkdir('qa-artifacts',{recursive:true});
  let queueFeed=false;
  let releaseFeed;const feedGate=new Promise(resolve=>{releaseFeed=resolve;});
@@ -216,7 +232,7 @@ try{
  assert.deepEqual(await layoutSnapshot(),tickerBefore,'consecutive ticker messages keep layout stable');
  // A separate client waiting for a match is visible to a courtyard spectator.
  const joiningPage=await browser.newPage({viewport:{width:390,height:844}});
- await joiningPage.addInitScript(()=>localStorage.setItem('ab-tutorial-invited-v1','yes'));
+ await joiningPage.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');});
  await joiningPage.goto('http://127.0.0.1:'+server.address().port);
  await joiningPage.locator('#choices [data-art=quick]').click();
  await joiningPage.locator('#choices .chassis-choice').first().click();
@@ -255,7 +271,7 @@ try{
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await tickerPage.close();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
- await page.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
+ await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa-artifacts',{recursive:true});

@@ -15,7 +15,7 @@ try{
  async function open(){
   const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
   p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
+  await p.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
   await p.goto(url);
   await phase(p,'mode');
   await p.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);

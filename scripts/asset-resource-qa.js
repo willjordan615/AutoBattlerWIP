@@ -15,7 +15,7 @@ try{
  for(const preset of ['balanced','saver']){
   const result={preset,cycles:[],cold:[]};report.scenarios.push(result);
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
-  await context.addInitScript(preset=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme:'standees',soundEnabled:false,musicEnabled:false}));},preset);
+  await context.addInitScript(preset=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme:'standees',soundEnabled:false,musicEnabled:false}));},preset);
   for(const [route,ready] of [['armory.html','#play:enabled'],['dungeon-lab.html','#field[data-renderer=shared-arena]']]){
    const cold=await context.newPage(),start=Date.now();await cold.goto(url+'/'+route);await cold.locator(ready).waitFor({state:'attached',timeout:20000});result.cold.push({route,entryMs:Date.now()-start});await cold.close();
   }

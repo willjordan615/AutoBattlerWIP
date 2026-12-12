@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {summarizeMatch,renderMatchSummary} from '../src/match-summary.js';
 import {createPlayAnalytics} from '../src/play-analytics.js';
-import {createPlaytestSink,validPlaytest} from '../server/playtest.js';
+import {validActivityReport} from '../server/activity-telemetry.js';
 test('final placement follows elimination round and ranking, including simultaneous eliminations',()=>{
  const match={players:[{name:'You',hp:0},{name:'B',hp:15},{name:'C',hp:0},{name:'D',hp:0}],history:[
   {round:1,ranking:[1,0,2,3],remaining:[3,20,0,0],combatReport:[{id:0,owner:0,type:'rogue',damage:30,prevented:4,survived:true,moduleDamage:{chain:3}}]},
@@ -18,9 +18,9 @@ test('optional anonymous analytics count foreground time and deduplicate complet
  assert.equal(sent.reduce((n,r)=>n+r.soloSeconds,0),15);assert.equal(sent.reduce((n,r)=>n+r.finishes,0),1);assert.equal(sent.reduce((n,r)=>n+r.starts,0),1);assert.ok(sent.every(r=>!('id' in r)&&!('guest' in r)));
  a.enable(false);const n=sent.length;a.flush();assert.equal(sent.length,n);
 });
-test('server rejects extra identifying fields and invalid counts',()=>{
- const logs=[],sink=createPlaytestSink({write:v=>logs.push(v),now:()=>0}),v={id:'12345678-1234-1234-1234-123456789012',seq:1,seconds:12,soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
- assert.equal(sink(v),200);assert.equal(sink({...v,ip:'x'}),400);assert.equal(sink({...v,finishes:2}),400);assert.equal(logs.length,1);assert.equal(logs[0].event,'playtest_session_v1');
+test('activity reports reject additional identifying fields and invalid counts',()=>{
+ const v={schema:1,build:'2026-12-12-beta-602',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
+ assert.equal(validActivityReport(v),true);assert.equal(validActivityReport({...v,ip:'x'}),false);assert.equal(validActivityReport({...v,finishes:1001}),false);
 });
 
 test('final results offer separate menu and replay actions',()=>{

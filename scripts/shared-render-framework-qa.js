@@ -38,7 +38,7 @@ try{
  await page.locator('#armoryFighters').click();assert.ok(await page.locator('#preview').isVisible());
  await page.screenshot({path:'qa-artifacts/shared-armory-fighter.png'});await page.close();
  const shell=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});shell.on('pageerror',e=>errors.push(e.message));
- await shell.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
+ await shell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
  await shell.goto(url);await shell.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  await shell.evaluate(()=>{window.originalArena=document.querySelector('#arena');window.navigationIdentity={};});
  const identity=()=>shell.evaluate(()=>!!window.navigationIdentity&&window.originalArena===document.querySelector('#arena'));
