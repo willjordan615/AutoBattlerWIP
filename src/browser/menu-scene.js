@@ -28,7 +28,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const showcaseEnabled=()=>illustratedFor()&&!paused();
  const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
  const governor=createResourceGovernor();
- const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:menuProfile,illustratedFor,colors,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
+ const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:()=>menuProfile(),illustratedFor,colors,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
  function flushRecord(){if(run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
  let enduranceSeed=null;

@@ -14,3 +14,15 @@ jobs:
           node-version: '22'
       - run: node --test tests/champions.test.js tests/champions-day.test.js tests/accounts.test.js
       - run: npm run audit:architecture
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node scripts/champions-browser-qa.js
