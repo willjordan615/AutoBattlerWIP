@@ -85,23 +85,29 @@ export function openChampionsDay(db,{now=Date.now}={}){
   }
   return rows.sort((a,b)=>b.wins-a.wins||(b.roundWins-b.roundLosses)-(a.roundWins-a.roundLosses)||a.seat-b.seat);
  }
- function view(id,lane=null){
+ function view(id,lane=null,watch=null){
   const t=now(),event=current.get(t,t);if(!event||event.ruleset!==CHAMPION_RULESET)return {active:false,serverNow:t};
   const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts;
   const live=liveQ.all(event.id,elapsed,elapsed-SERIES_SLOT_MS);
   const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null).length;
   if(standingsCache?.stamp!==stamp)standingsCache={stamp,rows:ranked(field,completedQ.all(event.id,elapsed-SERIES_SLOT_MS),elapsed)};
-  const ownLive=live.find(s=>s.a===own||s.b===own);
+  // Only advertise a series as finished after its final combat has played.
+  const finishAt=s=>{const r=JSON.parse(s.result),last=r.rounds.at(-1);return s.offset_ms+(r.rounds.length-1)*ROUND_SLOT_MS+Math.ceil(last.ticks*1000/30)+1500;};
+  const running=live.filter(s=>elapsed<finishAt(s));
+  const followed=watch??own;
+  const ownLive=running.find(s=>s.a===followed||s.b===followed);
   const positions=new Map(standingsCache.rows.map((r,i)=>[r.seat,i]));
-  const featured=live.slice().sort((x,y)=>Math.min(positions.get(x.a),positions.get(x.b))-Math.min(positions.get(y.a),positions.get(y.b))||Math.max(positions.get(x.a),positions.get(x.b))-Math.max(positions.get(y.a),positions.get(y.b))||x.lane-y.lane)[0];
-  const chosen=(lane===null?ownLive:live.find(s=>s.lane===lane))||featured;
+  const featured=(running.length?running:live).slice().sort((x,y)=>Math.min(positions.get(x.a),positions.get(x.b))-Math.min(positions.get(y.a),positions.get(y.b))||Math.max(positions.get(x.a),positions.get(x.b))-Math.max(positions.get(y.a),positions.get(y.b))||x.lane-y.lane)[0];
+  const chosen=(lane===null?ownLive:running.find(s=>s.lane===lane))||featured;
   const next=own===null?null:nextOwnQ.get(event.id,elapsed,own,own);
+  const nextFollow=followed===null?null:nextOwnQ.get(event.id,elapsed,followed,followed);
+  const liveMatches=live.map(s=>({lane:s.lane,seats:[s.a,s.b],names:[field[s.a].account_id?field[s.a].name:'Former champion',field[s.b].account_id?field[s.b].name:'Former champion'],finished:elapsed>=finishAt(s)}));
   let playback=null;
   if(chosen){
    const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[Math.min(slot,r.rounds.length-1)];
    playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(entrantQ.get(event.id,chosen.a)),decode(entrantQ.get(event.id,chosen.b))],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+Math.min(slot,r.rounds.length-1)*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
   }
-  return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:live.map(s=>s.lane),playback,standings:standingsCache.rows};
+  return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:(running.length?running:live).map(s=>s.lane),liveMatches,followed,nextFollowAt:nextFollow?event.starts+nextFollow.offset_ms:null,playback,standings:standingsCache.rows};
  }
  function settle(id){return tx(()=>{
   const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;

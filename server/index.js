@@ -132,7 +132,10 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path==='/api/champions/day'&&req.method==='GET'){
     const a=identity(req),raw=url.searchParams.get('lane'),lane=raw===null?null:Number(raw);
     if(lane!==null&&(!Number.isInteger(lane)||lane<0||lane>=CHAMPION_LANES))throw new QuickError(400,'Invalid arena lane');
-    return json(res,200,history.championsDay.view(a?.id,lane));
+    const watchRaw=url.searchParams.get('watch'),watch=watchRaw===null?null:Number(watchRaw);
+    if(watch!==null&&(!/^\d{1,2}$/.test(watchRaw)||!Number.isInteger(watch)||watch<0||watch>=100))throw new QuickError(400,'Invalid champion seat');
+    if(watch!==null&&lane!==null)throw new QuickError(400,'Choose a champion or arena');
+    return json(res,200,history.championsDay.view(a?.id,lane,watch));
    }
    if(path==='/api/champions'){
     const a=identity(req);if(!a)throw new QuickError(401,'Profile required');

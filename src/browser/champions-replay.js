@@ -10,13 +10,14 @@ import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=202
 import {visualCue} from './visual-cues.js?v=2026-12-12-ability-tags-605';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
- let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,panel=null,heading=null,cycle=null,follow=null,table=null,shown=false;
+ let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,choicesKey='';
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  function clock(){return (data?.serverNow||0)+Math.max(0,performance.now()-observedAt);}
  function ensurePanel(){
   if(panel||!canvas.ownerDocument)return;
-  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','Next arena','secondary');follow=el('button','Follow my team','secondary');const details=el('details','');details.append(el('summary','Standings'));table=el('div','','champions-live-standings');details.append(table);const controls=el('div','','champions-menu-controls');controls.append(cycle,follow,details);panel.append(heading,controls);
-  cycle.type=follow.type='button';cycle.onclick=()=>{if(!data?.lanes?.length)return;const at=data.lanes.indexOf(data.playback?.lane);lane=data.lanes[(at+1)%data.lanes.length];poll();};follow.onclick=()=>{lane=null;poll();};
+  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','Next arena','secondary');follow=el('button','Follow my team','secondary');selector=document.createElement('select');selector.setAttribute('aria-label','Watch champion or arena');selector.className='champions-watch-select';const details=el('details','');details.append(el('summary','Standings'));table=el('div','','champions-live-standings');details.append(table);const controls=el('div','','champions-menu-controls');controls.append(selector,cycle,follow,details);panel.append(heading,controls);
+  cycle.type=follow.type='button';cycle.onclick=()=>{if(!data?.lanes?.length)return;const at=data.lanes.indexOf(data.playback?.lane);lane=data.lanes[(at+1)%data.lanes.length];watch=null;poll();};follow.onclick=()=>{lane=null;watch=null;poll();};
+  selector.onchange=()=>{const value=selector.value;lane=value.startsWith('lane:')?Number(value.slice(5)):null;watch=value.startsWith('team:')?Number(value.slice(5)):null;poll();};
   panel.hidden=true;canvas.parentElement?.append(panel);
  }
  function updatePanel(){
@@ -24,9 +25,32 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(!data?.active)return;
   const p=data.playback;
   heading.textContent=p?'Champions Day · '+p.teams[0].name+' '+p.score.join('–')+' '+p.teams[1].name+(p.teams.some(t=>t.seat===data.own)?' · Your squad':''):'Champions Day · Intermission';
-  if(data.nextOwnAt&&!p?.teams.some(t=>t.seat===data.own))heading.textContent+=' · Next yours '+new Date(data.nextOwnAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  cycle.disabled=data.lanes.length<2;follow.disabled=data.own===null||lane===null;
-  table.replaceChildren(...data.standings.map((r,i)=>el('div',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(r.seat===data.own?' · You':''))));
+  const followed=watch??(lane===null?data.own:null);
+  if(followed!==null&&!p?.teams.some(t=>t.seat===followed)){
+   const name=data.standings.find(r=>r.seat===followed)?.name||'Champion';
+   heading.textContent+=' · '+(followed===data.own?'Your team':name)+' waiting'+(data.nextFollowAt?' · Next '+new Date(data.nextFollowAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'');
+  }
+  cycle.disabled=data.lanes.length<2;follow.disabled=data.own===null||(lane===null&&watch===null);
+  const matches=data.liveMatches||[],signature=JSON.stringify([matches,data.standings.map(r=>[r.seat,r.name]),data.own]);
+  if(signature!==choicesKey){
+   choicesKey=signature;selector.replaceChildren();
+   const opt=(parent,value,label)=>{const option=el('option',label);option.value=value;parent.append(option);};
+   opt(selector,'auto',data.own===null?'Featured champions':'Follow my team');
+   const liveGroup=el('optgroup','');liveGroup.label='Current arenas';
+   for(const m of matches)opt(liveGroup,'lane:'+m.lane,'Arena '+(m.lane+1)+' · '+m.names.join(' vs ')+(m.finished?' · Finished':''));
+   selector.append(liveGroup);
+   const teamGroup=el('optgroup','');teamGroup.label='Follow a champion';
+   for(const [i,r] of data.standings.entries())opt(teamGroup,'team:'+r.seat,'#'+(i+1)+' '+r.name+(matches.some(m=>!m.finished&&m.seats.includes(r.seat))?' · Live':''));
+   selector.append(teamGroup);
+  }
+  selector.value=watch!==null?'team:'+watch:lane!==null?'lane:'+lane:'auto';
+  if(!selector.value)selector.value='auto';
+  const rows=data.standings.map((r,i)=>{
+   const row=el('button',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(r.seat===data.own?' · You':'')+(matches.some(m=>!m.finished&&m.seats.includes(r.seat))?' · Live':''),'secondary champion-watch-row');
+   row.type='button';row.setAttribute('aria-pressed',String(watch===r.seat));row.onclick=()=>{watch=r.seat;lane=null;poll();};return row;
+  });
+  const tableKey=rows.map(r=>r.textContent+':'+r.getAttribute('aria-pressed')).join('|');
+  if(table.dataset.key!==tableKey){table.dataset.key=tableKey;table.replaceChildren(...rows);}
  }
  function adopt(value){
   const was=!!data?.active;data=value;observedAt=performance.now();
@@ -46,7 +70,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(!enabled||document.hidden||!canvas.ownerDocument)return;
   clearTimeout(timer);controller?.abort();const seq=++generation;controller=new AbortController();
   try{
-   const response=await fetch('./api/champions/day'+(lane===null?'':'?lane='+lane),{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+   const response=await fetch('./api/champions/day'+(watch!==null?'?watch='+watch:lane===null?'':'?lane='+lane),{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
    if(!response.ok)throw Error('Champion replay unavailable');
    const value=await response.json();if(seq!==generation||!enabled)return;
    adopt(value);const p=value.playback;

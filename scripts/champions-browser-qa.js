@@ -32,6 +32,12 @@ try{
  await page.waitForFunction(()=>!document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
  await strip.getByRole('button',{name:'Follow my team'}).click();
  await page.waitForFunction(()=>document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
+ const watch=strip.getByRole('combobox',{name:'Watch champion or arena'});
+ const opponent=await page.evaluate(async()=>{const v=await (await fetch('./api/champions/day')).json();return v.liveMatches.find(m=>!m.seats.includes(v.own)).seats[0];});
+ await watch.selectOption('team:'+opponent);
+ await page.waitForFunction(()=>!document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
+ await strip.getByRole('button',{name:'Follow my team'}).click();
+ await page.waitForFunction(()=>document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
  await strip.locator('summary').click();
  assert.match(await strip.locator('.champions-live-standings').innerText(),/0\/0 wins/);
  await strip.locator('summary').click();
