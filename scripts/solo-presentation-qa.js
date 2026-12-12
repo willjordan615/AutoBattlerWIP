@@ -31,7 +31,19 @@ try{
  await quick.locator('#choices [data-art=quick]').click();await phase(quick,'queue');
  await quick.waitForFunction(()=>!document.querySelector('#queueReady').disabled);
  await quick.locator('#queueReady').click();
- await phase(quick,'intro');await phase(quick,'draft');
+ await phase(quick,'intro');
+ const sweep=await quick.evaluate(()=>new Promise(resolve=>{
+  const samples=[],a=document.querySelector('#arena'),surface=document.querySelector('#arenaSurface'),layout=document.querySelector('#layout');
+  const start=performance.now();function tick(now){if(layout.dataset.phase!=='intro'||now-start>20000){resolve(samples);return;}if(a.dataset.openingVisibleRect&&a.dataset.openingProgress)samples.push({at:now,elapsed:Number(a.dataset.openingProgress),rect:JSON.parse(a.dataset.openingVisibleRect),backing:[a.width,a.height],clip:getComputedStyle(surface).clipPath});requestAnimationFrame(tick);}requestAnimationFrame(tick);
+ }));
+ assert.ok(sweep.length>60,'intro sampled on display frames');
+ const active=sweep.filter(s=>s.elapsed>1700&&s.elapsed<12000);assert.ok(active.length>50);
+ assert.equal(new Set(active.map(s=>s.backing.join('x'))).size,1,'no backing reallocations during expansion');
+ assert.ok(new Set(active.map(s=>s.rect.map(n=>n.toFixed(3)).join(','))).size>50,'geometry updates independently of renderer cap');
+ assert.ok(active.every((s,j)=>!j||s.elapsed>=active[j-1].elapsed),'no polling-induced rewind');
+ assert.ok(active.every(s=>s.clip.startsWith('inset(')),'compositor crop used');
+ console.log('Opening sweep samples',active.length,'backing',active[0].backing,'distinct clips',new Set(active.map(s=>s.clip)).size);
+ await phase(quick,'draft');
  async function measure(p){
   await p.waitForFunction(()=>{const a=document.querySelector('#arena'),d=document.querySelector('#decision');return a.dataset.preparationPositions&&a.clientWidth>0&&a.clientHeight>0&&Math.abs(a.width/a.height-a.clientWidth/a.clientHeight)<.03&&Math.abs(a.clientWidth-d.clientWidth)<=4&&Math.abs(a.clientHeight-d.clientHeight)<=4;},null,{timeout:5000});
   return p.evaluate(()=>{

@@ -52,3 +52,18 @@ test('first draft deals cards and fades controls without animating the live aren
  assert.ok(calls.every(c=>c.id!=='arena'&&c.id!=='decision'&&c.options.duration+c.options.delay<=580));
  assert.ok(calls.some(c=>c.id==='advance'));assert.ok(calls.some(c=>c.id==='standings'));
 });
+
+import {openingViewportGeometry,openingSurfaceCamera} from '../src/browser/match-intro.js';
+test('opening sweep holds one backing rectangle and preserves uniform visible projection',()=>{
+ for(const [from,target] of [[{left:6,top:44,width:378,height:332},{left:5,top:109,width:380,height:730}],[{left:200,top:32,width:392,height:344},{left:5,top:86,width:834,height:298}],[{left:350,top:35,width:666,height:585},{left:4,top:105,width:1358,height:658}]]){
+  const fixed=openingViewportGeometry(from,target,0).surface;
+  for(let j=0;j<=100;j++){
+   const v=openingViewportGeometry(from,target,j/100),c={left:90,top:-25,width:320,height:320/v.aspect,zoom:1},expanded=openingSurfaceCamera(c,v),unit=c.width/v.rect.width;
+   assert.deepEqual(v.surface,fixed);assert.ok(v.clip.every(n=>n>=0));
+   assert.ok(Math.abs(expanded.width/expanded.height-fixed.width/fixed.height)<1e-9);
+   assert.ok(Math.abs((c.left-expanded.left)/unit-v.clip[3])<1e-8);
+   assert.ok(Math.abs((c.top-expanded.top)/unit-v.clip[0])<1e-8);
+  }
+  const settled=openingViewportGeometry(from,target,1,true);assert.deepEqual(settled.surface,target);assert.deepEqual(settled.rect,target);assert.deepEqual(settled.clip,[0,0,0,0]);
+ }
+});

@@ -2,6 +2,21 @@ import {previewCombatSpawn} from '../headless.js?v=engine-360-r16';
 import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-12-presentation-600';
 import {sceneSummonPose} from './summoning.js?v=2026-12-12-presentation-600';
 import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-12-presentation-600';
+// Compute a fixed compositor surface covering both endpoints. Only the clip
+// changes during the sweep; the backing store and layout stay allocated.
+export function openingViewportGeometry(from,target,progress,staticBoard=false){
+ from=staticBoard?target:from||target;
+ const rect=sweepRectangle(from,target,progress),left=Math.min(from.left,target.left),top=Math.min(from.top,target.top);
+ const surface={left,top,width:Math.max(from.left+from.width,target.left+target.width)-left,height:Math.max(from.top+from.height,target.top+target.height)-top};
+ const clip=[rect.top-top,surface.left+surface.width-rect.left-rect.width,surface.top+surface.height-rect.top-rect.height,rect.left-left].map(v=>Math.max(0,v));
+ return {rect,surface,clip,aspect:rect.width/rect.height,boardAspect:target.width/target.height};
+}
+// Convert the visible camera to the larger backing surface without changing
+// its scale or moving any world object. CSS clips the overscan region.
+export function openingSurfaceCamera(camera,viewport){
+ const {rect,surface}=viewport,unit=camera.width/rect.width;
+ return {...camera,left:camera.left-(rect.left-surface.left)*unit,top:camera.top-(rect.top-surface.top)*unit,width:surface.width*unit,height:surface.height*unit};
+}
 // The server already supplies the seed, round, squads and prior slots. The
 // actual spawn function is pure here; presentation never chooses new corners.
 export function openingFormation(match){return previewCombatSpawn(match);}

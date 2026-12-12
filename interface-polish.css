@@ -383,7 +383,7 @@ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active::before{background:#292a25}
 
 /* Host title is an arena-centered engraved strip, not a screen modal. */
-#layout[data-phase=intro] .arena-host-banner{top:50%;transform:translateY(-50%);padding:8px 10px;flex-wrap:nowrap;transition:none;}
+ #layout[data-phase=intro] .arena-host-banner{left:var(--host-left,0px);right:auto;width:var(--host-width,100%);top:var(--host-top,50%);transform:translateY(-50%);padding:8px 10px;flex-wrap:nowrap;transition:none;}
 #layout[data-phase=intro] #arenaHostPlayer{font:600 clamp(16px,4vw,24px)/1.2 var(--heading);color:#f3dfb3;white-space:normal;overflow-wrap:anywhere;}
 #layout[data-phase=intro] #arenaHostName[hidden]{display:none}
 
@@ -423,3 +423,6 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-intro-board=true][data-phase=draft] #phaseTitle,#layout[data-intro-board=true][data-phase=draft] #phaseInfo,#layout[data-intro-board=true][data-phase=draft] #draftSelection{background:#20282be8;border-radius:4px;padding:3px 5px}
 /* The existing phase-transition controller deals the first draft's cards once, without animating the arena or the board container. */
 @media(orientation:landscape) and (min-width:500px){#layout[data-intro-board=true]{--intro-standings:52px}#layout[data-intro-board=true][data-phase=draft] #squadDock{min-height:70px}}
+
+/* Animate only the compositor clip over a fixed, uniformly projected canvas. */
+#layout[data-intro-board=true][data-phase=intro] #arenaSurface{clip-path:var(--intro-clip,none);will-change:clip-path}
