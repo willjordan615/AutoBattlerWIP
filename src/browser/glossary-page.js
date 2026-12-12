@@ -1,4 +1,4 @@
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-beta-602';
+import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-12-beta-602';
 import {visualCue} from './visual-cues.js?v=2026-12-12-beta-602';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-beta-602';
 import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote} from './glossary-scenarios.js?v=2026-12-12-beta-602';
@@ -42,7 +42,7 @@ function draw(alpha=1,sceneSummon=null){if(!active||!battle||document.hidden||!c
  if(lastStats<0||battle.time-lastStats>=.25){updateStats();lastStats=battle.time;}
 }
 function reset({automatic=false,hostArrival=initialHostArrival}={}){
- cancelAnimationFrame(frame);frame=0;motion.reset();particles.clear();effects=[];attackFrames=0;mobilityFrames=0;
+ sceneClock.cancel();frame=0;motion.reset();particles.clear();effects=[];attackFrames=0;mobilityFrames=0;
  battle=createGlossaryBattle(selected,{enabled,type:DUAL.has(selected.key)?$('chassis').value:null});
  if(!automatic){
   const comparison=createGlossaryBattle(selected,{enabled:false,type:DUAL.has(selected.key)?$('chassis').value:null});
@@ -63,7 +63,8 @@ function step(){previous=motionSnapshot(visual);const result=advanceDemo(battle)
  // End the lesson just after its teaching moment, not after an unrelated fight.
  if(result||battle.time>=7||firstObserved!==null&&battle.time>=firstObserved+1.8){ended=true;lastStats=-1;if(enabled&&!observed)$('outcome').textContent='No activation observed in this example.';}
 }
-function schedule(){if(!external&&active&&!frame&&!paused&&!document.hidden)frame=requestAnimationFrame(loop);}
+const sceneClock=createSceneClock();
+function schedule(){if(!external)sceneClock.schedule(loop,{active:active&&!paused,visible:!document.hidden,fps:profile.fps,sleep:true});}
 function loop(now){
  frame=0;if(!active||paused||document.hidden)return;
  if(now<nextDraw){schedule();return;}
@@ -204,12 +205,12 @@ $('entries').addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true
 $('entries').addEventListener('touchend',event=>{if(!swipeStart)return;const t=event.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.3){ignoreClickUntil=performance.now()+350;rotate(dx<0?1:-1);}},{passive:true});
 $('search').oninput=()=>{const exact=entries.find(x=>x.title.toLowerCase()===$('search').value.trim().toLowerCase()&&(category==='all'||x.kind===category));if(exact&&exact!==selected)select(exact);else renderList();};$('replay').onclick=()=>{if(paused){paused=false;syncPause();}reset();onPlaybackChange();};$('compare').onclick=()=>{enabled=!enabled;$('compare').textContent=enabled?'Without module':'With module';$('compare').setAttribute('aria-pressed',String(!enabled));reset();};$('chassis').onchange=reset;
 function syncPause(){$('codexPause').textContent=paused?'Play':'Pause';$('codexPause').setAttribute('aria-pressed',String(paused));}
-$('codexPause').onclick=()=>{paused=!paused;syncPause();if(paused){cancelAnimationFrame(frame);frame=0;}else{last=performance.now();schedule();}onPlaybackChange();};
+$('codexPause').onclick=()=>{paused=!paused;syncPause();if(paused){sceneClock.cancel();frame=0;}else{last=performance.now();schedule();}onPlaybackChange();};
 function refresh(){governor.suspend();if(!active)return;last=performance.now();nextDraw=0;draw();schedule();}
 let resizeObserver=null;
 function fitPanel(){if(!external||!active||!root.getBoundingClientRect)return;const bounds=root.parentElement.getBoundingClientRect(),court=canvas.getBoundingClientRect();const gap=Math.max(0,Math.floor(bounds.top-court.bottom-8));root.style.setProperty('--codex-extra',Math.min(gap,180)+'px');}
 function start({hostArrival=false}={}){active=true;paused=false;syncPause();initialHostArrival=hostArrival;select(selected);initialHostArrival=false;if(external){fitPanel();if(typeof ResizeObserver==='function'){resizeObserver=new ResizeObserver(fitPanel);resizeObserver.observe(canvas);resizeObserver.observe(root.parentElement);resizeObserver.observe(canvas.parentElement);}globalThis.addEventListener?.('resize',fitPanel);}}
-function stop(){governor.suspend();delete canvas.dataset.codexDemoPhase;delete canvas.dataset.codexDemoCycle;delete canvas.dataset.codexDemoOpacity;delete canvas.dataset.codexDemoLift;cancelRing();resizeObserver?.disconnect();resizeObserver=null;if(external)globalThis.removeEventListener?.('resize',fitPanel);active=false;cancelAnimationFrame(frame);frame=0;particles.clear();effects=[];}
+function stop(){governor.suspend();delete canvas.dataset.codexDemoPhase;delete canvas.dataset.codexDemoCycle;delete canvas.dataset.codexDemoOpacity;delete canvas.dataset.codexDemoLift;cancelRing();resizeObserver?.disconnect();resizeObserver=null;if(external)globalThis.removeEventListener?.('resize',fitPanel);active=false;sceneClock.cancel();frame=0;particles.clear();effects=[];}
 if(!sharedStandees)standees.setArmoryEnabled(illustrated);
 return {start,stop,refresh,draw,frame:loop,get targetFps(){return profile.fps;},get active(){return active;},get playing(){return active&&!paused;}};
 }

@@ -1,4 +1,4 @@
-import {sceneFps} from './browser/resource-governor.js?v=2026-12-12-beta-602';
+import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-12-beta-602';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-12-beta-602';
 import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-12-beta-602';
 import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-12-beta-602';
@@ -21,7 +21,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const faceReady=await renderer.prepareFaces();
  await Promise.all(Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit))));
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
- const lifetime=new AbortController();let playing=false,start=0,raf=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
+ const lifetime=new AbortController(),clock=createSceneClock();let playing=false,start=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
  const outfit=()=>profile[role];
  const facial=()=>FACE_SLOTS.includes(slot);
  const selected=()=>facial()?outfit().face?.[slot]||'':outfit()[slot];
@@ -37,7 +37,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
   try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);}
  }
- function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';onPlaybackChange();}
+ function stop(){playing=false;clock.cancel();$('play').textContent='Play clip';onPlaybackChange();}
  function portraits(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
@@ -130,9 +130,9 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
  $('nudgeReset').onclick=()=>{stop();moveSelected(0,0,true);draw(true);};
  $('pose').onchange=()=>{stop();draw();};
- function tick(now){if(!playing)return;if(now<nextDraw-1){if(!external)raf=requestAnimationFrame(tick);return;}nextDraw=now+1000/previewFps;const emote=$('clip').value.split('Emote:')[1],group=Object.keys(EMOTE_GROUPS).find(g=>EMOTE_GROUPS[g].includes(emote));const duration=group?EMOTE_SECONDS[group]*1000:$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));if(!external)raf=requestAnimationFrame(tick);}
+ function tick(now){if(!playing)return;if(now<nextDraw-1){if(!external)clock.schedule(tick,{active:playing,visible:!document.hidden,fps:previewFps,sleep:true});return;}nextDraw=now+1000/previewFps;const emote=$('clip').value.split('Emote:')[1],group=Object.keys(EMOTE_GROUPS).find(g=>EMOTE_GROUPS[g].includes(emote));const duration=group?EMOTE_SECONDS[group]*1000:$('clip').value.endsWith('Walk')?950:(/Attack\d*$/.test($('clip').value)||$('clip').value.includes('MobilityAttack:'))?1600:$('clip').value.includes('Mobility:')?850:1100;const t=((now-start)/duration)%1;render(sampleArmoryClip($('clip').value,t));$('scrub').value=String(Math.round(t*100));if(!external)clock.schedule(tick,{active:playing,visible:!document.hidden,fps:previewFps,sleep:true});}
  $('play').disabled=$('scrub').disabled=$('clip').disabled=false;
- $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();nextDraw=0;$('play').textContent='Pause clip';if(external)onPlaybackChange();else raf=requestAnimationFrame(tick);};
+ $('play').onclick=()=>{if(playing){stop();return;}playing=true;start=performance.now();nextDraw=0;$('play').textContent='Pause clip';if(external)onPlaybackChange();else clock.schedule(tick,{active:playing,visible:!document.hidden,fps:previewFps,sleep:true});};
  $('scrub').oninput=()=>{stop();render(sampleArmoryClip($('clip').value,Number($('scrub').value)/100));};
  $('clip').onchange=()=>{stop();$('scrub').value='0';render(sampleArmoryClip($('clip').value,0));};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal:lifetime.signal});

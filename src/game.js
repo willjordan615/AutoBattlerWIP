@@ -202,7 +202,7 @@ function scheduleFrame(){
 }
 function restartFrame(){stopFrame();last=performance.now();frameGate.reset();advisor.reset();combatGovernor.suspend();scheduleFrame();}
 // Reset only the arena backing store and terrain cache, preserving simulation and particle pools.
-function recoverArenaGraphics(){if(document.hidden||sceneHost?.active)return;canvas.width=canvas.width;standees.invalidateTerrain();}
+function recoverArenaGraphics(){if(document.hidden||sceneHost?.active)return;/* Redraw the valid backing on resume; do not destroy warm textures for an ordinary tab switch. */portraitCamera.invalidate();}
 canvas.addEventListener?.('contextrestored',()=>{if(document.hidden)return;recoverArenaGraphics();draw();});
 globalThis.addEventListener?.('pageshow',event=>{if(event.persisted&&!document.hidden){recoverArenaGraphics();draw();}});
 document.addEventListener?.('visibilitychange',()=>{syncWake();if(sceneHost?.active){if(document.hidden)stopFrame();else{sceneHost.resume();sceneHost.draw();restartFrame();}return;}if(!document.hidden)recoverArenaGraphics();if(document.hidden){phaseTransitions.cancel();stopFrame();prewarmer.stop();warmKey='';if(finale)finishFinale();}else if(menuViewport()){if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo?.refresh();}else if(view==='fight'){draw();restartFrame();}else{if(view==='intro'){draw();restartFrame();}else if(view==='draft'||view==='results')draw();prepareGraphics();}});

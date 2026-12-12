@@ -28,7 +28,7 @@ let visual=null,prior=null,effects=[],identity=null,stamp=-1;
 let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
 function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
-function playback(){previous=0;acc=0;gate.reset();governor.suspend();if(!running()||document.hidden){clock.cancel();}if(external)onPlaybackChange();else schedule();}
+function playback(){previous=0;acc=0;gate.reset();governor.suspend();clock.cancel();if(external)onPlaybackChange();else schedule();}
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;

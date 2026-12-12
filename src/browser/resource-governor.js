@@ -37,7 +37,7 @@ export function createSceneClock({raf=fn=>requestAnimationFrame(fn),caf=id=>canc
   if(!visible||!active||frame!==null||timer!==null)return false;
   const token=generation;const run=t=>{if(token!==generation)return;frame=timer=null;last=t;fn(t);};
   const wait=last===null?0:Math.max(0,1000/fps-(now()-last));
-  if(sleep&&wait>1)timer=delay(()=>{timer=null;if(token===generation)run(now());},wait);else frame=raf(run);
+  if(sleep&&wait>1)timer=delay(()=>{if(token===generation)run(now());},wait);else frame=raf(run);
   return true;
  }
  return {schedule,cancel,get pending(){return frame!==null||timer!==null;}};
