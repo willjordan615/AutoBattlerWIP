@@ -1,0 +1,24 @@
+name: Cast utilities headless screen
+on:
+  push:
+    branches: [feature/cast-utilities]
+    paths: [scripts/cast-utility-audit.js, .github/workflows/cast-utility-audit.yml]
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/cast-utility-audit.js ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cast-utility-${{ matrix.shard }}
+          path: audit-results/
