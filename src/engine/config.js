@@ -30,6 +30,6 @@ export const PROJECTILE_SPEED=320;
 export const PROJECTILE_RADIUS=3;
 
 // Signed size tier, shared by the physical and derived-stat systems.
-export function morphologyTier(unit){const m=(unit.chassis||unit).mods||{};return Math.sign((m.growth||0)-(m.shrink||0));}
+export function morphologyTier(unit){const m=(unit.chassis||unit).mods||{};return unit.spellMorphTier??Math.sign((m.growth||0)-(m.shrink||0));}
 export function radiusOf(unit){return CHASSIS[unit.type].radius*(1+.12*morphologyTier(unit));}
 export function attackTimeScale(unit){const t=morphologyTier(unit);return t<0?.85:t>0?1.10:1;}

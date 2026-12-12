@@ -1,8 +1,10 @@
 // Engine subsystem: stats. See AGENTS.md for ownership and test routes.
 import {CHASSIS,METRICS,BASE_WEIGHTS,morphologyTier,radiusOf} from './config.js?v=engine-360-r16';
 
+import {CAST_KEYS} from './cast-definitions.js?v=engine-360-r16';
+
 export function rng(seed=12345){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
-export function makeChassis(type){if(!CHASSIS[type])throw Error('Unknown chassis');return {type,mods:{coordinated:0,growth:0,shrink:0,hp:0,damage:0,speed:0,rate:0,range:0,projectiles:0,piercing:0,area:0,knockback:0,taunt:0,dash:0,dodge:0,backstep:0,flank:0,disengage:0,intercept:0,followthrough:0,range:0,sunder:0,precision:0,expose:0,disruption:0,momentum:0,chain:0,burning:0,hazardous:0,restless:0,velocity:0,rally:0,resonance:0,fortify:0,siphon:0,steadfast:0,patience:0,resolve:0,ricochet:0},weights:Object.fromEntries(METRICS.map((m,i)=>[m,BASE_WEIGHTS[type][i]||0])),passives:[],modules:[]}}
+export function makeChassis(type){if(!CHASSIS[type])throw Error('Unknown chassis');return {type,mods:{coordinated:0,growth:0,shrink:0,hp:0,damage:0,speed:0,rate:0,range:0,projectiles:0,piercing:0,area:0,knockback:0,taunt:0,dash:0,dodge:0,backstep:0,flank:0,disengage:0,intercept:0,followthrough:0,range:0,sunder:0,precision:0,expose:0,disruption:0,momentum:0,chain:0,burning:0,hazardous:0,restless:0,velocity:0,rally:0,resonance:0,fortify:0,siphon:0,steadfast:0,patience:0,resolve:0,ricochet:0,...Object.fromEntries(CAST_KEYS.map(key=>[key,0]))},weights:Object.fromEntries(METRICS.map((m,i)=>[m,BASE_WEIGHTS[type][i]||0])),passives:[],modules:[]}}
 export function squadStatMultiplier(size=1){return Math.max(.7,1-.15*Math.max(0,Math.min(3,size)-1))}
 export function resolveResistance(u){return (u.chassis.mods.resolve||0)>0?.8:0}
 export function coordinationStacks(u){return Number((u.chassis.mods.coordinated||0)>0&&(u.livingAllies??Math.max(0,(u.squadSize??1)-1))>0&&(u.hp??1)>0);}
@@ -10,10 +12,10 @@ export function coordinationStacks(u){return Number((u.chassis.mods.coordinated|
 // Preserve the health fraction: removing the bonus cannot itself eliminate a fighter.
 export function syncLivingAllies(state){
  const counts=[];
- for(const u of state.units)if(u.hp>0)counts[u.owner]=(counts[u.owner]||0)+1;
+ for(const u of state.units)if(u.hp>0&&!u.summonedBy&&u.summonedBy!==0)counts[u.owner]=(counts[u.owner]||0)+1;
  for(const u of state.units){
   const before=coordinationStacks(u);
-  u.livingAllies=Math.max(0,(counts[u.owner]||0)-Number(u.hp>0));
+  u.livingAllies=Math.max(0,(counts[u.owner]||0)-Number(u.hp>0&&u.summonedBy==null));
   if(u.hp>0&&before!==coordinationStacks(u)){
    const ratio=u.hp/u.maxHp;
    u.maxHp=stats(u).hp;

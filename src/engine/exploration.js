@@ -6,7 +6,7 @@ import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
 export function perceivedOpponents(state,u){
- const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);
+ const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time));
  if(!state.exploration)return opponents;
  const range=u.awarenessDistance??state.exploration.awarenessDistance??200;
  const direct=opponents.filter(e=>distance(u,e)<=range&&clearLine(u,e,state.arena));

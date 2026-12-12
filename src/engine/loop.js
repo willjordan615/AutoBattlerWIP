@@ -4,6 +4,8 @@ import {recordMotion} from './motion-history.js?v=engine-360-r16';
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terrain-effects.js?v=engine-360-r16';
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
 import {isShambler,shamblerTarget,stepShambler} from './shambler-ai.js?v=engine-360-r16';
+import {advanceCastEffects,advanceCast,considerCast,expireSummons,castAftermath} from './cast-utilities.js?v=engine-360-r16';
+import {inStasis,castSuppressed} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -40,23 +42,24 @@ export function emitAttackOutcomes(state,landed,before){
  }
 }
 
-export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
+export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  for(const unit of state.units){
   if(unit.hp<=0)continue;
   const opponents=perceivedOpponents(state,unit);
   const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent')):null;
   unit.focus=target?.id??null;
-  if(unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
+  if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
   const prior=unit.moveDecision||{x:0,y:0};
   const norm=Math.hypot(prior.x,prior.y);
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }
-for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
-const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
+for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
+const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;if(inStasis(state,u)){u.move=u.intent=u.moveDecision={x:0,y:0};continue;}const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.cast=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(u.cast&&advanceCast(state,u,attacks)){continue;}if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
  reactToThreat(state,u,t,st,awareness);
  if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;}
  const activeStats=stats(u);
+ if(considerCast(state,u,t,activeStats,enemies,awareness))continue;
  if(state.moduleTelemetry){if(u.rallyUntil>state.time){const source=state.units.find(a=>a.id===u.rallySource);if(source)measure(state,source,'rally','allyBuffSeconds',dt);}if(u.chassis.mods.resolve&&u.effects?.slowUntil>state.time){measure(state,u,'resolve','slowActiveSeconds',dt);measure(state,u,'resolve','slowFractionSecondsAvoided',Math.min(.45,u.effects.slowStrength||0)*resolveResistance(u)*dt);}for(const key of ['fortify','steadfast','anchor'])if(u[key+'Until']>state.time)measure(state,u,key,'activeSeconds',dt);}
  const retreating=u.disengageUntil>state.time;
  if(!retreating&&u.disengageUntil&&u.disengageUntil<=state.time){
@@ -193,17 +196,19 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
   else t.mutualPassiveStreak=0;
   t.maxMutualPassiveFrames=Math.max(t.maxMutualPassiveFrames,t.mutualPassiveStreak);
  }
+ castAftermath(state,dt,attacks);
  const projectilesBefore=state.projectiles||[];
  advanceProjectiles(state,dt,attacks);
  // Evasion blocks impacts and their on-hit effects before any status is applied.
  const landed=attacks.filter(a=>{
+  if(inStasis(state,a.target))return false;
   if(a.target.evadingUntil<=state.time)return true;
   a.target.combatStats&&(a.target.combatStats.evaded++);
   state.visualEvents.push({kind:'moduleCue',cue:'evade',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner});
   return false;
  });
  emitAttackOutcomes(state,landed,projectilesBefore);
- const resolved=resolveAttackModules(state,landed).concat(environmentalAttacks(state,dt));
+ const resolved=resolveAttackModules(state,landed).concat(environmentalAttacks(state,dt)).filter(a=>!inStasis(state,a.target));
  // Preserve a visual distinction between direct hits and fractional DoT ticks.
  const directTargets=new Set(resolved.filter(a=>!a.indirect).map(a=>a.target));
  const totals=new Map(),siphonContacts=new Map();
@@ -280,6 +285,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  const slideContacts=new Set();
  for(const a of resolved){const key=a.attackId==null?a:a.source.id+':'+a.attackId+':'+a.target.id;if(slideContacts.has(key))continue;if(applyRicochetSlide(state,a)){slideContacts.add(key);continue;}applyKnockback(state,a);}
  applyTerrainEffects(state,dt,terrainOrigins);
+ expireSummons(state);
  if(terrainOrigins)syncLivingAllies(state);
  for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;state.events.push(state.players[u.owner].name+' '+CHASSIS[u.type].name+' defeated');}
  const nowAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated')}

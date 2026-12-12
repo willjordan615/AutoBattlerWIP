@@ -67,6 +67,7 @@ export function advanceAttack(state,u,target,st,dt,attacks){
   // Semantic presentation event only; no change to simulation timing or RNG.
   // Only enemies inside the locked attack shape at release can be hit.
   const attackId=state.nextAttackId++;
+  if(u.echoUntil>state.time&&!attack.groundPoint&&!attack.flankBonus&&!attack.followthroughBonus){u.echoPending={at:state.time+.30,targetId:target?.id??attack.targetId,direction:attack.direction};u.echoUntil=0;}
   state.visualEvents.push({kind:'attackRelease',attackId,delivery:st.delivery,sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner,modifiers:{hazardous:!!u.chassis.mods.hazardous}});
   if(st.delivery==='projectile'){
    const dx=Math.cos(attack.direction),dy=Math.sin(attack.direction);

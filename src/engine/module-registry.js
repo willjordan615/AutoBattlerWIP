@@ -1,4 +1,5 @@
 // Engine subsystem: module-registry. See AGENTS.md for ownership and test routes.
+import {CAST_KEYS} from './cast-definitions.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
 
 // Attack modules are composed by stage, not treated as interchangeable procs.
@@ -27,7 +28,7 @@ export const ATTACK_STAGES={
 
 // Ordered draft categories; preserve order for seeded draft reproducibility.
 export const ATTACK_MODULES=['projectiles','piercing','area','knockback','taunt','range','sunder','precision','expose','disruption','momentum','chain','burning','hazardous','restless','followthrough','disengage','velocity','rally','resonance','fortify','siphon','steadfast','patience','resolve','ricochet'];
-export const UTILITY_MODULES=['dash','dodge','backstep','flank','intercept','coordinated'];
+export const UTILITY_MODULES=['dash','dodge','backstep','flank','intercept','coordinated',...CAST_KEYS];
 // New offers are compound, stackable tactical preferences. Historical
 // keys remain readable for existing saves and replay/audit fixtures.
 export const TACTIC_MODULES=Object.freeze({
@@ -58,6 +59,6 @@ export const TARGET_STAT_BONUSES=Object.freeze({
  ...Object.fromEntries(Object.entries(TACTIC_DEFINITIONS).map(([key,value])=>[key,value.stats]))
 });
 export const PASSIVE_MODULES=['regen','bulwark','haste','focus','retaliation','aegis','inspiration','anchor','wake','repulsion'];
-export const COOPERATIVE_KEYS=new Set(['expose','guardian','vanguard','coordinator','intercept','rally','resonance','aegis','inspiration']);
+export const COOPERATIVE_KEYS=new Set(['expose','guardian','vanguard','coordinator','intercept','rally','resonance','aegis','inspiration','mirror','enlarge']);
 
 export const MORPHOLOGY_MODULES=['growth','shrink'];
