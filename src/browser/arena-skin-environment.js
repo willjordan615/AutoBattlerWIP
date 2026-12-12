@@ -1,5 +1,5 @@
-import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-12-governor-603';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-12-governor-603';
+import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-12-scout-604';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-12-scout-604';
 // Bounded, shared cosmetic sprite cache. No new particle simulation or per-frame gradients.
 const cache=createVfxSpriteCache(16);
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(',');

@@ -1,17 +1,17 @@
-import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-12-governor-603';
-import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-governor-603';
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-12-governor-603';
-import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-12-governor-603';
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-12-governor-603';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-12-governor-603';
-import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-12-governor-603';
-import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-12-governor-603';
-import {ARMORY} from './armory-data.js?v=2026-12-12-governor-603';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-12-governor-603';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-12-governor-603';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-12-governor-603';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-12-governor-603';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-12-governor-603';
+import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-12-scout-604';
+import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-scout-604';
+import {faceSlotVisible} from './armory-face-data.js?v=2026-12-12-scout-604';
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-12-scout-604';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-12-scout-604';
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-12-scout-604';
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-12-scout-604';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-12-scout-604';
+import {ARMORY} from './armory-data.js?v=2026-12-12-scout-604';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-12-scout-604';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-12-scout-604';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-12-scout-604';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-12-scout-604';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-12-scout-604';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -25,7 +25,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-12-governor-603',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-12-scout-604',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 export function armoryDrawList(value,pose='idle'){

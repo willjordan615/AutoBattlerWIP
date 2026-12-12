@@ -12,7 +12,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    const response=await fetch('./'+route);if(!response.ok)throw Error('Scene unavailable');
    const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
    const content=parsed.querySelector('main');if(!content)throw Error('Scene template unavailable');
-   const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-12-governor-603'),import('./armory-arena.js?v=2026-12-12-governor-603')]):[await import('./dungeon-lab.js?v=2026-12-12-governor-603')];
+   const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-12-scout-604'),import('./armory-arena.js?v=2026-12-12-scout-604')]):[await import('./dungeon-lab.js?v=2026-12-12-scout-604')];
    if(current!==state)return false;
    const element=document.createElement('section');element.id='sceneHost';element.dataset.scene=name;element.setAttribute('aria-label',name==='armory'?'Armory':'Dungeon Lab');
    Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'auto',background:'var(--scene-bg,#171c20)',overscrollBehavior:'contain',visibility:'hidden'});
