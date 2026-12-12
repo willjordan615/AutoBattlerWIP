@@ -20,10 +20,13 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
  if(e.phase==='windup'){
   if(!units.some(u=>u.id===e.sourceId&&u.hp>0&&u.cast?.key===key)){ctx.restore();return;}
   portal(ctx,e.x,e.y,19+5*t,p,.8,-t*2);
-  const y=standee?a.headY-8:e.y-24;
-  ctx.globalAlpha=.95;ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.fillStyle=p.highlight;ctx.fillText(CAST_UTILITIES[key].name,e.x,y);
+  const y=standee?a.headY-16:e.y-26;
+  ctx.globalAlpha=.95;ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#171d1e';ctx.strokeText(CAST_UTILITIES[key].name,e.x,y);ctx.fillStyle=p.highlight;ctx.fillText(CAST_UTILITIES[key].name,e.x,y);
  }else if(e.phase==='fizzle'){rays(ctx,a.x,a.y,12+8*t,p.secondary,fade*.5,4);}
- else if(key==='hook'){chain(ctx,a,b,p,fade,t*7);rays(ctx,b.x,b.y,14+10*t,p.highlight,fade,5);}
+ else if(key==='hook'){
+  const start=at(e.targetFromX??e.toX,e.targetFromY??e.toY,e.targetId),pull=animate?Math.min(1,t*3):1;
+  const tip={x:start.x+(b.x-start.x)*pull,y:start.y+(b.y-start.y)*pull};chain(ctx,a,tip,p,fade,t*7);rays(ctx,b.x,b.y,14+10*t,p.highlight,fade,5);
+ }
  else if(key==='whirlwind'){
   // The effect is on the floor and matches the defined attack reach.
   ctx.beginPath();const r=25+(CAST_UTILITIES.whirlwind.range-25)*Math.min(1,.3+t*2);ctx.arc(e.x,e.y,r,t*TAU,t*TAU+Math.PI*1.65);softStroke(ctx,p.highlight,5*fade+1,fade,p.primary);
@@ -36,7 +39,10 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
  }else if(key==='suppress'){line(ctx,a,b,p.primary,fade,2,-10);diamond(ctx,b.x,b.y,18+4*t,p.highlight,fade);line(ctx,{x:b.x-11,y:b.y+10},{x:b.x+11,y:b.y-10},p.highlight,fade,3);}
  else if(key==='exchange'){portal(ctx,e.x,e.y,20+12*t,p,fade,t*4);portal(ctx,e.toX,e.toY,20+12*t,p,fade,-t*4);line(ctx,a,b,p.highlight,fade*.8,2,-25);line(ctx,b,a,p.primary,fade*.8,2,25);}
  else if(key==='tether'){chain(ctx,a,b,p,fade,t*6);ellipse(ctx,b.x,b.y,13,16,p.highlight,fade);}
- else if(key==='echo'){for(let i=0;i<3;i++){const r=9+t*14+i*7;ellipse(ctx,b.x,b.y,r,r*.8,p.highlight,fade*(1-i*.23),2);}}
+ else if(key==='echo'){
+  if(e.echoAttack){line(ctx,a,b,p.primary,fade,3,-12);for(let i=0;i<3;i++){const r=9+t*14+i*7;ellipse(ctx,b.x,b.y,r,r*.8,p.highlight,fade*(1-i*.23),2);}}
+  else{ellipse(ctx,a.x,a.y,18+9*t,24+8*t,p.primary,fade,2.5);ellipse(ctx,a.x+5,a.y,18+9*t,24+8*t,p.highlight,fade*.65,1.5);}
+ }
  else if(key==='hex'){line(ctx,a,b,p.primary,fade,2,-16);diamond(ctx,b.x,b.y,24-11*t,p.highlight,fade);rays(ctx,b.x,b.y,21+8*t,p.primary,fade,4,Math.PI/4);}
  else if(key==='stasis'){ellipse(ctx,a.x,a.y,Math.max(14,a.rx||18)+7*t,Math.max(18,a.ry||18)+8*t,p.highlight,fade,3);rays(ctx,a.x,a.y,24+8*t,p.primary,fade,6);}
  else if(key==='summon'){if(e.phase!=='release')portal(ctx,e.toX??e.x,e.toY??e.y,12+22*(e.phase==='expire'?t:1-t),p,fade,t*3);else portal(ctx,e.x,e.y,18+12*t,p,fade,t*3);}
@@ -49,10 +55,21 @@ export function drawCastStates(ctx,battle,standee,animate,cosmetics=()=>null){
  for(const u of units){if(u.hp<=0||!(u.stasisUntil>now||u.hexUntil>now||u.suppressedUntil>now||u.spellMorphTier>0&&u.spellMorphUntil>now||u.echoUntil>now||u.tether?.until>now))continue;
   const b=bodyBounds(u,now,standee,animate),get=k=>palette(k,cosmetics,u.owner,u.id),rx=Math.max(11,b.rx),ry=Math.max(12,b.ry);
   if(u.stasisUntil>now){const p=get('stasis');ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,rx+4,ry+4,0,0,TAU);softFill(ctx,p.primary,.17,4);softStroke(ctx,p.highlight,2,.86,p.primary);diamond(ctx,b.x,b.y,ry+5,p.primary,.65);ctx.restore();}
-  if(u.hexUntil>now){const p=get('hex');diamond(ctx,b.x,b.headY-7,7,p.highlight,.92);ellipse(ctx,u.x,u.y,rx+3,8,p.primary,.65);}
-  if(u.suppressedUntil>now){const p=get('suppress'),y=b.headY-7;diamond(ctx,b.x,y,7,p.primary,.9);line(ctx,{x:b.x-5,y:y+5},{x:b.x+5,y:y-5},p.highlight,.9);}
+  if(u.hexUntil>now){const p=get('hex');diamond(ctx,b.x-rx-6,b.y-ry*.65,7,p.highlight,.92);ellipse(ctx,u.x,u.y,rx+3,8,p.primary,.65);}
+  if(u.suppressedUntil>now){const p=get('suppress'),y=b.y-ry*.65,x=b.x+rx+6;diamond(ctx,x,y,7,p.primary,.9);line(ctx,{x:x-5,y:y+5},{x:x+5,y:y-5},p.highlight,.9);}
   if(u.spellMorphTier>0&&u.spellMorphUntil>now){const p=get('enlarge');ellipse(ctx,u.x,u.y,rx+3,8,p.highlight,.75);rays(ctx,u.x,u.y,rx+7,p.primary,.55,4,phase*.1);}
   if(u.echoUntil>now){const p=get('echo');ellipse(ctx,b.x+5,b.y,rx+2,ry+2,p.primary,.38);ellipse(ctx,b.x-5,b.y,rx+2,ry+2,p.highlight,.30);}
   if(u.tether?.until>now){const v=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(v){const p=get('tether');chain(ctx,b,bodyBounds(v,now,standee,animate),p,.75,phase);}}
+ }
+}
+
+// A quake retains its fractured ground footprint for the actual zone lifetime.
+export function drawCastGround(ctx,battle,animate){
+ const now=battle?.time??0;
+ for(const z of battle?.zones||[]){if(z.spellKey!=='quake'||z.until<=now)continue;
+  const p=effectPalette('quake'),r=z.radius,a=Math.min(1,(z.until-now)*3),pulse=animate?.78+.12*Math.sin(now*7):.85;
+  ctx.save();ellipse(ctx,z.x,z.y,r,r,p.primary,a*.75,2);ctx.beginPath();
+  for(let i=0;i<6;i++){const k=i*TAU/6+.3;ctx.moveTo(z.x+Math.cos(k)*r*.12,z.y+Math.sin(k)*r*.12);ctx.lineTo(z.x+Math.cos(k+.16)*r*.45,z.y+Math.sin(k+.16)*r*.45);ctx.lineTo(z.x+Math.cos(k)*r*.93,z.y+Math.sin(k)*r*.93);}
+  softStroke(ctx,p.highlight,1.7,a*pulse,p.secondary);ctx.restore();
  }
 }

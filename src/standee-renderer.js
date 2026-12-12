@@ -166,12 +166,12 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  }
  function ghost(ctx,p,t,animate=true){
   if(!Number.isInteger(p.id))return false;
-  const fit=armoryOutfit(p),pose=animate&&Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
+  const fit=armoryOutfit(p),pose=animate&&p.ability==='phantom'?sampleArmoryClip(p.type+'Recovery',0):animate&&Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
   const art=fit?armory.frame(fit,p.color,pose,p.type):null;if(!art)return false;
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);
-  ctx.globalAlpha=fade*fade*.36;ctx.translate(p.x,p.y);
+  ctx.globalAlpha=p.ability==='phantom'?fade*.62:fade*fade*.36;ctx.translate(p.x,p.y);
   const travel=p.toX<p.x?-1:1,flip=p.ability==='backstep'?-travel:p.ability==='flank'&&Number.isFinite(p.facing)?Math.cos(p.facing)<-.1?-1:1:travel;
   ctx.scale(flip,1);drawArt(ctx,art,s);ctx.restore();return true;
  }

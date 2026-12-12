@@ -175,6 +175,7 @@ function pushTo(state,u,p,key,source){
 function release(state,u,cast,attacks){
  const {key}=cast,def=CAST_UTILITIES[key],st=stats(u),target=state.units.find(v=>v.id===cast.targetId),enemy=state.units.find(v=>v.id===cast.enemyId);
  const valid=visible(state,u,target,def.range||st.range),now=state.time;
+ const origin={fromX:u.x,fromY:u.y,targetFromX:target?.x??u.x,targetFromY:target?.y??u.y};
  let done=false;
  switch(key){
  case 'hook':{const p=valid&&hookDestination(state,u,target);if(p){pushTo(state,target,p,key,u);target.ricochetStunUntil=Math.max(target.ricochetStunUntil||0,now+.4);target.attack=null;target.cast=null;target.followthroughCommit=null;delete target.followthroughStepStart;target.flankBonusPending=null;delete target.interceptHold;target.disengageUntil=0;stop(target);measure(state,u,key,'stunSeconds',.4);done=true;}break;}
@@ -208,7 +209,7 @@ function release(state,u,cast,attacks){
  }
  case 'enlarge':if(valid&&target.owner===u.owner&&target!==u){morph(state,target,1,3);done=true;}break;
  }
- if(done){cue(state,u,key,'release',target||u);measure(state,u,key,'castReleased');}
+ if(done){cue(state,u,key,'release',target||u,origin);measure(state,u,key,'castReleased');}
  else{cue(state,u,key,'fizzle',target||u);measure(state,u,key,'castFizzled');}
 }
 export function advanceCast(state,u,attacks){
@@ -234,7 +235,7 @@ export function castAftermath(state,dt,attacks){
   if(u.echoPending?.at<=state.time){
    const pending=u.echoPending;u.echoPending=null;
    const target=state.units.find(v=>v.id===pending.targetId);
-   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction)){cue(state,u,'echo','release',target);measure(state,u,'echo','echoAttackReleased');}
+   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction)){cue(state,u,'echo','release',target,{echoAttack:true});measure(state,u,'echo','echoAttackReleased');}
   }
  }
 }

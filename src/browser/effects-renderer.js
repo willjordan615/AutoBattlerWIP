@@ -27,7 +27,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  if(!battle)return;
  const now=battle.time;
  for(const e of effects){
-  if(e.kind!=='mobility'||now-e.born>=e.duration)continue;
+  if(e.kind!=='mobility'||now-e.born>=e.duration||e.ability==='hook'||e.ability==='exchange')continue;
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
    const pal=effectPalette(e.ability,cosmetics(e.owner,e.id,e.ability)?.palette,'ivory'),trail=pal.primary;
    if(isUtilityAfterimage(e)){
@@ -64,7 +64,7 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   if(e.kind==='defeat')continue;
   if(e.kind==='moduleCue'){
    if(animate&&!reducedMotion&&standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
-    const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:e.toX+(e.x<e.toX?-17:17),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'flank'},t,true);
+    const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:e.toX+(e.x<e.toX?-29:29),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'phantom'},t,true);
    }
    drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);
   }

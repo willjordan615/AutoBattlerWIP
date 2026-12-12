@@ -63,7 +63,7 @@ export function createAnimationMotion({chooseEmote=()=>null}={}){
    const burst=bursts.get(u.id);
    const cast=u.cast,release=castReleases.get(u.id);let visualCast;
    if(cast){const old=previous?.cast;visualCast={key:cast.key,phase:'windup',until:cast.until,born:old?.phase==='windup'&&old.until===cast.until?old.born:battle.time};}
-   else if(release)visualCast={key:release.ability,phase:'recovery',born:battle.time,until:battle.time+.24};
+   else if(release&&!release.echoAttack)visualCast={key:release.ability,phase:'recovery',born:battle.time,until:battle.time+.24};
    else if(previous?.cast?.phase==='recovery'&&previous.cast.until>battle.time)visualCast=previous.cast;
    if(u.hp<=0||u.attack||u.stasisUntil>battle.time||u.ricochetStunUntil>battle.time)visualCast=undefined;
    const target=u.hp>0&&dt>0&&!burst?clamp(distance/(dt*35)):0;

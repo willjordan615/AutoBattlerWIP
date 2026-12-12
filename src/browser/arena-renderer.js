@@ -1,5 +1,6 @@
 import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-11-kagi-fort-5927';
 import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-11-kagi-fort-5927';
+import {drawCastGround} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 import {animationFields} from './animation-motion.js?v=2026-12-11-kagi-fort-5927';
 // Arena drawing and interchangeable character presentation.
 import {drawGroundLighting} from './ground-lighting.js?v=2026-12-11-kagi-fort-5927';
@@ -30,6 +31,7 @@ ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='so
  if(z.slow){ctx.globalAlpha=Math.max(0,Math.min(.55,(z.until-battle.time)*.65));ctx.strokeStyle='#a8e9f4';ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;ctx.moveTo(z.x-Math.cos(a)*z.radius*.53,z.y-Math.sin(a)*z.radius*.53);ctx.lineTo(z.x+Math.cos(a)*z.radius*.53,z.y+Math.sin(a)*z.radius*.53);}ctx.stroke();}
  ctx.restore();
 }
+ drawCastGround(ctx,battle,!settings.reducedMotion&&(profile.qualityFps??profile.fps)>20);
  drawGroundTerrain();
  drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats,defeatTime,appearance,actorAlpha:fullSummon?.opacity??1,animateActors:animatePieces!==false});
  if(summon)drawSummonGround(ctx,battle,COLORS,summon);
