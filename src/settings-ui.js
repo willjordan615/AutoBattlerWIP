@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-12-beta-602';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-12-governor-603';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

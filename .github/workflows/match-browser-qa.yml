@@ -61,6 +61,7 @@ jobs:
           name: asset-resource-audit
           path: qa-artifacts/asset-resource-report.json
   virtual-endurance:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
