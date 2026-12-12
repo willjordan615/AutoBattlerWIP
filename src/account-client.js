@@ -53,7 +53,7 @@ export function setupAccounts({onIdentityChange,onNameChange,onBeforeChange,onBu
  create.onclick=()=>{if(globalThis.confirm('Upgrade this device profile? Your name, honors and any saved online history will stay with it. Save the private recovery code to sign in elsewhere.'))change('create');};
  signIn.onclick=()=>{const value=code();if(value)change('sign-in',{code:value});};
  signOut.onclick=()=>change('sign-out');
- remove.onclick=()=>{const value=code();if(value&&globalThis.confirm('Permanently delete this account, its saved online history and all signed-in sessions?'))change('delete',{code:value});};
+ remove.onclick=()=>{const value=code();if(value&&globalThis.confirm('Permanently delete this account, its saved online history, eligible Champions squads and all signed-in sessions?'))change('delete',{code:value});};
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(recovery.value);tell('Recovery code copied. Keep it private.');}catch{recovery.select();tell('Select and copy the recovery code.');}};
  dismiss.onclick=()=>{hideRecovery();tell('Recovery code hidden. Keep your saved copy safe.');};
  panel.ontoggle=()=>{if(panel.open)refresh();};

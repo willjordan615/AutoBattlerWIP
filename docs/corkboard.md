@@ -15,8 +15,8 @@ A living board of ideas to revisit. These are not a release backlog or approved 
 - Avoid committing account schema or monetization until validated.
 
 ### Champions Arena / persistent developed teams
-**Status:** Open concept.
-- Teams developed through ordinary matches qualify for later competition; consider consuming eligibility upon advancement.
+**Status:** Stable foundation in development; event format open.
+- Completed Quick Play winners qualify as saved squads. On Arena Day, select an eligible squad; consume its eligibility when it enters and preserve an advancing champion's actual developed build as a successor. No XP grind.
 - Compare event-based drafted rounds against asynchronous round-robin showcases with persistent team upgrades.
 - Consider presenting tournament matches in the living menu without splitting the active queue.
 - Test attachment, anticipation, spectator readability and the risk of runaway persistent power.

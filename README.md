@@ -4,7 +4,7 @@ Mobile-first, deterministic four-player autobattler with shared drafting, contin
 
 ## Play and develop
 
-- [Playable build](https://quick-play-production-4fff294f.up.railway.app/) — one launch menu for Solo and Quick Play; Ranked is disabled; Options manages graphics, audio, accounts and privacy.
+- [Playable build](https://quick-play-production-4fff294f.up.railway.app/) — one launch menu for Solo and Quick Play; Champions Arena stable is available; event registration is not yet open; Options manages graphics, audio, accounts and privacy.
 - Serve the repository statically for local Solo play; do not open via file://. Quick Play requires the Node server.
 - Multiplayer server: `npm start` (Node 22+); open its URL for Solo and Quick Play. See [Quick Play](docs/quick-play.md).
 - Node 22+: `npm test`, `npm run balance:report -- 100 strategic 1`, `npm run diagnose:navigation -- 8 1`.

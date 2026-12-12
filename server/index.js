@@ -21,7 +21,7 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt),onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
@@ -126,6 +126,17 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     const result=history.recognition.award(a.id,v);
     if(result.status!==200)throw new QuickError(result.status,result.error);
     return json(res,200,result.value);
+   }
+   if(path==='/api/champions'){
+    const a=identity(req);if(!a)throw new QuickError(401,'Profile required');
+    if(req.method==='GET')return json(res,200,history.champions.read(a.id));
+    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
+    budget('account');const v=await body(req);
+    if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
+    requireIdle(a.id);
+    if(Object.keys(v).length!==1||typeof v.retire!=='string'||!(/^[a-f0-9-]{36}$/).test(v.retire))throw new QuickError(400,'Invalid stable action');
+    if(!history.champions.discard(a.id,v.retire))throw new QuickError(404,'Eligible squad unavailable');
+    return json(res,200,history.champions.read(a.id));
    }
    if(path==='/api/history'){
     const guest=identity(req);if(!guest)throw new QuickError(401,'Guest profile required');
