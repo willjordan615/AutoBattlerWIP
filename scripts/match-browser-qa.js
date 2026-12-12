@@ -180,7 +180,7 @@ try{
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
  // Exercise the exact shared renderer at fixed actor positions using the real atlas.
  const poses=await tickerPage.evaluate(async()=>{
-  const tag='2026-12-11-kagi-fort-5927';
+  const tag=(await (await fetch('/build.json',{cache:'no-store'})).json()).version;
   const {drawArena}=await import('/src/browser/arena-renderer.js?v='+tag);
   const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {entries,createGlossaryBattle}=await import('/src/browser/glossary-scenarios.js?v='+tag);
@@ -277,8 +277,8 @@ try{
  // Compare actual menu pixels to the exact shared match terrain/ambient pass.
  // Keep the sample above the playable floor except for the isolated torch spill.
  const sampleTorch=()=>page.evaluate(async()=>{
-  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v=2026-12-11-kagi-fort-5927');
-  const {drawCourtyardAmbient}=await import('/src/browser/courtyard-ambient.js?v=2026-12-11-kagi-fort-5927');
+  const tag=(await (await fetch('/build.json',{cache:'no-store'})).json()).version;
+  const {createStandeeRenderer}=await import('/src/standee-renderer.js?v='+tag);
   const {ARENAS,STEP}=await import('/src/simulation.js?v=engine-360-r16');
   const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
   const time=Number(canvas.dataset.renderedTick)*STEP,scale=canvas.width/720;
@@ -288,12 +288,15 @@ try{
   const read=(c,x,y,w,h)=>Array.from(c.getImageData(Math.round(x*scale),Math.round((112+y)*scale),Math.round(w*scale),Math.round(h*scale)).data);
   const regions=[[195,-50,12,12],[233,-65,10,18],[229,22,18,9]];
   const unlit=regions.map(r=>read(g,...r));
-  drawCourtyardAmbient(g,ARENAS[0],time,{detail:true,animate:true,high:false,units:[]});
+  renderer.environment(g,ARENAS[0],time,{detail:true,animate:true,high:false,units:[]});
   const expected=regions.map(r=>read(g,...r)),actual=regions.map(r=>read(ctx,...r));
   const delta=(a,b)=>a.reduce((sum,n,i)=>sum+Math.abs(n-b[i]),0)/a.length;
   return {time,wallGlow:delta(expected[0],unlit[0]),floorGlow:delta(expected[2],unlit[2]),diff:actual.map((a,i)=>delta(a,expected[i])),flame:actual[1]};
  });
- const torch=await sampleTorch();
+ // Dynamic pieces and their lighting can cross a floor sample. Compare multiple
+ // frames, requiring all regions to match in at least one complete frame.
+ let torch=await sampleTorch();
+ for(let i=0;i<30&&torch.diff.some(d=>d>=2);i++){await page.waitForTimeout(100);torch=await sampleTorch();}
  assert.ok(torch.wallGlow>.5&&torch.floorGlow>.5,'shared torch casts real wall and floor light');
  assert.ok(torch.diff.every(d=>d<2),'menu torch and light pixels match shared arena: '+JSON.stringify(torch.diff));
  await page.waitForFunction(t=>Number(document.querySelector('#arena').dataset.renderedTick)>t/ (1/30)+4,torch.time);

@@ -116,6 +116,7 @@ try{
  await embedded.screenshot({path:'qa-artifacts/codex-ring-portrait.png',fullPage:true});
  await embedded.locator('#search').fill('zzzzzzzzzzz');assert.equal(await embedded.locator('#nextEntry').isDisabled(),true);assert.equal(await embedded.locator('#count').textContent(),'No matching modules');
  await embedded.locator('#codexClose').click();
+ await embedded.locator('#codexPanel').waitFor({state:'hidden'});
  assert.equal(await embedded.locator('#codexPanel').isVisible(),false);
  assert.equal(embedded.url(),original);
  assert.deepEqual(await arena.boundingBox(),before);
@@ -168,8 +169,10 @@ try{
  await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='in');
  await animated.waitForFunction(()=>!document.querySelector('#arena').dataset.sceneSummon);
  await animated.locator('#choices [data-art=quick]').click();
- await animated.waitForFunction(()=>document.querySelector('#arena').dataset.sceneSummon==='out');
- await animated.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
+ await animated.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='queue');
+ assert.equal(await animated.locator('#menuArena #arena').count(),1,'Quick Play retains the courtyard while queuing');
+ await animated.locator('#queueLeave').click();
+ await animated.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await animated.close();
  assert.deepEqual(errors,[]);console.log('Glossary browser playback, controls and four viewport checks passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
