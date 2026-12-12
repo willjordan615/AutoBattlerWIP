@@ -1,0 +1,105 @@
+import {createHash} from 'node:crypto';
+import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS,CHAMPION_LANES} from '../src/champions-match.js';
+const DAY=86400000;
+const hash=(id,index)=>createHash('sha256').update(id+':'+index).digest().readUInt32LE(0);
+export function openChampionsDay(db,{now=Date.now}={}){
+ db.exec(`
+ CREATE TABLE IF NOT EXISTS champion_activity(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,day INTEGER NOT NULL,matches INTEGER NOT NULL,PRIMARY KEY(account_id,day));
+ CREATE TABLE IF NOT EXISTS champion_nomination(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,entry_id TEXT NOT NULL REFERENCES champion_stable(id) ON DELETE CASCADE);
+ CREATE TABLE IF NOT EXISTS champion_events(id TEXT PRIMARY KEY,starts INTEGER NOT NULL,ends INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN('building','ready','settled')),ruleset TEXT NOT NULL,advance_count INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS champion_entrants(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,seat INTEGER NOT NULL,account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,entry_id TEXT REFERENCES champion_stable(id) ON DELETE SET NULL,name TEXT NOT NULL,squad TEXT NOT NULL,outfit TEXT,PRIMARY KEY(event_id,seat));
+ CREATE TABLE IF NOT EXISTS champion_series(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,idx INTEGER NOT NULL,stage INTEGER NOT NULL,lane INTEGER NOT NULL,offset_ms INTEGER NOT NULL,a INTEGER NOT NULL,b INTEGER NOT NULL,result TEXT,PRIMARY KEY(event_id,idx));
+ CREATE INDEX IF NOT EXISTS champion_series_clock ON champion_series(event_id,offset_ms,lane);
+ `);
+ const q=s=>db.prepare(s);
+ const addActivity=q('INSERT INTO champion_activity VALUES(?,?,1) ON CONFLICT(account_id,day) DO UPDATE SET matches=matches+1');
+ const prune=q('DELETE FROM champion_activity WHERE day<?');
+ const nominateQ=q('INSERT INTO champion_nomination VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET entry_id=excluded.entry_id');
+ const clear=q('DELETE FROM champion_nomination WHERE account_id=?');
+ const nominee=q("SELECT n.entry_id FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id WHERE n.account_id=? AND s.account_id=n.account_id AND s.state='eligible'");
+ const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' GROUP BY s.id HAVING activity>0 ORDER BY activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
+ const getEvent=q('SELECT * FROM champion_events WHERE id=?');
+ const current=q("SELECT * FROM champion_events WHERE status IN('ready','settled') AND starts<=? AND ends>? ORDER BY starts DESC LIMIT 1");
+ const unfinished=q("SELECT id FROM champion_events WHERE status IN('building','ready') LIMIT 1");
+ const insertEvent=q("INSERT INTO champion_events VALUES(?,?,?,'building',?,?)");
+ const enter=q("UPDATE champion_stable SET state='entered' WHERE id=? AND account_id=? AND state='eligible'");
+ const insertEntrant=q('INSERT INTO champion_entrants VALUES(?,?,?,?,?,?,?)');
+ const insertSeries=q('INSERT INTO champion_series VALUES(?,?,?,?,?,?,?,NULL)');
+ const entrantsQ=q('SELECT * FROM champion_entrants WHERE event_id=? ORDER BY seat');
+ const seriesQ=q('SELECT * FROM champion_series WHERE event_id=? ORDER BY idx');
+ const nextQ=q('SELECT * FROM champion_series WHERE event_id=? AND result IS NULL ORDER BY idx LIMIT 1');
+ const setResult=q('UPDATE champion_series SET result=? WHERE event_id=? AND idx=? AND result IS NULL');
+ const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
+ const markSettled=q("UPDATE champion_events SET status='settled' WHERE id=? AND status='ready'");
+ const release=q("UPDATE champion_stable SET state='eligible' WHERE id=? AND state='entered'");
+ const eliminate=q("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE id=? AND state='entered'");
+ const expireEvents=q("DELETE FROM champion_events WHERE status='settled' AND ends<?");
+ function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
+ function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
+ function nomination(id){return nominee.get(id)?.entry_id||null;}
+ function nominate(id,entry){return tx(()=>{if(entry===null){clear.run(id);return true;}if(!q("SELECT 1 FROM champion_stable WHERE account_id=? AND id=? AND state='eligible'").get(id,entry))return false;nominateQ.run(id,entry);return true;});}
+ function prepare(id,starts,advanceCount){
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(id)||!Number.isSafeInteger(starts)||starts<=now()||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>100)throw Error('Invalid event configuration');
+  return tx(()=>{
+   const old=getEvent.get(id);if(old){if(old.status!=='building'||old.starts!==starts||old.advance_count!==advanceCount||old.ruleset!==CHAMPION_RULESET)throw Error('Existing event configuration differs');return old;}
+   if(unfinished.get())throw Error('An event is already pending or active');
+   const field=eligible.all(Math.floor(now()/DAY)-29);if(field.length<2)throw Error('At least two nominated active champions are required');
+   const schedule=roundRobin(field.length);
+   if(advanceCount>=field.length)throw Error('Advancement cutoff must be smaller than entrant count');
+   insertEvent.run(id,starts,starts+schedule.durationMs,CHAMPION_RULESET,advanceCount);
+   for(const [seat,e] of field.entries()){
+    if(!enter.run(e.id,e.account_id).changes)throw Error('Entry changed');
+    insertEntrant.run(id,seat,e.account_id,e.id,e.name,e.squad,e.outfit);clear.run(e.account_id);
+   }
+   for(const s of schedule.series)insertSeries.run(id,s.index,s.round,s.lane,s.offsetMs,s.a,s.b);
+   return getEvent.get(id);
+  });
+ }
+ const decode=e=>({seat:e.seat,name:e.account_id?e.name:'Former champion',squad:JSON.parse(e.squad),outfit:e.outfit?JSON.parse(e.outfit):null});
+ function batch(id,{limit=Infinity}={}){
+  const event=getEvent.get(id);if(!event||event.status!=='building'||event.ruleset!==CHAMPION_RULESET)throw Error('No compatible pending event');
+  const field=entrantsQ.all(id).map(decode);let simulated=0,s;
+  while(simulated<limit&&(s=nextQ.get(id))){
+   const result=simulateChampionSeries([field[s.a],field[s.b]],hash(id,s.idx));
+   setResult.run(JSON.stringify(result),id,s.idx);simulated++;
+  }
+  const complete=!nextQ.get(id);
+  // Fail closed if the precompute missed its planned publication time.
+  if(complete&&now()<event.starts)markReady.run(id);
+  return {simulated,complete,published:complete&&getEvent.get(id).status==='ready'};
+ }
+ function ranked(field,series,elapsed){
+  const rows=field.map(e=>({seat:e.seat,name:e.account_id?e.name:'Former champion',played:0,wins:0,roundWins:0,roundLosses:0}));
+  for(const s of series){
+   if(!s.result||s.offset_ms+SERIES_SLOT_MS>elapsed)continue;
+   const r=JSON.parse(s.result);rows[s.a].played++;rows[s.b].played++;rows[r.winner===0?s.a:s.b].wins++;
+   rows[s.a].roundWins+=r.wins[0];rows[s.a].roundLosses+=r.wins[1];rows[s.b].roundWins+=r.wins[1];rows[s.b].roundLosses+=r.wins[0];
+  }
+  return rows.sort((a,b)=>b.wins-a.wins||(b.roundWins-b.roundLosses)-(a.roundWins-a.roundLosses)||a.seat-b.seat);
+ }
+ function view(id,lane=null){
+  const t=now(),event=current.get(t,t);if(!event||event.ruleset!==CHAMPION_RULESET)return {active:false,serverNow:t};
+  const field=entrantsQ.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts,series=seriesQ.all(event.id);
+  const live=series.filter(s=>s.offset_ms<=elapsed&&elapsed<s.offset_ms+SERIES_SLOT_MS);
+  const ownLive=live.find(s=>s.a===own||s.b===own);
+  const chosen=(lane===null?ownLive:live.find(s=>s.lane===lane))||live[0];
+  const next=own===null?null:series.find(s=>s.offset_ms>elapsed&&(s.a===own||s.b===own));
+  let playback=null;
+  if(chosen){
+   const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[slot]||null;
+   playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(field[chosen.a]),decode(field[chosen.b])],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+slot*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
+  }
+  return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:live.map(s=>s.lane),playback,standings:ranked(field,series,elapsed)};
+ }
+ function settle(id){return tx(()=>{
+  const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;
+  const field=entrantsQ.all(id),series=seriesQ.all(id);if(series.some(s=>!s.result))throw Error('Incomplete event');
+  const rows=ranked(field,series,Infinity),winners=new Set(rows.slice(0,event.advance_count).map(r=>r.seat));
+  for(const e of field)if(e.entry_id)(winners.has(e.seat)?release:eliminate).run(e.entry_id);
+  markSettled.run(id);expireEvents.run(now()-7*DAY);return true;
+ });}
+ function settleDue(){const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
+ // Operator recovery: abort unpublished batch and return its reserved entries, even after a missed start.
+ function abort(id){return tx(()=>{const e=getEvent.get(id);if(!e||e.status!=='building')return false;for(const row of entrantsQ.all(id))if(row.entry_id)release.run(row.entry_id);q('DELETE FROM champion_events WHERE id=?').run(id);return true;});}
+ return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort};
+}

@@ -37,6 +37,7 @@ export function createChampionsUI({prepare}){
   for(const [i,entry] of data.entries.entries()){
    const row=describe(entry,'Team '+(i+1));
    if(data.candidate)action(row,'Replace with latest winner',{candidate:data.candidate.id,replace:entry.id},'Replace this saved squad with your latest winner? The old squad will be permanently retired.');
+   action(row,data.nomination===entry.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:data.nomination===entry.id?null:entry.id},data.nomination===entry.id?null:'Nominate this squad for Champions Day? If selected, its slot will be reserved and its build and display name will appear in tournament replays.');
    action(row,'Retire squad',{retire:entry.id},'Permanently retire this eligible squad?');
    body.append(row);
   }

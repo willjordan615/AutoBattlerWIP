@@ -21,7 +21,7 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
@@ -127,21 +127,28 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     if(result.status!==200)throw new QuickError(result.status,result.error);
     return json(res,200,result.value);
    }
+   if(path==='/api/champions/day'&&req.method==='GET'){
+    const a=identity(req),raw=url.searchParams.get('lane'),lane=raw===null?null:Number(raw);
+    if(lane!==null&&(!Number.isInteger(lane)||lane<0||lane>=6))throw new QuickError(400,'Invalid arena lane');
+    return json(res,200,history.championsDay.view(a?.id,lane));
+   }
    if(path==='/api/champions'){
     const a=identity(req);if(!a)throw new QuickError(401,'Profile required');
-    if(req.method==='GET')return json(res,200,history.champions.read(a.id));
+    if(req.method==='GET')return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id)});
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     budget('account');const v=await body(req);
     if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
     requireIdle(a.id);
     const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
-    if(Object.keys(v).length===1&&validId(v.retire)){
+    if(Object.keys(v).length===1&&Object.hasOwn(v,'nominate')&&(v.nominate===null||validId(v.nominate))){
+     if(!history.championsDay.nominate(a.id,v.nominate))throw new QuickError(404,'Eligible squad unavailable');
+    }else if(Object.keys(v).length===1&&validId(v.retire)){
      if(!history.champions.discard(a.id,v.retire))throw new QuickError(404,'Eligible squad unavailable');
     }else if(Object.keys(v).length===2&&validId(v.candidate)&&(v.replace===null||validId(v.replace))){
      const result=history.champions.accept(a.id,v.candidate,v.replace);
      if(result!==200)throw new QuickError(result,result===409?'Stable full; choose a squad to replace.':'Squad unavailable; reopen the stable.');
     }else throw new QuickError(400,'Invalid stable action');
-    return json(res,200,history.champions.read(a.id));
+    return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id)});
    }
    if(path==='/api/history'){
     const guest=identity(req);if(!guest)throw new QuickError(401,'Guest profile required');
@@ -206,7 +213,8 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    res.writeHead(200,{...staticHeaders,'Content-Length':data.length});res.end(req.method==='HEAD'?undefined:data);
   }catch(e){if(e instanceof QuickError)return json(res,e.status,{error:e.message});console.error('Request processing failed');json(res,500,{error:'Service temporarily unavailable'});}
  });
- const timer=setInterval(()=>{try{service.pump();broadcastQueue();}catch(e){console.error(e);}},pulseMs);timer.unref();
+ let lastChampionSettlement=0;
+ const timer=setInterval(()=>{try{service.pump();broadcastQueue();if(Date.now()-lastChampionSettlement>=60000){lastChampionSettlement=Date.now();history.championsDay.settleDue();}}catch(e){console.error(e);}},pulseMs);timer.unref();
  // Bound aggregate retention even when no new playtest reports arrive.
  let lastPerformanceReview='';
  const maintenance=setInterval(()=>{try{

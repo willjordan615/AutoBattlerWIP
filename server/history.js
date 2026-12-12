@@ -4,6 +4,7 @@ import {openPerformanceTelemetry} from './performance-telemetry.js';
 import {openDraftInsights} from './draft-insights.js';
 import {openRecognition} from './recognition.js';
 import {openArenaHosting} from './arena-hosting.js';
+import {openChampionsDay} from './champions-day.js';
 import {openChampions} from './champions.js';
 import {openAccounts} from './accounts.js';
 import {summarizeMatch} from '../src/match-summary.js';
@@ -28,6 +29,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
 `);
  const accounts=openAccounts(db,{now});
  const champions=openChampions(db,{now});
+ const championsDay=openChampionsDay(db,{now});
  const arenaHosting=openArenaHosting(db);
  const recognition=openRecognition(db,{now});
  const draftInsights=openDraftInsights(db,{now}),performanceTelemetry=openPerformanceTelemetry(db,{now}),activityTelemetry=openActivityTelemetry(db,{now});
@@ -53,5 +55,5 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,accounts,champions,recognition,draftInsights,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,accounts,champions,championsDay,recognition,draftInsights,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }
