@@ -3,7 +3,7 @@ import {perceivedOpponents,exploreWithoutTarget} from './exploration.js?v=engine
 import {recordMotion} from './motion-history.js?v=engine-360-r16';
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terrain-effects.js?v=engine-360-r16';
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
-import {hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
+import {hasReasoning,capabilityPolicy} from './reasoning-capabilities.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -74,7 +74,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
  // destination commitment suppresses new attacks during its movement.
  const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
- const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||state.hazardousGroundCast!==false&&activeStats.delivery==='projectile'&&u.chassis.mods.hazardous&&hasReasoning(state,u,'hazardousGroundPlacement')||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
+ const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||state.hazardousGroundCast!==false&&activeStats.delivery==='projectile'&&u.chassis.mods.hazardous&&hasReasoning(state,u,'hazardousGroundPlacement')||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')||capabilityPolicy(state)&&u.chassis.passives.includes('regen')&&hasReasoning(state,u,'recoveryAssessment')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
  const tacticalPause=['ground-cast','recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  // A useful bonus-release Flank should not be preempted by an ordinary
  // windup. Other utility actions retain their normal cooldown window.

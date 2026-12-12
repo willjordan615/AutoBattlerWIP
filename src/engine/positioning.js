@@ -1,4 +1,6 @@
+import {capabilityPolicy,reasoningMask,reasoningWeights,hasDraftedWeights,detailedPositionMask,hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
+import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
@@ -11,7 +13,7 @@ import {recentMovement} from './collision.js?v=engine-360-r16';
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
- if((state.aiExperiment??'production')!=='production'||!(u.chassis.weights.safety>0))return null;
+ if((state.aiExperiment??'production')!=='production'||!(u.chassis.weights.safety>0)||capabilityPolicy(state)&&!hasReasoning(state,u,'dangerAssessment'))return null;
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  if(new Set(live.map(e=>e.owner)).size<2)return null;
  const threats=live.map(e=>{
@@ -63,8 +65,18 @@ export function encirclementRisk(context,point){
 // Shared movement policy: the same ten editable weights score every position.
 // Chassis differ through stats and initial weights, never privileged AI branches.
 export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies)){
- const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
+ const gated=capabilityPolicy(state),mask=gated?reasoningMask(state,u):0;
  const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
+ // Basic chassis-appropriate attack access, stand at usable range, and
+ // preserve terrain safety. Collision/navigation are handled elsewhere.
+ const idealBasic=st.range*.85;
+ const basic=(visible&&d<=st.range?1:0)-Math.abs(d-idealBasic)/Math.max(35,st.range)+.08*(d<old?1:0);
+ if(gated&&!detailedPositionMask(mask)&&!hasDraftedWeights(u,METRICS.slice(0,10))&&!coordinationStacks(u)&&!state.units.some(a=>a.owner===u.owner&&a.hp>0&&coordinationStacks(a))){
+  measure(state,u,'reasoning','simplePosition');
+  return basic+terrainPositionValue(state,u,point);
+ }
+ if(gated)measure(state,u,'reasoning','detailedPosition');
+ const w=gated?reasoningWeights(state,u,mask):u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
  const forecast=enemies.map(e=>{
@@ -114,7 +126,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  // Do not change standing/retreating opponent pressure or drafted weights.
  if(experiment==='production')features.safety-=.12*approachingThreat;
  features.safety-=1.5*encirclementRisk(encirclement,point);
- let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
+ let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0)+(gated?basic:0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.
  // The preference is relative: a bold ranged build may stand its ground.
  // A coordinator attracts teammates toward a formation radius without overriding terrain or evasion.
@@ -140,7 +152,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  }
  // Small inertial preference avoids jitter and keeps neutral weights functional.
  score+=.08*(d<old?1:0)-.03*distance(u,point)/Math.max(1,st.speed);
- return score+terrainPositionValue(state,u,point)+terrainDisplacementValue(state,u,point,target,st);
+ return score+terrainPositionValue(state,u,point)+(!gated||hasReasoning(state,u,'offensiveAssessment',mask)?terrainDisplacementValue(state,u,point,target,st):0);
 }
 // Deliberate holding is a tactical option, not an inactivity timer.
 // Only favor it when combat is available here or an opponent is actually
@@ -196,6 +208,7 @@ export function holdingOpportunity(state,u,target,st,enemies){
 // In particular, a distant team with reciprocal target focus must still pursue
 // normally instead of treating everyone else as already engaged.
 export function cooperativeEngagement(state,u,st,enemies){
+ if(capabilityPolicy(state)&&!hasReasoning(state,u,'allyAssessment'))return null;
  const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
  if(!allies.length||u.attack||u.followthroughCommit?.until>state.time||
     u.disengageUntil>state.time)return null;

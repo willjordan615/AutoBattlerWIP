@@ -17,7 +17,7 @@ import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {tacticalProfileProposals,profileObjectiveEnded} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainTeamworkEnabled,hazardPosition,wakeTeamProposal,rallyTravelProposal,teamTerrainEnded} from './terrain-decisions.js?v=engine-360-r16';
 import {opportunityProposals,opportunityEnded} from './opportunity-recognition.js?v=engine-360-r16';
-import {hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
+import {hasReasoning,capabilityPolicy} from './reasoning-capabilities.js?v=engine-360-r16';
 import {groundCastProposal} from './ground-cast.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
@@ -334,7 +334,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
 export function selectObjective(state,u,target,st,enemies,goal=null){
  if(!unifiedObjectives(state))return null;
  const previous=u.objectivePlan;
- const staleCapability=previous?.kind==='ground-cast'&&!hasReasoning(state,u,'hazardousGroundPlacement');
+ const staleCapability=previous?.kind==='ground-cast'&&!hasReasoning(state,u,'hazardousGroundPlacement')||capabilityPolicy(state)&&(previous?.kind==='support'&&!hasReasoning(state,u,'allyAssessment')||previous?.kind==='recuperate'&&!hasReasoning(state,u,'recoveryAssessment')||['utility-bait','benefit-position'].includes(previous?.kind)&&!hasReasoning(state,u,'positionOpportunity'));
  const hasTarget=!!target,previousTarget=previous?.contextTarget??null;
  const contextChanged=previousTarget!==(target?.id??null)||!!previous?.contextGoal!==!!goal||
   (goal&&previous?.contextGoal&&distance(goal,previous.contextGoal)>12);

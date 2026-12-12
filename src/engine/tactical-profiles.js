@@ -1,3 +1,4 @@
+import {capabilityPolicy,hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 // Experimental in-game tactical dispositions. Proposals are ranked with all
 // other objectives and executed through the existing shared goal steering.
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
@@ -78,7 +79,7 @@ function opportunismProposal(state,u,st,enemies,n){
 // Prefer a weakened actor who is currently occupied with an independently
 // hostile faction. This augments, never replaces, the drafted target weights.
 export function opportunismValue(state,u,e){
- const n=profileCopies(u,'opportunist');
+ const n=profileCopies(u,'opportunist')||(capabilityPolicy(state)&&hasReasoning(state,u,'rivalAssessment')?1:0);
  if(!n||!tacticalProfilesEnabled(state)||e.hp/e.maxHp>.55)return 0;
  const other=state.units.find(a=>a.hp>0&&a.id===e.focus&&a.owner!==e.owner&&a.owner!==u.owner);
  if(!other||!clearLine(u,other,state.arena)||state.exploration&&distance(u,other)>(u.awarenessDistance??state.exploration.awarenessDistance??200))return 0;
@@ -87,7 +88,7 @@ export function opportunismValue(state,u,e){
 }
 export function tacticalProfileProposals(state,u,st,enemies){
  if(!tacticalProfilesEnabled(state))return [];
- const result=[],rec=profileCopies(u,'recuperation'),opp=profileCopies(u,'opportunist');
+ const result=[],rec=profileCopies(u,'recuperation')||(capabilityPolicy(state)&&hasReasoning(state,u,'recoveryAssessment')?1:0),opp=profileCopies(u,'opportunist');
  if(rec){const p=recoveryProposal(state,u,st,enemies,rec);if(p)result.push(p);}
  if(opp){const p=opportunismProposal(state,u,st,enemies,opp);if(p)result.push(p);}
  return result;

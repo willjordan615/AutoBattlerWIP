@@ -1,3 +1,4 @@
+import {capabilityPolicy,reasoningMask,reasoningWeights,hasDraftedWeights,detailedTargetMask,hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {opportunismValue} from './tactical-profiles.js?v=engine-360-r16';
@@ -153,7 +154,16 @@ export function observeEngagement(state,u,enemies){
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
 export function targetScoreDetails(state,u,e,enemies=[e]){
- const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
+ const gated=capabilityPolicy(state),mask=gated?reasoningMask(state,u):0;
+ const st=stats(u),d0=distance(u,e),restless=u.chassis.mods.restless||0;
+ const basic=-(d0/100)+(engagementAccess(state,u,e,st)?2:0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restless)*(u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0);
+ if(gated&&!detailedTargetMask(mask)&&!hasDraftedWeights(u)){
+  measure(state,u,'reasoning','simpleTarget');
+  const viabilityPenalty=engagementPenalty(state,u,e,st);
+  return {total:basic-viabilityPenalty,baseTotal:basic,viabilityPenalty,features:{distance:-d0/100},contributions:{distance:-d0/100},situational:0,opportunities:{}};
+ }
+ if(gated)measure(state,u,'reasoning','detailedTarget');
+ const w=gated?reasoningWeights(state,u,mask):u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id);
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
  const isolated=enemyAllies.length?Math.min(...enemyAllies.map(a=>distance(a,e)))/200:1,nearAllies=allies.length?Math.min(...allies.map(a=>distance(a,e))):250;
  const features={kill:1-ratio,damage:st.damage/Math.max(1,e.hp),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allies.some(a=>e.focus===a.id)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allies.some(a=>a.focus===e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
@@ -169,7 +179,7 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
  const contributions=Object.fromEntries(METRICS.map(k=>[k,(w[k]||0)*(features[k]||0)]));
  const restlessness=u.chassis.mods.restless||0;
  const recent=u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0;
- const baseTotal=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
+ const baseTotal=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(gated?basic:(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent);
  const viabilityPenalty=engagementPenalty(state,u,e,st);
  // Situational preferences are separate from shared static weights. They
  // never invent attack access, remove terrain restrictions, or lock a target.
@@ -190,7 +200,7 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
    }
   }
  }
- situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
+ situational+=(!gated||hasReasoning(state,u,'offensiveAssessment',mask)?terrainDisplacementValue(state,u,u,e,st):0)+opportunismValue(state,u,e);
  const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
  situational+=recognition.bonus;
  return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};

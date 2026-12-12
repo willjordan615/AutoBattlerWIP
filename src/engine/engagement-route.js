@@ -1,3 +1,4 @@
+import {capabilityPolicy,hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 // Shared, bounded appraisal of attack-access destinations and walking cost.
 // A utility must improve the route to a usable position, not merely shorten
 // Euclidean distance to an opponent. No changes to physical action rules.
@@ -8,6 +9,7 @@ import {navigationPath,navigationCost,physicalLineClear} from './navigation.js?v
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 export const routeAppraisalEnabled=s=>s.utilityRouteAppraisal!==false&&!s.mobilityTimingExperiment&&(s.aiExperiment??'production')==='production';
+const denseRoute=(s,u)=>capabilityPolicy(s)?hasReasoning(s,u,'routeRefinement'):objectiveCompetence(u).routePlanning>0;
 const copy=p=>({x:p.x,y:p.y});
 const legal=(arena,p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,arena,r,true);
 export const attackAccess=(s,p,target,st)=>distance(p,target)<=st.range&&attackLine(p,target,s.arena,st);
@@ -33,7 +35,7 @@ const routeCost=(state,u,from,path)=>navigationCost(from,path,state.arena,{damag
 export function engagementRoute(state,u,target,st,from=u,{preferred=null}={}){
  if(attackAccess(state,from,target,st))return {point:copy(from),path:[],cost:0};
  const r=radiusOf(u)+3,arena=state.arena;
- const candidates=[...(preferred?[preferred]:[]),...engagementPoints(u,target,st,{dense:objectiveCompetence(u).routePlanning>0})];
+ const candidates=[...(preferred?[preferred]:[]),...engagementPoints(u,target,st,{dense:denseRoute(state,u)})];
  let best=null;
  for(const p of candidates){
   if(!legal(arena,p,r)||!attackAccess(state,p,target,st))continue;
@@ -49,11 +51,11 @@ export function engagementRoute(state,u,target,st,from=u,{preferred=null}={}){
 // A short cache avoids repeated graph searches while the same fighter
 // evaluates several bursts. It is never used to authorize a landing.
 export function cachedEngagementRoute(state,u,target,st){
- const old=u.utilityEngagementRoute;
- if(old&&old.targetId===target.id&&old.arena===state.arena&&old.until>state.time&&distance(old.origin,u)<12&&distance(old.target,target)<12)return old.route;
+ const old=u.utilityEngagementRoute,dense=denseRoute(state,u);
+ if(old&&(!capabilityPolicy(state)||old.dense===dense)&&old.targetId===target.id&&old.arena===state.arena&&old.until>state.time&&distance(old.origin,u)<12&&distance(old.target,target)<12)return old.route;
  const preferred=u.navigation?.targetId===target.id?u.navigation.destination:null;
  const route=engagementRoute(state,u,target,st,u,{preferred});
- u.utilityEngagementRoute={targetId:target.id,arena:state.arena,origin:copy(u),target:copy(target),until:state.time+.3,route};
+ u.utilityEngagementRoute={...(capabilityPolicy(state)?{dense}:{}),targetId:target.id,arena:state.arena,origin:copy(u),target:copy(target),until:state.time+.3,route};
  return route;
 }
 export function routeReachTime(state,u,from,target,st,reference=null){
@@ -73,7 +75,7 @@ export function routeBurstPoints(state,u,target,st,range){
  const waypoint=route.path.find(p=>distance(u,p)>2);
  if(!waypoint)return [];
  const angle=Math.atan2(waypoint.y-u.y,waypoint.x-u.x),len=Math.min(range,distance(u,waypoint));
- const specialized=objectiveCompetence(u).routePlanning>0;
+ const specialized=denseRoute(state,u);
  for(const off of specialized?[0,.25,-.25,.55,-.55,.85,-.85]:[0,.25,-.25,.55,-.55])for(const scale of specialized?[1,.65,.4]:[1,.65]){
   const p={x:u.x+Math.cos(angle+off)*len*scale,y:u.y+Math.sin(angle+off)*len*scale};
   if(distance(u,p)>=4&&legal(state.arena,p,r)&&physicalLineClear(u,p,state.arena,r,true))out.push(p);

@@ -1,3 +1,4 @@
+import {capabilityPolicy,hasReasoning} from './reasoning-capabilities.js?v=engine-360-r16';
 // Shared opportunity recognition for the game simulation. Bounded proposals,
 // no new effects, invented knowledge, or forced rival activations.
 import {staticAttackContacts} from './attack-geometry.js?v=engine-360-r16';
@@ -12,6 +13,7 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
  if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production')return false;
+ if(capabilityPolicy(s)&&group&&u&&!hasReasoning(s,u,({target:'offensiveAssessment',mobility:'mobilityOpportunity',reaction:'reactionAssessment',position:'positionOpportunity'})[group]))return false;
  if(s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return s.opportunityBackgroundMobility===true&&group==='mobility';
  if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
  return !group||['mobility','target','reaction'].includes(group);
