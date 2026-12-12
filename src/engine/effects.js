@@ -130,7 +130,7 @@ export function resolveAttackModules(state,attacks){
   add('sunder',Math.max(0,Math.max(1,raw-defense)-Math.max(1,raw-baseDefense)));
   hit.rawDamage=raw;hit.damage=Math.max(1,raw-defense);
   if(state.moduleTelemetry){for(const key of ['resolve','fortify','anchor']){if(key==='resolve'?!target.chassis.mods.resolve:!(target[key+'Until']>state.time))continue;const without=Math.max(0,defenseOf(target,key)-sunderStrength);measure(state,target,key,'nominalDamagePrevented',Math.max(0,Math.max(1,raw-without)-hit.damage));}}
-  const chained=mods.chain?state.units.filter(u=>u!==target&&u.hp>0&&u.owner!==source.owner&&
+  const chained=mods.chain?state.units.filter(u=>u!==target&&u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==source.owner&&
    distance(u,target)<=95&&clearLine(target,u,state.arena)).sort((a,b)=>distance(a,target)-distance(b,target)||a.id-b.id)[0]:null;
   const split=mods.chain?Math.min(.60,.15*mods.chain):0;
   hit.chainRedirected=0;
@@ -178,10 +178,11 @@ export function environmentalAttacks(state,dt){
  }
  state.zones=state.zones.filter(z=>z.until>state.time);
  for(const z of state.zones)for(const u of state.units){
-  if(u.hp>0&&u.owner!==z.owner&&distance(u,z)<z.radius+radiusOf(u)){
+  if(u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==z.owner&&distance(u,z)<z.radius+radiusOf(u)){
    if(z.slow){measure(state,z.source,'wake','enemyPatchSeconds',dt);u.effects||={};if(!(u.effects.slowUntil>state.time&&u.effects.slowStrength>.18)){u.effects.slowStrength=.18;u.effects.slowUntil=state.time+.15;}continue;}
    if(groundProtected(state,u)||wakeSafe(state,u))continue;
-   hits.push({source:z.source,target:u,rawDamage:z.dps*dt,damage:z.dps*dt,indirect:true,moduleDamage:{hazardous:z.dps*dt}});
+   if(z.spellSlow){u.effects||={};if(!(u.effects.slowUntil>state.time&&u.effects.slowStrength>z.spellSlow)){u.effects.slowStrength=z.spellSlow;u.effects.slowUntil=state.time+.15;}}
+   hits.push({source:z.source,target:u,rawDamage:z.dps*dt,damage:z.dps*dt,indirect:true,moduleDamage:{[z.spellKey||'hazardous']:z.dps*dt}});
   }
  }
  return hits;

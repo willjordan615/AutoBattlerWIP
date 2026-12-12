@@ -57,6 +57,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
  return {shots,melee,incoming,close,engaging,retreating,finish,endangeredAllies,now};
 }
 export function reactToThreat(state,u,target,st,context){
+ if(u.suppressedUntil>state.time||u.stasisUntil>state.time||u.cast)return;
  const cds=u.reactionCd||(u.reactionCd={}),now=state.time,recognition=opportunitiesEnabled(state,u,'reaction');
  const ready=k=>(cds[k]||0)<=now;
  const activate=(key,duration,cooldown)=>{
@@ -150,6 +151,7 @@ export function reactToThreat(state,u,target,st,context){
 // Utility upgrades add a second use window, not a stronger teleport.
 export function utilityCooldown(base,copies){return base/Math.min(2,Math.max(1,copies||1))}
 export function utilityMove(state,u,target,st,dt,enemies,context){
+ if(u.suppressedUntil>state.time||u.stasisUntil>state.time||u.cast)return false;
  const cds=u.mobilityCd||(u.mobilityCd={}),now=state.time,burst=st.speed*.4*UTILITY_MOVE_SCALE;
  // A second copy provides twice the use frequency without longer teleports.
  const ready=key=>(cds[key]||0)<=now;

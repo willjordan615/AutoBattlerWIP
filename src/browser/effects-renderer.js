@@ -56,6 +56,10 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   drawWeaponGlow(ctx,[weaponPoint(u,now,false)],u.chassis.mods,now,animate,.85);
  }
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate,true);
+ for(const u of units){if(u.hp<=0)continue;
+  if(u.stasisUntil>now||u.cast){ctx.save();ctx.strokeStyle=u.stasisUntil>now?'#bde9ff':'#e7cdff';ctx.globalAlpha=.68;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,u.y,24,13,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  if(u.tether){const target=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(target){ctx.save();ctx.strokeStyle='#b394ee';ctx.globalAlpha=.64;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(u.x,u.y-12);ctx.lineTo(target.x,target.y-12);ctx.stroke();ctx.restore();}}
+ }
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));

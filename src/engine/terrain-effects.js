@@ -18,6 +18,7 @@ export function prepareTerrainStep(state){
 }
 const inside=terrainContains;
 function damage(state,u,value,ability){
+ if(u.stasisUntil>state.time)return;
  const applied=Math.min(u.hp,value);
  if(!(applied>0))return;
  u.hp=Math.max(0,u.hp-applied);

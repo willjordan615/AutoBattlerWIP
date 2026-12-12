@@ -22,6 +22,7 @@ const TRAITS_BY_CARD={
  'utility:coordinated':{teamwork:1,survival:.4},'utility:dash':{mobility:1},'utility:dodge':{survival:1,mobility:.5},
  'utility:backstep':{survival:.8,mobility:.65},'utility:flank':{mobility:1,coverage:.25},
  'attack:disengage':{survival:1,mobility:.7},'utility:intercept':{teamwork:1,mobility:.5},
+ 'utility:hook':{control:1,teamwork:.5},'utility:whirlwind':{coverage:1},'utility:phantom':{focusFire:1},'utility:quake':{control:1,coverage:1},'utility:suppress':{control:1},'utility:exchange':{control:1,teamwork:.7},'utility:tether':{focusFire:1,control:.4},'utility:echo':{focusFire:1},'utility:ricochetstep':{coverage:1,mobility:.4},'utility:hex':{control:1},'utility:stasis':{survival:1},'utility:mirror':{teamwork:1,coverage:.5},'utility:summon':{coverage:1,teamwork:.5},'utility:enlarge':{teamwork:1,survival:.4},
  'attack:followthrough':{mobility:1,coverage:.3},
  'passive:regen':{survival:1},'passive:bulwark':{survival:1,teamwork:.2},
  'passive:haste':{mobility:1},'passive:focus':{focusFire:1},
@@ -71,7 +72,7 @@ export function evaluateDraftLegacy(player,card,chassisIndex=0,passiveSlot=0,pre
   const has=k=>slots.includes(k),stack=k=>m[k]||0;
   add(parts,'Base usefulness',BASE[card.kind]?.[card.key]??21);
   if(card.key==='pathfinder')add(parts,'Equipped movement utility recharge',Math.min(8,slots.filter(k=>['dash','dodge','backstep','flank','intercept'].includes(k)).length*5)-2);
-  if(card.kind==='utility'&&card.key!=='coordinated'&&unit.tactics?.pathfinder)add(parts,'Pathfinder recharge synergy',4);
+  if(card.kind==='utility'&&['dash','dodge','backstep','flank','intercept'].includes(card.key)&&unit.tactics?.pathfinder)add(parts,'Pathfinder recharge synergy',4);
   if(card.key==='recuperation')add(parts,'Regeneration recovery synergy',has('regen')?5:-4);
   if(card.key==='regen'&&unit.tactics?.recuperation)add(parts,'Recuperation synergy',5);
   if(COOPERATIVE_KEYS.has(card.key))add(parts,'Available allies',count>1?3:-8);

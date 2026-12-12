@@ -96,7 +96,7 @@ function castTarget(state,u,key,target,st,enemies,awareness){
  case 'echo':return !u.echoPending&&!(u.echoUntil>now)&&target&&distance(u,target)<=st.range+25&&clearLine(u,target,state.arena)?target:null;
  case 'ricochetstep':return near.length>=2?near[0]:null;
  case 'hex':return near.find(v=>morphologyTier(v)>=0&&!(v.spellMorphUntil>now))||null;
- case 'stasis':return (awareness.incoming>=Math.max(8,u.hp*.24)||u.hp/u.maxHp<.25&&awareness.close>=2)?u:null;
+ case 'stasis':return (awareness.incoming>=Math.max(8,u.hp*.24)||u.hp/u.maxHp<.25&&awareness.close.length>=2)?u:null;
  case 'mirror':return allies(state,u).find(a=>a.type!==u.type&&distance(u,a)<=160&&near.some(v=>attackLine(u,v,state.arena,{...st,delivery:stats(a).delivery})&&distance(u,v)<=stats(a).range))||null;
  case 'summon':return target&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)&&summonPoint(state,u,target)?u:null;
  case 'enlarge':return allies(state,u).filter(a=>visible(state,u,a,def.range)&&morphologyTier(a)<=0&&!(a.spellMorphUntil>now)).sort((a,b)=>stats(b).damage-stats(a).damage||a.id-b.id)[0]||null;

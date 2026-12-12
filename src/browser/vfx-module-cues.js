@@ -1,6 +1,7 @@
 // Short, bounded Canvas cues for actual resolved module activations. No engine mutation.
 import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-12-11-kagi-fort-5927';
 import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-11-kagi-fort-5927';
+import {CAST_UTILITIES} from '../engine/cast-definitions.js?v=engine-360-r16';
 const TAU=Math.PI*2;
 export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosmetics=()=>null){
  const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,animate,{id});
@@ -10,7 +11,13 @@ export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosme
  const star=(x,y,r,pal,angle=0)=>{ctx.globalAlpha=fade*.88;ctx.fillStyle=pal.highlight;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+angle,d=r*(i%2?.25:1);const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();softFill(ctx,pal.highlight,fade*.88,Math.max(2,r*.28));};
  const angle=Number.isFinite(e.angle)?e.angle:0;
  ctx.save();
- if(e.cue==='enhancedHit'){
+ if(e.cue==='castUtility'){
+  const key=e.ability,source=at(e.x,e.y,e.sourceId),target=at(e.toX??e.x,e.toY??e.y,e.targetId),p=color(key,['stasis','enlarge','summon'].includes(key)?'frost':'arcane');
+  const wind=e.phase==='windup',fizzle=e.phase==='fizzle';
+  ring(source.x,source.y,(wind?18+8*t:14+20*t)*s,(wind?10+6*t:9+12*t)*s,0,p.primary,fade*.9,2.5);
+  if(!wind&&!fizzle){star(target.x,target.y,13*s,p);if(e.sourceId!==e.targetId){ctx.beginPath();ctx.moveTo(source.x,source.y);ctx.lineTo(target.x,target.y);softStroke(ctx,p.highlight,2.5,fade*.8);}}
+  if(wind){ctx.globalAlpha=.95;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=p.highlight;ctx.fillText(CAST_UTILITIES[key]?.name||key,source.x,source.y-34);}
+ }else if(e.cue==='enhancedHit'){
   const cues=e.cues||[],has=k=>cues.includes(k);
   if(has('precision'))star(b.x,b.y,12*s,color('precision','ivory'),.2);
   if(has('momentum')){const p=color('momentum','ivory'),len=(10+Math.min(15,e.momentum||0)*1.2)*s;ctx.globalAlpha=fade*.8;ctx.strokeStyle=p.primary;ctx.lineWidth=3;ctx.beginPath();for(const off of [-5,5]){const x=b.x-Math.sin(angle)*off*s,y=b.y+Math.cos(angle)*off*s;ctx.moveTo(x-Math.cos(angle)*len,y-Math.sin(angle)*len);ctx.lineTo(x+Math.cos(angle)*len*.45,y+Math.sin(angle)*len*.45);}softStroke(ctx,p.primary,3,fade*.8);}

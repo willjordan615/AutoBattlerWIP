@@ -21,7 +21,7 @@ export function interceptRange(u,min=64){
  return Math.max(min,unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35)*(copies===2?1.5:1);
 }
 function eligible(state,u,ally){
- return u!==ally&&u.hp>0&&u.owner===ally.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&
+ return u!==ally&&u.hp>0&&!(u.stasisUntil>state.time)&&!(u.suppressedUntil>state.time)&&!u.cast&&u.owner===ally.owner&&u.chassis.mods.intercept>0&&reactiveIntercept(state,u)&&
   (u.mobilityCd?.intercept||0)<=state.time&&u.revisedMobilityAt!==state.time&&
   !(u.evadingUntil>state.time)&&!(u.ricochetStunUntil>state.time)&&!u.interceptHold;
 }
@@ -86,7 +86,7 @@ export function forecastInterceptContact(state,shot,from,to,travel){
  const end={x:from.x+shot.vx*reach,y:from.y+shot.vy*reach};
  let next=null;
  for(const ally of state.units){
-  if(ally.hp<=0||ally.owner===shot.owner||shot.hitIds.has(ally.id))continue;
+  if(ally.hp<=0||ally.stasisUntil>state.time||ally.owner===shot.owner||shot.hitIds.has(ally.id))continue;
   const t=segmentCircleHit(from,end,ally,radiusOf(ally)+shot.radius);
   if(t===null)continue;
   if(!next||t<next.t)next={ally,t};

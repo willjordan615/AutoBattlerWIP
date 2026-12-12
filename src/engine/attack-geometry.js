@@ -9,7 +9,7 @@ export function meleeAttackTargets(state,u,angle,st,actors=state.units){
  const lanes=Array.from({length:laneCount},(_,i)=>angle+(i===0?0:(i%2?1:-1)*Math.ceil(i/2)*laneSpacing));
  const candidates=[];
  for(const enemy of actors){
-  if(enemy.owner===u.owner||enemy.hp<=0||!clearLine(u,enemy,state.arena))continue;
+  if(enemy.owner===u.owner||enemy.hp<=0||enemy.stasisUntil>state.time||!clearLine(u,enemy,state.arena))continue;
   const d=distance(u,enemy),reach=st.range+st.area*9+radiusOf(enemy);
   if(d>reach||d<1e-7)continue;
   const bearing=Math.atan2(enemy.y-u.y,enemy.x-u.x);
@@ -33,7 +33,7 @@ export function staticAttackContacts(state,u,p,target,st,known){
   const end={x:p.x+Math.cos(heading)*st.range,y:p.y+Math.sin(heading)*st.range};
   const contacts=[];
   for(const e of known){
-   if(e.hp<=0||e.owner===u.owner)continue;
+   if(e.hp<=0||e.stasisUntil>state.time||e.owner===u.owner)continue;
    const t=segmentCircleHit(p,end,e,radius+radiusOf(e));
    if(t===null)continue;
    const q={x:p.x+(end.x-p.x)*t,y:p.y+(end.y-p.y)*t};

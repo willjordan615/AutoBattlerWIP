@@ -112,6 +112,7 @@ export function planTerrainRoute(state,u,goal){
 // Revalidate the actual game action at execution, including body clearance,
 // cooldown and destination safety. Never treat a speculative edge as walking.
 export function executeRouteDash(state,u,step){
+ if(u.suppressedUntil>state.time||u.stasisUntil>state.time||u.cast)return false;
  if(!step||step.kind!=='dash'||!eligible(state,u)||u.attack||u.tauntedUntil>state.time||u.followthroughCommit?.until>state.time||u.disengageUntil>state.time||u.revisedMobilityAt===state.time||(u.mobilityCd?.dash||0)>state.time)return false;
  if(distance(u,step.from)>4||distance(u,step.point)>dashRange(u)+1e-6||!legalBalancedLanding(state,u,step.point,'dash')||groundDanger(state,u,step.point)>.01)return false;
  const old=copy(u);u.x=step.point.x;u.y=step.point.y;bound(u,state.arena);
@@ -125,6 +126,7 @@ export function executeRouteDash(state,u,step){
 // Both combat and exploration use a short-lived plan, independently of
 // ordinary target navigation. Replan on changing goals/patch expiration.
 export function routeAction(state,u,goal,dt){
+ if(u.suppressedUntil>state.time||u.stasisUntil>state.time||u.cast)return null;
  if(!state.arena.terrain?.length&&!state.zones?.some(z=>z.slow&&z.owner===u.owner))return null;
  let plan=u.assistedRoute;
  if(!plan||distance(plan.goal,goal)>24||state.time>=plan.until){

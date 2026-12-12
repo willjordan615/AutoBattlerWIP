@@ -2,6 +2,20 @@
 // its existing effect-specific palette. No raster or network assets.
 import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,PASSIVE_MODULES,MORPHOLOGY_MODULES} from '../engine/module-registry.js?v=engine-360-r16';
 export const MODULE_GLYPHS=Object.freeze({
+"hook":"M3 4v11a6 6 0 0 0 12 0v-3 M11 12h4v4 M3 4h12",
+"whirlwind":"M12 3a9 9 0 1 1-9 9 M3 8v4h4 M12 7a5 5 0 1 1-5 5",
+"phantom":"M4 20V11a8 8 0 0 1 16 0v9l-4-3-4 3-4-3Z M9 10h1 M14 10h1",
+"quake":"M2 7l7 4-3 5 8-2 2 7 M15 3l-3 6 7 3-2 6 M2 21h20",
+"suppress":"M3 3l18 18 M12 2v6 M12 16v6 M2 12h6 M16 12h6",
+"exchange":"M3 7h18l-4-4 M21 7l-4 4 M21 17H3l4-4 M3 17l4 4",
+"tether":"M3 9a5 5 0 0 1 7-5l4 4-7 7a5 5 0 0 1-4-6Z M21 15a5 5 0 0 1-7 5l-4-4 7-7a5 5 0 0 1 4 6Z",
+"echo":"M4 6l6 6-6 6 M11 6l6 6-6 6 M18 6l4 6-4 6",
+"ricochetstep":"M2 19 9 5l6 13 7-13 M17 5h5v5",
+"hex":"M12 2 22 8v8l-10 6L2 16V8Z M7 7l10 10 M7 17 17 7",
+"stasis":"M6 3v18 M18 3v18 M3 3h18 M3 21h18 M6 5l12 14 M18 5 6 19",
+"mirror":"M12 2v20 M9 5 2 12l7 7Z M15 5l7 7-7 7Z",
+"summon":"M3 20h18 M7 20V9a5 5 0 0 1 10 0v11 M9 10h1 M14 10h1 M10 15h4",
+"enlarge":"M12 21V3 M6 9l6-6 6 6 M3 14h4v7H3Z M17 14h4v7h-4Z",
  "bruiser": "M5 4 12 2l7 2v8q0 6-7 10-7-4-7-10Z M12 6v11 M8 10h8",
  "rogue": "M4 20 6 12l6-9 6 9 2 8-8 2Z M6 12l6 2 6-2 M9 17h6",
  "ranged": "M5 3q19 9 0 18L9 12Z M3 12h18 M17 8l4 4-4 4",

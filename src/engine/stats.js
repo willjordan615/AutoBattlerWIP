@@ -12,7 +12,7 @@ export function coordinationStacks(u){return Number((u.chassis.mods.coordinated|
 // Preserve the health fraction: removing the bonus cannot itself eliminate a fighter.
 export function syncLivingAllies(state){
  const counts=[];
- for(const u of state.units)if(u.hp>0&&!u.summonedBy&&u.summonedBy!==0)counts[u.owner]=(counts[u.owner]||0)+1;
+ for(const u of state.units)if(u.hp>0&&u.summonedBy==null)counts[u.owner]=(counts[u.owner]||0)+1;
  for(const u of state.units){
   const before=coordinationStacks(u);
   u.livingAllies=Math.max(0,(counts[u.owner]||0)-Number(u.hp>0&&u.summonedBy==null));
