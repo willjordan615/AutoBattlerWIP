@@ -1,6 +1,7 @@
 // Shared ground effects. Geometry is independent from ground activation.
 import {runtimeTerrainLayers,terrainAt,terrainActive,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
 import {groundProtected,wakeSafe,unprotectedTerrainSegments} from './terrain-mobility.js?v=engine-360-r16';
+import {hexDamageMultiplier} from './cast-definitions.js?v=engine-360-r16';
 import {resolveResistance} from './stats.js?v=engine-360-r16';
 
 export function prepareTerrainStep(state){
@@ -19,7 +20,7 @@ export function prepareTerrainStep(state){
 const inside=terrainContains;
 function damage(state,u,value,ability){
  if(u.stasisUntil>state.time)return;
- const applied=Math.min(u.hp,value);
+ const applied=Math.min(u.hp,value*hexDamageMultiplier(state,u));
  if(!(applied>0))return;
  u.hp=Math.max(0,u.hp-applied);
  if(u.combatStats)u.combatStats.damageTaken+=applied;

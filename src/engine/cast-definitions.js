@@ -2,10 +2,10 @@
 export const CAST_UTILITIES=Object.freeze({
  "hook": {
   "name": "Hook",
-  "cast": 0.3,
+  "cast": 0.15,
   "cooldown": 6,
   "range": 150,
-  "description": "Pull a visible opponent up to 72 units toward the caster. Uses physical wall and base clearance; best for bringing a foe into allied melee reach."
+  "description": "Pull an opponent up to 72 units toward the caster and stun for 0.4 seconds, interrupting unfinished actions. Uses existing engagement and pursuit appraisal."
  },
  "whirlwind": {
   "name": "Whirlwind",
@@ -23,7 +23,7 @@ export const CAST_UTILITIES=Object.freeze({
  },
  "quake": {
   "name": "Quake",
-  "cast": 0.4,
+  "cast": 0.2,
   "cooldown": 7,
   "range": 155,
   "description": "Create a 54-unit radius damaging ground zone for 2.5 seconds (4 damage/sec and 20% slow)."
@@ -40,7 +40,7 @@ export const CAST_UTILITIES=Object.freeze({
   "cast": 0.4,
   "cooldown": 8,
   "range": 135,
-  "description": "Exchange positions with a visible opponent when both destinations and the route are physically legal. Prefer valuable formation disruptions."
+  "description": "Swap with a backline or withdrawing opponent to improve a living teammate's attack access. Never casts solo; rechecks engagement benefit and physical legality on release."
  },
  "tether": {
   "name": "Tether",
@@ -56,33 +56,19 @@ export const CAST_UTILITIES=Object.freeze({
   "range": 0,
   "description": "Prepare an echo of the next basic attack. The repeated attack occurs 0.30 seconds after release at 55% damage, if access remains."
  },
- "ricochetstep": {
-  "name": "Ricochet Step",
-  "cast": 0.35,
-  "cooldown": 7,
-  "range": 70,
-  "description": "Step between up to three already nearby opponents, dealing 45% damage at each legal contact. Cannot be used as a long-range engagement dash."
- },
  "hex": {
   "name": "Hex",
   "cast": 0.35,
   "cooldown": 7,
   "range": 145,
-  "description": "Temporarily Shrink a visible opponent for 3 seconds. Uses existing morphology statistics and preserves health percentage."
+  "description": "Temporarily Shrink a visible opponent for 3 seconds. Takes 50% increased damage during Hex; preserves health percentage. Amplification does not stack."
  },
  "stasis": {
   "name": "Stasis",
-  "cast": 0.3,
+  "cast": 0.1,
   "cooldown": 8,
   "range": 0,
   "description": "Enter stasis for 1.15 seconds: cannot move or act and cannot be targeted or damaged. Ordinary physical terrain and collision still exist."
- },
- "mirror": {
-  "name": "Mirror",
-  "cast": 0.35,
-  "cooldown": 6,
-  "range": 160,
-  "description": "Borrow a living ally's basic attack pattern for one 70% damage attack. Uses the caster's own damage and modifiers; does not copy the ally's equipment."
  },
  "summon": {
   "name": "Summon Withered",
@@ -104,3 +90,5 @@ export const isCastUtility=key=>Object.hasOwn(CAST_UTILITIES,key);
 export const castCooldown=(key,copies=1)=>CAST_UTILITIES[key].cooldown/(copies>1?1.5:1);
 export const castSuppressed=(state,u)=>(u.suppressedUntil||0)>state.time;
 export const inStasis=(state,u)=>(u.stasisUntil||0)>state.time;
+
+export const hexDamageMultiplier=(state,u)=>u.hexUntil>state.time?1.5:1;

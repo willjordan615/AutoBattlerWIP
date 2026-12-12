@@ -20,7 +20,7 @@ function fixture(key){
  return {b,u,ally,t,other};
 }
 test('all cast cards equip, describe, stack and occupy ordinary utility slots',()=>{
- assert.equal(CAST_KEYS.length,14);
+ assert.equal(CAST_KEYS.length,12);
  for(const key of CAST_KEYS){
   const card=catalog.find(c=>c.kind==='utility'&&c.key===key);assert.ok(card,key);
   assert.match(cardDetail(card),/Cast /);assert.match(cardSummary(card),/cast/);
@@ -47,7 +47,7 @@ test('every spell commits a windup and releases through real shared simulation',
   assert.ok(b.visualEvents.some(e=>e.ability===key&&e.phase==='release'),key+' releases');
   assert.equal(JSON.stringify(b.players),before,key+' does not mutate draft');
   switch(key){
-   case 'hook':assert.ok(t.x<420);break;
+   case 'hook':assert.ok(t.x<420);assert.ok(t.ricochetStunUntil>b.time+.39);break;
    case 'whirlwind':assert.equal(attacks.length,2);break;
    case 'phantom':assert.equal(attacks.length,1);break;
    case 'quake':assert.equal(b.zones[0].spellKey,key);break;
@@ -55,10 +55,8 @@ test('every spell commits a windup and releases through real shared simulation',
    case 'exchange':assert.equal(u.x,420);assert.equal(t.x,300);break;
    case 'tether':assert.equal(u.tether.targetId,t.id);castAftermath(b,STEP,attacks);assert.ok(attacks.length);break;
    case 'echo':assert.ok(u.echoUntil>b.time);break;
-   case 'ricochetstep':assert.ok(attacks.length>=1);break;
-   case 'hex':assert.equal(morphologyTier(t),-1);break;
+   case 'hex':assert.equal(morphologyTier(t),-1);assert.equal(t.hexUntil,b.time+3);break;
    case 'stasis':assert.ok(u.stasisUntil>b.time);break;
-   case 'mirror':assert.ok(b.projectiles.length||attacks.length);break;
    case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,28);assert.equal(teamPercent(b,0),1);u.hp=0;advanceCastEffects(b);assert.equal(s.hp,0);break;}
    case 'enlarge':assert.equal(morphologyTier(ally),1);break;
   }
@@ -74,4 +72,11 @@ test('all glossary fixtures run the actual combat tick and remain finite',()=>{
   const card=catalog.find(c=>c.key===key&&c.kind==='utility'),b=createGlossaryBattle(card);
   for(let i=0;i<180;i++){tick(b,STEP);assert.ok(b.units.every(u=>Number.isFinite(u.hp+u.x+u.y+u.maxHp)),key);}
  }
+});
+
+test('Exchange refuses solo casts and fizzles when the last ally falls',()=>{
+ const {b,u,ally,t,other}=fixture('exchange');ally.x=300;ally.y=215;ally.hp=0;
+ assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),false);
+ ally.hp=ally.maxHp;assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),true);
+ ally.hp=0;b.time=u.cast.until;advanceCast(b,u,[]);assert.equal(u.x,300);assert.equal(t.x,420);
 });

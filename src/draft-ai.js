@@ -22,7 +22,7 @@ const TRAITS_BY_CARD={
  'utility:coordinated':{teamwork:1,survival:.4},'utility:dash':{mobility:1},'utility:dodge':{survival:1,mobility:.5},
  'utility:backstep':{survival:.8,mobility:.65},'utility:flank':{mobility:1,coverage:.25},
  'attack:disengage':{survival:1,mobility:.7},'utility:intercept':{teamwork:1,mobility:.5},
- 'utility:hook':{control:1,teamwork:.5},'utility:whirlwind':{coverage:1},'utility:phantom':{focusFire:1},'utility:quake':{control:1,coverage:1},'utility:suppress':{control:1},'utility:exchange':{control:1,teamwork:.7},'utility:tether':{focusFire:1,control:.4},'utility:echo':{focusFire:1},'utility:ricochetstep':{coverage:1,mobility:.4},'utility:hex':{control:1},'utility:stasis':{survival:1},'utility:mirror':{teamwork:1,coverage:.5},'utility:summon':{coverage:1,teamwork:.5},'utility:enlarge':{teamwork:1,survival:.4},
+ 'utility:hook':{control:1,teamwork:.5},'utility:whirlwind':{coverage:1},'utility:phantom':{focusFire:1},'utility:quake':{control:1,coverage:1},'utility:suppress':{control:1},'utility:exchange':{control:1,teamwork:.7},'utility:tether':{focusFire:1,control:.4},'utility:echo':{focusFire:1},'utility:hex':{control:1},'utility:stasis':{survival:1},'utility:summon':{coverage:1,teamwork:.5},'utility:enlarge':{teamwork:1,survival:.4},
  'attack:followthrough':{mobility:1,coverage:.3},
  'passive:regen':{survival:1},'passive:bulwark':{survival:1,teamwork:.2},
  'passive:haste':{mobility:1},'passive:focus':{focusFire:1},

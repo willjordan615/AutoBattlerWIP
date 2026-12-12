@@ -5,7 +5,7 @@ import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terra
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
 import {isShambler,shamblerTarget,stepShambler} from './shambler-ai.js?v=engine-360-r16';
 import {advanceCastEffects,advanceCast,considerCast,expireSummons,castAftermath} from './cast-utilities.js?v=engine-360-r16';
-import {inStasis,castSuppressed} from './cast-definitions.js?v=engine-360-r16';
+import {inStasis,castSuppressed,hexDamageMultiplier} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -222,6 +222,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0).map(u=>u.owner))
    const prevented=Math.max(0,Math.max(1,raw-base)-a.damage);
    a.target.combatStats.prevented+=prevented;
   }
+  const hexFactor=hexDamageMultiplier(state,a.target);if(hexFactor>1&&a.damage>0){const extra=a.damage*(hexFactor-1);a.damage*=hexFactor;const hexer=state.units.find(v=>v.id===a.target.hexSourceId);if(hexer)measure(state,hexer,'hex','nominalAmplifiedDamage',extra);}
   if(a.projectile&&a.source.combatStats)a.source.combatStats.hits++;
   if(a.target.shieldUntil>state.time&&a.target.shield>0){const absorbed=Math.min(a.target.shield,a.damage);a.target.shield-=absorbed;a.damage-=absorbed;if(absorbed>0)state.visualEvents.push({kind:'moduleCue',cue:a.target.shield<=0?'shieldBreak':'shieldAbsorb',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner,angle:Math.atan2(a.source.y-a.target.y,a.source.x-a.target.x),value:absorbed});if(state.moduleTelemetry){const source=state.units.find(u=>u.id===a.target.shieldSource);if(source)measure(state,source,'aegis','damageAbsorbed',absorbed);}}
   const prior=totals.get(a.target)||0;

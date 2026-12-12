@@ -59,6 +59,6 @@ export const TARGET_STAT_BONUSES=Object.freeze({
  ...Object.fromEntries(Object.entries(TACTIC_DEFINITIONS).map(([key,value])=>[key,value.stats]))
 });
 export const PASSIVE_MODULES=['regen','bulwark','haste','focus','retaliation','aegis','inspiration','anchor','wake','repulsion'];
-export const COOPERATIVE_KEYS=new Set(['expose','guardian','vanguard','coordinator','intercept','rally','resonance','aegis','inspiration','mirror','enlarge']);
+export const COOPERATIVE_KEYS=new Set(['expose','guardian','vanguard','coordinator','intercept','rally','resonance','aegis','inspiration','exchange','enlarge']);
 
 export const MORPHOLOGY_MODULES=['growth','shrink'];

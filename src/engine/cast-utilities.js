@@ -8,6 +8,10 @@ import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
+import {attackAccess,routeReachTime} from './engagement-route.js?v=engine-360-r16';
+import {positionScore} from './positioning.js?v=engine-360-r16';
+import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
+import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 const alive=(state,u)=>u?.hp>0&&!inStasis(state,u);
 const visible=(state,u,v,range)=>alive(state,v)&&distance(u,v)<=range&&clearLine(u,v,state.arena);
@@ -72,6 +76,45 @@ function hookDestination(state,u,t){
  }
  return null;
 }
+// Reuse the same attack-access, route-time and safety appraisal as existing
+// pursuit utilities. Evaluate a relocated opponent rather than pretending
+// the caster is moving when Hook is used. No change to ordinary AI.
+function pursuitGain(state,a,target,from,to,afterTarget,castTime){
+ const st=stats(a),cooldown=Math.max(0,a.cd||0);
+ const before=routeReachTime(state,a,from,target,st);
+ const after=routeReachTime(state,a,to,afterTarget,st);
+ if(!Number.isFinite(after))return -Infinity;
+ const saved=Math.min(3,Math.max(cooldown,Number.isFinite(before)?before:4)-Math.max(cooldown,after)-castTime);
+ const newAccess=!attackAccess(state,from,target,st)&&attackAccess(state,to,afterTarget,st);
+ return saved+(newAccess?.35:0);
+}
+function backing(state,u,t){
+ const d=distance(u,t),v=t.intent||t.move||{x:0,y:0};
+ return t.disengageUntil>state.time||((t.x-u.x)*v.x+(t.y-u.y)*v.y)/Math.max(1,d)>.35||
+ t.type==='ranged'||state.units.some(a=>a!==t&&a.owner===t.owner&&alive(state,a)&&distance(u,a)+24<d);
+}
+function displacementScore(state,u,t,key,p,enemies){
+ const team=allies(state,u),cast=CAST_UTILITIES[key].cast;
+ if(key==='exchange'&&(!team.length||!backing(state,u,t)||!exchangeLegal(state,u,t)))return -Infinity;
+ const relocated={...t,x:p.x,y:p.y},destination=key==='exchange'?{x:t.x,y:t.y}:u;
+ const own=key==='hook'?pursuitGain(state,u,t,u,u,relocated,cast):0;
+ const support=Math.max(0,...team.map(a=>pursuitGain(state,a,t,a,a,relocated,cast)));
+ if(key==='exchange'&&support<.18)return -Infinity;
+ if(key==='hook'&&Math.max(own,support)<.18)return -Infinity;
+ const afterEnemies=enemies.map(e=>e===t?relocated:e);
+ const gain=positionScore(state,u,relocated,destination,stats(u),afterEnemies)-positionScore(state,u,t,u,stats(u),enemies);
+ const risk=balancedThreat(state,u,stats(u),destination,.35)-balancedThreat(state,u,stats(u),u,.35);
+ if(groundDanger(state,u,destination,.8)>Math.max(1,u.hp*.06,groundDanger(state,u,u,.8)))return -Infinity;
+ // Preserve existing positioning preferences and reject major new exposure.
+ if(risk>Math.max(6,u.hp*.15))return -Infinity;
+ // Hook on an already accessible target must actually help an ally or pursuit.
+ return Math.max(own,support)+support*.35+Math.max(-.65,Math.min(.65,gain))*.3-Math.max(0,risk)/Math.max(15,u.hp)+(key==='hook'&&backing(state,u,t)?.15:0);
+}
+function displacementTarget(state,u,key,near,enemies){
+ return near.map(t=>{const p=key==='hook'?hookDestination(state,u,t):u;
+  return {t,score:p?displacementScore(state,u,t,key,p,enemies):-Infinity};})
+ .filter(v=>v.score>.12).sort((a,b)=>b.score-a.score||a.t.id-b.t.id)[0]?.t||null;
+}
 function hasActivated(v){
  return v.chassis.passives.some(k=>CAST_KEYS.includes(k)||['dash','dodge','backstep','flank','intercept','bulwark','haste','focus','aegis','anchor','repulsion'].includes(k));
 }
@@ -80,24 +123,16 @@ function castTarget(state,u,key,target,st,enemies,awareness){
  const near=enemies.filter(v=>visible(state,u,v,def.range||st.range));
  const pick=near.includes(target)?target:near[0];
  switch(key){
- case 'hook':{
-  // Bring an opponent into effective melee reach, not onto an exposed archer.
-  const melee=[u,...allies(state,u)].filter(v=>v.type!=='ranged');
-  return near.find(v=>{const p=hookDestination(state,u,v);return p&&melee.some(a=>distance(a,v)>stats(a).range+5&&distance(a,p)<=stats(a).range+8);});
- }
+ case 'hook':return displacementTarget(state,u,key,near,enemies);
  case 'whirlwind':return near.length>=2||near.length&&u.cd>.25?near[0]:null;
  case 'phantom':return pick;
  case 'quake':return near.find(v=>distance(v,u)<=st.range+35||near.some(a=>a!==v&&distance(a,v)<54))||null;
  case 'suppress':return near.find(v=>hasActivated(v)&&!(v.suppressedUntil>now))||null;
- case 'exchange':return near.find(v=>exchangeLegal(state,u,v)&&
-  ((v.type==='ranged'&&allies(state,u).some(a=>a.type!=='ranged'&&distance(a,u)<stats(a).range+12&&distance(a,v)>stats(a).range))||
-  (u.type==='ranged'&&enemies.some(e=>e!==v&&distance(e,u)<65)&&enemies.filter(e=>e!==v&&distance(e,v)<65).length===0)))||null;
+ case 'exchange':return displacementTarget(state,u,key,near,enemies);
  case 'tether':return !u.tether&&pick;
  case 'echo':return !u.echoPending&&!(u.echoUntil>now)&&target&&distance(u,target)<=st.range+25&&clearLine(u,target,state.arena)?target:null;
- case 'ricochetstep':return near.length>=2?near[0]:null;
- case 'hex':return near.find(v=>morphologyTier(v)>=0&&!(v.spellMorphUntil>now))||null;
+ case 'hex':return near.find(v=>!(v.hexUntil>now))||null;
  case 'stasis':return (awareness.incoming>=Math.max(8,u.hp*.24)||u.hp/u.maxHp<.25&&awareness.close.length>=2)?u:null;
- case 'mirror':return allies(state,u).find(a=>a.type!==u.type&&distance(u,a)<=160&&near.some(v=>attackLine(u,v,state.arena,{...st,delivery:stats(a).delivery})&&distance(u,v)<=stats(a).range))||null;
  case 'summon':return target&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)&&summonPoint(state,u,target)?u:null;
  case 'enlarge':return allies(state,u).filter(a=>visible(state,u,a,def.range)&&morphologyTier(a)<=0&&!(a.spellMorphUntil>now)).sort((a,b)=>stats(b).damage-stats(a).damage||a.id-b.id)[0]||null;
  default:return null;
@@ -116,7 +151,7 @@ export function considerCast(state,u,target,st,enemies,awareness){
   if(!selected)continue;
   // Prefer completing a ready ordinary attack to optional single-target
   // damage spells. Defensive, control and area spells remain independent.
-  if(['phantom','tether','echo','mirror'].includes(key)&&u.cd<=0&&target&&distance(u,target)<=st.range&&attackLine(u,target,state.arena,st))continue;
+  if(['phantom','tether','echo'].includes(key)&&u.cd<=0&&target&&distance(u,target)<=st.range&&attackLine(u,target,state.arena,st))continue;
   u.cast={key,targetId:selected.id,enemyId:target?.id,until:state.time+def.cast};
   u.mobilityCd[key]=state.time+castCooldown(key,u.chassis.mods[key]);
   stop(u);cue(state,u,key,'windup',selected,{castSeconds:def.cast});measure(state,u,key,'castStarted');return true;
@@ -142,7 +177,7 @@ function release(state,u,cast,attacks){
  const valid=visible(state,u,target,def.range||st.range),now=state.time;
  let done=false;
  switch(key){
- case 'hook':{const p=valid&&hookDestination(state,u,target);if(p){pushTo(state,target,p,key,u);done=true;}break;}
+ case 'hook':{const p=valid&&hookDestination(state,u,target);if(p){pushTo(state,target,p,key,u);target.ricochetStunUntil=Math.max(target.ricochetStunUntil||0,now+.4);target.attack=null;target.cast=null;target.followthroughCommit=null;delete target.followthroughStepStart;target.flankBonusPending=null;delete target.interceptHold;target.disengageUntil=0;stop(target);measure(state,u,key,'stunSeconds',.4);done=true;}break;}
  case 'whirlwind':{
   const id=state.nextAttackId++;
   for(const t of opponents(state,u))if(visible(state,u,t,def.range+radiusOf(t))){strike(state,u,t,st.damage*.65,attacks,id);done=true;}
@@ -153,29 +188,14 @@ function release(state,u,cast,attacks){
   state.zones.push({x:target.x,y:target.y,owner:u.owner,source:u,radius:54,dps:4,spellSlow:.20,spellKey:'quake',until:now+2.5});done=true;
  }break;
  case 'suppress':if(valid&&target.owner!==u.owner){target.suppressedUntil=now+1.8;target.cast=null;done=true;}break;
- case 'exchange':if(target&&exchangeLegal(state,u,target)){
+ case 'exchange':if(target&&displacementScore(state,u,target,key,u,opponents(state,u))>.12){
   const p={x:u.x,y:u.y},q={x:target.x,y:target.y};
   pushTo(state,u,q,key,u);pushTo(state,target,p,key,u);done=true;
  }break;
  case 'tether':if(valid&&target.owner!==u.owner){u.tether={targetId:target.id,until:now+2.4};done=true;}break;
  case 'echo':u.echoUntil=now+3;done=true;break;
- case 'ricochetstep':{
-  const candidates=opponents(state,u).filter(v=>visible(state,u,v,def.range)).sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id).slice(0,3);
-  const id=state.nextAttackId++;
-  for(const t of candidates){
-   if(distance(u,t)>def.range)continue;
-   const angle=Math.atan2(u.y-t.y,u.x-t.x),gap=radiusOf(u)+radiusOf(t)+6;
-   const p={x:t.x+Math.cos(angle)*gap,y:t.y+Math.sin(angle)*gap};
-   if(distance(u,p)>45||!legalMove(state,u,p))continue;
-   pushTo(state,u,p,key,u);strike(state,u,t,st.damage*.45,attacks,id);done=true;
-  }break;
- }
- case 'hex':if(valid&&target.owner!==u.owner){morph(state,target,-1,3);done=true;}break;
+ case 'hex':if(valid&&target.owner!==u.owner){morph(state,target,-1,3);target.hexUntil=now+3;target.hexSourceId=u.id;done=true;}break;
  case 'stasis':u.stasisUntil=now+1.15;u.attack=null;stop(u);done=true;break;
- case 'mirror':if(valid&&target.owner===u.owner&&enemy){
-  const copy=stats(target);
-  done=patternedAttack(state,u,enemy,{...st,range:copy.range,delivery:copy.delivery},target.type,.70,attacks);
- }break;
  case 'summon':{
   const p=summonPoint(state,u,enemy);
   if(p&&!state.units.some(v=>v.hp>0&&v.summonedBy===u.id)){
@@ -214,7 +234,7 @@ export function castAftermath(state,dt,attacks){
   if(u.echoPending?.at<=state.time){
    const pending=u.echoPending;u.echoPending=null;
    const target=state.units.find(v=>v.id===pending.targetId);
-   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction))cue(state,u,'echo','release',target);
+   if(!inStasis(state,u)&&patternedAttack(state,u,target,stats(u),u.type,.55,attacks,pending.direction)){cue(state,u,'echo','release',target);measure(state,u,'echo','echoAttackReleased');}
   }
  }
 }

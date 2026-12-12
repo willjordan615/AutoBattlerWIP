@@ -5,6 +5,7 @@ import {utilityRechargeSeconds,utilityRechargeCopies} from '../engine/tactical-a
 import {timingCooldown} from '../engine/utility-timing.js?v=engine-360-r16';
 import {interceptCooldown,interceptRange} from '../engine/intercept.js?v=engine-360-r16';
 import {TACTIC_DEFINITIONS} from '../engine/module-registry.js?v=engine-360-r16';
+import {CAST_UTILITIES} from '../engine/cast-definitions.js?v=engine-360-r16';
 const fmt=n=>String(Number(n.toFixed(2)));
 const units=b=>b.units.filter(u=>u.owner!==0);
 export function initialRule(card,b,control){
@@ -37,6 +38,12 @@ export function observeBenefit(card,b,previous=null){
  const enemies=units(b),allies=b.units.filter(a=>a.owner===0&&a!==u);
  const result=(label,value=1)=>({label,value,tick:b.tick});
  
+ if(CAST_UTILITIES[k]){
+  if(k==='echo')return tele.echoAttackReleased?result('Echo attack released',tele.echoAttackReleased):null;
+  if(k==='hook')return tele.stunSeconds?result('Opponent pulled and stunned for 0.4s',tele.stunSeconds):null;
+  if(k==='hex')return tele.nominalAmplifiedDamage?result(fmt(tele.nominalAmplifiedDamage)+' potential bonus damage from Hex',tele.nominalAmplifiedDamage):null;
+  return tele.castReleased?result(card.title+' successfully resolved · '+tele.castReleased+' cast(s)',tele.castReleased):null;
+ }
  if(card.kind==='unit')return result('Additional recruit deployed: '+card.title,b.players[0].squad.length-1);
  if(card.kind==='morphology')return result('Body radius '+fmt(s.radius)+' · max HP '+fmt(s.hp)+' · speed '+fmt(s.speed));
  if(k==='pathfinder'){
