@@ -24,7 +24,7 @@ const settings=loadSettings(),profile=renderProfile(settings),illustrated=settin
 const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=createParticleGPU(),gate=createFrameGate();
 let visual=null,prior=null,effects=[],identity=null,stamp=-1;
 const standees=createStandeeRenderer({onReady:()=>{if(run)draw();}});
-standees.setArmoryOutfits([readArmoryProfile()||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
+standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
 function resetPresentation(){
  identity=run.battle;stamp=identity.tick;motion.reset();health.reset(identity);defeats.reset();defeats.sync(identity);particles.clear();effects=[];prior=null;visual=motion.decorate(identity);standees.setAppearanceSeed(run.seed);gate.reset();
@@ -108,7 +108,8 @@ function drawDiagnostics(b){
 function draw(){
  if(!run||document.hidden)return;
  fullFieldBacking(canvas,profile.scale,headroom);
- const b=liveRenderBattle(prior,visual||run.battle,Math.min(1,acc/STEP));
+ const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,acc/STEP));
+ const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
  const args={battle:b,ctx,effects,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
  drawArena({...args,profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&!gpu.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
  canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
