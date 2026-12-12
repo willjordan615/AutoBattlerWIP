@@ -15,3 +15,13 @@ export function createAssetLifecycle({canTrim=()=>true}={}){
  }
  return {register,snapshot,cleanup};
 }
+
+// Map-compatible FIFO/LRU (callers can refresh recency with delete/set).
+// Weight is a stable decoded raster estimate; no browser GC or allocation probe.
+export class RasterCache extends Map{
+ constructor(maxBytes,weight=rgbaBytes){super();this.maxBytes=Math.max(0,maxBytes);this.weight=weight;this.bytes=0;this.weights=new Map();this.evictions=0;}
+ set(key,value){if(this.has(key))this.delete(key);const bytes=Math.max(0,Number(this.weight(value))||0);if(bytes>this.maxBytes)return this;super.set(key,value);this.weights.set(key,bytes);this.bytes+=bytes;while(this.bytes>this.maxBytes&&this.size){this.delete(this.keys().next().value);this.evictions++;}return this;}
+ delete(key){if(!this.has(key))return false;this.bytes-=this.weights.get(key)||0;this.weights.delete(key);return super.delete(key);}
+ clear(){super.clear();this.weights.clear();this.bytes=0;}
+ stats(){return {entries:this.size,estimatedBytes:this.bytes,budgetBytes:this.maxBytes,evictions:this.evictions};}
+}

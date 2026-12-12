@@ -1,4 +1,4 @@
-import {createResourceGovernor,sceneFps} from './resource-governor.js?v=2026-12-12-beta-602';
+import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-12-beta-602';
 import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-12-beta-602';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-12-beta-602';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-12-beta-602';
@@ -25,10 +25,10 @@ let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
 const settings=loadSettings(),governor=createResourceGovernor();let profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});const illustrated=settings.theme!=='classic',headroom=illustrated?ARENA_HEADROOM:0;
 const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=sharedGPU||createParticleGPU(),gate=createFrameGate();
 let visual=null,prior=null,effects=[],identity=null,stamp=-1;
-let disposed=false,raf=0,drawCount=0;const lifetime=new AbortController();
+let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
-function schedule(){if(!external&&!raf&&running()&&!document.hidden)raf=requestAnimationFrame(frame);}
-function playback(){previous=0;acc=0;gate.reset();governor.suspend();if(!running()||document.hidden){cancelAnimationFrame(raf);raf=0;}if(external)onPlaybackChange();else schedule();}
+function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
+function playback(){previous=0;acc=0;gate.reset();governor.suspend();if(!running()||document.hidden){clock.cancel();}if(external)onPlaybackChange();else schedule();}
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
@@ -122,7 +122,7 @@ function draw(){
  canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
 function frame(now){
- raf=0;if(!running()||document.hidden)return;const workStart=performance.now();
+ if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
  if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
@@ -135,6 +135,6 @@ $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();playback();},{signal:lifetime.signal});
 reset();
-return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;lifetime.abort();cancelAnimationFrame(raf);particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
+return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();

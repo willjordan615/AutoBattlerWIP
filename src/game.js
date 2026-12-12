@@ -1,4 +1,4 @@
-import {createResourceGovernor,sceneFps} from './browser/resource-governor.js?v=2026-12-12-beta-602';
+import {createResourceGovernor,sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-12-beta-602';
 import {performanceTelemetry,performancePreference,setPerformancePreference} from './browser/performance-telemetry.js?v=2026-12-12-beta-602';
 import {createAssetLifecycle,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-beta-602';
 import {vfxCacheStats,trimVfxCaches} from './browser/vfx-sprite-cache.js?v=2026-12-12-beta-602';
@@ -104,6 +104,7 @@ let sceneHost=null;
 const assetLifecycle=createAssetLifecycle({canTrim:()=>!sceneHost?.pending&&!sceneHandoff&&!codexPlayer?.active&&['mode','options'].includes(view)});
 export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='warm',reason='manual')=>assetLifecycle.cleanup(level,reason)};
 async function openSideScene(name){
+ if(name==='dungeon'&&(typeof location==='undefined'||!new URLSearchParams(location.search).has('assetQA')))return;
  if(sceneHost?.pending)return;
  if(typeof DOMParser==='undefined'){window.location.href=name==='armory'?'./armory.html':'./dungeon-lab.html';return;}
  if(!sceneHost){const {createSceneHost}=await import('./browser/scene-host.js?v=2026-12-12-beta-602');if(sceneHost?.pending)return;sceneHost=createSceneHost({canvas,standees,particleGPU,reducedMotion:()=>settings.reducedMotion,onPlaybackChange:restartFrame,onEnter:()=>{menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';ambient.update(false);wakeLock.update(false);},onExit:(name,error)=>{gameAssets.cleanup('warm','scene-exit:'+name);if(error)setConnectionNotice('Could not open '+name+'.');try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();applyGraphics(loadSettings());if(view!=='mode'){view='mode';render();}menuDemo?.resume();syncWake();draw();}});}
@@ -116,14 +117,14 @@ let localCombatStart=0;
 const animationMotion=createAnimationMotion({chooseEmote:(u,group,n)=>standees.emoteFor(u,group,match?.round,n)});
 function entranceElapsed(){if(view!=='fight'||!battle||battle.tick!==0)return null;const remaining=(online?onlineState?.startedAt-estimatedServerTime():localCombatStart-performance.now());return remaining>0?Math.max(0,ENTRANCE_MS-remaining):null;}
 let draftAssignment=null;
-let initialTypes=[],draftArchive=[],advancedOpen=false,effects=[],dotReadouts=new Map(),match=null,battle=null,chosen=null,frame=0,last=0,acc=0,view='mode',lastResult=null,completedDraft=null,inspected=null;
+let initialTypes=[],draftArchive=[],advancedOpen=false,effects=[],dotReadouts=new Map(),match=null,battle=null,chosen=null,last=0,acc=0,view='mode',lastResult=null,completedDraft=null,inspected=null;
 let pendingDraft=null,draftFeedbackTimer=null;
-let historyUI=null,accountUI=null,settingsUI=null,settings=loadSettings(),profile=renderProfile(settings),frameTimer=null;
+let historyUI=null,accountUI=null,settingsUI=null,settings=loadSettings(),profile=renderProfile(settings);
 const particles=createParticles(),particleGPU=createParticleGPU();
 // Future vanity loadout adapter: owner/fighter/effect lookup, independent of engine and team colors.
 const cosmeticFor=(_owner,_fighter,_effect)=>null;
 const appearanceFor=unit=>unit&&standeeActive?(standees.projectileAppearance(unit)??5):0;
-const frameGate=createFrameGate(),advisor=createPerformanceAdvisor(),combatGovernor=createResourceGovernor();
+const frameGate=createFrameGate(),advisor=createPerformanceAdvisor(),combatGovernor=createResourceGovernor(),sceneClock=createSceneClock();
 let combatScale=null;
 function combatProfile(safe=false){const p=combatGovernor.profile(renderProfile(settings),'combat',{safeScale:safe});if(safe)combatScale=p.scale;else if(combatScale!==null)p.scale=combatScale;return p;}
 const chassisPortraits=createChassisPortraits();
@@ -191,15 +192,13 @@ document.addEventListener?.('fullscreenchange',()=>syncWake());
 globalThis.addEventListener?.('pagehide',()=>{ambient.update(false);wakeLock.update(false);});
 globalThis.addEventListener?.('pageshow',()=>syncWake());
 function applyGraphics(value){const changed=settings.preset!==value.preset||settings.frameRate!==value.frameRate||settings.theme!==value.theme||settings.reducedMotion!==value.reducedMotion||settings.livingMenu!==value.livingMenu;settings=value;$('layout').dataset.staticUi=String(value.reducedMotion);if(value.reducedMotion)phaseTransitions.cancel();audio.configure(value);music.configure(value);if(!changed&&audioPhase!==null){syncWake();return;}combatGovernor.reset();combatScale=null;profile=renderProfile(value);syncArmory();standeeActive=settings.theme!=='classic'&&standees.available();if(standeeActive)standees.preview($('standeePreview'));$('standeePreview').hidden=!standeeActive;fullFieldBacking(canvas,profile.scale,standeeActive?ARENA_HEADROOM:0);canvas.dataset.wall=standeeActive?'true':'false';portraitCamera.invalidate();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();frameGate.reset();advisor.reset();draw();menuDemo?.refresh();syncWake();prepareGraphics(true);}
-function stopFrame(){cancelAnimationFrame(frame);if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}frame=0;}
+function stopFrame(){sceneClock.cancel();}
 function scheduleFrame(){
- if(sceneHost?.active){if(sceneHost.playing&&!document.hidden){const fps=sceneHost.targetFps||30;if(fps<60&&typeof window!=='undefined'){frameTimer=setTimeout(()=>{frameTimer=null;loop(performance.now());},Math.max(0,1000/fps-(performance.now()-last)));}else frame=requestAnimationFrame(loop);}return;}
- if(menuViewport()){if((sceneHandoff||(codexPlayer?.active?codexPlayer.playing:menuDemo?.playing))&&!document.hidden&&canvas.ownerDocument){if(!sceneHandoff&&!codexPlayer?.active&&typeof window!=='undefined'){frameTimer=setTimeout(()=>{frameTimer=null;loop(performance.now());},Math.max(0,1000/sceneFps('menu',profile.fps)-(performance.now()-last)));}else frame=requestAnimationFrame(loop);}return;}
- if(view==='intro'){if(!document.hidden&&canvas.ownerDocument)frame=requestAnimationFrame(loop);return;}
- if(view!=='fight'||replayDone||document.hidden)return;
- if(profile.fps===20&&typeof window!=='undefined'){
-  frameTimer=setTimeout(()=>{frameTimer=null;loop(performance.now());},Math.max(0,50-(performance.now()-last)));
- }else frame=requestAnimationFrame(loop);
+ if(document.hidden)return;
+ if(sceneHost?.active){sceneClock.schedule(loop,{active:sceneHost.playing,fps:sceneHost.targetFps,sleep:true});return;}
+ if(menuViewport()){const scene=codexPlayer?.active?codexPlayer:menuDemo;sceneClock.schedule(loop,{active:!!canvas.ownerDocument&&!!(sceneHandoff||scene?.playing),fps:sceneHandoff?60:codexPlayer?.active?(scene.targetFps||profile.fps):sceneFps('menu',profile.fps),sleep:!sceneHandoff});return;}
+ if(view==='intro'){sceneClock.schedule(loop,{active:!!canvas.ownerDocument});return;}
+ if(view==='fight'&&!replayDone)sceneClock.schedule(loop,{fps:profile.fps,sleep:profile.fps===20});
 }
 function restartFrame(){stopFrame();last=performance.now();frameGate.reset();advisor.reset();combatGovernor.suspend();scheduleFrame();}
 // Reset only the arena backing store and terrain cache, preserving simulation and particle pools.
@@ -510,7 +509,7 @@ function render(){
  if(view==='draft'&&match?.round===1&&mode!=='tutorial'&&!introViewport){introNames=match.players.map(p=>p.name);startIntroViewport();}
  const openingDraftReveal=view==='draft'&&audioPhase!==view&&introBoard();const returningToMenu=view==='mode'&&(audioPhase==='start'||audioPhase==='over'||audioPhase==='results'||audioPhase==='fight');if(view!=='mode'&&sceneHandoff)finishHandoff();if(view!=='mode'&&codexPlayer?.active)closeCodex(false);if(view!=='draft'&&$('draftInfoDialog').open)$('draftInfoDialog').close();if(view!=='draft'&&$('tutorialBriefing').open)$('tutorialBriefing').close();if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close();if(!activeMatchView()&&$('matchMenuDialog').open)$('matchMenuDialog').close();if(audioPhase!==view){if(audioPhase==='fight')audio.stop('combat');if(view==='fight')audio.play('start');else if((view==='results'||view==='over')&&audioPhase==='fight')audio.play('finish');audioPhase=view;}syncAnalytics();$('layout').setAttribute('data-phase',view);$('layout').dataset.introBoard=String(introBoard());$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()||view==='queue';syncMenuViewport();syncCombatTray();syncEventTray();$('draftFeedback').setAttribute('data-static',String(settings.reducedMotion));$('battlePanel').hidden=view==='draft';syncDraftStage();syncResultHeading();$('seedInfo').textContent=match?'Seed: '+match.seed+' · Starting fighters: '+initialTypes.join(', '):'Start a match to see reproducibility data.';$('exportMatch').disabled=!match;const root=$('choices');root.replaceChildren();const selection=$('draftSelection');selection.replaceChildren();selection.hidden=true;$('round').textContent='Round '+(view==='results'&&lastResult?lastResult.round:match?.round||1);const phase=$('phaseTitle'),info=$('phaseInfo'),status=$('status'),advance=$('advance');advance.style.display='none';advance.disabled=true;const skip=$('skipDraft');skip.style.display='none';skip.disabled=true;
  if(view==='mode'){status.textContent='Choose mode';phase.textContent='Play';info.textContent='Choose how to play.';const solo=button('Solo','Instant · 3 bots',()=>handoff(()=>{mode='solo';view='start';render()},false)),quick=button('Quick Play','Find other players',()=>connectQuick(queueChassis)),ranked=button('Ranked','Coming soon',null),armory=button('Armory','Customize fighters and arenas',()=>openSideScene('armory')),guide=button('Codex','Explore modules and live examples',()=>handoff(openCodex)),options=button('Options','Graphics, sound, accounts, history and privacy',()=>{view='options';render();historyUI?.refreshLocal();if($('historyPanel').open)historyUI?.refreshOnline();if($('accountPanel').open)accountUI?.refresh()});ranked.disabled=true;for(const [key,b] of [['solo',solo],['quick',quick],['ranked',ranked],['armory',armory],['guide',guide],['options',options]]){b.classList.add('mode-choice');b.setAttribute('data-art',key);root.append(b);}}
- if(view==='options'){status.textContent='Options';phase.textContent='Options';info.textContent='Manage device settings, saved matches and optional data sharing.';const lab=button('Dungeon Lab','Explore and test the shared combat engine',()=>openSideScene('dungeon'));lab.classList.add('secondary');root.append(lab);}
+ if(view==='options'){status.textContent='Options';phase.textContent='Options';info.textContent='Manage device settings, saved matches and optional data sharing.';if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('assetQA')){const lab=button('Dungeon Lab','Developer diagnostic scene',()=>openSideScene('dungeon'));lab.classList.add('secondary');root.append(lab);}}
  if(view==='queue'){
   status.textContent='Quick Play';phase.textContent='Quick Play';info.textContent=connectionMessage||'Joining the queue…';
   const chassis=document.createElement('div');chassis.id='queueChassis';chassis.setAttribute('role','group');chassis.setAttribute('aria-label','Starting chassis');

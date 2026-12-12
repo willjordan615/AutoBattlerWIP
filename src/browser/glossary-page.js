@@ -96,6 +96,7 @@ function loop(now){
   if(ended){demoPhase='settle';phaseElapsed=0;previous=null;acc=0;}
   draw(ended?1:Math.min(1,acc/STEP));
  }
+ governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset});profile=governor.profile(renderProfile(settings),'codex');
  schedule();
 }
 let category='all',matching=[],swipeStart=null,ignoreClickUntil=0;
@@ -204,13 +205,13 @@ $('entries').addEventListener('touchend',event=>{if(!swipeStart)return;const t=e
 $('search').oninput=()=>{const exact=entries.find(x=>x.title.toLowerCase()===$('search').value.trim().toLowerCase()&&(category==='all'||x.kind===category));if(exact&&exact!==selected)select(exact);else renderList();};$('replay').onclick=()=>{if(paused){paused=false;syncPause();}reset();onPlaybackChange();};$('compare').onclick=()=>{enabled=!enabled;$('compare').textContent=enabled?'Without module':'With module';$('compare').setAttribute('aria-pressed',String(!enabled));reset();};$('chassis').onchange=reset;
 function syncPause(){$('codexPause').textContent=paused?'Play':'Pause';$('codexPause').setAttribute('aria-pressed',String(paused));}
 $('codexPause').onclick=()=>{paused=!paused;syncPause();if(paused){cancelAnimationFrame(frame);frame=0;}else{last=performance.now();schedule();}onPlaybackChange();};
-function refresh(){if(!active)return;last=performance.now();nextDraw=0;draw();schedule();}
+function refresh(){governor.suspend();if(!active)return;last=performance.now();nextDraw=0;draw();schedule();}
 let resizeObserver=null;
 function fitPanel(){if(!external||!active||!root.getBoundingClientRect)return;const bounds=root.parentElement.getBoundingClientRect(),court=canvas.getBoundingClientRect();const gap=Math.max(0,Math.floor(bounds.top-court.bottom-8));root.style.setProperty('--codex-extra',Math.min(gap,180)+'px');}
 function start({hostArrival=false}={}){active=true;paused=false;syncPause();initialHostArrival=hostArrival;select(selected);initialHostArrival=false;if(external){fitPanel();if(typeof ResizeObserver==='function'){resizeObserver=new ResizeObserver(fitPanel);resizeObserver.observe(canvas);resizeObserver.observe(root.parentElement);resizeObserver.observe(canvas.parentElement);}globalThis.addEventListener?.('resize',fitPanel);}}
-function stop(){delete canvas.dataset.codexDemoPhase;delete canvas.dataset.codexDemoCycle;delete canvas.dataset.codexDemoOpacity;delete canvas.dataset.codexDemoLift;cancelRing();resizeObserver?.disconnect();resizeObserver=null;if(external)globalThis.removeEventListener?.('resize',fitPanel);active=false;cancelAnimationFrame(frame);frame=0;particles.clear();effects=[];}
+function stop(){governor.suspend();delete canvas.dataset.codexDemoPhase;delete canvas.dataset.codexDemoCycle;delete canvas.dataset.codexDemoOpacity;delete canvas.dataset.codexDemoLift;cancelRing();resizeObserver?.disconnect();resizeObserver=null;if(external)globalThis.removeEventListener?.('resize',fitPanel);active=false;cancelAnimationFrame(frame);frame=0;particles.clear();effects=[];}
 if(!sharedStandees)standees.setArmoryEnabled(illustrated);
-return {start,stop,refresh,draw,frame:loop,get active(){return active;},get playing(){return active&&!paused;}};
+return {start,stop,refresh,draw,frame:loop,get targetFps(){return profile.fps;},get active(){return active;},get playing(){return active&&!paused;}};
 }
 // Legacy direct links use the identical player.
 const standaloneCanvas=globalThis.document?.querySelector?.('#demo');

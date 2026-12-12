@@ -6,7 +6,8 @@ import {createApp} from '../server/index.js';
 const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port,report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.']};
 let browser;
-const cycles=Math.max(3,Math.min(12,Number(process.env.ASSET_CYCLES)||6));
+const cycles=Math.max(3,Math.min(120,Number(process.env.ASSET_CYCLES)||6));
+const enduranceMs=Math.max(0,Math.min(3600000,Number(process.env.ASSET_ENDURANCE_MS)||0));
 const percentile=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.min(a.length-1,Math.floor(a.length*p))]||0;
 async function cdpMetrics(cdp){const [{metrics},{usedSize,totalSize},dom]=await Promise.all([cdp.send('Performance.getMetrics'),cdp.send('Runtime.getHeapUsage'),cdp.send('Memory.getDOMCounters')]);return {heapUsed:usedSize,heapTotal:totalSize,...dom,...Object.fromEntries(metrics.filter(m=>['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration','JSHeapUsedSize'].includes(m.name)).map(m=>[m.name,m.value]))};}
 async function sample(page,ms=500){const frames=await page.evaluate(ms=>new Promise(resolve=>{const a=[];let start,prior;function frame(t){start??=t;if(prior!==undefined)a.push(t-prior);prior=t;if(t-start>=ms)resolve(a);else requestAnimationFrame(frame);}requestAnimationFrame(frame);}),ms);return {samples:frames.length,p50:percentile(frames,.5),p95:percentile(frames,.95),max:Math.max(0,...frames)};}
@@ -35,13 +36,16 @@ try{
    const lab=page.locator('#sceneHost[data-scene=dungeon]');await lab.locator('#arena[data-renderer=shared-arena]').waitFor({timeout:30000});row.dungeonMs=Date.now()-start;
    assert.equal(await page.evaluate(()=>document.querySelector('#sceneHost').shadowRoot.querySelector('#arena')===window.originalArena),true);
    assert.equal(await page.evaluate(()=>window.gameAssetQA.cleanup('pressure').skipped),true);
+   await lab.locator('#pause').click();const idle=await page.evaluate(()=>window.originalArena.dataset.sceneDraws);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>window.originalArena.dataset.sceneDraws),idle,'paused lab performs no continuous drawing');await lab.locator('#pause').click();
    const before=await cdpMetrics(cdp);row.dungeonFrame=await sample(page,1000);const after=await cdpMetrics(cdp);row.dungeonCpuSeconds={task:after.TaskDuration-before.TaskDuration,script:after.ScriptDuration-before.ScriptDuration};
    await lab.locator('a').click();await lab.waitFor({state:'detached'});await page.waitForFunction(()=>location.hash===''&&document.querySelector('#layout').dataset.phase==='mode');
    assert.equal(await page.evaluate(()=>document.querySelector('#arena')===window.originalArena),true);
    row.warm=await checkpoint();const owners=row.warm.assets.owners;
+   for(const cache of [owners.renderer.armory.frames,owners.renderer.armory.teams,owners.renderer.armory.skin,owners.renderer.armory.faces.derived,owners.renderer.terrain,owners.renderer.obstacles])assert.ok(cache.estimatedBytes<=cache.budgetBytes,'decoded raster budget');assert.ok(owners.vfx.estimatedBytes<=8*1048576,'global VFX budget');
    assert.equal(owners.scene.active,false);assert.equal(owners.scene.ownedCanvases,0);assert.ok(owners.renderer.armory.frames.entries<=256);assert.ok(owners.renderer.terrain.entries<=2);assert.ok(owners.renderer.obstacles.entries<=12);
    if(i===cycles-2){row.pressure=await page.evaluate(()=>window.gameAssetQA.cleanup('pressure','audit'));assert.equal(row.pressure.skipped,false);assert.deepEqual(row.pressure.errors,[]);assert.equal(row.pressure.after.owners.renderer.armory.frames.entries,0);assert.equal(row.pressure.after.owners.particlesGPU.initialized,false);}
   }
+  if(enduranceMs){const start=Date.now();result.endurance=[];while(Date.now()-start<enduranceMs){await page.waitForTimeout(Math.min(60000,enduranceMs-(Date.now()-start)));result.endurance.push({elapsedMs:Date.now()-start,...await checkpoint()});}}
   result.final=await checkpoint();result.errors=errors;assert.deepEqual(errors,[]);await context.close();
  }
  console.log('Asset audit completed',JSON.stringify(report.scenarios.map(s=>({preset:s.preset,cycles:s.cycles.length,baselineHeap:s.baseline.browser.heapUsed,finalHeap:s.final.browser.heapUsed,armoryEntryMedian:percentile(s.cycles.map(x=>x.armoryMs),.5),dungeonEntryMedian:percentile(s.cycles.map(x=>x.dungeonMs),.5)}))));

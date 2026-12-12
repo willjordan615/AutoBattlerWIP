@@ -1,4 +1,5 @@
-import {rasterStats,trimOldest} from './browser/asset-lifecycle.js?v=2026-12-12-beta-602';
+import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-12-beta-602';
+import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-beta-602';
 import {faceSlotVisible} from './armory-face-data.js?v=2026-12-12-beta-602';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-12-beta-602';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-12-beta-602';
@@ -67,7 +68,7 @@ export function armoryDrawList(value,pose='idle'){
 // Lazy atlas loading; callers share one renderer instance. No simulation state.
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
  let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
- const teams=new Map(),frames=new Map(),masks=[],bodyAssets=new Map(),bodyLoading=new Map(),skinAtlases=new Map();
+ const teams=new RasterCache(RESOURCE_BUDGETS.teams,v=>Object.values(v).reduce((n,c)=>n+rgbaBytes(c),0)),frames=new RasterCache(RESOURCE_BUDGETS.frames),masks=[],bodyAssets=new Map(),bodyLoading=new Map(),skinAtlases=new RasterCache(RESOURCE_BUDGETS.skin);
  const faces=createFaceRenderer({makeCanvas,load,onReady:()=>{frames.clear();onReady();}});
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
@@ -164,7 +165,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   return remember(frames,key,c,frameLimit);
  }
  function thumbnail(id,color){if(!ready())return null;const item=armoryItem(id);if(!item)return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(tinted(color)[item.slot],x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;}
- function resourceStats(){return {frames:rasterStats([...frames.values()]),teams:rasterStats([...teams.values()].flatMap(Object.values)),skin:rasterStats([...skinAtlases.values()]),bodies:rasterStats([...bodyAssets.values()].flatMap(v=>[v.body===base?null:v.body,v.overlay])),source:rasterStats([base,...(loaded||[]),propAtlas]),masksBytes:masks.reduce((n,m)=>n+(m?.byteLength||0),0)+(propMask?.byteLength||0),faces:faces.resourceStats(),pendingBodies:Math.max(0,bodyLoading.size-bodyAssets.size)};}
+ function resourceStats(){return {frames:frames.stats(),teams:teams.stats(),skin:skinAtlases.stats(),bodies:rasterStats([...bodyAssets.values()].flatMap(v=>[v.body===base?null:v.body,v.overlay])),source:rasterStats([base,...(loaded||[]),propAtlas]),masksBytes:masks.reduce((n,m)=>n+(m?.byteLength||0),0)+(propMask?.byteLength||0),faces:faces.resourceStats(),pendingBodies:Math.max(0,bodyLoading.size-bodyAssets.size)};}
  function trim(level='warm'){trimOldest(frames,level==='pressure'?0:64);trimOldest(teams,level==='pressure'?0:4);trimOldest(skinAtlases,level==='pressure'?0:2);faces.trim(level);if(level==='pressure'){for(const key of bodyAssets.keys()){bodyAssets.delete(key);bodyLoading.delete(key);}}}
  return {resourceStats,trim,ready,prepare,prepareFaces:faces.prepare,facesReady:faces.ready,faceThumbnail:faces.thumbnail,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
 }

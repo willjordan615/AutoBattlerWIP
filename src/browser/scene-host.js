@@ -4,7 +4,7 @@
 export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPlaybackChange=()=>{},reducedMotion=()=>false}){
  let current=null,sequence=0;
  async function open(name,{fromHistory=false}={}){
-  if(current||!['armory','dungeon'].includes(name))return false;
+  if(current||!['armory','dungeon'].includes(name)||name==='dungeon'&&!new URLSearchParams(location.search).has('assetQA'))return false;
   ++sequence;const focus=document.activeElement,main=document.querySelector('body > main');
   const state={name,focus,main,controller:null,arena:null,element:null,parent:null,attributes:null};current=state;
   try{
