@@ -1,4 +1,4 @@
-import {obstacleProjection} from './obstacle-art.js?v=2026-12-11-kagi-fort-5927';
+import {obstacleProjection} from './obstacle-art.js?v=2026-12-12-cast-utilities-5928';
 import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
 import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-4';
 const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-4';

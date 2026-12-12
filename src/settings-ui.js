@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-11-kagi-fort-5927';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-12-cast-utilities-5928';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);
