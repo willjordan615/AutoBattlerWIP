@@ -15,10 +15,14 @@ A living board of ideas to revisit. These are not a release backlog or approved 
 - Avoid committing account schema or monetization until validated.
 
 ### Champions Arena / persistent developed teams
-**Status:** Stable foundation in development; event format open.
+**Status:** Stable foundation in development; round-robin showcase chosen.
 - Completed Quick Play winners qualify as saved squads, with three team slots per profile and a single latest-winner candidate outside them. On Arena Day, select an eligible squad; consume its eligibility when it enters and preserve an advancing champion's actual developed build as a successor. No XP grind.
-- Compare event-based drafted rounds against asynchronous round-robin showcases with persistent team upgrades.
-- Consider presenting tournament matches in the living menu without splitting the active queue.
+- Champions Day: full round robin among up to 100 champions from the most active eligible profiles. Exact activity window, tie-breaks and selection/registration rules remain open. Prefer one nominated eligible team per profile for the initial field (provisional).
+- Best-of-three head-to-head arena combats with no drafting between rounds. At 100 entrants there are 4,950 series and 99 per champion. Budget up to 90 seconds of combat playback per series, plus any presentation overhead.
+- Batch-simulate on the server early in the morning; persist immutable entrants, ruleset, deterministic round replay inputs, outcomes and a presentation schedule. Benchmark CPU time before choosing the batch window; simulation does not need to run at real-time playback speed.
+- Replay throughout the day in the living menu, replacing the usual courtyard game. Automatically prioritize the viewer's own champion when its series is scheduled, otherwise show another scheduled matchup. Regular Solo and Quick Play remain available. Allow switching arenas and catch-up after time away; reveal standings according to the presentation clock, not the full precomputed results.
+- At five parallel lanes a 90-second worst-case schedule is 24h45m without overhead; six lanes in synchronized rounds fit the combat budget in 22h16m30s, leaving about 1h43m for transitions within a 24-hour day. Exact schedule, timezone and playback pacing remain to be selected.
+- Post-event advancement and persistent build upgrades must be server-authoritative and atomic. Reserve a submitted team's permanent slot so a qualifying successor can return there; do not award advancement before the published event concludes. Advancement cutoff and reward mechanics remain open.
 - Test attachment, anticipation, spectator readability and the risk of runaway persistent power.
 
 ### Team-based roguelite dungeon crawler

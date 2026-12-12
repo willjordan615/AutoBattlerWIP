@@ -360,7 +360,7 @@ try{
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isEnabled(),'Champions stable is available');
  await page.locator('#choices .mode-choice[data-art=ranked]').click();
  await page.locator('#championsDialog').waitFor({state:'visible'});
- await page.waitForFunction(()=>document.querySelector('#championsStatus')?.textContent.includes('eligible squads'));
+ await page.waitForFunction(()=>document.querySelector('#championsEntries')?.textContent.includes('Win a completed Quick Play match'));
  assert.match(await page.locator('#championsEntries').innerText(),/Win a completed Quick Play match/);
  await page.locator('#championsDialog button').last().click();
  await page.locator('#championsDialog').waitFor({state:'hidden'});
