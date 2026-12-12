@@ -24,6 +24,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(!data?.active)return;
   const p=data.playback;
   heading.textContent=p?'Champions Day · '+p.teams[0].name+' '+p.score.join('–')+' '+p.teams[1].name+(p.teams.some(t=>t.seat===data.own)?' · Your squad':''):'Champions Day · Intermission';
+  if(data.nextOwnAt&&!p?.teams.some(t=>t.seat===data.own))heading.textContent+=' · Next yours '+new Date(data.nextOwnAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   cycle.disabled=data.lanes.length<2;follow.disabled=data.own===null||lane===null;
   table.replaceChildren(...data.standings.map((r,i)=>el('div',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(r.seat===data.own?' · You':''))));
  }
@@ -49,7 +50,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    if(!response.ok)throw Error('Champion replay unavailable');
    const value=await response.json();if(seq!==generation||!enabled)return;
    adopt(value);const p=value.playback;
-   const boundary=p?Math.min(p.roundStarts+ROUND_SLOT_MS,p.starts+SERIES_SLOT_MS)-value.serverNow:2000;
+   const boundary=p?(p.score.some(n=>n===2)?p.starts+SERIES_SLOT_MS:Math.min(p.roundStarts+ROUND_SLOT_MS,p.starts+SERIES_SLOT_MS))-value.serverNow:2000;
    schedule(value.active?Math.max(250,Math.min(5000,boundary+50)):30000);
   }catch{if(seq===generation&&enabled){if(data?.active&&clock()>=data.ends)adopt({active:false});schedule(5000);}}
  }

@@ -15,7 +15,7 @@ A living board of ideas to revisit. These are not a release backlog or approved 
 - Avoid committing account schema or monetization until validated.
 
 ### Champions Arena / persistent developed teams
-**Status:** Stable foundation in development; round-robin showcase chosen.
+**Status:** Stable, round-robin batch and living-menu replay integration in isolated development; event activation and advancement policy pending.
 - Completed Quick Play winners qualify as saved squads, with three team slots per profile and a single latest-winner candidate outside them. On Arena Day, select an eligible squad; consume its eligibility when it enters and preserve an advancing champion's actual developed build as a successor. No XP grind.
 - Champions Day: full round robin among up to 100 champions from the most active eligible profiles. Exact activity window, tie-breaks and selection/registration rules remain open. Prefer one nominated eligible team per profile for the initial field (provisional).
 - Best-of-three head-to-head arena combats with no drafting between rounds. At 100 entrants there are 4,950 series and 99 per champion. Budget up to 90 seconds of combat playback per series, plus any presentation overhead.

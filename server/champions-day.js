@@ -5,6 +5,7 @@ const hash=(id,index)=>createHash('sha256').update(id+':'+index).digest().readUI
 export function openChampionsDay(db,{now=Date.now}={}){
  db.exec(`
  CREATE TABLE IF NOT EXISTS champion_activity(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,day INTEGER NOT NULL,matches INTEGER NOT NULL,PRIMARY KEY(account_id,day));
+ CREATE INDEX IF NOT EXISTS champion_activity_day ON champion_activity(day);
  CREATE TABLE IF NOT EXISTS champion_nomination(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,entry_id TEXT NOT NULL REFERENCES champion_stable(id) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS champion_events(id TEXT PRIMARY KEY,starts INTEGER NOT NULL,ends INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN('building','ready','settled')),ruleset TEXT NOT NULL,advance_count INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS champion_entrants(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,seat INTEGER NOT NULL,account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,entry_id TEXT REFERENCES champion_stable(id) ON DELETE SET NULL,name TEXT NOT NULL,squad TEXT NOT NULL,outfit TEXT,PRIMARY KEY(event_id,seat));
@@ -26,6 +27,8 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const insertEntrant=q('INSERT INTO champion_entrants VALUES(?,?,?,?,?,?,?)');
  const insertSeries=q('INSERT INTO champion_series VALUES(?,?,?,?,?,?,?,NULL)');
  const entrantsQ=q('SELECT * FROM champion_entrants WHERE event_id=? ORDER BY seat');
+ const fieldMeta=q('SELECT seat,account_id,name FROM champion_entrants WHERE event_id=? ORDER BY seat');
+ const entrantQ=q('SELECT * FROM champion_entrants WHERE event_id=? AND seat=?');
  const seriesQ=q('SELECT * FROM champion_series WHERE event_id=? ORDER BY idx');
  const liveQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? AND offset_ms>? ORDER BY lane');
  const completedQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? ORDER BY idx');
@@ -83,7 +86,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  }
  function view(id,lane=null){
   const t=now(),event=current.get(t,t);if(!event||event.ruleset!==CHAMPION_RULESET)return {active:false,serverNow:t};
-  const field=entrantsQ.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts;
+  const field=fieldMeta.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts;
   const live=liveQ.all(event.id,elapsed,elapsed-SERIES_SLOT_MS);
   const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null).length;
   if(standingsCache?.stamp!==stamp)standingsCache={stamp,rows:ranked(field,completedQ.all(event.id,elapsed-SERIES_SLOT_MS),elapsed)};
@@ -93,7 +96,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
   let playback=null;
   if(chosen){
    const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[Math.min(slot,r.rounds.length-1)];
-   playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(field[chosen.a]),decode(field[chosen.b])],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+Math.min(slot,r.rounds.length-1)*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
+   playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(entrantQ.get(event.id,chosen.a)),decode(entrantQ.get(event.id,chosen.b))],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+Math.min(slot,r.rounds.length-1)*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
   }
   return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:live.map(s=>s.lane),playback,standings:standingsCache.rows};
  }

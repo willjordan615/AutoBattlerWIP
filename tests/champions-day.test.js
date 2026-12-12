@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {roundRobin,simulateChampionSeries,championBattle,championRoundWinner,SERIES_SLOT_MS,ROUND_SLOT_MS} from '../src/champions-match.js';
+import {makeChassis,tick,STEP} from '../src/simulation.js';
+import {openHistory} from '../server/history.js';
+import {createGuests} from '../server/guest.js';
+const key='test-key-not-for-production-0000000000000';
+const build=(type)=>({name:type,squad:[makeChassis(type)]});
+function victory(type){return {phase:'finished',players:[{...build(type),hp:1},{hp:0},{hp:0},{hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[1,0,0,0],combatReport:[]}]};}
+test('100 entrants: each pair once, no concurrent team collision, six lanes, fits day',()=>{
+ const schedule=roundRobin(100),pairs=new Set(),times=new Map(),counts=Array(100).fill(0);
+ assert.equal(schedule.series.length,4950);assert.equal(schedule.durationMs,85536000);assert.ok(schedule.durationMs<86400000);
+ for(const s of schedule.series){
+  const k=[s.a,s.b].sort((a,b)=>a-b).join(':');assert.ok(!pairs.has(k));pairs.add(k);counts[s.a]++;counts[s.b]++;
+  const used=times.get(s.offsetMs)||{seats:new Set(),lanes:new Set()};
+  assert.ok(!used.seats.has(s.a)&&!used.seats.has(s.b)&&!used.lanes.has(s.lane));used.seats.add(s.a);used.seats.add(s.b);used.lanes.add(s.lane);times.set(s.offsetMs,used);
+ }
+ assert.ok(counts.every(n=>n===99));assert.equal(roundRobin(5).series.length,10);assert.equal(roundRobin(2).series.length,1);
+});
+test('best-of-three is deterministic, starts each combat fresh, browser reconstruction matches authoritative outcome',()=>{
+ const teams=[build('rogue'),build('ranged')],before=structuredClone(teams),result=simulateChampionSeries(teams,1234);
+ assert.deepEqual(result,simulateChampionSeries(teams,1234));assert.deepEqual(teams,before);assert.equal(result.wins[result.winner],2);
+ assert.ok(result.rounds.length>=2&&result.rounds.length<=3);
+ for(const r of result.rounds){
+  const b=championBattle(teams,r);assert.ok(b.units.every(u=>u.hp===u.maxHp));
+  for(let i=0;i<900;i++)if(tick(b,STEP)!==null)break;
+  assert.equal(b.tick,r.ticks);assert.equal(championRoundWinner(b,r.tieSeat),r.winner);
+ }
+});
+test('durable event reserves nominations, resumes batch, reveals on clock, follows owner and settles once',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ab-day-')),path=join(dir,'db.sqlite');let t=10000000,h=openHistory(path,{now:()=>t});
+ try{
+  const issuer=createGuests({key}),profiles=Array.from({length:4},()=>issuer.issue().profile);
+  for(const [i,p] of profiles.entries()){
+   h.accounts.ensureDevice(p);h.champions.record(p.id,'source-'+i,victory(['rogue','bruiser','ranged','rogue'][i]),0);h.championsDay.activity(p.id);
+   assert.equal(h.championsDay.nominate(p.id,h.champions.read(p.id).entries[0].id),true);
+  }
+  const start=t+10000,event=h.championsDay.prepare('2026-12-12',start,1);
+  assert.equal(event.status,'building');assert.equal(h.champions.read(profiles[0].id).entries[0].state,'entered');
+  assert.equal(h.champions.discard(profiles[0].id,h.champions.read(profiles[0].id).entries[0].id),false);
+  assert.equal(h.championsDay.view(profiles[0].id).active,false);
+  const partial=h.championsDay.batch(event.id,{limit:1});assert.equal(partial.complete,false);h.close();h=openHistory(path,{now:()=>t});
+  assert.equal(h.championsDay.prepare(event.id,start,1).status,'building');
+  const completed=h.championsDay.batch(event.id);assert.equal(completed.complete,true);assert.equal(completed.published,true);
+  assert.equal(h.championsDay.view(profiles[0].id).active,false);
+  t=start;let v=h.championsDay.view(profiles[0].id);assert.equal(v.active,true);assert.equal(v.standings.every(r=>r.played===0),true);assert.ok(v.playback.teams.some(x=>x.seat===v.own));assert.equal(v.playback.round.number,1);assert.equal(v.playback.round.winner,undefined);
+  assert.ok(v.playback.teams.every(x=>x.account_id===undefined));assert.deepEqual(v.playback.score,[0,0]);
+  t+=ROUND_SLOT_MS;v=h.championsDay.view(profiles[0].id);assert.equal(v.playback.score.reduce((a,b)=>a+b,0),1);assert.ok(v.standings.every(r=>r.played===0));
+  t=start+SERIES_SLOT_MS;v=h.championsDay.view(profiles[0].id);assert.ok(v.standings.every(r=>r.played===1));
+  assert.equal(h.championsDay.settle(event.id),false);t=event.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.settleDue(),false);
+  assert.equal(profiles.reduce((n,p)=>n+h.champions.read(p.id).entries.length,0),1);
+ }finally{h.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('failed unpublished batch can be aborted and slots restored',()=>{
+ let t=1000;const h=openHistory(':memory:',{now:()=>t});
+ try{
+  const issuer=createGuests({key}),ps=[issuer.issue().profile,issuer.issue().profile];
+  for(const [i,p] of ps.entries()){h.accounts.ensureDevice(p);h.champions.record(p.id,'m'+i,victory('rogue'),0);h.championsDay.activity(p.id);h.championsDay.nominate(p.id,h.champions.read(p.id).entries[0].id);}
+  h.championsDay.prepare('2026-12-12',2000,1);t=2001;assert.equal(h.championsDay.batch('2026-12-12').published,false);assert.equal(h.championsDay.abort('2026-12-12'),true);
+  assert.ok(ps.every(p=>h.champions.read(p.id).entries[0].state==='eligible'));
+ }finally{h.close();}
+});
