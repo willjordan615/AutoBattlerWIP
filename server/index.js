@@ -1,3 +1,4 @@
+import {CHAMPION_LANES} from '../src/champions-match.js';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {gzip} from 'node:zlib';
@@ -130,7 +131,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    if(path==='/api/champions/day'&&req.method==='GET'){
     const a=identity(req),raw=url.searchParams.get('lane'),lane=raw===null?null:Number(raw);
-    if(lane!==null&&(!Number.isInteger(lane)||lane<0||lane>=6))throw new QuickError(400,'Invalid arena lane');
+    if(lane!==null&&(!Number.isInteger(lane)||lane<0||lane>=CHAMPION_LANES))throw new QuickError(400,'Invalid arena lane');
     return json(res,200,history.championsDay.view(a?.id,lane));
    }
    if(path==='/api/champions'){

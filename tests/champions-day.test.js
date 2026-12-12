@@ -12,9 +12,9 @@ import {createGuests} from '../server/guest.js';
 const key='test-key-not-for-production-0000000000000';
 const build=(type)=>({name:type,squad:[makeChassis(type)]});
 function victory(type){return {phase:'finished',players:[{...build(type),hp:1},{hp:0},{hp:0},{hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[1,0,0,0],combatReport:[]}]};}
-test('100 entrants: each pair once, no concurrent team collision, six lanes, fits day',()=>{
+test('100 entrants: each pair once, no concurrent team collision, ten lanes, fits day',()=>{
  const schedule=roundRobin(100),pairs=new Set(),times=new Map(),counts=Array(100).fill(0);
- assert.equal(schedule.series.length,4950);assert.equal(schedule.durationMs,85536000);assert.ok(schedule.durationMs<86400000);
+ assert.equal(schedule.series.length,4950);assert.equal(schedule.durationMs,47520000);assert.ok(schedule.durationMs<86400000);
  for(const s of schedule.series){
   const k=[s.a,s.b].sort((a,b)=>a-b).join(':');assert.ok(!pairs.has(k));pairs.add(k);counts[s.a]++;counts[s.b]++;
   const used=times.get(s.offsetMs)||{seats:new Set(),lanes:new Set()};

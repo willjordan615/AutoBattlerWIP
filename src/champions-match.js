@@ -1,7 +1,7 @@
 // Shared deterministic Champions Arena replay contract. No draft and no match HP progression.
 import {ARENAS,STEP,spawn,tick,teamPercent} from './simulation.js?v=engine-360-r16';
 export const CHAMPION_RULESET='engine-360-r16-champions-1';
-export const ROUND_SLOT_MS=32000,SERIES_SLOT_MS=ROUND_SLOT_MS*3,CHAMPION_LANES=6;
+export const ROUND_SLOT_MS=32000,SERIES_SLOT_MS=ROUND_SLOT_MS*3,CHAMPION_LANES=10;
 export function roundRobin(size,lanes=CHAMPION_LANES){
  if(!Number.isInteger(size)||size<2||size>100||!Number.isInteger(lanes)||lanes<1||lanes>50)throw Error('Invalid tournament size or lanes');
  const wheel=Array.from({length:size},(_,i)=>i);if(size%2)wheel.push(-1);
