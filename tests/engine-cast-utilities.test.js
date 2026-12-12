@@ -29,7 +29,7 @@ test('all cast cards equip, describe, stack and occupy ordinary utility slots',(
   const m=createMatch(['bruiser','rogue'],17);
   function equip(){m.phase='draft';m.draft={pool:[{...card,uid:'test'}],order:[0],turn:0,picks:[]};assign(m,0,'test',0,0);}
   equip();equip();const c=m.players[0].squad[0];
-  assert.equal(c.mods[key],2);assert.deepEqual(c.passives,[key]);assert.ok(castCooldown(key,2)<CAST_UTILITIES[key].cooldown);
+  assert.equal(c.mods[key],2);assert.deepEqual(c.passives,[key]);if(key==='summon'){assert.equal(castCooldown(key,1),9);assert.equal(castCooldown(key,2),9);assert.match(cardDetail(card),/two copies: 9\.0s/);assert.match(cardSummary(card),/same cooldown/);assert.doesNotMatch(cardDetail(card),/halves the cooldown/);}else assert.ok(castCooldown(key,2)<CAST_UTILITIES[key].cooldown);
  }
 });
 test('every spell commits a windup and releases through real shared simulation',()=>{

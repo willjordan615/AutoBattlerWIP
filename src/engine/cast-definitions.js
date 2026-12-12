@@ -76,7 +76,7 @@ export const CAST_UTILITIES=Object.freeze({
   "cast": 0.45,
   "cooldown": 9,
   "range": 145,
-  "description": "Raise a nearby fallen ally or enemy as a Withered with half its maximum HP and basic attack damage, its original chassis and simple pursuit AI. Each fallen fighter can be raised once. Two living Withered per module copy (four with two copies), raising one per cast. They last until defeated or the round ends. If its caster falls, it becomes neutral and hostile to all player teams."
+  "description": "Raise a nearby fallen ally or enemy as a Withered with half its maximum HP and basic attack damage, its original chassis and simple pursuit AI. Each fallen fighter can be raised once. Two living Withered per module copy (four with two copies), raising one per cast. Both copy counts use the same 9-second cooldown. They last until defeated or the round ends. If its caster falls, it becomes neutral and hostile to all player teams."
  },
  "enlarge": {
   "name": "Enlarge",
@@ -88,7 +88,7 @@ export const CAST_UTILITIES=Object.freeze({
 });
 export const CAST_KEYS=Object.keys(CAST_UTILITIES);
 export const isCastUtility=key=>Object.hasOwn(CAST_UTILITIES,key);
-export const castCooldown=(key,copies=1)=>CAST_UTILITIES[key].cooldown/(copies>1?1.5:1);
+export const castCooldown=(key,copies=1)=>CAST_UTILITIES[key].cooldown/(key!=='summon'&&copies>1?1.5:1);
 export const castSuppressed=(state,u)=>(u.suppressedUntil||0)>state.time;
 export const inStasis=(state,u)=>(u.stasisUntil||0)>state.time;
 

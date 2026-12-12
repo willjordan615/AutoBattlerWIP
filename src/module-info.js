@@ -1,10 +1,10 @@
 import {KNOCKBACK_PER_STACK,STEADFAST_PER_STACK,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './engine/config.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r16';
-import {CAST_UTILITIES} from './engine/cast-definitions.js?v=engine-360-r16';
+import {CAST_UTILITIES,castCooldown} from './engine/cast-definitions.js?v=engine-360-r16';
 // Player-facing catalog copy. The combat engine in simulation.js is authoritative.
 // Keep short summaries and expanded descriptions together to avoid drift.
 export const DETAILS={
- ...Object.fromEntries(Object.entries(CAST_UTILITIES).map(([key,d])=>['utility:'+key,d.description+' Cast '+d.cast+'s · cooldown '+d.cooldown+'s (two copies: '+(d.cooldown/1.5).toFixed(1)+'s). Uses one utility slot.'])),
+ ...Object.fromEntries(Object.entries(CAST_UTILITIES).map(([key,d])=>['utility:'+key,d.description+' Cast '+d.cast+'s · cooldown '+d.cooldown+'s (two copies: '+castCooldown(key,2).toFixed(1)+'s). Uses one utility slot.'])),
  "morphology:growth":"One morphology slot: +12% radius, +30% HP, +10% damage, +12% melee or +6% ranged reach, -10% movement speed and attack frequency, +10% windup and recovery. Replaces Shrink; no stacking or utility slot.",
  "morphology:shrink":"One morphology slot: -12% radius, -15% HP, -10% damage, -12% melee or -6% ranged reach, +15% movement speed and attack frequency, -15% windup and recovery. Replaces Growth; no stacking or utility slot.",
  "attack:velocity":"Ranged: +25% projectile speed per stack. Melee: shorter windup with the saved time added to recovery and cooldown, preserving attack frequency.",
@@ -148,13 +148,13 @@ export const SUMMARIES={
 export function cardDetail(card){
  const key=card.kind+':'+card.key;
  const detail=DETAILS[key]||card.name;
- return ['coordinated','intercept'].includes(card.key)&&card.kind==='utility'?detail:card.kind==='utility'?detail+' A second copy on the same fighter halves the cooldown without using another slot (maximum two copies).':
+ return (['coordinated','intercept'].includes(card.key)||Object.hasOwn(CAST_UTILITIES,card.key))&&card.kind==='utility'?detail:card.kind==='utility'?detail+' A second copy on the same fighter halves the cooldown without using another slot (maximum two copies).':
   card.kind==='attack'&&ATTACK_STAGES[card.key]?detail+' Category: '+ATTACK_STAGES[card.key].stage+'.':detail;
 }
 export function cardSummary(card){
  const key=card.kind+':'+card.key;
  const summary=SUMMARIES[key]||card.name;
- return card.kind==='utility'?'Utility · one of 2 slots · '+summary+(card.key==='intercept'?' · second copy +50% range, 3s cooldown':summary.includes('cooldown')?' · second copy halves cooldown':''):
+ return card.kind==='utility'?'Utility · one of 2 slots · '+summary+(card.key==='intercept'?' · second copy +50% range, 3s cooldown':card.key==='summon'?' · second copy raises cap to 4, same cooldown':Object.hasOwn(CAST_UTILITIES,card.key)?' · second copy '+castCooldown(card.key,2).toFixed(1)+'s cooldown':summary.includes('cooldown')?' · second copy halves cooldown':''):
   card.kind==='passive'?'Utility · '+summary.replace(/^Utility slot · /,''):
   card.kind==='target'?'Tactics · '+summary:
   card.kind==='attack'?'Attack · '+(ATTACK_STAGES[card.key]?.stage||'effect')+' · '+summary:summary;
