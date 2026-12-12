@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ARENAS,STEP,spawn,tick,makeChassis,stats,teamPercent,morphologyTier} from '../src/simulation.js?v=engine-360-r16';
+import {catalog,createMatch,assign} from '../src/headless.js?v=engine-360-r16';
+import {CAST_KEYS,CAST_UTILITIES,castCooldown} from '../src/engine/cast-definitions.js?v=engine-360-r16';
+import {considerCast,advanceCast,advanceCastEffects,castAftermath} from '../src/engine/cast-utilities.js?v=engine-360-r16';
+import {cardDetail,cardSummary} from '../src/module-info.js';
+import {createGlossaryBattle} from '../src/browser/glossary-scenarios.js';
+function fixture(key){
+ const c=makeChassis('bruiser');c.passives.push(key);c.mods[key]=1;
+ const a=makeChassis('ranged'),e=makeChassis('bruiser'),z=makeChassis('rogue');
+ e.passives.push('dash');e.mods.dash=1;
+ if(key==='exchange'){a.type='rogue';e.type='ranged';}
+ const b=spawn([{name:'Blue',hp:100,squad:[c,a]},{name:'Red',hp:100,squad:[e,z]}],ARENAS[0],17);
+ const [u,ally,t,other]=b.units;
+ Object.assign(u,{x:300,y:260,cd:1});
+ Object.assign(ally,{x:300,y:212,cd:1});
+ Object.assign(t,{x:key==='hook'||key==='exchange'?420:355,y:260,cd:1});
+ Object.assign(other,{x:300,y:320,cd:1});
+ return {b,u,ally,t,other};
+}
+test('all cast cards equip, describe, stack and occupy ordinary utility slots',()=>{
+ assert.equal(CAST_KEYS.length,14);
+ for(const key of CAST_KEYS){
+  const card=catalog.find(c=>c.kind==='utility'&&c.key===key);assert.ok(card,key);
+  assert.match(cardDetail(card),/Cast /);assert.match(cardSummary(card),/cast/);
+  const m=createMatch(['bruiser','rogue'],17);
+  function equip(){m.phase='draft';m.draft={pool:[{...card,uid:'test'}],order:[0],turn:0,picks:[]};assign(m,0,'test',0,0);}
+  equip();equip();const c=m.players[0].squad[0];
+  assert.equal(c.mods[key],2);assert.deepEqual(c.passives,[key]);assert.ok(castCooldown(key,2)<CAST_UTILITIES[key].cooldown);
+ }
+});
+test('every spell commits a windup and releases through real shared simulation',()=>{
+ for(const key of CAST_KEYS){
+  const {b,u,ally,t,other}=fixture(key);
+  if(key==='exchange'){ally.x=300;ally.y=215;}
+  const before=JSON.stringify(b.players);
+  assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:100,close:[t,other]}),true,key+' starts');
+  assert.equal(u.cast.key,key);
+  assert.equal(u.cast.until,CAST_UTILITIES[key].cast);
+  assert.equal(u.attack,null);
+  assert.equal(b.visualEvents.at(-1).phase,'windup');
+  const attacks=[];const hp=t.hp;assert.equal(advanceCast(b,u,attacks),true);
+  assert.equal(attacks.length,0);assert.equal(t.hp,hp);
+  b.time=u.cast.until;advanceCast(b,u,attacks);
+  assert.equal(u.cast,null,key);
+  assert.ok(b.visualEvents.some(e=>e.ability===key&&e.phase==='release'),key+' releases');
+  assert.equal(JSON.stringify(b.players),before,key+' does not mutate draft');
+  switch(key){
+   case 'hook':assert.ok(t.x<420);break;
+   case 'whirlwind':assert.equal(attacks.length,2);break;
+   case 'phantom':assert.equal(attacks.length,1);break;
+   case 'quake':assert.equal(b.zones[0].spellKey,key);break;
+   case 'suppress':assert.ok(t.suppressedUntil>b.time);break;
+   case 'exchange':assert.equal(u.x,420);assert.equal(t.x,300);break;
+   case 'tether':assert.equal(u.tether.targetId,t.id);castAftermath(b,STEP,attacks);assert.ok(attacks.length);break;
+   case 'echo':assert.ok(u.echoUntil>b.time);break;
+   case 'ricochetstep':assert.ok(attacks.length>=1);break;
+   case 'hex':assert.equal(morphologyTier(t),-1);break;
+   case 'stasis':assert.ok(u.stasisUntil>b.time);break;
+   case 'mirror':assert.ok(b.projectiles.length||attacks.length);break;
+   case 'summon':{const s=b.units.find(v=>v.summonedBy===u.id);assert.ok(s);assert.equal(s.chassis.aiPolicy,'shambler');assert.equal(s.hp,28);assert.equal(teamPercent(b,0),1);u.hp=0;advanceCastEffects(b);assert.equal(s.hp,0);break;}
+   case 'enlarge':assert.equal(morphologyTier(ally),1);break;
+  }
+  if(key==='hex'||key==='enlarge'){const v=key==='hex'?t:ally;v.hp*=.5;b.time+=4;advanceCastEffects(b);assert.equal(morphologyTier(v),0);assert.ok(Math.abs(v.hp/v.maxHp-.5)<1e-8);}
+ }
+});
+test('casting fizzles when target leaves reach, without changing build',()=>{
+ const {b,u,t,other}=fixture('hook');considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]});
+ t.x=640;b.time=u.cast.until;advanceCast(b,u,[]);assert.equal(t.x,640);assert.ok(b.visualEvents.some(e=>e.phase==='fizzle'));
+});
+test('all glossary fixtures run the actual combat tick and remain finite',()=>{
+ for(const key of CAST_KEYS){
+  const card=catalog.find(c=>c.key===key&&c.kind==='utility'),b=createGlossaryBattle(card);
+  for(let i=0;i<180;i++){tick(b,STEP);assert.ok(b.units.every(u=>Number.isFinite(u.hp+u.x+u.y+u.maxHp)),key);}
+ }
+});
