@@ -4,9 +4,9 @@ export const CAST_UTILITIES=Object.freeze({
   "name": "Hook",
   "cast": 0.15,
   "cooldown": 6,
-  "range": 150,
+  "range": 180,
   "speed": 300,
-  "description": "Launch a dodgeable hook that catches the first opponent in its path, pulls them up to 72 units toward the caster and stuns for 0.4 seconds. Walls block it."
+  "description": "Launch a dodgeable hook that catches the first opponent in its path, pulls them up to 72 units toward the caster and stuns for 0.4 seconds. Range adds 8 units per stack, Area widens contact, Projectiles adds spread hooks, and Ricochet rebounds off walls. Each enemy can be pulled only once per cast."
  },
  "whirlwind": {
   "name": "Whirlwind",

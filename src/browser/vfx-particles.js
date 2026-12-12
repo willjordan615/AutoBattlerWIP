@@ -138,6 +138,7 @@ export function createParticles(){
    if(state.tick%4===0&&u.effects?.burn?.until>state.time)unitEmit('ember',u,palette(u.owner,u.id,'ember'),.22,.65,-6,{radius:5});
   }
   for(const shot of state.projectiles||[]){
+   if(shot.utility==='hook')continue;
    const skin=appearance(shot.source),custom=cosmetics(shot.owner,shot.source?.id,'projectile'),orb=projectileStyle(skin,custom?.projectile)==='orb';
    if(state.tick%(orb?2:3)===0){const pos=projectilePoint(shot,standeeActive,skin,animate,resolveProjectile);emit(orb?'magicTrail':'arrowTrail',pos.x,pos.y,custom?.palette,{radius:orb?3:1,vx:-shot.vx*12,vy:-shot.vy*12});
      const mods=shot.source?.chassis?.mods||{},opts={radius:orb?3:2,vx:-shot.vx*22,vy:-shot.vy*22};

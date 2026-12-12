@@ -87,7 +87,7 @@ export function drawHookLines(ctx,battle,standee,cosmetics=()=>null,resolveWeapo
  const head=(a,b,p)=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));ctx.beginPath();ctx.moveTo(-7,-6);ctx.lineTo(3,-6);ctx.quadraticCurveTo(11,0,3,6);ctx.lineTo(-5,6);softStroke(ctx,p.highlight,3,1,p.primary);ctx.restore();};
  for(const shot of battle.projectiles||[]){if(shot.utility!=='hook')continue;const u=units.find(v=>v.id===shot.source.id)||shot.source,a=sourcePoint(u);
   const yOffset=standee?a.y-u.y:0,blend=Math.min(1,(shot.distanceTraveled||0)/24),b={x:shot.x+(a.x-u.x)*(1-blend),y:shot.y+yOffset};const p=palette('hook',cosmetics,shot.owner,u.id);
-  chain(ctx,a,b,p,1,now*8);head(a,b,p);
+  const points=[a,...(shot.hookCorners||[]).map(q=>({x:q.x,y:q.y+yOffset})),b];for(let i=1;i<points.length;i++)chain(ctx,points[i-1],points[i],p,1,now*8);head(points.at(-2),b,p);
  }
  for(const t of units){if(!t.hookPull||t.hp<=0)continue;const u=units.find(v=>v.id===t.hookPull.sourceId&&v.hp>0);if(!u)continue;const a=sourcePoint(u),b=bodyBounds(t,now,standee,true),p=palette('hook',cosmetics,u.owner,u.id);chain(ctx,a,b,p,1,now*8);head(a,b,p);}
 }

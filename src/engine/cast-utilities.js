@@ -6,7 +6,7 @@ import {initializeUnit} from './round.js?v=engine-360-r16';
 import {distance,clearLine,attackLine,bound,rectHit,clamp} from './geometry.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
-import {meleeAttackTargets} from './attack-geometry.js?v=engine-360-r16';
+import {meleeAttackTargets,volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
 import {spawnProjectileVolley} from './projectiles.js?v=engine-360-r16';
 import {attackAccess,routeReachTime} from './engagement-route.js?v=engine-360-r16';
 import {positionScore} from './positioning.js?v=engine-360-r16';
@@ -118,9 +118,10 @@ function displacementTarget(state,u,key,near,enemies){
 function hasActivated(v){
  return v.chassis.passives.some(k=>CAST_KEYS.includes(k)||['dash','dodge','backstep','flank','intercept','bulwark','haste','focus','aegis','anchor','repulsion'].includes(k));
 }
+function castReach(u,key,st){return key==='hook'?CAST_UTILITIES.hook.range+8*(u.chassis.mods.range||0):CAST_UTILITIES[key].range||st.range;}
 function castTarget(state,u,key,target,st,enemies,awareness){
  const def=CAST_UTILITIES[key],now=state.time;
- const near=enemies.filter(v=>visible(state,u,v,def.range||st.range));
+ const near=enemies.filter(v=>visible(state,u,v,castReach(u,key,st)));
  const pick=near.includes(target)?target:near[0];
  switch(key){
  case 'hook':return displacementTarget(state,u,key,near,enemies);
@@ -174,15 +175,17 @@ function pushTo(state,u,p,key,source){
 }
 // Hook uses the ordinary swept projectile lane, but resolves control rather than damage.
 function launchHook(state,u,target){
- const angle=Math.atan2(target.y-u.y,target.x-u.x),def=CAST_UTILITIES.hook;
+ const angle=Math.atan2(target.y-u.y,target.x-u.x),def=CAST_UTILITIES.hook,st=stats(u),range=castReach(u,'hook',st);
  const volley={hitIds:new Set(),attackId:state.nextAttackId++,origin:{x:u.x,y:u.y},direction:angle,utility:'hook'};
- (state.projectiles||=[]).push({id:state.nextProjectileId++,utility:'hook',owner:u.owner,source:u,aimedAtId:target.id,lane:0,landedCount:0,x:u.x,y:u.y,vx:Math.cos(angle),vy:Math.sin(angle),speed:def.speed,remaining:def.range,originalRange:def.range,segmentDistance:0,distanceTraveled:0,radius:4,damage:0,penetration:0,bounces:0,hitIds:new Set(),volley});
+ const headings=volleyHeadings(angle,st.projectiles);
+ for(const [lane,heading] of headings.entries())(state.projectiles||=[]).push({id:state.nextProjectileId++,utility:'hook',owner:u.owner,source:u,aimedAtId:target.id,lane,landedCount:0,x:u.x,y:u.y,vx:Math.cos(heading),vy:Math.sin(heading),speed:def.speed,remaining:range,originalRange:range,segmentDistance:0,distanceTraveled:0,radius:4+3*Math.max(0,st.area),damage:0,penetration:0,bounces:Math.min(2,u.chassis.mods.ricochet||0),hookCorners:[],hitIds:new Set(),volley});
 }
 export function resolveHookContact(state,shot,target){
  const u=shot.source;
- if(!alive(state,u)||!alive(state,target))return false;
+ if(!alive(state,u)||!alive(state,target)||target.hookPull||shot.volley.hitIds.has(target.id))return false;
  if(target.evadingUntil>state.time){measure(state,u,'hook','evaded');if(target.combatStats)target.combatStats.evaded++;state.visualEvents.push({kind:'moduleCue',cue:'evade',x:target.x,y:target.y,targetId:target.id,owner:target.owner});return false;}
  const p=hookDestination(state,u,target);if(!p)return false;
+ shot.volley.hitIds.add(target.id);
  target.hookPull={sourceId:u.id,remaining:distance(target,p),until:state.time+.24,speed:distance(target,p)/.20};
  target.ricochetStunUntil=Math.max(target.ricochetStunUntil||0,state.time+.4);
  target.attack=null;target.cast=null;target.followthroughCommit=null;delete target.followthroughStepStart;target.flankBonusPending=null;delete target.interceptHold;target.disengageUntil=0;resetNav(target);stop(target);
@@ -204,7 +207,7 @@ function advanceHookPull(state,target,dt){
 }
 function release(state,u,cast,attacks){
  const {key}=cast,def=CAST_UTILITIES[key],st=stats(u),target=state.units.find(v=>v.id===cast.targetId),enemy=state.units.find(v=>v.id===cast.enemyId);
- const valid=visible(state,u,target,def.range||st.range),now=state.time;
+ const valid=visible(state,u,target,castReach(u,key,st)),now=state.time;
  const origin={fromX:u.x,fromY:u.y,targetFromX:target?.x??u.x,targetFromY:target?.y??u.y};
  let done=false;
  switch(key){

@@ -104,3 +104,21 @@ test('Hook uses real swept collision, misses moved targets, respects dodge and w
   else assert.equal(t.x,420);
  }
 });
+
+test('Hook inherits range, area, spread and ricochet without basic attack damage',()=>{
+ const {b,u,t,other}=fixture('hook');Object.assign(u.chassis.mods,{range:2,area:2,projectiles:2,ricochet:2});
+ t.x=490;other.hp=0;assert.ok(considerCast(b,u,t,stats(u),[t],{incoming:0,close:[]}));
+ b.time=u.cast.until;advanceCast(b,u,[]);assert.equal(b.projectiles.length,3);
+ for(const s of b.projectiles){assert.equal(s.remaining,196);assert.equal(s.radius,10);assert.equal(s.bounces,2);assert.equal(s.damage,0);assert.equal(s.volley,b.projectiles[0].volley);}
+ assert.equal(new Set(b.projectiles.map(s=>s.vy)).size,3);
+ const shot=b.projectiles.find(s=>Math.abs(s.vy)<1e-8);
+ assert.ok(resolveHookContact(b,shot,t));assert.equal(resolveHookContact(b,shot,t),false);
+ delete t.hookPull;assert.equal(resolveHookContact(b,shot,t),false,'one pull per target per cast');
+});
+test('ricochet Hook uses actual wall rebound, not damaging location effects',()=>{
+ const {b,u,t,other}=fixture('hook');u.chassis.mods.ricochet=1;assert.ok(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}));
+ b.time=u.cast.until;advanceCast(b,u,[]);t.y+=90;
+ b.arena={name:'rebound',obstacles:[{x:350,y:225,w:10,h:70}]};
+ for(let i=0;i<8;i++){b.time+=STEP;advanceProjectiles(b,STEP,[],resolveHookContact);}
+ const s=b.projectiles[0];assert.ok(s);assert.equal(s.bounces,0);assert.ok(s.vx<0);assert.equal(s.hookCorners.length,1);assert.equal(b.zones.length,0);
+});

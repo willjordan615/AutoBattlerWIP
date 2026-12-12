@@ -74,7 +74,7 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
                  {x:0,y:20,w:720,h:0},{x:0,y:500,w:720,h:0}];
    for(const o of limits)consider(segmentBoxHit(from,to,o,0),'wall',null,o,0);
    for(const enemy of state.units){
-    if(enemy.hp<=0||enemy.stasisUntil>state.time||enemy.owner===shot.owner||shot.hitIds.has(enemy.id))continue;
+    if(enemy.hp<=0||enemy.stasisUntil>state.time||enemy.owner===shot.owner||shot.hitIds.has(enemy.id)||shot.utility==='hook'&&shot.volley.hitIds.has(enemy.id))continue;
     consider(segmentCircleHit(from,to,enemy,radiusOf(enemy)+shot.radius),'unit',enemy);
    }
    if(collision?.kind==='unit'||!collision){
@@ -100,7 +100,8 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
      measure(state,shot.source,'ricochet','renewedTravelAllowance',Math.max(0,renewed-shot.remaining));
      shot.remaining=renewed;shot.segmentDistance=0;shot.bounced=true;
      state.visualEvents.push({kind:'moduleCue',cue:'bounce',x:shot.x,y:shot.y,owner:shot.owner,sourceId:shot.source.id,angle:Math.atan2(shot.vy,shot.vx)});
-     applyRicochetLocationEffects(state,shot,attacks);
+     if(shot.utility==='hook')shot.hookCorners=[...(shot.hookCorners||[]),{x:shot.x,y:shot.y}];
+     else applyRicochetLocationEffects(state,shot,attacks);
      const epsilon=Math.min(.001,shot.remaining);
      shot.x+=shot.vx*epsilon;shot.y+=shot.vy*epsilon;shot.remaining-=epsilon;shot.segmentDistance+=epsilon;
      frameTravel=Math.max(0,frameTravel-epsilon);travel=Math.min(frameTravel,shot.remaining);
