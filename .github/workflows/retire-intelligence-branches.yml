@@ -1,0 +1,32 @@
+name: Remove archived intelligence branches
+on:
+  push:
+    branches: [feature/shambler-ai]
+    paths: [.github/workflows/retire-intelligence-branches.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archival ancestry then delete unchanged retired refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor 8860abfa4c3a60fbc382572b6f2597a8332e9bc4 origin/main
+          retire() {
+            local branch="$1" expected="$2" actual
+            actual="$(git ls-remote origin "refs/heads/$branch" | cut -f1)"
+            if [ -z "$actual" ]; then echo "$branch already absent"; return; fi
+            test "$actual" = "$expected"
+            git merge-base --is-ancestor "$expected" origin/main
+            git push --force-with-lease="refs/heads/$branch:$expected" origin ":refs/heads/$branch"
+          }
+          retire audit/intelligence-capabilities 28f299d0171e63668bc823d655ebbf11733cce06
+          retire audit/combatsense-capabilities 18727d7eede347ada3c070b296b3b3e47130ce41
+          retire audit/tactics-team-value 930837c993a2ca73e35fb978511156ba27d85b6d
