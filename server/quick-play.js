@@ -53,7 +53,9 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function startFight(g){
   g.replay=publicMatch(g.match);g.battle=beginCombat(g.match);
   let done=null;
-  for(let i=0;i<900;i++){done=tick(g.battle,STEP);if(done!==null)break;}
+  // Clients replay the authoritative seed; server narration is not needed for the result.
+  for(let i=0;i<900;i++){done=tick(g.battle,STEP);g.battle.events.length=0;if(done!==null)break;}
+  g.battle.visualEvents.length=0;
   if(done===null)throw Error('Round exceeded tick limit');
   g.phase='combat';g.startedAt=now()+ENTRANCE_MS;g.deadline=g.startedAt+Math.round(g.battle.time*1000);
   g.turnStart=null;g.revision++;
@@ -105,7 +107,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    else if(g.phase==='combat'&&t>=g.deadline){
     g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
-    if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
+    if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}g.draftChoices=[];for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined});}catch{console.error('Match history write failed');}}}}
    }else if(g.phase==='results'&&t>=g.deadline){
     g.phase='draft';g.turnStart=null;g.revision++;advanceDraft(g,t);
    }

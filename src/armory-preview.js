@@ -1,3 +1,4 @@
+import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-12-presentation-600';
 import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-12-presentation-600';
 import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-12-presentation-600';
 import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-12-presentation-600';
@@ -30,9 +31,10 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
  function persist(){try{return saveArmoryProfile(localStorage,profile);}catch{return false;}}
  function render(pose){
+  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:60,canvas,estimate:()=>{const c=renderer.cacheSizes();return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4;}}):null;
   resizeBacking(canvas,264,280);
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
-  try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();}
+  try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);}
  }
  function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play clip';onPlaybackChange();}
  function portraits(){
@@ -90,7 +92,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));markGear();updateNudge();updatePersonal();
  }
  function updateEmotes(){
-  const root=$('emoteChoices'),group=$('emoteCategory').value;root.replaceChildren();
+  const choices=$('emoteChoices'),group=$('emoteCategory').value;choices.replaceChildren();
   for(const id of EMOTE_GROUPS[group]){
    const row=document.createElement('div');row.className='armory-personal-row';
    const check=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=equippedEmotes(outfit(),group).includes(id);input.dataset.emote=id;
@@ -98,7 +100,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
    check.append(input,document.createTextNode(' '+EMOTE_NAMES[id]));
    const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='Preview';preview.dataset.previewEmote=id;
    preview.onclick=()=>{stop();$('clip').value=role+'Emote:'+id;root.querySelector('.armory-motion').open=true;$('play').click();if(!desktop?.matches)$('preview').scrollIntoView({block:'center',behavior:'instant'});};
-   row.append(check,preview);root.append(row);
+   row.append(check,preview);choices.append(row);
   }
  }
  $('emoteCategory').onchange=updateEmotes;

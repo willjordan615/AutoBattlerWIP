@@ -148,6 +148,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     if(!existing&&!accounts.ensureDevice(profile,{renew:true}))throw new QuickError(503,'Profile capacity reached');
     presence.touch(profile.id);res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});
    }
+   if(path==='/api/playtest/performance'&&req.method==='POST'){
+    const status=history.performanceTelemetry.record(await body(req));return json(res,status,{ok:status===200});
+   }
    if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST'){
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
     const status=playtest(await body(req),path==='/api/playtest/guest'?identity(req)?.analyticsId:undefined);return json(res,status,{ok:status===200});
@@ -187,7 +190,16 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    res.writeHead(200,{...staticHeaders,'Content-Length':data.length});res.end(req.method==='HEAD'?undefined:data);
   }catch(e){if(e instanceof QuickError)return json(res,e.status,{error:e.message});console.error('Request processing failed');json(res,500,{error:'Service temporarily unavailable'});}
  });
- const timer=setInterval(()=>{try{service.pump();broadcastQueue();}catch(e){console.error(e);}},pulseMs);timer.unref();server.on('close',()=>{clearInterval(timer);history.close();});
+ const timer=setInterval(()=>{try{service.pump();broadcastQueue();}catch(e){console.error(e);}},pulseMs);timer.unref();
+ // Bound aggregate retention even when no new playtest reports arrive.
+ let lastPerformanceReview='';
+ const maintenance=setInterval(()=>{try{
+  history.performanceTelemetry.cleanup();
+  const rows=history.performanceTelemetry.report(1).filter(r=>r.reports>=10).sort((a,b)=>b.frames-a.frames).slice(0,12);
+  const signature=JSON.stringify(rows);
+  if(rows.length&&signature!==lastPerformanceReview){lastPerformanceReview=signature;console.info(JSON.stringify({type:'beta_performance_daily',rows}));}
+ }catch{console.error('Performance retention cleanup failed');}},6*3600000);maintenance.unref();
+ server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);history.close();});
  server.requestTimeout=10000;server.headersTimeout=10000;
  return server;
 }

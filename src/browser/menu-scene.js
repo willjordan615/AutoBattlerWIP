@@ -74,7 +74,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
   const enemyBodies=[];let spikeSprites=0;
-  drawArena({ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
+  drawArena({telemetryScene:'menu',telemetryActive:!paused(),ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
    drawGroundTerrain:()=>{spikeSprites=drawMenuTerrain(ctx,battle,settings.reducedMotion);},
    onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;if(piece.bodyModOverride===MENU_ENEMY_BODY)enemyBodies.push(standees.renderedBodyStyle(piece)||'loading');},
    drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},
