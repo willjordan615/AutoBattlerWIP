@@ -5,17 +5,17 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {championBot,openChampionBots} from '../server/champions-bots.js';
-import {constructChampionBuild,CHAMPION_ARCHETYPES} from '../server/champions-builds.js';
+import {constructChampionBuild,CHAMPION_ARCHETYPES,COMPUTER_DRAFT_MIN,COMPUTER_DRAFT_MAX} from '../server/champions-builds.js';
 import {simulateChampionSeries} from '../src/champions-match.js';
 import {openHistory} from '../server/history.js';
 import {createGuests} from '../server/guest.js';
 import {makeChassis} from '../src/simulation.js';
-const fixture=(profile)=>({botId:profile.id,squad:[makeChassis('rogue')],rounds:12});
+const fixture=(profile)=>({botId:profile.id,squad:[makeChassis('rogue')],rounds:9});
 test('designed opponents use legal bounded picks, stable archetypes and learned variation',()=>{
  const generated=CHAMPION_ARCHETYPES.map((_,i)=>constructChampionBuild(championBot(i),912345+i));
  assert.equal(new Set(generated.map(b=>b.archetype)).size,CHAMPION_ARCHETYPES.length);
  for(const [i,b] of generated.entries()){
-  assert.equal(b.botId,i);assert.equal(b.squad.length,3);assert.ok(b.picks.length>=12&&b.picks.length<=16);
+  assert.equal(b.botId,i);assert.equal(b.squad.length,3);assert.ok(b.picks.length>=COMPUTER_DRAFT_MIN&&b.picks.length<=COMPUTER_DRAFT_MAX);
   assert.equal(b.picks.filter(p=>['bruiser','rogue','ranged'].includes(p.key)).length,2);
   assert.ok(b.squad.every(c=>c.passives.length<=2));
   for(const [slot,key] of CHAMPION_ARCHETYPES[i].core)assert.ok(b.squad[slot].passives.includes(key)||b.squad[slot].mods[key]>0||b.squad[slot].tactics?.[key]>0);

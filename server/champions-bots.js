@@ -1,5 +1,5 @@
 // Persistent competitors, separate from player accounts, activity and presence.
-import {constructChampionBuild} from './champions-builds.js';
+import {constructChampionBuild,COMPUTER_DRAFT_MAX} from './champions-builds.js';
 import {BOT_STYLES,BOT_SKILLS} from '../src/bot-profiles.js';
 import {generatedArmoryOutfit} from '../src/armory-outfit.js';
 const PREFIX=['Amber','Ash','Azure','Birch','Bronze','Cinder','Copper','Dusk','Ember','Frost','Glass','Iron','Jade','Moon','Silver','Stone'];
@@ -19,7 +19,18 @@ export function openChampionBots(db,{now=Date.now,generate=constructChampionBuil
  `);
  db.exec("CREATE TABLE IF NOT EXISTS champion_ai_build_version(singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)");
  const migration=db.prepare('SELECT version FROM champion_ai_build_version WHERE singleton=1').get();
- if(!migration){db.exec("BEGIN IMMEDIATE; DELETE FROM champion_ai_entries WHERE state='eligible'; INSERT OR IGNORE INTO champion_ai_build_version VALUES(1,1); COMMIT;");}
+ if(!migration||migration.version<2){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   const version=db.prepare('SELECT version FROM champion_ai_build_version WHERE singleton=1').get()?.version||0;
+   if(version<2){
+    // No production tournament has run yet. Refresh unentered legacy builds only.
+    db.prepare("DELETE FROM champion_ai_entries WHERE state='eligible' AND (?=0 OR rounds>?)").run(version,COMPUTER_DRAFT_MAX);
+    db.exec("INSERT INTO champion_ai_build_version VALUES(1,2) ON CONFLICT(singleton) DO UPDATE SET version=2");
+   }
+   db.exec('COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
  const q=s=>db.prepare(s),seq=q('SELECT sequence FROM champion_ai_training WHERE singleton=1');
  const counts=q('SELECT bot_id,count(*) AS n FROM champion_ai_entries GROUP BY bot_id');
  const advanceSeq=q('UPDATE champion_ai_training SET sequence=sequence+1 WHERE singleton=1 AND sequence=?');

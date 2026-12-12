@@ -19,9 +19,11 @@ export const CHAMPION_ARCHETYPES=Object.freeze([
  {name:'cast delivery',types:['ranged','bruiser','rogue'],core:[[0,'hook'],[0,'projectiles'],[0,'ricochet'],[1,'whirlwind'],[1,'area'],[2,'phantom']]},
  {name:'durable frontline',types:['bruiser','bruiser','ranged'],core:[[0,'growth'],[0,'bulwark'],[0,'fortify'],[1,'enlarge'],[1,'aegis'],[2,'precision']]}
 ]);
+// Deliberately modest development: two recruits plus seven to nine module selections.
+export const COMPUTER_DRAFT_MIN=9,COMPUTER_DRAFT_MAX=11;
 export function constructChampionBuild(profile,seed){
  const archetype=CHAMPION_ARCHETYPES[profile.id%CHAMPION_ARCHETYPES.length],random=rng(seed);
- const budget=12+Math.floor(random()*5),match=createMatch([archetype.types[0]],seed),player=match.players[0],picks=[];
+ const budget=COMPUTER_DRAFT_MIN+Math.floor(random()*(COMPUTER_DRAFT_MAX-COMPUTER_DRAFT_MIN+1)),match=createMatch([archetype.types[0]],seed),player=match.players[0],picks=[];
  function equip(key,slot=0){
   const card=cards.get(key);if(!card)throw Error('Unknown champion draft key '+key);
   if(card.kind!=='unit'&&!canEquip(player.squad[slot],card))throw Error('Illegal champion pick '+key);
@@ -42,7 +44,7 @@ export function constructChampionBuild(profile,seed){
    if(card.kind==='morphology'&&(u.mods.growth||u.mods.shrink))continue;
    if((card.kind==='utility'||card.kind==='passive')&&u.passives.length>=2&&!u.passives.includes(card.key))continue;
    if(card.key==='pathfinder'&&!u.passives.some(k=>['dash','dodge','backstep','flank','intercept'].includes(k)))continue;
-   const score=evaluateDraftHorizon('horizonBlend',player,card,slot,0,preferences,{round:picks.length+1,activeCount:2,playersRemaining:2},undefined,1).score+random()*2;
+   const score=evaluateDraftHorizon('horizonBlend',player,card,slot,0,preferences,{round:picks.length+1,activeCount:2,playersRemaining:2},undefined,0.7).score+random()*3;
    if(Number.isFinite(score)&&(!best||score>best.score))best={key:card.key,slot,score};
   }
   if(!best){equip('combatsense',picks.length%3);continue;}
