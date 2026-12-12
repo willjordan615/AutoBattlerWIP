@@ -1,3 +1,6 @@
+import {createAssetLifecycle,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-presentation-600';
+import {vfxCacheStats,trimVfxCaches} from './browser/vfx-sprite-cache.js?v=2026-12-12-presentation-600';
+import {backingStats} from './browser/render-surface.js?v=2026-12-12-presentation-600';
 import {visualCue} from './browser/visual-cues.js?v=2026-12-12-presentation-600';
 import {fullFieldBacking,resizeBacking,TEAM_COLORS} from './browser/render-surface.js?v=2026-12-12-presentation-600';
 import {reloadEquippedArena,setArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
@@ -95,9 +98,12 @@ $('combatTrayToggle').onclick=()=>{
 let queueChassis='bruiser';
 const menuViewport=()=>view==='mode'||view==='queue';
 let sceneHost=null;
+const assetLifecycle=createAssetLifecycle({canTrim:()=>!sceneHost?.pending&&!sceneHandoff&&!codexPlayer?.active&&['mode','options'].includes(view)});
+export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='warm',reason='manual')=>assetLifecycle.cleanup(level,reason)};
 async function openSideScene(name){
  if(sceneHost?.pending)return;
- if(!sceneHost){const {createSceneHost}=await import('./browser/scene-host.js?v=2026-12-12-presentation-600');if(sceneHost?.pending)return;sceneHost=createSceneHost({canvas,standees,particleGPU,reducedMotion:()=>settings.reducedMotion,onPlaybackChange:restartFrame,onEnter:()=>{menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';ambient.update(false);wakeLock.update(false);},onExit:(name,error)=>{if(error)setConnectionNotice('Could not open '+name+'.');try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();applyGraphics(loadSettings());if(view!=='mode'){view='mode';render();}menuDemo?.resume();syncWake();draw();}});}
+ if(typeof DOMParser==='undefined'){window.location.href=name==='armory'?'./armory.html':'./dungeon-lab.html';return;}
+ if(!sceneHost){const {createSceneHost}=await import('./browser/scene-host.js?v=2026-12-12-presentation-600');if(sceneHost?.pending)return;sceneHost=createSceneHost({canvas,standees,particleGPU,reducedMotion:()=>settings.reducedMotion,onPlaybackChange:restartFrame,onEnter:()=>{menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';ambient.update(false);wakeLock.update(false);},onExit:(name,error)=>{gameAssets.cleanup('warm','scene-exit:'+name);if(error)setConnectionNotice('Could not open '+name+'.');try{localOutfit=readArmoryProfile(localStorage);}catch{}syncArmory();applyGraphics(loadSettings());if(view!=='mode'){view='mode';render();}menuDemo?.resume();syncWake();draw();}});}
  if(view==='mode'||view==='options')sceneHost.open(name);
 }
 let mode='solo',localSeat=0,online=null,onlineState=null,onlineObserved=0,onlineClock=null,replayDone=false,connectionMessage='';
@@ -642,6 +648,14 @@ function loop(now){if(sceneHost?.active){if(!document.hidden){sceneHost.frame(no
 $('exportMatch').onclick=()=>{if(!match)return;const data={version:'6.0.0',seed:match.seed,initialTypes,drafts:draftArchive, currentDraft:view==='draft'||view==='fight'?match.draft:null,results:match.history,players:match.players};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='autobattler-'+match.seed+'.json';link.click();URL.revokeObjectURL(url);};$('advance').onclick=()=>view==='draft'?takePick():next();$('skipDraft').onclick=()=>{if(view==='draft'&&!pendingDraft&&(!online||onlineState?.turn===localSeat)){chosen=chosen==='skip'?null:'skip';draftAssignment=null;render();stageHighlighted();}};$('restart').onclick=requestRestart;$('matchMenu').onclick=openMatchMenu;$('matchMenuExit').onclick=requestRestart;$('matchMenuSelf').onclick=()=>{$('matchMenuDialog').close();$('guestName').click();};$('matchMenuDialog').addEventListener('close',()=>{matchMenuRequest++;});$('draftRestartConfirm').onclick=()=>{if(activeMatchView()&&$('draftRestartDialog').open){$('draftRestartDialog').close();reset();}};
 const menuMount=document.createElement('div');menuMount.id='menuArena';menuMount.hidden=true;$('layout').prepend(menuMount);
 menuDemo=createMenuScene({canvas,standees,settingsFor:()=>settings,profileFor:()=>profile,illustratedFor:()=>standeeActive,colors:COLORS,storage:menuStorage,seedFor:freshSeed,particleGPU,onMilestone:kills=>recognitionUI?.courtyard(kills),onPlaybackChange:()=>{if(menuViewport())restartFrame();}});
+assetLifecycle.register('renderer',{stats:()=>standees.resourceStats(),trim:level=>standees.trim(level)});
+assetLifecycle.register('particlesGPU',{stats:()=>particleGPU.resourceStats(),trim:level=>{if(level==='pressure')particleGPU.release();}});
+assetLifecycle.register('vfx',{stats:vfxCacheStats,trim:trimVfxCaches});
+assetLifecycle.register('surface',{stats:()=>({...backingStats(),estimatedBytes:rgbaBytes(canvas)})});
+assetLifecycle.register('menu',{stats:()=>menuDemo.resourceStats()});
+assetLifecycle.register('scene',{stats:()=>sceneHost?.resourceStats()||{active:false,ownedCanvases:0}});
+if(typeof window!=='undefined'&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('assetQA'))window.gameAssetQA=gameAssets;
+
 globalThis.addEventListener?.('pagehide',()=>{if(menuViewport()){menuDemo.flushRecord();stopFrame();}});
 globalThis.addEventListener?.('pageshow',()=>{if(menuViewport()){if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo.refresh();}});
 $('tutorialStart').onclick=startTutorial;$('replayTutorial').onclick=startTutorial;

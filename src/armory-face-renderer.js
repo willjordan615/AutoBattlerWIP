@@ -1,3 +1,4 @@
+import {rasterStats,trimOldest} from './browser/asset-lifecycle.js?v=2026-12-12-presentation-600';
 import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-12-presentation-600';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -38,5 +39,5 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
  function thumbnail(id,value){
   const item=faceItem(id);if(!item||!ready())return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(art(item,value),x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;
  }
- return {prepare,ready,draw,thumbnail};
+ return {prepare,ready,draw,thumbnail,resourceStats:()=>({source:rasterStats(Object.values(assets||{})),derived:rasterStats([...cache.values()])}),trim:level=>trimOldest(cache,level==='pressure'?0:8)};
 }

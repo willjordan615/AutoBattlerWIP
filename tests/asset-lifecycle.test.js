@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAssetLifecycle,rasterStats,trimOldest} from '../src/browser/asset-lifecycle.js';
+test('asset accounting deduplicates and trims oldest entries',()=>{const a={width:10,height:20},b={width:5,height:5};assert.deepEqual(rasterStats([a,a,b,null]),{entries:2,estimatedBytes:900});const m=new Map([['a',a],['b',b]]);assert.equal(trimOldest(m,1),1);assert.deepEqual([...m.keys()],['b']);});
+test('cleanup is guarded and owners unregister explicitly',()=>{let safe=false,count=5;const manager=createAssetLifecycle({canTrim:()=>safe});const remove=manager.register('test',{stats:()=>({count}),trim:level=>count=level==='pressure'?0:2});assert.equal(manager.cleanup().skipped,true);assert.equal(count,5);safe=true;const warm=manager.cleanup();assert.equal(warm.before.owners.test.count,5);assert.equal(warm.after.owners.test.count,2);assert.equal(manager.cleanup('pressure').after.owners.test.count,0);remove();assert.deepEqual(manager.snapshot().owners,{});});
+test('a failed owner does not prevent other owners from trimming',()=>{const m=createAssetLifecycle();let trimmed=false;m.register('broken',{stats:()=>({}),trim(){throw Error('failed');}});m.register('other',{stats:()=>({}),trim(){trimmed=true;}});assert.equal(m.cleanup().errors.length,1);assert.ok(trimmed);});

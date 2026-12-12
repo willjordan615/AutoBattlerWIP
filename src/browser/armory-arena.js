@@ -56,7 +56,7 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
   shown=on;panel.hidden=!on;for(const el of fighters)el.hidden=on;
   $('armoryFighters').setAttribute('aria-pressed',String(!on));$('armoryArenas').setAttribute('aria-pressed',String(on));
   $('armorySubtitle').textContent=on?'Customize your arena':'Customize each fighter';
-  if(on){refreshFields();update();}else{request++;if(preview){preview.set({skin:'courtyard'},{persist:false});standees?.dispose();preview=standees=null;}}
+  if(on){refreshFields();update();}else{request++;if(preview){preview.set({skin:'courtyard'},{persist:false});standees?.dispose();preview?.dispose();preview=standees=null;}}
  }
  $('armoryFighters').addEventListener('click',()=>showArena(false));$('armoryArenas').addEventListener('click',()=>showArena(true));
  collection.addEventListener('change',()=>{draft=drafts.get(collection.value)||defaults(collection.value);drafts.set(draft.skin,draft);refreshFields();update();});
@@ -65,6 +65,6 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
  equip.addEventListener('click',()=>{if(equip.disabled)return;if(!saveEquippedArena(draft)){status.textContent='Could not save the arena on this device.';return;}if(draft.skin!=='courtyard')saveSettings({...loadSettings(),theme:'standees'});onExit();});
  // No continuous preview loop or additional combat simulation. Native controls and static lighting respect reduced motion.
  if(initialArena)showArena(true);
- return {draw,dispose(){shown=false;request++;standees?.dispose();preview=standees=null;}};
+ return {draw,dispose(){shown=false;request++;standees?.dispose();preview?.dispose();preview=standees=null;}};
 }
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))mountArmoryArena();

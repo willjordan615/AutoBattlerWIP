@@ -103,5 +103,6 @@ export function createParticleGPU({makeCanvas=()=>document.createElement('canvas
    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return true;
   }catch{failed=true;return false;}
  }
- return {draw,prepare};
+ function release(){if(gl&&!lost){if(buffer)gl.deleteBuffer(buffer);if(texture)gl.deleteTexture(texture);if(program)gl.deleteProgram(program);}buffer=texture=program=null;if(canvas){canvas.width=1;canvas.height=1;}}
+ return {draw,prepare,release,resourceStats:()=>({initialized:!!program,backingPixels:canvas?canvas.width*canvas.height:0,estimatedBytes:(canvas?canvas.width*canvas.height*4:0)+(program?data.byteLength+PARTICLE_TEXTURE_SIZE**2*4:0),cpuBufferBytes:data.byteLength})};
 }

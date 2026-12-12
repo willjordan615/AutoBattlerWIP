@@ -50,5 +50,5 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
  }
  globalThis.addEventListener('popstate',()=>{const name=history.state?.gameScene;if(current&&current.name!==name)close(false);if(name&&!current)open(name,{fromHistory:true});});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){e.preventDefault();close();}});
- return {open,close,get active(){return !!current?.entered;},get pending(){return !!current;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
+ return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
 }

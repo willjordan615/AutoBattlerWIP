@@ -104,11 +104,11 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   updatePlayback();draw();onPlaybackChange();
  }
  function sync(enabled){
-  if(!enabled){if(active)flushRecord();active=false;suspended=false;encounter=null;particles.clear();return;}
+  if(!enabled){if(active)flushRecord();active=false;suspended=false;encounter=null;visual=null;previous=null;effects=[];motion.reset();showcase.reset();particles.clear();return;}
   if(active)return;
   active=true;reset();refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;},resume(){suspended=false;refresh();},get playing(){return active&&!suspended&&!paused();}};
+ return {sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length}),get playing(){return active&&!suspended&&!paused();}};
 }

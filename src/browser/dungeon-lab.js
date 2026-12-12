@@ -123,11 +123,11 @@ function frame(now){
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(!document.hidden&&gate.due(now,profile.fps))draw();if(!external)raf=requestAnimationFrame(frame);
 }
-$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';draw();});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 reset();if(!external)raf=requestAnimationFrame(frame);
-return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get playing(){return !disposed;},dispose(){disposed=true;cancelAnimationFrame(raf);particles.clear();if(!sharedStandees)standees.dispose();}};
+return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get playing(){return !disposed;},dispose(){disposed=true;cancelAnimationFrame(raf);particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();

@@ -16,6 +16,8 @@ on:
       - 'src/browser/arena-renderer.js'
       - 'src/standee-renderer.js'
       - 'scripts/shared-render-framework-qa.js'
+      - 'scripts/asset-resource-qa.js'
+      - 'src/browser/asset-lifecycle.js'
       - '.github/workflows/match-browser-qa.yml'
       - 'game-shell.css'
       - 'src/browser/fighter-inspector.js'
@@ -34,11 +36,29 @@ on:
       - 'src/browser/arena-renderer.js'
       - 'src/standee-renderer.js'
       - 'scripts/shared-render-framework-qa.js'
+      - 'scripts/asset-resource-qa.js'
+      - 'src/browser/asset-lifecycle.js'
       - '.github/workflows/match-browser-qa.yml'
       - 'game-shell.css'
       - 'src/browser/fighter-inspector.js'
   workflow_dispatch:
 jobs:
+  asset-resource-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: npm run audit:assets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asset-resource-audit
+          path: qa-artifacts/asset-resource-report.json
   shared-render-framework:
     runs-on: ubuntu-latest
     timeout-minutes: 5

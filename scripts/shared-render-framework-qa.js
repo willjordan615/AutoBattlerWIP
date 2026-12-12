@@ -43,7 +43,7 @@ try{
  await shell.evaluate(()=>{window.originalArena=document.querySelector('#arena');window.navigationIdentity={};});
  const identity=()=>shell.evaluate(()=>!!window.navigationIdentity&&window.originalArena===document.querySelector('#arena'));
  await shell.locator('#choices [data-art=armory]').click();
- const host=shell.locator('#sceneHost[data-scene=armory]');await host.locator('#play:enabled').waitFor({timeout:20000});
+ const host=shell.locator('#sceneHost[data-scene=armory]');await host.locator('#play').waitFor({state:'attached',timeout:20000});await host.locator('.armory-motion').evaluate(el=>el.open=true);await host.locator('#play:enabled').waitFor({timeout:20000});
  assert.equal(await shell.evaluate(()=>document.querySelector('body > main').inert),true);
  const menuTick=await shell.evaluate(()=>window.originalArena.dataset.renderedTick);
  await host.locator('#play').click();await shell.waitForFunction(()=>Number(document.querySelector('#sceneHost').shadowRoot.querySelector('#scrub').value)>5);

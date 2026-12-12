@@ -1,3 +1,4 @@
+import {rasterStats} from './browser/asset-lifecycle.js?v=2026-12-12-presentation-600';
 import {createArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-12-presentation-600';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-12-presentation-600';
@@ -185,5 +186,5 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- return {armoryRenderer:armory,dispose:()=>{skin.dispose?.();invalidateTerrain();},emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
+ return {resourceStats:()=>({terrain:rasterStats([...stages.values()]),obstacles:rasterStats([...obstacleSprites.values()].map(v=>v.c)),armory:armory.resourceStats(),skin:skin.resourceStats?.()||null}),trim(level){if(level==='pressure')invalidateTerrain();armory.trim(level);},armoryRenderer:armory,dispose:()=>{skin.dispose?.();invalidateTerrain();},emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }

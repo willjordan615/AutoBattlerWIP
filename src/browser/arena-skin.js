@@ -60,11 +60,12 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage,d
   if(changed)load();notify();return true;
  }
  const active=()=>loadedId===selection.skin&&catalog.byId.has(selection.skin);
+ function resourceStats(){return {decodedImages:images.size,estimatedBytes:[...images.values()].reduce((n,im)=>n+(im.width||im.naturalWidth||0)*(im.height||im.naturalHeight||0)*4,0),listeners:listeners.size,pending:!!pending};}
  function status(){return {ready:active(),error,loaded:images.size,expected:Object.keys(catalog.byId.get(selection.skin)?.assets||{}).length,selection:current()};}
  function create(onChange=()=>{}){
   if(loader){listeners.add(onChange);load();}
   const environment=createEnvironmentPainter();
-  return {active,key:()=>selectionKey,
+  return {active,resourceStats,key:()=>selectionKey,
    terrain(c,arena){if(!active())return;const m=catalog.byId.get(selection.skin);layer(c,images,m.wall[selection.wall]);layer(c,images,m.floor[selection.floor]);layer(c,images,m.perimeter);shadow(c,arena);},
    obstacle(c,o){if(active())obstacle(c,o,catalog.byId.get(selection.skin),images,selection);},
    environment(c,arena,time,opts){if(active())environment(c,catalog.byId.get(selection.skin),selection,images,arena,time,opts);},
@@ -81,7 +82,7 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage,d
   function rebuild(){wrap.replaceChildren();control('Environment',[['courtyard','Original courtyard'],...catalog.list.map(m=>[m.id,m.label])],selection.skin,v=>{set({skin:v},{persist:false});rebuild();});const m=catalog.byId.get(selection.skin);if(m)for(const [k,s] of Object.entries(m.slots))control(s.label,s.values.map(v=>[v,title(v)]),selection[k],v=>set({[k]:v},{persist:false}));}
   rebuild();root.prepend(panel);
  }
- return {load,current,set,status,create,mount,catalog};
+ return {load,current,set,status,create,mount,catalog,resourceStats,dispose(){epoch++;pending=null;pendingId=null;loadedId=null;images.clear();listeners.clear();}};
 }
 const system=createArenaSkinSystem({defaultSkin:'courtyard'});
 export const reloadEquippedArena=()=>system.set(readEquippedArena(),{persist:false});
