@@ -4,6 +4,7 @@ import {ARENAS,STEP,spawn,tick,makeChassis,stats,teamPercent,morphologyTier} fro
 import {catalog,createMatch,assign} from '../src/headless.js?v=engine-360-r16';
 import {CAST_KEYS,CAST_UTILITIES,castCooldown} from '../src/engine/cast-definitions.js?v=engine-360-r16';
 import {considerCast,advanceCast,advanceCastEffects,castAftermath} from '../src/engine/cast-utilities.js?v=engine-360-r16';
+import {applyTerrainEffects,prepareTerrainStep} from '../src/engine/terrain-effects.js?v=engine-360-r16';
 import {cardDetail,cardSummary} from '../src/module-info.js';
 import {createGlossaryBattle} from '../src/browser/glossary-scenarios.js';
 function fixture(key){
@@ -33,7 +34,7 @@ test('all cast cards equip, describe, stack and occupy ordinary utility slots',(
 test('every spell commits a windup and releases through real shared simulation',()=>{
  for(const key of CAST_KEYS){
   const {b,u,ally,t,other}=fixture(key);
-  if(key==='exchange'){ally.x=300;ally.y=215;}
+  if(key==='exchange'){ally.x=300;ally.y=215;ally.cd=.1;}
   const before=JSON.stringify(b.players);
   assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:100,close:[t,other]}),true,key+' starts');
   assert.equal(u.cast.key,key);
@@ -75,8 +76,14 @@ test('all glossary fixtures run the actual combat tick and remain finite',()=>{
 });
 
 test('Exchange refuses solo casts and fizzles when the last ally falls',()=>{
- const {b,u,ally,t,other}=fixture('exchange');ally.x=300;ally.y=215;ally.hp=0;
+ const {b,u,ally,t,other}=fixture('exchange');ally.x=300;ally.y=215;ally.cd=.1;ally.hp=0;
  assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),false);
  ally.hp=ally.maxHp;assert.equal(considerCast(b,u,t,stats(u),[t,other],{incoming:0,close:[]}),true);
  ally.hp=0;b.time=u.cast.until;advanceCast(b,u,[]);assert.equal(u.x,300);assert.equal(t.x,420);
+});
+
+test('Hex multiplies real incoming ground damage by 1.5 and expires',()=>{
+ const {b,t}=fixture('hex');b.arena={name:'Hex damage test',obstacles:[],terrain:[{x:330,y:240,w:60,h:60,tags:['damage']}]};
+ t.hp=t.maxHp;t.hexUntil=3;const hp=t.hp;applyTerrainEffects(b,.5,prepareTerrainStep(b));assert.ok(Math.abs(hp-t.hp-9)<1e-8);
+ b.time=3;t.hp=t.maxHp;applyTerrainEffects(b,.5,prepareTerrainStep(b));assert.ok(Math.abs(t.maxHp-t.hp-6)<1e-8);
 });

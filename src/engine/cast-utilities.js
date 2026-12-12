@@ -93,8 +93,8 @@ function backing(state,u,t){
  return t.disengageUntil>state.time||((t.x-u.x)*v.x+(t.y-u.y)*v.y)/Math.max(1,d)>.35||
  t.type==='ranged'||state.units.some(a=>a!==t&&a.owner===t.owner&&alive(state,a)&&distance(u,a)+24<d);
 }
-function displacementScore(state,u,t,key,p,enemies){
- const team=allies(state,u),cast=CAST_UTILITIES[key].cast;
+function displacementScore(state,u,t,key,p,enemies,cast=CAST_UTILITIES[key].cast){
+ const team=allies(state,u);
  if(key==='exchange'&&(!team.length||!backing(state,u,t)||!exchangeLegal(state,u,t)))return -Infinity;
  const relocated={...t,x:p.x,y:p.y},destination=key==='exchange'?{x:t.x,y:t.y}:u;
  const own=key==='hook'?pursuitGain(state,u,t,u,u,relocated,cast):0;
@@ -188,7 +188,7 @@ function release(state,u,cast,attacks){
   state.zones.push({x:target.x,y:target.y,owner:u.owner,source:u,radius:54,dps:4,spellSlow:.20,spellKey:'quake',until:now+2.5});done=true;
  }break;
  case 'suppress':if(valid&&target.owner!==u.owner){target.suppressedUntil=now+1.8;target.cast=null;done=true;}break;
- case 'exchange':if(target&&displacementScore(state,u,target,key,u,opponents(state,u))>.12){
+ case 'exchange':if(target&&displacementScore(state,u,target,key,u,opponents(state,u),0)>.12){
   const p={x:u.x,y:u.y},q={x:target.x,y:target.y};
   pushTo(state,u,q,key,u);pushTo(state,target,p,key,u);done=true;
  }break;

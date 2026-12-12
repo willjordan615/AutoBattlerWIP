@@ -102,7 +102,7 @@ export function createGlossaryBattle(card,{enabled=true,type=null}={}){
  const place=(u,x,y,cd)=>Object.assign(u,{x,y,cd,facing:u.owner===0?0:Math.PI});
  const commit=(u,target,elapsed)=>{u.cd=0;startAttack(b,u,target);if(u.attack)Object.assign(u.attack,{elapsed,locked:true});};
  if(k==='dodge'){place(hero,330,260,1);place(foes[0],245,260,2);spawnProjectileVolley(b,foes[0],hero,stats(foes[0]),0);b.projectiles[0].x=hero.x-45;}
- if(['hook','exchange'].includes(k)){place(hero,270,260,1);place(foes[0],390,260,1);if(allies[0])place(allies[0],270,310,1);}
+ if(['hook','exchange'].includes(k)){place(hero,270,260,1);place(foes[0],390,260,1);if(allies[0])place(allies[0],270,310,.1);}
  if(['phantom','tether','echo','enlarge','summon','quake','hex','suppress','whirlwind'].includes(k)){hero.cd=1;if(foes[0])foes[0].cd=1;}
  if(k==='stasis'){hero.hp=hero.maxHp*.2;hero.cd=1;place(foes[0],hero.x+45,hero.y,0);commit(foes[0],hero,.16);}
  if(k==='backstep'){place(hero,300,260,.6);place(foes[0],350,260,0);commit(foes[0],hero,.25);}

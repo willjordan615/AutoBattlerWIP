@@ -1,4 +1,4 @@
-// Matched-seed screen of new active utilities. Provisional balance only.
+// Matched-seed screen of the revised twelve active utilities. Provisional balance only.
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {mkdirSync,writeFileSync} from 'node:fs';
