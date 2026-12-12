@@ -1,3 +1,4 @@
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-12-ability-tags-605';
 import {createResourceGovernor} from './resource-governor.js?v=2026-12-12-ability-tags-605';
 import {visualCue} from './visual-cues.js?v=2026-12-12-ability-tags-605';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-12-ability-tags-605';
@@ -27,6 +28,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const showcaseEnabled=()=>illustratedFor()&&!paused();
  const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
  const governor=createResourceGovernor();
+ const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:menuProfile,illustratedFor,colors,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
  function flushRecord(){if(run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
  let enduranceSeed=null;
@@ -61,6 +63,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function draw(alpha=1,sceneSummon=null){
   if(!active||suspended||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
+  if(champions.draw(alpha,sceneSummon))return;
   const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
@@ -93,6 +96,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function frame(now){
   if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
+  if(champions.active){if(now>=nextDraw-1){nextDraw=now+1000/menuProfile().fps;champions.frame();}return;}
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
   const workStart=performance.now();acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
@@ -102,16 +106,16 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function refresh(){
   governor.suspend();  if(!active||suspended||document.hidden)return;
-  if(!encounter)reset();
+  if(!encounter)reset();champions.refresh();
   last=performance.now();nextDraw=0;acc=0;
   updatePlayback();draw();onPlaybackChange();
  }
  function sync(enabled){
-  if(!enabled){if(active)flushRecord();active=false;suspended=false;encounter=null;visual=null;previous=null;effects=[];motion.reset();showcase.reset();particles.clear();return;}
+  if(!enabled){champions.sync(false);if(active)flushRecord();active=false;suspended=false;encounter=null;visual=null;previous=null;effects=[];motion.reset();showcase.reset();particles.clear();return;}
   if(active)return;
-  active=true;reset();refresh();
+  active=true;reset();champions.sync(true);refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
- function tap(x,y,now=performance.now()){if(!active||suspended||paused()||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;governor.suspend();},resume(){suspended=false;refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),get playing(){return active&&!suspended&&!paused();}};
+ function tap(x,y,now=performance.now()){if(!active||suspended||paused()||champions.active||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
+ return {beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),get playing(){return active&&!suspended&&!paused();}};
 }

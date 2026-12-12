@@ -17,7 +17,7 @@ export function openChampions(db,{now=Date.now}={}){
  CREATE INDEX IF NOT EXISTS champion_owner_state ON champion_stable(account_id,state,earned_at DESC);
  `);
  const account=db.prepare('SELECT 1 FROM accounts WHERE id=?');
- const list=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds FROM champion_stable WHERE account_id=? AND state='eligible' ORDER BY earned_at DESC,id DESC");
+ const list=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds,state FROM champion_stable WHERE account_id=? AND state IN('eligible','entered') ORDER BY earned_at DESC,id DESC");
  const pending=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds FROM champion_stable WHERE account_id=? AND state='candidate'");
  const receipt=db.prepare('SELECT 1 FROM champion_stable WHERE account_id=? AND source_match=?');
  const retirePending=db.prepare("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE account_id=? AND state='candidate'");
@@ -27,7 +27,7 @@ export function openChampions(db,{now=Date.now}={}){
  const retire=db.prepare("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE account_id=? AND id=? AND state='eligible'");
  // Match completion is delivered once; retain recent retirement receipts for idempotency.
  const trim=db.prepare("DELETE FROM champion_stable WHERE account_id=? AND state='retired' AND id IN (SELECT id FROM champion_stable WHERE account_id=? AND state='retired' ORDER BY earned_at DESC,id DESC LIMIT -1 OFFSET 200)");
- const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds}:null;
+ const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds,state:r.state||'candidate'}:null;
  function read(id){return {limit:STABLE_LIMIT,entries:list.all(id).map(decode),candidate:decode(pending.get(id))};}
  function record(id,matchId,match,seat,outfit=null){
   if(!account.get(id)||typeof matchId!=='string'||!matchId||match.phase!=='finished'||!Number.isInteger(seat))return false;

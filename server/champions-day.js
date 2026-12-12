@@ -27,6 +27,10 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const insertSeries=q('INSERT INTO champion_series VALUES(?,?,?,?,?,?,?,NULL)');
  const entrantsQ=q('SELECT * FROM champion_entrants WHERE event_id=? ORDER BY seat');
  const seriesQ=q('SELECT * FROM champion_series WHERE event_id=? ORDER BY idx');
+ const liveQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? AND offset_ms>? ORDER BY lane');
+ const completedQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? ORDER BY idx');
+ const nextOwnQ=q('SELECT offset_ms FROM champion_series WHERE event_id=? AND offset_ms>? AND (a=? OR b=?) ORDER BY offset_ms LIMIT 1');
+ let standingsCache=null;
  const nextQ=q('SELECT * FROM champion_series WHERE event_id=? AND result IS NULL ORDER BY idx LIMIT 1');
  const setResult=q('UPDATE champion_series SET result=? WHERE event_id=? AND idx=? AND result IS NULL');
  const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
@@ -79,17 +83,19 @@ export function openChampionsDay(db,{now=Date.now}={}){
  }
  function view(id,lane=null){
   const t=now(),event=current.get(t,t);if(!event||event.ruleset!==CHAMPION_RULESET)return {active:false,serverNow:t};
-  const field=entrantsQ.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts,series=seriesQ.all(event.id);
-  const live=series.filter(s=>s.offset_ms<=elapsed&&elapsed<s.offset_ms+SERIES_SLOT_MS);
+  const field=entrantsQ.all(event.id),own=field.find(e=>e.account_id===id)?.seat??null,elapsed=t-event.starts;
+  const live=liveQ.all(event.id,elapsed,elapsed-SERIES_SLOT_MS);
+  const stamp=event.id+':'+Math.floor(elapsed/SERIES_SLOT_MS)+':'+field.filter(e=>e.account_id===null).length;
+  if(standingsCache?.stamp!==stamp)standingsCache={stamp,rows:ranked(field,completedQ.all(event.id,elapsed-SERIES_SLOT_MS),elapsed)};
   const ownLive=live.find(s=>s.a===own||s.b===own);
   const chosen=(lane===null?ownLive:live.find(s=>s.lane===lane))||live[0];
-  const next=own===null?null:series.find(s=>s.offset_ms>elapsed&&(s.a===own||s.b===own));
+  const next=own===null?null:nextOwnQ.get(event.id,elapsed,own,own);
   let playback=null;
   if(chosen){
-   const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[slot]||null;
-   playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(field[chosen.a]),decode(field[chosen.b])],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+slot*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
+   const r=JSON.parse(chosen.result),slot=Math.floor((elapsed-chosen.offset_ms)/ROUND_SLOT_MS),round=r.rounds[Math.min(slot,r.rounds.length-1)];
+   playback={index:chosen.idx,lane:chosen.lane,stage:chosen.stage,starts:event.starts+chosen.offset_ms,teams:[decode(field[chosen.a]),decode(field[chosen.b])],round:round?{number:round.number,arena:round.arena,seed:round.seed,previousSlots:round.previousSlots,tieSeat:round.tieSeat}:null,roundStarts:event.starts+chosen.offset_ms+Math.min(slot,r.rounds.length-1)*ROUND_SLOT_MS,score:[0,1].map(seat=>r.rounds.slice(0,slot).filter(x=>x.winner===seat).length)};
   }
-  return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:live.map(s=>s.lane),playback,standings:ranked(field,series,elapsed)};
+  return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:live.map(s=>s.lane),playback,standings:standingsCache.rows};
  }
  function settle(id){return tx(()=>{
   const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;
