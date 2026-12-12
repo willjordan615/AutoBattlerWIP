@@ -38,11 +38,11 @@ try{
     const settings={preset,frameRate:fps,reducedMotion:reduced},profile=renderProfile(settings);
     c.width=Math.round(720*profile.scale);c.height=Math.round((520+ARENA_HEADROOM)*profile.scale);
     const b=createGlossaryBattle(card),motion=createAnimationMotion(),particles=createParticles(),initial=motion.decorate(b);
-    let visual=initial,effects=[],release=null,wind=null,echo=null,frames=0,poses=0,drawMs=0,after=0,windShot=false;
+    let visual=initial,effects=[],release=null,wind=null,echo=null,frames=0,poses=0,renderedCastFrames=0,drawMs=0,after=0,windShot=false;
     const capture=(i,label)=>{const x=i*208;g.fillStyle='#eee4d1';g.font='12px sans-serif';g.fillText(label,x+4,13);
      g.drawImage(c,175*profile.scale,(135+ARENA_HEADROOM)*profile.scale,370*profile.scale,260*profile.scale,x,18,200,141);};
     const draw=(rb)=>{const start=performance.now();const args={battle:rb,ctx,effects,standeeActive:true,standees,COLORS:colors,settings,profile,localSeat:0,appearance:u=>standees.projectileAppearance(u)??5,reducedMotion:reduced,animate:!reduced};
-     drawArena({...args,animatePieces:!reduced,drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(!reduced)drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
+     drawArena({...args,animatePieces:true,onPieceRendered:(piece,animated)=>{if(animated&&piece.visualCast)renderedCastFrames++;},drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(!reduced)drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
      drawMs+=performance.now()-start;frames++;if(rb.units.some(u=>u.visualCast))poses++;
     };
     draw(initial);
@@ -65,7 +65,7 @@ try{
      }
      if(release!==null&&b.time>=release+(key==='echo'?2:1))break;
     }
-    results.push({key,preset,fps,reduced,wind,release,echo,frames,poses,meanMs:Math.round(drawMs/frames*100)/100});
+    results.push({key,preset,fps,reduced,wind,release,echo,frames,poses,renderedCastFrames,meanMs:Math.round(drawMs/frames*100)/100});
    }
    images[key]=sheet.toDataURL('image/jpeg',.65).split(',')[1];
   }
@@ -81,6 +81,7 @@ try{
  await writeFile('qa-artifacts/cast-visuals/results.json',JSON.stringify(result.results,null,2));
  console.log('CASTRESULT '+JSON.stringify(result.results));
  assert.deepEqual(errors,[]);
+ assert.ok(result.results.every(r=>r.renderedCastFrames>0),'real shared cast poses stay animated with reduced motion');
  assert.ok(result.results.every(r=>r.wind!==null&&r.release!==null),'every real lesson casts and resolves');
  assert.ok(result.results.filter(r=>r.key==='echo').every(r=>r.echo!==null),'Echo actual second attack observed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

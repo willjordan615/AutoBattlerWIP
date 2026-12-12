@@ -4,7 +4,7 @@ import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-11
 import {drawCastCue} from './vfx-cast-utilities.js?v=2026-12-11-kagi-fort-5927';
 const TAU=Math.PI*2;
 export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosmetics=()=>null){
- const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,animate,{id});
+ const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,true,{id});
  const b=at(e.x,e.y,e.targetId),s=standee?Math.max(1,b.scale):1,fade=1-t;
  const color=(key,base)=>effectPalette(key,cosmetics(e.owner,e.sourceId??e.targetId,key)?.palette,base);
  const ring=(x,y,rx,ry,angle,stroke,alpha,width=2)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.beginPath();ctx.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),angle,0,TAU);softStroke(ctx,stroke,width,alpha);};
@@ -12,7 +12,7 @@ export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosme
  const angle=Number.isFinite(e.angle)?e.angle:0;
  ctx.save();
  if(e.cue==='castUtility'){
-  drawCastCue(ctx,e,t,battle,standee,animate&&!reducedMotion,cosmetics);
+  drawCastCue(ctx,e,t,battle,standee,true,cosmetics);
  }else if(e.cue==='enhancedHit'){
   const cues=e.cues||[],has=k=>cues.includes(k);
   if(has('precision'))star(b.x,b.y,12*s,color('precision','ivory'),.2);

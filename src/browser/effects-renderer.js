@@ -57,13 +57,13 @@ export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COL
   drawWeaponGlow(ctx,[weaponPoint(u,now,false)],u.chassis.mods,now,animate,.85);
  }
  drawStatuses(ctx,battle,cosmetics,reducedMotion,standeeActive,animate,true);
- drawCastStates(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics);
+ drawCastStates(ctx,battle,standeeActive,animate&&!reducedMotion,cosmetics,true);
  effects=effects.filter(e=>now-e.born<e.duration);
  for(const e of effects){
   const t=Math.max(0,Math.min(1,(now-e.born)/e.duration));
   if(e.kind==='defeat')continue;
   if(e.kind==='moduleCue'){
-   if(animate&&!reducedMotion&&standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
+   if(standeeActive&&e.cue==='castUtility'&&e.ability==='phantom'&&e.phase==='release'){
     const u=units.find(v=>v.id===e.sourceId);if(u)standees?.ghost?.(ctx,{...u,x:Math.max(25,Math.min(695,e.toX+(e.x<e.toX?43:-43))),y:e.toY,toX:e.toX,toY:e.toY,r:CHASSIS[u.type]?.radius||11,color:COLORS[u.owner],trailColor:effectPalette('phantom').primary,ability:'phantom'},t,true);
    }
    drawModuleCue(ctx,e,t,battle,standeeActive,animate,reducedMotion,cosmetics);

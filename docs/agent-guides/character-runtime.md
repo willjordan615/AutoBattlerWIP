@@ -9,8 +9,10 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 
 ## Atlas loading and animation
 
-- The shared Armory uses distance-driven gait, chassis-specific easing, semantic anticipation/recovery, and authored shape changes. Preserve shared pose/socket transforms, simulation timing, replay, essential character poses in every graphics preset and reduced-motion mode, and bounded cache/prewarm behavior.
+- The shared Armory uses distance-driven gait, chassis-specific easing, semantic anticipation/recovery, and authored shape changes. Preserve shared pose/socket transforms, simulation timing, replay, full character animation in every graphics preset, regardless of reduced-motion preference, and bounded cache/prewarm behavior.
 
 - Preload the shared base, apparel atlases, masks and prop source using exact loader URLs. Assemble live idle frames for portraits; static SVG menu art is the loading fallback. Optional faces and body families are loaded separately.
 
 - Character presence: keep displacement-driven gait, small cosmetic recoil, weight shifts and settling. Use measured silhouettes and all appropriate hand/arm/leg drawings. Never create another renderer to add a clip.
+
+- Reduced motion applies to camera travel, UI transitions and optional decorative effects only. Never route it into character clip playback, attack/cast poses, mobility, entrances, defeats or celebrations. Explicitly paused menus and static draft/result tableaux may still use static poses.

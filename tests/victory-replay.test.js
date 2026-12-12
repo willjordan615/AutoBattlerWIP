@@ -16,7 +16,7 @@ test('every round records a bounded final sequence, using actual placement winne
  const final=b.read(result,{matchFinal:true});assert.ok(final.duration>seq.duration);
  const short=b.read(result,{budget:1300});assert.ok(short.duration+short.hold<=1300.001);
  assert.equal(b.read(result,{budget:100}),null);
- const reduced=b.read(result,{reducedMotion:true});assert.equal(reduced.duration,0);assert.equal(reduced.hold,650);
+ const reduced=b.read(result,{reducedMotion:true});assert.equal(reduced.duration,0);assert.equal(reduced.hold,seq.hold);assert.equal(b.read(result,{reducedMotion:true,matchFinal:true}).hold,final.hold);
  const timeout=b.read({...result,ranking:[1,0]});assert.equal(timeout.winner,1);assert.equal(timeout.celebrate,false);
 });
 test('camera keeps arena coverage at edges and hop ends cleanly',()=>{

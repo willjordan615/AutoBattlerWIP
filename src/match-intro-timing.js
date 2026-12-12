@@ -11,7 +11,7 @@ export function introFrame(elapsed,reduced=false,localSeat=0){
  const age=index<0?0:offset-index*INTRO_ACTOR_MS;
  const order=introOrder(localSeat),actors=Array.from({length:4},(_,seat)=>{
   const a=offset-order.indexOf(seat)*INTRO_ACTOR_MS-INTRO_SWEEP_MS;
-  return {visible:reduced||a>=0,summon:!reduced&&a>=0&&a<INTRO_SUMMON_MS?clamp(a/INTRO_SUMMON_MS):null,emote:!reduced&&a>=INTRO_SUMMON_MS&&a<INTRO_SUMMON_MS+INTRO_EMOTE_MS?clamp((a-INTRO_SUMMON_MS)/INTRO_EMOTE_MS):null};
+  return {visible:a>=0,summon:a>=0&&a<INTRO_SUMMON_MS?clamp(a/INTRO_SUMMON_MS):null,emote:a>=INTRO_SUMMON_MS&&a<INTRO_SUMMON_MS+INTRO_EMOTE_MS?clamp((a-INTRO_SUMMON_MS)/INTRO_EMOTE_MS):null};
  });
  return {banner,actors,index,order,seat:index<0?-1:order[index],age,settling,settle:settling?clamp((offset-4*INTRO_ACTOR_MS)/INTRO_SETTLE_MS):0,complete:t>=MATCH_INTRO_MS};
 }

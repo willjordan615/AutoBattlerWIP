@@ -79,7 +79,7 @@ export function createFinishBuffer(){
   if(!Number.isInteger(winner)||winner<0||!frames.length||budget<350)return null;
   if(Math.abs(frames.at(-1).battle.time-result.time)>.04)return null;
   const last=frames.at(-1);
-  const hold=Math.min(reducedMotion?650:matchFinal?GRAND_CELEBRATION_MS:CELEBRATION_MS,budget);
+  const hold=Math.min(matchFinal?GRAND_CELEBRATION_MS:CELEBRATION_MS,budget);
   const seconds=reducedMotion?0:Math.min(matchFinal?REPLAY_SECONDS:ROUND_REPLAY_SECONDS,Math.max(0,budget-hold)*REPLAY_RATE/1000);
   const clip=frames.filter(f=>f.battle.time>=last.battle.time-seconds-1e-8);
   const first=clip[0]||last;

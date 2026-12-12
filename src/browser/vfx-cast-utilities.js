@@ -59,16 +59,16 @@ export function drawCastCue(ctx,e,progress,battle,standee,animate,cosmetics=()=>
  ctx.restore();
 }
 // Persistent semantic states use actual lifetimes, including canceled casts.
-export function drawCastStates(ctx,battle,standee,animate,cosmetics=()=>null){
+export function drawCastStates(ctx,battle,standee,animate,cosmetics=()=>null,animateActors=true){
  const now=battle.time,units=battle.units||[],phase=animate?now*5:0;
  for(const u of units){if(u.hp<=0||!(u.stasisUntil>now||u.hexUntil>now||u.suppressedUntil>now||u.spellMorphTier>0&&u.spellMorphUntil>now||u.echoUntil>now||u.tether?.until>now))continue;
-  const b=bodyBounds(u,now,standee,animate),get=k=>palette(k,cosmetics,u.owner,u.id),rx=Math.max(11,b.rx),ry=Math.max(12,b.ry);
+  const b=bodyBounds(u,now,standee,animateActors),get=k=>palette(k,cosmetics,u.owner,u.id),rx=Math.max(11,b.rx),ry=Math.max(12,b.ry);
   if(u.stasisUntil>now){const p=get('stasis');ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,rx+4,ry+4,0,0,TAU);softFill(ctx,p.primary,.17,4);softStroke(ctx,p.highlight,2,.86,p.primary);diamond(ctx,b.x,b.y,ry+5,p.primary,.65);ctx.restore();}
   if(u.hexUntil>now){const p=get('hex');statusGlyph(ctx,b.x-rx-9,b.y-ry*.48,p,'hex');ellipse(ctx,u.x,u.y,rx+3,8,p.primary,.65);}
   if(u.suppressedUntil>now){const p=get('suppress'),y=b.y-ry*.48,x=b.x+rx+9;statusGlyph(ctx,x,y,p,'suppress');}
   if(u.spellMorphTier>0&&u.spellMorphUntil>now){const p=get('enlarge');ellipse(ctx,u.x,u.y,rx+3,8,p.highlight,.75);rays(ctx,u.x,u.y,rx+7,p.primary,.55,4,phase*.1);}
   if(u.echoUntil>now){const p=get('echo');ellipse(ctx,b.x+5,b.y,rx+2,ry+2,p.primary,.38);ellipse(ctx,b.x-5,b.y,rx+2,ry+2,p.highlight,.30);}
-  if(u.tether?.until>now){const v=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(v){const p=get('tether'),d=bodyBounds(v,now,standee,animate);chain(ctx,b,d,p,.92,phase);ellipse(ctx,u.x,u.y,rx+2,8,p.primary,.75,2);ellipse(ctx,v.x,v.y,Math.max(11,d.rx)+2,8,p.primary,.75,2);}}
+  if(u.tether?.until>now){const v=units.find(v=>v.id===u.tether.targetId&&v.hp>0);if(v){const p=get('tether'),d=bodyBounds(v,now,standee,animateActors);chain(ctx,b,d,p,.92,phase);ellipse(ctx,u.x,u.y,rx+2,8,p.primary,.75,2);ellipse(ctx,v.x,v.y,Math.max(11,d.rx)+2,8,p.primary,.75,2);}}
  }
 }
 
