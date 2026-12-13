@@ -56,6 +56,11 @@ try{
  assert.equal(h.championsDay.settleDue(),true);
  await page.locator('#choices [data-art=ranked]').click();
  const stable=page.locator('#championsDialog');await stable.getByText('Tournament bonus · Choose one module').click();
+ assert.equal(await stable.evaluate(e=>getComputedStyle(e).display),'flex');assert.match(await stable.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+ const nominate=stable.getByRole('button',{name:'Nominate for Arena Day',exact:true});assert.ok(await nominate.isVisible());assert.match(await nominate.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+ await nominate.click();await stable.getByRole('button',{name:'Withdraw nomination',exact:true}).waitFor();assert.equal(await stable.locator('[data-nominated=true]').count(),1);
+ await page.setViewportSize({width:844,height:390});assert.ok(await stable.locator('.champion-dialog-footer button').isVisible());assert.ok(await stable.evaluate(e=>e.getBoundingClientRect().height<=innerHeight));await page.setViewportSize({width:390,height:844});
+ await stable.getByText('Tournament bonus · Choose one module').click();
  const reward=stable.locator('.champion-reward');const button=reward.locator('button').first();assert.ok(await button.isVisible());
  await button.click();await page.waitForFunction(()=>!document.querySelector('#championsDialog .champion-reward'));
  assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);

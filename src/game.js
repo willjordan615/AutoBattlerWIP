@@ -412,7 +412,7 @@ function presentResult(result,draft){
  if(mode!=='tutorial'&&(match.phase==='finished'||match.players[localSeat]?.hp<=0)){const fit=onlineState?.outfits?.[localSeat]||localOutfit||defaultArmoryProfile();saveMenuSquad(menuStorage,match.players[localSeat]?.squad,fit);}
  view=match.phase==='finished'?'over':'results';$('speed').disabled=true;if(!online&&mode==='solo'){if(view==='over'){recordSolo(match);clearSolo();}else checkpoint();}
  renderRoundResults({$,result,match,localSeat,COLORS,view,log,reset,playAgain});
- if(view==='over'&&online&&match.players[localSeat]?.hp>0){const b=button('Champions stable','View eligible winning squads',()=>championsUI?.open());b.classList.add('secondary');$('matchActions').append(b);}
+ if(view==='over'&&online&&match.players[localSeat]?.hp>0){const b=document.createElement('button');b.type='button';b.className='secondary champion-victory-action';b.textContent='Nominate for Champions Day';b.onclick=()=>championsUI?.open({victory:true});$('matchActions').querySelector('.match-actions')?.append(b);}
  if(mode==='tutorial'){const recap=document.createElement('div');recap.className='tutorial-recap';const title=document.createElement('strong');title.textContent=result.round>=TUTORIAL_ROUNDS?'Tutorial complete':'Lesson '+result.round+'/'+TUTORIAL_ROUNDS+' · '+tutorialLesson(result.round).title;const note=document.createElement('p');note.textContent=tutorialResult(result,draft,match);recap.append(title,note);$('results').append(recap);}
  render();
  if(view==='over')$('resultsPanel').scrollIntoView?.({block:'start',behavior:'instant'});

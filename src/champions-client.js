@@ -19,7 +19,7 @@ export function createChampionsUI({prepare}){
   }
   if(!data.entries.length&&!data.candidate)body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));
   const describe=(entry,label)=>{
-   const row=el('div','','round-stat');row.append(el('strong',label+' · '+entry.squad.map(c=>c.type[0].toUpperCase()+c.type.slice(1)).join(' · ')),el('span',entry.rounds+' rounds · '+new Date(entry.earnedAt).toLocaleDateString()));
+   const row=el('div','','round-stat champion-team');row.append(el('strong',label+' · '+entry.squad.map(c=>c.type[0].toUpperCase()+c.type.slice(1)).join(' · ')),el('span',entry.rounds+' rounds · '+new Date(entry.earnedAt).toLocaleDateString()));
    for(const [i,c] of entry.squad.entries()){
     const modules=(c.modules||[]).map(m=>m.name).filter(Boolean);
     row.append(el('small',(i+1)+'. '+c.type+': '+(modules.join(' · ')||'Starting fighter'),'muted'));
@@ -28,6 +28,7 @@ export function createChampionsUI({prepare}){
   };
   const action=(row,label,payload,confirmation=null)=>{
    const button=el('button',label,'secondary');button.type='button';
+   if(Object.hasOwn(payload,'nominate')){button.classList.toggle('secondary',payload.nominate===null);button.classList.add('champion-nominate');}
    button.onclick=async()=>{
     if(busy||seq!==revision||(confirmation&&!globalThis.confirm(confirmation)))return;
     busy=true;button.disabled=true;
@@ -42,7 +43,7 @@ export function createChampionsUI({prepare}){
    body.append(row);
   }
   for(const [i,entry] of data.entries.entries()){
-   const row=describe(entry,'Team '+(i+1));
+   const row=describe(entry,'Team '+(i+1));row.dataset.nominated=String(data.nomination===entry.id);
    if(entry.state==='entered'){row.append(el('small','Entered in Champions Day · slot reserved','muted'));body.append(row);continue;}
    const reward=(data.rewards||[]).find(r=>r.entryId===entry.id);
    if(reward){
@@ -56,13 +57,14 @@ export function createChampionsUI({prepare}){
     row.append(panel);
    }
    if(data.candidate)action(row,'Replace with latest winner',{candidate:data.candidate.id,replace:entry.id},'Replace this saved squad with your latest winner? The old squad will be permanently retired.');
-   action(row,data.nomination===entry.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:data.nomination===entry.id?null:entry.id},data.nomination===entry.id?null:'Nominate this squad for Champions Day? If selected, its slot will be reserved and its build and display name will appear in tournament replays.');
+   action(row,data.nomination===entry.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:data.nomination===entry.id?null:entry.id},null);
    action(row,'Retire squad',{retire:entry.id},'Permanently retire this eligible squad?');
    body.append(row);
   }
   for(let i=data.entries.length;i<data.limit;i++)body.append(el('div','Team '+(i+1)+' · Empty','round-stat muted'));
  }
- async function open(){
+ async function open({victory=false}={}){
+  dialog.dataset.victory=String(victory);
   const seq=++revision;body.replaceChildren();status.textContent='Loading eligible squads…';if(!dialog.open)dialog.showModal();
   try{await prepare();show(await request(),seq);}catch(e){if(seq===revision)status.textContent=e.message||'Champions stable unavailable';}
  }

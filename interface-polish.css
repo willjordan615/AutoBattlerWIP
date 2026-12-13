@@ -439,3 +439,25 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* A narrow, always-visible leaderboard; full table expands over the replay only on request. */
 .champions-leaders{display:flex;align-items:stretch;justify-content:center;gap:3px;margin:3px 0;min-width:0}.champions-leaders .champion-leader{display:flex;flex:1 1 0;align-items:center;gap:3px;min-width:0;min-height:26px;margin:0;padding:2px 3px;border:1px solid #81938c55;border-radius:3px;background:#222b2a;color:inherit;font:inherit;font-size:10px;line-height:1.15}.champion-leader-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.champion-leader-rank,.champion-leader-record{flex:none;font-variant-numeric:tabular-nums}.champion-leader-rank{color:#ddbd79}.champions-leaders .champion-leader-own{border-color:#c4a05c}.champions-leaders .champion-leader[aria-pressed=true]{background:#455044}.champions-standings-details{position:relative}.champions-standings-details[open] .champions-live-standings{position:absolute;right:0;top:100%;width:min(310px,calc(100vw - 32px));max-height:min(230px,38vh);z-index:8;border:1px solid #81938c88;border-radius:4px;box-shadow:0 4px 12px #0008}.champions-standings-details summary{cursor:pointer;white-space:nowrap;padding:5px 2px}
+
+/* Victory nomination uses the same engraved menu materials and native result actions. */
+.match-actions .champion-victory-action{grid-column:1/-1}
+#championsDialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)}
+#championsDialog[open]{display:flex;flex-direction:column}
+#championsDialog::backdrop{background:#101719b8}
+#championsDialog .champion-dialog-header{flex:none;margin:0;padding:12px 14px 8px;border:0;border-bottom:1px solid var(--ui-divider)}
+#championsTitle{margin:0 0 6px;color:var(--ui-gold);font:600 clamp(21px,5vw,27px)/1.15 var(--heading);text-shadow:0 1px #101719}
+#championsDialog p{font-size:12px;line-height:1.4;margin:4px 0;color:var(--ui-muted)}
+#championsStatus{color:var(--ui-gold)!important;font-weight:650}
+#championsEntries{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 14px;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px}
+#championsEntries>.round-stat{border:1px solid var(--ui-divider);border-radius:5px;padding:8px;gap:5px}
+#championsEntries>.champion-team{background:var(--surface-grain),var(--ui-control);box-shadow:var(--ui-bevel);border-color:var(--ui-line)}
+#championsEntries>.champion-team[data-nominated=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
+#championsEntries strong{color:var(--ui-text)}
+#championsEntries small{overflow-wrap:anywhere;color:var(--ui-muted)}
+#championsDialog button{width:100%;min-height:44px;margin:0;padding:6px 8px;border:1px solid var(--ui-line);border-radius:5px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-weight:650}
+#championsDialog button.champion-nominate:not(.secondary){background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
+#championsDialog button:focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#championsDialog button:disabled{opacity:.6}
+#championsDialog .champion-dialog-footer{flex:none;margin:0;padding:8px 14px 12px;border-top:1px solid var(--ui-divider);background:#111b1c32}
+@media(max-height:460px){#championsDialog .champion-dialog-header{padding:7px 12px 5px}#championsTitle{font-size:20px}#championsEntries{padding:6px 12px}#championsDialog .champion-dialog-footer{padding:5px 12px 7px}}
