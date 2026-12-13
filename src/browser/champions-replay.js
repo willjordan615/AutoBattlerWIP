@@ -19,7 +19,7 @@ import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-h
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,particleGPU,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const healingReadouts=createHealingReadouts(),healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
- let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null,catching=false,autoLane=null,autoSlot='',autoSeen=new Set(),rotationKey='';
+ let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null,catching=false,catchTimer=null,catchPainted=false,catchStarted=0,autoLane=null,autoSlot='',autoSeen=new Set(),rotationKey='';
  let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='',standingsDialog=null,fullTable=null,fullStatus=null;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  try{const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(saved&&Number.isInteger(saved.watch)&&saved.watch>=0&&saved.watch<100)watch=saved.watch;else if(saved&&Number.isInteger(saved.lane)&&saved.lane>=0&&saved.lane<10)lane=saved.lane;}catch{}
@@ -94,19 +94,19 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+' of '+Math.max(0,standings.length-1)+' series played by the leader'+(ownIndex>=0?' · Your rank #'+(ownIndex+1):'');
 
  }
- function clearResult(){catching=false;healingReadouts.clear();roundResult=null;arrivalAt=null;resultKey='';if(resultBanner){resultBanner.hidden=true;resultBanner.textContent='';}}
+ function clearResult(){clearTimeout(catchTimer);catchTimer=null;catching=false;catchPainted=false;catchStarted=0;healingReadouts.clear();roundResult=null;arrivalAt=null;resultKey='';if(resultBanner){resultBanner.hidden=true;resultBanner.textContent='';}}
  function adopt(value,latency=0){
-  const was=!!data?.active,prior=clock(),same=was&&value.active&&value.eventId===data.eventId;data=value;observedAt=performance.now();clockBase=same?Math.max(prior,value.serverNow+latency):(value.serverNow||0)+latency;
+  const was=!!data?.active,oldKey=key,prior=clock(),same=was&&value.active&&value.eventId===data.eventId;data=value;observedAt=performance.now();clockBase=same?Math.max(prior,value.serverNow+latency):(value.serverNow||0)+latency;
   if(!value.active){resetAuto();clearResult();key='';battle=visual=previous=null;effects=[];particles.clear();outfitCache.clear();motion.reset();}
   else{
    const p=value.playback,next=p?.round?value.eventId+':'+p.index+':'+p.round.number:'';
    if(next!==key){
-    key=next;clearResult();rotationKey='';arrivalAt=clock();catching=!!p&&clock()-p.roundStarts>STEP*1000*5;effects=[];previous=null;alpha=1;particles.clear();outfitCache.clear();motion.reset();done=false;
+    key=next;clearResult();rotationKey='';arrivalAt=clock();catching=!!p&&clock()-p.roundStarts>STEP*1000*5;catchStarted=catching?performance.now():0;effects=[];previous=null;alpha=1;particles.clear();outfitCache.clear();motion.reset();done=false;
     battle=p?.round?championBattle(p.teams,p.round):null;
     visual=battle?motion.decorate(battle):null;healthTrails.reset(battle);defeatTracker.reset();
    }
   }
-  updatePanel();if(was!==!!value.active)onChange();else if(value.active)onChange();
+  updatePanel();if(was!==!!value.active||oldKey!==key)onChange();
  }
  function schedule(ms){clearTimeout(timer);if(enabled&&!document.hidden)timer=setTimeout(poll,ms);}
  async function poll(){
@@ -154,37 +154,65 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   const display={...sampled,units:empty?[]:sampled.units.map(u=>({...u,menuOutfitOverride:outfit(u)})),...(roundResult||catching?{projectiles:[],zones:[]}: {})};
   const label=catching?'Joining live arena…':roundResult&&age<hold+fadeMs?p.teams[roundResult.winner].name+(roundResult.series?' wins the series':' wins round '+p.round.number):'';
   if(resultBanner&&label!==resultKey){resultKey=label;resultBanner.textContent=label;resultBanner.hidden=!label;}
-  canvas.dataset.championsTransition=phase;
+  canvas.dataset.championsTransition=phase;if(catching)catchPainted=true;
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle:display,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
   drawArena({telemetryScene:'combat',telemetryActive:settings.livingMenu!==false,ctx,profile,standeeActive,standees,battle:display,COLORS:colors,localSeat:p.teams.findIndex(t=>t.seat===data.own),inspected:null,settings,appearance,healthTrails:healthTrails.poses,defeats:empty?[]:effects.filter(e=>e.kind==='defeat').map(e=>({...e,menuOutfitOverride:outfit(e)})),defeatTime:display.time+(roundResult?age/1000:0),presentationTime:roundResult?display.time+age/1000:display.time,celebration,sceneSummon:phaseSummon,animatePieces:settings.livingMenu!==false,drawMovementEffects:()=>{if(!roundResult&&!catching)drawMovementEffects(args);},drawEffects:()=>{if(roundResult||catching)return;if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
   canvas.dataset.champions='true';canvas.dataset.tick=String(battle.tick);canvas.dataset.championsFps=String(profile.fps);canvas.dataset.championsAlpha=String(alpha);return true;
  }
+ function targetTick(){return Math.min(900,Math.max(0,(clock()-data.playback.roundStarts)/(STEP*1000)));}
+ function completeRound(){
+  if(!done||roundResult)return;
+  const winner=championRoundWinner(battle,data.playback.round.tieSeat),round=data.playback.round;
+  const at=data.playback.roundStarts+battle.tick*STEP*1000;
+  const highFives=profileFor().qualityFps<=20?new Map():pairGroupCelebrations(visual.units,winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),battle.arena?.obstacles||[],u=>standees.groupEmotesFor?.(u)||[],round.number);
+  roundResult={winner,at,series:(data.playback.score[winner]||0)+1>=2,highFives};
+ }
+ function syncParticles(p){
+  const standeeActive=illustratedFor(),reducedMotion=settingsFor().reducedMotion;
+  standees.setAppearanceSeed(data.playback.round.seed);
+  particles.sync(visual,p,{battleIdentity:battle,standeeActive,reducedMotion,appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
+ }
+ // Seek in short independent tasks, not one tiny budget per graphics frame.
+ // This still uses the identical deterministic engine and yields to input.
+ function scheduleCatch(){
+  if(catchTimer!==null||!catching||!enabled||document.hidden||settingsFor().livingMenu===false)return;
+  catchTimer=setTimeout(pumpCatch,0);
+ }
+ function pumpCatch(){
+  catchTimer=null;
+  if(!catching||!enabled||!data?.active||!battle||document.hidden||settingsFor().livingMenu===false)return;
+  const target=Math.floor(targetTick()),started=performance.now();
+  for(let i=0;i<180&&battle.tick<target&&!done&&(i===0||performance.now()-started<12);i++){
+   done=tick(battle,STEP)!==null;battle.events.length=0;
+  }
+  if(done||Math.floor(targetTick())-battle.tick<=2){
+   catching=false;catchPainted=false;motion.reset();visual=motion.decorate(battle);previous=null;alpha=1;
+   healthTrails.reset(battle);defeatTracker.reset();defeatTracker.sync(battle);effects=[];arrivalAt=clock();
+   canvas.dataset.championsCatchupMs=String(Math.round(performance.now()-catchStarted));
+   completeRound();return;
+  }
+  scheduleCatch();
+ }
  function frame(){
   if(!data?.active)return false;
   updateWaiting();
+  if(catching){scheduleCatch();return catchPainted?true:draw();}
   if(battle&&!done&&settingsFor().livingMenu!==false){
-   const exact=Math.min(900,Math.max(0,(clock()-data.playback.roundStarts)/(STEP*1000))),target=Math.floor(exact);
-   const p=profileFor();
-   if(target-battle.tick>5&&!catching){catching=true;effects=[];particles.clear();healingReadouts.clear();}
+   const exact=targetTick(),target=Math.floor(exact),p=profileFor();
+   if(target-battle.tick>5){catching=true;catchPainted=false;catchStarted=performance.now();effects=[];particles.clear();healingReadouts.clear();scheduleCatch();return draw();}
    const workStart=performance.now();let advanced=false;
-   for(let i=0;i<(catching?90:24)&&battle.tick<target&&!done&&(i===0||performance.now()-workStart<7);i++){
-    if(!catching)previous=motionSnapshot(visual);advanced=true;
+   for(let i=0;i<24&&battle.tick<target&&!done&&(i===0||performance.now()-workStart<7);i++){
+    previous=motionSnapshot(visual);advanced=true;
     done=tick(battle,STEP)!==null;battle.events.length=0;
-    if(catching)continue;
     healthTrails.sync(battle);effects.push(...defeatTracker.sync(battle));
     for(const e of battle.visualEvents){if(e.kind==='dotDamage'||e.kind==='heal')continue;const cue=visualCue(e,battle.time,{...p,reducedMotion:settingsFor().reducedMotion});if(cue)effects.push(cue);}
     effects.push(...healingReadouts.collect(battle,{enabled:p.damageNumbers,flush:done}));
     effects=effects.filter(e=>battle.time-e.born<e.duration).slice(-p.effectLimit);visual=motion.decorate(battle);
    }
-   if(catching&&(done||target-battle.tick<=2)){catching=false;motion.reset();visual=motion.decorate(battle);previous=null;healthTrails.reset(battle);defeatTracker.reset();defeatTracker.sync(battle);effects=[];arrivalAt=clock();}
-   if(done&&!roundResult){const winner=championRoundWinner(battle,data.playback.round.tieSeat),round=data.playback.round;
-    const at=data.playback.roundStarts+battle.tick*STEP*1000;
-    const highFives=profileFor().qualityFps<=20?new Map():pairGroupCelebrations(visual.units,winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),battle.arena?.obstacles||[],u=>standees.groupEmotesFor?.(u)||[],round.number);
-    roundResult={winner,at,series:(data.playback.score[winner]||0)+1>=2,highFives};
-   }
+   completeRound();
    alpha=done||battle.tick<target?1:exact-target;
-   if(advanced&&!catching){const standeeActive=illustratedFor(),reducedMotion=settingsFor().reducedMotion;standees.setAppearanceSeed(data.playback.round.seed);particles.sync(visual,p,{battleIdentity:battle,standeeActive,reducedMotion,appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});}
+   if(advanced)syncParticles(p);
   }
   if(automatic()&&roundResult&&rotationKey!==key&&clock()-roundResult.at>=CELEBRATION_MS+SCENE_SUMMON_MS){
    autoCandidates(data);autoSeen.add(data.playback.lane);rotationKey=key;
