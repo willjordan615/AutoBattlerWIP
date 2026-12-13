@@ -5,7 +5,7 @@ import {vfxCacheStats,trimVfxCaches} from './browser/vfx-sprite-cache.js?v=2026-
 import {backingStats} from './browser/render-surface.js?v=2026-12-12-champions-rewards-611';
 import {visualCue} from './browser/visual-cues.js?v=2026-12-12-champions-rewards-611';
 import {fullFieldBacking,resizeBacking,TEAM_COLORS} from './browser/render-surface.js?v=2026-12-12-champions-rewards-611';
-import {reloadEquippedArena,setArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
+import {reloadEquippedArena,setArenaSkin,loadArenaSkin,currentArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile,resolveArmoryOutfit} from './armory-outfit.js?v=2026-12-12-champions-rewards-611';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-12-champions-rewards-611';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
@@ -142,8 +142,9 @@ function syncArmory(){
  const enabled=standees.setArmoryEnabled(showArmoryOutfits(settings.theme,menuViewport()?'solo':mode,shared));
  if(changed||enabled)chassisPortraits.refresh(standees,{force:true});
 }
-let warmKey='';
+let warmKey='',splashWarmDone=null;
 const prewarmer=createGraphicsPrewarmer({onProgress:(done,total)=>{
+ if(splashWarmDone&&((total>0&&done>=total)||(total===0&&(view==='fight'||document.hidden||sceneHost?.active)))){const resolve=splashWarmDone;splashWarmDone=null;resolve(true);}
  const el=$('graphicsLoading');if(!el)return;
  const show=total>0&&done<total&&view!=='fight';el.hidden=!show;
  if(show){$('graphicsProgress').max=total;$('graphicsProgress').value=done;}
@@ -228,7 +229,7 @@ function finishTelemetryNotice(disableAll){
  const dialog=$('betaStatisticsNotice');if(dialog.open)dialog.close();if(view==='mode'&&!online)discoverQuick();
 }
 function maybeShowTelemetryNotice(){
- if(!telemetryUIReady||telemetryNoticeDismissed||telemetryNoticeSeen()||view!=='mode'||online||sceneHost?.pending)return;
+ if(globalThis.rabbleBoot?.pending||!telemetryUIReady||telemetryNoticeDismissed||telemetryNoticeSeen()||view!=='mode'||online||sceneHost?.pending)return;
  const dialog=$('betaStatisticsNotice');if(dialog&&!dialog.open&&!$('tutorialInvite').open)dialog.showModal();
 }
 $('betaStatisticsContinue').onclick=()=>finishTelemetryNotice(false);
@@ -280,7 +281,7 @@ function showTutorialBriefing(){
  tutorialBriefedRound=match.round;if(!dialog.open)dialog.showModal();$('tutorialBriefingContinue').focus();
 }
 function rememberTutorialOffer(){tutorialOffered=true;try{localStorage.setItem(tutorialOfferKey,'yes');}catch{}}
-function offerTutorial(){if($('betaStatisticsNotice').open||sceneHost?.pending||championSceneActive||view!=='mode'||online||tutorialOffered)return;try{if(localStorage.getItem(tutorialOfferKey)==='yes'){tutorialOffered=true;return;}}catch{}const dialog=$('tutorialInvite');if(dialog.open)return;rememberTutorialOffer();dialog.showModal();}
+function offerTutorial(){if(globalThis.rabbleBoot?.pending||$('betaStatisticsNotice').open||sceneHost?.pending||championSceneActive||view!=='mode'||online||tutorialOffered)return;try{if(localStorage.getItem(tutorialOfferKey)==='yes'){tutorialOffered=true;return;}}catch{}const dialog=$('tutorialInvite');if(dialog.open)return;rememberTutorialOffer();dialog.showModal();}
 function startTutorial(){if(online||!['mode','options'].includes(view))return;rememberTutorialOffer();if($('tutorialInvite').open)$('tutorialInvite').close();mode='tutorial';view='start';render();}
 function reset(){if(championSceneActive){championsUI?.dismiss();closeChampionScene(false);}combatScale=null;profile=renderProfile(settings);combatGovernor.suspend();clearHostBanner();tutorialBriefedRound=0;if($('tutorialBriefing').open)$('tutorialBriefing').close();draftAssignment=null;if($('draftRestartDialog').open)$('draftRestartDialog').close();pendingDraft=null;clearDraftFeedback();previousMotion=null;visualBattle=null;animationMotion.reset();cancelFinale();finishBuffer.reset(null);defeatTracker.reset();healthTrails.reset(null);healthGeneration++;setConnectionNotice('');if(match&&mode==='solo')clearSolo();if(online)online.stop();online=null;onlineState=null;clearInterval(onlineClock);onlineClock=null;localSeat=0;mode='solo';syncArmory();connectionMessage='';replayDone=false;$('speed').disabled=false;$('fighterInfo').open=false;initialTypes=[];draftArchive=[];advancedOpen=false;$('resultHeadline').replaceChildren();$('roundSummary').replaceChildren();effects=[];particles.clear();dotReadouts.clear();healingReadouts.clear();stopFrame();match=null;battle=null;chosen=null;lastResult=null;completedDraft=null;inspected=null;view='mode';acc=0;$('log').replaceChildren();$('results').textContent='Choose a starting chassis.';$('timer').textContent='0.0s';render();draw();historyUI?.refreshLocal();if(typeof window!=='undefined')checkServerHealth();}
 function activeMatchView(){return ['intro','draft','fight','results'].includes(view);}
@@ -749,11 +750,24 @@ globalThis.addEventListener?.('pageshow',()=>{if(menuViewport()){if(championScen
 $('tutorialStart').onclick=startTutorial;$('replayTutorial').onclick=startTutorial;
 $('codexClose').onclick=()=>handoff(()=>closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&championSceneActive){event.preventDefault();handoff(()=>championsUI?.close());return;}if(event.key==='Escape'&&codexPlayer?.active){event.preventDefault();handoff(()=>closeCodex());}});
 applyGraphics(settings);reset();if(typeof window!=='undefined'){championsUI=createChampionsUI({prepare:loadGuest,onOpen:openChampionScene,onClose:closeChampionScene,onRequestClose:()=>handoff(()=>championsUI.close()),onPreview:(entry,slot)=>{championPreview=entry;championFighter=slot;if(championSceneActive){$('championsEmptyGuide').hidden=!!entry;if(!entry)$('championsGuideDetails').open=false;menuDemo.preview(entry,slot);if(entry)menuDemo.resumePreview();if(championArriving){championArriving=false;startArrival();}draw();restartFrame();}}});$('championsOpenStable').onclick=()=>{$('championsStandingsDialog').close();handoff(()=>championsUI.open(),false);};recognitionUI=createRecognitionUI({prepare:loadGuest,reducedMotion:()=>!settings.tickerMotion});recognitionUI?.sync(view);historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;recognitionUI?.identityChanged();},onIdentityChange:()=>{recognitionUI?.identityChanged();analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;telemetryUIReady=typeof window!=='undefined';if(!resumeToken)maybeShowTelemetryNotice();
-async function discoverQuick(){if($('betaStatisticsNotice').open||sceneHost?.pending||championSceneActive||discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode'&&!sceneHost?.pending&&!championSceneActive)connectQuick(null,token);else offerTutorial();}catch{if(!online){$('guestName').textContent='Local guest';offerTutorial();}}finally{discovering=false;}}
+async function discoverQuick(){if(globalThis.rabbleBoot?.pending||$('betaStatisticsNotice').open||sceneHost?.pending||championSceneActive||discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode'&&!sceneHost?.pending&&!championSceneActive)connectQuick(null,token);else offerTutorial();}catch{if(!online){$('guestName').textContent='Local guest';offerTutorial();}}finally{discovering=false;}}
 if(typeof window!=='undefined'){if(resumeToken&&view==='mode'){connectQuick(null,resumeToken);loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{});}else discoverQuick();
  setInterval(checkServerHealth,30000);checkServerHealth();
  const recoverNow=()=>{if(online)online.wake();else{discoverQuick();checkServerHealth();}};globalThis.addEventListener?.('online',recoverNow);globalThis.addEventListener?.('pageshow',recoverNow);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)recoverNow();});
 }else if(resumeToken)connectQuick(null,resumeToken);
+
+// Await the same renderer-owned promises that populate the first menu scene.
+// Later match cosmetics remain lazy and reconnect/network clocks stay independent.
+if(globalThis.rabbleBoot){
+ const armory=standees.armoryRenderer;
+ const fits=[localOutfit,readMenuRun(menuStorage).outfit,...(onlineState?.outfits||[])];
+ const bodies=new Set(['withered',...fits.flatMap(fit=>Object.values(fit||{}).map(value=>value?.bodyMod)).filter(id=>id&&id!=='default')]);
+ const tasks=standeeActive?[()=>armory.prepare(),()=>armory.prepareFaces(),...Array.from(bodies,id=>()=>armory.prepareBody(id)),async()=>{for(let n=0;n<3;n++){const skin=currentArenaSkin().skin;if(skin==='courtyard')return true;const ready=await loadArenaSkin();if(currentArenaSkin().skin===skin)return ready;}return false;}]:[];
+ globalThis.rabbleBoot.start(tasks,()=>new Promise(resolve=>{
+  if(view==='fight'||document.hidden||sceneHost?.active){resolve(true);return;}
+  splashWarmDone=resolve;prepareGraphics(true);
+ }),()=>{draw();},()=>{if(!resumeToken){maybeShowTelemetryNotice();discoverQuick();}});
+}
 
 function estimatedServerTime(){return (onlineState?.serverNow||0)+Math.max(0,performance.now()-onlineObserved);}
 function queueStats(type){const c=CHASSIS[type]||CHASSIS.bruiser;return c.desc+' · HP '+c.hp+' · Damage '+c.damage;}
