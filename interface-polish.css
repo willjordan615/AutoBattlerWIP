@@ -577,3 +577,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout .champions-menu-strip .champions-translucent-column .champions-column-label{position:sticky;top:0;background:#171c20a0;z-index:1;padding:3px 1px}
 #layout .champions-menu-strip .champions-translucent-column .champion-watch-row{min-height:26px}
 @media(max-height:460px){#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{max-height:28vh}}
+
+/* Round outcome remains readable while the arena clears for the next bout. */
+#layout .champions-menu-strip .champions-round-result{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);max-width:72%;width:max-content;padding:4px 12px;border:1px solid var(--ui-line);border-radius:4px;background:var(--surface-grain),var(--ui-control);color:var(--ui-gold);font:600 13px/1.2 var(--heading);text-align:center;box-shadow:var(--ui-bevel);pointer-events:none}
+#layout .champions-menu-strip .champions-round-result[hidden]{display:none}
