@@ -7,7 +7,7 @@ import {drawArena} from './arena-renderer.js?v=2026-12-12-champions-rewards-611'
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-champions-rewards-611';
 import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-rewards-611';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
-export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas',onDraw=()=>{}}={}){
+export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas',onDraw=()=>{},external=false}={}){
  const $=id=>root.querySelector('#'+id),panel=$('armoryArenaPanel');
  if(!panel)return;
  const catalog=makeArenaCatalog(),fighters=[$('armory-fighter-top'),$('armory-fighter-preview'),$('armory-fighter-bottom')],canvas=$('arenaCosmeticPreview'),ctx=canvas.getContext('2d'),collection=$('arenaCollection'),slots=$('arenaCosmeticSlots'),layout=$('arenaPreviewLayout'),status=$('arenaPreviewStatus'),equip=$('arenaEquip'),reset=$('arenaReset');
@@ -15,16 +15,21 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
  const drafts=new Map([[equipped.skin,draft]]);
  const name=id=>catalog.byId.get(id)?.label||'Original courtyard';
  const defaults=id=>normalizeSkinSelection({skin:id},catalog);
- function draw(){
-  if(!shown||!ctx)return;
+ function renderInto(destination,{camera=null,scale=1}={}){
+  if(!shown||!destination||!standees)return false;
   const arena=ARENAS[Number(layout.value)]||ARENAS[0];
-  const ready=draft.skin==='courtyard'||!!preview?.status().ready;
-  if(!standees)return;
   const settings={...loadSettings(),reducedMotion:true};
-  const profile={scale:1,grid:true,fps:30,qualityFps:30};
-  fullFieldBacking(canvas,profile.scale,ARENA_HEADROOM);
+  const profile={scale,grid:true,fps:30,qualityFps:30};
   standees.setAppearanceSeed(0);
-  drawArena({ctx,profile,standeeActive:true,standees,battle:{arena,time:0,units:[],zones:[],projectiles:[]},COLORS:TEAM_COLORS,localSeat:-1,settings,showLabels:false,animatePieces:false});
+  drawArena({ctx:destination,profile,standeeActive:true,standees,battle:{arena,time:0,units:[],zones:[],projectiles:[]},COLORS:TEAM_COLORS,localSeat:-1,settings,camera,showLabels:false,animatePieces:false});
+  return true;
+ }
+ function draw(){
+  if(!shown||!ctx||!standees)return;
+  const arena=ARENAS[Number(layout.value)]||ARENAS[0],ready=draft.skin==='courtyard'||!!preview?.status().ready;
+  // The mounted game surface is the actual preview in the embedded Armory.
+  // The standalone diagnostic retains its original independent canvas.
+  if(!external){fullFieldBacking(canvas,1,ARENA_HEADROOM);renderInto(ctx);}
   canvas.dataset.renderer='shared-arena';
   canvas.dataset.skin=draft.skin;canvas.dataset.ready=String(ready);
   canvas.setAttribute('aria-label',name(draft.skin)+' preview, '+arena.name+(ready?'':' (loading, showing courtyard fallback)'));
@@ -41,7 +46,7 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
  function option(select,value,text){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);}
  option(collection,'courtyard','Original courtyard');for(const m of catalog.list)option(collection,m.id,m.label);
  for(const [i,a] of ARENAS.entries())option(layout,String(i),a.name);
- layout.value=String(Math.min(1,ARENAS.length-1));
+ layout.value=String(external?0:Math.min(1,ARENAS.length-1));
  $('arenaEquipped').textContent='Equipped: '+name(equipped.skin);
  function refreshFields(){
   collection.value=draft.skin;slots.replaceChildren();
@@ -65,6 +70,6 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
  equip.addEventListener('click',()=>{if(equip.disabled)return;if(!saveEquippedArena(draft)){status.textContent='Could not save the arena on this device.';return;}if(draft.skin!=='courtyard')saveSettings({...loadSettings(),theme:'standees'});onExit();});
  // No continuous preview loop or additional combat simulation. Native controls and static lighting respect reduced motion.
  if(initialArena)showArena(true);
- return {draw,dispose(){shown=false;request++;standees?.dispose();preview?.dispose();preview=standees=null;}};
+ return {draw,renderInto,dispose(){shown=false;request++;standees?.dispose();preview?.dispose();preview=standees=null;}};
 }
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))mountArmoryArena();
