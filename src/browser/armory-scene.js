@@ -180,6 +180,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   arena=arenaModule.mountArmoryArena({root,onExit,initialArena:false,onDraw:redraw});
   fighter=await fighterModule.startArmory({root,sharedRenderer,onExit,external:true,onPlaybackChange,onDraw:redraw});
  }catch(error){fighter?.dispose();arena?.dispose();element.remove();throw error;}
+ // Keep the warmed DOM out of the live menu until activation.
+ element.remove();
  return {
   activate(){
    original={menu:menu.style.cssText,canvas:canvas.style.cssText,decision:decision.style.cssText,decisionInert:decision.inert,width:canvas.width,height:canvas.height};
