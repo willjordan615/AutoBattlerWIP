@@ -87,6 +87,22 @@ function sheets(){
  const anchors=[['Knight','bruiser',{head:'head-01',armor:'armor-01',outer:'outer-04',face:{beard:'beard-04',colors:{beard:'#d3ad63'}}},'#64b3ff'],['Winged archer','ranged',{head:'head-06',armor:'armor-14',outer:'outer-03',weapon:'bow'},'#f58086'],['Wizard','ranged',{head:'head-03',armor:'armor-12',outer:'outer-05',weapon:'staff'},'#d3a2ff'],['Hooded rogue','rogue',{head:'head-16',armor:'armor-14',outer:'outer-09'},'#f58086']];
  for(const [i,[name,type,v,color]] of anchors.entries()){const p=sampleArmoryClip(type+'Idle',0),a=canvas(320,320);enlarged(a,v,color,p,type);ag.drawImage(a,i*320,0);ag.fillStyle='#fff';ag.font='16px sans-serif';ag.fillText(name,i*320+12,342);}
  add('logo-anchor-outfits',anchor);
+ // Explicit coverage of every headwear and combined hood, both bare face and full beard.
+ const coverings=catalog.filter(i=>i.slot==='head'||(i.slot==='outer'&&i.occupies?.includes('head')));
+ for(let start=0;start<coverings.length;start+=6){
+  const batch=coverings.slice(start,start+6),c=canvas(640,32+batch.length*346),g=bg(c,'#332d26');
+  g.fillStyle='#fff';g.font='15px sans-serif';g.fillText('Bare face',12,21);g.fillText('Full beard',332,21);
+  for(const [i,item] of batch.entries()){
+   const y=32+i*346,base={armor:'armor-01',[item.slot]:item.id};
+   for(const j of [0,1]){
+    const v=j?{...base,face:{beard:'beard-04',colors:{beard:'#d3ad63'}}}:base;
+    const p=sampleArmoryClip('bruiserIdle',0),a=canvas(320,320);
+    enlarged(a,v,'#64b3ff',p,'bruiser');g.drawImage(a,j*320,y);
+   }
+   g.fillStyle='#fff';g.font='14px sans-serif';g.fillText(item.id+' '+item.name,10,y+339);
+  }
+  add('head-fit-'+(start/6+1),c);
+ }
  return results;
 }
 const entryFor=id=>doc.entries[id];

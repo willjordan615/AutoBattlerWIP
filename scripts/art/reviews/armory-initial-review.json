@@ -1829,7 +1829,7 @@
     },
     "beard-01": {
       "grade": "keep",
-      "notes": "Stubble follows jaw.",
+      "notes": "Stubble follows jaw. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1839,15 +1839,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        84,
-        88,
-        100,
-        57
+        111,
+        98,
+        76,
+        44
       ]
     },
     "beard-02": {
       "grade": "keep",
-      "notes": "Short beard follows chin.",
+      "notes": "Short beard follows chin. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1857,15 +1857,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        84,
-        88,
-        100,
-        57
+        107,
+        98,
+        80,
+        46
       ]
     },
     "beard-03": {
       "grade": "keep",
-      "notes": "Squared beard fits; mouth check needed.",
+      "notes": "Squared beard fits; mouth check needed. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1875,15 +1875,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        84,
-        88,
-        100,
-        63
+        105,
+        98,
+        82,
+        51
       ]
     },
     "beard-04": {
       "grade": "rework",
-      "notes": "Logo knight's beard is a broad gold silhouette with a few bold tufts, not a shaggy dark mass. Keep generous beard identity; simplify tuft groups and strengthen contour rather than globally shrinking. Check helmet front layer.",
+      "notes": "Logo knight's beard is a broad gold silhouette with a few bold tufts, not a shaggy dark mass. Keep generous beard identity; simplify tuft groups and strengthen contour rather than globally shrinking. Check helmet front layer. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "outline",
         "shading"
@@ -1896,15 +1896,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        74,
-        88,
-        110,
-        73
+        101,
+        98,
+        86,
+        57
       ]
     },
     "beard-05": {
       "grade": "rework",
-      "notes": "Long beard covers much of weapon and torso; shorten lower mass or split foreground segment; preserve tapered silhouette.",
+      "notes": "Long beard covers much of weapon and torso; shorten lower mass or split foreground segment; preserve tapered silhouette. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "clipping",
         "proportion"
@@ -1917,15 +1917,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        74,
-        88,
-        110,
-        99
+        101,
+        98,
+        86,
+        77
       ]
     },
     "beard-06": {
       "grade": "rework",
-      "notes": "Braid covers dagger and torso; use a shorter tip or segmented layer to preserve hand and weapon.",
+      "notes": "Braid covers dagger and torso; use a shorter tip or segmented layer to preserve hand and weapon. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "clipping",
         "proportion"
@@ -1938,15 +1938,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        79,
-        88,
-        105,
-        102
+        103,
+        98,
+        84,
+        81
       ]
     },
     "beard-07": {
       "grade": "keep",
-      "notes": "Chinstrap conforms to jaw.",
+      "notes": "Chinstrap conforms to jaw. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1956,15 +1956,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        90,
-        88,
-        94,
-        57
+        111,
+        98,
+        76,
+        46
       ]
     },
     "beard-08": {
       "grade": "rework",
-      "notes": "Small goatee includes a dark curved strip from ear across jaw. Remove stray strip if not intentional, preserve chin tuft.",
+      "notes": "Small goatee includes a dark curved strip from ear across jaw. Remove stray strip if not intentional, preserve chin tuft. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "clipping",
         "distinctiveness"
@@ -1977,96 +1977,96 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        94,
-        88,
-        90,
-        55
+        119,
+        98,
+        68,
+        41
       ]
     },
     "beard-09": {
       "grade": "refit",
-      "notes": "Earlier lift trial improves Van Dyke registration. Preserve the distinct tuft; compare with compact logo eyes and optional mouth.",
+      "notes": "Earlier lift trial improves Van Dyke registration. Preserve the distinct tuft; compare with compact logo eyes and optional mouth. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "attachment"
       ],
       "fit": {
-        "dx": -2,
-        "dy": -5,
-        "scale": 95
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
       },
       "pins": [],
       "verified": false,
       "baseline": [
-        128,
-        104,
-        61,
-        50
+        135,
+        107,
+        51,
+        42
       ]
     },
     "beard-10": {
       "grade": "refit",
-      "notes": "Classic moustache positioned like a chin moustache; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
+      "notes": "Classic moustache positioned like a chin moustache; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "attachment"
       ],
       "fit": {
         "dx": 0,
-        "dy": -7,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
       "verified": false,
       "baseline": [
-        134,
-        104,
-        49,
-        17
+        139,
+        107,
+        43,
+        15
       ]
     },
     "beard-11": {
       "grade": "refit",
-      "notes": "Handlebar sits on lower face; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
+      "notes": "Handlebar sits on lower face; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "attachment"
       ],
       "fit": {
         "dx": 0,
-        "dy": -7,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
       "verified": false,
       "baseline": [
-        134,
-        104,
-        49,
-        20
+        139,
+        107,
+        43,
+        18
       ]
     },
     "beard-12": {
       "grade": "refit",
-      "notes": "Walrus moustache hangs below chin; lift and slightly reduce. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
+      "notes": "Walrus moustache hangs below chin; lift and slightly reduce. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "attachment",
         "proportion"
       ],
       "fit": {
         "dx": 0,
-        "dy": -8,
-        "scale": 95
+        "dy": 0,
+        "scale": 100
       },
       "pins": [],
       "verified": false,
       "baseline": [
-        133,
-        104,
-        51,
-        29
+        138,
+        107,
+        45,
+        25
       ]
     },
     "beard-13": {
       "grade": "keep",
-      "notes": "Sideburn silhouette follows ear and jaw.",
+      "notes": "Sideburn silhouette follows ear and jaw. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -2076,15 +2076,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        79,
-        88,
         105,
-        58
+        98,
+        82,
+        46
       ]
     },
     "beard-14": {
       "grade": "keep",
-      "notes": "Short sideburns distinguishable in close view.",
+      "notes": "Short sideburns distinguishable in close view. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -2094,15 +2094,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        84,
-        88,
-        100,
-        47
+        109,
+        98,
+        78,
+        37
       ]
     },
     "beard-15": {
       "grade": "retire",
-      "notes": "Near-duplicate of Van Dyke with little battle-scale distinction; preserve ID pending review.",
+      "notes": "Near-duplicate of Van Dyke with little battle-scale distinction; preserve ID pending review. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [
         "distinctiveness"
       ],
@@ -2114,15 +2114,15 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        129,
-        104,
-        59,
-        46
+        135,
+        107,
+        51,
+        40
       ]
     },
     "beard-16": {
       "grade": "keep",
-      "notes": "Rugged beard follows jaw.",
+      "notes": "Rugged beard follows jaw. Re-anchored to narrower candidate head; previous refit offsets superseded, fit pending rendered review.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -2132,10 +2132,10 @@
       "pins": [],
       "verified": false,
       "baseline": [
-        83,
-        88,
-        101,
-        54
+        105,
+        98,
+        82,
+        44
       ]
     },
     "hair-17": {
