@@ -626,3 +626,28 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champions-meta-row{display:grid;grid-template-columns:minmax(0,1fr) 3em 4em 3em;gap:3px;align-items:center;min-height:23px;border-bottom:1px solid var(--ui-divider);font:10px/1.2 system-ui;font-variant-numeric:tabular-nums}
 .champions-meta-row span:not(:first-child){text-align:right}
 @media(max-height:460px){#layout[data-champion-standings=true] #championsStandingsPanel{inset:48px 4px 4px auto;width:min(57%,260px)}}
+
+/* Spectator standings: avoid site-wide header/footer layout; all available space belongs to the list. */
+#layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{inset:84px 4px 4px auto;width:min(74%,310px);padding:4px;gap:2px;overflow:hidden;min-height:0;max-height:none;background:#171c20c2;isolation:isolate}
+#championsStandingsPanel .champion-standings-top{display:flex;align-items:center;justify-content:space-between;gap:3px;flex:0 0 auto;min-width:0;min-height:24px}
+#championsStandingsPanel #championsStandingsTitle{font:600 13px/1.1 var(--heading);white-space:nowrap}
+#championsStandingsPanel #championsStandingsBack{flex:none;width:26px;height:24px;min-height:24px;padding:0;margin:0;border:1px solid var(--ui-line);background:var(--surface-grain),var(--ui-control);font:600 17px/1 system-ui}
+#championsStandingsPanel #championsLiveStatus{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:10px/1.2 system-ui;margin:0;padding:1px 2px}
+#championsStandingsPanel .champions-full-heading,#championsStandingsPanel #championsFullStandings .champion-watch-row{grid-template-columns:2em minmax(0,1fr) 3.7em;gap:4px;align-items:center}
+#championsStandingsPanel .champions-full-heading{font:10px/1.2 system-ui;padding:2px 3px}
+#championsStandingsPanel .champions-full-heading span:last-child{text-align:right;white-space:nowrap}
+#championsStandingsPanel #championsFullStandings{display:block;flex:1 1 0;min-height:0;min-width:0;max-height:none;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+#championsStandingsPanel #championsFullStandings .champion-watch-row{box-sizing:border-box;min-height:24px;height:auto;max-height:none;padding:3px;margin:0;font:11px/1.15 system-ui;border-radius:0;text-shadow:0 1px 2px #000}
+#championsStandingsPanel .champion-dialog-footer{margin:0;padding:1px 0;gap:3px;flex:none}
+#championsStandingsPanel .champion-dialog-footer :is(button,summary){min-height:23px;height:auto;padding:2px 5px;font:10px/1.15 system-ui;white-space:nowrap}
+#championsStandingsPanel .champions-standings-help[open]{max-height:45px}
+#layout[data-champion-standings=true][data-standings-expanded=true] #championsTelemetryPanel .champions-telemetry-content{display:none!important}
+#layout[data-champion-standings=true][data-standings-expanded=true] #championsTelemetryPanel{justify-content:center}
+@media(orientation:portrait){
+ #layout[data-phase=mode][data-champion-standings=true][data-standings-expanded=true]{--menu-dock-block:76px}
+ #layout[data-phase=mode][data-champion-standings=true][data-standings-expanded=true]>#decision{flex-basis:76px;height:76px;max-height:76px}
+}
+@media(orientation:landscape){
+ #layout[data-phase=mode][data-champion-standings=true][data-standings-expanded=true] #championsTelemetryPanel{justify-content:flex-start}
+ #layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{inset:58px 4px 4px auto;width:min(64%,300px)}
+}
