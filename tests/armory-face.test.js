@@ -33,8 +33,8 @@ test('layering follows the face and headwear occupancy, preserving stored select
  assert.deepEqual(faceParts(fit).map(x=>x.slot),['eyes','mouth','hair','beard']);
  assert.deepEqual(faceParts(fit)[0].dest.slice(0,2),[133,70]);
  for(const head of ['head-01','head-07','head-08','head-13','head-16']){
-  assert.deepEqual(faceParts({...fit,head},'under').map(x=>x.slot),['eyes','mouth']);
-  assert.deepEqual(faceParts({...fit,head},'over').map(x=>x.slot),['beard']);
+  assert.deepEqual(faceParts({...fit,head},'under').map(x=>x.slot),['eyes','mouth','beard']);
+  assert.deepEqual(faceParts({...fit,head},'over').map(x=>x.slot),[]);
  }
  assert.ok(faceParts({...fit,head:'head-04'}).some(x=>x.slot==='hair'));
  assert.ok(!faceParts({...fit,outer:'outer-01'}).some(x=>x.slot==='hair'));
@@ -84,13 +84,60 @@ test('piece scaling persists per slot, changes draw geometry and rejects invalid
 
 test('black hair retains readable highlights without recoloring outline ink',()=>{const data=new Uint8ClampedArray([22,20,22,255,220,220,223,255]);tintFacePixels(data,'hair',{face:{colors:{hair:'#161616'}}});assert.deepEqual([...data.slice(0,4)],[22,20,22,255]);assert.ok(data[4]>=45);assert.equal(data[7],255);});
 
-test('all headwear and combined hoods draw between the underlying face and foreground beard',async()=>{
- const {armoryDrawList}=await import('../src/armory-renderer.js');const {ARMORY}=await import('../src/armory-data.js');
+test('headwear rear, face and foreground layers respect real covering and independent beard selections',async()=>{
+ const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');const {ARMORY}=await import('../src/armory-data.js');
  const fit={...outfit,face:{eyes:'eyes-01',mouth:'mouth-02',beard:'beard-04',hair:'hair-09'}};
  for(const item of ARMORY.items.filter(i=>i.slot==='head'||i.combinedHeadOuter))for(const pose of ['idle','step','wide','reach']){
   const value={...fit,[item.slot]:item.id};const parts=armoryDrawList(value,pose);
-  const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
-  assert.ok(head>=0&&head<under&&under<gear&&gear<over,item.id+' '+pose);
-  assert.deepEqual(faceParts(value,'over').map(p=>p.slot),['beard']);
+  const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'&&p.segment!=='headMid'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
+  const rear=parts.findIndex(p=>p.id===item.id&&p.segment==='headRear');
+  assert.ok(head>=0&&head<under&&under<gear,item.id+' '+pose);
+  const open=['head-03','head-04','head-09','head-15'].includes(item.id);
+  assert.ok(open?gear<over:over===-1,item.id+' beard '+pose);
+  assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
+  assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');
+  assert.ok(Object.hasOwn(HEADWEAR_OCCLUSION,item.id),'review coverage '+item.id);
+  const occlusion=HEADWEAR_OCCLUSION[item.id];
+  const mid=parts.findIndex(p=>p.id===item.id&&p.segment==='headMid');
+  if(occlusion.mid){assert.equal(item.id,'head-01');assert.ok(head<mid&&mid<under);assert.deepEqual(parts[mid].dest,parts[gear].dest);assert.deepEqual(parts[mid].clip,occlusion.mid);assert.equal(parts[mid].headGroup,parts[gear].headGroup);}else assert.equal(mid,-1);
+  const cuts=[...(occlusion.rear||[]),...(occlusion.mid||[]),...(occlusion.omit||[])];
+  assert.deepEqual(parts[gear].exclude||[],cuts);
+  if(HEADWEAR_OCCLUSION[item.id]?.rear){
+   assert.ok(rear>=0&&rear<head,item.id+' rear '+pose);
+   assert.deepEqual(parts[rear].clip,HEADWEAR_OCCLUSION[item.id].rear);
+   assert.deepEqual(parts[gear].exclude,cuts);
+   assert.deepEqual(parts[rear].dest,parts[gear].dest);
+   assert.equal(parts[rear].headGroup,parts[gear].headGroup);
+  }
+ }
+});
+
+test('headwear split follows saved offsets and scales without moving head or limb pivots',async()=>{
+ const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');
+ const {ARMORY}=await import('../src/armory-data.js');
+ for(const item of ARMORY.items.filter(i=>Object.hasOwn(HEADWEAR_OCCLUSION,i.id))){
+  const plain={...outfit,[item.slot]:item.id},changed={...plain,offsets:{[item.slot]:[3,-2]},scales:{[item.slot]:105}};
+  const a=armoryDrawList(plain,'reach'),b=armoryDrawList(changed,'reach');
+  const rear=b.find(p=>p.id===item.id&&['headRear','headMid'].includes(p.segment)),front=b.find(p=>p.id===item.id&&!['headRear','headMid'].includes(p.segment));
+  if(rear){assert.deepEqual(rear.dest,front.dest);assert.equal(rear.headGroup,front.headGroup);}
+  // Equipment-specific head clip may follow the adjusted covering, but
+  // no part rectangle, pivot or motion transform changes.
+  const rig=parts=>parts.filter(p=>p.kind==='base').map(({headFit,...p})=>p);
+  assert.deepEqual(rig(a),rig(b));
+  const ha=a.find(p=>p.partId==='head-3q'),hb=b.find(p=>p.partId==='head-3q');
+  if(HEADWEAR_OCCLUSION[item.id].head){assert.deepEqual(hb.headFit.dest,front.dest);assert.notDeepEqual(ha.headFit.dest,hb.headFit.dest);}
+ }
+});
+
+test('far-side headwear remains visible outside the face and is not erased',async()=>{
+ const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');
+ for(const id of ['head-10','head-11','head-12','head-14','head-15']){
+  assert.ok(HEADWEAR_OCCLUSION[id].rear.length);assert.equal(HEADWEAR_OCCLUSION[id].omit,undefined);assert.equal(HEADWEAR_OCCLUSION[id].head,undefined);
+  for(const pose of ['idle','step','wide','reach'])for(const face of [undefined,{beard:'beard-04',eyes:'eyes-01'}]){
+   const parts=armoryDrawList({...outfit,head:id,face},pose),rear=parts.findIndex(p=>p.id===id&&p.segment==='headRear'),head=parts.findIndex(p=>p.partId==='head-3q'),front=parts.findIndex(p=>p.id===id&&p.segment==='headFront');
+   assert.ok(rear>=0&&rear<head&&head<front,id+' '+pose);assert.equal(parts[head].headFit,undefined);
+   assert.deepEqual(parts[rear].source,parts[front].source);assert.deepEqual(parts[rear].dest,parts[front].dest);assert.deepEqual(parts[rear].clip,parts[front].exclude);
+   assert.ok(parts.filter(p=>p.kind==='face').every(p=>parts.indexOf(p)>rear));
+  }
  }
 });

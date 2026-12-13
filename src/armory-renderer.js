@@ -1,17 +1,17 @@
-import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-12-champions-rewards-611';
-import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-champions-rewards-611';
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-12-champions-rewards-611';
-import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-12-champions-rewards-611';
-import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-12-champions-rewards-611';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-12-champions-rewards-611';
-import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-12-champions-rewards-611';
-import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-12-champions-rewards-611';
-import {ARMORY} from './armory-data.js?v=2026-12-12-champions-rewards-611';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-12-champions-rewards-611';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-12-champions-rewards-611';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-12-champions-rewards-611';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-12-champions-rewards-611';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-12-champions-rewards-611';
+import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-13-headwear-fit-612';
+import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-13-headwear-fit-612';
+import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=2026-12-13-headwear-fit-612';
+import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-13-headwear-fit-612';
+import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-13-headwear-fit-612';
+import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-13-headwear-fit-612';
+import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-13-headwear-fit-612';
+import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-13-headwear-fit-612';
+import {ARMORY} from './armory-data.js?v=2026-12-13-headwear-fit-612';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-13-headwear-fit-612';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-13-headwear-fit-612';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-13-headwear-fit-612';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-13-headwear-fit-612';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-13-headwear-fit-612';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -25,9 +25,34 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-12-champions-rewards-611',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v=2026-12-13-headwear-fit-612',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+// Local occlusion cuts, preserving original raster artwork and rig geometry.
+export const HEADWEAR_OCCLUSION=Object.freeze({
+ // Cut complete far-side returns along the actual opening; avoid the narrow
+ // triangular remnants left by partial cuts. Preserve real forehead rims.
+ // Owner-approved exception: knight far cheek lies over skull, under beard.
+ 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],mid:[[[.83,.61],[1,.57],[1,1],[.78,1],[.81,.82]]]},
+ 'head-02':{omit:[[[.79,.35],[1,.34],[1,.83],[.68,.83],[.72,.74],[.76,.61],[.79,.49]]]},
+ 'head-03':{omit:[[[.76,.65],[1,.57],[1,1],[.69,1],[.71,.81]]]},
+ // Keep the gold band; remove its two low blue underside returns.
+ 'head-04':{omit:[[[0,.80],[.22,.69],[.34,.77],[.34,1],[0,1]],[[.77,.66],[1,.62],[1,1],[.67,1],[.70,.82]]]},
+ 'head-05':{},
+ 'head-06':{omit:[[[.80,.55],[1,.49],[1,1],[.73,1],[.76,.77]]]},
+ 'head-07':{},
+ 'head-08':{head:[[.35,.04],[.55,0],[.82,.03],[1,.20],[1,1],[0,1],[0,.61],[.24,.48],[.23,.32],[.26,.17]],omit:[[[.87,.32],[1,.30],[1,.48],[.84,.48]]]},
+ 'head-09':{omit:[[[.83,.60],[1,.55],[1,.72],[.78,.72]]]},
+ 'head-10':{rear:[[[.77,.49],[1,.45],[1,1],[.62,1],[.65,.81],[.72,.67]]]},
+ 'head-11':{rear:[[[.72,.60],[1,.59],[1,1],[.58,1],[.61,.82],[.67,.69]]]},
+ 'head-12':{rear:[[[.80,.39],[1,.35],[1,1],[.67,1],[.70,.84],[.76,.70]]]},
+ 'head-13':{head:[[.36,.04],[.55,0],[.82,.03],[1,.22],[1,1],[0,1],[0,.60],[.24,.49],[.23,.32],[.27,.16]],omit:[[[.88,.33],[1,.28],[1,.49],[.85,.49]]]},
+ 'head-14':{rear:[[[.78,.32],[1,.32],[1,1],[.62,1],[.66,.80],[.72,.58]]]},
+ 'head-15':{rear:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
+ 'head-16':{omit:[[[.80,.34],[1,.30],[1,.68],[.71,.68],[.75,.59],[.78,.47]]]},
+ 'outer-01':{omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
+ 'outer-02':{}
+});
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q={...ARMORY.base.poseExamples[p.name],near:armoryLimbPose(p,'near'),far:armoryLimbPose(p,'far')};
  const mod=bodyModFor(outfit),occupied=[...(outfit.head||armoryItem(outfit.outer)?.occupies.includes('head')?['head']:[]),...(outfit.outer?['outer']:[])];
@@ -57,10 +82,16 @@ export function armoryDrawList(value,pose='idle'){
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
+ const coverId=combined?outfit.outer:outfit.head,fit=HEADWEAR_OCCLUSION[coverId];
+ if(fit?.rear?.length)item(coverId,{clip:fit.rear,segment:'headRear'});
+ part('head-3q',ARMORY.base.slots.head.dest);
+ if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
+ if(fit?.mid?.length)item(coverId,{clip:fit.mid,segment:'headMid'});
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
- if(combined)item(outfit.outer);else item(outfit.head);
- if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
+ const cuts=[...(fit?.rear||[]),...(fit?.mid||[]),...(fit?.omit||[])];
+ item(coverId,cuts.length?{exclude:cuts,segment:'headFront'}:{});
+ if(mod.face!=='baked'&&outfit.face?.beard&&!beardBehindHeadwear(outfit))result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
  if(p.front)part(q.near.hand,q.near.handDest,'near');if(p.freeFarHand)part(q.far.hand,q.far.handDest,'far');
  return result;
@@ -131,7 +162,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(a||motion.bodyLift||motion.bodyScaleX||motion.bodyScaleY){const [x,y]=ARMORY.base.anchor;ctx.translate(x,y-(motion.bodyLift||0));ctx.rotate(a);ctx.scale(motion.bodyScaleX||1,motion.bodyScaleY||1);ctx.translate(-x,-y);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
-    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
+    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.headFit)applyArmoryClip(ctx,part.headFit);if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      
