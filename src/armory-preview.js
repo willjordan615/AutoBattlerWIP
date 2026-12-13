@@ -26,6 +26,12 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const selected=()=>facial()?outfit().face?.[slot]||'':outfit()[slot];
  const selectedItem=id=>facial()?faceItem(id):armoryItem(id);
  const offset=()=>facial()?faceOffset(outfit(),slot):outfitOffset(outfit(),slot);
+ const cycleRows=[...root.querySelectorAll('[data-cycle-slot]')];
+ const slotItems=key=>{const items=(FACE_SLOTS.includes(key)?FACE_ITEMS:ARMORY.items).filter(x=>x.slot===key);if(key!=='armor')items.unshift({id:'',name:key==='eyes'?'Classic eyes':key==='hair'?'Bald':'None'});return items;};
+ const slotValue=key=>FACE_SLOTS.includes(key)?outfit().face?.[key]||'':outfit()[key];
+ function updateCycles(){for(const row of cycleRows){const key=row.dataset.cycleSlot,body=key==='body',items=body?BODY_MODS.ids.map(id=>({id,name:BODY_MODS.catalog[id].name})):slotItems(key),value=body?bodyModId(outfit()):slotValue(key);const name=items.find(x=>x.id===value)?.name||'None';row.querySelector('output').textContent=name;row.querySelector('output').title=name;row.querySelector('[data-cycle-select]').setAttribute('aria-pressed',String(!body&&slot===key));for(const b of row.querySelectorAll('[data-cycle-step]'))b.disabled=body?$('bodyMod').disabled:FACE_SLOTS.includes(key)&&!faceReady;}}
+ function selectSlot(key){if(key===slot)return;slot=key;$('gearSearch').value='';gearPage=0;gear();updateCycles();}
+ for(const row of cycleRows){const key=row.dataset.cycleSlot;row.querySelector('[data-cycle-select]').onclick=()=>{if(key!=='body')selectSlot(key);};for(const b of row.querySelectorAll('[data-cycle-step]'))b.onclick=()=>{const step=Number(b.dataset.cycleStep);if(key==='body'){const ids=BODY_MODS.ids,i=ids.indexOf(bodyModId(outfit()));$('bodyMod').value=ids[(i+step+ids.length)%ids.length];$('bodyMod').onchange();updateCycles();return;}selectSlot(key);const items=slotItems(key),i=items.findIndex(x=>x.id===slotValue(key));if(items.length)choose(items[(i+step+items.length)%items.length].id);};}
  function setFace(patch){const current=outfit(),scales={...current.scales};if(Object.hasOwn(patch,'id')&&patch.id!==selected())delete scales[slot];profile[role]=normalizeOutfit({...current,scales,face:updateFace(current,slot,patch)});}
  function moveSelected(dx,dy,reset=false){if(facial()){const [x,y]=offset();setFace({offset:reset?[0,0]:[x+dx,y+dy]});}else profile[role]=nudgeOutfit(outfit(),slot,dx,dy,{reset});}
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
@@ -72,7 +78,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function updateSkin(){const classic=bodyModId(outfit())==='default',tone=skinToneFor(outfit());$('skinTonePanel').hidden=!classic;$('skinToneName').textContent=tone.name;$('skinToneSwatch').style.backgroundColor=tone.color;for(const id of ['skinTonePrev','skinToneNext'])$(id).disabled=!classic;}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();updateEmotes();$('bodyMod').value=bodyModId(outfit());
+  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();updateEmotes();$('bodyMod').value=bodyModId(outfit());updateCycles();
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
@@ -82,8 +88,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  }
  function gear(){
   $('gear').replaceChildren();
-  const items=(facial()?FACE_ITEMS:ARMORY.items).filter(x=>x.slot===slot);
-  if(slot!=='armor')items.unshift({id:'',name:slot==='eyes'?'Classic eyes':slot==='hair'?'Bald':'None'});
+  const items=slotItems(slot);
   for(const item of items){
    const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=item.name.toLowerCase();
    const art=facial()?renderer.faceThumbnail(item.id,outfit()):renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
@@ -109,7 +114,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   $('scrub').value='0';$('pose').value='idle';
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
- for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{if(slot!==b.dataset.slot){slot=b.dataset.slot;$('gearSearch').value='';gearPage=0;}gear();};}
+ for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{selectSlot(b.dataset.slot);gear();updateCycles();};}
  $('gearSearch').disabled=$('favoritesOnly').disabled=false;
  $('gearSearch').oninput=()=>filterGear(true);
  $('gearPrev').onclick=()=>{gearPage--;filterGear();};
@@ -123,7 +128,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
  for(const [id,step] of [['skinTonePrev',-1],['skinToneNext',1]])$(id).onclick=()=>{if(bodyModId(outfit())!=='default')return;stop();profile[role]=setSkinTone(outfit(),cycleSkinTone(outfit(),step).id);draw(true);};
  let bodyRequest=0;
- $('bodyMod').onchange=async()=>{const id=$('bodyMod').value,chosenRole=role,request=++bodyRequest;stop();$('bodyMod').disabled=true;const ok=await renderer.prepareBody(id);$('bodyMod').disabled=false;if(request!==bodyRequest)return;if(ok){profile[chosenRole]=setArmoryBody(profile[chosenRole],id);draw(true);}else{$('bodyMod').value=bodyModId(outfit());status.textContent='Body artwork unavailable; existing outfit retained.';}};
+ $('bodyMod').onchange=async()=>{const id=$('bodyMod').value,chosenRole=role,request=++bodyRequest;stop();$('bodyMod').disabled=true;const ok=await renderer.prepareBody(id);$('bodyMod').disabled=false;updateCycles();if(request!==bodyRequest)return;if(ok){profile[chosenRole]=setArmoryBody(profile[chosenRole],id);draw(true);}else{$('bodyMod').value=bodyModId(outfit());status.textContent='Body artwork unavailable; existing outfit retained.';}};
  for(const b of weapons)b.onclick=()=>{stop();profile[role]=setArmoryWeapon(outfit(),b.dataset.weapon);draw(true);};
  for(const b of nudgeButtons)b.onclick=()=>{stop();const step=Number($('nudgeStep').value)===4?4:1,[dx,dy]=b.dataset.nudge.split(',').map(Number);moveSelected(dx*step,dy*step);draw(true);};
  for(const [id,step] of [['pieceScaleDown',-1],['pieceScaleUp',1]])$(id).onclick=()=>{if(!selected())return;stop();profile[role]=setPieceScale(outfit(),slot,pieceScale(outfit(),slot)+step*PIECE_SCALE_STEP);draw(true);};
