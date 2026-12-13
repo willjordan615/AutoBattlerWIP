@@ -20,7 +20,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const healingReadouts=createHealingReadouts(),healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
  let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null,catching=false,catchTimer=null,catchPainted=false,catchStarted=0,autoLane=null,autoSlot='',autoSeen=new Set(),rotationKey='';
- let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='',standingsDialog=null,fullTable=null,fullStatus=null;
+ let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='',standingsPanel=null,fullTable=null,fullStatus=null;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  try{const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(saved&&Number.isInteger(saved.watch)&&saved.watch>=0&&saved.watch<100)watch=saved.watch;else if(saved&&Number.isInteger(saved.lane)&&saved.lane>=0&&saved.lane<10)lane=saved.lane;}catch{}
  const automatic=()=>lane===null&&watch===null;
@@ -36,11 +36,11 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   cycle.type=prevArena.type='button';const moveArena=delta=>{if(!data?.lanes?.length)return;const at=data.lanes.indexOf(data.playback?.lane),n=data.lanes.length;lane=data.lanes[((at<0?0:at)+delta+n)%n];watch=null;resetAuto();saveWatch();poll();};cycle.onclick=()=>moveArena(1);prevArena.onclick=()=>moveArena(-1);
   selector.onchange=()=>{const value=selector.value;lane=value.startsWith('lane:')?Number(value.slice(5)):null;watch=value.startsWith('team:')?Number(value.slice(5)):null;resetAuto();saveWatch();poll();};
   panel.hidden=true;canvas.parentElement?.append(panel);
-  standingsDialog=document.getElementById('championsStandingsDialog');fullTable=document.getElementById('championsFullStandings');fullStatus=document.getElementById('championsLiveStatus');
+  standingsPanel=document.getElementById('championsStandingsPanel');fullTable=document.getElementById('championsFullStandings');fullStatus=document.getElementById('championsLiveStatus');
  }
  function updatePanel(){
   ensurePanel();if(!panel)return;panel.hidden=!data?.active;
-  if(!data?.active){if(standingsDialog?.open)standingsDialog.close();return;}
+  if(!data?.active)return;
   const p=data.playback;
   const nextScoreKey=JSON.stringify([p?.teams.map(t=>[t.name,t.seat]),p?.score,data.own]);
   if(scoreKey!==nextScoreKey){scoreKey=nextScoreKey;heading.replaceChildren();
@@ -79,7 +79,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    const row=el('button','','secondary champion-watch-row');row.type='button';
    row.dataset.own=String(r.seat===data.own);row.setAttribute('aria-pressed',String(watch===r.seat));row.setAttribute('aria-label','Follow '+r.name+', rank '+(i+1)+', '+r.wins+' wins, '+(r.played-r.wins)+' losses');
    row.append(el('span',String(i+1),'champion-leader-rank'),el('span',r.name+(r.seat===data.own?' · You':''),'champion-leader-name'),el('span',r.wins+'–'+(r.played-r.wins),'champion-leader-record'));
-   row.onclick=()=>{watch=r.seat;lane=null;resetAuto();saveWatch();if(full)standingsDialog?.close();poll();};return row;
+   row.onclick=()=>{watch=r.seat;lane=null;resetAuto();saveWatch();poll();};return row;
   };
   const tableKey=JSON.stringify([standings.map(r=>[r.seat,r.name,r.played,r.wins]),data.own,watch]);
   if(table.dataset.key!==tableKey){
@@ -88,7 +88,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    table.replaceChildren(el('div','#  Team  ·  Series W–L','champions-column-label'),...standings.map((r,i)=>rowFor(r,i)));
    table.scrollTop=scroll;
   }
-  if(fullTable&&standingsDialog?.open&&fullTable.dataset.key!==tableKey){
+  if(fullTable&&standingsPanel&&!standingsPanel.hidden&&fullTable.dataset.key!==tableKey){
    fullTable.dataset.key=tableKey;fullTable.replaceChildren(...standings.map((r,i)=>rowFor(r,i,true)));
   }
   if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+' of '+Math.max(0,standings.length-1)+' series played by the leader'+(ownIndex>=0?' · Your rank #'+(ownIndex+1):'');
@@ -130,7 +130,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
  }
  function sync(value){
   if(enabled===value)return;enabled=value;
-  if(!value){resetAuto();clearResult();generation++;clearTimeout(timer);controller?.abort();data=null;battle=visual=previous=null;key='';effects=[];particles.clear();outfitCache.clear();motion.reset();if(panel)panel.hidden=true;if(standingsDialog?.open)standingsDialog.close();canvas.dataset.champions='false';return;}
+  if(!value){resetAuto();clearResult();generation++;clearTimeout(timer);controller?.abort();data=null;battle=visual=previous=null;key='';effects=[];particles.clear();outfitCache.clear();motion.reset();if(panel)panel.hidden=true;canvas.dataset.champions='false';return;}
   poll();
  }
  function draw(_alpha=1,summon=null){
@@ -221,5 +221,5 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   return draw();
  }
  globalThis.addEventListener?.('resize',()=>{if(enabled&&data?.active)draw();});
- return {sync,draw,frame,openStandings(){if(!data?.active||!standingsDialog)return false;standingsDialog.showModal();fullTable.dataset.key='';updatePanel();return true;},refresh(){if(enabled&&!document.hidden)poll();},get active(){return !!data?.active;}};
+ return {sync,draw,frame,openStandings(){if(!data?.active||!standingsPanel)return false;fullTable.dataset.key='';updatePanel();return true;},refresh(){if(enabled&&!document.hidden)poll();},get active(){return !!data?.active;}};
 }
