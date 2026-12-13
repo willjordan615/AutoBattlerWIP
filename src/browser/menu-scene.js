@@ -5,7 +5,7 @@ import {fullFieldBacking} from './render-surface.js?v=2026-12-13-headwear-fit-61
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
 import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-13-headwear-fit-612';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-13-headwear-fit-612';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-headwear-fit-612';
 import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-13-headwear-fit-612';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-headwear-fit-612';
 import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-headwear-fit-612';
@@ -27,7 +27,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const paused=()=>settingsFor().livingMenu===false;
  const showcaseEnabled=()=>illustratedFor()&&!paused();
  const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
- const governor=createResourceGovernor();
+ const governor=createResourceGovernor(),spectatorGate=createFrameGate();
  const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:()=>championsProfile(),illustratedFor,colors,particleGPU,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
  const championsProfile=()=>governor.profile(profileFor(),'combat');
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
@@ -97,7 +97,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function frame(now){
   if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
-  if(!preview&&champions.active){const p=championsProfile();if(now>=nextDraw-1){nextDraw=now+1000/p.fps;const started=performance.now();champions.frame();governor.observe({now,work:performance.now()-started,fps:p.fps,preset:settingsFor().preset});}return;}
+  if(!preview&&champions.active){const p=championsProfile();if(spectatorGate.due(now,p.fps)){const started=performance.now();champions.frame();governor.observe({now,work:performance.now()-started,fps:p.fps,preset:settingsFor().preset});}return;}
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
   const workStart=performance.now();acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
@@ -106,7 +106,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   draw(acc/STEP);governor.observe({now,work:performance.now()-workStart,fps:p.fps,preset:settingsFor().preset});
  }
  function refresh(){
-  governor.suspend();  if(!active||suspended||document.hidden)return;
+  governor.suspend();spectatorGate.reset();  if(!active||suspended||document.hidden)return;
   if(!encounter)reset();if(!preview)champions.refresh();
   last=performance.now();nextDraw=0;acc=0;
   updatePlayback();draw();onPlaybackChange();
@@ -119,5 +119,5 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
  function selectPreviewFighter(x,y){if(!preview||!encounter)return null;const u=encounter.battle.units.filter(u=>u.owner===0&&u.id<100&&u.hp>0).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];return u&&Math.hypot(u.x-x,u.y-y)<60?u.id%100:null;}
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||champions.active||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {selectPreviewFighter,preview(entry,slot=0){if(!entry){if(preview){preview=null;previewKey='';suspended=true;reset();}delete canvas.dataset.championPreviewTick;return;}const key=JSON.stringify([entry.id,entry.squad,entry.outfit]);const changed=key!==previewKey; if(!preview)flushRecord();preview={squad:entry.squad,outfit:entry.outfit,slot};previewKey=key;if(changed){champions.sync(false);reset();}refresh();},resumePreview(){if(!preview)return;suspended=false;refresh();},endPreview(){if(!preview)return;preview=null;previewKey='';reset();delete canvas.dataset.championPreview;delete canvas.dataset.championPreviewTick;},beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),openChampionsStandings:()=>champions.openStandings(),get championsActive(){return champions.active;},get playing(){return active&&!suspended&&!paused();}};
+ return {selectPreviewFighter,preview(entry,slot=0){if(!entry){if(preview){preview=null;previewKey='';suspended=true;reset();}delete canvas.dataset.championPreviewTick;return;}const key=JSON.stringify([entry.id,entry.squad,entry.outfit]);const changed=key!==previewKey; if(!preview)flushRecord();preview={squad:entry.squad,outfit:entry.outfit,slot};previewKey=key;if(changed){champions.sync(false);reset();}refresh();},resumePreview(){if(!preview)return;suspended=false;refresh();},endPreview(){if(!preview)return;preview=null;previewKey='';reset();delete canvas.dataset.championPreview;delete canvas.dataset.championPreviewTick;},beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),openChampionsStandings:()=>champions.openStandings(),get championsActive(){return champions.active;},get targetFps(){return champions.active&&!preview?championsProfile().fps:menuProfile().fps;},get playing(){return active&&!suspended&&!paused();}};
 }
