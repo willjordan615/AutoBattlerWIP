@@ -2,15 +2,15 @@
 name: armory-raster-fit
 description: Repair fit, clipping, layering and occlusion of existing Rabble Rumble paperdoll cosmetics using original raster pixels, item-specific masks and the shared renderer; preserve animation, identity and attachment geometry. Use for skull leaks, far-side headwear, beards, hoods, armor gaps and overlapping accessories, not creative redesign.
 ---
-# Armory raster fit — v1.0
+# Armory raster fit — v1.1
 
 ## Binding scope
 Fix how existing artwork assembles, not how a new character might look. Use shipped raster artwork as baseline. Reject experimental redraws, vector substitutes and generated comparison illustrations. Do not generate new characters, redesign the base, expand the catalog or rewrite motion to solve fit defects. Preserve cosmetic IDs, independent selections, tint/skin palettes, authored clips, joint hierarchy, pivots, grip sockets, pose destinations, ground anchor, gameplay scale and simulation. Local cosmetic offsets, crop/alpha edits and overlay geometry may change only where needed for fit.
 
 ## Occlusion rules
-- Distinguish actual foreground shell/rim/visor from far-side returns, brim underside, inside lining, rear flaps and redundant interior shapes. The latter must not cover the paperdoll head. Default to rendering useful far-side pixels behind the head with the same transform, destination, scale and offset as the front. If still distracting or redundant, remove them entirely. Retain only genuine intentional foreground rims/guards above the head.
+- Distinguish actual foreground shell/rim/visor from far-side returns, brim underside, inside lining, rear flaps and redundant interior shapes. The latter must not cover the paperdoll head. Default to rendering useful far-side pixels behind the head with the same transform, destination, scale and offset as the front. Preserve all original useful geometry outside the head silhouette: use a complementary rear/front split, not an erase-only cut. Remove only genuinely redundant pixels after actual fitted review. In particular head-10, 11, 12, 14 and 15 retain their far-side structure behind the face and beard. Retain only genuine intentional foreground rims/guards above the head.
 - Skull leaks: use a fitted, item-specific head coverage mask to erase only inappropriate exposed head pixels when that covering is equipped. Never globally trim the bare head. Preserve alpha, eyes and face opening; check compatible body styles and saved adjustments. Avoid universal rectangular crops.
-- Closed helmets, masks and hoods: facial hair belongs behind the foreground shell, visible in the exposed opening or below the edge as appropriate. Far-side plates belong behind both head and beard or are removed, not promoted to front to hide fit errors. Open hats and bare heads can retain independent foreground beards. Do not bake facial hair into headwear or discard stored selections. Correct beard dimensions/placement against the actual jaw, not isolated icons.
+- Closed helmets, masks and hoods: facial hair belongs behind the foreground shell, visible in the exposed opening or below the edge as appropriate. Far-side plates normally belong behind both head and beard; the original knight is an explicit accepted exception, with its far cheek over the skull but under facial details. Open hats and bare heads can retain independent foreground beards. Do not bake facial hair into headwear or discard stored selections. Correct beard dimensions/placement against the actual jaw, not isolated icons.
 - Apply the same foreground/rear distinction to collars, sleeves, capes and props where existing transforms permit. Do not alter animation to compensate for illustration geometry.
 
 ## Execution

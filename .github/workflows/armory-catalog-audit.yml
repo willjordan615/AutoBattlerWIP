@@ -31,7 +31,7 @@ jobs:
           cp /tmp/fit-armory-data.js src/armory-data.js
       - run: npm run audit:armory-art -- --headwear-shots --out art-audit-output/headwear-after
       - run: python scripts/art/armory-headwear-compare.py art-audit-output/headwear-before art-audit-output/headwear-after art-audit-output/headwear-comparison
-      - run: node --test tests/armory-face.test.js tests/armory-runtime.test.js
+      - run: node --test tests/armory-face.test.js tests/armory-runtime.test.js tests/armory-preview.test.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
