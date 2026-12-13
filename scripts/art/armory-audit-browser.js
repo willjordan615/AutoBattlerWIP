@@ -35,7 +35,7 @@ function update(){
  $('verified').checked=e.verified;$('pins').replaceChildren();$('pinList').replaceChildren();
  e.pins.forEach((pin,i)=>{if(pin.context===contextKey()){const p=document.createElement('span');p.className='pin';p.textContent=i+1;p.style.left=pin.x*100+'%';p.style.top=pin.y*100+'%';$('pins').append(p);}const row=document.createElement('div'),b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{e.pins.splice(i,1);e.verified=false;update();};row.append((i+1)+': '+pin.note+' ['+pin.context+'] ',b);$('pinList').append(row);});
 }
-function select(id){current=id;$('item').value=id;const e=entry();$('grade').value=e.grade;$('notes').value=e.notes;for(const k of ['dx','dy','scale']){$(k).value=e.fit[k];$(k).disabled=!byId.get(id).dest;}for(const el of $('issues').querySelectorAll('input'))el.checked=e.issues.includes(el.value);update();}
+function select(id){current=id;$('item').value=id;$('pixelLink').hidden=!byId.get(id).rect;$('pixelLink').href='armory-audit-pixel-editor.html?id='+encodeURIComponent(id);const e=entry();$('grade').value=e.grade;$('notes').value=e.notes;for(const k of ['dx','dy','scale']){$(k).value=e.fit[k];$(k).disabled=!byId.get(id).dest;}for(const el of $('issues').querySelectorAll('input'))el.checked=e.issues.includes(el.value);update();}
 $('item').onchange=()=>select($('item').value);
 for(const [k,step] of [['prev',-1],['next',1]])$(k).onclick=()=>select(catalog[(catalog.findIndex(i=>i.id===current)+step+catalog.length)%catalog.length].id);
 for(const k of ['type','weapon','pose','time','color','body','head','armor','outer','hair','beard'])$(k).oninput=update;
