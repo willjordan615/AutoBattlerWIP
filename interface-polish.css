@@ -520,3 +520,6 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champion-module-chips .module-chip{font-size:10px;line-height:1.2;letter-spacing:normal;padding:2px 4px;white-space:nowrap}
 #championsPanel details>summary{padding:3px 0;font-size:11px;color:var(--ui-gold)}#championsPanel .champion-reward .round-stat{gap:4px}
 #layout[data-champion-stable=true] #menuArena #arena{cursor:pointer}
+
+@media(orientation:portrait){#layout[data-champion-stable=true]{--menu-dock-block:min(280px,46dvh)}}
+#layout[data-champion-stable=true] .champion-stable-actions{margin-bottom:3px}

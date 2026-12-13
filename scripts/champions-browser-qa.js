@@ -12,7 +12,7 @@ const profiles=Array.from({length:4},()=>guests.issue());
 for(const [i,p] of profiles.entries()){
  h.accounts.ensureDevice(p.profile);
  const c=makeChassis(['rogue','bruiser','ranged','rogue'][i]);
- const m={phase:'finished',players:[{hp:1,squad:[c]},{hp:0},{hp:0},{hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[1,0,0,0],combatReport:[]}]};
+ const m={phase:'finished',players:[{hp:1,squad:i===0?[c,makeChassis('bruiser')]:[c]},{hp:0},{hp:0},{hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[1,0,0,0],combatReport:[]}]};
  h.champions.record(p.profile.id,'m'+i,m,0);h.championsDay.activity(p.profile.id);h.championsDay.nominate(p.profile.id,h.champions.read(p.profile.id).entries[0].id);
 }
 const start=t+1000,event=h.championsDay.prepare('2026-12-12',start,4);assert.equal(h.championsDay.batch(event.id).published,true);t=start+3000;
@@ -57,11 +57,11 @@ try{
  assert.equal(await strip.isVisible(),false);await menuButton.getByText('Champions Arena',{exact:true}).waitFor();
  assert.equal(h.championsDay.settleDue(),true);
  await page.locator('#choices [data-art=ranked]').click();
- const stable=page.locator('#championsPanel');await stable.getByText('Tournament bonus · Choose one module').click();
- assert.equal(await stable.evaluate(e=>getComputedStyle(e).display),'flex');assert.equal(await page.locator('#arena').getAttribute('data-champion-preview'),'1');assert.equal(await page.locator('#menuArena #arena').count(),1);await page.screenshot({path:'qa-artifacts/champions-stable.png'});
+ const stable=page.locator('#championsPanel');await stable.getByText('Tournament bonus · Choose one module').waitFor();
+ assert.equal(await stable.evaluate(e=>getComputedStyle(e).display),'flex');assert.equal(await page.locator('#arena').getAttribute('data-champion-preview'),'2');assert.equal(await page.locator('#menuArena #arena').count(),1);await page.screenshot({path:'qa-artifacts/champions-stable.png'});await stable.getByRole('button',{name:'2. bruiser',exact:true}).click();assert.equal(await stable.getByRole('button',{name:'2. bruiser',exact:true}).getAttribute('aria-pressed'),'true');
  const nominate=stable.getByRole('button',{name:'Nominate for Arena Day',exact:true});assert.ok(await nominate.isVisible());assert.match(await nominate.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
  await nominate.click();await stable.getByRole('button',{name:'Withdraw nomination',exact:true}).waitFor();assert.equal(await stable.locator('[data-nominated=true]').count(),1);
- await page.setViewportSize({width:844,height:390});assert.ok(await stable.locator('#championsClose').isVisible());assert.ok(await page.locator('#decision').evaluate(e=>e.getBoundingClientRect().height<=innerHeight));await page.setViewportSize({width:390,height:844});
+ await page.setViewportSize({width:844,height:390});assert.ok(await stable.locator('#championsClose').isVisible());assert.ok(await page.locator('#decision').evaluate(e=>e.getBoundingClientRect().height<=innerHeight));await page.screenshot({path:'qa-artifacts/champions-stable-landscape.png'});await page.setViewportSize({width:390,height:844});
  await stable.getByText('Tournament bonus · Choose one module').click();
  const reward=stable.locator('.champion-reward');const button=reward.locator('button').first();assert.ok(await button.isVisible());
  await button.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));
