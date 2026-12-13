@@ -106,6 +106,7 @@ const armoryBusy=()=>!!(armoryScene||armoryPrepared||armoryLoading);
 const assetLifecycle=createAssetLifecycle({canTrim:()=>!sceneHost?.pending&&!armoryBusy()&&!sceneHandoff&&!codexPlayer?.active&&['mode','options'].includes(view)});
 export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='warm',reason='manual')=>assetLifecycle.cleanup(level,reason)};
 async function openArmory(){
+ if(typeof DOMParser==='undefined'){window.location.href='./armory.html';return;}
  if(view!=='mode'||armoryBusy()||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending)return;
  armoryLoading=true;
  try{
@@ -130,7 +131,7 @@ function closeArmory(resume=true){
  scene?.dispose();armoryPrepared?.dispose();armoryPrepared=null;
  if(!scene)return;
  try{localOutfit=readArmoryProfile(localStorage);}catch{}
- syncArmory();applyGraphics(loadSettings());
+ syncArmory();applyGraphics(loadSettings());gameAssets.cleanup('warm','scene-exit:armory');
  if(resume){menuDemo?.resume();syncWake();restartFrame();}
 }
 async function openSideScene(name){
@@ -732,14 +733,14 @@ assetLifecycle.register('vfx',{stats:vfxCacheStats,trim:trimVfxCaches});
 assetLifecycle.register('surface',{stats:()=>({...backingStats(),estimatedBytes:rgbaBytes(canvas)})});
 assetLifecycle.register('menu',{stats:()=>menuDemo.resourceStats()});
 assetLifecycle.register('governor',{stats:()=>combatGovernor.stats()});
-assetLifecycle.register('scene',{stats:()=>sceneHost?.resourceStats()||{active:false,ownedCanvases:0}});
+assetLifecycle.register('scene',{stats:()=>armoryScene?{active:true,ownedCanvases:3}:sceneHost?.resourceStats()||{active:false,ownedCanvases:0}});
 if(typeof window!=='undefined'&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('assetQA')){
  window.gameAssetQA=gameAssets;
  // Accelerated stepping is limited to the loopback test server, never online play.
  if(['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
   window.gameAssetQA={...gameAssets,endurance:{
    stepSeconds:STEP,
-   begin(seed=8127){if(online||sceneHost?.pending||view!=='mode'||codexPlayer?.active)throw Error('Endurance requires an offline menu');enduranceStepping=true;enduranceSeed=seed>>>0;stopFrame();prewarmer.stop();menuDemo.beginEndurance(enduranceSeed++);},
+   begin(seed=8127){if(online||sceneHost?.pending||armoryBusy()||view!=='mode'||codexPlayer?.active)throw Error('Endurance requires an offline menu');enduranceStepping=true;enduranceSeed=seed>>>0;stopFrame();prewarmer.stop();menuDemo.beginEndurance(enduranceSeed++);},
    advance(scene,ticks,drawEvery=15){
     if(!enduranceStepping||online||sceneHost?.pending)throw Error('Endurance is not active');
     if(!Number.isSafeInteger(ticks)||ticks<1||ticks>1800||!Number.isSafeInteger(drawEvery)||drawEvery<1)throw Error('Invalid endurance batch');
