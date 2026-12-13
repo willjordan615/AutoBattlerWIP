@@ -4,6 +4,9 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 
 For new creative assets and cataloging, start with [game art direction](../../.agents/skills/game-art-direction/SKILL.md); its reference-guided creative and library workflow complements the existing production gates. For new cosmetics, use the current measured shared Armory rig rather than creating another base. Do not duplicate or recursively reload skills.
 
+## Existing catalog fit correction (binding priority)
+For clipping, layering, alignment or poor fit, use [Armory raster fit](../../.agents/skills/armory-raster-fit/SKILL.md). This is a corrective task, not permission to redraw the character. Preserve production art and all motion geometry; the remaster guidance below applies only to explicitly requested creative redesigns. Do not escalate a fit correction into character regeneration.
+
 ## Binding redraw direction
 
 Read [miniature art direction](miniature-art-direction.md); consult [character animation](../../.agents/skills/character-animation/SKILL.md) only when authoring or changing motion. They supersede legacy runtime descriptions: bold stylized figures, expansive shared cosmetic catalog, prominent team tint on most gear and authored motion. Preserve gameplay and particles. Reuse architecture, not old proportions or class restrictions.

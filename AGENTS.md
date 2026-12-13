@@ -19,7 +19,7 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 | Emotes, entrance, defeat, victory, celebrations | [Emotes](docs/agent-guides/character-emotes.md); animation skill for pose or timing changes |
 | Creative generation, batch art acceptance, art integration, thematic collections | [Three-stage art router](.agents/skills/game-art-direction/SKILL.md) |
 | Character art, equipment, new atlases | [Art production](docs/agent-guides/character-art-production.md); linked required production gates |
-| Armory, cosmetic profiles, facial or body customization | [Cosmetics](docs/agent-guides/character-cosmetics.md); [runtime](docs/agent-guides/character-runtime.md) if renderer changes |
+| Armory, cosmetic fit, customization | [Raster fit](.agents/skills/armory-raster-fit/SKILL.md) for fit repairs; [Cosmetics](docs/agent-guides/character-cosmetics.md); [runtime](docs/agent-guides/character-runtime.md) for renderer changes |
 | Shared character renderer, atlas loading, sockets | [Runtime](docs/agent-guides/character-runtime.md); relevant motion or cosmetic sections |
 | Arena, effects, rendering | [Battlefield](docs/agent-guides/battlefield.md) |
 | Menus, draft, HUD, viewport | [Browser UI](docs/agent-guides/browser-ui.md) |
@@ -30,4 +30,4 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 - [Project corkboard](docs/corkboard.md): living collection of uncommitted concepts, questions and experiments. Record promising ideas when asked; keep them distinct from approved implementation scope.
 
 ## Context discipline
-The routes are scoped mandatory instructions, not a recursive reading list. Follow explicitly applicable gates, but do not follow every cross-reference or load unrelated skills. Read each file once per task; prefer headings and line ranges, targeted source/test excerpts, and summarized tool results over full files, diffs, logs or base64. Never print binary payloads or complete generated pose/atlas data into chat. For large changes, implement and verify one coherent subsystem at a time. Keep this root under 4 KB; place detailed rules in scoped guides, without duplicating them. Preserve required art/animation acceptance gates.
+Follow scoped mandatory routes and applicable gates; skip unrelated skills and recursive reading. Read each file once per task; prefer headings and line ranges, targeted source/test excerpts, and summarized tool results over full files, diffs, logs or base64. Never print binary payloads or complete generated pose/atlas data into chat. For large changes, implement and verify one coherent subsystem at a time. Keep this root under 4 KB; place detailed rules in scoped guides, without duplicating them. Preserve required art/animation acceptance gates.
