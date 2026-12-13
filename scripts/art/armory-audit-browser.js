@@ -50,7 +50,7 @@ $('import').onchange=async()=>{try{load(JSON.parse(await $('import').files[0].te
 $('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.href=url;a.download='armory-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 select(current);
 function sheets(){
- const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1],preview:name.startsWith('combos-')?null:c.toDataURL('image/webp',.72).split(',')[1]});
+ const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1],preview:c.toDataURL('image/webp',.72).split(',')[1]});
  for(const slot of categories){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=6){
@@ -64,11 +64,18 @@ function sheets(){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=8){
    const batch=items.slice(start,start+8),c=canvas(640,batch.length*168+24),g=bg(c,'#332d26');
-   g.fillStyle='#fff';g.font='12px sans-serif';['Bruiser · idle','Rogue · walk','Ranged bow · windup','Ranged staff · attack'].forEach((v,j)=>g.fillText(v,j*160+5,16));
+   g.fillStyle='#fff';g.font='12px sans-serif';( ['hair','eyes','mouth','beard'].includes(slot)?['Bare · idle','Open hat · walk','Covered · windup','Open hat · attack']:['Bruiser · idle','Rogue · walk','Ranged bow · windup','Ranged staff · attack']).forEach((v,j)=>g.fillText(v,j*160+5,16));
    for(const [row,item] of batch.entries()){
     g.fillStyle='#fff';g.font='12px monospace';g.fillText(item.id+' '+item.name,6,row*168+38);
     for(let j=0;j<4;j++){
      const type=['bruiser','rogue','ranged','ranged'][j],ctx={body:['default','furry','skeletal','construct'][j],head:['head-03','head-02','head-06','head-15'][j],armor:['armor-01','armor-02','armor-12','armor-14'][j],outer:['','outer-03','outer-04','outer-01'][j],hair:'hair-09',beard:'beard-04',weapon:j===2?'bow':'staff'};
+     if(['hair','eyes','mouth','beard'].includes(slot)){
+      ctx.body='default';
+      ctx.head=['','head-03','head-02','head-15'][j];
+      ctx.outer=['','',slot==='hair'?'outer-01':'',''][j];
+      ctx.hair=slot==='hair'?'':(j===1?'hair-17':'');
+      ctx.beard=slot==='mouth'?(j===2?'beard-04':''):slot==='beard'?'':(j===2?'beard-04':'');
+     }
      const v=outfit(item,ctx),p=sampleArmoryClip(type+['Idle','Walk','Windup','Attack'][j],[0,.5,.8,.45][j]),m=canvas(128,144);battle(m,v,['#64b3ff','#f58086','#f4d16f','#d3a2ff'][j],p,type);g.drawImage(m,j*160,row*168+42);
     }
    }
@@ -76,7 +83,82 @@ function sheets(){
   }
  }
  for(const item of catalog){const e=entryFor(item.id);if(e.fit.dx||e.fit.dy||e.fit.scale!==100){const c=canvas(640,350),g=bg(c),p=sampleArmoryClip('rogueIdle',0);for(const [i,fit] of [blank().fit,e.fit].entries()){const a=canvas(320,320);enlarged(a,outfit(item,{},fit),'#64b3ff',p,'rogue');g.drawImage(a,i*320,0);}g.fillStyle='#fff';g.fillText(item.id+' · original / candidate',8,340);add('refit-'+item.id,c);}}
+ const anchor=canvas(1280,360),ag=bg(anchor,'#332d26');
+ const anchors=[['Knight','bruiser',{head:'head-01',armor:'armor-01',outer:'outer-04',face:{beard:'beard-04',colors:{beard:'#d3ad63'}}},'#64b3ff'],['Winged archer','ranged',{head:'head-06',armor:'armor-14',outer:'outer-03',weapon:'bow'},'#f58086'],['Wizard','ranged',{head:'head-03',armor:'armor-12',outer:'outer-05',weapon:'staff'},'#d3a2ff'],['Hooded rogue','rogue',{head:'head-16',armor:'armor-14',outer:'outer-09'},'#f58086']];
+ for(const [i,[name,type,v,color]] of anchors.entries()){const p=sampleArmoryClip(type+'Idle',0),a=canvas(320,320);enlarged(a,v,color,p,type);ag.drawImage(a,i*320,0);ag.fillStyle='#fff';ag.font='16px sans-serif';ag.fillText(name,i*320+12,342);}
+ add('logo-anchor-outfits',anchor);
+ // Explicit coverage of every headwear and combined hood, both bare face and full beard.
+ const coverings=catalog.filter(i=>i.slot==='head'||(i.slot==='outer'&&i.occupies?.includes('head')));
+ for(let start=0;start<coverings.length;start+=6){
+  const batch=coverings.slice(start,start+6),c=canvas(640,32+batch.length*346),g=bg(c,'#332d26');
+  g.fillStyle='#fff';g.font='15px sans-serif';g.fillText('Bare face',12,21);g.fillText('Full beard',332,21);
+  for(const [i,item] of batch.entries()){
+   const y=32+i*346,base={armor:'armor-01',[item.slot]:item.id};
+   for(const j of [0,1]){
+    const v=j?{...base,face:{beard:'beard-04',colors:{beard:'#d3ad63'}}}:base;
+    const p=sampleArmoryClip('bruiserIdle',0),a=canvas(320,320);
+    enlarged(a,v,'#64b3ff',p,'bruiser');g.drawImage(a,j*320,y);
+   }
+   g.fillStyle='#fff';g.font='14px sans-serif';g.fillText(item.id+' '+item.name,10,y+339);
+  }
+  add('head-fit-'+(start/6+1),c);
+ }
  return results;
 }
 const entryFor=id=>doc.entries[id];
-window.armoryAudit={sheets,load,review:()=>doc,select};
+
+function remasterShots(){
+ const shots=[],cases=[
+ ['knight','bruiser',{head:'head-01',armor:'armor-01',outer:'outer-04',face:{beard:'beard-04',colors:{beard:'#d3ad63'}}},'#64b3ff'],
+ ['archer','ranged',{head:'head-06',armor:'armor-14',outer:'outer-03',weapon:'bow'},'#f58086'],
+ ['wizard','ranged',{head:'head-03',armor:'armor-12',outer:'outer-05',weapon:'staff'},'#d3a2ff'],
+ ['rogue','rogue',{head:'head-16',armor:'armor-14',outer:'outer-09'},'#f58086'],
+ ['exposed','rogue',{armor:'armor-02'},'#64b3ff'],
+ ['hair-and-beard','bruiser',{armor:'armor-01',face:{hair:'hair-06',beard:'beard-04'}},'#f4d16f'],
+ ['deep-skin','rogue',{armor:'armor-14',skinTone:'deep',face:{eyes:'eyes-02'}},'#64b3ff'],
+ ['porcelain-skin','ranged',{armor:'armor-12',skinTone:'porcelain',face:{eyes:'eyes-03'},weapon:'staff'},'#d3a2ff']
+ ];
+ for(const [name,type,v,color] of cases){
+  const poses=[['idle',type+'Idle',0],['walk-a',type+'Walk',.22],['walk-b',type+'Walk',.72],['windup',type+'Windup',.8],['release',type+'Attack',.45],['recovery',type+'Attack',.76],['dash',type+'Mobility:dash',.5],['roll',type+'Mobility:dodge',.55]];
+  for(const [pose,clip,progress] of poses){
+   const c=canvas(448,320),g=bg(c,'#332d26'),a=canvas(320,320),m=canvas(128,144),p=sampleArmoryClip(clip,progress);
+   enlarged(a,v,color,p,type);battle(m,v,color,p,type);g.drawImage(a,0,0);g.drawImage(m,320,85);
+   shots.push({name:name+'-'+pose,data:c.toDataURL('image/png').split(',')[1]});
+  }
+ }
+ return shots;
+}
+
+
+// Focused catalog captures: original shared renderer only, identical contexts on
+// baseline and candidate. Mirroring flips rendered pixels, not the art or rig.
+function headwearShots(){
+ const shots=[],coverings=catalog.filter(i=>i.slot==='head'||(i.slot==='outer'&&i.occupies?.includes('head')));
+ for(const item of coverings){
+  const base={armor:'armor-01',[item.slot]:item.id};
+  const beard={...base,face:{beard:'beard-04',colors:{beard:'#d3ad63'}}};
+  const adjusted={...beard,skinTone:'deep',offsets:{[item.slot]:[3,-2]},scales:{[item.slot]:105},face:{...beard.face,eyes:'eyes-02',hair:'hair-06'}};
+  for(const [name,v,clip,time,mirror,color] of [
+   ['bare',base,'bruiserIdle',0,false,'#64b3ff'],
+   ['beard',beard,'bruiserIdle',0,false,'#64b3ff'],
+   ['walk',beard,'bruiserWalk',.22,false,'#f58086'],
+   ['attack',beard,'bruiserAttack',.45,false,'#f4d16f'],
+   ['mirror',beard,'bruiserAttack',.45,true,'#d3a2ff'],
+   ['adjusted',adjusted,'bruiserIdle',0,false,'#64b3ff']
+  ]){
+   const c=canvas(448,320),g=bg(c,'#332d26'),a=canvas(320,320),m=canvas(128,144),p=sampleArmoryClip(clip,time);
+   enlarged(a,v,color,p,'bruiser');battle(m,v,color,p,'bruiser');
+   for(const [image,x,y] of [[a,0,0],[m,320,85]]){
+    g.save();if(mirror){g.translate(x+image.width,y);g.scale(-1,1);g.drawImage(image,0,0);}else g.drawImage(image,x,y);g.restore();
+   }
+   shots.push({name:item.id+'-'+name,data:c.toDataURL('image/png').split(',')[1]});
+  }
+ }
+ // Bare-head control proves the corrections are equipment-specific.
+ const a=canvas(320,320),m=canvas(128,144),c=canvas(448,320),g=bg(c,'#332d26'),v={armor:'armor-01',face:{beard:'beard-04'}},p=sampleArmoryClip('bruiserIdle',0);
+ enlarged(a,v,'#64b3ff',p,'bruiser');battle(m,v,'#64b3ff',p,'bruiser');g.drawImage(a,0,0);g.drawImage(m,320,85);
+ shots.push({name:'control-bare-head',data:c.toDataURL('image/png').split(',')[1]});
+ return shots;
+}
+
+window.armoryAudit={sheets,remasterShots,headwearShots,load,review:()=>doc,select};
