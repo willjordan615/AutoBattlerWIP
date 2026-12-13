@@ -92,7 +92,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(fullTable&&standingsPanel&&!standingsPanel.hidden&&fullTable.dataset.key!==tableKey){
    const scroll=fullTable.scrollTop;fullTable.dataset.key=tableKey;fullTable.replaceChildren(...standings.map((r,i)=>rowFor(r,i,true)));fullTable.scrollTop=scroll;
   }
-  if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+' of '+Math.max(0,standings.length-1)+' series played by the leader'+(ownIndex>=0?' · Your rank #'+(ownIndex+1):'');
+  if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+'/'+Math.max(0,standings.length-1)+' series'+(ownIndex>=0?' · You #'+(ownIndex+1):'');
 
  }
  function resetStats(){for(const t of statTotals){t.healing=0;t.casts=0;}lastStatsAt=-Infinity;statsKey='';buildKey='';}
