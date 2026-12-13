@@ -589,7 +589,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* Live standings share the menu's fixed decision dock, preserving the battle viewport. */
 #layout[data-champion-standings=true]>#decision{position:relative;overflow:visible}
-#layout[data-champion-standings=true]>#decision>:not(#championsStandingsPanel){visibility:hidden;pointer-events:none}
+#layout[data-champion-standings=true]>#decision>:not(#championsTelemetryPanel){visibility:hidden;pointer-events:none}
 #championsStandingsPanel[hidden]{display:none!important}
 #layout[data-champion-standings=true] #championsStandingsPanel{position:absolute;z-index:5;inset:0;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:6px;min-height:0;min-width:0;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
 #championsStandingsPanel .champion-stable-top{flex:none}
@@ -603,3 +603,26 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsStandingsPanel .champions-standings-help{flex:1;min-width:0}
 #championsStandingsPanel .champions-standings-help summary{width:max-content;cursor:pointer}
 #championsStandingsPanel .champions-standings-help[open]{max-height:84px;overflow:auto}
+
+/* Standings over the arena; telemetry uses the menu dock. */
+#layout[data-champion-standings=true] #menuArena{position:relative}
+#layout[data-champion-standings=true] #championsStandingsPanel{inset:60px 5px 5px auto;width:min(70%,300px);z-index:9;background:#171c20a8;border-color:#81938c66;box-shadow:none;pointer-events:auto}
+#layout[data-champion-standings=true] .champions-standings-details{display:none}
+#championsTelemetryPanel[hidden],#championsTelemetryPanel [hidden]{display:none!important}
+#layout[data-champion-standings=true] #championsTelemetryPanel{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0;padding:6px;box-sizing:border-box;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
+#championsTelemetryPanel .champion-stable-top,#championsTelemetryPanel .champions-telemetry-tabs{flex:none}
+#championsTelemetryPanel .champions-telemetry-tabs{display:flex;gap:3px}
+#championsTelemetryPanel button{min-height:27px;padding:3px 6px;margin:0;background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:4px;font:600 11px/1.2 var(--heading);color:var(--ui-text);box-shadow:var(--ui-bevel)}
+#championsTelemetryPanel .champions-telemetry-tabs button{flex:1;min-width:0}
+#championsTelemetryPanel button[aria-pressed=true]{border-color:var(--ui-gold);color:var(--ui-gold)}
+.champions-telemetry-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.champions-stat-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,1.3fr) minmax(0,1fr);gap:3px;align-items:center;min-height:20px;border-bottom:1px solid var(--ui-divider);font:11px/1.2 system-ui;text-align:center;font-variant-numeric:tabular-nums}
+.champions-stat-left{color:#64b3ff}.champions-stat-right{color:#f58086}.champions-stat-label{color:var(--ui-muted)}
+.champions-stat-names{font:600 11px/1.2 var(--heading);min-height:24px}
+.champions-stat-names span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champions-stat-note,.champions-build-team small{font:10px/1.25 system-ui;color:var(--ui-muted)}
+.champions-build-team{border-bottom:1px solid var(--ui-divider);padding:3px 2px;overflow-wrap:anywhere;font-size:11px}
+.champions-build-team p{margin:2px 0;line-height:1.3}
+.champions-meta-row{display:grid;grid-template-columns:minmax(0,1fr) 3em 4em 3em;gap:3px;align-items:center;min-height:23px;border-bottom:1px solid var(--ui-divider);font:10px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.champions-meta-row span:not(:first-child){text-align:right}
+@media(max-height:460px){#layout[data-champion-standings=true] #championsStandingsPanel{inset:48px 4px 4px auto;width:min(57%,260px)}}
