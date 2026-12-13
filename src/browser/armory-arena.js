@@ -7,7 +7,7 @@ import {drawArena} from './arena-renderer.js?v=2026-12-12-champions-rewards-611'
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-12-champions-rewards-611';
 import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-rewards-611';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
-export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas'}={}){
+export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas',onDraw=()=>{}}={}){
  const $=id=>root.querySelector('#'+id),panel=$('armoryArenaPanel');
  if(!panel)return;
  const catalog=makeArenaCatalog(),fighters=[$('armory-fighter-top'),$('armory-fighter-preview'),$('armory-fighter-bottom')],canvas=$('arenaCosmeticPreview'),ctx=canvas.getContext('2d'),collection=$('arenaCollection'),slots=$('arenaCosmeticSlots'),layout=$('arenaPreviewLayout'),status=$('arenaPreviewStatus'),equip=$('arenaEquip'),reset=$('arenaReset');
@@ -29,7 +29,7 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
   canvas.dataset.skin=draft.skin;canvas.dataset.ready=String(ready);
   canvas.setAttribute('aria-label',name(draft.skin)+' preview, '+arena.name+(ready?'':' (loading, showing courtyard fallback)'));
   equip.disabled=!ready;
-  status.textContent=ready?name(draft.skin)+' · '+arena.name:preview?.status().error?'Artwork unavailable. Choose another arena or retry.':'Loading arena artwork…';
+  status.textContent=ready?name(draft.skin)+' · '+arena.name:preview?.status().error?'Artwork unavailable. Choose another arena or retry.':'Loading arena artwork…';onDraw();
  }
  function update(){
   if(!shown)return;
@@ -56,7 +56,7 @@ export function mountArmoryArena({root=document,onExit=()=>{location.href='./';}
   shown=on;panel.hidden=!on;for(const el of fighters)el.hidden=on;
   $('armoryFighters').setAttribute('aria-pressed',String(!on));$('armoryArenas').setAttribute('aria-pressed',String(on));
   $('armorySubtitle').textContent=on?'Customize your arena':'Customize each fighter';
-  if(on){refreshFields();update();}else{request++;if(preview){preview.set({skin:'courtyard'},{persist:false});standees?.dispose();preview?.dispose();preview=standees=null;}}
+  if(on){refreshFields();update();}else{request++;if(preview){preview.set({skin:'courtyard'},{persist:false});standees?.dispose();preview?.dispose();preview=standees=null;}onDraw();}
  }
  $('armoryFighters').addEventListener('click',()=>showArena(false));$('armoryArenas').addEventListener('click',()=>showArena(true));
  collection.addEventListener('change',()=>{draft=drafts.get(collection.value)||defaults(collection.value);drafts.set(draft.skin,draft);refreshFields();update();});
