@@ -481,3 +481,27 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout .champions-menu-strip .champions-menu-controls :is(button,select,summary),#layout .champions-menu-strip .champions-leaders button,#layout .champions-menu-strip .champion-watch-row{background:var(--surface-grain),var(--ui-control);border-color:var(--ui-line);color:var(--ui-text);box-shadow:var(--ui-bevel)}
 #layout .champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true],#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold)}
 #layout .champions-menu-strip .champion-leader-own{border-color:var(--ui-gold)}
+
+/* The broadcast scorecard is a simple translucent text column, not a second set of menu cards. */
+#layout .champions-menu-strip{background:transparent;border:0;box-shadow:none;padding:0;pointer-events:none}
+#layout .champions-menu-strip>strong,#layout .champions-menu-controls{background:#171c20b3;border-radius:4px;padding:3px 5px;pointer-events:auto}
+#layout .champions-menu-strip .champions-translucent-column{width:min(180px,52%);max-height:min(180px,34vh);margin:4px 0 0 auto;background:#171c2099;border:0;box-shadow:none;padding:3px 5px;border-radius:4px;pointer-events:auto}
+.champions-column-label{font-size:9px;color:var(--ui-gold);text-align:left;white-space:pre}
+#layout .champions-menu-strip .champions-translucent-column .champion-watch-row,#championsFullStandings .champion-watch-row{display:grid;grid-template-columns:2em minmax(0,1fr) 3em;align-items:center;gap:3px;text-align:left;width:100%;min-height:23px;padding:2px 3px;margin:0;background:transparent;border:0;box-shadow:none;color:var(--ui-text);font:inherit;font-size:10px;line-height:1.25}
+#layout .champions-menu-strip .champion-watch-row[data-own=true],#layout .champions-menu-strip .champion-watch-row[aria-pressed=true],#championsFullStandings .champion-watch-row[data-own=true],#championsFullStandings .champion-watch-row[aria-pressed=true]{color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-1px}
+.champion-watch-row .champion-leader-record{text-align:right}
+#layout[data-phase=mode] #choices .mode-choice[data-champions-live=true]{border-color:var(--ui-gold);box-shadow:var(--ui-bevel),0 0 10px #dfc69388;animation:champions-menu-glow 2.6s ease-in-out infinite}
+@keyframes champions-menu-glow{50%{box-shadow:var(--ui-bevel),0 0 5px #dfc69344}}
+@media(prefers-reduced-motion:reduce){#layout[data-phase=mode] #choices .mode-choice[data-champions-live=true]{animation:none}}
+#layout[data-reduced-motion=true] #choices .mode-choice[data-champions-live=true]{animation:none}
+#championsStandingsDialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)}
+#championsStandingsDialog[open]{display:flex;flex-direction:column}#championsStandingsDialog::backdrop{background:#101719b8}
+#championsStandingsDialog .champion-dialog-header{margin:0;padding:10px 14px 7px;flex:none;border-bottom:1px solid var(--ui-divider)}
+#championsStandingsTitle{font:600 24px/1.15 var(--heading);color:var(--ui-gold);margin:0 0 5px}
+#championsStandingsDialog p{font-size:12px;line-height:1.4;color:var(--ui-muted);margin:4px 0}
+#championsStandingsDialog .champions-full-heading{display:grid;grid-template-columns:3em 1fr 4em;gap:3px;padding:5px 14px;color:var(--ui-gold);font-size:11px}
+#championsFullStandings{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 5px}
+#championsFullStandings .champion-watch-row{grid-template-columns:3em 1fr 4em;min-height:36px;font-size:13px;border-bottom:1px solid var(--ui-divider)}
+#championsStandingsDialog .champion-dialog-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;padding:8px 14px;border-top:1px solid var(--ui-divider)}
+#championsStandingsDialog form{margin:0}#championsStandingsDialog .champion-dialog-footer button{width:100%;margin:0;min-height:44px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-line);box-shadow:var(--ui-bevel)}
+@media(max-height:460px){#championsStandingsTitle{font-size:18px}#championsStandingsDialog .champion-dialog-header{padding:6px 12px}#championsStandingsDialog p{font-size:11px}#layout .champions-menu-strip .champions-translucent-column{max-height:28vh}}
