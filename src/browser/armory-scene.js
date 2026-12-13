@@ -13,7 +13,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=11'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=10')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=12'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=10')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
@@ -131,6 +131,21 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page .armory-adjust-more>summary{min-height:18px;padding:2px 5px;font:10px/1.1 system-ui}
  .armory-page .armory-adjust-more[open] .armory-selection-bottom{display:block}
  @media(orientation:landscape) and (min-width:500px){.armory-page .armory-fit-toggle[open]{width:min(100%,360px);margin-inline:auto}}
+ /* Floating fitting controls, not a panel. Use the same surface treatment
+    as the main menu on individual controls, leaving the arena unobstructed. */
+ .armory-menu-workbench.armory-page .armory-fit-toggle[open]{width:min(calc(100% - 8px),248px);margin-inline:auto;background:none!important;border:0!important;box-shadow:none!important;padding:0}
+ .armory-menu-workbench.armory-page .armory-fit-toggle[open]>summary{width:max-content;min-height:24px;padding:3px 12px;margin:0 auto 3px}
+ .armory-menu-workbench.armory-page .armory-fit-content{background:none!important;border:0!important;box-shadow:none!important;padding:0;overflow:visible}
+ .armory-adjust-controls{grid-template-columns:minmax(0,1fr) 82px;gap:6px;align-items:center}
+ .armory-adjust-line{display:block}
+ .armory-adjust-selection{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:2px;align-items:center}
+ .armory-menu-workbench.armory-page .armory-adjust-selection button{height:26px;min-height:26px!important;padding:0;margin:0;font:600 18px/1 system-ui}
+ .armory-adjust-selection output,.armory-adjust-controls .armory-piece-scale>div{display:flex;justify-content:center;align-items:center;min-height:25px;background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:4px;box-shadow:var(--ui-bevel);color:var(--ui-text);font:600 11px/1 var(--heading);white-space:nowrap;min-width:0}
+ .armory-adjust-controls .armory-piece-scale output{color:var(--ui-text)}
+ .armory-adjust-info{display:none}
+ .armory-menu-workbench.armory-page .armory-adjust-more{background:none!important;box-shadow:none!important;margin:2px 0 0}
+ .armory-menu-workbench.armory-page .armory-adjust-more>summary{width:max-content;min-height:18px;margin:auto;padding:2px 6px}
+ .armory-menu-workbench.armory-page .armory-adjust-more[open]{background:var(--surface-grain),var(--ui-plate)!important;border:1px solid var(--ui-line);padding:4px;max-height:var(--fit-max,180px);overflow:auto}
  [hidden]{display:none!important}
  `;const workbench=document.importNode(content,true);workbench.classList.add('armory-menu-workbench');root.append(style,workbench);
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
@@ -162,7 +177,11 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const settings=document.createElement('div');settings.className='armory-adjust-settings';
  const selector=document.createElement('select');selector.id='adjustSlot';selector.setAttribute('aria-label','Piece to adjust');
  for(const [key,label] of [['head','Headwear'],['armor','Armor'],['outer','Outerwear'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']])selector.add(new Option(label,key));
- const line=document.createElement('div');line.className='armory-adjust-line';line.append(selector,$('nudgeStep'));
+ const line=document.createElement('div');line.className='armory-adjust-line';
+ const selection=document.createElement('div');selection.className='armory-adjust-selection';
+ const selectionName=document.createElement('output');selectionName.id='adjustSlotLabel';selectionName.textContent='Headwear';selectionName.setAttribute('aria-live','polite');
+ const cycle=step=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=step<0?'‹':'›';b.setAttribute('aria-label',step<0?'Previous fitting slot':'Next fitting slot');b.dataset.adjustStep=String(step);return b;};
+ selector.hidden=true;selection.append(cycle(-1),selectionName,cycle(1),selector);line.append(selection);
  $('nudgeStep').setAttribute('aria-label','Adjustment step size');
  const info=document.createElement('div');info.className='armory-adjust-info';info.append($('nudgeName'),$('nudgeValue'));
  settings.append(line,figure.querySelector('.armory-piece-scale'),info);
@@ -170,14 +189,15 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  // participate in the primary tray layout.
  compact.append(settings,pad);
  const more=document.createElement('details'),moreSummary=document.createElement('summary');more.className='option-group armory-adjust-more';moreSummary.textContent='More options';
- more.append(moreSummary,...fittingTabs,$('personalColorPanel'),stage.querySelector('.armory-team'),bottom,$('status'));
+ more.append(moreSummary,$('nudgeStep'),...fittingTabs,$('personalColorPanel'),stage.querySelector('.armory-team'),bottom,$('status'));
  for(const tabs of fittingTabs)tabs.hidden=true;
  stage.hidden=true;
  fitContent.append(compact,more);
  preview.append(stage);
  details.append(summary,fitContent);preview.append(details);
  panel.append(dock,preview,footer);
- details.addEventListener('toggle',()=>{summary.textContent=details.open?'Adjust ▼':'Adjust ▲';draw();});
+ details.addEventListener('toggle',()=>{if(!details.open)more.open=false;summary.textContent=details.open?'Adjust ▼':'Adjust ▲';draw();});
+ more.addEventListener('toggle',()=>draw());
  const menu=layout.querySelector('#menuArena');
  element.inert=true;decision.append(element);
  let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1,arenaMode=false,arenaStarted=0,arenaProgress=1,arenaFrom=null,lastView=null;
