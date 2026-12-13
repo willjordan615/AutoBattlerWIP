@@ -30,7 +30,6 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
    }body.append(row);
   }
   if(value.lastEvent){const e=value.lastEvent,d=el('details','','champion-final-results');d.append(el('summary','Last Champions Day'+(e.placement?' · #'+e.placement:'')));const list=el('div','','champions-live-standings');for(const [n,r] of e.standings.entries())list.append(el('div',(n+1)+'. '+r.name+' · '+r.wins+'–'+(r.played-r.wins)));d.append(list);body.append(d);}
-  const info=el('details','','champion-stable-info');info.append(el('summary','How Champions Day works'),el('p','Nominate one saved squad for the next tournament. Selected builds and display names appear in public replays. Every squad returns intact. Human top-three finishers earn one module draft.','muted'));body.append(info);
  }
  async function open({victory=false}={}){if(active)return;active=true;data=null;selected=null;fighter=0;const seq=++revision;body.replaceChildren();status.textContent='Loading saved squads…';onOpen();try{await prepare();const v=await request();if(victory)selected=v.candidate?.id||v.entries[0]?.id;show(v,seq);}catch(e){if(seq===revision)status.textContent=e.message||'Champions stable unavailable';}}
  function dismiss(){active=false;revision++;data=null;selected=null;body.replaceChildren();}

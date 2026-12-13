@@ -526,3 +526,12 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-champion-stable=true] .champion-stable-actions{margin-bottom:3px}
 
 #layout[data-phase=mode][data-champion-stable=true]>#decision{overflow:visible}
+
+/* The explanation belongs to the arena scene, not the controls dock. Match the actual canvas bounds without affecting layout. */
+#championsViewportGuide[hidden]{display:none!important}
+#layout[data-champion-stable=true] #menuArena>#championsViewportGuide{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * 720 / 520));aspect-ratio:720/520;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;pointer-events:none;overflow:hidden;text-align:center;color:var(--ui-text)}
+#layout[data-champion-stable=true] #menuArena:has(>#arena[data-wall=true])>#championsViewportGuide{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
+#championsViewportGuide>strong,#championsViewportGuide>p{width:100%;box-sizing:border-box;margin:0;background:#171c20c9;text-shadow:0 1px 2px #101719}
+#championsViewportGuide>strong{padding:7px 8px 2px;font:600 clamp(15px,4cqw,23px)/1.15 var(--heading);color:var(--ui-gold)}
+#championsViewportGuide>p{padding:3px 10px 8px;font:500 clamp(10px,2.8cqw,13px)/1.35 system-ui,sans-serif;letter-spacing:normal}
+@media(max-height:460px){#championsViewportGuide>strong{font-size:15px;padding:3px 5px 1px}#championsViewportGuide>p{font-size:10px;line-height:1.25;padding:2px 6px 4px}}
