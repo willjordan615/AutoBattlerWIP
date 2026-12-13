@@ -46,6 +46,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-header{align-items:center}.armory-mode-tabs{margin:0}
  .armory-catalog-dock{bottom:0;left:0;right:0;height:var(--dock-height);display:flex;flex-direction:column;overflow:hidden;gap:4px}
  .armory-catalog-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .armory-selection-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 4px}.armory-selection-top>.armory-roles,.armory-selection-top>.armory-tabs{grid-column:1/-1}.armory-selection-top>.armory-personal,.armory-selection-top>.armory-body-picker{min-width:0}.armory-selection-top>.armory-weapon{grid-column:1/-1}
  .armory-actions{flex:none;display:grid;margin:0;gap:4px}
  .armory-preview-column{top:74px;right:3px;width:var(--fit-width);max-height:calc(100% - var(--dock-height) - 78px);overflow:auto;scrollbar-width:thin;padding:3px}
  .armory-fit{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:0}
@@ -74,7 +75,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  scroll.append(top,bottom);dock.append(scroll,actions);panel.append(dock);
  const menu=canvas.parentElement;
  decision.append(element);
- let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1;
+ let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1;
  const ctx=canvas.getContext('2d');
  function measure(){
   menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;
@@ -85,7 +86,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  }
  function progress(now=performance.now()){return reducedMotion()?1:clamp((now-started)/SWEEP_MS,0,1);}
  function exposed(arenas){
-  const wide=target.width>target.height&&target.width>=500,header=bounds(root.querySelector('.armory-heading-block')),control=bounds(arenas?$('armoryArenaPanel'):dock),fit=bounds($('armory-fighter-preview'));
+  const wide=globalThis.matchMedia('(orientation:landscape) and (min-width:500px)').matches,header=bounds(root.querySelector('.armory-heading-block')),control=bounds(arenas?$('armoryArenaPanel'):dock),fit=bounds($('armory-fighter-preview'));
   const left=target.left+6,top=wide?target.top+6:Math.max(target.top+6,header.top+header.height+3);
   const right=wide?control.left-6:target.left+target.width-6;
   const bottom=wide?target.top+target.height-6:control.top-4;
@@ -96,7 +97,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const arenas=$('armoryArenas').getAttribute('aria-pressed')==='true',source=arenas?$('arenaCosmeticPreview'):$('preview');
   dock.hidden=arenas;
   const p=exitFrom===null?progress():summon?exitFrom*(1-summon.progress):lastProgress;
-  lastProgress=p;
+  lastProgress=p;element.style.opacity=String(Math.min(1,p*2.4));
   const v=openingViewportGeometry(from,target,p,reducedMotion()&&exitFrom===null),surface=v.surface,rect=v.rect,container=bounds(menu);
   Object.assign(canvas.style,{left:(surface.left-container.left)+'px',top:(surface.top-container.top)+'px',width:surface.width+'px',height:surface.height+'px',clipPath:'inset('+v.clip.map(n=>n.toFixed(3)+'px').join(' ')+' round 5px)'});
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
@@ -135,6 +136,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdrop.getContext('2d').drawImage(canvas,0,0);
    focus=document.activeElement;previousChildren=[...decision.children].filter(child=>child!==element).map(child=>[child,child.inert,child.style.visibility]);
    for(const [child] of previousChildren){child.inert=true;child.style.visibility='hidden';}
+   menuChildren=[...menu.children].filter(child=>child!==canvas).map(child=>[child,child.inert,child.style.visibility]);
+   for(const [child] of menuChildren){child.inert=true;child.style.visibility='hidden';}
    layout.append(element);layout.dataset.armory='true';measure();started=performance.now();active=true;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
   },
   beginExit(){if(exitFrom===null){exitFrom=lastProgress;element.inert=true;}},
@@ -146,7 +149,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    if(backdrop){backdrop.width=backdrop.height=0;backdrop=null;}
    if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;
     menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;resizeBacking(canvas,original.width,original.height);
-    for(const [child,inert,visibility] of previousChildren){child.inert=inert;child.style.visibility=visibility;}
+    for(const [child,inert,visibility] of [...previousChildren,...menuChildren]){child.inert=inert;child.style.visibility=visibility;}
     focus?.focus?.({preventScroll:true});}
   }
  };
