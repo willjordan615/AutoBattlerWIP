@@ -24,7 +24,7 @@ test('cosmetic normalization is bounded and rejects arbitrary input',()=>{
  assert.equal(readOutfit({getItem:()=>'{'}),null);
 });
 test('shared renderer has bounded caches, stable keys, and a missing-art fallback',async()=>{
- const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
+ const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},ellipse(){},fill(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
  const load=async name=>({naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384});
  const r=createArmoryRenderer({makeCanvas,load,teamLimit:2,frameLimit:3});
  assert.equal(r.frame({armor:'armor-01'},'#123456'),null);await r.prepare();assert.ok(r.ready());
@@ -130,7 +130,7 @@ test('body registry replaces parts, resolves attachment sockets and respects hea
  assert.deepEqual([...pixels.slice(0,4)],[26,21,25,255]);assert.equal(pixels[7],210);assert.notEqual(pixels[4],225);assert.deepEqual([...pixels.slice(8)],[50,60,70,0]);
 });
 test('optional body artwork loads on demand and does not poison cached default frames',async()=>{
- const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
+ const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(width*height*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},ellipse(){},fill(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
  const loads=[];const load=async name=>{loads.push(name);return {naturalWidth:name==='armory-base.webp'||name.endsWith('.svg')?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'||name.endsWith('.svg')?276:name.startsWith('miniature-')?240:384};};
  const r=createArmoryRenderer({makeCanvas,load});await r.prepare();assert.equal(loads.filter(n=>n.endsWith('.svg')).length,0);
  const base={head:'',armor:'armor-02',outer:''},fit={...base,bodyMod:'furry'},a=r.frame(base,'#123456');assert.equal(r.frame(fit,'#123456'),a);

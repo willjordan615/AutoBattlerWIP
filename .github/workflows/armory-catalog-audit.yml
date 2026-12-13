@@ -14,9 +14,10 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
-      - run: python -m pip install Pillow
+      - run: python -m pip install Pillow cairosvg
       - run: node --test tests/armory-art-audit.test.js tests/armory-art-pixels.test.js
       - run: npm run audit:armory-art -- --pixel-test --out art-audit-output/pixel-test
+      - run: python scripts/art/remaster-head-trial.py --preview-dir art-audit-output/remaster-head
       - run: npm run audit:armory-art -- --log-sheets --review scripts/art/reviews/armory-initial-review.json
       - uses: actions/upload-artifact@v4
         with:

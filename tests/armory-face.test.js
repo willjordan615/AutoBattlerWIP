@@ -7,7 +7,7 @@ import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOf
 import {tintFacePixels,createFaceRenderer} from '../src/armory-face-renderer.js';
 import {normalizeOutfit,validateWireOutfit,validateArmoryProfile,outfitKey,defaultArmoryProfile,saveArmoryProfile,readArmoryProfile} from '../src/armory-outfit.js';
 const outfit={head:'',armor:'armor-02',outer:''};
-const hashes={"hair":"7ed23499888456f75424488ec0e872457eea81e4","eyes":"7f479a6c11ec1b344272b66abf33ec2c28a26a3c","mouth":"f83a537c82ae9a7dcb730fbba4fcdfe9c1232596","beard":"20e807387e7e963be472dcb118fbd2570ec263a5","crew":"4c879b7023578731ae4feddef51cbf42b4961ada"};
+const hashes={"hair":"7ed23499888456f75424488ec0e872457eea81e4","eyes":"f3af15ee531ec9d1b285ccc7c03da631f41568f9","mouth":"f83a537c82ae9a7dcb730fbba4fcdfe9c1232596","beard":"d2f7330abfcd45f3f95f7f94ccdae4ebfddde190","crew":"4c879b7023578731ae4feddef51cbf42b4961ada"};
 test('source-derived facial catalog uses bounded source rectangles and correct counts',()=>{
  assert.equal(FACE_ITEMS.length,65);assert.equal(new Set(FACE_ITEMS.map(x=>x.id)).size,65);
  for(const slot of FACE_SLOTS)assert.equal(FACE_ITEMS.filter(x=>x.slot===slot).length,slot==='hair'?17:16);
