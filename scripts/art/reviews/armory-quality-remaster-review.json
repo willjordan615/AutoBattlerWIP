@@ -1,0 +1,2267 @@
+{
+  "schema": 1,
+  "sourceCommit": "185222d158a9b7758fa364637bb7530f794caca5",
+  "evidenceRun": 49080535703,
+  "entries": {
+    "head-01": {
+      "grade": "rework",
+      "notes": "Redraw bold rounded helmet and plume, larger coherent silver planes and lower face aperture; design cheek guards with beard. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        40,
+        -17,
+        161,
+        157
+      ]
+    },
+    "head-02": {
+      "grade": "refit",
+      "notes": "Earlier observation: Coherent hood opening and shoulder seam. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        44,
+        10,
+        155,
+        141
+      ]
+    },
+    "head-03": {
+      "grade": "rework",
+      "notes": "Broader floppy asymmetric brim, feather/buckle motif, large purple planes; coordinate face and collar. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        29,
+        -20,
+        185,
+        142
+      ]
+    },
+    "head-04": {
+      "grade": "rework",
+      "notes": "Earlier observation: Dark blue wedges beneath crown at side of face read as attached hair. Inspect raw lower rim; remove only stray pixels or split into deliberate under-cap layer. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        46,
+        -4,
+        150,
+        100
+      ]
+    },
+    "head-05": {
+      "grade": "keep",
+      "notes": "Earlier observation: Fur trim and hood frame face convincingly. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        4,
+        156,
+        150
+      ]
+    },
+    "head-06": {
+      "grade": "rework",
+      "notes": "Redraw broad feather mass, domed helmet and cheek guards; retain wing motif. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        -4,
+        160,
+        152
+      ]
+    },
+    "head-07": {
+      "grade": "rework",
+      "notes": "Redesign full face mask coverage; explicit beard occlusion under closed mask. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "attachment",
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        44,
+        4,
+        169,
+        143
+      ]
+    },
+    "head-08": {
+      "grade": "rework",
+      "notes": "Rebuild wrap/scarf around new head; no beard pasted across closed veil. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        51,
+        21,
+        140,
+        135
+      ]
+    },
+    "head-09": {
+      "grade": "refit",
+      "notes": "Earlier observation: Readable tricorne and sash; compatible open-hair test required. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        35,
+        -7,
+        168,
+        135
+      ]
+    },
+    "head-10": {
+      "grade": "refit",
+      "notes": "Earlier observation: Distinct goggles and coherent hood opening. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        159,
+        147
+      ]
+    },
+    "head-11": {
+      "grade": "keep",
+      "notes": "Earlier observation: Horns and fur read well at small scale. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        32,
+        -13,
+        184,
+        155
+      ]
+    },
+    "head-12": {
+      "grade": "refit",
+      "notes": "Earlier observation: Quilt pattern and hood are clear. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        55,
+        9,
+        137,
+        141
+      ]
+    },
+    "head-13": {
+      "grade": "retire",
+      "notes": "Repurpose duplicate veil as distinct design or retain legacy ID; fix beard occlusion. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        52,
+        20,
+        143,
+        136
+      ]
+    },
+    "head-14": {
+      "grade": "refit",
+      "notes": "Earlier observation: Strong gold trim and side drapes; check face on animation. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        153,
+        146
+      ]
+    },
+    "head-15": {
+      "grade": "keep",
+      "notes": "Earlier observation: Feather and brim give clear silhouette; check open hair. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        30,
+        -7,
+        180,
+        136
+      ]
+    },
+    "head-16": {
+      "grade": "rework",
+      "notes": "Redraw broad hood, face aperture and integrated scarf; beard must attach to cheeks or be occluded. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        47,
+        12,
+        153,
+        144
+      ]
+    },
+    "armor-01": {
+      "grade": "rework",
+      "notes": "Knight: larger silver plate masses and blue tabard, simpler belt and shoulder silhouette; check sleeve seams. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-02": {
+      "grade": "refit",
+      "notes": "Earlier observation: Good neutral baseline; recognizable leather. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-03": {
+      "grade": "refit",
+      "notes": "Earlier observation: Shoulder and scale accents coherent. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-04": {
+      "grade": "keep",
+      "notes": "Earlier observation: Readable padded sleeves; inspect arm swing. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-05": {
+      "grade": "refit",
+      "notes": "Earlier observation: Distinct tabard with clean chest and skirt. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-06": {
+      "grade": "refit",
+      "notes": "Earlier observation: Clear layered blue and gold cloth. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-07": {
+      "grade": "refit",
+      "notes": "Earlier observation: Gold embroidery and silhouette consistent. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-08": {
+      "grade": "keep",
+      "notes": "Earlier observation: Strong fur contrast and waist. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-09": {
+      "grade": "refit",
+      "notes": "Earlier observation: Studs and waist legibility good. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-10": {
+      "grade": "rework",
+      "notes": "Redraw armhole and torso to eliminate dark crescent. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-11": {
+      "grade": "refit",
+      "notes": "Earlier observation: Clear asymmetrical mantle; check overlap with outerwear. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-12": {
+      "grade": "rework",
+      "notes": "Wizard: broad robe body and sleeves, less trim, clear team-color mass. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-13": {
+      "grade": "refit",
+      "notes": "Earlier observation: Plate and lower scale panels readable. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-14": {
+      "grade": "rework",
+      "notes": "Archer/rogue: broad leather panels, iconic belt/cloth masses, fewer competing straps. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-15": {
+      "grade": "refit",
+      "notes": "Earlier observation: Epaulettes distinctive even at battle scale. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-16": {
+      "grade": "keep",
+      "notes": "Earlier observation: Cream and gold cloth reads well. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "outer-01": {
+      "grade": "rework",
+      "notes": "Redraw hood and mantle as a coherent silhouette; explicit lower-face occlusion. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        8,
+        157,
+        176
+      ]
+    },
+    "outer-02": {
+      "grade": "rework",
+      "notes": "Broader fur masses; prevent beard covering clasp and fur trim. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        39,
+        4,
+        165,
+        184
+      ]
+    },
+    "outer-03": {
+      "grade": "rework",
+      "notes": "Archer: larger scarf/shoulder shapes, fewer stacked folds. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-04": {
+      "grade": "rework",
+      "notes": "Knight: clean transition from beard and neck to armor, simpler collar. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-05": {
+      "grade": "rework",
+      "notes": "Wizard: unify robe and mantle, restrained gold trim. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-06": {
+      "grade": "keep",
+      "notes": "Earlier observation: Distinct fur shoulder silhouette. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-07": {
+      "grade": "refit",
+      "notes": "Earlier observation: Plate shoulders read well. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-08": {
+      "grade": "keep",
+      "notes": "Earlier observation: Leaf silhouette distinctive and color separation good. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-09": {
+      "grade": "rework",
+      "notes": "Rogue: larger cloak silhouette, simpler ragged ends; retain cloth motion. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-10": {
+      "grade": "refit",
+      "notes": "Earlier observation: Coherent cape and trim. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-11": {
+      "grade": "keep",
+      "notes": "Earlier observation: Coin scarf distinctive at enlarged scale. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-12": {
+      "grade": "refit",
+      "notes": "Earlier observation: Metal and fur material separation clear. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-13": {
+      "grade": "refit",
+      "notes": "Earlier observation: Stripe accents clear. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-14": {
+      "grade": "refit",
+      "notes": "Earlier observation: Readable lamellar panels. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-15": {
+      "grade": "keep",
+      "notes": "Earlier observation: Cream and gold stole fits collar. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-16": {
+      "grade": "refit",
+      "notes": "Earlier observation: Metal shoulder panels and chain clear. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "hair-01": {
+      "grade": "refit",
+      "notes": "Earlier observation: Short textured silhouette aligns with scalp. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        148,
+        130
+      ]
+    },
+    "hair-02": {
+      "grade": "keep",
+      "notes": "Earlier observation: Side sweep frames face. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        148,
+        123
+      ]
+    },
+    "hair-03": {
+      "grade": "keep",
+      "notes": "Earlier observation: Distinct tousled silhouette. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        3,
+        150,
+        126
+      ]
+    },
+    "hair-04": {
+      "grade": "refit",
+      "notes": "Earlier observation: Fringe intentionally covers upper eye; verify selected eye variants. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        6,
+        148,
+        119
+      ]
+    },
+    "hair-05": {
+      "grade": "rework",
+      "notes": "Simplify spiky masses and remove stray gray wedge. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        38,
+        -3,
+        155,
+        143
+      ]
+    },
+    "hair-06": {
+      "grade": "rework",
+      "notes": "Broader pompadour masses, cleaner rear hairline and fewer muddy strand lines. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        3,
+        151,
+        139
+      ]
+    },
+    "hair-07": {
+      "grade": "refit",
+      "notes": "Earlier observation: Swept back reads clearly. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        3,
+        151,
+        131
+      ]
+    },
+    "hair-08": {
+      "grade": "keep",
+      "notes": "Earlier observation: Bob frames face well. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        6,
+        150,
+        128
+      ]
+    },
+    "hair-09": {
+      "grade": "refit",
+      "notes": "Earlier observation: Long straight silhouette fits, verify shoulder overlap. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        6,
+        144,
+        161
+      ]
+    },
+    "hair-10": {
+      "grade": "refit",
+      "notes": "Earlier observation: Wavy hair silhouette distinct. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        39,
+        4,
+        154,
+        148
+      ]
+    },
+    "hair-11": {
+      "grade": "refit",
+      "notes": "Earlier observation: Ponytail extends substantially behind miniature; trial modest reduction while keeping front hairline aligned. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        16,
+        -3,
+        181,
+        154
+      ]
+    },
+    "hair-12": {
+      "grade": "rework",
+      "notes": "Separate or shorten forward braid; prevent hand/prop overlap. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        48,
+        4,
+        145,
+        184
+      ]
+    },
+    "hair-13": {
+      "grade": "refit",
+      "notes": "Earlier observation: High bun distinct; verify open-hat compatibility. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        26,
+        -6,
+        171,
+        161
+      ]
+    },
+    "hair-14": {
+      "grade": "keep",
+      "notes": "Earlier observation: Curly silhouette readable. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        38,
+        4,
+        155,
+        133
+      ]
+    },
+    "hair-15": {
+      "grade": "refit",
+      "notes": "Earlier observation: Strong mohawk silhouette; verify scalp edge and hat behavior. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        32,
+        -6,
+        161,
+        159
+      ]
+    },
+    "hair-16": {
+      "grade": "rework",
+      "notes": "Broader braid shapes, independent layer/fit correction for hands. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        40,
+        15,
+        156,
+        169
+      ]
+    },
+    "eyes-01": {
+      "grade": "keep",
+      "notes": "Retain dark slit motif; fit final face landmarks. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        29
+      ]
+    },
+    "eyes-02": {
+      "grade": "refit",
+      "notes": "Earlier observation: Determined: simple dark narrow slit pair with small inward angled upper edge, no illustrated iris. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-03": {
+      "grade": "keep",
+      "notes": "Retain calm compact marks; final fit pending. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        22
+      ]
+    },
+    "eyes-04": {
+      "grade": "rework",
+      "notes": "Simplify heavy brows into compact angled slit shapes. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        25
+      ]
+    },
+    "eyes-05": {
+      "grade": "retire",
+      "notes": "Earlier observation: Focused is redundant with Determined in the logo-simple direction. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-06": {
+      "grade": "retire",
+      "notes": "Earlier observation: Wide eyes are directly contrary to logo simplicity; preserve stable ID and evaluate replacement rather than deletion. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        33
+      ]
+    },
+    "eyes-07": {
+      "grade": "keep",
+      "notes": "Retain one distinct closed expression. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        25
+      ]
+    },
+    "eyes-08": {
+      "grade": "refit",
+      "notes": "Earlier observation: Skeptical: retain asymmetric expression using one narrow and one half-lidded mark, remove detailed eye components. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        30
+      ]
+    },
+    "eyes-09": {
+      "grade": "keep",
+      "notes": "Retain minimal sleepy strokes. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-10": {
+      "grade": "retire",
+      "notes": "Earlier observation: Unimpressed largely duplicates Sleepy/Skeptical. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-11": {
+      "grade": "retire",
+      "notes": "Earlier observation: Surprise accents and large eyes clutter the tiny face. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        32
+      ]
+    },
+    "eyes-12": {
+      "grade": "refit",
+      "notes": "Earlier observation: Worried: use simple dark slits and restrained upturned inner angles, not large expressive eyes. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        28
+      ]
+    },
+    "eyes-13": {
+      "grade": "retire",
+      "notes": "Earlier observation: Bold duplicates Fierce/Determined. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        24
+      ]
+    },
+    "eyes-14": {
+      "grade": "retire",
+      "notes": "Earlier observation: Sparkle adds noisy highlight detail contrary to the target. Retirement is a proposal; preserve saved ID and ownership. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        29
+      ]
+    },
+    "eyes-15": {
+      "grade": "retire",
+      "notes": "Earlier observation: Squeezed-shut expression is useful; remove extra heavy brow strokes and retain compact paired angled marks. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        20
+      ]
+    },
+    "eyes-16": {
+      "grade": "rework",
+      "notes": "Distinct arcane slit shape rather than another brow expression. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        30
+      ]
+    },
+    "mouth-01": {
+      "grade": "keep",
+      "notes": "Earlier observation: Simple neutral line fits. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        5
+      ]
+    },
+    "mouth-02": {
+      "grade": "keep",
+      "notes": "Earlier observation: Smile clear. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        8
+      ]
+    },
+    "mouth-03": {
+      "grade": "retire",
+      "notes": "Earlier observation: Laugh duplicates open smile/grin and adds interior detail. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        13
+      ]
+    },
+    "mouth-04": {
+      "grade": "rework",
+      "notes": "Earlier observation: One optional grin is useful, but simplify the bright teeth to a single restrained shape; use the earlier upward trial as a starting point, not an approved fit. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "attachment",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        12
+      ]
+    },
+    "mouth-05": {
+      "grade": "retire",
+      "notes": "Earlier observation: Smirk competes with simple Smile. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        9
+      ]
+    },
+    "mouth-06": {
+      "grade": "retire",
+      "notes": "Earlier observation: Confident duplicates Neutral. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "mouth-07": {
+      "grade": "refit",
+      "notes": "Earlier observation: Retain one compact optional shout; prior lift trial clears the jaw, but recheck with logo-style eyes and unobscured face. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        16
+      ]
+    },
+    "mouth-08": {
+      "grade": "retire",
+      "notes": "Earlier observation: Open smile duplicates the chosen simplified grin. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        14
+      ]
+    },
+    "mouth-09": {
+      "grade": "keep",
+      "notes": "Earlier observation: Frown readable in preview. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "mouth-10": {
+      "grade": "keep",
+      "notes": "Earlier observation: Uneasy squiggle distinctive. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        5
+      ]
+    },
+    "mouth-11": {
+      "grade": "retire",
+      "notes": "Earlier observation: Clenched teeth are busy at battle scale. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        11
+      ]
+    },
+    "mouth-12": {
+      "grade": "keep",
+      "notes": "Earlier observation: Small surprised O fits. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard. Retain motif only; no final pixel approval. Recheck against accepted shared base.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        153,
+        108,
+        10,
+        12
+      ]
+    },
+    "mouth-13": {
+      "grade": "retire",
+      "notes": "Earlier observation: Grimace duplicates shout/frown at battle scale. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        12
+      ]
+    },
+    "mouth-14": {
+      "grade": "retire",
+      "notes": "Earlier observation: Fanged grin duplicates toothy grin; use body identity instead. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        13
+      ]
+    },
+    "mouth-15": {
+      "grade": "retire",
+      "notes": "Earlier observation: Wry smile duplicates Smile. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        9
+      ]
+    },
+    "mouth-16": {
+      "grade": "retire",
+      "notes": "Earlier observation: Pout is close to Neutral in the tiny face. Preserve ID pending migration decision. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "beard-01": {
+      "grade": "refit",
+      "notes": "Earlier observation: Stubble follows jaw. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        111,
+        98,
+        76,
+        44
+      ]
+    },
+    "beard-02": {
+      "grade": "refit",
+      "notes": "Earlier observation: Short beard follows chin. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        107,
+        98,
+        80,
+        46
+      ]
+    },
+    "beard-03": {
+      "grade": "refit",
+      "notes": "Earlier observation: Squared beard fits; mouth check needed. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        105,
+        98,
+        82,
+        51
+      ]
+    },
+    "beard-04": {
+      "grade": "rework",
+      "notes": "Highest priority: redraw gold beard as large recognizable lobes, upper edge attached to cheek/moustache; coordinate with knight helmet, chin and masks. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        101,
+        98,
+        86,
+        57
+      ]
+    },
+    "beard-05": {
+      "grade": "rework",
+      "notes": "Redraw long taper and cheek attachment, keep hand/torso visible. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        101,
+        98,
+        86,
+        77
+      ]
+    },
+    "beard-06": {
+      "grade": "rework",
+      "notes": "Broad braid, clear cheek attachment, preserve hand clearance. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "clipping",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        103,
+        98,
+        84,
+        81
+      ]
+    },
+    "beard-07": {
+      "grade": "refit",
+      "notes": "Earlier observation: Chinstrap conforms to jaw. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        111,
+        98,
+        76,
+        46
+      ]
+    },
+    "beard-08": {
+      "grade": "refit",
+      "notes": "Earlier observation: Small goatee includes a dark curved strip from ear across jaw. Remove stray strip if not intentional, preserve chin tuft. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "clipping",
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        119,
+        98,
+        68,
+        41
+      ]
+    },
+    "beard-09": {
+      "grade": "refit",
+      "notes": "Earlier observation: Earlier lift trial improves Van Dyke registration. Preserve the distinct tuft; compare with compact logo eyes and optional mouth. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        135,
+        107,
+        51,
+        42
+      ]
+    },
+    "beard-10": {
+      "grade": "refit",
+      "notes": "Earlier observation: Classic moustache positioned like a chin moustache; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        139,
+        107,
+        43,
+        15
+      ]
+    },
+    "beard-11": {
+      "grade": "refit",
+      "notes": "Earlier observation: Handlebar sits on lower face; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        139,
+        107,
+        43,
+        18
+      ]
+    },
+    "beard-12": {
+      "grade": "refit",
+      "notes": "Earlier observation: Walrus moustache hangs below chin; lift and slightly reduce. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [
+        "attachment",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        138,
+        107,
+        45,
+        25
+      ]
+    },
+    "beard-13": {
+      "grade": "refit",
+      "notes": "Refit sideburns to ear/hairline, not chin. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        105,
+        98,
+        82,
+        46
+      ]
+    },
+    "beard-14": {
+      "grade": "refit",
+      "notes": "Refit sideburns to ear/hairline, not chin. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        109,
+        98,
+        78,
+        37
+      ]
+    },
+    "beard-15": {
+      "grade": "retire",
+      "notes": "Earlier observation: Near-duplicate of Van Dyke with little battle-scale distinction; preserve ID pending review. Repurpose into a distinct design or retain as legacy; preserve saved ID.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        135,
+        107,
+        51,
+        40
+      ]
+    },
+    "beard-16": {
+      "grade": "refit",
+      "notes": "Earlier observation: Rugged beard follows jaw. Retain concept; allow redraw of contours, local dimensions, placement and occlusion as needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        105,
+        98,
+        82,
+        44
+      ]
+    },
+    "hair-17": {
+      "grade": "rework",
+      "notes": "Replace cap-like crew cut with irregular short hairline and sparse shading. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "shading",
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        61,
+        17,
+        131,
+        89
+      ]
+    },
+    "default": {
+      "grade": "rework",
+      "notes": "Rebuild Classic head, neck, torso, hands and boot stances as a coherent character foundation. Rounded trial reduces rear overhang but face and body still lack logo charm. Redesign proportions and local placement while keeping motion library, hierarchy, ground anchor and gameplay. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "withered": {
+      "grade": "rework",
+      "notes": "Organic undead contours, compact face and limbs in accepted Classic style. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "skeletal": {
+      "grade": "rework",
+      "notes": "Simplify skull/jaw and bones with consistent strong outlines. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "furry": {
+      "grade": "rework",
+      "notes": "Rounded muzzle, ears, tail and limbs; explicit ear/gear occlusion. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "shading",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "spectral": {
+      "grade": "rework",
+      "notes": "Distinct spectral shape and expression, not a Withered recolor. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "distinctiveness",
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "construct": {
+      "grade": "rework",
+      "notes": "Rounded/beveled mechanical masses, clear articulated hands and consistent outlines. Material artwork redesign, not just placement correction. Fit against the accepted shared base.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    }
+  },
+  "styleAnchor": {
+    "path": "assets/art/loader/title.webp",
+    "gitBlobSha": "50b767ba378ce5e9d46a0b5586c5f6a52d9fcc2c",
+    "authority": "Owner-supplied original Rabble Rumble logo; exact upload matched by Git blob SHA. Generated lineup is not an authority."
+  },
+  "combinationEvidenceRun": 49070078088,
+  "auditStage": "Logo realignment; 119 baseline designs and original combination strips reviewed; facial coverage limitations noted; all approvals provisional.",
+  "qualityStandard": "Logo-first assembled quality; Keep does not mean visual approval."
+}
