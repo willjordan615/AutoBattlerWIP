@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {openFeedback,validFeedbackToken} from '../server/feedback.js';
+import {createApp} from '../server/index.js';
+test('feedback validation, source separation, pagination and expiration',()=>{
+ const db=new DatabaseSync(':memory:');let now=10000000000;const store=openFeedback(db,{now:()=>now});
+ assert.equal(store.submit('human',{category:'general',message:'',build:'v1'}),null);
+ assert.equal(store.submit('human',{category:'general',message:'hi',accountId:'secret'}),null);
+ assert.equal(store.submit('human',{category:'general',message:'😀'.repeat(500)}),null);
+ const a=store.submit('human',{category:'general',message:'first'}),b=store.submit('agent',{category:'balance',message:'second',build:'v6.1.2'});
+ assert.deepEqual(store.read().map(x=>x.id),[b.id,a.id]);
+ assert.equal(store.read({source:'agent'})[0].message,'second');
+ assert.equal(store.read({before:b.id})[0].message,'first');
+ assert.equal(store.read({limit:1000}),null);
+ now+=91*86400000;assert.deepEqual(store.read(),[]);db.close();
+});
+test('feedback HTTP routes are write-only publicly and require distinct privileged credentials',async t=>{
+ const admin='a'.repeat(40),agent='b'.repeat(40);
+ assert.equal(validFeedbackToken('Bearer '+admin,admin),true);
+ assert.equal(validFeedbackToken('Bearer '+admin,agent),false);
+ assert.equal(validFeedbackToken('Bearer short','short'),false);
+ const server=createApp({feedbackAdminToken:admin,agentFeedbackToken:agent});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const post=(path,token)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({category:'bug',message:'Example'})});
+ assert.equal((await post('/api/feedback')).status,201);
+ assert.equal((await post('/api/agents/feedback')).status,401);
+ assert.equal((await post('/api/agents/feedback',admin)).status,401);
+ assert.equal((await post('/api/agents/feedback',agent)).status,201);
+ assert.equal((await fetch(base+'/api/feedback')).status,405);
+ assert.equal((await fetch(base+'/api/admin/feedback')).status,401);
+ const response=await fetch(base+'/api/admin/feedback?source=human',{headers:{Authorization:'Bearer '+admin}});
+ assert.equal(response.status,200);const data=await response.json();assert.equal(data.rows.length,1);
+ assert.deepEqual(Object.keys(data.rows[0]).sort(),['build','category','id','message','source','submitted_at']);
+});

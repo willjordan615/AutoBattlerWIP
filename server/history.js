@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
+import {openFeedback} from './feedback.js';
 import {openActivityTelemetry} from './activity-telemetry.js';
 import {openPerformanceTelemetry} from './performance-telemetry.js';
 import {openDraftInsights} from './draft-insights.js';
@@ -27,6 +28,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
  );
  CREATE INDEX IF NOT EXISTS guest_history_recent ON guest_match_history(guest_id,completed_at DESC,match_id DESC);
 `);
+ const feedback=openFeedback(db,{now});
  const accounts=openAccounts(db,{now});
  const champions=openChampions(db,{now});
  const championsDay=openChampionsDay(db,{now});
@@ -55,5 +57,5 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,accounts,champions,championsDay,recognition,draftInsights,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,feedback,accounts,champions,championsDay,recognition,draftInsights,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }

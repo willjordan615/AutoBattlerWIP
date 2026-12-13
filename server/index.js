@@ -1,6 +1,7 @@
 import {CHAMPION_LANES} from '../src/champions-match.js';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
+import {validFeedbackToken} from './feedback.js';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
@@ -23,9 +24,11 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests()}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
+ let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0};
+ function feedbackBudget(source,max){const t=Date.now();if(t-feedbackWindow>=60000){feedbackWindow=t;feedbackCounts={human:0,agent:0,admin:0};}if(++feedbackCounts[source]>max)throw new QuickError(429,'Feedback is busy. Try again shortly.');}
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
  const queueListeners=new Set();let lastQueueCount=service.counts().queued,lastQueuePing=Date.now();
  function writeQueueEvent(res,chunk){if(res.destroyed||res.writableEnded||res.writableLength>4096){res.destroy();queueListeners.delete(res);return;}res.write(chunk);}
@@ -58,6 +61,25 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path.startsWith('/api/')){
     if(['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw new QuickError(403,'Cross-origin request rejected');
     if(req.headers.origin){let origin;try{origin=new URL(req.headers.origin);}catch{throw new QuickError(403,'Invalid origin');}if(origin.host!==req.headers.host)throw new QuickError(403,'Cross-origin request rejected');}
+   }
+   if(path==='/api/feedback'||path==='/api/agents/feedback'||path==='/api/admin/feedback'){
+    if(path==='/api/admin/feedback'){
+     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
+     if(!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
+     feedbackBudget('admin',30);
+     const source=url.searchParams.get('source'),before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER),limit=Number(url.searchParams.get('limit')??50);
+     const rows=history.feedback.read({source,before,limit});
+     if(!rows)throw new QuickError(400,'Invalid feedback query');
+     return json(res,200,{rows,nextBefore:rows.length===limit?rows.at(-1).id:null});
+    }
+    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
+    const source=path==='/api/agents/feedback'?'agent':'human';
+    if(source==='agent'&&!validFeedbackToken(req.headers.authorization,agentFeedbackToken))throw new QuickError(401,'Agent authorization required');
+    feedbackBudget(source,source==='agent'?10:20);
+    const v=await body(req);
+    const report=history.feedback.submit(source,v);
+    if(!report)throw new QuickError(400,'Choose a category and enter a short message (up to 1000 characters and 1500 UTF-8 bytes).');
+    return json(res,201,{ok:true});
    }
    if(path==='/api/account'||path.startsWith('/api/account/')){
     if(path==='/api/account'&&req.method==='GET'){const a=accountFor(req);return json(res,200,{account:!!a,...(a?{name:a.name}:{})});}
@@ -233,7 +255,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  // Bound aggregate retention even when no new playtest reports arrive.
  let lastPerformanceReview='';
  const maintenance=setInterval(()=>{try{
-  history.performanceTelemetry.cleanup();history.activityTelemetry.cleanup();history.draftInsights.cleanup();
+  history.feedback.cleanup();history.performanceTelemetry.cleanup();history.activityTelemetry.cleanup();history.draftInsights.cleanup();
   const rows=history.performanceTelemetry.report(1).filter(r=>r.reports>=10).sort((a,b)=>b.frames-a.frames).slice(0,12);
   const activity=history.activityTelemetry.report(1).filter(r=>r.reports>=10);
   const signature=JSON.stringify([rows,activity]);
