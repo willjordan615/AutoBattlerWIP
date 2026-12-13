@@ -1,3 +1,4 @@
+import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-12-champions-rewards-611';
 // The Armory is a menu scene, not a navigation destination. Its existing
 // controllers render into detached-size backing surfaces; the game canvas is
 // the sole visible preview and the menu scheduler owns animation playback.
@@ -47,9 +48,14 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    if(arenas&&source.dataset.renderer!=='shared-arena')return;
    const cssWidth=canvas.getBoundingClientRect().width||canvas.width;
    const scale=arenas?Math.min(canvas.width/source.width,canvas.height/source.height):Math.min(canvas.width*.65/source.width,canvas.height*.78/source.height,264*canvas.width/cssWidth/source.width);
-   const w=source.width*scale,h=source.height*scale;
+   const w=source.width*scale,h=source.height*scale,x=(canvas.width-w)/2,y=(canvas.height-h)/2+(arenas?0:canvas.height*.06);
+   const color=root.querySelector('.armory-swatches [aria-pressed=true]')?.dataset.color||'#64b3ff';
+   const effect=fn=>{ctx.save();try{ctx.translate(x+w/2,y+h*.85);ctx.scale(scale*2,scale*2);ctx.translate(-360,-260);fn();}finally{ctx.restore();}};
+   if(!arenas&&summon)effect(()=>drawSummonGround(ctx,{units:[{id:0,owner:0,x:360,y:260,hp:1}]},[color],summon));
    ctx.globalAlpha=summon?.opacity??1;
-   ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2+(arenas?0:canvas.height*.06),w,h);
+   ctx.drawImage(source,x,y,w,h);
+   ctx.globalAlpha=1;
+   if(!arenas&&summon)effect(()=>drawSummonMotes(ctx,{id:0,x:360,y:260,r:14,color},summon));
   }finally{ctx.restore();}
  }
  const redraw=()=>draw();
