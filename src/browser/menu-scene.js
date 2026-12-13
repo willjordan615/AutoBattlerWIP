@@ -30,10 +30,10 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const governor=createResourceGovernor();
  const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:()=>menuProfile(),illustratedFor,colors,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
- function flushRecord(){if(run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
- let enduranceSeed=null;
+ function flushRecord(){if(!preview&&run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
+ let enduranceSeed=null,preview=null,previewKey='';
  function reset(){
-  seed=enduranceSeed===null?seedFor():enduranceSeed++;run=readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
+  seed=enduranceSeed===null?seedFor():enduranceSeed++;run=preview||readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
   attacks=0;defeats=0;animatedAttackFrames=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
  }
  function step(p){
@@ -43,7 +43,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   showcase.update(b,enabled&&!encounter.finished);
   attacks+=b.visualEvents.filter(e=>e.kind==='attackRelease').length;
   const oldKills=defeats;defeats=encounter.kills;
-  if(Math.floor(defeats/60)>Math.floor(oldKills/60))onMilestone(defeats);
+  if(!preview&&Math.floor(defeats/60)>Math.floor(oldKills/60))onMilestone(defeats);
   if(encounter.survivalSeconds>=nextRecord){flushRecord();nextRecord+=10;}
   visual=motion.decorate(b);
   effects=effects.filter(e=>b.time-e.born<e.duration);
@@ -63,14 +63,14 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function draw(alpha=1,sceneSummon=null){
   if(!active||suspended||!encounter||document.hidden||!ctx||!canvas.ownerDocument)return;
-  if(champions.draw(alpha,sceneSummon))return;
+  if(!preview&&champions.draw(alpha,sceneSummon))return;
   const settings={...settingsFor(),reducedMotion:reduced()||paused()},profile=menuProfile(),standeeActive=illustratedFor();
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
   const sampled=liveRenderBattle(previous,visual,alpha),posed=showcaseEnabled()?showcase.pose(sampled):sampled,battle={...posed,units:posed.units.map(u=>({...u,menuOpacity:paused()?1:menuSpawnOpacity(u,u.poseTime??posed.time)})),...(sceneSummon?{projectiles:[],zones:[]}: {})};
   // Exact same full-world projection as the normal overview. CSS fits it uniformly.
   const headroom=standeeActive?ARENA_HEADROOM:0;
-  canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);
+  if(preview){canvas.dataset.championPreview=String(preview.squad.length);canvas.dataset.championPreviewTick=String(battle.tick);}canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);
   canvas.dataset.celebrations=String(showcase.started);
   canvas.dataset.menuWave=String(menuDifficulty(encounter.survivalSeconds).wave);canvas.dataset.menuSurvival=String(Math.floor(encounter.survivalSeconds));canvas.dataset.menuFinished=String(encounter.finished);
   canvas.dataset.menuEmotes=battle.units.filter(u=>u.owner===0&&u.visualEmote?.id&&u.x>=0&&u.x<=720&&u.y>=-headroom&&u.y<=520).map(u=>u.visualEmote.id).join(',');
@@ -80,7 +80,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
   const enemyBodies=[];let spikeSprites=0;
-  drawArena({telemetryScene:'menu',telemetryActive:!paused(),ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:-1,inspected:null,settings,showLabels:false,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
+  drawArena({telemetryScene:'menu',telemetryActive:!paused(),ctx,profile,standeeActive,standees,battle,COLORS:colors,localSeat:preview?0:-1,inspected:preview?{owner:0,slot:preview.slot}:null,settings,showLabels:!!preview,animatePieces:!paused(),appearance,sceneSummon,defeats:sceneSummon?[]:effects,
    drawGroundTerrain:()=>{spikeSprites=drawMenuTerrain(ctx,battle,settings.reducedMotion);},
    onPieceRendered:(piece,animated)=>{if(animated&&piece.attackPhase) animatedAttackFrames++;if(piece.bodyModOverride===MENU_ENEMY_BODY)enemyBodies.push(standees.renderedBodyStyle(piece)||'loading');},
    drawMovementEffects:()=>{if(!sceneSummon)drawMovementEffects(args);},
@@ -96,7 +96,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function frame(now){
   if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
-  if(champions.active){if(now>=nextDraw-1){nextDraw=now+1000/menuProfile().fps;champions.frame();}return;}
+  if(!preview&&champions.active){if(now>=nextDraw-1){nextDraw=now+1000/menuProfile().fps;champions.frame();}return;}
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
   const workStart=performance.now();acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
@@ -106,7 +106,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function refresh(){
   governor.suspend();  if(!active||suspended||document.hidden)return;
-  if(!encounter)reset();champions.refresh();
+  if(!encounter)reset();if(!preview)champions.refresh();
   last=performance.now();nextDraw=0;acc=0;
   updatePlayback();draw();onPlaybackChange();
  }
@@ -116,6 +116,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   active=true;reset();champions.sync(true);refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
+ function selectPreviewFighter(x,y){if(!preview||!encounter)return null;const u=encounter.battle.units.filter(u=>u.owner===0&&u.id<100&&u.hp>0).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];return u&&Math.hypot(u.x-x,u.y-y)<60?u.id%100:null;}
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||champions.active||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
- return {beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),openChampionsStandings:()=>champions.openStandings(),get championsActive(){return champions.active;},get playing(){return active&&!suspended&&!paused();}};
+ return {selectPreviewFighter,preview(entry,slot=0){if(!entry){if(preview){preview=null;previewKey='';reset();}return;}const key=JSON.stringify([entry.id,entry.squad,entry.outfit]);const changed=key!==previewKey; if(!preview)flushRecord();preview={squad:entry.squad,outfit:entry.outfit,slot};previewKey=key;if(changed){champions.sync(false);reset();}refresh();},resumePreview(){if(!preview)return;suspended=false;refresh();},endPreview(){if(!preview)return;preview=null;previewKey='';reset();delete canvas.dataset.championPreview;delete canvas.dataset.championPreviewTick;},beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),openChampionsStandings:()=>champions.openStandings(),get championsActive(){return champions.active;},get playing(){return active&&!suspended&&!paused();}};
 }
