@@ -73,8 +73,15 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   const id=selected(),liked=!!id&&favorites.has(favoriteId(id)),star=$('favoritePiece');star.disabled=!id;star.setAttribute('aria-pressed',String(liked));star.textContent=liked?'★ Favorited':'☆ Favorite equipped';filterGear();
  }
  const nudgeButtons=[...root.querySelectorAll('[data-nudge]')],adjustSlot=$('adjustSlot');
- if(adjustSlot){for(const o of adjustSlot.options)o.disabled=FACE_SLOTS.includes(o.value)&&!faceReady;adjustSlot.onchange=()=>selectSlot(adjustSlot.value);}
- function updateNudge(){const id=selected(),p=offset();if(adjustSlot)adjustSlot.value=slot;$('nudgeName').textContent=id?selectedItem(id).name:slot==='head'&&armoryItem(outfit().outer)?.occupies.includes('head')?'Hood mantle · select Outerwear':'No piece equipped';$('nudgeValue').textContent='X '+(p[0]>0?'+':'')+p[0]+' · Y '+(p[1]>0?'+':'')+p[1];for(const b of nudgeButtons){const [dx,dy]=b.dataset.nudge.split(',').map(Number);b.disabled=!id||dx<0&&p[0]<=-ARMORY_NUDGE_LIMIT||dx>0&&p[0]>=ARMORY_NUDGE_LIMIT||dy<0&&p[1]<=-ARMORY_NUDGE_LIMIT||dy>0&&p[1]>=ARMORY_NUDGE_LIMIT;}$('nudgeReset').disabled=!id||!(p[0]||p[1]);const percent=pieceScale(outfit(),slot);$('pieceScaleValue').textContent=percent+'%';$('pieceScaleDown').disabled=!id||percent<=PIECE_SCALE_MIN;$('pieceScaleUp').disabled=!id||percent>=PIECE_SCALE_MAX;}
+ if(adjustSlot){
+  for(const o of adjustSlot.options)o.disabled=FACE_SLOTS.includes(o.value)&&!faceReady;
+  adjustSlot.onchange=()=>selectSlot(adjustSlot.value);
+  for(const b of root.querySelectorAll('[data-adjust-step]'))b.onclick=()=>{
+   const slots=[...adjustSlot.options].filter(o=>!o.disabled),i=slots.findIndex(o=>o.value===slot);
+   if(slots.length)selectSlot(slots[(i+Number(b.dataset.adjustStep)+slots.length)%slots.length].value);
+  };
+ }
+ function updateNudge(){const id=selected(),p=offset();if(adjustSlot){adjustSlot.value=slot;const label=$('adjustSlotLabel');if(label)label.textContent=adjustSlot.selectedOptions[0]?.textContent||slot;}$('nudgeName').textContent=id?selectedItem(id).name:slot==='head'&&armoryItem(outfit().outer)?.occupies.includes('head')?'Hood mantle · select Outerwear':'No piece equipped';$('nudgeValue').textContent='X '+(p[0]>0?'+':'')+p[0]+' · Y '+(p[1]>0?'+':'')+p[1];for(const b of nudgeButtons){const [dx,dy]=b.dataset.nudge.split(',').map(Number);b.disabled=!id||dx<0&&p[0]<=-ARMORY_NUDGE_LIMIT||dx>0&&p[0]>=ARMORY_NUDGE_LIMIT||dy<0&&p[1]<=-ARMORY_NUDGE_LIMIT||dy>0&&p[1]>=ARMORY_NUDGE_LIMIT;}$('nudgeReset').disabled=!id||!(p[0]||p[1]);const percent=pieceScale(outfit(),slot);$('pieceScaleValue').textContent=percent+'%';$('pieceScaleDown').disabled=!id||percent<=PIECE_SCALE_MIN;$('pieceScaleUp').disabled=!id||percent>=PIECE_SCALE_MAX;}
  const weapons=[...root.querySelectorAll('[data-weapon]')];
  function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function updateSkin(){const classic=bodyModId(outfit())==='default',tone=skinToneFor(outfit());$('skinTonePanel').hidden=!classic;$('skinToneName').textContent=tone.name;$('skinToneSwatch').style.backgroundColor=tone.color;for(const id of ['skinTonePrev','skinToneNext'])$(id).disabled=!classic;}
