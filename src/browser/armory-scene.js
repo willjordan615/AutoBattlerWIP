@@ -13,7 +13,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=8'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=10')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=11'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=10')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
@@ -109,6 +109,28 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   .armory-page .armory-fit-toggle{margin-left:0;width:min(calc(100% - var(--rail-width) - 5px),400px)}
  }
  @media(max-width:350px){.armory-cycle{grid-template-columns:23px minmax(0,1fr) 23px}.armory-cycle [data-cycle-select] span{font-size:11px}.armory-cycle output{font-size:9px}.armory-page .armory-gear{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ /* Shallow fitting tray. Preserve the stage's shared materials and put all
+    secondary tools behind an explicit disclosure. */
+ .armory-page .armory-fit-toggle[open]{width:min(100%,360px);margin-inline:auto}
+ .armory-page .armory-fit-toggle[open]>summary{min-height:24px;padding:3px 8px;line-height:1}
+ .armory-page .armory-fit-content{padding:3px;max-height:var(--fit-max,210px)}
+ .armory-adjust-controls{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:6px;align-items:center}
+ .armory-adjust-settings{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .armory-adjust-line{display:grid;grid-template-columns:minmax(0,1fr) 65px;gap:3px}
+ .armory-page .armory-adjust-line select{height:25px;min-height:25px!important;padding:1px 3px;margin:0;font:11px/1 system-ui;min-width:0;width:100%}
+ .armory-page .armory-adjust-controls .armory-piece-scale{display:grid;grid-template-columns:27px minmax(0,1fr) 27px;gap:3px;max-width:none;width:100%;margin:0}
+ .armory-page .armory-adjust-controls .armory-piece-scale button{height:25px;min-height:25px!important;width:27px;margin:0;padding:0;font:600 17px/1 system-ui}
+ .armory-adjust-controls .armory-piece-scale span{display:none}
+ .armory-adjust-controls .armory-piece-scale output{font-size:12px;line-height:1}
+ .armory-adjust-info{display:flex;gap:4px;justify-content:space-between;min-width:0;color:var(--ui-muted);font:10px/1.2 system-ui}
+ .armory-adjust-info strong{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
+ .armory-adjust-info output{white-space:nowrap;margin:0}
+ .armory-page .armory-adjust-controls .armory-dpad{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,24px);gap:2px;margin:0;width:82px}
+ .armory-page .armory-adjust-controls .armory-dpad button{height:24px;min-height:24px!important;width:26px;min-width:0;margin:0;padding:0;font:600 15px/1 system-ui}
+ .armory-page .armory-adjust-more{margin:2px 0 0;padding:0;border:0}
+ .armory-page .armory-adjust-more>summary{min-height:18px;padding:2px 5px;font:10px/1.1 system-ui}
+ .armory-page .armory-adjust-more[open] .armory-selection-bottom{display:block}
+ @media(orientation:landscape) and (min-width:500px){.armory-page .armory-fit-toggle[open]{width:min(100%,360px);margin-inline:auto}}
  [hidden]{display:none!important}
  `;const workbench=document.importNode(content,true);workbench.classList.add('armory-menu-workbench');root.append(style,workbench);
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
@@ -135,7 +157,24 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  top.prepend(outfitGroup.group,bodyGroup.group);dock.append(top);
  const browse=document.createElement('details'),browseSummary=document.createElement('summary');browse.className='option-group';browseSummary.textContent='Browse / favorites';
  browse.append(browseSummary,bottom.querySelector('.armory-browser'));bottom.prepend(browse);
- fitContent.append(...fittingTabs,...preview.children,$('personalColorPanel'),bottom);
+ const stage=preview.querySelector('.armory-stage'),fit=stage.querySelector('.armory-fit'),nudge=fit.querySelector('.armory-nudge'),figure=fit.querySelector('.armory-figure'),pad=nudge.querySelector('.armory-dpad');
+ const compact=document.createElement('div');compact.className='armory-adjust-controls';
+ const settings=document.createElement('div');settings.className='armory-adjust-settings';
+ const selector=document.createElement('select');selector.id='adjustSlot';selector.setAttribute('aria-label','Piece to adjust');
+ for(const [key,label] of [['head','Headwear'],['armor','Armor'],['outer','Outerwear'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']])selector.add(new Option(label,key));
+ const line=document.createElement('div');line.className='armory-adjust-line';line.append(selector,$('nudgeStep'));
+ $('nudgeStep').setAttribute('aria-label','Adjustment step size');
+ const info=document.createElement('div');info.className='armory-adjust-info';info.append($('nudgeName'),$('nudgeValue'));
+ settings.append(line,figure.querySelector('.armory-piece-scale'),info);
+ // Keep the original canvas and controller nodes, but only the small controls
+ // participate in the primary tray layout.
+ compact.append(settings,pad);
+ const more=document.createElement('details'),moreSummary=document.createElement('summary');more.className='option-group armory-adjust-more';moreSummary.textContent='More options';
+ more.append(moreSummary,...fittingTabs,$('personalColorPanel'),stage.querySelector('.armory-team'),bottom,$('status'));
+ for(const tabs of fittingTabs)tabs.hidden=true;
+ stage.hidden=true;
+ fitContent.append(compact,more);
+ preview.append(stage);
  details.append(summary,fitContent);preview.append(details);
  panel.append(dock,preview,footer);
  details.addEventListener('toggle',()=>{summary.textContent=details.open?'Adjust ▼':'Adjust ▲';draw();});
