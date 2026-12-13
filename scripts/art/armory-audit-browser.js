@@ -50,7 +50,7 @@ $('import').onchange=async()=>{try{load(JSON.parse(await $('import').files[0].te
 $('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.href=url;a.download='armory-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 select(current);
 function sheets(){
- const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1],preview:name.startsWith('combos-')?null:c.toDataURL('image/webp',.72).split(',')[1]});
+ const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1],preview:c.toDataURL('image/webp',.72).split(',')[1]});
  for(const slot of categories){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=6){

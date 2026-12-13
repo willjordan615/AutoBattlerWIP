@@ -1,0 +1,2213 @@
+{
+  "schema": 1,
+  "sourceCommit": "7aa95bf34b12db5cb347bfdb6d46ccd9d799b79d",
+  "evidenceRun": 49069895069,
+  "entries": {
+    "head-01": {
+      "grade": "keep",
+      "notes": "Crisp metal silhouette and clear plume; face aperture sits convincingly.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        40,
+        -17,
+        161,
+        157
+      ]
+    },
+    "head-02": {
+      "grade": "keep",
+      "notes": "Coherent hood opening and shoulder seam.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        44,
+        10,
+        155,
+        141
+      ]
+    },
+    "head-03": {
+      "grade": "keep",
+      "notes": "Strong silhouette and readable brim; verify open hair combinations.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        29,
+        -20,
+        185,
+        142
+      ]
+    },
+    "head-04": {
+      "grade": "rework",
+      "notes": "Dark blue wedges beneath crown at side of face read as attached hair. Inspect raw lower rim; remove only stray pixels or split into deliberate under-cap layer.",
+      "issues": [
+        "clipping",
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        46,
+        -4,
+        150,
+        100
+      ]
+    },
+    "head-05": {
+      "grade": "keep",
+      "notes": "Fur trim and hood frame face convincingly.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        4,
+        156,
+        150
+      ]
+    },
+    "head-06": {
+      "grade": "keep",
+      "notes": "Strong wing silhouette, consistent metal and dark outline.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        -4,
+        160,
+        152
+      ]
+    },
+    "head-07": {
+      "grade": "rework",
+      "notes": "Exposed skin sliver directly beneath beak interrupts mask coverage. Extend lower mask edge or refit aperture without losing beak silhouette.",
+      "issues": [
+        "attachment",
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        44,
+        4,
+        169,
+        143
+      ]
+    },
+    "head-08": {
+      "grade": "rework",
+      "notes": "Skin crescent exposed at upper rear edge of headwrap; close the gap using matching cloth/ink, not global scaling.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        51,
+        21,
+        140,
+        135
+      ]
+    },
+    "head-09": {
+      "grade": "keep",
+      "notes": "Readable tricorne and sash; compatible open-hair test required.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        35,
+        -7,
+        168,
+        135
+      ]
+    },
+    "head-10": {
+      "grade": "keep",
+      "notes": "Distinct goggles and coherent hood opening.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        159,
+        147
+      ]
+    },
+    "head-11": {
+      "grade": "keep",
+      "notes": "Horns and fur read well at small scale.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        32,
+        -13,
+        184,
+        155
+      ]
+    },
+    "head-12": {
+      "grade": "keep",
+      "notes": "Quilt pattern and hood are clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        55,
+        9,
+        137,
+        141
+      ]
+    },
+    "head-13": {
+      "grade": "retire",
+      "notes": "Near-duplicate of Veiled headwrap (head-08), with a larger exposed scalp crescent. Prefer retaining one corrected version; do not remove saved ID until migration considered.",
+      "issues": [
+        "distinctiveness",
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        52,
+        20,
+        143,
+        136
+      ]
+    },
+    "head-14": {
+      "grade": "keep",
+      "notes": "Strong gold trim and side drapes; check face on animation.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        153,
+        146
+      ]
+    },
+    "head-15": {
+      "grade": "keep",
+      "notes": "Feather and brim give clear silhouette; check open hair.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        30,
+        -7,
+        180,
+        136
+      ]
+    },
+    "head-16": {
+      "grade": "keep",
+      "notes": "Clean deep hood and scarf collar.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        47,
+        12,
+        153,
+        144
+      ]
+    },
+    "armor-01": {
+      "grade": "keep",
+      "notes": "Coherent plate silhouette and shoulder placement.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-02": {
+      "grade": "keep",
+      "notes": "Good neutral baseline; recognizable leather.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-03": {
+      "grade": "keep",
+      "notes": "Shoulder and scale accents coherent.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-04": {
+      "grade": "keep",
+      "notes": "Readable padded sleeves; inspect arm swing.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-05": {
+      "grade": "keep",
+      "notes": "Distinct tabard with clean chest and skirt.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-06": {
+      "grade": "keep",
+      "notes": "Clear layered blue and gold cloth.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-07": {
+      "grade": "keep",
+      "notes": "Gold embroidery and silhouette consistent.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-08": {
+      "grade": "keep",
+      "notes": "Strong fur contrast and waist.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-09": {
+      "grade": "keep",
+      "notes": "Studs and waist legibility good.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-10": {
+      "grade": "rework",
+      "notes": "Near arm opening reads as an unfilled dark crescent; check sleeve clip against arm in movement and repaint seam if necessary.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-11": {
+      "grade": "keep",
+      "notes": "Clear asymmetrical mantle; check overlap with outerwear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-12": {
+      "grade": "keep",
+      "notes": "Coherent robe embroidery, distinct collar.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-13": {
+      "grade": "keep",
+      "notes": "Plate and lower scale panels readable.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-14": {
+      "grade": "keep",
+      "notes": "Good leather and scarf contrast.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-15": {
+      "grade": "keep",
+      "notes": "Epaulettes distinctive even at battle scale.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "armor-16": {
+      "grade": "keep",
+      "notes": "Cream and gold cloth reads well.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        53,
+        119,
+        132,
+        94
+      ]
+    },
+    "outer-01": {
+      "grade": "keep",
+      "notes": "Distinct gem and hood mantle; combined slot appropriate.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        8,
+        157,
+        176
+      ]
+    },
+    "outer-02": {
+      "grade": "keep",
+      "notes": "Clear winter fur and clasp; inspect hand coverage in attack.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        39,
+        4,
+        165,
+        184
+      ]
+    },
+    "outer-03": {
+      "grade": "keep",
+      "notes": "Readable cloth wrap.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-04": {
+      "grade": "keep",
+      "notes": "High collar and trim fit neck.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-05": {
+      "grade": "keep",
+      "notes": "Layered trim matches style.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-06": {
+      "grade": "keep",
+      "notes": "Distinct fur shoulder silhouette.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-07": {
+      "grade": "keep",
+      "notes": "Plate shoulders read well.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-08": {
+      "grade": "keep",
+      "notes": "Leaf silhouette distinctive and color separation good.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-09": {
+      "grade": "keep",
+      "notes": "Tattered lower silhouette clear; inspect split tail during motion.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-10": {
+      "grade": "keep",
+      "notes": "Coherent cape and trim.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-11": {
+      "grade": "keep",
+      "notes": "Coin scarf distinctive at enlarged scale.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-12": {
+      "grade": "keep",
+      "notes": "Metal and fur material separation clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-13": {
+      "grade": "keep",
+      "notes": "Stripe accents clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-14": {
+      "grade": "keep",
+      "notes": "Readable lamellar panels.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-15": {
+      "grade": "keep",
+      "notes": "Cream and gold stole fits collar.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "outer-16": {
+      "grade": "keep",
+      "notes": "Metal shoulder panels and chain clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        119,
+        146,
+        94
+      ]
+    },
+    "hair-01": {
+      "grade": "keep",
+      "notes": "Short textured silhouette aligns with scalp.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        148,
+        130
+      ]
+    },
+    "hair-02": {
+      "grade": "keep",
+      "notes": "Side sweep frames face.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        4,
+        148,
+        123
+      ]
+    },
+    "hair-03": {
+      "grade": "keep",
+      "notes": "Distinct tousled silhouette.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        3,
+        150,
+        126
+      ]
+    },
+    "hair-04": {
+      "grade": "keep",
+      "notes": "Fringe intentionally covers upper eye; verify selected eye variants.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        45,
+        6,
+        148,
+        119
+      ]
+    },
+    "hair-05": {
+      "grade": "rework",
+      "notes": "Light gray triangular sliver beside rear ear disrupts hair edge; inspect raw alpha and erase or recolor stray patch.",
+      "issues": [
+        "clipping",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        38,
+        -3,
+        155,
+        143
+      ]
+    },
+    "hair-06": {
+      "grade": "rework",
+      "notes": "Small gray wedge at lower rear hairline; clean rear edge and compare with swept back.",
+      "issues": [
+        "clipping",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        3,
+        151,
+        139
+      ]
+    },
+    "hair-07": {
+      "grade": "keep",
+      "notes": "Swept back reads clearly.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        42,
+        3,
+        151,
+        131
+      ]
+    },
+    "hair-08": {
+      "grade": "keep",
+      "notes": "Bob frames face well.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        43,
+        6,
+        150,
+        128
+      ]
+    },
+    "hair-09": {
+      "grade": "keep",
+      "notes": "Long straight silhouette fits, verify shoulder overlap.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        49,
+        6,
+        144,
+        161
+      ]
+    },
+    "hair-10": {
+      "grade": "keep",
+      "notes": "Wavy hair silhouette distinct.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        39,
+        4,
+        154,
+        148
+      ]
+    },
+    "hair-11": {
+      "grade": "refit",
+      "notes": "Ponytail extends substantially behind miniature; trial modest reduction while keeping front hairline aligned.",
+      "issues": [
+        "proportion"
+      ],
+      "fit": {
+        "dx": 3,
+        "dy": 0,
+        "scale": 95
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        16,
+        -3,
+        181,
+        154
+      ]
+    },
+    "hair-12": {
+      "grade": "rework",
+      "notes": "Braid crosses weapon and near arm; isolate forward braid from rear hair and test draw order or reshape tip.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        48,
+        4,
+        145,
+        184
+      ]
+    },
+    "hair-13": {
+      "grade": "keep",
+      "notes": "High bun distinct; verify open-hat compatibility.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        26,
+        -6,
+        171,
+        161
+      ]
+    },
+    "hair-14": {
+      "grade": "keep",
+      "notes": "Curly silhouette readable.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        38,
+        4,
+        155,
+        133
+      ]
+    },
+    "hair-15": {
+      "grade": "keep",
+      "notes": "Strong mohawk silhouette; verify scalp edge and hat behavior.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        32,
+        -6,
+        161,
+        159
+      ]
+    },
+    "hair-16": {
+      "grade": "rework",
+      "notes": "Two braids overlap arms/weapon; separate rear and forward strands or shorten lower tips; test animation.",
+      "issues": [
+        "clipping",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        40,
+        15,
+        156,
+        169
+      ]
+    },
+    "eyes-01": {
+      "grade": "keep",
+      "notes": "Readable brows and two eyes; strong reference for default eyes.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        29
+      ]
+    },
+    "eyes-02": {
+      "grade": "keep",
+      "notes": "Determined expression clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-03": {
+      "grade": "keep",
+      "notes": "Calm half-lidded eyes coherent.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        22
+      ]
+    },
+    "eyes-04": {
+      "grade": "keep",
+      "notes": "Sharp expression clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        25
+      ]
+    },
+    "eyes-05": {
+      "grade": "retire",
+      "notes": "Close to determined/fierce eye shapes; retain best representative and evaluate duplicate in context.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-06": {
+      "grade": "keep",
+      "notes": "Wide rounded eyes distinct.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        33
+      ]
+    },
+    "eyes-07": {
+      "grade": "keep",
+      "notes": "Cheerful closed eyes distinct.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        25
+      ]
+    },
+    "eyes-08": {
+      "grade": "keep",
+      "notes": "Asymmetrical skeptical expression readable.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        30
+      ]
+    },
+    "eyes-09": {
+      "grade": "keep",
+      "notes": "Sleepy eyes distinctive.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-10": {
+      "grade": "keep",
+      "notes": "Unimpressed expression recognizable.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        27
+      ]
+    },
+    "eyes-11": {
+      "grade": "keep",
+      "notes": "Surprised accent marks deliberate; test headwear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        32
+      ]
+    },
+    "eyes-12": {
+      "grade": "keep",
+      "notes": "Worried eyebrows clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        28
+      ]
+    },
+    "eyes-13": {
+      "grade": "retire",
+      "notes": "Near-duplicate of fierce/determined at actual battle scale; candidate only.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        24
+      ]
+    },
+    "eyes-14": {
+      "grade": "keep",
+      "notes": "Sparkle detail differentiates expression enlarged.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        29
+      ]
+    },
+    "eyes-15": {
+      "grade": "keep",
+      "notes": "Squeezed shut expression clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        20
+      ]
+    },
+    "eyes-16": {
+      "grade": "keep",
+      "notes": "Arcane shapes offer unique cosmetic identity.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        132,
+        72,
+        43,
+        30
+      ]
+    },
+    "mouth-01": {
+      "grade": "keep",
+      "notes": "Simple neutral line fits.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        5
+      ]
+    },
+    "mouth-02": {
+      "grade": "keep",
+      "notes": "Smile clear.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        8
+      ]
+    },
+    "mouth-03": {
+      "grade": "refit",
+      "notes": "Open laugh sits close to lower chin; shift upward slightly.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        13
+      ]
+    },
+    "mouth-04": {
+      "grade": "refit",
+      "notes": "Toothy grin nearly touches jaw outline; shift upward.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        12
+      ]
+    },
+    "mouth-05": {
+      "grade": "keep",
+      "notes": "Smirk fits.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        9
+      ]
+    },
+    "mouth-06": {
+      "grade": "retire",
+      "notes": "Almost indistinguishable from neutral at battle scale; compare before removing.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "mouth-07": {
+      "grade": "refit",
+      "notes": "Shout lower edge overlaps jaw contour; lift and modestly reduce.",
+      "issues": [
+        "clipping"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -5,
+        "scale": 95
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        16
+      ]
+    },
+    "mouth-08": {
+      "grade": "refit",
+      "notes": "Open smile sits low on jaw; lift.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        14
+      ]
+    },
+    "mouth-09": {
+      "grade": "keep",
+      "notes": "Frown readable in preview.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "mouth-10": {
+      "grade": "keep",
+      "notes": "Uneasy squiggle distinctive.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        5
+      ]
+    },
+    "mouth-11": {
+      "grade": "refit",
+      "notes": "Clenched teeth sit close to jaw outline; lift.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        11
+      ]
+    },
+    "mouth-12": {
+      "grade": "keep",
+      "notes": "Small surprised O fits.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        153,
+        108,
+        10,
+        12
+      ]
+    },
+    "mouth-13": {
+      "grade": "refit",
+      "notes": "Grimace bottom nearly contacts chin; lift.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        12
+      ]
+    },
+    "mouth-14": {
+      "grade": "refit",
+      "notes": "Fanged grin low against jaw; lift.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -4,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        13
+      ]
+    },
+    "mouth-15": {
+      "grade": "retire",
+      "notes": "Wry smile effectively duplicates smirk; compare context before removing.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        9
+      ]
+    },
+    "mouth-16": {
+      "grade": "keep",
+      "notes": "Pout differs from neutral on enlarged preview.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        148,
+        108,
+        20,
+        7
+      ]
+    },
+    "beard-01": {
+      "grade": "keep",
+      "notes": "Stubble follows jaw.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        84,
+        88,
+        100,
+        57
+      ]
+    },
+    "beard-02": {
+      "grade": "keep",
+      "notes": "Short beard follows chin.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        84,
+        88,
+        100,
+        57
+      ]
+    },
+    "beard-03": {
+      "grade": "keep",
+      "notes": "Squared beard fits; mouth check needed.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        84,
+        88,
+        100,
+        63
+      ]
+    },
+    "beard-04": {
+      "grade": "keep",
+      "notes": "Bushy beard silhouette distinctive; verify helmet.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        74,
+        88,
+        110,
+        73
+      ]
+    },
+    "beard-05": {
+      "grade": "rework",
+      "notes": "Long beard covers much of weapon and torso; shorten lower mass or split foreground segment; preserve tapered silhouette.",
+      "issues": [
+        "clipping",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        74,
+        88,
+        110,
+        99
+      ]
+    },
+    "beard-06": {
+      "grade": "rework",
+      "notes": "Braid covers dagger and torso; use a shorter tip or segmented layer to preserve hand and weapon.",
+      "issues": [
+        "clipping",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        79,
+        88,
+        105,
+        102
+      ]
+    },
+    "beard-07": {
+      "grade": "keep",
+      "notes": "Chinstrap conforms to jaw.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        90,
+        88,
+        94,
+        57
+      ]
+    },
+    "beard-08": {
+      "grade": "rework",
+      "notes": "Small goatee includes a dark curved strip from ear across jaw. Remove stray strip if not intentional, preserve chin tuft.",
+      "issues": [
+        "clipping",
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        94,
+        88,
+        90,
+        55
+      ]
+    },
+    "beard-09": {
+      "grade": "refit",
+      "notes": "Van Dyke moustache sits near jaw and projects forward; lift and slightly narrow.",
+      "issues": [
+        "attachment",
+        "proportion"
+      ],
+      "fit": {
+        "dx": -2,
+        "dy": -5,
+        "scale": 95
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        128,
+        104,
+        61,
+        50
+      ]
+    },
+    "beard-10": {
+      "grade": "refit",
+      "notes": "Classic moustache positioned like a chin moustache; move up.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -7,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        134,
+        104,
+        49,
+        17
+      ]
+    },
+    "beard-11": {
+      "grade": "refit",
+      "notes": "Handlebar sits on lower face; move up.",
+      "issues": [
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -7,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        134,
+        104,
+        49,
+        20
+      ]
+    },
+    "beard-12": {
+      "grade": "refit",
+      "notes": "Walrus moustache hangs below chin; lift and slightly reduce.",
+      "issues": [
+        "attachment",
+        "proportion"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": -8,
+        "scale": 95
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        133,
+        104,
+        51,
+        29
+      ]
+    },
+    "beard-13": {
+      "grade": "keep",
+      "notes": "Sideburn silhouette follows ear and jaw.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        79,
+        88,
+        105,
+        58
+      ]
+    },
+    "beard-14": {
+      "grade": "keep",
+      "notes": "Short sideburns distinguishable in close view.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        84,
+        88,
+        100,
+        47
+      ]
+    },
+    "beard-15": {
+      "grade": "retire",
+      "notes": "Near-duplicate of Van Dyke with little battle-scale distinction; preserve ID pending review.",
+      "issues": [
+        "distinctiveness"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        129,
+        104,
+        59,
+        46
+      ]
+    },
+    "beard-16": {
+      "grade": "keep",
+      "notes": "Rugged beard follows jaw.",
+      "issues": [],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        83,
+        88,
+        101,
+        54
+      ]
+    },
+    "hair-17": {
+      "grade": "rework",
+      "notes": "Crew cut reads as a flat brown cap with hard uniform edge. Add sparse matching cel texture and soften hairline while preserving shape.",
+      "issues": [
+        "shading",
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": [
+        61,
+        17,
+        131,
+        89
+      ]
+    },
+    "default": {
+      "grade": "rework",
+      "notes": "Classic default fallback eyes form hard T-shaped blocks, no default mouth; shared renderer issue rather than atlas. Use existing expression art or redesign default eye marks; preserve head geometry.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "withered": {
+      "grade": "rework",
+      "notes": "Faceted polygon face and square luminous eyes differ from organic thick-outlined equipment. Rebuild contours and expression in shared style while preserving undead identity.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "skeletal": {
+      "grade": "rework",
+      "notes": "Skull shape readable but flat angular teeth and thin contour clash with chunky equipment; strengthen line weight and simplify jaw.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "furry": {
+      "grade": "rework",
+      "notes": "Strong silhouette, but angular muzzle/ears and square eyes differ from rounded painted style; improve seam at head and tail, check hood clearance.",
+      "issues": [
+        "outline",
+        "shading",
+        "attachment"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "spectral": {
+      "grade": "rework",
+      "notes": "Essentially a recolored Withered silhouette. Differentiate spectral identity with authored contour and expression, consistent outline.",
+      "issues": [
+        "distinctiveness",
+        "outline"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    },
+    "construct": {
+      "grade": "rework",
+      "notes": "Robot identity clear but angular head is flatter than surrounding equipment; refine contour and lighting with existing art direction.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
+      "fit": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 100
+      },
+      "pins": [],
+      "verified": false,
+      "baseline": null
+    }
+  }
+}
