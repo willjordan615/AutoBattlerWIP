@@ -505,3 +505,18 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsStandingsDialog .champion-dialog-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;padding:8px 14px;border-top:1px solid var(--ui-divider)}
 #championsStandingsDialog form{margin:0}#championsStandingsDialog .champion-dialog-footer button{width:100%;margin:0;min-height:44px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-line);box-shadow:var(--ui-bevel)}
 @media(max-height:460px){#championsStandingsTitle{font-size:18px}#championsStandingsDialog .champion-dialog-header{padding:6px 12px}#championsStandingsDialog p{font-size:11px}#layout .champions-menu-strip .champions-translucent-column{max-height:28vh}}
+
+/* Champions stable is a menu viewport scene, not a modal document. */
+#championsPanel[hidden]{display:none!important}
+#layout[data-champion-stable=true] #choices,#layout[data-champion-stable=true] #soloResume,#layout[data-champion-stable=true] #recognitionMenu,#layout[data-champion-stable=true] #phaseTitle,#layout[data-champion-stable=true] #phaseInfo{display:none!important}
+#layout[data-champion-stable=true] #championsPanel{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ui-text)}
+.champion-stable-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.champion-stable-top strong{font:600 16px/1.2 var(--heading);color:var(--ui-gold)}
+#championsPanel p{margin:2px 0;font-size:11px;line-height:1.25}.champion-team-tabs,.champion-fighter-tabs,.champion-stable-actions{display:flex;gap:4px;flex-wrap:wrap}
+#championsPanel button{min-height:32px;margin:0;padding:4px 6px;border:1px solid var(--ui-line);border-radius:4px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-size:11px;font-weight:650}
+#championsPanel button[aria-pressed=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
+#championsPanel button:disabled{opacity:.5}#championsPanel button.champion-nominate{background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
+.champion-team-tabs button,.champion-fighter-tabs button,.champion-stable-actions button{flex:1 1 auto}.champion-team-tabs small{display:block;font-size:9px;font-weight:500;letter-spacing:normal}
+.champion-selected-team{display:flex;flex-direction:column;gap:4px;margin-top:4px}.champion-module-chips{display:flex;flex-wrap:wrap;gap:3px;min-height:22px;max-height:70px;overflow:auto;align-content:flex-start}
+.champion-module-chips .module-chip{font-size:10px;line-height:1.2;letter-spacing:normal;padding:2px 4px;white-space:nowrap}
+#championsPanel details>summary{padding:3px 0;font-size:11px;color:var(--ui-gold)}#championsPanel .champion-reward .round-stat{gap:4px}
+#layout[data-champion-stable=true] #menuArena #arena{cursor:pointer}
