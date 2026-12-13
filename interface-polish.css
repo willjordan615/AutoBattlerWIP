@@ -581,3 +581,16 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 /* Round outcome remains readable while the arena clears for the next bout. */
 #layout .champions-menu-strip .champions-round-result{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);max-width:72%;width:max-content;padding:4px 12px;border:1px solid var(--ui-line);border-radius:4px;background:var(--surface-grain),var(--ui-control);color:var(--ui-gold);font:600 13px/1.2 var(--heading);text-align:center;box-shadow:var(--ui-bevel);pointer-events:none}
 #layout .champions-menu-strip .champions-round-result[hidden]{display:none}
+
+/* Compact Armory-style spectator cycling: 28px arrows, quiet central selector and disclosure. */
+#layout .champions-menu-strip .champions-menu-controls{gap:3px;padding:2px 0;align-items:center;justify-content:center}
+#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{width:28px;height:27px;min-height:27px;padding:0;margin:0;border-radius:4px;font:600 17px/1 system-ui;background:var(--surface-grain),var(--ui-control);box-shadow:inset 0 1px #ffffff16}
+#layout .champions-menu-strip .champions-menu-controls .champions-watch-select{height:27px;min-height:27px;max-width:166px;padding:1px 4px;border-radius:4px;font:600 11px/1.1 var(--heading);box-shadow:inset 0 1px #ffffff16;text-overflow:ellipsis}
+#layout .champions-menu-strip .champions-standings-details{flex:none}
+#layout .champions-menu-strip .champions-standings-details>summary{display:flex;align-items:center;gap:3px;list-style:none;cursor:pointer;min-height:27px;height:27px;padding:2px 5px;border:1px solid transparent;border-radius:4px;background:#171c2040;box-shadow:none;color:var(--ui-muted);font:600 11px/1 var(--heading)}
+#layout .champions-menu-strip .champions-standings-details>summary::-webkit-details-marker{display:none}
+#layout .champions-menu-strip .champions-standings-details>summary::after{content:'▾';font:12px/1 system-ui}
+#layout .champions-menu-strip .champions-standings-details[open]>summary{background:#171c2060;color:var(--ui-gold);border-color:transparent;box-shadow:none}
+#layout .champions-menu-strip .champions-standings-details[open]>summary::after{content:'▴'}
+#layout .champions-menu-strip .champions-menu-controls .champions-nav-button:not(:disabled):active{border-color:var(--ui-gold);box-shadow:inset 0 2px 4px #10171999}
+@media(max-width:350px){#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{width:24px}#layout .champions-menu-strip .champions-menu-controls .champions-watch-select{max-width:140px}}
