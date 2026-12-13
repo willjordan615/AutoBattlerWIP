@@ -41,17 +41,20 @@ def pack(recipe,out):
                 old=before.getchannel('A').point(lambda a:255 if a>=128 else 0).getbbox()
                 new=crop.getchannel('A').point(lambda a:255 if a>=128 else 0).getbbox()
                 require(old and new,'Empty cell')
-                standard=max(4,round(max(w,h)*.12))
-                exception=layer.get('boundsExceptions',{}).get(','.join(map(str,rect)))
-                limits=[standard]*4
-                if exception:
-                    limits=exception['maxDelta']
-                    require(len(limits)==4 and all(isinstance(v,int) and 0<=v<=16 for v in limits) and bool(exception.get('reason')),'Invalid documented envelope exception')
-                    # Rear boundary may move inward, never outward beyond the default allowance.
-                    require(new[0]>=old[0]-standard,'Rear skull expanded beyond source')
-                require(all(abs(a-b)<=lim for a,b,lim in zip(old,new,limits)),f'Silhouette outside safe envelope {rect}: {old} -> {new}; allowed {limits}')
+                # Original silhouettes are diagnostic evidence, not a fit contract.
+                # Keep actual packed cells intact; art quality is judged in the assembled renderer.
+                delta=[b-a for a,b in zip(old,new)]
+                old_area=sum(v>=128 for v in before.getchannel('A').getdata())
+                new_area=sum(v>=128 for v in crop.getchannel('A').getdata())
+                diagnostics=[]
+                if max(map(abs,delta))>max(4,round(max(w,h)*.12)):
+                    diagnostics.append('substantial-silhouette-change')
+                if new_area<old_area*.65 or new_area>old_area*1.45:
+                    diagnostics.append('substantial-coverage-change')
+                if new[0]==0 or new[1]==0 or new[2]==w or new[3]==h:
+                    diagnostics.append('opaque-art-touches-cell-edge')
                 result.paste(crop,(x,y)); occupied.paste(255,box)
-                cells.append(dict(rect=rect,oldBounds=old,newBounds=new,source=layer['source']))
+                cells.append(dict(rect=rect,oldBounds=old,newBounds=new,boundsDelta=delta,oldArea=old_area,newArea=new_area,diagnostics=diagnostics,source=layer['source']))
         target=out/name
         if target.suffix=='.webp': result.save(target,lossless=True,exact=True,method=6)
         else: result.save(target)
@@ -66,4 +69,4 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('recipe',type=Path); p.add_argument('out',type=Path)
     a=p.parse_args(); rows=pack(json.loads(a.recipe.read_text()),a.out)
-    print('ARMORY_REMASTER_PACK '+json.dumps([dict(path=r['path'],sha=r['gitBlobSha'],cells=len(r['cells'])) for r in rows]))
+    print('ARMORY_REMASTER_PACK '+json.dumps([dict(path=r['path'],sha=r['gitBlobSha'],cells=len(r['cells']),advisories=sum(bool(c['diagnostics']) for c in r['cells'])) for r in rows]))

@@ -4,7 +4,7 @@ Owner-approved Armory style anchor: the original Rabble Rumble title art. This s
 
 ![Official Rabble Rumble logo style anchor](../../assets/art/loader/title.webp)
 
-Exact Git blob 50b767ba378ce5e9d46a0b5586c5f6a52d9fcc2c matches the owner's uploaded WebP. The logo's knight, winged archer, wizard and hooded rogue are aesthetic references, not flattened runtime sprites. Existing measured paperdoll geometry remains the fit authority. The prior lineup is historical inspiration only.
+Exact Git blob 50b767ba378ce5e9d46a0b5586c5f6a52d9fcc2c matches the owner's uploaded WebP. The logo's knight, winged archer, wizard and hooded rogue are aesthetic references, not flattened runtime sprites. The existing paperdoll rig supplies the animation contract, not an aesthetic silhouette constraint. For a quality remaster, follow the [binding character remaster override](character-art-production.md#character-quality-remaster-binding-override). The prior lineup is historical inspiration only.
 
 ## Visual recipe
 - Compact fantasy tabletop figures, slightly oversized heads, short broad torsos, short chunky limbs, simple hands and boots. Roughly 2–2.5 heads tall excluding base is a guide, not a rigid rule. No realistic or elongated anatomy.
@@ -22,7 +22,7 @@ Team color should be conspicuous in most visible equipment and apparel: design s
 
 ## Repeatable production
 Text-only brief: "Original 2D fantasy tabletop miniature game art, clean bold cartoon style, slightly oversized heads with tiny dark slit eyes, compact bodies, short chunky limbs, iconic oversized fantasy props, strong charcoal contours, broad warm color masses with selective cel shading, cream highlights and restrained painterly variation. Consistent three-quarter perspective, readable at tiny mobile scale. Separate interchangeable costume and identity layers with clean alpha and concealed seams. Broad intentional team-tintable surfaces. No baked bases or backgrounds. Favor shape language over texture detail."
-Use the simplest shared rig supporting intended poses and independent cosmetics. Split joints only when motion requires them. Reuse architecture/editor, not legacy geometry. Freeze measured neutral silhouettes, pivots, sockets, layers and compatibility before expanding. Generate directly usable isolated parts; no inventory icons substituted for fitted clothing.
+Use the simplest shared rig supporting intended poses and independent cosmetics. Split joints only when motion requires them. Reuse architecture/editor, not legacy geometry. Establish a visually accepted base and fitted representative outfits before bulk expansion. Preserve existing motion behavior; allow deliberate silhouette and local fitting changes during remastering. Generate directly usable isolated parts; no inventory icons substituted for fitted clothing.
 
 First assemble one complete stylized base, playable outfit and mixed combinations using actual packed assets. Compare enlarged and at measured live mobile scale to approved aesthetic. Validate with [character animation](../../.agents/skills/character-animation/SKILL.md), not arbitrary oscillation. Reject noisy art, weak silhouettes, bad fit, muted ownership, and poor motion. Expand the shared catalog only after the foundation works. Retain the single shared Armory rig and simple token fallback; user visual acceptance governs default promotion. No engine or particle rewrite.
 

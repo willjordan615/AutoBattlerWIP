@@ -46,18 +46,7 @@
               66,
               68
             ]
-          ],
-          "boundsExceptions": {
-            "3,3,68,69": {
-              "maxDelta": [
-                16,
-                8,
-                8,
-                8
-              ],
-              "reason": "Owner-requested rear-skull narrowing to prevent helmet and hood overhang; front face, top, chin and neck remain constrained."
-            }
-          }
+          ]
         }
       ]
     }
