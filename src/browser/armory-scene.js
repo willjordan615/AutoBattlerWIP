@@ -2,7 +2,7 @@ import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-12-cham
 import {openingViewportGeometry} from './match-intro.js?v=2026-12-12-champions-rewards-611';
 import {sweepRectangle} from './portrait-camera.js?v=2026-12-12-champions-rewards-611';
 import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
-const SWEEP_MS=380;
+const SWEEP_MS=220;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 // The Armory is a menu scene, not a navigation destination. Its existing
@@ -73,8 +73,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  dock.className='armory-catalog-dock';scroll.className='armory-catalog-scroll';dock.setAttribute('aria-label','Customize fighter');
  const top=$('armory-fighter-top'),bottom=$('armory-fighter-bottom'),actions=bottom.querySelector('.armory-actions');
  scroll.append(top,bottom);dock.append(scroll,actions);panel.append(dock);
- const menu=canvas.parentElement;
- decision.append(element);
+ const menu=layout.querySelector('#menuArena');
+ element.inert=true;decision.append(element);
  let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1;
  const ctx=canvas.getContext('2d');
  function measure(){
@@ -138,7 +138,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    for(const [child] of previousChildren){child.inert=true;child.style.visibility='hidden';}
    menuChildren=[...menu.children].filter(child=>child!==canvas).map(child=>[child,child.inert,child.style.visibility]);
    for(const [child] of menuChildren){child.inert=true;child.style.visibility='hidden';}
-   layout.append(element);layout.dataset.armory='true';measure();started=performance.now();active=true;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
+   layout.append(element);layout.dataset.armory='true';measure();started=performance.now();active=true;element.inert=false;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
   },
   beginExit(){if(exitFrom===null){exitFrom=lastProgress;element.inert=true;}},
   get playing(){return !!fighter?.playing||active&&exitFrom===null&&lastProgress<1;},
