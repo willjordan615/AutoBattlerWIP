@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-12-champions-610';
-import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-12-champions-610';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-12-champions-610';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-12-champions-610';
-import {ARMORY} from './armory-data.js?v=2026-12-12-champions-610';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-12-champions-610';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-12-champions-rewards-611';
+import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-12-champions-rewards-611';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-12-champions-rewards-611';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-12-champions-rewards-611';
+import {ARMORY} from './armory-data.js?v=2026-12-12-champions-rewards-611';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-12-champions-rewards-611';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

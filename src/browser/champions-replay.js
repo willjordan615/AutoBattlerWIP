@@ -1,13 +1,13 @@
 // Scheduled Champions Day spectator: uses the same simulation and arena renderer as normal combat.
-import {championBattle,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-12-champions-610';
+import {championBattle,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-12-champions-rewards-611';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-12-champions-610';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-610';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-12-champions-610';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-champions-610';
-import {drawArena} from './arena-renderer.js?v=2026-12-12-champions-610';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-champions-610';
-import {visualCue} from './visual-cues.js?v=2026-12-12-champions-610';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-12-champions-rewards-611';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-rewards-611';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-12-champions-rewards-611';
+import {drawArena} from './arena-renderer.js?v=2026-12-12-champions-rewards-611';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-12-champions-rewards-611';
+import {visualCue} from './visual-cues.js?v=2026-12-12-champions-rewards-611';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='';
