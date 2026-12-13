@@ -76,3 +76,17 @@ test('identical privileged secrets fail closed',async t=>{
  assert.equal((await fetch(base+'/api/admin/feedback',{headers})).status,401);
  assert.equal((await fetch(base+'/api/agents/feedback',{method:'POST',headers,body:JSON.stringify({category:'bug',message:'example'})})).status,401);
 });
+
+test('developer viewer is a static shell and category-filtered feedback stays private',async t=>{
+ const admin='f'.repeat(40),server=createApp({feedbackAdminToken:admin});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const shell=await fetch(base+'/feedback-admin.html');assert.equal(shell.status,200);assert.match(await shell.text(),/Developer access key/);
+ const script=await fetch(base+'/src/feedback-admin.js');assert.equal(script.status,200);const js=await script.text();assert.match(js,/body\.textContent=row\.message/);assert.doesNotMatch(js,/innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage/);
+ for(const category of ['balance','bug'])assert.equal((await fetch(base+'/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,message:'report'})})).status,201);
+ const path=base+'/api/admin/feedback?category=bug';
+ assert.equal((await fetch(path)).status,401);
+ const headers={Authorization:'Bearer '+admin};
+ const response=await fetch(path,{headers});assert.equal(response.status,200);const data=await response.json();assert.equal(data.rows.length,1);assert.equal(data.rows[0].category,'bug');
+ assert.equal((await fetch(base+'/api/admin/feedback?category=unknown',{headers})).status,400);
+});

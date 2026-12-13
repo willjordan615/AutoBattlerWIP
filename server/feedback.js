@@ -15,7 +15,7 @@ export function openFeedback(db,{now=Date.now}={}){
  const insert=db.prepare('INSERT INTO playtest_feedback(submitted_at,source,category,message,build) VALUES(?,?,?,?,?)');
  const expire=db.prepare('DELETE FROM playtest_feedback WHERE submitted_at<?');
  const trim=db.prepare('DELETE FROM playtest_feedback WHERE id IN (SELECT id FROM playtest_feedback ORDER BY id DESC LIMIT -1 OFFSET ?)');
- const list=db.prepare('SELECT id,submitted_at,source,category,message,build FROM playtest_feedback WHERE id<? AND (? IS NULL OR source=?) ORDER BY id DESC LIMIT ?');
+ const list=db.prepare('SELECT id,submitted_at,source,category,message,build FROM playtest_feedback WHERE id<? AND (? IS NULL OR source=?) AND (? IS NULL OR category=?) ORDER BY id DESC LIMIT ?');
  const cleanup=()=>{expire.run(now()-RETENTION);trim.run(MAX_ROWS);};
  function submit(source,input){
   if(!['human','agent'].includes(source)||!input||Object.getPrototypeOf(input)!==Object.prototype||!Object.hasOwn(input,'category')||!Object.hasOwn(input,'message')||Object.keys(input).some(k=>!['category','message','build'].includes(k))||!FEEDBACK_CATEGORIES.includes(input.category)||typeof input.message!=='string')return null;
@@ -28,9 +28,9 @@ export function openFeedback(db,{now=Date.now}={}){
   const r=insert.run(now(),source,input.category,message,build);trim.run(MAX_ROWS);
   return {id:Number(r.lastInsertRowid)};
  }
- function read({source=null,before=Number.MAX_SAFE_INTEGER,limit=50}={}){
-  if((source!==null&&!['human','agent'].includes(source))||!Number.isSafeInteger(before)||before<1||!Number.isSafeInteger(limit)||limit<1||limit>100)return null;
-  cleanup();return list.all(before,source,source,limit);
+ function read({source=null,category=null,before=Number.MAX_SAFE_INTEGER,limit=50}={}){
+  if((source!==null&&!['human','agent'].includes(source))||(category!==null&&!FEEDBACK_CATEGORIES.includes(category))||!Number.isSafeInteger(before)||before<1||!Number.isSafeInteger(limit)||limit<1||limit>100)return null;
+  cleanup();return list.all(before,source,source,category,category,limit);
  }
  return {submit,read,cleanup};
 }
