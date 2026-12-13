@@ -176,9 +176,10 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const arenaRect={left:focusRect.left+(focusRect.width-720*fit)/2,top:focusRect.top+(focusRect.height-worldHeight*fit)/2,width:720*fit,height:worldHeight*fit};
   const goal=arenas?arenaRect:target;
   const modeView=arenaFrom?sweepRectangle(arenaFrom,goal,arenaProgress):goal;
-  const v=openingViewportGeometry(from,modeView,p,reducedMotion()&&exitFrom===null),surface=v.surface,rect=v.rect,container=bounds(menu);
+  const surface=openingViewportGeometry(from,target,1).surface,rect=sweepRectangle(from,modeView,p),container=bounds(menu);
+  const clip=[rect.top-surface.top,surface.left+surface.width-rect.left-rect.width,surface.top+surface.height-rect.top-rect.height,rect.left-surface.left].map(n=>Math.max(0,n));
   lastView=rect;
-  Object.assign(canvas.style,{left:(surface.left-container.left)+'px',top:(surface.top-container.top)+'px',width:surface.width+'px',height:surface.height+'px',clipPath:'inset('+v.clip.map(n=>n.toFixed(3)+'px').join(' ')+' round 5px)'});
+  Object.assign(canvas.style,{left:(surface.left-container.left)+'px',top:(surface.top-container.top)+'px',width:surface.width+'px',height:surface.height+'px',clipPath:'inset('+clip.map(n=>n.toFixed(3)+'px').join(' ')+' round 5px)'});
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
   canvas.dataset.armorySweep=String(p);canvas.dataset.armoryVisibleRect=JSON.stringify([rect.left,rect.top,rect.width,rect.height]);
   if(arenas){
