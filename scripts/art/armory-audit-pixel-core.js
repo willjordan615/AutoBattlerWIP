@@ -28,3 +28,11 @@ export function editPixels({width:w,height:h,art,mask=null},ops){
  }
  return {width:w,height:h,art:a,mask:m};
 }
+
+// Exact changed pixel runs, not the whole crop: preserve even untouched translucent edges.
+export function changedRuns(before,after,w,h){
+ if(before.length!==w*h*4||after.length!==before.length)throw Error('Invalid changed pixel buffers');
+ const runs=[];
+ for(let y=0;y<h;y++){let start=-1;for(let x=0;x<=w;x++){const i=(y*w+x)*4,changed=x<w&&[0,1,2,3].some(k=>before[i+k]!==after[i+k]);if(changed&&start<0)start=x;else if(!changed&&start>=0){runs.push([start,y,x-start]);start=-1;}}}
+ return runs;
+}
