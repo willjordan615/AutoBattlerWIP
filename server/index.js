@@ -18,6 +18,12 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.json':'application/json; charset=utf-8','.ogg':'audio/ogg','.wav':'audio/wav'};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 function json(res,status,value){res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
+// Developer report retrieval is JSON, never HTML. Escape HTML-significant characters
+// on the wire as additional protection against accidental embedding in a page.
+function feedbackJson(res,value){
+ res.writeHead(200,{...headers,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="feedback.json"'});
+ res.end(JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
+}
 async function body(req){
  if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw new QuickError(415,'Expected JSON');
  let n=0,parts=[];
@@ -28,6 +34,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
  let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0};
+ const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
  function feedbackBudget(source,max){const t=Date.now();if(t-feedbackWindow>=60000){feedbackWindow=t;feedbackCounts={human:0,agent:0,admin:0};}if(++feedbackCounts[source]>max)throw new QuickError(429,'Feedback is busy. Try again shortly.');}
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
  const queueListeners=new Set();let lastQueueCount=service.counts().queued,lastQueuePing=Date.now();
@@ -65,16 +72,16 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path==='/api/feedback'||path==='/api/agents/feedback'||path==='/api/admin/feedback'){
     if(path==='/api/admin/feedback'){
      if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
-     if(!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
+     if(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
      feedbackBudget('admin',30);
      const source=url.searchParams.get('source'),before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER),limit=Number(url.searchParams.get('limit')??50);
      const rows=history.feedback.read({source,before,limit});
      if(!rows)throw new QuickError(400,'Invalid feedback query');
-     return json(res,200,{rows,nextBefore:rows.length===limit?rows.at(-1).id:null});
+     return feedbackJson(res,{rows,nextBefore:rows.length===limit?rows.at(-1).id:null});
     }
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     const source=path==='/api/agents/feedback'?'agent':'human';
-    if(source==='agent'&&!validFeedbackToken(req.headers.authorization,agentFeedbackToken))throw new QuickError(401,'Agent authorization required');
+    if(source==='agent'&&(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,agentFeedbackToken)))throw new QuickError(401,'Agent authorization required');
     feedbackBudget(source,source==='agent'?10:20);
     const v=await body(req);
     const report=history.feedback.submit(source,v);

@@ -18,8 +18,11 @@ export function openFeedback(db,{now=Date.now}={}){
  const list=db.prepare('SELECT id,submitted_at,source,category,message,build FROM playtest_feedback WHERE id<? AND (? IS NULL OR source=?) ORDER BY id DESC LIMIT ?');
  const cleanup=()=>{expire.run(now()-RETENTION);trim.run(MAX_ROWS);};
  function submit(source,input){
-  if(!['human','agent'].includes(source)||!input||Object.keys(input).some(k=>!['category','message','build'].includes(k))||!FEEDBACK_CATEGORIES.includes(input.category)||typeof input.message!=='string')return null;
-  const message=input.message.trim(),build=input.build??'';
+  if(!['human','agent'].includes(source)||!input||Object.getPrototypeOf(input)!==Object.prototype||!Object.hasOwn(input,'category')||!Object.hasOwn(input,'message')||Object.keys(input).some(k=>!['category','message','build'].includes(k))||!FEEDBACK_CATEGORIES.includes(input.category)||typeof input.message!=='string')return null;
+   // Treat the body as data only. Do not interpret or strip HTML or programming syntax.
+  // Reject invisible control characters that can forge terminal output or disguise text.
+  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(input.message))return null;
+  const message=input.message.replace(/\r\n?/g,'\n').trim(),build=Object.hasOwn(input,'build')?input.build:'';
   if(!message||message.length>1000||Buffer.byteLength(message,'utf8')>1500||typeof build!=='string'||!/^[a-zA-Z0-9._-]{0,64}$/.test(build))return null;
   cleanup();
   const r=insert.run(now(),source,input.category,message,build);trim.run(MAX_ROWS);
