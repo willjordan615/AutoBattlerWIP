@@ -30,30 +30,33 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
 export const HEADWEAR_OCCLUSION=Object.freeze({
- // Coordinates measured in the original item atlas cells, not the rig.
- // The knight's disconnected far cheek is redundant. Keep the crown/near cheek.
- 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],omit:[[[.83,.63],[1,.61],[1,1],[.78,1],[.81,.82]]]},
- 'head-02':{rear:[[[.85,.29],[1,.32],[1,1],[.65,1],[.72,.77],[.76,.59]]]},
- // Brim top stays foreground; the two underside returns do not.
- 'head-03':{rear:[[[.75,.63],[1,.54],[1,1],[.67,1],[.72,.79]],[[0,.85],[.31,.78],[.43,1],[0,1]]]},
- 'head-04':{rear:[[[0,.76],[.15,.69],[.36,.94],[.36,1],[0,1]],[[.82,.61],[1,.60],[1,1],[.70,1],[.70,.90]]]},
- 'head-05':{rear:[[[.86,.32],[1,.32],[1,.83],[.78,.83],[.79,.68],[.83,.50]]]},
- 'head-06':{rear:[[[.87,.53],[1,.51],[1,1],[.78,1],[.84,.76]]]},
- // Plague beak and lens are deliberate foreground coverage; no cut.
+ // Measured cuts on original atlas cells. Preserve the complete foreground
+ // rim, including a real fur ring or mask. Cut only a recognizable rear return.
+ // Knight: the separated far cheek plate is redundant.
+ 'head-01':{head:[[.35,.23],[1,.23],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],omit:[[[.83,.63],[1,.61],[1,1],[.78,1],[.81,.82]]]},
+ // Retain the upper lip of each hood. The lower return is rear fabric.
+ 'head-02':{head:[[0,0],[.83,0],[.93,.34],[.92,.48],[.90,.62],[.90,.75],[.79,.87],[1,1],[0,1]],rear:[[[.87,.48],[1,.43],[1,1],[.65,1],[.72,.77],[.76,.59]]]},
+ // Preserve the continuous brim top and near edge; only the far underside tip.
+ 'head-03':{rear:[[[.84,.70],[1,.62],[1,1],[.74,1],[.77,.83]]]},
+ 'head-04':{rear:[[[.89,.74],[1,.70],[1,1],[.72,1],[.73,.90]]]},
+ // Fur rings frame the face in the foreground. Moving them behind made
+ // broken fur lobes and exposed raw skin. No far-side cut needed.
+ 'head-05':{},
+ 'head-06':{omit:[[[.86,.60],[1,.58],[1,1],[.78,1],[.83,.77]]]},
  'head-07':{},
- 'head-08':{rear:[[[.86,.33],[1,.28],[1,.53],[.83,.53]]]},
- 'head-09':{rear:[[[.81,.52],[1,.47],[1,.66],[.75,.66]]]},
- 'head-10':{rear:[[[.84,.43],[1,.41],[1,1],[.63,1],[.64,.81],[.73,.68]]]},
- 'head-11':{rear:[[[.79,.61],[1,.59],[1,1],[.65,1],[.66,.83],[.74,.72]]]},
- 'head-12':{rear:[[[.86,.35],[1,.33],[1,1],[.69,1],[.68,.82],[.78,.64]]]},
- 'head-13':{rear:[[[.85,.31],[1,.27],[1,.52],[.82,.52]]]},
- 'head-14':{rear:[[[.80,.32],[1,.36],[1,1],[.64,1],[.69,.75],[.74,.49]]]},
- 'head-15':{rear:[[[.78,.44],[1,.40],[1,.73],[.74,.73]],[[.10,.86],[.33,.78],[.45,1],[.08,1]]]},
- 'head-16':{rear:[[[.86,.28],[1,.32],[1,.65],[.75,.65],[.80,.54]]]},
- // Combined hoods retain the original torso-bound transform for both segments;
- // the neck scarf, clasp and lower mantle remain foreground.
- 'outer-01':{rear:[[[.85,.27],[1,.31],[1,.65],[.72,.65],[.77,.51]]]},
- 'outer-02':{rear:[[[.86,.29],[1,.30],[1,.69],[.75,.69],[.79,.51]]]}
+ // Veil fabric and band remain intact; trim rear skull leakage, not face cloth.
+ 'head-08':{head:[[.29,.05],[.49,.01],[.80,.03],[1,.19],[1,1],[0,1],[0,.56],[.20,.46],[.15,.31],[.20,.17]]},
+ 'head-09':{rear:[[[.88,.59],[1,.54],[1,.69],[.81,.69]]]},
+ 'head-10':{head:[[0,0],[.90,0],[.93,.49],[.91,.61],[.88,.76],[.81,.89],[1,1],[0,1]],rear:[[[.87,.59],[1,.54],[1,1],[.66,1],[.68,.83],[.76,.73]]]},
+ 'head-11':{rear:[[[.81,.72],[1,.69],[1,1],[.65,1],[.67,.86],[.74,.76]]]},
+ 'head-12':{head:[[0,0],[.91,0],[.94,.44],[.92,.60],[.91,.77],[.82,.90],[1,1],[0,1]],rear:[[[.87,.57],[1,.53],[1,1],[.69,1],[.68,.82],[.78,.70]]]},
+ 'head-13':{head:[[.29,.04],[.52,0],[.81,.05],[1,.22],[1,1],[0,1],[0,.56],[.19,.45],[.17,.30],[.21,.15]]},
+ 'head-14':{rear:[[[.84,.51],[1,.46],[1,1],[.64,1],[.69,.75],[.78,.61]]]},
+ 'head-15':{rear:[[[.85,.58],[1,.52],[1,.74],[.77,.74]]]},
+ 'head-16':{head:[[0,0],[.84,0],[.93,.31],[.91,.45],[.88,.57],[.90,.69],[1,1],[0,1]],rear:[[[.88,.49],[1,.46],[1,.65],[.75,.65],[.80,.56]]]},
+ // The combined hood's scarf and clasp stay in front; the fur ring is a rim.
+ 'outer-01':{head:[[0,0],[.83,0],[.94,.30],[.92,.43],[.89,.53],[.89,.64],[1,1],[0,1]],rear:[[[.87,.47],[1,.43],[1,.65],[.72,.65],[.77,.53]]]},
+ 'outer-02':{}
 });
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q={...ARMORY.base.poseExamples[p.name],near:armoryLimbPose(p,'near'),far:armoryLimbPose(p,'far')};

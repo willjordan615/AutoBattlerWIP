@@ -116,6 +116,11 @@ test('headwear split follows saved offsets and scales without moving head or lim
   const a=armoryDrawList(plain,'reach'),b=armoryDrawList(changed,'reach');
   const rear=b.find(p=>p.id===item.id&&p.segment==='headRear'),front=b.find(p=>p.id===item.id&&p.segment==='headFront');
   assert.deepEqual(rear.dest,front.dest);assert.equal(rear.headGroup,front.headGroup);
-  assert.deepEqual(a.filter(p=>p.kind==='base'),b.filter(p=>p.kind==='base'));
+  // Equipment-specific head clip may follow the adjusted covering, but
+  // no part rectangle, pivot or motion transform changes.
+  const rig=parts=>parts.filter(p=>p.kind==='base').map(({headFit,...p})=>p);
+  assert.deepEqual(rig(a),rig(b));
+  const ha=a.find(p=>p.partId==='head-3q'),hb=b.find(p=>p.partId==='head-3q');
+  if(HEADWEAR_OCCLUSION[item.id].head){assert.deepEqual(hb.headFit.dest,front.dest);assert.notDeepEqual(ha.headFit.dest,hb.headFit.dest);}
  }
 });
