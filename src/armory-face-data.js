@@ -20,7 +20,26 @@ hair:['Short textured','Side swept','Tousled','Straight fringe','Wild spikes','P
 eyes:['Bright','Determined','Calm','Fierce','Focused','Wide','Cheerful','Skeptical','Sleepy','Unimpressed','Surprised','Worried','Bold','Sparkle','Squeezed shut','Arcane'],
 mouth:['Neutral','Smile','Laugh','Toothy grin','Smirk','Confident','Shout','Open smile','Frown','Uneasy','Clenched','Surprise','Grimace','Fanged grin','Wry smile','Pout'],
 beard:['Stubble','Short full beard','Squared beard','Bushy beard','Long pointed beard','Braided beard','Chinstrap','Small goatee','Van Dyke','Classic mustache','Handlebar','Walrus','Full sideburns','Short sideburns','Imperial goatee','Rugged beard']};
-const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,6,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,-3,181,154],[48,4,145,184],[26,-6,171,161],[38,4,155,133],[32,-6,161,159],[40,15,156,169]];
+const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,0,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,-3,181,154],[48,4,145,184],[26,-12,171,161],[38,4,155,133],[32,-6,161,159],[40,15,156,169]];
+// Far-side locks/tails retain original pixels behind the scalp and face.
+// The complementary front remains above the head. No skin masks or atlas edits.
+export const HAIR_REAR=Object.freeze({
+ 'hair-01':[[[.89,.47],[1,.43],[1,1],[.82,1],[.84,.72]]],
+ 'hair-02':[[[.87,.41],[1,.39],[1,1],[.81,1],[.82,.68]]],
+ 'hair-03':[[[.87,.46],[1,.40],[1,1],[.81,1],[.82,.70]]],
+ 'hair-04':[[[.89,.60],[1,.55],[1,1],[.80,1],[.85,.77]]],
+ 'hair-06':[[[.87,.37],[1,.35],[1,1],[.79,1],[.82,.68]]],
+ 'hair-07':[[[.89,.47],[1,.40],[1,1],[.82,1],[.85,.70]]],
+ 'hair-08':[[[.85,.39],[1,.38],[1,1],[.77,1],[.80,.66]]],
+ 'hair-09':[[[.81,.34],[1,.30],[1,1],[.73,1],[.76,.65]]],
+ 'hair-10':[[[.75,.30],[1,.28],[1,1],[.69,1],[.71,.64]]],
+ 'hair-11':[[[0,0],[.35,0],[.40,.29],[.34,.49],[.30,1],[0,1]],[[.88,.38],[1,.36],[1,1],[.80,1],[.84,.70]]],
+ 'hair-12':[[[.87,.32],[1,.30],[1,1],[.79,1],[.82,.62]]],
+ 'hair-13':[[[.89,.39],[1,.35],[1,1],[.80,1],[.85,.65]]],
+ 'hair-14':[[[.86,.40],[1,.36],[1,1],[.79,1],[.82,.69]]],
+ 'hair-15':[[[.91,.46],[1,.40],[1,1],[.85,1],[.87,.72]]],
+ 'hair-16':[[[.78,.29],[1,.28],[1,1],[.71,1],[.75,.62]]]
+});
 const BEARD_WIDTH=[100,100,100,110,110,105,94,90,61,49,49,51,105,100,59,101];
 function dest(slot,i,rect){
  const [, ,sw,sh]=rect;
@@ -102,11 +121,13 @@ export function faceParts(value,layer='all'){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
  return ['eyes','mouth','hair','beard'].flatMap(slot=>{
   const foreground=slot==='beard'&&!beardBehindHeadwear(value);
-  if(layer==='under'&&foreground||layer==='over'&&!foreground)return [];
+  if(layer==='rear'&&slot!=='hair'||layer==='under'&&foreground||layer==='over'&&!foreground)return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot);let [x,y,w,h]=item.dest;
   if(item.id==='beard-04'&&value?.head==='head-01'&&!['outer-01','outer-02'].includes(value?.outer)){x+=18;y+=3;w-=18;h=Math.round(h*.86);}
-  return [{...item,dest:scaledPieceDest([x,y,w,h],pieceScale(value,slot),[dx,dy])}];
+  const rear=slot==='hair'?HAIR_REAR[item.id]:null;
+  if(layer==='rear'&&!rear)return [];
+  return [{...item,dest:scaledPieceDest([x,y,w,h],pieceScale(value,slot),[dx,dy]),...(layer==='rear'?{clip:rear}:layer==='under'&&rear?{exclude:rear}:{})}];
  });
 }

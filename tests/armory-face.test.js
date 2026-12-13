@@ -141,3 +141,17 @@ test('far-side headwear remains visible outside the face and is not erased',asyn
   }
  }
 });
+
+test('hair rear locks preserve original pixels with matching transforms and face occlusion',async()=>{
+ const {HAIR_REAR}=await import('../src/armory-face-data.js');
+ const {armoryDrawList}=await import('../src/armory-renderer.js');
+ for(const id of Object.keys(HAIR_REAR))for(const head of ['', 'head-04','head-01']){
+  const v={...outfit,head,face:{hair:id,beard:'beard-04',offsets:{hair:[3,-2]}},scales:{hair:105}};
+  const rear=faceParts(v,'rear'),front=faceParts(v,'under').find(p=>p.slot==='hair');
+  const parts=armoryDrawList(v,'wide'),idx=parts.findIndex(p=>p.kind==='face'&&p.layer==='rear');
+  if(head==='head-01'){assert.equal(rear.length,0);assert.equal(idx,-1);assert.equal(front,undefined);continue;}
+  assert.equal(rear.length,1);assert.deepEqual(rear[0].rect,front.rect);assert.deepEqual(rear[0].dest,front.dest);assert.deepEqual(rear[0].clip,front.exclude);
+  const skull=parts.findIndex(p=>p.partId==='head-3q'),face=parts.findIndex(p=>p.kind==='face'&&p.layer==='under');
+  assert.ok(idx>=0&&idx<skull&&skull<face);assert.equal(parts[idx].headGroup,parts[skull].headGroup);
+ }
+});

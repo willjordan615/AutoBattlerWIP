@@ -1,0 +1,35 @@
+name: Hair raster fitting comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: ['art/hair-catalog-fit']
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - run: python -m pip install Pillow
+      - name: Capture original production hair
+        run: |
+          for f in armory-face-data armory-face-renderer armory-renderer; do
+            cp "src/$f.js" "/tmp/$f.js"
+            git show ab88799aa1ee222584f48dae70cb01b2012a35ad:src/$f.js > "src/$f.js"
+          done
+          npm run audit:armory-art -- --hair-shots --out art-audit-output/hair-before
+          for f in armory-face-data armory-face-renderer armory-renderer; do cp "/tmp/$f.js" "src/$f.js"; done
+      - run: npm run audit:armory-art -- --hair-shots --out art-audit-output/hair-after
+      - run: python scripts/art/armory-hair-compare.py art-audit-output/hair-before art-audit-output/hair-after art-audit-output/hair-comparison
+      - run: node --test tests/armory-face.test.js tests/armory-runtime.test.js tests/armory-preview.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hair-fit-comparison
+          path: art-audit-output/

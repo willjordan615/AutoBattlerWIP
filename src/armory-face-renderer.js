@@ -1,6 +1,7 @@
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-13-headwear-fit-612';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-13-headwear-fit-612';
 import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-13-headwear-fit-612';
+import {applyArmoryClip} from './armory-layers.js?v=2026-12-13-headwear-fit-612';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){
@@ -34,7 +35,7 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
   const list=faceParts(value,layer);
   if(list.length&&!ready())prepare();
   if(!ready())return false;
-  for(const item of list){const image=art(item,value);if(image)ctx.drawImage(image,...item.rect,...item.dest);}
+  for(const item of list){const image=art(item,value);if(!image)continue;if(item.clip||item.exclude){ctx.save();try{applyArmoryClip(ctx,item);ctx.drawImage(image,...item.rect,...item.dest);}finally{ctx.restore();}}else ctx.drawImage(image,...item.rect,...item.dest);}
   return list.some(item=>item.slot==='eyes');
  }
  function thumbnail(id,value){

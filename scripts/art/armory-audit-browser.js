@@ -161,4 +161,27 @@ function headwearShots(){
  return shots;
 }
 
-window.armoryAudit={sheets,remasterShots,headwearShots,load,review:()=>doc,select};
+function hairShots(){
+ const shots=[];
+ const ids=catalog.filter(i=>i.slot==='hair').map(i=>i.id);
+ for(const id of [...ids,'control']){
+  const face=id==='control'?{}:{hair:id,colors:{hair:'#785237'}};
+  for(const [mode,head,more,clip,time,mirror] of [
+   ['bare','',{},'bruiserIdle',0,false],
+   ['beard','',{beard:'beard-04'},'bruiserIdle',0,false],
+   ['crown','head-04',{},'bruiserIdle',0,false],
+   ['hat','head-03',{},'bruiserIdle',0,false],
+   ['closed','head-01',{},'bruiserIdle',0,false],
+   ['motion','',{colors:{hair:'#161616'}},'bruiserAttack',.45,true],
+   ['adjusted','',{colors:{hair:'#ead28b'},offsets:{hair:[3,-2]}},'bruiserWalk',.22,false]
+  ]){
+   const v={armor:'armor-01',head,face:{...face,...more},...(mode==='adjusted'&&id!=='control'?{skinTone:'deep',scales:{hair:105}}:{})};
+   const c=canvas(448,320),g=bg(c,'#332d26'),a=canvas(320,320),m=canvas(128,144),p=sampleArmoryClip(clip,time);
+   enlarged(a,v,'#64b3ff',p,'bruiser');battle(m,v,'#64b3ff',p,'bruiser');
+   for(const [im,x,y] of [[a,0,0],[m,320,85]]){g.save();if(mirror){g.translate(x+im.width,y);g.scale(-1,1);g.drawImage(im,0,0);}else g.drawImage(im,x,y);g.restore();}
+   shots.push({name:id+'-'+mode,data:c.toDataURL('image/png').split(',')[1]});
+  }
+ }
+ return shots;
+}
+window.armoryAudit={sheets,remasterShots,headwearShots,hairShots,load,review:()=>doc,select};

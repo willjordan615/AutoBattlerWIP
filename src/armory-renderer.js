@@ -1,6 +1,6 @@
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-13-headwear-fit-612';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-13-headwear-fit-612';
-import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=2026-12-13-headwear-fit-612';
+import {faceSlotVisible,beardBehindHeadwear,HAIR_REAR} from './armory-face-data.js?v=2026-12-13-headwear-fit-612';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-13-headwear-fit-612';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-13-headwear-fit-612';
 import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-13-headwear-fit-612';
@@ -85,6 +85,7 @@ export function armoryDrawList(value,pose='idle'){
  if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
  const coverId=combined?outfit.outer:outfit.head,fit=HEADWEAR_OCCLUSION[coverId];
  if(fit?.rear?.length)item(coverId,{clip:fit.rear,segment:'headRear'});
+ if(mod.face!=='baked'&&HAIR_REAR[outfit.face?.hair]&&faceSlotVisible(outfit,'hair'))result.push({kind:'face',layer:'rear'});
  part('head-3q',ARMORY.base.slots.head.dest);
  if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
  if(fit?.mid?.length)item(coverId,{clip:fit.mid,segment:'headMid'});

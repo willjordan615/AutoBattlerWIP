@@ -56,10 +56,10 @@ else{
  }else{
  await page.waitForFunction(()=>!!window.armoryAudit);
  if(args.includes('--review')){const value=JSON.parse(await readFile(args[args.indexOf('--review')+1],'utf8'));await page.evaluate(v=>window.armoryAudit.load(v),value);}
- if(args.includes('--remaster-shots')||args.includes('--headwear-shots')){
-  const headwear=args.includes('--headwear-shots');
-  const shots=await page.evaluate(h=>h?window.armoryAudit.headwearShots():window.armoryAudit.remasterShots(),headwear);
-  assert.equal(shots.length,headwear?109:64);
+ if(args.some(a=>['--remaster-shots','--headwear-shots','--hair-shots'].includes(a))){
+  const mode=args.includes('--hair-shots')?'hairShots':args.includes('--headwear-shots')?'headwearShots':'remasterShots';
+  const shots=await page.evaluate(m=>window.armoryAudit[m](),mode);
+  assert.equal(shots.length,{hairShots:126,headwearShots:109,remasterShots:64}[mode]);
   assert.deepEqual(errors,[]);
   await mkdir(out,{recursive:true});
   for(const s of shots)await writeFile(resolve(out,s.name+'.png'),Buffer.from(s.data,'base64'));
