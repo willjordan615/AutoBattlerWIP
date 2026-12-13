@@ -1,4 +1,4 @@
-import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
+import {resizeBacking} from './render-surface.js?v=2026-12-13-headwear-fit-612';
 // Static, presentation-only staging of the confirmed local roster.
 // Not a prediction of combat positions; no simulation RNG or mutable match state.
 import {ARENAS} from '../simulation.js?v=engine-360-r16';
