@@ -6,6 +6,14 @@ export function validFeedbackToken(header,secret){
  const hash=x=>createHash('sha256').update(x).digest();
  return timingSafeEqual(hash(header.slice(7)),hash(secret));
 }
+export function validFeedbackBasic(header,secret){
+ if(typeof header!=='string'||header.length>1024||!/^Basic [A-Za-z0-9+/]+={0,2}$/.test(header))return false;
+ const raw=header.slice(6),decoded=Buffer.from(raw,'base64');
+ if(decoded.toString('base64')!==raw)return false;
+ const value=decoded.toString('utf8');
+ if(!value.startsWith('admin:'))return false;
+ return validFeedbackToken('Bearer '+value.slice(6),secret);
+}
 export function openFeedback(db,{now=Date.now}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS playtest_feedback (
  id INTEGER PRIMARY KEY AUTOINCREMENT, submitted_at INTEGER NOT NULL,

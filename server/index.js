@@ -1,7 +1,7 @@
 import {CHAMPION_LANES} from '../src/champions-match.js';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
-import {validFeedbackToken} from './feedback.js';
+import {validFeedbackToken,validFeedbackBasic} from './feedback.js';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
@@ -33,9 +33,17 @@ async function body(req){
 export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence();
- let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0};
+ let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0,auth:0};
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
- function feedbackBudget(source,max){const t=Date.now();if(t-feedbackWindow>=60000){feedbackWindow=t;feedbackCounts={human:0,agent:0,admin:0};}if(++feedbackCounts[source]>max)throw new QuickError(429,'Feedback is busy. Try again shortly.');}
+ const viewerEnabled=feedbackCredentialsDistinct&&typeof feedbackAdminToken==='string'&&feedbackAdminToken.length>=32&&feedbackAdminToken.length<=505;
+ function feedbackBudget(source,max){const t=Date.now();if(t-feedbackWindow>=60000){feedbackWindow=t;feedbackCounts={human:0,agent:0,admin:0,auth:0};}if(++feedbackCounts[source]>max)throw new QuickError(429,'Feedback is busy. Try again shortly.');}
+ function readFeedbackReports(url,res){
+     feedbackBudget('admin',30);
+     const source=url.searchParams.get('source'),before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER),limit=Number(url.searchParams.get('limit')??50);
+     const rows=history.feedback.read({source,category:url.searchParams.get('category'),before,limit});
+     if(!rows)throw new QuickError(400,'Invalid feedback query');
+     return feedbackJson(res,{rows,nextBefore:rows.length===limit?rows.at(-1).id:null});
+ }
  // Bounded SSE fanout reuses the existing server pulse. No client queue polling.
  const queueListeners=new Set();let lastQueueCount=service.counts().queued,lastQueuePing=Date.now();
  function writeQueueEvent(res,chunk){if(res.destroyed||res.writableEnded||res.writableLength>4096){res.destroy();queueListeners.delete(res);return;}res.write(chunk);}
@@ -65,19 +73,38 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost'),path=url.pathname;
-   if(path.startsWith('/api/')){
+   if(path.startsWith('/api/')||path==='/feedback-admin/reports'){
     if(['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw new QuickError(403,'Cross-origin request rejected');
     if(req.headers.origin){let origin;try{origin=new URL(req.headers.origin);}catch{throw new QuickError(403,'Invalid origin');}if(origin.host!==req.headers.host)throw new QuickError(403,'Cross-origin request rejected');}
+   }
+   // Never serve the viewer from the public static-file allowlist. Browser authentication
+   // is scoped to /feedback-admin/, and disabled entirely if not configured.
+   if(path==='/feedback-admin.html'||path==='/feedback-admin'||path.startsWith('/feedback-admin/')){
+    if(!viewerEnabled)return json(res,404,{error:'Not found'});
+    if(path==='/feedback-admin.html'||path==='/feedback-admin'){
+     if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
+     res.writeHead(302,{...headers,Location:'/feedback-admin/','X-Robots-Tag':'noindex, nofollow'});return res.end();
+    }
+    const files={'/feedback-admin/':'feedback-admin.html','/feedback-admin/viewer.js':'feedback-admin-client.js'};
+    if(!Object.hasOwn(files,path)&&path!=='/feedback-admin/reports')return json(res,404,{error:'Not found'});
+    if(!validFeedbackBasic(req.headers.authorization,feedbackAdminToken)){
+     feedbackBudget('auth',60);
+     res.writeHead(401,{...headers,'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="Rabble Rumble feedback", charset="UTF-8"','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:'Authentication required');
+    }
+    if(path==='/feedback-admin/reports'){
+     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
+     return readFeedbackReports(url,res);
+    }
+    if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
+    const file=files[path],data=await readFile(new URL('./'+file,import.meta.url));
+    res.writeHead(200,{...headers,'Content-Type':MIME[extname(file)],'X-Robots-Tag':'noindex, nofollow','Vary':'Authorization'});
+    return res.end(req.method==='HEAD'?undefined:data);
    }
    if(path==='/api/feedback'||path==='/api/agents/feedback'||path==='/api/admin/feedback'){
     if(path==='/api/admin/feedback'){
      if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
      if(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
-     feedbackBudget('admin',30);
-     const source=url.searchParams.get('source'),before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER),limit=Number(url.searchParams.get('limit')??50);
-     const rows=history.feedback.read({source,category:url.searchParams.get('category'),before,limit});
-     if(!rows)throw new QuickError(400,'Invalid feedback query');
-     return feedbackJson(res,{rows,nextBefore:rows.length===limit?rows.at(-1).id:null});
+     return readFeedbackReports(url,res);
     }
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     const source=path==='/api/agents/feedback'?'agent':'human';
@@ -242,7 +269,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path==='/health'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{ok:true});}
    if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
    const p=decodeURIComponent(path==='/'?'/index.html':path);
-   if(!/^\/(?:index\.html|feedback-admin\.html|arena-review\.html|dungeon-lab\.html|armory\.html|glossary\.html|glossary\.css|codex-carousel\.css|style\.css|presentation\.css|game-shell\.css|interface-polish\.css|armory-layout\.css|assets\/art\/(?:(?:keep|grain|arena-surround|bruiser|rogue|ranged|armory-body-(?:withered|skeletal|furry|spectral|construct))\.svg|(?:miniature-frames|courtyard-spike|armory-(?:base|head|armor|outer))\.webp|(?:miniature-fabric|armory-(?:head|armor|outer)-mask|armory-face-(?:hair|eyes|mouth|beard|crew))\.png)|assets\/art\/loader\/(?:title|empty|full|fill|fill-left|fill-middle|fill-right)\.webp|assets\/art\/(?:glassmire|arena-skins\/[a-z0-9-]+)\/(?:[a-z0-9-]+\.webp|manifest\.json)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
+   if(!/^\/(?:index\.html|arena-review\.html|dungeon-lab\.html|armory\.html|glossary\.html|glossary\.css|codex-carousel\.css|style\.css|presentation\.css|game-shell\.css|interface-polish\.css|armory-layout\.css|assets\/art\/(?:(?:keep|grain|arena-surround|bruiser|rogue|ranged|armory-body-(?:withered|skeletal|furry|spectral|construct))\.svg|(?:miniature-frames|courtyard-spike|armory-(?:base|head|armor|outer))\.webp|(?:miniature-fabric|armory-(?:head|armor|outer)-mask|armory-face-(?:hair|eyes|mouth|beard|crew))\.png)|assets\/art\/loader\/(?:title|empty|full|fill|fill-left|fill-middle|fill-right)\.webp|assets\/art\/(?:glassmire|arena-skins\/[a-z0-9-]+)\/(?:[a-z0-9-]+\.webp|manifest\.json)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
    const file=resolve(root,'.'+p);if(!file.startsWith(root.endsWith(sep)?root:root+sep))return json(res,404,{error:'Not found'});
    let data;try{data=await readFile(file);}catch{return json(res,404,{error:'Not found'});}
    const ext=extname(file),compressible=['.js','.css','.svg','.html','.json'].includes(ext);

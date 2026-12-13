@@ -77,16 +77,40 @@ test('identical privileged secrets fail closed',async t=>{
  assert.equal((await fetch(base+'/api/agents/feedback',{method:'POST',headers,body:JSON.stringify({category:'bug',message:'example'})})).status,401);
 });
 
-test('developer viewer is a static shell and category-filtered feedback stays private',async t=>{
+test('developer viewer requires server authentication and category-filtered feedback stays private',async t=>{
  const admin='f'.repeat(40),server=createApp({feedbackAdminToken:admin});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
  const base='http://127.0.0.1:'+server.address().port;
- const shell=await fetch(base+'/feedback-admin.html');assert.equal(shell.status,200);assert.match(await shell.text(),/Developer access key/);
- const script=await fetch(base+'/src/feedback-admin.js');assert.equal(script.status,200);const js=await script.text();assert.match(js,/body\.textContent=row\.message/);assert.doesNotMatch(js,/innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage/);
+ const basic={Authorization:'Basic '+Buffer.from('admin:'+admin).toString('base64')};
+ const alias=await fetch(base+'/feedback-admin.html',{redirect:'manual'});assert.equal(alias.status,302);assert.equal(alias.headers.get('location'),'/feedback-admin/');
+ for(const path of ['/feedback-admin/','/feedback-admin/viewer.js','/feedback-admin/reports']){
+  const denied=await fetch(base+path);assert.equal(denied.status,401);assert.match(denied.headers.get('www-authenticate'),/^Basic /);assert.equal(denied.headers.get('cache-control'),'no-store');
+  assert.equal((await fetch(base+path,{headers:{Authorization:'Basic '+Buffer.from('admin:wrong').toString('base64')}})).status,401);
+ }
+ const shell=await fetch(base+'/feedback-admin/',{headers:basic});assert.equal(shell.status,200);assert.match(await shell.text(),/Playtest feedback/);assert.equal(shell.headers.get('cache-control'),'no-store');
+ assert.equal((await fetch(base+'/src/feedback-admin.js')).status,404);
+ assert.equal((await fetch(base+'/server/feedback-admin.html')).status,404);
+ const script=await fetch(base+'/feedback-admin/viewer.js',{headers:basic});assert.equal(script.status,200);const js=await script.text();assert.match(js,/body\.textContent=row\.message/);assert.doesNotMatch(js,/innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage/);
  for(const category of ['balance','bug'])assert.equal((await fetch(base+'/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,message:'report'})})).status,201);
+ const browser=await fetch(base+'/feedback-admin/reports?category=bug',{headers:basic});assert.equal(browser.status,200);assert.equal((await browser.json()).rows.length,1);
  const path=base+'/api/admin/feedback?category=bug';
  assert.equal((await fetch(path)).status,401);
  const headers={Authorization:'Bearer '+admin};
  const response=await fetch(path,{headers});assert.equal(response.status,200);const data=await response.json();assert.equal(data.rows.length,1);assert.equal(data.rows[0].category,'bug');
  assert.equal((await fetch(base+'/api/admin/feedback?category=unknown',{headers})).status,400);
+});
+
+test('developer viewer fails closed when missing, short or shared credentials',async t=>{
+ for(const [admin,agent] of [[null,null],['short',null],['s'.repeat(40),'s'.repeat(40)]]){
+  const server=createApp({feedbackAdminToken:admin,agentFeedbackToken:agent});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+   const base='http://127.0.0.1:'+server.address().port;
+   for(const path of ['/feedback-admin.html','/feedback-admin/','/feedback-admin/viewer.js','/feedback-admin/reports','/src/feedback-admin.js']){
+    const r=await fetch(base+path,{redirect:'manual',headers:{Authorization:'Basic '+Buffer.from('admin:'+(admin??'')).toString('base64')}});
+    assert.equal(r.status,404,path);assert.doesNotMatch(await r.text(),/Playtest feedback/);
+   }
+   assert.equal((await fetch(base+'/api/admin/feedback')).status,401);
+  }finally{await new Promise(resolve=>server.close(resolve));}
+ }
 });
