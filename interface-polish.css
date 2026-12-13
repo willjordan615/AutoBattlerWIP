@@ -554,3 +554,16 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .armory-menu-workbench.armory-page .armory-basic .armory-skin{border:0}
 .armory-menu-workbench.armory-page .armory-search-toggle>summary{background:transparent;border-color:transparent;box-shadow:none}
 .armory-menu-workbench.armory-page .armory-tabs button,.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice strong{font-family:var(--heading)}
+
+/* Compact Champions spectator HUD: same materials as match HUD. */
+#layout .champions-menu-strip{left:5px;right:5px;top:5px}
+#layout .champions-menu-strip>strong{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center;font:600 12px/1.15 var(--heading);padding:4px 6px;background:#171c20d9}
+.champions-score-team{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:2px solid;padding:2px 2px 3px}
+.champions-score-value{font:700 16px/1.15 var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
+.champions-own-status,.champions-score-intermission{grid-column:1/-1;font:600 10px/1.15 system-ui}
+#layout .champions-menu-controls{display:flex;flex-wrap:nowrap;gap:4px;background:transparent;padding:3px 0;justify-content:center;align-items:flex-start}
+#layout .champions-menu-controls .champions-watch-select{flex:1 1 0;max-width:220px;width:0;min-height:28px}
+#layout .champions-menu-controls button,#layout .champions-standings-details summary{min-height:28px;font-size:10px;white-space:nowrap;padding:4px 6px}
+#layout .champions-standings-details[open] .champions-translucent-column{width:min(210px,calc(100vw - 24px));max-height:min(190px,38vh);background:#171c20e8;border:1px solid var(--ui-line);margin-top:3px}
+#layout .champions-menu-strip .champions-waiting{width:max-content;max-width:100%;margin:0 auto;padding:2px 7px;border-radius:4px;background:#171c20c9;color:var(--ui-gold);font:600 10px/1.2 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
+#layout .champions-menu-strip .champions-waiting[hidden]{display:none}
