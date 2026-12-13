@@ -30,9 +30,9 @@ try{
   for(let i=0;i<cycles;i++){
    const row={cycle:i+1};result.cycles.push(row);let start=Date.now();
    await page.locator('#choices [data-art=armory]').click();
-   const arm=page.locator('#sceneHost[data-scene=armory]');await arm.locator('#play').waitFor({state:'attached',timeout:30000});await arm.locator('.armory-motion').evaluate(e=>e.open=true);await arm.locator('#play:enabled').waitFor({timeout:30000});row.armoryMs=Date.now()-start;
-   await arm.locator('#play').click();row.armoryFrame=await sample(page);await arm.locator('#armoryArenas').click();await arm.locator('#arenaCosmeticPreview[data-ready=true]').waitFor({timeout:30000});
-   await arm.locator('a.armory-back').click();await arm.waitFor({state:'detached'});await page.waitForFunction(()=>location.hash==='');
+   const arm=page.locator('#armoryScenePanel');await arm.locator('#play').waitFor({state:'attached',timeout:30000});await arm.locator('.armory-motion').evaluate(e=>e.open=true);await arm.locator('#play:enabled').waitFor({timeout:30000});row.armoryMs=Date.now()-start;
+   await arm.locator('#play').click();row.armoryFrame=await sample(page);await arm.locator('#armoryArenas').click();await arm.locator('#arenaCosmeticPreview[data-ready=true]').waitFor({state:'attached',timeout:30000});assert.equal(await page.evaluate(()=>document.querySelector('#menuArena>#arena')===window.originalArena&&location.hash===''),true);
+   await arm.locator('a.armory-back').click();await arm.waitFor({state:'detached'});await page.waitForFunction(()=>location.hash==='');assert.equal(await page.evaluate(()=>document.querySelector('#menuArena>#arena')===window.originalArena),true);
    await page.locator('#choices [data-art=options]').click();start=Date.now();await page.getByRole('button',{name:/Dungeon Lab/}).click();
    const lab=page.locator('#sceneHost[data-scene=dungeon]');await lab.locator('#arena[data-renderer=shared-arena]').waitFor({timeout:30000});row.dungeonMs=Date.now()-start;
    assert.equal(await page.evaluate(()=>document.querySelector('#sceneHost').shadowRoot.querySelector('#arena')===window.originalArena),true);
