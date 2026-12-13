@@ -29,7 +29,7 @@ else{
  const report=await page.evaluate(()=>window.armoryAudit.review()),sheets=await page.evaluate(()=>window.armoryAudit.sheets());
  assert.ok(Object.keys(report.entries).length>0);assert.deepEqual(errors,[]);
  await mkdir(out,{recursive:true});
- for(const s of sheets)await writeFile(resolve(out,s.name+'.png'),Buffer.from(s.data,'base64'));
+ for(const s of sheets){await writeFile(resolve(out,s.name+'.png'),Buffer.from(s.data,'base64'));if(args.includes('--log-sheets')&&s.preview)console.log('ARMORY_ART_SHEET '+s.name+' '+s.preview);}
  await writeFile(resolve(out,'review.json'),JSON.stringify(report,null,2));
  await page.evaluate(()=>window.armoryAudit.select('head-01'));
  await page.locator('#dx').fill('4');await page.locator('#dx').dispatchEvent('change');

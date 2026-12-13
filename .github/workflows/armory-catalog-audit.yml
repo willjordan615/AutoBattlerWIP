@@ -15,7 +15,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: node --test tests/armory-art-audit.test.js
-      - run: npm run audit:armory-art
+      - run: npm run audit:armory-art -- --log-sheets
       - uses: actions/upload-artifact@v4
         with:
           name: armory-visual-catalog

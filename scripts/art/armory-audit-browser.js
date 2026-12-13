@@ -1,4 +1,6 @@
 import {createArmoryRenderer} from '../../src/armory-renderer.js';
+import {artScale} from '../../src/standee-renderer.js';
+import {CHASSIS} from '../../src/engine/config.js';
 import {sampleArmoryClip} from '../../src/armory-motion.js';
 import {catalog,categories,byId,criteria,grades,blank,checked,reviewDocument,outfit,proposedDest} from './armory-audit-core.js';
 const renderer=createArmoryRenderer();
@@ -6,7 +8,7 @@ const $=id=>document.getElementById(id);
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const bg=(c,color='#665446')=>{const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle=color;g.fillRect(0,0,c.width,c.height);return g;};
 function enlarged(c,v,color,pose,type){const g=bg(c);g.save();g.translate(c.width/2-120,c.height/2-112);if(!renderer.draw(g,v,color,pose,{coin:true,type}))throw Error('Missing enlarged render');g.restore();}
-function battle(c,v,color,pose,type){const g=bg(c,'#94806a'),f=renderer.frame(v,color,pose,type);if(!f)throw Error('Missing battle render');g.drawImage(f,0,0);}
+function battle(c,v,color,pose,type){const g=bg(c,'#94806a'),f=renderer.frame(v,color,pose,type);if(!f)throw Error('Missing battle render');const s=artScale(CHASSIS[type].radius,0,0,type);g.drawImage(f,64-64*s,112-112*s,128*s,144*s);}
 function tile(g,x,y,item,v,color,pose,type){
  const c=canvas(300,280);enlarged(c,v,color,pose,type);g.drawImage(c,x,y);
  const m=canvas(128,144);battle(m,v,color,pose,type);g.drawImage(m,x+300,y+65);
@@ -48,7 +50,7 @@ $('import').onchange=async()=>{try{load(JSON.parse(await $('import').files[0].te
 $('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.href=url;a.download='armory-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 select(current);
 function sheets(){
- const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1]});
+ const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1],preview:name.startsWith('combos-')?null:c.toDataURL('image/webp',.72).split(',')[1]});
  for(const slot of categories){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=6){
@@ -61,12 +63,13 @@ function sheets(){
  for(const slot of categories){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=8){
-   const batch=items.slice(start,start+8),c=canvas(640,batch.length*168),g=bg(c,'#332d26');
+   const batch=items.slice(start,start+8),c=canvas(640,batch.length*168+24),g=bg(c,'#332d26');
+   g.fillStyle='#fff';g.font='12px sans-serif';['Bruiser · idle','Rogue · walk','Ranged bow · windup','Ranged staff · attack'].forEach((v,j)=>g.fillText(v,j*160+5,16));
    for(const [row,item] of batch.entries()){
-    g.fillStyle='#fff';g.font='12px monospace';g.fillText(item.id+' '+item.name,6,row*168+14);
+    g.fillStyle='#fff';g.font='12px monospace';g.fillText(item.id+' '+item.name,6,row*168+38);
     for(let j=0;j<4;j++){
      const type=['bruiser','rogue','ranged','ranged'][j],ctx={body:['default','furry','skeletal','construct'][j],head:['head-03','head-02','head-06','head-15'][j],armor:['armor-01','armor-02','armor-12','armor-14'][j],outer:['','outer-03','outer-04','outer-01'][j],hair:'hair-09',beard:'beard-04',weapon:j===2?'bow':'staff'};
-     const v=outfit(item,ctx),p=sampleArmoryClip(type+['Idle','Walk','Windup','Attack'][j],[0,.5,.8,.45][j]),m=canvas(128,144);battle(m,v,['#64b3ff','#f58086','#f4d16f','#d3a2ff'][j],p,type);g.drawImage(m,j*160,row*168+18);
+     const v=outfit(item,ctx),p=sampleArmoryClip(type+['Idle','Walk','Windup','Attack'][j],[0,.5,.8,.45][j]),m=canvas(128,144);battle(m,v,['#64b3ff','#f58086','#f4d16f','#d3a2ff'][j],p,type);g.drawImage(m,j*160,row*168+42);
     }
    }
    add('combos-'+slot+'-'+(start/8+1),c);
