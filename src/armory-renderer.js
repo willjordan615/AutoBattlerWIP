@@ -137,7 +137,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      
     }
     if(part.kind==='face'){
-     if(part.layer==='under'&&faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
+     if(part.layer==='under'&&faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){// Logo anchor: small dark rounded slits, without separate blocky eyebrows or iris detail.
+      ctx.fillStyle='#281c18';ctx.beginPath();ctx.ellipse(151.5,86.5,3.9,8.1,.08,0,Math.PI*2);ctx.ellipse(177.5,81.5,2.8,6.9,.12,0,Math.PI*2);ctx.fill();}
      faces.draw(ctx,value,part.layer);
     }else{
      const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];

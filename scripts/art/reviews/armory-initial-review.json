@@ -5,7 +5,7 @@
   "entries": {
     "head-01": {
       "grade": "keep",
-      "notes": "Crisp metal silhouette and clear plume; face aperture sits convincingly.",
+      "notes": "Primary logo knight helmet anchor: retain large plume, broad metal facets and clear opening. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -41,7 +41,7 @@
     },
     "head-03": {
       "grade": "keep",
-      "notes": "Strong silhouette and readable brim; verify open hair combinations.",
+      "notes": "Wizard anchor: pointed silhouette, broad clean color; feathered cap may supply feather motif later. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -98,7 +98,7 @@
     },
     "head-06": {
       "grade": "keep",
-      "notes": "Strong wing silhouette, consistent metal and dark outline.",
+      "notes": "Primary logo archer anchor: winged helmet with broad cream/gold motif. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -287,7 +287,7 @@
     },
     "head-16": {
       "grade": "keep",
-      "notes": "Clean deep hood and scarf collar.",
+      "notes": "Closest logo rogue silhouette: compact hood/scarf, uncluttered face aperture. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -305,7 +305,7 @@
     },
     "armor-01": {
       "grade": "keep",
-      "notes": "Coherent plate silhouette and shoulder placement.",
+      "notes": "Knight anchor: broad plates and simple gold clasp; retain material hierarchy. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -506,7 +506,7 @@
     },
     "armor-12": {
       "grade": "keep",
-      "notes": "Coherent robe embroidery, distinct collar.",
+      "notes": "Wizard anchor: clean robe masses, no extra ornament clusters. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -542,7 +542,7 @@
     },
     "armor-14": {
       "grade": "keep",
-      "notes": "Good leather and scarf contrast.",
+      "notes": "Rogue/archer anchor: restrained leather panels, strong silhouette. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -596,7 +596,7 @@
     },
     "outer-01": {
       "grade": "keep",
-      "notes": "Distinct gem and hood mantle; combined slot appropriate.",
+      "notes": "Rogue alternative: integrated hood/scarf; retain one large shape. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -740,7 +740,7 @@
     },
     "outer-09": {
       "grade": "keep",
-      "notes": "Tattered lower silhouette clear; inspect split tail during motion.",
+      "notes": "Logo-like rogue cloak: bold tattered cloth silhouette; verify moving tails. Existing fit remains provisional.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1185,9 +1185,12 @@
       ]
     },
     "eyes-01": {
-      "grade": "keep",
-      "notes": "Readable brows and two eyes; strong reference for default eyes.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Bright: simplify into two narrow rounded upright marks, no white sclera/iris; retain cheerful neutral identity.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1203,9 +1206,12 @@
       ]
     },
     "eyes-02": {
-      "grade": "keep",
-      "notes": "Determined expression clear.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Determined: simple dark narrow slit pair with small inward angled upper edge, no illustrated iris.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1221,9 +1227,12 @@
       ]
     },
     "eyes-03": {
-      "grade": "keep",
-      "notes": "Calm half-lidded eyes coherent.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Calm: reduce half-lidded eye to short tapered dark marks.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1239,9 +1248,12 @@
       ]
     },
     "eyes-04": {
-      "grade": "keep",
-      "notes": "Sharp expression clear.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Fierce: reduce thick eyebrows and detailed eyes to compact angled dark marks; distinguish from Determined by silhouette alone.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1258,9 +1270,10 @@
     },
     "eyes-05": {
       "grade": "retire",
-      "notes": "Close to determined/fierce eye shapes; retain best representative and evaluate duplicate in context.",
+      "notes": "Focused is redundant with Determined in the logo-simple direction. Retirement is a proposal; preserve saved ID and ownership.",
       "issues": [
-        "distinctiveness"
+        "distinctiveness",
+        "readability"
       ],
       "fit": {
         "dx": 0,
@@ -1277,9 +1290,12 @@
       ]
     },
     "eyes-06": {
-      "grade": "keep",
-      "notes": "Wide rounded eyes distinct.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Wide eyes are directly contrary to logo simplicity; preserve stable ID and evaluate replacement rather than deletion. Retirement is a proposal; preserve saved ID and ownership.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1296,7 +1312,7 @@
     },
     "eyes-07": {
       "grade": "keep",
-      "notes": "Cheerful closed eyes distinct.",
+      "notes": "Cheerful closed curves already fit the logo's minimal dark-mark vocabulary; assess without beard and under open hats.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1313,9 +1329,12 @@
       ]
     },
     "eyes-08": {
-      "grade": "keep",
-      "notes": "Asymmetrical skeptical expression readable.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Skeptical: retain asymmetric expression using one narrow and one half-lidded mark, remove detailed eye components.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1331,9 +1350,12 @@
       ]
     },
     "eyes-09": {
-      "grade": "keep",
-      "notes": "Sleepy eyes distinctive.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Sleepy: retain restrained closed/half-lidded expression, use dark strokes without separate whites or thick brows.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1349,9 +1371,12 @@
       ]
     },
     "eyes-10": {
-      "grade": "keep",
-      "notes": "Unimpressed expression recognizable.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Unimpressed largely duplicates Sleepy/Skeptical. Retirement is a proposal; preserve saved ID and ownership.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1367,9 +1392,12 @@
       ]
     },
     "eyes-11": {
-      "grade": "keep",
-      "notes": "Surprised accent marks deliberate; test headwear.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Surprise accents and large eyes clutter the tiny face. Retirement is a proposal; preserve saved ID and ownership.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1385,9 +1413,12 @@
       ]
     },
     "eyes-12": {
-      "grade": "keep",
-      "notes": "Worried eyebrows clear.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Worried: use simple dark slits and restrained upturned inner angles, not large expressive eyes.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1404,9 +1435,10 @@
     },
     "eyes-13": {
       "grade": "retire",
-      "notes": "Near-duplicate of fierce/determined at actual battle scale; candidate only.",
+      "notes": "Bold duplicates Fierce/Determined. Retirement is a proposal; preserve saved ID and ownership.",
       "issues": [
-        "distinctiveness"
+        "distinctiveness",
+        "readability"
       ],
       "fit": {
         "dx": 0,
@@ -1423,9 +1455,12 @@
       ]
     },
     "eyes-14": {
-      "grade": "keep",
-      "notes": "Sparkle detail differentiates expression enlarged.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Sparkle adds noisy highlight detail contrary to the target. Retirement is a proposal; preserve saved ID and ownership.",
+      "issues": [
+        "distinctiveness",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1441,9 +1476,11 @@
       ]
     },
     "eyes-15": {
-      "grade": "keep",
-      "notes": "Squeezed shut expression clear.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Squeezed-shut expression is useful; remove extra heavy brow strokes and retain compact paired angled marks.",
+      "issues": [
+        "outline"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1459,9 +1496,12 @@
       ]
     },
     "eyes-16": {
-      "grade": "keep",
-      "notes": "Arcane shapes offer unique cosmetic identity.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Arcane: keep fantasy identity via tiny tinted slit or paired stylized mark; remove sparkle cluster and detailed iris.",
+      "issues": [
+        "outline",
+        "readability"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1478,7 +1518,7 @@
     },
     "mouth-01": {
       "grade": "keep",
-      "notes": "Simple neutral line fits.",
+      "notes": "Simple neutral line fits. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1496,7 +1536,7 @@
     },
     "mouth-02": {
       "grade": "keep",
-      "notes": "Smile clear.",
+      "notes": "Smile clear. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1513,14 +1553,14 @@
       ]
     },
     "mouth-03": {
-      "grade": "refit",
-      "notes": "Open laugh sits close to lower chin; shift upward slightly.",
+      "grade": "retire",
+      "notes": "Laugh duplicates open smile/grin and adds interior detail. Preserve ID pending migration decision.",
       "issues": [
-        "attachment"
+        "distinctiveness"
       ],
       "fit": {
         "dx": 0,
-        "dy": -4,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
@@ -1533,10 +1573,11 @@
       ]
     },
     "mouth-04": {
-      "grade": "refit",
-      "notes": "Toothy grin nearly touches jaw outline; shift upward.",
+      "grade": "rework",
+      "notes": "One optional grin is useful, but simplify the bright teeth to a single restrained shape; use the earlier upward trial as a starting point, not an approved fit.",
       "issues": [
-        "attachment"
+        "attachment",
+        "readability"
       ],
       "fit": {
         "dx": 0,
@@ -1553,9 +1594,11 @@
       ]
     },
     "mouth-05": {
-      "grade": "keep",
-      "notes": "Smirk fits.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Smirk competes with simple Smile. Preserve ID pending migration decision.",
+      "issues": [
+        "distinctiveness"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1572,7 +1615,7 @@
     },
     "mouth-06": {
       "grade": "retire",
-      "notes": "Almost indistinguishable from neutral at battle scale; compare before removing.",
+      "notes": "Confident duplicates Neutral. Preserve ID pending migration decision.",
       "issues": [
         "distinctiveness"
       ],
@@ -1592,7 +1635,7 @@
     },
     "mouth-07": {
       "grade": "refit",
-      "notes": "Shout lower edge overlaps jaw contour; lift and modestly reduce.",
+      "notes": "Retain one compact optional shout; prior lift trial clears the jaw, but recheck with logo-style eyes and unobscured face.",
       "issues": [
         "clipping"
       ],
@@ -1611,14 +1654,14 @@
       ]
     },
     "mouth-08": {
-      "grade": "refit",
-      "notes": "Open smile sits low on jaw; lift.",
+      "grade": "retire",
+      "notes": "Open smile duplicates the chosen simplified grin. Preserve ID pending migration decision.",
       "issues": [
-        "attachment"
+        "distinctiveness"
       ],
       "fit": {
         "dx": 0,
-        "dy": -4,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
@@ -1632,7 +1675,7 @@
     },
     "mouth-09": {
       "grade": "keep",
-      "notes": "Frown readable in preview.",
+      "notes": "Frown readable in preview. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1650,7 +1693,7 @@
     },
     "mouth-10": {
       "grade": "keep",
-      "notes": "Uneasy squiggle distinctive.",
+      "notes": "Uneasy squiggle distinctive. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1667,14 +1710,14 @@
       ]
     },
     "mouth-11": {
-      "grade": "refit",
-      "notes": "Clenched teeth sit close to jaw outline; lift.",
+      "grade": "retire",
+      "notes": "Clenched teeth are busy at battle scale. Preserve ID pending migration decision.",
       "issues": [
-        "attachment"
+        "distinctiveness"
       ],
       "fit": {
         "dx": 0,
-        "dy": -4,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
@@ -1688,7 +1731,7 @@
     },
     "mouth-12": {
       "grade": "keep",
-      "notes": "Small surprised O fits.",
+      "notes": "Small surprised O fits. Optional only: no mouth is the canonical logo default; verify with simple eyes and no beard.",
       "issues": [],
       "fit": {
         "dx": 0,
@@ -1705,14 +1748,14 @@
       ]
     },
     "mouth-13": {
-      "grade": "refit",
-      "notes": "Grimace bottom nearly contacts chin; lift.",
+      "grade": "retire",
+      "notes": "Grimace duplicates shout/frown at battle scale. Preserve ID pending migration decision.",
       "issues": [
-        "attachment"
+        "distinctiveness"
       ],
       "fit": {
         "dx": 0,
-        "dy": -4,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
@@ -1725,14 +1768,14 @@
       ]
     },
     "mouth-14": {
-      "grade": "refit",
-      "notes": "Fanged grin low against jaw; lift.",
+      "grade": "retire",
+      "notes": "Fanged grin duplicates toothy grin; use body identity instead. Preserve ID pending migration decision.",
       "issues": [
-        "attachment"
+        "distinctiveness"
       ],
       "fit": {
         "dx": 0,
-        "dy": -4,
+        "dy": 0,
         "scale": 100
       },
       "pins": [],
@@ -1746,7 +1789,7 @@
     },
     "mouth-15": {
       "grade": "retire",
-      "notes": "Wry smile effectively duplicates smirk; compare context before removing.",
+      "notes": "Wry smile duplicates Smile. Preserve ID pending migration decision.",
       "issues": [
         "distinctiveness"
       ],
@@ -1765,9 +1808,11 @@
       ]
     },
     "mouth-16": {
-      "grade": "keep",
-      "notes": "Pout differs from neutral on enlarged preview.",
-      "issues": [],
+      "grade": "retire",
+      "notes": "Pout is close to Neutral in the tiny face. Preserve ID pending migration decision.",
+      "issues": [
+        "distinctiveness"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1837,9 +1882,12 @@
       ]
     },
     "beard-04": {
-      "grade": "keep",
-      "notes": "Bushy beard silhouette distinctive; verify helmet.",
-      "issues": [],
+      "grade": "rework",
+      "notes": "Logo knight's beard is a broad gold silhouette with a few bold tufts, not a shaggy dark mass. Keep generous beard identity; simplify tuft groups and strengthen contour rather than globally shrinking. Check helmet front layer.",
+      "issues": [
+        "outline",
+        "shading"
+      ],
       "fit": {
         "dx": 0,
         "dy": 0,
@@ -1937,10 +1985,9 @@
     },
     "beard-09": {
       "grade": "refit",
-      "notes": "Van Dyke moustache sits near jaw and projects forward; lift and slightly narrow.",
+      "notes": "Earlier lift trial improves Van Dyke registration. Preserve the distinct tuft; compare with compact logo eyes and optional mouth.",
       "issues": [
-        "attachment",
-        "proportion"
+        "attachment"
       ],
       "fit": {
         "dx": -2,
@@ -1958,7 +2005,7 @@
     },
     "beard-10": {
       "grade": "refit",
-      "notes": "Classic moustache positioned like a chin moustache; move up.",
+      "notes": "Classic moustache positioned like a chin moustache; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
       "issues": [
         "attachment"
       ],
@@ -1978,7 +2025,7 @@
     },
     "beard-11": {
       "grade": "refit",
-      "notes": "Handlebar sits on lower face; move up.",
+      "notes": "Handlebar sits on lower face; move up. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
       "issues": [
         "attachment"
       ],
@@ -1998,7 +2045,7 @@
     },
     "beard-12": {
       "grade": "refit",
-      "notes": "Walrus moustache hangs below chin; lift and slightly reduce.",
+      "notes": "Walrus moustache hangs below chin; lift and slightly reduce. Prior before/after trial lifts it toward the correct face position; confirm with new slit eyes and open headwear before applying.",
       "issues": [
         "attachment",
         "proportion"
@@ -2114,10 +2161,9 @@
     },
     "default": {
       "grade": "rework",
-      "notes": "Classic default fallback eyes form hard T-shaped blocks, no default mouth; shared renderer issue rather than atlas. Use existing expression art or redesign default eye marks; preserve head geometry.",
+      "notes": "KEEP the minimal dark eyes and mouth-free default. Replace square T construction only with subtly tapered rounded slits, near/far asymmetry, no iris/whites or default mouth. Preserve Classic head/body geometry.",
       "issues": [
-        "outline",
-        "readability"
+        "outline"
       ],
       "fit": {
         "dx": 0,
@@ -2130,7 +2176,7 @@
     },
     "withered": {
       "grade": "rework",
-      "notes": "Faceted polygon face and square luminous eyes differ from organic thick-outlined equipment. Rebuild contours and expression in shared style while preserving undead identity.",
+      "notes": "Faceted polygon face and square luminous eyes differ from organic thick-outlined equipment. Rebuild contours and expression in shared style while preserving undead identity. Use original logo material and contour language; simplify eyes to compact marks where compatible with body identity. Keep authored body family and all geometry.",
       "issues": [
         "outline",
         "shading"
@@ -2146,7 +2192,7 @@
     },
     "skeletal": {
       "grade": "rework",
-      "notes": "Skull shape readable but flat angular teeth and thin contour clash with chunky equipment; strengthen line weight and simplify jaw.",
+      "notes": "Skull shape readable but flat angular teeth and thin contour clash with chunky equipment; strengthen line weight and simplify jaw. Use original logo material and contour language; simplify eyes to compact marks where compatible with body identity. Keep authored body family and all geometry.",
       "issues": [
         "outline",
         "shading"
@@ -2162,7 +2208,7 @@
     },
     "furry": {
       "grade": "rework",
-      "notes": "Strong silhouette, but angular muzzle/ears and square eyes differ from rounded painted style; improve seam at head and tail, check hood clearance.",
+      "notes": "Strong silhouette, but angular muzzle/ears and square eyes differ from rounded painted style; improve seam at head and tail, check hood clearance. Use original logo material and contour language; simplify eyes to compact marks where compatible with body identity. Keep authored body family and all geometry.",
       "issues": [
         "outline",
         "shading",
@@ -2179,7 +2225,7 @@
     },
     "spectral": {
       "grade": "rework",
-      "notes": "Essentially a recolored Withered silhouette. Differentiate spectral identity with authored contour and expression, consistent outline.",
+      "notes": "Essentially a recolored Withered silhouette. Differentiate spectral identity with authored contour and expression, consistent outline. Use original logo material and contour language; simplify eyes to compact marks where compatible with body identity. Keep authored body family and all geometry.",
       "issues": [
         "distinctiveness",
         "outline"
@@ -2195,7 +2241,7 @@
     },
     "construct": {
       "grade": "rework",
-      "notes": "Robot identity clear but angular head is flatter than surrounding equipment; refine contour and lighting with existing art direction.",
+      "notes": "Robot identity clear but angular head is flatter than surrounding equipment; refine contour and lighting with existing art direction. Use original logo material and contour language; simplify eyes to compact marks where compatible with body identity. Keep authored body family and all geometry.",
       "issues": [
         "outline",
         "shading"
@@ -2209,5 +2255,12 @@
       "verified": false,
       "baseline": null
     }
-  }
+  },
+  "styleAnchor": {
+    "path": "assets/art/loader/title.webp",
+    "gitBlobSha": "50b767ba378ce5e9d46a0b5586c5f6a52d9fcc2c",
+    "authority": "Owner-supplied original Rabble Rumble logo; exact upload matched by Git blob SHA. Generated lineup is not an authority."
+  },
+  "combinationEvidenceRun": 49070078088,
+  "auditStage": "Logo realignment; 119 baseline designs and original combination strips reviewed; facial coverage limitations noted; all approvals provisional."
 }

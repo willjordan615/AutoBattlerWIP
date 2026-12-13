@@ -64,11 +64,18 @@ function sheets(){
   const items=catalog.filter(i=>i.slot===slot);
   for(let start=0;start<items.length;start+=8){
    const batch=items.slice(start,start+8),c=canvas(640,batch.length*168+24),g=bg(c,'#332d26');
-   g.fillStyle='#fff';g.font='12px sans-serif';['Bruiser · idle','Rogue · walk','Ranged bow · windup','Ranged staff · attack'].forEach((v,j)=>g.fillText(v,j*160+5,16));
+   g.fillStyle='#fff';g.font='12px sans-serif';( ['hair','eyes','mouth','beard'].includes(slot)?['Bare · idle','Open hat · walk','Covered · windup','Open hat · attack']:['Bruiser · idle','Rogue · walk','Ranged bow · windup','Ranged staff · attack']).forEach((v,j)=>g.fillText(v,j*160+5,16));
    for(const [row,item] of batch.entries()){
     g.fillStyle='#fff';g.font='12px monospace';g.fillText(item.id+' '+item.name,6,row*168+38);
     for(let j=0;j<4;j++){
      const type=['bruiser','rogue','ranged','ranged'][j],ctx={body:['default','furry','skeletal','construct'][j],head:['head-03','head-02','head-06','head-15'][j],armor:['armor-01','armor-02','armor-12','armor-14'][j],outer:['','outer-03','outer-04','outer-01'][j],hair:'hair-09',beard:'beard-04',weapon:j===2?'bow':'staff'};
+     if(['hair','eyes','mouth','beard'].includes(slot)){
+      ctx.body='default';
+      ctx.head=['','head-03','head-02','head-15'][j];
+      ctx.outer=['','',slot==='hair'?'outer-01':'',''][j];
+      ctx.hair=slot==='hair'?'':(j===1?'hair-17':'');
+      ctx.beard=slot==='mouth'?(j===2?'beard-04':''):slot==='beard'?'':(j===2?'beard-04':'');
+     }
      const v=outfit(item,ctx),p=sampleArmoryClip(type+['Idle','Walk','Windup','Attack'][j],[0,.5,.8,.45][j]),m=canvas(128,144);battle(m,v,['#64b3ff','#f58086','#f4d16f','#d3a2ff'][j],p,type);g.drawImage(m,j*160,row*168+42);
     }
    }
@@ -76,6 +83,10 @@ function sheets(){
   }
  }
  for(const item of catalog){const e=entryFor(item.id);if(e.fit.dx||e.fit.dy||e.fit.scale!==100){const c=canvas(640,350),g=bg(c),p=sampleArmoryClip('rogueIdle',0);for(const [i,fit] of [blank().fit,e.fit].entries()){const a=canvas(320,320);enlarged(a,outfit(item,{},fit),'#64b3ff',p,'rogue');g.drawImage(a,i*320,0);}g.fillStyle='#fff';g.fillText(item.id+' · original / candidate',8,340);add('refit-'+item.id,c);}}
+ const anchor=canvas(1280,360),ag=bg(anchor,'#332d26');
+ const anchors=[['Knight','bruiser',{head:'head-01',armor:'armor-01',outer:'outer-04',face:{beard:'beard-04',colors:{beard:'#d3ad63'}}},'#64b3ff'],['Winged archer','ranged',{head:'head-06',armor:'armor-14',outer:'outer-03',weapon:'bow'},'#f58086'],['Wizard','ranged',{head:'head-03',armor:'armor-12',outer:'outer-05',weapon:'staff'},'#d3a2ff'],['Hooded rogue','rogue',{head:'head-16',armor:'armor-14',outer:'outer-09'},'#f58086']];
+ for(const [i,[name,type,v,color]] of anchors.entries()){const p=sampleArmoryClip(type+'Idle',0),a=canvas(320,320);enlarged(a,v,color,p,type);ag.drawImage(a,i*320,0);ag.fillStyle='#fff';ag.font='16px sans-serif';ag.fillText(name,i*320+12,342);}
+ add('logo-anchor-outfits',anchor);
  return results;
 }
 const entryFor=id=>doc.entries[id];
