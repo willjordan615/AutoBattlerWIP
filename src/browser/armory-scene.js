@@ -3,7 +3,7 @@ import {openingViewportGeometry} from './match-intro.js?v=2026-12-12-champions-r
 import {sweepRectangle} from './portrait-camera.js?v=2026-12-12-champions-rewards-611';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-rewards-611';
 import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
-const SWEEP_MS=450;
+const SWEEP_MS=450, FIT_SWEEP_MS=320;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 // The Armory is a menu scene, not a navigation destination. Its existing
@@ -200,7 +200,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  more.addEventListener('toggle',()=>draw());
  const menu=layout.querySelector('#menuArena');
  element.inert=true;decision.append(element);
- let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1,arenaMode=false,arenaStarted=0,arenaProgress=1,arenaFrom=null,lastView=null;
+ let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1,arenaMode=false,arenaStarted=0,arenaProgress=1,arenaFrom=null,lastView=null,fitFrom=null,fitGoal=null,fitStarted=0,fitProgress=1,lastActor=null;
  const ctx=canvas.getContext('2d');
  function measure(){
   menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;
@@ -242,6 +242,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
   canvas.dataset.armorySweep=String(p);canvas.dataset.armoryVisibleRect=JSON.stringify([rect.left,rect.top,rect.width,rect.height]);
   if(arenas){
+   fitFrom=fitGoal=lastActor=null;fitProgress=1;
    // Render the actual empty arena directly into the game canvas. Use the
    // camera's world transform (not a scaled secondary preview image).
    const unit=Math.min(rect.width/720,rect.height/worldHeight)*pixelScale;
@@ -258,7 +259,15 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const initial={left:from.left+from.width*.5,top:from.top+from.height*.6,width:Math.min(86,from.width*.3),height:Math.min(86,from.width*.3)*280/264};
   const size=Math.min(320,focusRect.width*.93,focusRect.height*.98*264/280);
   const destination={left:focusRect.left+focusRect.width/2,top:focusRect.top+focusRect.height/2,width:size,height:size*source.height/source.width};
-  const actor=sweepRectangle(initial,destination,p);
+  // Follow the current layout target with the same eased camera framing.
+  // Retarget from the actual in-flight position if a drawer is toggled again.
+  if(!fitGoal){fitGoal=destination;fitProgress=1;}
+  else if(Object.keys(destination).some(key=>Math.abs(destination[key]-fitGoal[key])>.5)){
+   fitFrom=lastActor||fitGoal;fitGoal=destination;fitStarted=performance.now();fitProgress=0;onPlaybackChange();
+  }
+  fitProgress=reducedMotion()?1:clamp((performance.now()-fitStarted)/FIT_SWEEP_MS,0,1);
+  const actor=p<1?sweepRectangle(initial,destination,p):fitFrom?sweepRectangle(fitFrom,fitGoal,fitProgress):destination;
+  lastActor=actor;canvas.dataset.armoryFitSweep=String(fitProgress);
   const aspect=rect.width/Math.max(1,rect.height),zoom=1+.72*(p*p*(3-2*p));
   const cropWidth=Math.min(backdrop.width,backdrop.height*aspect)/zoom,cropHeight=cropWidth/aspect;
   const fx=clamp((actor.left-rect.left)/Math.max(1,rect.width),0,1),fy=clamp((actor.top-rect.top)/Math.max(1,rect.height),0,1);
@@ -275,7 +284,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    if(!arenas&&summon)effect(()=>drawSummonMotes(ctx,{id:0,x:360,y:260,r:14,color},summon));
   }finally{ctx.restore();}
  }
- function resized(){if(!active)return;measure();started=performance.now()-SWEEP_MS;draw();}
+ function resized(){if(!active)return;measure();started=performance.now()-SWEEP_MS;fitFrom=fitGoal=lastActor=null;fitProgress=1;draw();}
  const redraw=()=>draw();
  try{
   await Promise.all(ready);
@@ -295,13 +304,13 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    layout.append(element);decision.style.opacity='0';decision.style.pointerEvents='none';decision.inert=true;layout.dataset.armory='true';measure();started=performance.now();active=true;element.inert=false;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
   },
   beginExit(){if(exitFrom===null){exitFrom=lastProgress;element.inert=true;}},
-  get playing(){return !!fighter?.playing||active&&exitFrom===null&&(lastProgress<1||arenaProgress<1);},
+  get playing(){return !!fighter?.playing||active&&exitFrom===null&&(lastProgress<1||arenaProgress<1||fitProgress<1);},
   get targetFps(){return active&&(lastProgress<1||arenaProgress<1)?60:fighter?.targetFps||30;},
   frame(now){if(fighter?.playing)fighter.frame(now);else draw();},draw,refresh:draw,
   dispose(){
    const wasActive=active;active=false;globalThis.removeEventListener('resize',resized);fighter?.dispose();arena?.dispose();element.remove();
    if(backdrop){backdrop.width=backdrop.height=0;backdrop=null;}
-   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;delete canvas.dataset.armoryArena;delete canvas.dataset.armoryArenaSkin;delete canvas.dataset.armoryArenaReady;delete canvas.dataset.armoryArenaSweep;
+   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;delete canvas.dataset.armoryArena;delete canvas.dataset.armoryArenaSkin;delete canvas.dataset.armoryArenaReady;delete canvas.dataset.armoryArenaSweep;delete canvas.dataset.armoryFitSweep;
     menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;decision.style.cssText=original.decision;decision.inert=original.decisionInert;resizeBacking(canvas,original.width,original.height);
     for(const [child,inert,visibility] of [...previousChildren,...menuChildren]){child.inert=inert;child.style.visibility=visibility;}
     focus?.focus?.({preventScroll:true});}
