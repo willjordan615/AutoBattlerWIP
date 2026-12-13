@@ -12,12 +12,13 @@ import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-
 import {sceneSummonPose,SCENE_SUMMON_MS} from './summoning.js?v=2026-12-13-headwear-fit-612';
 import {CELEBRATION_MS,pairGroupCelebrations} from './victory-replay.js?v=2026-12-13-headwear-fit-612';
 import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-headwear-fit-612';
+import {createHealingReadouts} from './healing-readouts.js?v=2026-12-13-headwear-fit-612';
 import {createHealthTrails} from './health-trail.js?v=2026-12-13-headwear-fit-612';
 import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-headwear-fit-612';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-headwear-fit-612';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,particleGPU,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
- const healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
+ const healingReadouts=createHealingReadouts(),healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
  let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null;
  let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='',standingsDialog=null,fullTable=null,fullStatus=null;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
@@ -88,7 +89,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+' of '+Math.max(0,standings.length-1)+' series played by the leader'+(ownIndex>=0?' · Your rank #'+(ownIndex+1):'');
 
  }
- function clearResult(){roundResult=null;arrivalAt=null;resultKey='';if(resultBanner){resultBanner.hidden=true;resultBanner.textContent='';}}
+ function clearResult(){healingReadouts.clear();roundResult=null;arrivalAt=null;resultKey='';if(resultBanner){resultBanner.hidden=true;resultBanner.textContent='';}}
  function adopt(value,latency=0){
   const was=!!data?.active,prior=clock(),same=was&&value.active&&value.eventId===data.eventId;data=value;observedAt=performance.now();clockBase=same?Math.max(prior,value.serverNow+latency):(value.serverNow||0)+latency;
   if(!value.active){clearResult();key='';battle=visual=previous=null;effects=[];particles.clear();outfitCache.clear();motion.reset();}
@@ -157,7 +158,8 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    for(let i=0;i<24&&battle.tick<target&&!done&&(i===0||performance.now()-workStart<7);i++){
     previous=motionSnapshot(visual);advanced=true;
     done=tick(battle,STEP)!==null;battle.events.length=0;healthTrails.sync(battle);effects.push(...defeatTracker.sync(battle));
-    for(const e of battle.visualEvents){if(e.kind==='dotDamage')continue;const cue=visualCue(e,battle.time,{...p,reducedMotion:settingsFor().reducedMotion});if(cue)effects.push(cue);}
+    for(const e of battle.visualEvents){if(e.kind==='dotDamage'||e.kind==='heal')continue;const cue=visualCue(e,battle.time,{...p,reducedMotion:settingsFor().reducedMotion});if(cue)effects.push(cue);}
+    effects.push(...healingReadouts.collect(battle,{enabled:p.damageNumbers,flush:done}));
     effects=effects.filter(e=>battle.time-e.born<e.duration).slice(-p.effectLimit);visual=motion.decorate(battle);
    }
    if(done&&!roundResult){const winner=championRoundWinner(battle,data.playback.round.tieSeat),round=data.playback.round;
