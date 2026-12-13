@@ -85,18 +85,24 @@ export function updateFace(value,slot,patch){
 }
 export const faceKey=value=>JSON.stringify(normalizeFace(value?.face)||null);
 const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15']);
+// Closed coverings occlude facial hair by their actual alpha. Open hats and bare
+// heads retain the independent foreground beard; saved selections are unchanged.
+export function beardBehindHeadwear(value){
+ return ['outer-01','outer-02'].includes(value?.outer)||!!value?.head&&!OPEN_HAIR.has(value.head);
+}
 export function faceSlotVisible(value,slot){
  if(value?.bodyMod&&value.bodyMod!=='default')return false;
  const combined=['outer-01','outer-02'].includes(value?.outer);
  if(slot==='hair')return !combined&&(!value?.head||OPEN_HAIR.has(value.head));
  // Eyes and mouth sit underneath the actual alpha silhouette of headwear.
- // Beards are deliberately worn in front of every headwear style.
+ // Facial hair under closed headwear is occluded by the foreground covering.
  return true;
 }
 export function faceParts(value,layer='all'){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
  return ['eyes','mouth','hair','beard'].flatMap(slot=>{
-  if(layer==='under'&&slot==='beard'||layer==='over'&&slot!=='beard')return [];
+  const foreground=slot==='beard'&&!beardBehindHeadwear(value);
+  if(layer==='under'&&foreground||layer==='over'&&!foreground)return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot);let [x,y,w,h]=item.dest;

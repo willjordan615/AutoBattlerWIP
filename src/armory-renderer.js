@@ -1,6 +1,6 @@
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-12-champions-rewards-611';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-12-champions-rewards-611';
-import {faceSlotVisible} from './armory-face-data.js?v=2026-12-12-champions-rewards-611';
+import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=2026-12-12-champions-rewards-611';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-12-champions-rewards-611';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-12-champions-rewards-611';
 import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-12-champions-rewards-611';
@@ -30,7 +30,7 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
 export const HEADWEAR_OCCLUSION=Object.freeze({
- 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]]},
+ 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],rear:[[.89,.60],[1,.58],[1,1],[.79,1],[.81,.82]]},
  'head-03':{rear:[[.75,.63],[1,.54],[1,1],[.67,1],[.72,.79]]},
  'head-06':{rear:[[.87,.55],[1,.53],[1,1],[.78,1],[.84,.76]]},
  'head-02':{rear:[[.85,.29],[1,.32],[1,1],[.72,1],[.79,.77],[.76,.59]]},
@@ -72,7 +72,7 @@ export function armoryDrawList(value,pose='idle'){
  if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
  if(combined)item(outfit.outer);else item(outfit.head,fit?.rear?{exclude:[fit.rear],segment:'headFront'}:{});
- if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
+ if(mod.face!=='baked'&&outfit.face?.beard&&!beardBehindHeadwear(outfit))result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
  if(p.front)part(q.near.hand,q.near.handDest,'near');if(p.freeFarHand)part(q.far.hand,q.far.handDest,'far');
  return result;
