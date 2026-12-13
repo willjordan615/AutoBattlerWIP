@@ -109,7 +109,7 @@ export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='
 function warmArmory(){
  if(typeof DOMParser==='undefined')return Promise.resolve(null);
  if(!armoryWarm){
-  const pending=import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=6')
+  const pending=import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=7')
    .then(({prepareArmoryScene})=>prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:restartFrame,reducedMotion:()=>settings.reducedMotion}));
   armoryWarm=pending;pending.catch(()=>{if(armoryWarm===pending)armoryWarm=null;});
  }
@@ -127,16 +127,11 @@ async function openArmory(){
  try{
   const pending=warmArmory();const prepared=await pending;if(armoryWarm===pending)armoryWarm=null;
   if(view!=='mode'||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending){prepared.dispose();return;}
-  armoryPrepared=prepared;
-  handoff(()=>{
-   if(armoryPrepared!==prepared)return;
-   armoryPrepared=null;
-   // The outgoing handoff ends on the empty courtyard. Also produce that
-   // same frame when reduced motion skips the handoff entirely.
-   menuDemo?.draw(1,handoffPose(1,'out'));
-   menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';
-   armoryScene=prepared;prepared.activate();syncWake();
-  },true,{out:70,in:220});
+  // The prewarmed controls appear on the tap itself. Summon and camera
+  // movement run behind them on independent clocks, never gate interaction.
+  menuDemo?.draw(1,handoffPose(1,'out'));
+  menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';
+  armoryScene=prepared;prepared.activate();syncWake();startArrival(180);
  }catch(error){setConnectionNotice('Could not open Armory.');}
  finally{armoryLoading=false;trigger?.removeAttribute('aria-busy');}
 }
