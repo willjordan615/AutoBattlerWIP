@@ -33,7 +33,7 @@ test('queue lease removes inactive entries and late arrivals do not inherit an e
 test('HTTP adapter serves game and isolates session credentials',async()=>{
  const {q}=setup(),server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  try{
-  const page=await fetch(url);assert.equal(page.status,200);assert.match(await page.text(),/AutoBattler/);
+  const page=await fetch(url);assert.equal(page.status,200);assert.match(await page.text(),/Rabble Rumble/);
   assert.equal((await fetch(url+'/server/quick-play.js')).status,404);
   const profile=await fetch(url+'/api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const cookie=profile.headers.get('set-cookie').split(';')[0];
   const response=await fetch(url+'/api/quick/join',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({type:'rogue'})});assert.equal(response.status,200);const a=await response.json();
