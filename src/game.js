@@ -109,7 +109,7 @@ export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='
 function warmArmory(){
  if(typeof DOMParser==='undefined')return Promise.resolve(null);
  if(!armoryWarm){
-  const pending=import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=10')
+  const pending=import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=11')
    .then(({prepareArmoryScene})=>prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:restartFrame,reducedMotion:()=>settings.reducedMotion}));
   armoryWarm=pending;pending.catch(()=>{if(armoryWarm===pending)armoryWarm=null;});
  }
