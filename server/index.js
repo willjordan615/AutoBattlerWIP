@@ -135,6 +135,14 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     const watchRaw=url.searchParams.get('watch'),watch=watchRaw===null?null:Number(watchRaw);
     if(watch!==null&&(!/^\d{1,2}$/.test(watchRaw)||!Number.isInteger(watch)||watch<0||watch>=100))throw new QuickError(400,'Invalid champion seat');
     if(watch!==null&&lane!==null)throw new QuickError(400,'Choose a champion or arena');
+    // Explicit development spectator mode: anonymous, fixed upstream, GET only.
+    if(url.searchParams.get('live')==='1'&&process.env.RAILWAY_ENVIRONMENT_NAME==='staging'){
+     const upstream=new URL('https://quick-play-production-4fff294f.up.railway.app/api/champions/day');
+     if(lane!==null)upstream.searchParams.set('lane',String(lane));if(watch!==null)upstream.searchParams.set('watch',String(watch));
+     try{const response=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'application/json'}});
+      if(!response.ok)throw Error('upstream');const value=await response.json();return json(res,200,value);
+     }catch{throw new QuickError(503,'Live spectator feed unavailable');}
+    }
     return json(res,200,history.championsDay.view(a?.id,lane,watch));
    }
    if(path==='/api/champions'){
