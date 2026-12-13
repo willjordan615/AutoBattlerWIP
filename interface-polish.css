@@ -494,18 +494,10 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 @keyframes champions-menu-glow{50%{box-shadow:var(--ui-bevel),0 0 5px #dfc69344}}
 @media(prefers-reduced-motion:reduce){#layout[data-phase=mode] #choices .mode-choice[data-champions-live=true]{animation:none}}
 #layout[data-reduced-motion=true] #choices .mode-choice[data-champions-live=true]{animation:none}
-#championsStandingsDialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)}
-#championsStandingsDialog[open]{display:flex;flex-direction:column}#championsStandingsDialog::backdrop{background:#101719b8}
-#championsStandingsDialog .champion-dialog-header{margin:0;padding:10px 14px 7px;flex:none;border-bottom:1px solid var(--ui-divider)}
 #championsStandingsTitle{font:600 24px/1.15 var(--heading);color:var(--ui-gold);margin:0 0 5px}
-#championsStandingsDialog p{font-size:12px;line-height:1.4;color:var(--ui-muted);margin:4px 0}
-#championsStandingsDialog .champions-full-heading{display:grid;grid-template-columns:3em 1fr 4em;gap:3px;padding:5px 14px;color:var(--ui-gold);font-size:11px}
 #championsFullStandings{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 5px}
 #championsFullStandings .champion-watch-row{grid-template-columns:3em 1fr 4em;min-height:36px;font-size:13px;border-bottom:1px solid var(--ui-divider)}
-#championsStandingsDialog .champion-dialog-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;padding:8px 14px;border-top:1px solid var(--ui-divider)}
-#championsStandingsDialog form{margin:0}#championsStandingsDialog .champion-dialog-footer button{width:100%;margin:0;min-height:44px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-line);box-shadow:var(--ui-bevel)}
-@media(max-height:460px){#championsStandingsTitle{font-size:18px}#championsStandingsDialog .champion-dialog-header{padding:6px 12px}#championsStandingsDialog p{font-size:11px}#layout .champions-menu-strip .champions-translucent-column{max-height:28vh}}
-
+@media(max-height:460px){#championsStandingsTitle{font-size:18px}
 /* Champions stable is a menu viewport scene, not a modal document. */
 #championsPanel[hidden]{display:none!important}
 #layout[data-champion-stable=true]>#decision{position:relative;overflow:visible}
@@ -594,3 +586,20 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout .champions-menu-strip .champions-standings-details[open]>summary::after{content:'▴'}
 #layout .champions-menu-strip .champions-menu-controls .champions-nav-button:not(:disabled):active{border-color:var(--ui-gold);box-shadow:inset 0 2px 4px #10171999}
 @media(max-width:350px){#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{width:24px}#layout .champions-menu-strip .champions-menu-controls .champions-watch-select{max-width:140px}}
+
+/* Live standings share the menu's fixed decision dock, preserving the battle viewport. */
+#layout[data-champion-standings=true]>#decision{position:relative;overflow:visible}
+#layout[data-champion-standings=true]>#decision>:not(#championsStandingsPanel){visibility:hidden;pointer-events:none}
+#championsStandingsPanel[hidden]{display:none!important}
+#layout[data-champion-standings=true] #championsStandingsPanel{position:absolute;z-index:5;inset:0;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:6px;min-height:0;min-width:0;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
+#championsStandingsPanel .champion-stable-top{flex:none}
+#championsStandingsPanel #championsStandingsTitle{font:600 16px/1.2 var(--heading);color:var(--ui-gold);margin:0}
+#championsStandingsPanel p{font-size:11px;line-height:1.25;margin:2px 0;color:var(--ui-muted)}
+#championsStandingsPanel .champions-full-heading{display:grid;grid-template-columns:2.5em minmax(0,1fr) 5em;gap:3px;padding:3px 4px;font-size:10px;color:var(--ui-gold);flex:none}
+#championsStandingsPanel #championsFullStandings{flex:1;min-height:0;padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#championsStandingsPanel .champion-watch-row{grid-template-columns:2.5em minmax(0,1fr) 4.2em;min-height:28px;font-size:12px;padding:3px 4px;border-bottom:1px solid var(--ui-divider)}
+#championsStandingsPanel .champion-dialog-footer{display:flex;flex:none;align-items:flex-start;justify-content:space-between;gap:4px}
+#championsStandingsPanel :is(.champion-stable-top button,.champion-dialog-footer button,.champions-standings-help summary){min-height:28px;padding:3px 8px;margin:0;background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:4px;box-shadow:var(--ui-bevel);font:600 11px/1.2 var(--heading);color:var(--ui-text)}
+#championsStandingsPanel .champions-standings-help{flex:1;min-width:0}
+#championsStandingsPanel .champions-standings-help summary{width:max-content;cursor:pointer}
+#championsStandingsPanel .champions-standings-help[open]{max-height:84px;overflow:auto}
