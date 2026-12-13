@@ -35,6 +35,7 @@ test('HTTP adapter serves game and isolates session credentials',async()=>{
  try{
   const page=await fetch(url);assert.equal(page.status,200);assert.match(await page.text(),/Rabble Rumble/);
   assert.equal((await fetch(url+'/server/quick-play.js')).status,404);
+  for(const file of ['armory-audit-editor.html','armory-audit-pixel-editor.html','armory-audit-pixel-browser.js'])assert.equal((await fetch(url+'/scripts/art/'+file)).status,404);
   const profile=await fetch(url+'/api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const cookie=profile.headers.get('set-cookie').split(';')[0];
   const response=await fetch(url+'/api/quick/join',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({type:'rogue'})});assert.equal(response.status,200);const a=await response.json();
   assert.equal((await fetch(url+'/api/quick/state')).status,401);

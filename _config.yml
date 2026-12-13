@@ -1,0 +1,5 @@
+# GitHub Pages: keep local QA and authoring tools out of the published game site.
+exclude:
+  - scripts
+  - tests
+  - server
