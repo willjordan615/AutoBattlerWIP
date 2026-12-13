@@ -240,7 +240,7 @@ let enduranceStepping=false,enduranceSeed=8127;
 function scheduleFrame(){
  if(enduranceStepping||document.hidden)return;
  if(sceneHost?.active){sceneClock.schedule(loop,{active:sceneHost.playing,fps:sceneHost.targetFps,sleep:true});return;}
- if(menuViewport()){const scene=currentMenuScene();sceneClock.schedule(loop,{active:!!canvas.ownerDocument&&!!(sceneHandoff||scene?.playing),fps:sceneHandoff?60:(codexPlayer?.active||armoryScene)?(scene.targetFps||profile.fps):sceneFps('menu',profile.fps),sleep:!sceneHandoff});return;}
+ if(menuViewport()){const scene=currentMenuScene(),spectating=scene===menuDemo&&menuDemo?.championsActive,fps=sceneHandoff?60:(spectating||codexPlayer?.active||armoryScene)?(scene.targetFps||profile.fps):sceneFps('menu',profile.fps);sceneClock.schedule(loop,{active:!!canvas.ownerDocument&&!!(sceneHandoff||scene?.playing),fps,sleep:!sceneHandoff&&(!spectating||fps===20)});return;}
  if(view==='intro'){sceneClock.schedule(loop,{active:!!canvas.ownerDocument});return;}
  if(view==='fight'&&!replayDone)sceneClock.schedule(loop,{fps:profile.fps,sleep:profile.fps===20});
 }
