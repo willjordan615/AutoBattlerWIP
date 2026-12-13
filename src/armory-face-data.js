@@ -99,7 +99,8 @@ export function faceParts(value,layer='all'){
   if(layer==='under'&&slot==='beard'||layer==='over'&&slot!=='beard')return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
-  const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;
+  const [dx,dy]=faceOffset(value,slot);let [x,y,w,h]=item.dest;
+  if(item.id==='beard-04'&&value?.head==='head-01'&&!['outer-01','outer-02'].includes(value?.outer)){x+=18;y+=3;w-=18;h=Math.round(h*.86);}
   return [{...item,dest:scaledPieceDest([x,y,w,h],pieceScale(value,slot),[dx,dy])}];
  });
 }

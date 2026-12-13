@@ -28,6 +28,14 @@ const loadImage=name=>new Promise((resolve,reject)=>{
  im.src=new URL('../assets/art/'+name+'?v=2026-12-12-champions-rewards-611',import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+// Local occlusion cuts, preserving original raster artwork and rig geometry.
+export const HEADWEAR_OCCLUSION=Object.freeze({
+ 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]]},
+ 'head-03':{rear:[[.75,.63],[1,.54],[1,1],[.67,1],[.72,.79]]},
+ 'head-06':{rear:[[.87,.55],[1,.53],[1,1],[.78,1],[.84,.76]]},
+ 'head-02':{rear:[[.85,.29],[1,.32],[1,1],[.72,1],[.79,.77],[.76,.59]]},
+ 'head-16':{rear:[[.86,.28],[1,.32],[1,1],[.75,1],[.81,.77],[.78,.58]]}
+});
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q={...ARMORY.base.poseExamples[p.name],near:armoryLimbPose(p,'near'),far:armoryLimbPose(p,'far')};
  const mod=bodyModFor(outfit),occupied=[...(outfit.head||armoryItem(outfit.outer)?.occupies.includes('head')?['head']:[]),...(outfit.outer?['outer']:[])];
@@ -57,9 +65,13 @@ export function armoryDrawList(value,pose='idle'){
  if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));part('head-3q',ARMORY.base.slots.head.dest);
+ if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
+ const coverId=combined?outfit.outer:outfit.head,fit=HEADWEAR_OCCLUSION[coverId];
+ if(fit?.rear)item(coverId,{clip:[fit.rear],segment:'headRear'});
+ part('head-3q',ARMORY.base.slots.head.dest);
+ if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
- if(combined)item(outfit.outer);else item(outfit.head);
+ if(combined)item(outfit.outer);else item(outfit.head,fit?.rear?{exclude:[fit.rear],segment:'headFront'}:{});
  if(mod.face!=='baked'&&outfit.face?.beard)result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
  if(p.front)part(q.near.hand,q.near.handDest,'near');if(p.freeFarHand)part(q.far.hand,q.far.handDest,'far');
@@ -131,7 +143,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
    if(a||motion.bodyLift||motion.bodyScaleX||motion.bodyScaleY){const [x,y]=ARMORY.base.anchor;ctx.translate(x,y-(motion.bodyLift||0));ctx.rotate(a);ctx.scale(motion.bodyScaleX||1,motion.bodyScaleY||1);ctx.translate(-x,-y);}
    const parts=armoryDrawList(value,motion);
    for(const part of parts){
-    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
+    ctx.save();try{if(!part.partId?.startsWith('legs-'))upper();if(part.headGroup)head();if(part.headFit)applyArmoryClip(ctx,part.headFit);if(part.lift||part.slide)ctx.translate(part.slide||0,-(part.lift||0));
     if(part.partId?.startsWith('hand-')){
      if(part.side==='near')for(const prop of propNames.filter(n=>n==='sword'||n==='dagger'))drawArmoryProp(ctx,atlases.props,prop,pose);
      
