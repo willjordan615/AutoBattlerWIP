@@ -91,13 +91,16 @@ export function faceSlotVisible(value,slot){
  const combined=['outer-01','outer-02'].includes(value?.outer);
  if(slot==='hair')return !combined&&(!value?.head||OPEN_HAIR.has(value.head));
  // Eyes and mouth sit underneath the actual alpha silhouette of headwear.
- // Beards are deliberately worn in front of every headwear style.
+ // Closed lower-face masks obscure facial hair, without removing the saved selection.
+ if(slot==='beard'&&!combined&&['head-07','head-08','head-13'].includes(value?.head))return false;
  return true;
 }
 export function faceParts(value,layer='all'){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
  return ['eyes','mouth','hair','beard'].flatMap(slot=>{
-  if(layer==='under'&&slot==='beard'||layer==='over'&&slot!=='beard')return [];
+  const beardUnder=['outer-01','outer-02'].includes(value?.outer)||value?.head==='head-16';
+  const foreground=slot==='beard'&&!beardUnder;
+  if(layer==='under'&&foreground||layer==='over'&&!foreground)return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;

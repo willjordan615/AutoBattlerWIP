@@ -10,7 +10,7 @@
       ],
       "layers": [
         {
-          "source": "reviews/remaster-source/heads.svg",
+          "source": "reviews/remaster-source/heads-bold.svg",
           "canvas": [
             512,
             74
@@ -45,6 +45,368 @@
               3,
               66,
               68
+            ]
+          ]
+        },
+        {
+          "source": "reviews/remaster-source/torso-bold.svg",
+          "canvas": [
+            512,
+            276
+          ],
+          "rects": [
+            [
+              343,
+              3,
+              134,
+              118
+            ]
+          ]
+        },
+        {
+          "source": "reviews/remaster-source/boots-bold.svg",
+          "canvas": [
+            512,
+            276
+          ],
+          "rects": [
+            [
+              145,
+              179,
+              64,
+              44
+            ],
+            [
+              212,
+              179,
+              70,
+              44
+            ],
+            [
+              285,
+              179,
+              71,
+              45
+            ],
+            [
+              359,
+              179,
+              85,
+              44
+            ],
+            [
+              3,
+              227,
+              88,
+              46
+            ],
+            [
+              94,
+              227,
+              83,
+              44
+            ],
+            [
+              180,
+              227,
+              77,
+              44
+            ],
+            [
+              260,
+              227,
+              76,
+              44
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-head.webp",
+      "sourceSha": "55bfdd0e0226ba5807edd105fd781d24f126a96d",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-helm.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              6,
+              3,
+              83,
+              90
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-head-mask.png",
+      "sourceSha": "fe48a8834d66dddcd2f4fb8ffa8babe048db74bd",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-helm-mask.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              6,
+              3,
+              83,
+              90
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-armor.webp",
+      "sourceSha": "4d84b610ebc14921d2e1866e7fef6b64c1044399",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-plate.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              3,
+              3,
+              90,
+              90
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-armor-mask.png",
+      "sourceSha": "26a1b84f8fa606e4f17e56403d5efc636a1bf617",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-plate-mask.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              3,
+              3,
+              90,
+              90
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-outer.webp",
+      "sourceSha": "048366ebc1d61b2999eb5a0a780163e1223256ab",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-cape.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              291,
+              9,
+              90,
+              78
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-outer-mask.png",
+      "sourceSha": "d4e7940fc453911a4e67e2cdb9aabf6cee1fc3c8",
+      "size": [
+        384,
+        384
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-cape-mask.svg",
+          "canvas": [
+            384,
+            384
+          ],
+          "rects": [
+            [
+              291,
+              9,
+              90,
+              78
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-face-eyes.png",
+      "sourceSha": "f3af15ee531ec9d1b285ccc7c03da631f41568f9",
+      "size": [
+        144,
+        144
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/eyes-bold.svg",
+          "canvas": [
+            144,
+            144
+          ],
+          "rects": [
+            [
+              1,
+              6,
+              34,
+              23
+            ],
+            [
+              37,
+              7,
+              34,
+              21
+            ],
+            [
+              73,
+              9,
+              34,
+              17
+            ],
+            [
+              109,
+              8,
+              34,
+              20
+            ],
+            [
+              1,
+              43,
+              34,
+              21
+            ],
+            [
+              37,
+              41,
+              34,
+              26
+            ],
+            [
+              73,
+              44,
+              34,
+              20
+            ],
+            [
+              109,
+              42,
+              34,
+              24
+            ],
+            [
+              1,
+              79,
+              34,
+              21
+            ],
+            [
+              37,
+              79,
+              34,
+              21
+            ],
+            [
+              73,
+              77,
+              34,
+              25
+            ],
+            [
+              109,
+              79,
+              34,
+              22
+            ],
+            [
+              1,
+              116,
+              34,
+              19
+            ],
+            [
+              37,
+              114,
+              34,
+              23
+            ],
+            [
+              73,
+              118,
+              34,
+              16
+            ],
+            [
+              109,
+              114,
+              34,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "path": "armory-face-beard.png",
+      "sourceSha": "d2f7330abfcd45f3f95f7f94ccdae4ebfddde190",
+      "size": [
+        192,
+        192
+      ],
+      "layers": [
+        {
+          "source": "reviews/remaster-source/knight-beard.svg",
+          "canvas": [
+            192,
+            192
+          ],
+          "rects": [
+            [
+              145,
+              5,
+              46,
+              38
             ]
           ]
         }
