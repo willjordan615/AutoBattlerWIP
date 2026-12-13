@@ -36,7 +36,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
  back.textContent='Back';back.addEventListener('click',e=>{e.preventDefault();onExit();});
  decision.append(element);
- let active=false,fighter=null,arena=null,backdrop=null,focus=null,decisionOverflow='';
+ let active=false,fighter=null,arena=null,backdrop=null,focus=null,decisionOverflow='',decisionPosition='',previousChildren=[],resizeObserver=null;
  const ctx=canvas.getContext('2d');
  function draw(alpha=1,summon=null){
   if(!active||!ctx||!backdrop||document.hidden)return;
@@ -45,7 +45,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.drawImage(backdrop,0,0,canvas.width,canvas.height);
    if(arenas&&source.dataset.renderer!=='shared-arena')return;
-   const scale=arenas?Math.min(canvas.width/source.width,canvas.height/source.height):Math.min(canvas.width*.65/source.width,canvas.height*.78/source.height);
+   const cssWidth=canvas.getBoundingClientRect().width||canvas.width;
+   const scale=arenas?Math.min(canvas.width/source.width,canvas.height/source.height):Math.min(canvas.width*.65/source.width,canvas.height*.78/source.height,264*canvas.width/cssWidth/source.width);
    const w=source.width*scale,h=source.height*scale;
    ctx.globalAlpha=summon?.opacity??1;
    ctx.drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2+(arenas?0:canvas.height*.06),w,h);
@@ -60,17 +61,18 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  return {
   activate(){
    backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdrop.getContext('2d').drawImage(canvas,0,0);
-   focus=document.activeElement;decisionOverflow=decision.style.overflow;decision.style.overflow='visible';
-   for(const child of decision.children)if(child!==element){child.inert=true;child.style.visibility='hidden';}
-   layout.dataset.armory='true';active=true;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();
+   focus=document.activeElement;decisionOverflow=decision.style.overflow;decisionPosition=decision.style.position;decision.style.overflow='visible';decision.style.position='relative';
+   previousChildren=[...decision.children].filter(child=>child!==element).map(child=>[child,child.inert,child.style.visibility]);
+   for(const [child] of previousChildren){child.inert=true;child.style.visibility='hidden';}
+   layout.dataset.armory='true';active=true;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();if(typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(redraw);resizeObserver.observe(canvas);}
   },
   get playing(){return !!fighter?.playing;},get targetFps(){return fighter?.targetFps||30;},
   frame(now){fighter?.frame(now);},draw,refresh:draw,
   dispose(){
-   const wasActive=active;active=false;fighter?.dispose();arena?.dispose();element.remove();
+   const wasActive=active;active=false;resizeObserver?.disconnect();fighter?.dispose();arena?.dispose();element.remove();
    if(backdrop){backdrop.width=backdrop.height=0;backdrop=null;}
-   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;decision.style.overflow=decisionOverflow;
-    for(const child of decision.children){child.inert=false;child.style.visibility='';}
+   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;decision.style.overflow=decisionOverflow;decision.style.position=decisionPosition;
+    for(const [child,inert,visibility] of previousChildren){child.inert=inert;child.style.visibility=visibility;}
     focus?.focus?.({preventScroll:true});}
   }
  };
