@@ -497,7 +497,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsStandingsTitle{font:600 24px/1.15 var(--heading);color:var(--ui-gold);margin:0 0 5px}
 #championsFullStandings{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 5px}
 #championsFullStandings .champion-watch-row{grid-template-columns:3em 1fr 4em;min-height:36px;font-size:13px;border-bottom:1px solid var(--ui-divider)}
-@media(max-height:460px){#championsStandingsTitle{font-size:18px}
+@media(max-height:460px){#layout .champions-menu-strip .champions-translucent-column{max-height:28vh}}
 /* Champions stable is a menu viewport scene, not a modal document. */
 #championsPanel[hidden]{display:none!important}
 #layout[data-champion-stable=true]>#decision{position:relative;overflow:visible}
