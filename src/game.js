@@ -101,17 +101,31 @@ $('combatTrayToggle').onclick=()=>{
 };
 let queueChassis='bruiser';
 const menuViewport=()=>view==='mode'||view==='queue';
-let sceneHost=null,armoryScene=null,armoryPrepared=null,armoryLoading=false;
+let sceneHost=null,armoryScene=null,armoryPrepared=null,armoryLoading=false,armoryWarm=null;
+const MENU_HANDOFF_MS=150;
 const armoryBusy=()=>!!(armoryScene||armoryPrepared||armoryLoading);
 const assetLifecycle=createAssetLifecycle({canTrim:()=>!sceneHost?.pending&&!armoryBusy()&&!sceneHandoff&&!codexPlayer?.active&&['mode','options'].includes(view)});
 export const gameAssets={snapshot:()=>assetLifecycle.snapshot(),cleanup:(level='warm',reason='manual')=>assetLifecycle.cleanup(level,reason)};
+function warmArmory(){
+ if(typeof DOMParser==='undefined')return Promise.resolve(null);
+ if(!armoryWarm){
+  const pending=import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=5')
+   .then(({prepareArmoryScene})=>prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:restartFrame,reducedMotion:()=>settings.reducedMotion}));
+  armoryWarm=pending;pending.catch(()=>{if(armoryWarm===pending)armoryWarm=null;});
+ }
+ return armoryWarm;
+}
+function warmArmoryIdle(){
+ const run=()=>{if(view==='mode'&&!armoryBusy()&&!document.hidden)warmArmory().catch(()=>{});};
+ if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1500});else setTimeout(run,0);
+}
 async function openArmory(){
  if(typeof DOMParser==='undefined'){window.location.href='./armory.html';return;}
  if(view!=='mode'||armoryBusy()||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending)return;
  armoryLoading=true;
+ const trigger=document.activeElement;trigger?.setAttribute('aria-busy','true');
  try{
-  const {prepareArmoryScene}=await import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=4');
-  const prepared=await prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:restartFrame,reducedMotion:()=>settings.reducedMotion});
+  const pending=warmArmory();const prepared=await pending;if(armoryWarm===pending)armoryWarm=null;
   if(view!=='mode'||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending){prepared.dispose();return;}
   armoryPrepared=prepared;
   handoff(()=>{
@@ -122,18 +136,18 @@ async function openArmory(){
    menuDemo?.draw(1,handoffPose(1,'out'));
    menuDemo?.suspend();stopFrame();prewarmer.stop();warmKey='';
    armoryScene=prepared;prepared.activate();syncWake();
-  },true,{out:120,in:380});
+  },true,{out:70,in:220});
  }catch(error){setConnectionNotice('Could not open Armory.');}
- finally{armoryLoading=false;}
+ finally{armoryLoading=false;trigger?.removeAttribute('aria-busy');}
 }
-function requestArmoryExit(){if(!armoryScene||sceneHandoff?.direction==='out')return;armoryScene.beginExit();handoff(()=>closeArmory(),true,{out:260,in:120});}
+function requestArmoryExit(){if(!armoryScene||sceneHandoff?.direction==='out')return;armoryScene.beginExit();handoff(()=>closeArmory(),true,{out:180,in:90});}
 function closeArmory(resume=true){
  const scene=armoryScene;armoryScene=null;
  scene?.dispose();armoryPrepared?.dispose();armoryPrepared=null;
  if(!scene)return;
  try{localOutfit=readArmoryProfile(localStorage);}catch{}
  syncArmory();applyGraphics(loadSettings());gameAssets.cleanup('warm','scene-exit:armory');
- if(resume){menuDemo?.resume();syncWake();restartFrame();}
+ if(resume){menuDemo?.resume();syncWake();restartFrame();warmArmoryIdle();}
 }
 async function openSideScene(name){
  if(name==='dungeon'&&(typeof location==='undefined'||!new URLSearchParams(location.search).has('assetQA')))return;
@@ -497,14 +511,14 @@ function currentMenuScene(){return armoryScene|| (championSceneActive?championSc
 function handoffPose(progress,direction){return sceneSummonPose(progress,direction,{saver:profile.qualityFps<=20});}
 function drawHandoff(progress){const h=sceneHandoff;if(!h)return;canvas.dataset.sceneSummon=h.direction;canvas.dataset.sceneSummonProgress=String(progress);currentMenuScene()?.draw(1,handoffPose(progress,h.direction));}
 function finishHandoff(){sceneHandoff=null;delete canvas.dataset.sceneSummon;delete canvas.dataset.sceneSummonProgress;}
-function startArrival(duration=SCENE_SUMMON_MS){
+function startArrival(duration=MENU_HANDOFF_MS){
  if(settings.reducedMotion||!document.querySelector||document.hidden||view!=='mode')return;
  sceneHandoff={direction:'in',started:performance.now(),duration};drawHandoff(0);restartFrame();
 }
 function handoff(action,arrive=true,timing={}){
  if(view!=='mode'||sceneHandoff?.direction==='out')return;
  if(settings.reducedMotion||!document.querySelector||document.hidden||!currentMenuScene()){action();return;}
- stopFrame();sceneHandoff={direction:'out',started:performance.now(),action,arrive,duration:timing.out??SCENE_SUMMON_MS,arrivalDuration:timing.in??SCENE_SUMMON_MS};drawHandoff(0);restartFrame();
+ stopFrame();sceneHandoff={direction:'out',started:performance.now(),action,arrive,duration:timing.out??MENU_HANDOFF_MS,arrivalDuration:timing.in??MENU_HANDOFF_MS};drawHandoff(0);restartFrame();
 }
 function updateHandoff(now){
  const h=sceneHandoff,progress=Math.min(1,Math.max(0,(now-h.started)/h.duration));drawHandoff(progress);
@@ -794,11 +808,14 @@ if(globalThis.rabbleBoot){
  const fits=[localOutfit,readMenuRun(menuStorage).outfit,...(onlineState?.outfits||[])];
  const bodies=new Set(['withered',...fits.flatMap(fit=>Object.values(fit||{}).map(value=>value?.bodyMod)).filter(id=>id&&id!=='default')]);
  const tasks=standeeActive?[()=>armory.prepare(),()=>armory.prepareFaces(),...Array.from(bodies,id=>()=>armory.prepareBody(id)),async()=>{for(let n=0;n<3;n++){const skin=currentArenaSkin().skin;if(skin==='courtyard')return true;const ready=await loadArenaSkin();if(currentArenaSkin().skin===skin)return ready;}return false;}]:[];
+ // Prepare the first Armory controls during the loading screen, not on tap.
+ // An optional submenu failure must never block entry to the main game.
+ tasks.push(()=>warmArmory().then(()=>true,()=>true));
  globalThis.rabbleBoot.start(tasks,()=>new Promise(resolve=>{
   if(view==='fight'||document.hidden||sceneHost?.active){resolve(true);return;}
   splashWarmDone=resolve;prepareGraphics(true);
  }),()=>{draw();},()=>{if(!resumeToken){maybeShowTelemetryNotice();discoverQuick();}});
-}
+}else if(typeof DOMParser!=='undefined')warmArmoryIdle();
 
 function estimatedServerTime(){return (onlineState?.serverNow||0)+Math.max(0,performance.now()-onlineObserved);}
 function queueStats(type){const c=CHASSIS[type]||CHASSIS.bruiser;return c.desc+' · HP '+c.hp+' · Damage '+c.damage;}
