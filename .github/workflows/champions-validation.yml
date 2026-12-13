@@ -27,3 +27,9 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: node scripts/champions-browser-qa.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: champions-game-captures
+          path: qa-artifacts/champions-*.png
+          if-no-files-found: warn

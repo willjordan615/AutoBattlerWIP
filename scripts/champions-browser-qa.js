@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {createApp} from '../server/index.js';
 import {openHistory} from '../server/history.js';
@@ -29,6 +30,16 @@ try{
  await page.waitForFunction(()=>document.querySelector('#arena')?.dataset.champions==='true'&&Number(document.querySelector('#arena').dataset.tick)>0,null,{timeout:30000});
  const strip=page.locator('.champions-menu-strip');assert.match(await strip.innerText(),/Your squad/);
  assert.match(await strip.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+ mkdirSync('qa-artifacts',{recursive:true});
+ await page.screenshot({path:'qa-artifacts/champions-portrait.png'});
+ await strip.locator('summary').click();
+ await page.screenshot({path:'qa-artifacts/champions-standings.png'});
+ await page.setViewportSize({width:844,height:390});
+ await page.screenshot({path:'qa-artifacts/champions-landscape.png'});
+ await page.setViewportSize({width:390,height:844});
+ const preview=await page.addStyleTag({content:`.champions-standings-details[open] .champions-live-standings{background:#171c2099;border:0;box-shadow:none;width:min(180px,48vw);padding:4px}.champions-menu-strip .champions-live-standings .champion-watch-row{background:transparent!important;border:0;box-shadow:none;min-height:25px;padding:2px 4px}.champions-live-standings .champion-watch-row[aria-pressed=true]{color:var(--ui-gold);outline:1px solid var(--ui-gold)}`});
+ await page.screenshot({path:'qa-artifacts/champions-translucent-preview.png'});
+ await preview.evaluate(e=>e.remove());await strip.locator('summary').click();
  const material=await page.evaluate(()=>({menu:getComputedStyle(document.querySelector('#choices .mode-choice[data-art=ranked]')).backgroundImage,watch:getComputedStyle(document.querySelector('.champions-menu-controls button')).backgroundImage}));assert.match(material.watch,/linear-gradient/);assert.equal(material.watch.match(/linear-gradient\(.+\)$/)?.[0],material.menu.match(/linear-gradient\(.+\)$/)?.[0]);
  const leaders=strip.locator('.champions-leaders');assert.ok(await leaders.isVisible());assert.ok(await leaders.locator('button').count()>=3);assert.equal(await leaders.locator('.champion-leader-own').count(),1);assert.match(await leaders.innerText(),/0–0/);
  await strip.getByRole('button',{name:'Next arena'}).click();

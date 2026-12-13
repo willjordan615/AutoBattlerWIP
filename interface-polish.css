@@ -477,3 +477,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);color:var(--ui-gold)}
 .champions-standings-details[open] .champions-live-standings{background:var(--surface-grain),var(--ui-plate);border-color:var(--ui-line);box-shadow:var(--ui-panel-depth);right:0;width:min(290px,calc(100vw - 38px));padding:5px}
 .champions-live-standings .champion-watch-row{min-height:34px;padding:5px 7px}
+
+#layout .champions-menu-strip .champions-menu-controls :is(button,select,summary),#layout .champions-menu-strip .champions-leaders button,#layout .champions-menu-strip .champion-watch-row{background:var(--surface-grain),var(--ui-control);border-color:var(--ui-line);color:var(--ui-text);box-shadow:var(--ui-bevel)}
+#layout .champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true],#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold)}
+#layout .champions-menu-strip .champion-leader-own{border-color:var(--ui-gold)}
