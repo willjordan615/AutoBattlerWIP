@@ -35,6 +35,8 @@ test('startup shell has versioned graphics and approved artwork paths',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const server=readFileSync(new URL('../server/index.js',import.meta.url),'utf8');
  assert.ok(html.indexOf('id="bootSplash"')<html.indexOf('<main>'));
- for(const name of ['title','empty','full'])assert.ok(html.includes('loader/'+name+'.webp?v=splash-1'));
+ assert.equal((html.match(/loader\/title\.webp\?v=splash-2/g)||[]).length,2);
+ assert.ok(html.includes('title.webp?v=splash-2" width="1448" height="1086"'));
+ for(const name of ['empty','full'])assert.ok(html.includes('loader/'+name+'.webp?v=splash-1'));
  assert.ok(server.includes('loader\\/(?:title|empty|full|fill|fill-left|fill-middle|fill-right)'));
 });
