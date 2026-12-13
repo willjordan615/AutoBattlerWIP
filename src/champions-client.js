@@ -16,8 +16,7 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
   const teams=el('div','','champion-team-tabs');teams.setAttribute('aria-label','Saved teams');
   for(let n=0;n<value.limit;n++){const e=value.entries[n],b=el('button',e?'Team '+(n+1):'Empty '+(n+1),'secondary');b.type='button';b.disabled=!e;b.setAttribute('aria-pressed',String(!!e&&selected===e.id));if(e&&e.id===value.nomination)b.append(el('small','Nominated'));if(e?.state==='entered')b.append(el('small','Entered'));b.onclick=()=>{selected=e.id;fighter=0;show(data,seq);};teams.append(b);}
   if(value.candidate){const e=value.candidate,b=el('button','New winner','secondary');b.type='button';b.setAttribute('aria-pressed',String(selected===e.id));b.onclick=()=>{selected=e.id;fighter=0;show(data,seq);};teams.append(b);}body.append(teams);
-  if(!current){body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));}
-  else{
+  if(current){
    const row=el('div','','champion-selected-team');row.dataset.nominated=String(value.nomination===current.id);
    row.append(el('p',(current.id===value.nomination?'Nominated · ':current.state==='entered'?'Entered · ':'')+current.rounds+' rounds · '+new Date(current.earnedAt).toLocaleDateString(),'muted'));
    const fighters=el('div','','champion-fighter-tabs');for(const [slot,c] of current.squad.entries()){const b=el('button',String(slot+1)+'. '+c.type,'secondary');b.type='button';b.dataset.art=c.type;b.setAttribute('aria-pressed',String(slot===fighter));b.onclick=()=>selectFighter(slot);fighters.append(b);}row.append(fighters);
