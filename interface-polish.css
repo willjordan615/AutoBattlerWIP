@@ -463,12 +463,12 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 @media(max-height:460px){#championsDialog .champion-dialog-header{padding:7px 12px 5px}#championsTitle{font-size:20px}#championsEntries{padding:6px 12px}#championsDialog .champion-dialog-footer{padding:5px 12px 7px}}
 
 /* Champions broadcast: the very same engraved controls and materials as the main menu. */
-.champions-menu-strip{background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-panel-depth)}
+.champions-menu-strip,.armory-menu-workbench :is(.armory-heading-block,.armory-catalog-dock,.armory-arena-panel,.armory-fit-toggle[open]){background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-panel-depth)}
 .champions-menu-strip>strong{display:block;font:600 12px/1.25 var(--heading);color:var(--ui-gold);text-shadow:0 1px #101719;overflow-wrap:anywhere}
-.champions-menu-strip :is(button,select,summary){background:var(--surface-grain),var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:4px;box-shadow:var(--ui-bevel)}
-.champions-menu-strip :is(button,select,summary):focus-visible{outline:2px solid var(--ui-gold);outline-offset:1px}
-.champions-menu-strip button:disabled{opacity:.55}
-.champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
+.champions-menu-strip :is(button,select,summary),.armory-menu-workbench.armory-page :is(button:not([data-color]),select,summary,.armory-back),.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice{background:var(--surface-grain),var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:4px;box-shadow:var(--ui-bevel)}
+.champions-menu-strip :is(button,select,summary):focus-visible,.armory-menu-workbench :is(button,select,summary,.armory-back):focus-visible{outline:2px solid var(--ui-gold);outline-offset:1px}
+.champions-menu-strip button:disabled,.armory-menu-workbench button:disabled{opacity:.55}
+.champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true],.armory-menu-workbench.armory-page :is(button:not([data-color])[aria-pressed=true],details[open]>summary),.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice[aria-pressed=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
 .champions-menu-strip .champion-leader-own{border-color:var(--ui-gold)}
 .champion-leader-rank{color:var(--ui-gold)}
 .champions-menu-controls{gap:4px}
@@ -545,3 +545,12 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 /* Empty stable: the arena itself explains the next step. */
 #championsEmptyGuide[hidden]{display:none!important}
 #championsEmptyGuide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(90%,290px);margin:0;padding:10px 12px;background:#171c20b3;border-radius:4px;color:var(--ui-text);font:500 clamp(12px,3.5cqw,16px)/1.4 system-ui,sans-serif;letter-spacing:normal;text-shadow:0 1px 2px #101719}
+
+/* Shared courtyard workbench: use the Champions/menu materials, not a second skin. */
+.armory-menu-workbench.armory-page :is(.armory-equip,#arenaEquip){background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
+.armory-menu-workbench.armory-page :is(button:not([data-color]),summary,.armory-back):not(:disabled):active{border-color:var(--ui-gold);box-shadow:inset 0 2px 4px #10171999}
+.armory-menu-workbench.armory-page :is(.armory-header h1,.armory-nudge h2){font-family:var(--heading);color:#f3dfb3;text-shadow:0 1px #101719}
+.armory-menu-workbench.armory-page :is(.armory-nudge,.armory-personal,.option-group){background:transparent;border-color:var(--ui-divider);box-shadow:none}
+.armory-menu-workbench.armory-page .armory-basic .armory-skin{border:0}
+.armory-menu-workbench.armory-page .armory-search-toggle>summary{background:transparent;border-color:transparent;box-shadow:none}
+.armory-menu-workbench.armory-page .armory-tabs button,.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice strong{font-family:var(--heading)}
