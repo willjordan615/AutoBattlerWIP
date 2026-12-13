@@ -2,7 +2,9 @@
   "name": "autobattler-wip",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22.13.0"},
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "diagnose:intercept": "node --test scripts/intercept-balance-pilot.js scripts/intercept-composition-pilot.js",
@@ -23,6 +25,7 @@
     "test:harness": "node --test tests/balance-harness.test.js",
     "verify:parity": "node scripts/verify-engine-parity.js",
     "champions:batch": "node scripts/champions-day.js",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "audit:armory-art": "node scripts/art/armory-audit-cli.js"
   }
 }

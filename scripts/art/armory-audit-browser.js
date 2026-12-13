@@ -1,0 +1,79 @@
+import {createArmoryRenderer} from '../../src/armory-renderer.js';
+import {sampleArmoryClip} from '../../src/armory-motion.js';
+import {catalog,categories,byId,criteria,grades,blank,checked,reviewDocument,outfit,proposedDest} from './armory-audit-core.js';
+const renderer=createArmoryRenderer();
+const $=id=>document.getElementById(id);
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const bg=(c,color='#665446')=>{const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle=color;g.fillRect(0,0,c.width,c.height);return g;};
+function enlarged(c,v,color,pose,type){const g=bg(c);g.save();g.translate(c.width/2-120,c.height/2-112);if(!renderer.draw(g,v,color,pose,{coin:true,type}))throw Error('Missing enlarged render');g.restore();}
+function battle(c,v,color,pose,type){const g=bg(c,'#94806a'),f=renderer.frame(v,color,pose,type);if(!f)throw Error('Missing battle render');g.drawImage(f,0,0);}
+function tile(g,x,y,item,v,color,pose,type){
+ const c=canvas(300,280);enlarged(c,v,color,pose,type);g.drawImage(c,x,y);
+ const m=canvas(128,144);battle(m,v,color,pose,type);g.drawImage(m,x+300,y+65);
+ g.fillStyle='#f6e7ce';g.font='15px sans-serif';g.fillText(item.name,x+8,y+298,410);g.font='12px monospace';g.fillText(item.id,x+8,y+315);
+}
+await renderer.prepare();if(!await renderer.prepareFaces())throw Error('Face atlas unavailable');
+for(const item of catalog.filter(i=>i.slot==='body'))if(!await renderer.prepareBody(item.id)||!renderer.bodyReady(item.id))throw Error('Body unavailable '+item.id);
+let doc=reviewDocument(),current=catalog[0].id;
+const options=(el,values)=>{el.replaceChildren(...values.map(([v,n])=>new Option(n,v)));};
+options($('item'),catalog.map(i=>[i.id,i.slot+' / '+i.name+' · '+i.id]));
+options($('grade'),grades.map(g=>[g,g]));
+for(const s of ['body','head','armor','outer','hair','beard'])options($(s),[...(['body','armor'].includes(s)?[]:[['','None']]),...catalog.filter(i=>i.slot===s).map(i=>[i.id,i.name])]);
+$('armor').value='armor-02';
+for(const issue of criteria){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=issue;l.append(i,issue);$('issues').append(l);i.onchange=()=>{entry().issues=[...$('issues').querySelectorAll(':checked')].map(e=>e.value);entry().verified=false;update();};}
+const entry=()=>doc.entries[current];
+const context=()=>Object.fromEntries(['type','weapon','pose','time','color','body','head','armor','outer','hair','beard'].map(k=>[k,$(k).value]));
+const contextKey=()=>JSON.stringify(context());
+function update(){
+ const item=byId.get(current),e=entry(),c=context(),p=sampleArmoryClip(c.type+c.pose,+c.time);
+ const before=outfit(item,c),after=outfit(item,c,e.fit);
+ enlarged($('before'),before,c.color,p,c.type);enlarged($('after'),after,c.color,p,c.type);battle($('mobile'),after,c.color,p,c.type);
+ $('dest').textContent='Candidate destination: '+JSON.stringify(proposedDest(item,e.fit));
+ $('status').textContent=catalog.length+' designs · '+Object.values(doc.entries).filter(x=>x.grade!=='pending').length+' graded · '+Object.values(doc.entries).filter(x=>x.verified).length+' verified';
+ $('verified').checked=e.verified;$('pins').replaceChildren();$('pinList').replaceChildren();
+ e.pins.forEach((pin,i)=>{if(pin.context===contextKey()){const p=document.createElement('span');p.className='pin';p.textContent=i+1;p.style.left=pin.x*100+'%';p.style.top=pin.y*100+'%';$('pins').append(p);}const row=document.createElement('div'),b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{e.pins.splice(i,1);e.verified=false;update();};row.append((i+1)+': '+pin.note+' ['+pin.context+'] ',b);$('pinList').append(row);});
+}
+function select(id){current=id;$('item').value=id;const e=entry();$('grade').value=e.grade;$('notes').value=e.notes;for(const k of ['dx','dy','scale']){$(k).value=e.fit[k];$(k).disabled=!byId.get(id).dest;}for(const el of $('issues').querySelectorAll('input'))el.checked=e.issues.includes(el.value);update();}
+$('item').onchange=()=>select($('item').value);
+for(const [k,step] of [['prev',-1],['next',1]])$(k).onclick=()=>select(catalog[(catalog.findIndex(i=>i.id===current)+step+catalog.length)%catalog.length].id);
+for(const k of ['type','weapon','pose','time','color','body','head','armor','outer','hair','beard'])$(k).oninput=update;
+$('grade').onchange=()=>{entry().grade=$('grade').value;entry().verified=false;update();};
+$('notes').oninput=()=>{entry().notes=$('notes').value;entry().verified=false;$('verified').checked=false;};
+$('verified').onchange=()=>{entry().verified=$('verified').checked;update();};
+for(const k of ['dx','dy','scale'])$(k).onchange=()=>{const el=$(k),n=Math.min(+el.max,Math.max(+el.min,Math.round((Number(el.value)||0)/+el.step)*+el.step));entry().fit[k]=n;entry().verified=false;select(current);};
+$('reset').onclick=()=>{entry().fit=blank().fit;entry().verified=false;select(current);};
+$('after').onclick=ev=>{const note=prompt('Specific defect or requested change');if(!note)return;const r=ev.currentTarget.getBoundingClientRect();entry().pins.push({x:(ev.clientX-r.left)/r.width,y:(ev.clientY-r.top)/r.height,note,context:contextKey()});entry().verified=false;update();};
+function load(value){if(value.schema!==1)throw Error('Unsupported review schema');for(const [id,e] of Object.entries(value.entries||{})){checked(id,e);if(JSON.stringify(e.baseline)!==JSON.stringify(byId.get(id).dest||null))throw Error('Stale baseline '+id);}doc=reviewDocument(value);select(current);}
+$('import').onchange=async()=>{try{load(JSON.parse(await $('import').files[0].text()));}catch(e){alert(e.message);}};
+$('export').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.href=url;a.download='armory-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+select(current);
+function sheets(){
+ const results=[];const add=(name,c)=>results.push({name,data:c.toDataURL('image/png').split(',')[1]});
+ for(const slot of categories){
+  const items=catalog.filter(i=>i.slot===slot);
+  for(let start=0;start<items.length;start+=6){
+   const batch=items.slice(start,start+6),c=canvas(864,Math.ceil(batch.length/2)*330),g=bg(c,'#332d26');
+   batch.forEach((item,i)=>tile(g,(i%2)*432,Math.floor(i/2)*330,item,outfit(item), '#64b3ff',sampleArmoryClip('rogueIdle',0),'rogue'));
+   add(slot+'-'+(start/6+1),c);
+  }
+ }
+ // Deterministic coverage: each item gets four representative contexts; facial items use Classic by design.
+ for(const slot of categories){
+  const items=catalog.filter(i=>i.slot===slot);
+  for(let start=0;start<items.length;start+=8){
+   const batch=items.slice(start,start+8),c=canvas(640,batch.length*168),g=bg(c,'#332d26');
+   for(const [row,item] of batch.entries()){
+    g.fillStyle='#fff';g.font='12px monospace';g.fillText(item.id+' '+item.name,6,row*168+14);
+    for(let j=0;j<4;j++){
+     const type=['bruiser','rogue','ranged','ranged'][j],ctx={body:['default','furry','skeletal','construct'][j],head:['head-03','head-02','head-06','head-15'][j],armor:['armor-01','armor-02','armor-12','armor-14'][j],outer:['','outer-03','outer-04','outer-01'][j],hair:'hair-09',beard:'beard-04',weapon:j===2?'bow':'staff'};
+     const v=outfit(item,ctx),p=sampleArmoryClip(type+['Idle','Walk','Windup','Attack'][j],[0,.5,.8,.45][j]),m=canvas(128,144);battle(m,v,['#64b3ff','#f58086','#f4d16f','#d3a2ff'][j],p,type);g.drawImage(m,j*160,row*168+18);
+    }
+   }
+   add('combos-'+slot+'-'+(start/8+1),c);
+  }
+ }
+ for(const item of catalog){const e=entryFor(item.id);if(e.fit.dx||e.fit.dy||e.fit.scale!==100){const c=canvas(640,350),g=bg(c),p=sampleArmoryClip('rogueIdle',0);for(const [i,fit] of [blank().fit,e.fit].entries()){const a=canvas(320,320);enlarged(a,outfit(item,{},fit),'#64b3ff',p,'rogue');g.drawImage(a,i*320,0);}g.fillStyle='#fff';g.fillText(item.id+' · original / candidate',8,340);add('refit-'+item.id,c);}}
+ return results;
+}
+const entryFor=id=>doc.entries[id];
+window.armoryAudit={sheets,load,review:()=>doc,select};
