@@ -21,15 +21,14 @@ eyes:['Bright','Determined','Calm','Fierce','Focused','Wide','Cheerful','Skeptic
 mouth:['Neutral','Smile','Laugh','Toothy grin','Smirk','Confident','Shout','Open smile','Frown','Uneasy','Clenched','Surprise','Grimace','Fanged grin','Wry smile','Pout'],
 beard:['Stubble','Short full beard','Squared beard','Bushy beard','Long pointed beard','Braided beard','Chinstrap','Small goatee','Van Dyke','Classic mustache','Handlebar','Walrus','Full sideburns','Short sideburns','Imperial goatee','Rugged beard']};
 const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,6,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,-3,181,154],[48,4,145,184],[26,-6,171,161],[38,4,155,133],[32,-6,161,159],[40,15,156,169]];
-// Anchor to the forward cheek/chin of the shared three-quarter face, not the rear skull.
-const BEARD_WIDTH=[76,80,82,86,86,84,76,68,51,43,43,45,82,78,51,82];
+const BEARD_WIDTH=[100,100,100,110,110,105,94,90,61,49,49,51,105,100,59,101];
 function dest(slot,i,rect){
  const [, ,sw,sh]=rect;
  if(slot==='hair')return HAIR_DEST[i];
  if(slot==='eyes')return [132,72,43,Math.round(43*sh/sw)];
  if(slot==='mouth'){const w=i===11?10:20;return [158-Math.floor(w/2),108,w,Math.round(w*sh/sw)];}
  const w=BEARD_WIDTH[i],small=[8,9,10,11,14].includes(i),h=Math.round(w*sh/sw*(small?1:.80));
- return [small?160-Math.floor(w/2):187-w,small?107:98,w,h];
+ return [small?158-Math.floor(w/2):184-w,small?104:88,w,h];
 }
 const items=FACE_SLOTS.flatMap(slot=>RECTS[slot].map((rect,i)=>Object.freeze({id:slot+'-'+String(i+1).padStart(2,'0'),slot,atlas:slot,name:NAMES[slot][i],rect,dest:dest(slot,i,rect)})));
 items.push(Object.freeze({id:'hair-17',slot:'hair',atlas:'crew',name:'Crew cut',rect:[0,0,64,43],dest:[61,17,131,89]}));
@@ -91,16 +90,13 @@ export function faceSlotVisible(value,slot){
  const combined=['outer-01','outer-02'].includes(value?.outer);
  if(slot==='hair')return !combined&&(!value?.head||OPEN_HAIR.has(value.head));
  // Eyes and mouth sit underneath the actual alpha silhouette of headwear.
- // Closed lower-face masks obscure facial hair, without removing the saved selection.
- if(slot==='beard'&&!combined&&['head-07','head-08','head-13'].includes(value?.head))return false;
+ // Beards are deliberately worn in front of every headwear style.
  return true;
 }
 export function faceParts(value,layer='all'){
  const f=normalizeFace(value?.face);if(!f||value?.bodyMod&&value.bodyMod!=='default')return [];
  return ['eyes','mouth','hair','beard'].flatMap(slot=>{
-  const beardUnder=['outer-01','outer-02'].includes(value?.outer)||value?.head==='head-16';
-  const foreground=slot==='beard'&&!beardUnder;
-  if(layer==='under'&&foreground||layer==='over'&&!foreground)return [];
+  if(layer==='under'&&slot==='beard'||layer==='over'&&slot!=='beard')return [];
   if(!faceSlotVisible(value,slot))return [];
   const item=faceItem(f[slot]);if(!item)return [];
   const [dx,dy]=faceOffset(value,slot),[x,y,w,h]=item.dest;

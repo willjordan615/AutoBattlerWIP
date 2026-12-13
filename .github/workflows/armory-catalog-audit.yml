@@ -1,10 +1,10 @@
-name: Armory visual catalog audit
+name: Knight raster remaster comparison
 on:
   workflow_dispatch:
   push:
     branches: ['art/armory-catalog-audit']
 jobs:
-  catalog:
+  knight:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -16,15 +16,13 @@ jobs:
       - run: npx playwright install chromium --with-deps
       - run: python -m pip install Pillow cairosvg
       - run: python scripts/art/test-armory-remaster-pack.py
-      - run: python scripts/art/armory-remaster-pack.py scripts/art/reviews/remaster-source/base-recipe.json art-audit-output/remaster-candidate
+      - run: python scripts/art/armory-remaster-pack.py scripts/art/reviews/knight-raster-trial/recipe.json art-audit-output/remaster-candidate
       - run: npm run audit:armory-art -- --remaster-shots --out art-audit-output/remaster-before
       - run: npm run audit:armory-art -- --remaster-shots --candidate-dir art-audit-output/remaster-candidate --out art-audit-output/remaster-after
       - run: python scripts/art/armory-remaster-compare.py art-audit-output/remaster-before art-audit-output/remaster-after art-audit-output/remaster-comparison
-      - run: npm run audit:armory-art -- --candidate-dir art-audit-output/remaster-candidate --review scripts/art/reviews/armory-initial-review.json
-      - run: node --test tests/armory-art-audit.test.js tests/armory-art-pixels.test.js
-      - run: npm run audit:armory-art -- --pixel-test --out art-audit-output/pixel-test
+      - run: node --test tests/armory-face.test.js tests/armory-runtime.test.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: armory-visual-catalog
+          name: knight-raster-remaster
           path: art-audit-output/

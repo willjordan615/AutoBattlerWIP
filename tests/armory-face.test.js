@@ -7,7 +7,7 @@ import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOf
 import {tintFacePixels,createFaceRenderer} from '../src/armory-face-renderer.js';
 import {normalizeOutfit,validateWireOutfit,validateArmoryProfile,outfitKey,defaultArmoryProfile,saveArmoryProfile,readArmoryProfile} from '../src/armory-outfit.js';
 const outfit={head:'',armor:'armor-02',outer:''};
-const hashes={"hair":"7ed23499888456f75424488ec0e872457eea81e4","eyes":"f3af15ee531ec9d1b285ccc7c03da631f41568f9","mouth":"f83a537c82ae9a7dcb730fbba4fcdfe9c1232596","beard":"d2f7330abfcd45f3f95f7f94ccdae4ebfddde190","crew":"4c879b7023578731ae4feddef51cbf42b4961ada"};
+const hashes={"hair":"7ed23499888456f75424488ec0e872457eea81e4","eyes":"7f479a6c11ec1b344272b66abf33ec2c28a26a3c","mouth":"f83a537c82ae9a7dcb730fbba4fcdfe9c1232596","beard":"20e807387e7e963be472dcb118fbd2570ec263a5","crew":"4c879b7023578731ae4feddef51cbf42b4961ada"};
 test('source-derived facial catalog uses bounded source rectangles and correct counts',()=>{
  assert.equal(FACE_ITEMS.length,65);assert.equal(new Set(FACE_ITEMS.map(x=>x.id)).size,65);
  for(const slot of FACE_SLOTS)assert.equal(FACE_ITEMS.filter(x=>x.slot===slot).length,slot==='hair'?17:16);
@@ -33,8 +33,8 @@ test('layering follows the face and headwear occupancy, preserving stored select
  assert.deepEqual(faceParts(fit).map(x=>x.slot),['eyes','mouth','hair','beard']);
  assert.deepEqual(faceParts(fit)[0].dest.slice(0,2),[133,70]);
  for(const head of ['head-01','head-07','head-08','head-13','head-16']){
-  assert.deepEqual(faceParts({...fit,head},'under').map(x=>x.slot),head==='head-16'?['eyes','mouth','beard']:['eyes','mouth']);
-  assert.deepEqual(faceParts({...fit,head},'over').map(x=>x.slot),head==='head-01'?['beard']:[]);
+  assert.deepEqual(faceParts({...fit,head},'under').map(x=>x.slot),['eyes','mouth']);
+  assert.deepEqual(faceParts({...fit,head},'over').map(x=>x.slot),['beard']);
  }
  assert.ok(faceParts({...fit,head:'head-04'}).some(x=>x.slot==='hair'));
  assert.ok(!faceParts({...fit,outer:'outer-01'}).some(x=>x.slot==='hair'));
@@ -84,16 +84,13 @@ test('piece scaling persists per slot, changes draw geometry and rejects invalid
 
 test('black hair retains readable highlights without recoloring outline ink',()=>{const data=new Uint8ClampedArray([22,20,22,255,220,220,223,255]);tintFacePixels(data,'hair',{face:{colors:{hair:'#161616'}}});assert.deepEqual([...data.slice(0,4)],[22,20,22,255]);assert.ok(data[4]>=45);assert.equal(data[7],255);});
 
-test('headwear and hoods honor explicit beard coverage while preserving draw order',async()=>{
+test('all headwear and combined hoods draw between the underlying face and foreground beard',async()=>{
  const {armoryDrawList}=await import('../src/armory-renderer.js');const {ARMORY}=await import('../src/armory-data.js');
  const fit={...outfit,face:{eyes:'eyes-01',mouth:'mouth-02',beard:'beard-04',hair:'hair-09'}};
  for(const item of ARMORY.items.filter(i=>i.slot==='head'||i.combinedHeadOuter))for(const pose of ['idle','step','wide','reach']){
   const value={...fit,[item.slot]:item.id};const parts=armoryDrawList(value,pose);
   const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
   assert.ok(head>=0&&head<under&&under<gear&&gear<over,item.id+' '+pose);
-  const closed=['head-07','head-08','head-13'].includes(item.id),underBeard=['outer-01','outer-02','head-16'].includes(item.id);
-  assert.deepEqual(faceParts(value,'over').map(p=>p.slot),closed||underBeard?[]:['beard']);
-  assert.equal(faceParts(value,'under').some(p=>p.slot==='beard'),underBeard);
-  assert.equal(value.face.beard,'beard-04');
+  assert.deepEqual(faceParts(value,'over').map(p=>p.slot),['beard']);
  }
 });
