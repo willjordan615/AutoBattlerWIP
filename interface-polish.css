@@ -508,8 +508,9 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* Champions stable is a menu viewport scene, not a modal document. */
 #championsPanel[hidden]{display:none!important}
-#layout[data-champion-stable=true] #choices,#layout[data-champion-stable=true] #soloResume,#layout[data-champion-stable=true] #recognitionMenu,#layout[data-champion-stable=true] #phaseTitle,#layout[data-champion-stable=true] #phaseInfo{display:none!important}
-#layout[data-champion-stable=true] #championsPanel{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ui-text)}
+#layout[data-champion-stable=true]>#decision{position:relative;overflow:visible}
+#layout[data-champion-stable=true]>#decision>:not(#championsPanel){visibility:hidden;pointer-events:none}
+#layout[data-champion-stable=true] #championsPanel{position:absolute;z-index:5;left:0;right:0;bottom:0;height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px;min-width:0;padding:6px;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
 .champion-stable-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.champion-stable-top strong{font:600 16px/1.2 var(--heading);color:var(--ui-gold)}
 #championsPanel p{margin:2px 0;font-size:11px;line-height:1.25}.champion-team-tabs,.champion-fighter-tabs,.champion-stable-actions{display:flex;gap:4px;flex-wrap:wrap}
 #championsPanel button{min-height:32px;margin:0;padding:4px 6px;border:1px solid var(--ui-line);border-radius:4px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-size:11px;font-weight:650}
@@ -521,5 +522,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsPanel details>summary{padding:3px 0;font-size:11px;color:var(--ui-gold)}#championsPanel .champion-reward .round-stat{gap:4px}
 #layout[data-champion-stable=true] #menuArena #arena{cursor:pointer}
 
-@media(orientation:portrait){#layout[data-champion-stable=true]{--menu-dock-block:min(280px,46dvh)}}
+
 #layout[data-champion-stable=true] .champion-stable-actions{margin-bottom:3px}
+
+#layout[data-phase=mode][data-champion-stable=true]>#decision{overflow:visible}

@@ -1,6 +1,6 @@
 // Server-authoritative stable, staged in the existing arena viewport.
 import {moduleChip} from './browser/module-glyphs.js?v=2026-12-12-champions-rewards-611';
-export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPreview=()=>{}}){
+export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPreview=()=>{},onRequestClose=null}){
  const body=document.getElementById('championsEntries'),status=document.getElementById('championsStatus');
  let revision=0,busy=false,active=false,data=null,selected=null,fighter=0;
  const el=(tag,label,cls)=>{const n=document.createElement(tag);n.textContent=label;if(cls)n.className=cls;return n;};
@@ -35,6 +35,6 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
  async function open({victory=false}={}){if(active)return;active=true;data=null;selected=null;fighter=0;const seq=++revision;body.replaceChildren();status.textContent='Loading saved squads…';onOpen();try{await prepare();const v=await request();if(victory)selected=v.candidate?.id||v.entries[0]?.id;show(v,seq);}catch(e){if(seq===revision)status.textContent=e.message||'Champions stable unavailable';}}
  function dismiss(){active=false;revision++;data=null;selected=null;body.replaceChildren();}
  function close(){if(!active)return;dismiss();onClose();}
- document.getElementById('championsClose').onclick=close;
+ document.getElementById('championsClose').onclick=()=>onRequestClose?onRequestClose():close();
  return {open,close,dismiss,selectFighter};
 }
