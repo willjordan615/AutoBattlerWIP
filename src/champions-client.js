@@ -47,7 +47,7 @@ export function createChampionsUI({prepare}){
    const reward=(data.rewards||[]).find(r=>r.entryId===entry.id);
    if(reward){
     const panel=el('details','','champion-reward');panel.append(el('summary','Tournament bonus · Choose one module'));
-    panel.append(el('p','Choose a module and fighter. This bonus stays with this squad.','muted'));
+    panel.append(el('p','Choose a module and fighter. This bonus stays with this squad; claim it before entering another tournament.','muted'));
     for(const offer of reward.offers){
      const option=el('div','','round-stat');option.append(el('strong',offer.name));
      for(const target of offer.targets)action(option,'Fighter '+(target.slot+1)+' · '+entry.squad[target.slot].type+(target.replaces?' · replace '+target.replaces:''),{entryId:entry.id,eventId:reward.eventId,module:offer.key,slot:target.slot,passiveSlot:target.passiveSlot},target.replaces?'Replace '+target.replaces+' with '+offer.name+'?':null);

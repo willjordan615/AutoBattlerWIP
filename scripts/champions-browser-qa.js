@@ -14,7 +14,7 @@ for(const [i,p] of profiles.entries()){
  const m={phase:'finished',players:[{hp:1,squad:[c]},{hp:0},{hp:0},{hp:0}],history:[{round:1,ranking:[0,1,2,3],remaining:[1,0,0,0],combatReport:[]}]};
  h.champions.record(p.profile.id,'m'+i,m,0);h.championsDay.activity(p.profile.id);h.championsDay.nominate(p.profile.id,h.champions.read(p.profile.id).entries[0].id);
 }
-const start=t+1000,event=h.championsDay.prepare('2026-12-12',start,1);assert.equal(h.championsDay.batch(event.id).published,true);t=start+3000;
+const start=t+1000,event=h.championsDay.prepare('2026-12-12',start,4);assert.equal(h.championsDay.batch(event.id).published,true);t=start+3000;
 const server=createApp({history:h,guests});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
@@ -52,6 +52,14 @@ try{
  await page.locator('#restart').click();await page.waitForFunction(()=>document.querySelector('#arena').dataset.champions==='true',null,{timeout:20000});
  t=event.ends;
  await page.waitForFunction(()=>document.querySelector('#arena').dataset.champions==='false',null,{timeout:20000});
- assert.equal(await strip.isVisible(),false);assert.deepEqual(errors,[]);
+ assert.equal(await strip.isVisible(),false);
+ assert.equal(h.championsDay.settleDue(),true);
+ await page.locator('#choices [data-art=ranked]').click();
+ const stable=page.locator('#championsDialog');await stable.getByText('Tournament bonus · Choose one module').click();
+ const reward=stable.locator('.champion-reward');const button=reward.locator('button').first();assert.ok(await button.isVisible());
+ await button.click();await page.waitForFunction(()=>!document.querySelector('#championsDialog .champion-reward'));
+ assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);
+ assert.equal(h.champions.read(profiles[0].profile.id).entries.length,1);
+ assert.deepEqual(errors,[]);
  console.log('Champions Day actual browser replay, lane switch, owner follow, standings, Solo and courtyard fallback passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
