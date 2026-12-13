@@ -1,5 +1,5 @@
-import {RESOURCE_BUDGETS} from './resource-governor.js?v=2026-12-12-ability-tags-605';
-import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './asset-lifecycle.js?v=2026-12-12-ability-tags-605';
+import {RESOURCE_BUDGETS} from './resource-governor.js?v=2026-12-12-champions-610';
+import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './asset-lifecycle.js?v=2026-12-12-champions-610';
 const caches=new Set();
 function enforceVfxBudget(){let total=0;const live=[];for(const ref of caches){const c=ref.deref();if(c){live.push(c);total+=c.resourceStats().estimatedBytes;}else caches.delete(ref);}if(total<=RESOURCE_BUDGETS.vfx)return;for(const c of live){if(total<=RESOURCE_BUDGETS.vfx)break;total-=c.evictBytes(total-RESOURCE_BUDGETS.vfx);}}
 export function vfxCacheStats(){let entries=0,estimatedBytes=0,instances=0;for(const ref of caches){const c=ref.deref();if(!c){caches.delete(ref);continue;}const s=c.resourceStats();entries+=s.entries;estimatedBytes+=s.estimatedBytes;instances++;}return {instances,entries,estimatedBytes};}
