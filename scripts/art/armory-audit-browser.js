@@ -129,4 +129,36 @@ function remasterShots(){
  return shots;
 }
 
-window.armoryAudit={sheets,remasterShots,load,review:()=>doc,select};
+
+// Focused catalog captures: original shared renderer only, identical contexts on
+// baseline and candidate. Mirroring flips rendered pixels, not the art or rig.
+function headwearShots(){
+ const shots=[],coverings=catalog.filter(i=>i.slot==='head'||(i.slot==='outer'&&i.occupies?.includes('head')));
+ for(const item of coverings){
+  const base={armor:'armor-01',[item.slot]:item.id};
+  const beard={...base,face:{beard:'beard-04',colors:{beard:'#d3ad63'}}};
+  const adjusted={...beard,skinTone:'deep',offsets:{[item.slot]:[3,-2]},scales:{[item.slot]:105},face:{...beard.face,eyes:'eyes-02',hair:'hair-06'}};
+  for(const [name,v,clip,time,mirror,color] of [
+   ['bare',base,'bruiserIdle',0,false,'#64b3ff'],
+   ['beard',beard,'bruiserIdle',0,false,'#64b3ff'],
+   ['walk',beard,'bruiserWalk',.22,false,'#f58086'],
+   ['attack',beard,'bruiserAttack',.45,false,'#f4d16f'],
+   ['mirror',beard,'bruiserAttack',.45,true,'#d3a2ff'],
+   ['adjusted',adjusted,'bruiserIdle',0,false,'#64b3ff']
+  ]){
+   const c=canvas(448,320),g=bg(c,'#332d26'),a=canvas(320,320),m=canvas(128,144),p=sampleArmoryClip(clip,time);
+   enlarged(a,v,color,p,'bruiser');battle(m,v,color,p,'bruiser');
+   for(const [image,x,y] of [[a,0,0],[m,320,85]]){
+    g.save();if(mirror){g.translate(x+image.width,y);g.scale(-1,1);g.drawImage(image,0,0);}else g.drawImage(image,x,y);g.restore();
+   }
+   shots.push({name:item.id+'-'+name,data:c.toDataURL('image/png').split(',')[1]});
+  }
+ }
+ // Bare-head control proves the corrections are equipment-specific.
+ const a=canvas(320,320),m=canvas(128,144),c=canvas(448,320),g=bg(c,'#332d26'),v={armor:'armor-01',face:{beard:'beard-04'}},p=sampleArmoryClip('bruiserIdle',0);
+ enlarged(a,v,'#64b3ff',p,'bruiser');battle(m,v,'#64b3ff',p,'bruiser');g.drawImage(a,0,0);g.drawImage(m,320,85);
+ shots.push({name:'control-bare-head',data:c.toDataURL('image/png').split(',')[1]});
+ return shots;
+}
+
+window.armoryAudit={sheets,remasterShots,headwearShots,load,review:()=>doc,select};

@@ -30,11 +30,30 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
 export const HEADWEAR_OCCLUSION=Object.freeze({
- 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],rear:[[.89,.60],[1,.58],[1,1],[.79,1],[.81,.82]]},
- 'head-03':{rear:[[.75,.63],[1,.54],[1,1],[.67,1],[.72,.79]]},
- 'head-06':{rear:[[.87,.55],[1,.53],[1,1],[.78,1],[.84,.76]]},
- 'head-02':{rear:[[.85,.29],[1,.32],[1,1],[.72,1],[.79,.77],[.76,.59]]},
- 'head-16':{rear:[[.86,.28],[1,.32],[1,1],[.75,1],[.81,.77],[.78,.58]]}
+ // Coordinates measured in the original item atlas cells, not the rig.
+ // The knight's disconnected far cheek is redundant. Keep the crown/near cheek.
+ 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],omit:[[[.83,.63],[1,.61],[1,1],[.78,1],[.81,.82]]]},
+ 'head-02':{rear:[[[.85,.29],[1,.32],[1,1],[.65,1],[.72,.77],[.76,.59]]]},
+ // Brim top stays foreground; the two underside returns do not.
+ 'head-03':{rear:[[[.75,.63],[1,.54],[1,1],[.67,1],[.72,.79]],[[0,.85],[.31,.78],[.43,1],[0,1]]]},
+ 'head-04':{rear:[[[0,.76],[.15,.69],[.36,.94],[.36,1],[0,1]],[[.82,.61],[1,.60],[1,1],[.70,1],[.70,.90]]]},
+ 'head-05':{rear:[[[.86,.32],[1,.32],[1,.83],[.78,.83],[.79,.68],[.83,.50]]]},
+ 'head-06':{rear:[[[.87,.53],[1,.51],[1,1],[.78,1],[.84,.76]]]},
+ // Plague beak and lens are deliberate foreground coverage; no cut.
+ 'head-07':{},
+ 'head-08':{rear:[[[.86,.33],[1,.28],[1,.53],[.83,.53]]]},
+ 'head-09':{rear:[[[.81,.52],[1,.47],[1,.66],[.75,.66]]]},
+ 'head-10':{rear:[[[.84,.43],[1,.41],[1,1],[.63,1],[.64,.81],[.73,.68]]]},
+ 'head-11':{rear:[[[.79,.61],[1,.59],[1,1],[.65,1],[.66,.83],[.74,.72]]]},
+ 'head-12':{rear:[[[.86,.35],[1,.33],[1,1],[.69,1],[.68,.82],[.78,.64]]]},
+ 'head-13':{rear:[[[.85,.31],[1,.27],[1,.52],[.82,.52]]]},
+ 'head-14':{rear:[[[.80,.32],[1,.36],[1,1],[.64,1],[.69,.75],[.74,.49]]]},
+ 'head-15':{rear:[[[.78,.44],[1,.40],[1,.73],[.74,.73]],[[.10,.86],[.33,.78],[.45,1],[.08,1]]]},
+ 'head-16':{rear:[[[.86,.28],[1,.32],[1,.65],[.75,.65],[.80,.54]]]},
+ // Combined hoods retain the original torso-bound transform for both segments;
+ // the neck scarf, clasp and lower mantle remain foreground.
+ 'outer-01':{rear:[[[.85,.27],[1,.31],[1,.65],[.72,.65],[.77,.51]]]},
+ 'outer-02':{rear:[[[.86,.29],[1,.30],[1,.69],[.75,.69],[.79,.51]]]}
 });
 export function armoryDrawList(value,pose='idle'){
  const outfit=normalizeOutfit(value),p=normalizeArmoryPose(pose),q={...ARMORY.base.poseExamples[p.name],near:armoryLimbPose(p,'near'),far:armoryLimbPose(p,'far')};
@@ -67,11 +86,12 @@ export function armoryDrawList(value,pose='idle'){
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
  if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
  const coverId=combined?outfit.outer:outfit.head,fit=HEADWEAR_OCCLUSION[coverId];
- if(fit?.rear)item(coverId,{clip:[fit.rear],segment:'headRear'});
+ if(fit?.rear?.length)item(coverId,{clip:fit.rear,segment:'headRear'});
  part('head-3q',ARMORY.base.slots.head.dest);
  if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
- if(combined)item(outfit.outer);else item(outfit.head,fit?.rear?{exclude:[fit.rear],segment:'headFront'}:{});
+ const cuts=[...(fit?.rear||[]),...(fit?.omit||[])];
+ item(coverId,cuts.length?{exclude:cuts,segment:'headFront'}:{});
  if(mod.face!=='baked'&&outfit.face?.beard&&!beardBehindHeadwear(outfit))result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;
  if(p.front)part(q.near.hand,q.near.handDest,'near');if(p.freeFarHand)part(q.far.hand,q.far.handDest,'far');

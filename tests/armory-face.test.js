@@ -96,11 +96,26 @@ test('headwear rear, face and foreground layers respect real covering and indepe
   assert.ok(open?gear<over:over===-1,item.id+' beard '+pose);
   assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
   assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');
+  assert.ok(Object.hasOwn(HEADWEAR_OCCLUSION,item.id),'review coverage '+item.id);
+  if(HEADWEAR_OCCLUSION[item.id]?.omit){assert.equal(rear,-1);assert.deepEqual(parts[gear].exclude,HEADWEAR_OCCLUSION[item.id].omit);}
   if(HEADWEAR_OCCLUSION[item.id]?.rear){
    assert.ok(rear>=0&&rear<head,item.id+' rear '+pose);
-   assert.deepEqual(parts[rear].clip,parts[gear].exclude);
+   assert.deepEqual(parts[rear].clip,HEADWEAR_OCCLUSION[item.id].rear);
+   assert.deepEqual(parts[gear].exclude,[...parts[rear].clip,...(HEADWEAR_OCCLUSION[item.id].omit||[])]);
    assert.deepEqual(parts[rear].dest,parts[gear].dest);
    assert.equal(parts[rear].headGroup,parts[gear].headGroup);
   }
+ }
+});
+
+test('headwear split follows saved offsets and scales without moving head or limb pivots',async()=>{
+ const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');
+ const {ARMORY}=await import('../src/armory-data.js');
+ for(const item of ARMORY.items.filter(i=>HEADWEAR_OCCLUSION[i.id]?.rear)){
+  const plain={...outfit,[item.slot]:item.id},changed={...plain,offsets:{[item.slot]:[3,-2]},scales:{[item.slot]:105}};
+  const a=armoryDrawList(plain,'reach'),b=armoryDrawList(changed,'reach');
+  const rear=b.find(p=>p.id===item.id&&p.segment==='headRear'),front=b.find(p=>p.id===item.id&&p.segment==='headFront');
+  assert.deepEqual(rear.dest,front.dest);assert.equal(rear.headGroup,front.headGroup);
+  assert.deepEqual(a.filter(p=>p.kind==='base'),b.filter(p=>p.kind==='base'));
  }
 });
