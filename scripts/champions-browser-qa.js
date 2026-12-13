@@ -28,6 +28,8 @@ try{
  await page.goto(origin);
  await page.waitForFunction(()=>document.querySelector('#arena')?.dataset.champions==='true'&&Number(document.querySelector('#arena').dataset.tick)>0,null,{timeout:30000});
  const strip=page.locator('.champions-menu-strip');assert.match(await strip.innerText(),/Your squad/);
+ assert.match(await strip.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+ const material=await page.evaluate(()=>({menu:getComputedStyle(document.querySelector('#choices .mode-choice[data-art=ranked]')).backgroundImage,watch:getComputedStyle(document.querySelector('.champions-menu-controls button')).backgroundImage}));assert.match(material.watch,/linear-gradient/);assert.equal(material.watch.match(/linear-gradient\(.+\)$/)?.[0],material.menu.match(/linear-gradient\(.+\)$/)?.[0]);
  const leaders=strip.locator('.champions-leaders');assert.ok(await leaders.isVisible());assert.ok(await leaders.locator('button').count()>=3);assert.equal(await leaders.locator('.champion-leader-own').count(),1);assert.match(await leaders.innerText(),/0–0/);
  await strip.getByRole('button',{name:'Next arena'}).click();
  await page.waitForFunction(()=>!document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
@@ -40,7 +42,7 @@ try{
  await strip.getByRole('button',{name:'Follow my team'}).click();
  await page.waitForFunction(()=>document.querySelector('.champions-menu-strip strong').textContent.includes('Your squad'));
  await strip.locator('summary').click();
- assert.match(await strip.locator('.champions-live-standings').innerText(),/0\/0 wins/);
+ assert.match(await strip.locator('.champions-live-standings').innerText(),/0\/0 wins/);assert.match(await strip.locator('.champions-live-standings').evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
  await strip.locator('summary').click();
  t=start+SERIES_SLOT_MS+1000;
  await page.waitForFunction(()=>document.querySelector('.champions-live-standings')?.textContent.includes('/1 wins'),null,{timeout:15000});
