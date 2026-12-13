@@ -90,4 +90,27 @@ function sheets(){
  return results;
 }
 const entryFor=id=>doc.entries[id];
-window.armoryAudit={sheets,load,review:()=>doc,select};
+
+function remasterShots(){
+ const shots=[],cases=[
+ ['knight','bruiser',{head:'head-01',armor:'armor-01',outer:'outer-04',face:{beard:'beard-04',colors:{beard:'#d3ad63'}}},'#64b3ff'],
+ ['archer','ranged',{head:'head-06',armor:'armor-14',outer:'outer-03',weapon:'bow'},'#f58086'],
+ ['wizard','ranged',{head:'head-03',armor:'armor-12',outer:'outer-05',weapon:'staff'},'#d3a2ff'],
+ ['rogue','rogue',{head:'head-16',armor:'armor-14',outer:'outer-09'},'#f58086'],
+ ['exposed','rogue',{armor:'armor-02'},'#64b3ff'],
+ ['hair-and-beard','bruiser',{armor:'armor-01',face:{hair:'hair-06',beard:'beard-04'}},'#f4d16f'],
+ ['deep-skin','rogue',{armor:'armor-14',skinTone:'deep',face:{eyes:'eyes-02'}},'#64b3ff'],
+ ['porcelain-skin','ranged',{armor:'armor-12',skinTone:'porcelain',face:{eyes:'eyes-03'},weapon:'staff'},'#d3a2ff']
+ ];
+ for(const [name,type,v,color] of cases){
+  const poses=[['idle',type+'Idle',0],['walk-a',type+'Walk',.22],['walk-b',type+'Walk',.72],['windup',type+'Windup',.8],['release',type+'Attack',.45],['recovery',type+'Attack',.76],['dash',type+'Mobility:dash',.5],['roll',type+'Mobility:dodge',.55]];
+  for(const [pose,clip,progress] of poses){
+   const c=canvas(448,320),g=bg(c,'#332d26'),a=canvas(320,320),m=canvas(128,144),p=sampleArmoryClip(clip,progress);
+   enlarged(a,v,color,p,type);battle(m,v,color,p,type);g.drawImage(a,0,0);g.drawImage(m,320,85);
+   shots.push({name:name+'-'+pose,data:c.toDataURL('image/png').split(',')[1]});
+  }
+ }
+ return shots;
+}
+
+window.armoryAudit={sheets,remasterShots,load,review:()=>doc,select};

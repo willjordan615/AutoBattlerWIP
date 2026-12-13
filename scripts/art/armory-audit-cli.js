@@ -7,13 +7,29 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const args=process.argv.slice(2),out=resolve(args.includes('--out')?args[args.indexOf('--out')+1]:'art-audit-output');
+const candidateArg=args.includes('--candidate-dir')?resolve(args[args.indexOf('--candidate-dir')+1]):null;
+const candidateAssets=new Map(),servedCandidates=new Set();
+if(candidateArg){
+ const manifest=JSON.parse(await readFile(resolve(candidateArg,'manifest.json'),'utf8'));
+ for(const row of manifest.assets){
+  if(!/^armory-[a-z0-9-]+\.(webp|png)$/.test(row.path)||candidateAssets.has(row.path))throw Error('Bad candidate path');
+  const bytes=await readFile(resolve(candidateArg,row.path));
+  const {createHash}=await import('node:crypto');
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),row.gitBlobSha);
+  candidateAssets.set(row.path,bytes);
+ }
+}
 const server=createServer(async(req,res)=>{
  try{const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(!/^\/(src\/|assets\/art\/|scripts\/art\/armory-audit-)/.test(path))throw Error('Not found');
  const file=resolve(root,'.'+path);if(!file.startsWith(root.endsWith(sep)?root:root+sep))throw Error('Invalid path');
  const types={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
  if(!types[extname(file)])throw Error('Invalid extension');
- res.writeHead(200,{'Content-Type':types[extname(file)]});res.end(await readFile(file));
+ const name=path.startsWith('/assets/art/')?path.slice('/assets/art/'.length):'';
+ const candidate=candidateAssets.get(name);
+ if(candidate)servedCandidates.add(name);
+ const data=candidate||await readFile(file);
+ res.writeHead(200,{'Content-Type':types[extname(file)]});res.end(data);
  }catch{if(!res.headersSent)res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -40,6 +56,14 @@ else{
  }else{
  await page.waitForFunction(()=>!!window.armoryAudit);
  if(args.includes('--review')){const value=JSON.parse(await readFile(args[args.indexOf('--review')+1],'utf8'));await page.evaluate(v=>window.armoryAudit.load(v),value);}
+ if(args.includes('--remaster-shots')){
+  const shots=await page.evaluate(()=>window.armoryAudit.remasterShots());
+  assert.equal(shots.length,64);
+  assert.deepEqual(errors,[]);
+  await mkdir(out,{recursive:true});
+  for(const s of shots)await writeFile(resolve(out,s.name+'.png'),Buffer.from(s.data,'base64'));
+  console.log('ARMORY_REMASTER_SHOTS '+JSON.stringify({shots:shots.length,servedCandidates:[...servedCandidates]}));
+ }else{
  const report=await page.evaluate(()=>window.armoryAudit.review()),sheets=await page.evaluate(()=>window.armoryAudit.sheets());
  assert.ok(Object.keys(report.entries).length>0);assert.deepEqual(errors,[]);
  await mkdir(out,{recursive:true});
@@ -51,6 +75,8 @@ else{
  await page.locator('#reset').click();assert.equal(await page.evaluate(()=>window.armoryAudit.review().entries['head-01'].fit.dx),0);
  await page.screenshot({path:resolve(out,'editor.png'),fullPage:true});
  console.log('ARMORY_AUDIT '+JSON.stringify({designs:Object.keys(report.entries).length,sheets:sheets.length,errors}));
+ }
+ assert.deepEqual([...servedCandidates].sort(),[...candidateAssets.keys()].sort(),'Candidate assets must actually load');
  }
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 }
