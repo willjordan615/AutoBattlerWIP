@@ -1,6 +1,6 @@
 // Scheduled Champions Day spectator: uses the same simulation and arena renderer as normal combat.
-import {championBattle,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-13-headwear-fit-612';
-import {STEP,tick} from '../simulation.js?v=engine-360-r16';
+import {championBattle,championRoundWinner,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-13-headwear-fit-612';
+import {STEP,tick,radiusOf} from '../simulation.js?v=engine-360-r16';
 import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-13-headwear-fit-612';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-13-headwear-fit-612';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-13-headwear-fit-612';
@@ -9,13 +9,16 @@ import {drawArena} from './arena-renderer.js?v=2026-12-13-headwear-fit-612';
 import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-headwear-fit-612';
 import {visualCue} from './visual-cues.js?v=2026-12-13-headwear-fit-612';
 import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-headwear-fit-612';
+import {sceneSummonPose,SCENE_SUMMON_MS} from './summoning.js?v=2026-12-13-headwear-fit-612';
+import {CELEBRATION_MS,pairGroupCelebrations} from './victory-replay.js?v=2026-12-13-headwear-fit-612';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-headwear-fit-612';
 import {createHealthTrails} from './health-trail.js?v=2026-12-13-headwear-fit-612';
 import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-headwear-fit-612';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-headwear-fit-612';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,particleGPU,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
- let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='';
+ let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null;
  let enabled=false,data=null,battle=null,visual=null,key='',done=false,effects=[],observedAt=0,timer=null,controller=null,generation=0,lane=null,watch=null,panel=null,heading=null,cycle=null,follow=null,selector=null,table=null,leaders=null,standingSummary=null,choicesKey='',standingsDialog=null,fullTable=null,fullStatus=null;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  try{const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(saved&&Number.isInteger(saved.watch)&&saved.watch>=0&&saved.watch<100)watch=saved.watch;else if(saved&&Number.isInteger(saved.lane)&&saved.lane>=0&&saved.lane<10)lane=saved.lane;}catch{}
@@ -24,7 +27,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
  function updateWaiting(){const remaining=followAt==null?null:Math.max(0,Math.ceil((followAt-clock())/1000));const label=followName+(remaining===null?'':' · Next '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'));if(waiting&&waitingKey!==label){waitingKey=label;waiting.textContent=label;waiting.hidden=!label;}}
  function ensurePanel(){
   if(panel||!canvas.ownerDocument)return;
-  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','›','secondary champions-nav-button');cycle.setAttribute('aria-label','Next arena');prevArena=el('button','‹','secondary champions-nav-button');prevArena.setAttribute('aria-label','Previous arena');selector=document.createElement('select');selector.setAttribute('aria-label','Watch champion or arena');selector.className='champions-watch-select';table=el('div','','champions-live-standings champions-translucent-column');table.setAttribute('aria-label','Live standings');const controls=el('div','','champions-menu-controls');waiting=el('div','','champions-waiting');waiting.hidden=true;details=el('details','','champions-standings-details');details.append(el('summary','Series standings'),table);controls.append(prevArena,selector,cycle,details);panel.append(heading,controls,waiting);
+  panel=el('div','','champions-menu-strip');heading=el('strong','Champions Day');cycle=el('button','›','secondary champions-nav-button');cycle.setAttribute('aria-label','Next arena');prevArena=el('button','‹','secondary champions-nav-button');prevArena.setAttribute('aria-label','Previous arena');selector=document.createElement('select');selector.setAttribute('aria-label','Watch champion or arena');selector.className='champions-watch-select';table=el('div','','champions-live-standings champions-translucent-column');table.setAttribute('aria-label','Live standings');const controls=el('div','','champions-menu-controls');waiting=el('div','','champions-waiting');waiting.hidden=true;details=el('details','','champions-standings-details');details.append(el('summary','Series standings'),table);controls.append(prevArena,selector,cycle,details);resultBanner=el('div','','champions-round-result');resultBanner.setAttribute('role','status');resultBanner.hidden=true;panel.append(heading,controls,waiting,resultBanner);
   cycle.type=prevArena.type='button';const moveArena=delta=>{if(!data?.lanes?.length)return;const at=data.lanes.indexOf(data.playback?.lane),n=data.lanes.length;lane=data.lanes[((at<0?0:at)+delta+n)%n];watch=null;saveWatch();poll();};cycle.onclick=()=>moveArena(1);prevArena.onclick=()=>moveArena(-1);
   selector.onchange=()=>{const value=selector.value;lane=value.startsWith('lane:')?Number(value.slice(5)):null;watch=value.startsWith('team:')?Number(value.slice(5)):null;saveWatch();poll();};
   panel.hidden=true;canvas.parentElement?.append(panel);
@@ -85,13 +88,14 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   if(fullStatus)fullStatus.textContent=standings.length+' teams · '+(standings[0]?.played||0)+' of '+Math.max(0,standings.length-1)+' series played by the leader'+(ownIndex>=0?' · Your rank #'+(ownIndex+1):'');
 
  }
+ function clearResult(){roundResult=null;arrivalAt=null;resultKey='';if(resultBanner){resultBanner.hidden=true;resultBanner.textContent='';}}
  function adopt(value,latency=0){
   const was=!!data?.active,prior=clock(),same=was&&value.active&&value.eventId===data.eventId;data=value;observedAt=performance.now();clockBase=same?Math.max(prior,value.serverNow+latency):(value.serverNow||0)+latency;
-  if(!value.active){key='';battle=visual=previous=null;effects=[];particles.clear();outfitCache.clear();motion.reset();}
+  if(!value.active){clearResult();key='';battle=visual=previous=null;effects=[];particles.clear();outfitCache.clear();motion.reset();}
   else{
    const p=value.playback,next=p?.round?value.eventId+':'+p.index+':'+p.round.number:'';
    if(next!==key){
-    key=next;effects=[];previous=null;alpha=1;particles.clear();outfitCache.clear();motion.reset();done=false;
+    key=next;clearResult();arrivalAt=clock();effects=[];previous=null;alpha=1;particles.clear();outfitCache.clear();motion.reset();done=false;
     battle=p?.round?championBattle(p.teams,p.round):null;
     visual=battle?motion.decorate(battle):null;healthTrails.reset(battle);defeatTracker.reset();
    }
@@ -114,7 +118,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
  }
  function sync(value){
   if(enabled===value)return;enabled=value;
-  if(!value){generation++;clearTimeout(timer);controller?.abort();data=null;battle=visual=previous=null;key='';effects=[];particles.clear();outfitCache.clear();motion.reset();if(panel)panel.hidden=true;if(standingsDialog?.open)standingsDialog.close();canvas.dataset.champions='false';return;}
+  if(!value){clearResult();generation++;clearTimeout(timer);controller?.abort();data=null;battle=visual=previous=null;key='';effects=[];particles.clear();outfitCache.clear();motion.reset();if(panel)panel.hidden=true;if(standingsDialog?.open)standingsDialog.close();canvas.dataset.champions='false';return;}
   poll();
  }
  function draw(_alpha=1,summon=null){
@@ -128,10 +132,19 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
   standees.setAppearanceSeed(seed);
   const sampled=liveRenderBattle(previous,visual,alpha);
   const outfit=u=>{const owner=u.appearanceOwner??Math.floor(u.id/100),k=owner+':'+u.type;if(!outfitCache.has(k))outfitCache.set(k,resolveArmoryOutfit(profiles,seed,owner,u.type));return outfitCache.get(k);};
-  const display={...sampled,units:sampled.units.map(u=>({...u,menuOutfitOverride:outfit(u)}))};
+  const now=clock(),age=roundResult?Math.max(0,now-roundResult.at):0,reduced=settings.reducedMotion,fadeMs=reduced?120:SCENE_SUMMON_MS;
+  const hold=reduced?350:CELEBRATION_MS;
+  const arriving=!roundResult&&arrivalAt!==null&&now-arrivalAt<fadeMs;
+  const phase=roundResult?(age<hold?'celebrate':age<hold+fadeMs?'depart':'intermission'):(arriving?'arrive':'fight');
+  const phaseSummon=summon||(!reduced&&phase==='arrive'?sceneSummonPose((now-arrivalAt)/fadeMs,'in',{saver:profile.qualityFps<=20}):!reduced&&phase==='depart'?sceneSummonPose((age-hold)/fadeMs,'out',{saver:profile.qualityFps<=20}):null);
+  const celebration=roundResult&&phase==='celebrate'&&!reduced?{winner:roundResult.winner,elapsed:age,hold,round:p.round.number,matchFinal:roundResult.series,highFives:roundResult.highFives}:null;
+  const display={...sampled,units:phase==='intermission'?[]:sampled.units.map(u=>({...u,menuOutfitOverride:outfit(u)})),...(roundResult?{projectiles:[],zones:[]}: {})};
+  const label=roundResult?p.teams[roundResult.winner].name+(roundResult.series?' wins the series':' wins round '+p.round.number):'';
+  if(resultBanner&&label!==resultKey){resultKey=label;resultBanner.textContent=label;resultBanner.hidden=!label;}
+  canvas.dataset.championsTransition=phase;
   const appearance=u=>standeeActive?(standees.projectileAppearance(u)??5):0;
   const args={battle:display,ctx,effects,standeeActive,standees,COLORS:colors,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
-  drawArena({telemetryScene:'combat',telemetryActive:settings.livingMenu!==false,ctx,profile,standeeActive,standees,battle:display,COLORS:colors,localSeat:p.teams.findIndex(t=>t.seat===data.own),inspected:null,settings,appearance,healthTrails:healthTrails.poses,defeats:effects.filter(e=>e.kind==='defeat').map(e=>({...e,menuOutfitOverride:outfit(e)})),sceneSummon:summon,animatePieces:settings.livingMenu!==false,drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
+  drawArena({telemetryScene:'combat',telemetryActive:settings.livingMenu!==false,ctx,profile,standeeActive,standees,battle:display,COLORS:colors,localSeat:p.teams.findIndex(t=>t.seat===data.own),inspected:null,settings,appearance,healthTrails:healthTrails.poses,defeats:phase==='intermission'?[]:effects.filter(e=>e.kind==='defeat').map(e=>({...e,menuOutfitOverride:outfit(e)})),defeatTime:display.time+(roundResult?age/1000:0),presentationTime:roundResult?display.time+age/1000:display.time,celebration,sceneSummon:phaseSummon,animatePieces:settings.livingMenu!==false,drawMovementEffects:()=>{if(!roundResult)drawMovementEffects(args);},drawEffects:()=>{if(roundResult)return;if(particles.active.length&&!settings.reducedMotion&&!particleGPU?.draw(ctx,particles.active,profile.scale,headroom))drawParticles2D(ctx,particles.active);effects=drawCombatEffects(args);}});
   canvas.dataset.champions='true';canvas.dataset.tick=String(battle.tick);canvas.dataset.championsFps=String(profile.fps);canvas.dataset.championsAlpha=String(alpha);return true;
  }
  function frame(){
@@ -146,6 +159,11 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
     done=tick(battle,STEP)!==null;battle.events.length=0;healthTrails.sync(battle);effects.push(...defeatTracker.sync(battle));
     for(const e of battle.visualEvents){if(e.kind==='dotDamage')continue;const cue=visualCue(e,battle.time,{...p,reducedMotion:settingsFor().reducedMotion});if(cue)effects.push(cue);}
     effects=effects.filter(e=>battle.time-e.born<e.duration).slice(-p.effectLimit);visual=motion.decorate(battle);
+   }
+   if(done&&!roundResult){const winner=championRoundWinner(battle,data.playback.round.tieSeat),round=data.playback.round;
+    const at=data.playback.roundStarts+battle.tick*STEP*1000;
+    const highFives=profileFor().qualityFps<=20?new Map():pairGroupCelebrations(visual.units,winner,(u,side)=>highFiveHandPoint({...u,r:radiusOf(u)},side),battle.arena?.obstacles||[],u=>standees.groupEmotesFor?.(u)||[],round.number);
+    roundResult={winner,at,series:(data.playback.score[winner]||0)+1>=2,highFives};
    }
    alpha=done||battle.tick<target?1:exact-target;
    if(advanced){const standeeActive=illustratedFor(),reducedMotion=settingsFor().reducedMotion;standees.setAppearanceSeed(data.playback.round.seed);particles.sync(visual,p,{battleIdentity:battle,standeeActive,reducedMotion,appearance:u=>standeeActive?(standees.projectileAppearance(u)??5):0,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});}
