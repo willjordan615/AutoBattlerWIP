@@ -38,3 +38,15 @@ for mode in ["bare","beard"]:
         board.save(out/f"catalog-{mode}-{batch+1}.png")
 (out/"report.json").write_text(json.dumps({"matched":len(rows),"changed":sum(r["changed"] for r in rows),"bareHeadUnchanged":True,"rows":rows},indent=2))
 print("HEADWEAR_COMPARISON",len(rows),"matched;",sum(r["changed"] for r in rows),"changed; bare head identical")
+
+# Compact headshots for direct review: crop the actual idle render, no redraw.
+for mode in ["bare","beard"]:
+    board=Image.new("RGB",(800,45+len(ids)//2*207),"#26221e"); draw=ImageDraw.Draw(board)
+    draw.text((12,12),"HEADWEAR FIT / "+("WITH BEARD" if mode=="beard" else "WITHOUT BEARD"),font=font,fill="#ffffff")
+    for index,item in enumerate(ids):
+        x=(index%2)*400; y=45+(index//2)*207
+        draw.text((x+10,y+5),item,font=font,fill="#ffffff")
+        for j,root in enumerate([before,after]):
+            image=load(root,item+"-"+mode+".png").crop((60,24,256,212)).resize((180,173),Image.Resampling.LANCZOS)
+            tx=x+10+j*195;ty=y+31;board.paste(image,(tx,ty));draw.text((tx+4,ty+3),["BEFORE","AFTER"][j],font=small,fill="#ffffff")
+    board.save(out/("headshots-"+mode+".png"))

@@ -21,11 +21,14 @@ jobs:
         run: |
           cp src/armory-renderer.js /tmp/fit-renderer.js
           cp src/armory-face-data.js /tmp/fit-face-data.js
+          cp src/armory-data.js /tmp/fit-armory-data.js
           git show 7aa95bf34b12db5cb347bfdb6d46ccd9d799b79d:src/armory-renderer.js > src/armory-renderer.js
           git show 7aa95bf34b12db5cb347bfdb6d46ccd9d799b79d:src/armory-face-data.js > src/armory-face-data.js
+          git show 7aa95bf34b12db5cb347bfdb6d46ccd9d799b79d:src/armory-data.js > src/armory-data.js
           npm run audit:armory-art -- --headwear-shots --out art-audit-output/headwear-before
           cp /tmp/fit-renderer.js src/armory-renderer.js
           cp /tmp/fit-face-data.js src/armory-face-data.js
+          cp /tmp/fit-armory-data.js src/armory-data.js
       - run: npm run audit:armory-art -- --headwear-shots --out art-audit-output/headwear-after
       - run: python scripts/art/armory-headwear-compare.py art-audit-output/headwear-before art-audit-output/headwear-after art-audit-output/headwear-comparison
       - run: node --test tests/armory-face.test.js tests/armory-runtime.test.js

@@ -30,32 +30,27 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
 export const HEADWEAR_OCCLUSION=Object.freeze({
- // Measured cuts on original atlas cells. Preserve the complete foreground
- // rim, including a real fur ring or mask. Cut only a recognizable rear return.
- // Knight: the separated far cheek plate is redundant.
- 'head-01':{head:[[.35,.23],[1,.23],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],omit:[[[.83,.63],[1,.61],[1,1],[.78,1],[.81,.82]]]},
- // Retain the upper lip of each hood. The lower return is rear fabric.
- 'head-02':{head:[[0,0],[.83,0],[.93,.34],[.92,.48],[.90,.62],[.90,.75],[.79,.87],[1,1],[0,1]],rear:[[[.87,.48],[1,.43],[1,1],[.65,1],[.72,.77],[.76,.59]]]},
- // Preserve the continuous brim top and near edge; only the far underside tip.
- 'head-03':{rear:[[[.84,.70],[1,.62],[1,1],[.74,1],[.77,.83]]]},
- 'head-04':{rear:[[[.89,.74],[1,.70],[1,1],[.72,1],[.73,.90]]]},
- // Fur rings frame the face in the foreground. Moving them behind made
- // broken fur lobes and exposed raw skin. No far-side cut needed.
+ // Cut complete far-side returns along the actual opening; avoid the narrow
+ // triangular remnants left by partial cuts. Preserve real forehead rims.
+ // Owner-approved exception: knight far cheek lies over skull, under beard.
+ 'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],mid:[[[.83,.61],[1,.57],[1,1],[.78,1],[.81,.82]]]},
+ 'head-02':{omit:[[[.79,.35],[1,.34],[1,.83],[.68,.83],[.72,.74],[.76,.61],[.79,.49]]]},
+ 'head-03':{omit:[[[.76,.65],[1,.57],[1,1],[.69,1],[.71,.81]]]},
+ // Keep the gold band; remove its two low blue underside returns.
+ 'head-04':{omit:[[[0,.80],[.22,.69],[.34,.77],[.34,1],[0,1]],[[.77,.66],[1,.62],[1,1],[.67,1],[.70,.82]]]},
  'head-05':{},
- 'head-06':{omit:[[[.86,.60],[1,.58],[1,1],[.78,1],[.83,.77]]]},
+ 'head-06':{omit:[[[.80,.55],[1,.49],[1,1],[.73,1],[.76,.77]]]},
  'head-07':{},
- // Veil fabric and band remain intact; trim rear skull leakage, not face cloth.
- 'head-08':{head:[[.29,.05],[.49,.01],[.80,.03],[1,.19],[1,1],[0,1],[0,.56],[.20,.46],[.15,.31],[.20,.17]]},
- 'head-09':{rear:[[[.88,.59],[1,.54],[1,.69],[.81,.69]]]},
- 'head-10':{head:[[0,0],[.90,0],[.93,.49],[.91,.61],[.88,.76],[.81,.89],[1,1],[0,1]],rear:[[[.87,.59],[1,.54],[1,1],[.66,1],[.68,.83],[.76,.73]]]},
- 'head-11':{rear:[[[.81,.72],[1,.69],[1,1],[.65,1],[.67,.86],[.74,.76]]]},
- 'head-12':{head:[[0,0],[.91,0],[.94,.44],[.92,.60],[.91,.77],[.82,.90],[1,1],[0,1]],rear:[[[.87,.57],[1,.53],[1,1],[.69,1],[.68,.82],[.78,.70]]]},
- 'head-13':{head:[[.29,.04],[.52,0],[.81,.05],[1,.22],[1,1],[0,1],[0,.56],[.19,.45],[.17,.30],[.21,.15]]},
- 'head-14':{rear:[[[.84,.51],[1,.46],[1,1],[.64,1],[.69,.75],[.78,.61]]]},
- 'head-15':{rear:[[[.85,.58],[1,.52],[1,.74],[.77,.74]]]},
- 'head-16':{head:[[0,0],[.84,0],[.93,.31],[.91,.45],[.88,.57],[.90,.69],[1,1],[0,1]],rear:[[[.88,.49],[1,.46],[1,.65],[.75,.65],[.80,.56]]]},
- // The combined hood's scarf and clasp stay in front; the fur ring is a rim.
- 'outer-01':{head:[[0,0],[.83,0],[.94,.30],[.92,.43],[.89,.53],[.89,.64],[1,1],[0,1]],rear:[[[.87,.47],[1,.43],[1,.65],[.72,.65],[.77,.53]]]},
+ 'head-08':{head:[[.35,.04],[.55,0],[.82,.03],[1,.20],[1,1],[0,1],[0,.61],[.24,.48],[.23,.32],[.26,.17]],omit:[[[.87,.32],[1,.30],[1,.48],[.84,.48]]]},
+ 'head-09':{omit:[[[.83,.60],[1,.55],[1,.72],[.78,.72]]]},
+ 'head-10':{omit:[[[.77,.49],[1,.45],[1,1],[.62,1],[.65,.81],[.72,.67]]]},
+ 'head-11':{omit:[[[.79,.68],[1,.64],[1,1],[.64,1],[.68,.87],[.74,.75]]]},
+ 'head-12':{omit:[[[.80,.39],[1,.35],[1,1],[.67,1],[.70,.84],[.76,.70]]]},
+ 'head-13':{head:[[.36,.04],[.55,0],[.82,.03],[1,.22],[1,1],[0,1],[0,.60],[.24,.49],[.23,.32],[.27,.16]],omit:[[[.88,.33],[1,.28],[1,.49],[.85,.49]]]},
+ 'head-14':{omit:[[[.78,.32],[1,.32],[1,1],[.62,1],[.66,.80],[.72,.58]]]},
+ 'head-15':{omit:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
+ 'head-16':{omit:[[[.80,.34],[1,.30],[1,.68],[.71,.68],[.75,.59],[.78,.47]]]},
+ 'outer-01':{omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
  'outer-02':{}
 });
 export function armoryDrawList(value,pose='idle'){
@@ -92,8 +87,9 @@ export function armoryDrawList(value,pose='idle'){
  if(fit?.rear?.length)item(coverId,{clip:fit.rear,segment:'headRear'});
  part('head-3q',ARMORY.base.slots.head.dest);
  if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
+ if(fit?.mid?.length)item(coverId,{clip:fit.mid,segment:'headMid'});
  if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
- const cuts=[...(fit?.rear||[]),...(fit?.omit||[])];
+ const cuts=[...(fit?.rear||[]),...(fit?.mid||[]),...(fit?.omit||[])];
  item(coverId,cuts.length?{exclude:cuts,segment:'headFront'}:{});
  if(mod.face!=='baked'&&outfit.face?.beard&&!beardBehindHeadwear(outfit))result.push({kind:'face',layer:'over'});
  if(!combined)for(let i=headStart;i<result.length;i++)result[i].headGroup=true;

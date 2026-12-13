@@ -89,7 +89,7 @@ test('headwear rear, face and foreground layers respect real covering and indepe
  const fit={...outfit,face:{eyes:'eyes-01',mouth:'mouth-02',beard:'beard-04',hair:'hair-09'}};
  for(const item of ARMORY.items.filter(i=>i.slot==='head'||i.combinedHeadOuter))for(const pose of ['idle','step','wide','reach']){
   const value={...fit,[item.slot]:item.id};const parts=armoryDrawList(value,pose);
-  const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
+  const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'&&p.segment!=='headMid'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
   const rear=parts.findIndex(p=>p.id===item.id&&p.segment==='headRear');
   assert.ok(head>=0&&head<under&&under<gear,item.id+' '+pose);
   const open=['head-03','head-04','head-09','head-15'].includes(item.id);
@@ -97,11 +97,15 @@ test('headwear rear, face and foreground layers respect real covering and indepe
   assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
   assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');
   assert.ok(Object.hasOwn(HEADWEAR_OCCLUSION,item.id),'review coverage '+item.id);
-  if(HEADWEAR_OCCLUSION[item.id]?.omit){assert.equal(rear,-1);assert.deepEqual(parts[gear].exclude,HEADWEAR_OCCLUSION[item.id].omit);}
+  const occlusion=HEADWEAR_OCCLUSION[item.id];
+  const mid=parts.findIndex(p=>p.id===item.id&&p.segment==='headMid');
+  if(occlusion.mid){assert.equal(item.id,'head-01');assert.ok(head<mid&&mid<under);assert.deepEqual(parts[mid].dest,parts[gear].dest);assert.deepEqual(parts[mid].clip,occlusion.mid);assert.equal(parts[mid].headGroup,parts[gear].headGroup);}else assert.equal(mid,-1);
+  const cuts=[...(occlusion.rear||[]),...(occlusion.mid||[]),...(occlusion.omit||[])];
+  assert.deepEqual(parts[gear].exclude||[],cuts);
   if(HEADWEAR_OCCLUSION[item.id]?.rear){
    assert.ok(rear>=0&&rear<head,item.id+' rear '+pose);
    assert.deepEqual(parts[rear].clip,HEADWEAR_OCCLUSION[item.id].rear);
-   assert.deepEqual(parts[gear].exclude,[...parts[rear].clip,...(HEADWEAR_OCCLUSION[item.id].omit||[])]);
+   assert.deepEqual(parts[gear].exclude,cuts);
    assert.deepEqual(parts[rear].dest,parts[gear].dest);
    assert.equal(parts[rear].headGroup,parts[gear].headGroup);
   }
@@ -111,11 +115,11 @@ test('headwear rear, face and foreground layers respect real covering and indepe
 test('headwear split follows saved offsets and scales without moving head or limb pivots',async()=>{
  const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');
  const {ARMORY}=await import('../src/armory-data.js');
- for(const item of ARMORY.items.filter(i=>HEADWEAR_OCCLUSION[i.id]?.rear)){
+ for(const item of ARMORY.items.filter(i=>Object.hasOwn(HEADWEAR_OCCLUSION,i.id))){
   const plain={...outfit,[item.slot]:item.id},changed={...plain,offsets:{[item.slot]:[3,-2]},scales:{[item.slot]:105}};
   const a=armoryDrawList(plain,'reach'),b=armoryDrawList(changed,'reach');
-  const rear=b.find(p=>p.id===item.id&&p.segment==='headRear'),front=b.find(p=>p.id===item.id&&p.segment==='headFront');
-  assert.deepEqual(rear.dest,front.dest);assert.equal(rear.headGroup,front.headGroup);
+  const rear=b.find(p=>p.id===item.id&&['headRear','headMid'].includes(p.segment)),front=b.find(p=>p.id===item.id&&!['headRear','headMid'].includes(p.segment));
+  if(rear){assert.deepEqual(rear.dest,front.dest);assert.equal(rear.headGroup,front.headGroup);}
   // Equipment-specific head clip may follow the adjusted covering, but
   // no part rectangle, pivot or motion transform changes.
   const rig=parts=>parts.filter(p=>p.kind==='base').map(({headFit,...p})=>p);
