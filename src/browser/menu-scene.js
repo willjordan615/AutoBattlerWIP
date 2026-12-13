@@ -28,7 +28,8 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  const showcaseEnabled=()=>illustratedFor()&&!paused();
  const updatePlayback=()=>{canvas.dataset.paused=String(paused());};
  const governor=createResourceGovernor();
- const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:()=>menuProfile(),illustratedFor,colors,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
+ const champions=createChampionsReplay({canvas,standees,settingsFor,profileFor:()=>championsProfile(),illustratedFor,colors,particleGPU,onChange:()=>{if(active&&!suspended){if(!champions.active){reset();canvas.dataset.champions='false';}else flushRecord();draw();onPlaybackChange();}}});
+ const championsProfile=()=>governor.profile(profileFor(),'combat');
  const menuProfile=()=>({...governor.profile(profileFor(),'menu'),damageNumbers:false});
  function flushRecord(){if(!preview&&run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
  let enduranceSeed=null,preview=null,previewKey='';
@@ -96,7 +97,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  }
  function frame(now){
   if(!active||suspended||document.hidden||paused()||!canvas.ownerDocument)return;
-  if(!preview&&champions.active){if(now>=nextDraw-1){nextDraw=now+1000/menuProfile().fps;champions.frame();}return;}
+  if(!preview&&champions.active){const p=championsProfile();if(now>=nextDraw-1){nextDraw=now+1000/p.fps;const started=performance.now();champions.frame();governor.observe({now,work:performance.now()-started,fps:p.fps,preset:settingsFor().preset});}return;}
   if(now<nextDraw-1)return;
   const p=menuProfile();nextDraw=now+1000/p.fps;
   const workStart=performance.now();acc+=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
