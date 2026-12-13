@@ -1,5 +1,5 @@
 // Server-authoritative stable, staged in the existing arena viewport.
-import {moduleChip} from './browser/module-glyphs.js?v=2026-12-12-champions-rewards-611';
+import {moduleChip} from './browser/module-glyphs.js?v=2026-12-13-headwear-fit-612';
 export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPreview=()=>{},onRequestClose=null}){
  const body=document.getElementById('championsEntries'),status=document.getElementById('championsStatus');
  let revision=0,busy=false,active=false,data=null,selected=null,fighter=0;
