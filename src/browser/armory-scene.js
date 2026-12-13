@@ -18,7 +18,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const root=element.attachShadow({mode:'open'}),ready=[];
  for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);ready.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
  const style=document.createElement('style');style.textContent=`
- :host{display:block;color:var(--paper,#e9dfc7);font:12px/1.2 system-ui,sans-serif;--dock-height:clamp(230px,45%,276px);--dock-width:min(48%,460px)}
+ :host{display:block;color:var(--paper,#e9dfc7);font:12px/1.2 system-ui,sans-serif;--dock-height:clamp(252px,48%,296px);--dock-width:min(48%,460px)}
  *,*::before,*::after{box-sizing:border-box}
  main.armory-page,.armory-page .armory-panel{display:block!important;position:relative;width:100%;max-width:none;height:100%;min-height:0;margin:0!important;padding:0!important;overflow:hidden;background:none;border:0;box-shadow:none}
  .armory-heading-block,.armory-catalog-dock,.armory-arena-panel{position:absolute;box-sizing:border-box;pointer-events:auto;background:#222b2dec;border:1px solid #817453;border-radius:4px}
@@ -39,7 +39,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page .armory-tabs{gap:3px;margin:0 0 3px!important}
  .armory-page .armory-tabs button{height:26px;min-height:26px!important;padding:2px!important;font:600 11px/1.1 system-ui!important;margin:0!important;white-space:nowrap}
  .armory-page .armory-gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;max-height:none;overflow:visible;padding:0;margin:0}
- .armory-page .armory-gear .armory-item{height:58px;min-height:0!important;gap:2px;padding:2px!important;margin:0;justify-content:center}
+ .armory-page .armory-gear .armory-item{height:55px;min-height:0!important;gap:2px;padding:2px!important;margin:0;justify-content:center}
  .armory-page .armory-item canvas,.armory-page .armory-empty{width:34px;max-width:34px;height:34px;flex:none}
  .armory-page .armory-item span:not(.armory-empty){font:10px/1.05 system-ui!important;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
  .armory-page .armory-page-nav{margin:0!important;gap:3px}
@@ -68,6 +68,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page .armory-team{padding:3px 0;gap:4px}.armory-page .armory-team>span{font-size:10px}
  .armory-page .armory-swatches{gap:3px}.armory-page .armory-swatches button{width:20px;min-height:20px!important;height:20px}
  .armory-page .armory-status{min-height:0;font-size:10px;line-height:1.1;margin:2px 0}
+ .armory-basic{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:3px;align-items:center;margin:0 0 2px}
+ .armory-basic .armory-body-picker{gap:3px}.armory-basic .armory-skin{border:0;background:none;padding:0!important}.armory-basic .armory-color-cycle{grid-template-columns:23px minmax(0,1fr) 23px}.armory-basic .armory-color-cycle button{width:23px}.armory-basic .armory-skin .armory-personal-row>span{display:none}
  .armory-page .armory-body-picker,.armory-page .armory-personal{margin:2px 0!important;padding:2px;min-width:0;font-size:11px}
  .armory-page .armory-body-picker span{font:11px/1 system-ui}
  .armory-page .armory-body-picker select{min-height:26px!important;padding:2px;font-size:11px}
@@ -98,6 +100,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   .armory-page .armory-preview-column{top:4px;right:calc(var(--dock-width) + 4px)}
   .armory-fit-toggle[open]{width:min(190px,30vw)}
  }
+ @media(orientation:landscape) and (max-height:400px){.armory-page .armory-heading-block{height:30px}.armory-catalog-dock,.armory-page .armory-arena-panel{top:32px}.armory-page #choices.armory-roles>.chassis-choice,.armory-page .armory-tabs button{height:23px!important;min-height:23px!important}.armory-page .armory-gear .armory-item{height:48px}.armory-page .armory-item canvas,.armory-page .armory-empty{height:26px;width:26px}.armory-page .armory-actions button{height:26px;min-height:26px!important}}
  @media(min-width:1200px){.armory-page .armory-gear{grid-template-columns:repeat(6,minmax(0,1fr))}}
  [hidden]{display:none!important}
  `;root.append(style,document.importNode(content,true));
@@ -110,7 +113,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  details.className='armory-fit-toggle';summary.textContent='Customize ▾';fitContent.className='armory-fit-content';
  // Keep the primary catalog entirely above the footer; rarely used editors
  // are available next to the character, not in the primary scrolling flow.
- fitContent.append(top.querySelector('.armory-body-picker'),$('skinTonePanel'),$('rangedEquipment'),$('personalColorPanel'),...preview.children,...bottom.querySelectorAll('details'));
+ const basic=document.createElement('div');basic.className='armory-basic';basic.append(top.querySelector('.armory-body-picker'),$('skinTonePanel'));top.querySelector('#choices').after(basic);
+ fitContent.append($('rangedEquipment'),$('personalColorPanel'),...preview.children,...bottom.querySelectorAll('details'));
  details.append(summary,fitContent);preview.append(details);
  const tools=document.createElement('div'),search=document.createElement('details'),searchSummary=document.createElement('summary');
  tools.className='armory-catalog-tools';search.className='armory-search-toggle';searchSummary.textContent='Search / favorites';
