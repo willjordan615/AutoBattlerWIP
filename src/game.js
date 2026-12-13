@@ -110,8 +110,8 @@ async function openArmory(){
  if(view!=='mode'||armoryBusy()||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending)return;
  armoryLoading=true;
  try{
-  const {prepareArmoryScene}=await import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=2');
-  const prepared=await prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:()=>{if(armoryScene)handoff(()=>closeArmory());},onPlaybackChange:restartFrame});
+  const {prepareArmoryScene}=await import('./browser/armory-scene.js?v=2026-12-12-champions-rewards-611&armory=3');
+  const prepared=await prepareArmoryScene({canvas,decision:$('decision'),layout:$('layout'),sharedRenderer:standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:restartFrame,reducedMotion:()=>settings.reducedMotion});
   if(view!=='mode'||sceneHandoff||codexPlayer?.active||championSceneActive||sceneHost?.pending){prepared.dispose();return;}
   armoryPrepared=prepared;
   handoff(()=>{
@@ -126,6 +126,7 @@ async function openArmory(){
  }catch(error){setConnectionNotice('Could not open Armory.');}
  finally{armoryLoading=false;}
 }
+function requestArmoryExit(){if(!armoryScene||sceneHandoff?.direction==='out')return;armoryScene.beginExit();handoff(()=>closeArmory());}
 function closeArmory(resume=true){
  const scene=armoryScene;armoryScene=null;
  scene?.dispose();armoryPrepared?.dispose();armoryPrepared=null;
@@ -778,7 +779,7 @@ if(typeof window!=='undefined'&&typeof location!=='undefined'&&new URLSearchPara
 globalThis.addEventListener?.('pagehide',()=>{if(menuViewport()){menuDemo.flushRecord();stopFrame();}});
 globalThis.addEventListener?.('pageshow',()=>{if(menuViewport()){if(championSceneActive){championScene.refresh();restartFrame();}else if(codexPlayer?.active){codexPlayer.refresh();restartFrame();}else menuDemo.refresh();}});
 $('tutorialStart').onclick=startTutorial;$('replayTutorial').onclick=startTutorial;
-$('codexClose').onclick=()=>handoff(()=>closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&armoryScene){event.preventDefault();handoff(()=>closeArmory());return;}if(event.key==='Escape'&&championSceneActive){event.preventDefault();handoff(()=>championsUI?.close());return;}if(event.key==='Escape'&&codexPlayer?.active){event.preventDefault();handoff(()=>closeCodex());}});
+$('codexClose').onclick=()=>handoff(()=>closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&armoryScene){event.preventDefault();requestArmoryExit();return;}if(event.key==='Escape'&&championSceneActive){event.preventDefault();handoff(()=>championsUI?.close());return;}if(event.key==='Escape'&&codexPlayer?.active){event.preventDefault();handoff(()=>closeCodex());}});
 applyGraphics(settings);reset();if(typeof window!=='undefined'){championsUI=createChampionsUI({prepare:loadGuest,onOpen:openChampionScene,onClose:closeChampionScene,onRequestClose:()=>handoff(()=>championsUI.close()),onPreview:(entry,slot)=>{championPreview=entry;championFighter=slot;if(championSceneActive){$('championsEmptyGuide').hidden=!!entry;if(!entry)$('championsGuideDetails').open=false;menuDemo.preview(entry,slot);if(entry)menuDemo.resumePreview();if(championArriving){championArriving=false;startArrival();}draw();restartFrame();}}});$('championsOpenStable').onclick=()=>{$('championsStandingsDialog').close();handoff(()=>championsUI.open(),false);};recognitionUI=createRecognitionUI({prepare:loadGuest,reducedMotion:()=>!settings.tickerMotion});recognitionUI?.sync(view);historyUI=setupHistory({resume:resumeSolo});accountUI=setupAccounts({canChange:()=>view==='options'&&!online,onBusy:busy=>{$('restart').disabled=busy;},onBeforeChange:()=>analytics.flush(),onNameChange:p=>{$('guestName').textContent=p.name;recognitionUI?.identityChanged();},onIdentityChange:()=>{recognitionUI?.identityChanged();analytics.resetIdentity();loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{$('guestName').textContent='Local guest';});if($('historyPanel').open)historyUI?.refreshOnline();}});settingsUI=createSettingsUI({onChange:applyGraphics,onPreview:cue=>audio.preview(cue)});}const resumeToken=savedSession();let discovering=false;telemetryUIReady=typeof window!=='undefined';if(!resumeToken)maybeShowTelemetryNotice();
 async function discoverQuick(){if(globalThis.rabbleBoot?.pending||$('betaStatisticsNotice').open||sceneHost?.pending||armoryBusy()||championSceneActive||discovering||online||view!=='mode')return;discovering=true;try{const p=await loadGuest();$('guestName').textContent=p.name;if(online||view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!online&&view==='mode'&&!sceneHost?.pending&&!armoryBusy()&&!championSceneActive)connectQuick(null,token);else offerTutorial();}catch{if(!online){$('guestName').textContent='Local guest';offerTutorial();}}finally{discovering=false;}}
 if(typeof window!=='undefined'){if(resumeToken&&view==='mode'){connectQuick(null,resumeToken);loadGuest().then(p=>{$('guestName').textContent=p.name;}).catch(()=>{});}else discoverQuick();
