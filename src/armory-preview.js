@@ -12,7 +12,7 @@ import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-12-champions-
 import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './armory-motion.js?v=2026-12-12-champions-rewards-611';
 import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-12-champions-rewards-611';
 export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-12-champions-rewards-611';
-export async function startArmory({root=document,sharedRenderer=null,onExit=()=>{location.href='./';},external=false,onPlaybackChange=()=>{}}={}){
+export async function startArmory({root=document,sharedRenderer=null,onExit=()=>{location.href='./';},external=false,onPlaybackChange=()=>{},onDraw=()=>{}}={}){
  const $=id=>root.querySelector('#'+id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
  const roles=[...root.querySelectorAll('.armory-roles button')],tabs=[...root.querySelectorAll('.armory-tabs button[data-slot]')],swatches=[...root.querySelectorAll('.armory-swatches button')];
@@ -35,7 +35,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:previewFps,canvas,estimate:()=>{const c=renderer.cacheSizes();return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4;}}):null;
   resizeBacking(canvas,264,280);
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
-  try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);}
+  try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);onDraw();}
  }
  function stop(){playing=false;clock.cancel();$('play').textContent='Play clip';onPlaybackChange();}
  function portraits(){
