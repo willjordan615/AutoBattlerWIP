@@ -567,3 +567,13 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout .champions-standings-details[open] .champions-translucent-column{width:min(210px,calc(100vw - 24px));max-height:min(190px,38vh);background:#171c20e8;border:1px solid var(--ui-line);margin-top:3px}
 #layout .champions-menu-strip .champions-waiting{width:max-content;max-width:100%;margin:0 auto;padding:2px 7px;border-radius:4px;background:#171c20c9;color:var(--ui-gold);font:600 10px/1.2 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
 #layout .champions-menu-strip .champions-waiting[hidden]{display:none}
+
+/* Spectator controls use the actual menu material, with a translucent standings tray. */
+#layout .champions-menu-strip .champions-menu-controls :is(button,select,summary){background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-bevel);color:var(--ui-text);min-height:34px;font:600 12px/1.15 var(--heading)}
+#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{flex:none;width:34px;padding:0;font:600 23px/1 var(--heading)}
+#layout .champions-menu-strip .champions-menu-controls button:not(:disabled):active,#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);color:var(--ui-gold)}
+#layout .champions-menu-strip .champions-menu-controls button:disabled{background:#232b2d;border-color:var(--ui-divider);box-shadow:none;color:#adb2a8}
+#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{background:#171c2070;box-shadow:none;border:0;width:min(190px,48vw);max-height:min(205px,34vh);padding:3px 5px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;text-shadow:0 1px 2px #000}
+#layout .champions-menu-strip .champions-translucent-column .champions-column-label{position:sticky;top:0;background:#171c20a0;z-index:1;padding:3px 1px}
+#layout .champions-menu-strip .champions-translucent-column .champion-watch-row{min-height:26px}
+@media(max-height:460px){#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{max-height:28vh}}
