@@ -1,4 +1,4 @@
-// Private Champions Arena stable. Event entry is intentionally not available yet.
+// Private Champions Arena stable and tournament reward drafting.
 export function createChampionsUI({prepare}){
  const dialog=document.getElementById('championsDialog'),body=document.getElementById('championsEntries'),status=document.getElementById('championsStatus');
  let revision=0,busy=false;
@@ -12,9 +12,9 @@ export function createChampionsUI({prepare}){
   body.replaceChildren();status.textContent=data.entries.length+' / '+data.limit+' eligible squads'+(data.candidate?' · Latest victory waiting for a slot.':'');
   if(data.lastEvent){
    const e=data.lastEvent,row=el('div','','round-stat');row.append(el('strong','Last Champions Day · '+e.id));
-   if(e.placement!==null)row.append(el('span','Finished #'+e.placement+' / '+e.standings.length+(e.advanced?' · Advanced, squad returned to stable':' · Eliminated')));
+   if(e.placement!==null)row.append(el('span','Finished #'+e.placement+' / '+e.standings.length+(e.rewarded?' · Bonus placement':' · Squad returned intact')));
    const details=el('details','');details.append(el('summary','Final standings'));const list=el('div','','champions-live-standings');
-   for(const [i,r] of e.standings.entries())list.append(el('div',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(i<e.advanceCount?' · Advanced':'')));
+   for(const [i,r] of e.standings.entries())list.append(el('div',(i+1)+'. '+r.name+' · '+r.wins+'/'+r.played+' wins'+(i<e.advanceCount?' · Top finish':'')));
    details.append(list);row.append(details);body.append(row);
   }
   if(!data.entries.length&&!data.candidate)body.append(el('p','Win a completed Quick Play match to earn your first eligible squad.','muted'));
@@ -44,6 +44,17 @@ export function createChampionsUI({prepare}){
   for(const [i,entry] of data.entries.entries()){
    const row=describe(entry,'Team '+(i+1));
    if(entry.state==='entered'){row.append(el('small','Entered in Champions Day · slot reserved','muted'));body.append(row);continue;}
+   const reward=(data.rewards||[]).find(r=>r.entryId===entry.id);
+   if(reward){
+    const panel=el('details','','champion-reward');panel.append(el('summary','Tournament bonus · Choose one module'));
+    panel.append(el('p','Choose a module and fighter. This bonus stays with this squad.','muted'));
+    for(const offer of reward.offers){
+     const option=el('div','','round-stat');option.append(el('strong',offer.name));
+     for(const target of offer.targets)action(option,'Fighter '+(target.slot+1)+' · '+entry.squad[target.slot].type+(target.replaces?' · replace '+target.replaces:''),{entryId:entry.id,eventId:reward.eventId,module:offer.key,slot:target.slot,passiveSlot:target.passiveSlot},target.replaces?'Replace '+target.replaces+' with '+offer.name+'?':null);
+     panel.append(option);
+    }
+    row.append(panel);
+   }
    if(data.candidate)action(row,'Replace with latest winner',{candidate:data.candidate.id,replace:entry.id},'Replace this saved squad with your latest winner? The old squad will be permanently retired.');
    action(row,data.nomination===entry.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:data.nomination===entry.id?null:entry.id},data.nomination===entry.id?null:'Nominate this squad for Champions Day? If selected, its slot will be reserved and its build and display name will appear in tournament replays.');
    action(row,'Retire squad',{retire:entry.id},'Permanently retire this eligible squad?');

@@ -48,7 +48,7 @@ test('stable limits, persistent identities, settlement preserves build without r
   const selected=b.select(100);assert.equal(selected.length,100);assert.equal(new Set(selected.map(x=>x.bot_id)).size,100);assert.deepEqual([1,2,3].map(n=>selected.filter(e=>JSON.parse(e.squad).length===n).length),[10,70,20]);
   const entry=selected[0];assert.equal(b.enter(entry.id),true);assert.equal(b.settle(entry.id,true),true);
   const preserved=b.select(128)[0];assert.equal(preserved.id,entry.id);assert.equal(preserved.squad,entry.squad);assert.equal(preserved.advanced,1);
-  assert.equal(b.enter(entry.id),true);assert.equal(b.settle(entry.id,false),true);assert.ok(!b.select(128).some(x=>x.id===entry.id));
+  assert.equal(b.enter(entry.id),true);assert.equal(b.settle(entry.id,false),true);assert.ok(b.select(128).some(x=>x.id===entry.id));
  }finally{db.close();}
 });
 test('human nominees take precedence in a 100-team field; computer roster survives restart and abort',()=>{
@@ -74,6 +74,6 @@ test('mixed field publishes uniform public roster, never assigns spectator owner
   const v=h.championsDay.view(null);assert.equal(v.own,null);assert.equal(v.standings.length,2);
   assert.ok(v.standings.every(r=>!Object.hasOwn(r,'ai')&&!Object.hasOwn(r,'bot_id')&&r.name!=='Former champion'));
   assert.ok(v.playback.teams.every(r=>!Object.hasOwn(r,'bot_id')&&!Object.hasOwn(r,'ai')));
-  t=e.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.bots.stats().entries,1);assert.equal(h.championsDay.bots.select(1)[0].advanced,1);
+  t=e.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.bots.stats().entries,2);assert.equal(h.championsDay.bots.select(1)[0].advanced,1);
  }finally{h.close();}
 });

@@ -1,4 +1,6 @@
 import {createHash} from 'node:crypto';
+import {catalog,assign,canEquip,COOPERATIVE_KEYS} from '../src/headless.js';
+import {rng} from '../src/simulation.js';
 import {openChampionBots} from './champions-bots.js';
 import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS,CHAMPION_LANES} from '../src/champions-match.js';
 const DAY=86400000;
@@ -12,6 +14,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  CREATE TABLE IF NOT EXISTS champion_entrants(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,seat INTEGER NOT NULL,account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,entry_id TEXT REFERENCES champion_stable(id) ON DELETE SET NULL,name TEXT NOT NULL,squad TEXT NOT NULL,outfit TEXT,PRIMARY KEY(event_id,seat));
  CREATE TABLE IF NOT EXISTS champion_series(event_id TEXT NOT NULL REFERENCES champion_events(id) ON DELETE CASCADE,idx INTEGER NOT NULL,stage INTEGER NOT NULL,lane INTEGER NOT NULL,offset_ms INTEGER NOT NULL,a INTEGER NOT NULL,b INTEGER NOT NULL,result TEXT,PRIMARY KEY(event_id,idx));
  CREATE INDEX IF NOT EXISTS champion_series_clock ON champion_series(event_id,offset_ms,lane);
+ CREATE TABLE IF NOT EXISTS champion_rewards(event_id TEXT NOT NULL,entry_id TEXT NOT NULL REFERENCES champion_stable(id) ON DELETE CASCADE,offers TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event_id,entry_id));
  `);
  const columns=db.prepare('PRAGMA table_info(champion_entrants)').all().map(c=>c.name);
  if(!columns.includes('bot_id'))db.exec('ALTER TABLE champion_entrants ADD COLUMN bot_id INTEGER');
@@ -23,7 +26,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const nominateQ=q('INSERT INTO champion_nomination VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET entry_id=excluded.entry_id');
  const clear=q('DELETE FROM champion_nomination WHERE account_id=?');
  const nominee=q("SELECT n.entry_id FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id WHERE n.account_id=? AND s.account_id=n.account_id AND s.state='eligible'");
- const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' GROUP BY s.id HAVING activity>0 ORDER BY activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
+ const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' AND NOT EXISTS(SELECT 1 FROM champion_rewards r WHERE r.entry_id=s.id AND r.claimed=0) GROUP BY s.id HAVING activity>0 ORDER BY activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
  const getEvent=q('SELECT * FROM champion_events WHERE id=?');
  const current=q("SELECT * FROM champion_events WHERE status IN('ready','settled') AND starts<=? AND ends>? ORDER BY starts DESC LIMIT 1");
  const unfinished=q("SELECT id FROM champion_events WHERE status IN('building','ready') LIMIT 1");
@@ -45,7 +48,36 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
  const markSettled=q("UPDATE champion_events SET status='settled' WHERE id=? AND status='ready'");
  const release=q("UPDATE champion_stable SET state='eligible' WHERE id=? AND state='entered'");
- const eliminate=q("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE id=? AND state='entered'");
+ const saveReward=q('INSERT OR IGNORE INTO champion_rewards(event_id,entry_id,offers) VALUES(?,?,?)');
+ const pendingRewards=q("SELECT r.event_id,r.entry_id,r.offers,s.squad,s.state FROM champion_rewards r JOIN champion_stable s ON s.id=r.entry_id WHERE s.account_id=? AND s.state IN('eligible','entered') AND r.claimed=0 ORDER BY r.event_id,r.entry_id");
+ const rewardQ=q("SELECT r.*,s.squad,s.state FROM champion_rewards r JOIN champion_stable s ON s.id=r.entry_id WHERE r.event_id=? AND r.entry_id=? AND s.account_id=? AND r.claimed=0");
+ const claimQ=q('UPDATE champion_rewards SET claimed=1 WHERE event_id=? AND entry_id=? AND claimed=0');
+ const upgradeQ=q("UPDATE champion_stable SET squad=? WHERE id=? AND account_id=? AND state='eligible'");
+ const moduleCards=catalog.filter(c=>c.kind!=='unit'),cardByKey=new Map(moduleCards.map(c=>[c.key,c]));
+ function optionsFor(squad,keys){
+  return keys.flatMap(key=>{
+   const card=cardByKey.get(key);if(!card||(squad.length===1&&COOPERATIVE_KEYS.has(key)))return [];
+   const targets=squad.flatMap((u,slot)=>!canEquip(u,card)?[]:((card.kind==='utility'||card.kind==='passive')&&u.passives.length>=2&&!u.passives.includes(key)?[0,1]:[0]).map(passiveSlot=>({slot,passiveSlot,replaces:(card.kind==='utility'||card.kind==='passive')&&u.passives.length>=2&&!u.passives.includes(key)?u.passives[passiveSlot]:null})));
+   return targets.length?[{key,name:card.name,targets}]:[];
+  });
+ }
+ function rewardOffers(squad,eventId,seat){
+  const random=rng(hash(eventId,seat)),keys=optionsFor(squad,moduleCards.map(c=>c.key)).map(x=>({key:x.key,roll:random()}));
+  return keys.sort((a,b)=>a.roll-b.roll).slice(0,6).map(x=>x.key);
+ }
+ function rewards(id){return pendingRewards.all(id).map(r=>({eventId:r.event_id,entryId:r.entry_id,locked:r.state!=='eligible',offers:optionsFor(JSON.parse(r.squad),JSON.parse(r.offers))}));}
+ function claim(id,eventId,entryId,key,slot,passiveSlot){return tx(()=>{
+  const row=rewardQ.get(eventId,entryId,id);if(!row||row.state!=='eligible')return false;
+  // Multiple rewards are claimed oldest first to preserve each fixed offer board.
+  if(pendingRewards.all(id).find(r=>r.entry_id===entryId)?.event_id!==eventId)return false;
+  const squad=JSON.parse(row.squad),offer=optionsFor(squad,JSON.parse(row.offers)).find(c=>c.key===key);
+  if(!offer?.targets.some(t=>t.slot===slot&&t.passiveSlot===passiveSlot))return false;
+  const pick={...cardByKey.get(key),uid:'reward'};
+  const m={players:[{hp:100,squad}],phase:'draft',draft:{pool:[pick],originalPool:[pick],order:[0],turn:0,picks:[]}};
+  assign(m,0,pick.uid,slot,passiveSlot);
+  if(!upgradeQ.run(JSON.stringify(squad),entryId,id).changes||!claimQ.run(eventId,entryId).changes)throw Error('Reward changed');
+  return true;
+ });}
  const expireEvents=q("DELETE FROM champion_events WHERE status='settled' AND ends<?");
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
@@ -63,7 +95,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
    }
    if(field.length<2)throw Error('At least two qualified champions are required');
    const schedule=roundRobin(field.length);
-   if(advanceCount>=field.length)throw Error('Advancement cutoff must be smaller than entrant count');
+   // A smaller field can still award its configured top placements.
    insertEvent.run(id,starts,starts+schedule.durationMs,CHAMPION_RULESET,advanceCount);
    for(const [seat,e] of field.entries()){
     if(e.bot_id!=null){
@@ -129,7 +161,13 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;
   const field=entrantsQ.all(id),series=seriesQ.all(id);if(series.some(s=>!s.result))throw Error('Incomplete event');
   const rows=ranked(field,series,Infinity),winners=new Set(rows.slice(0,event.advance_count).map(r=>r.seat));
-  for(const e of field){if(e.bot_entry)bots.settle(e.bot_entry,winners.has(e.seat));else if(e.entry_id)(winners.has(e.seat)?release:eliminate).run(e.entry_id);}
+  for(const e of field){
+   if(e.bot_entry)bots.settle(e.bot_entry,winners.has(e.seat));
+   else if(e.entry_id){
+    release.run(e.entry_id);
+    if(winners.has(e.seat)&&e.account_id)saveReward.run(id,e.entry_id,JSON.stringify(rewardOffers(JSON.parse(e.squad),id,e.seat)));
+   }
+  }
   markSettled.run(id);expireEvents.run(now()-7*DAY);return true;
  });}
  function settleDue(){expireEvents.run(now()-7*DAY);const e=q("SELECT id FROM champion_events WHERE status='ready' AND ends<=? ORDER BY ends LIMIT 1").get(now());return e?settle(e.id):false;}
@@ -141,7 +179,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const stamp=event.id+':'+field.filter(e=>e.account_id===null&&e.bot_id==null).length;
   if(finalCache?.stamp!==stamp)finalCache={stamp,rows:ranked(field,seriesQ.all(event.id),Infinity)};
   const place=own===null?0:finalCache.rows.findIndex(r=>r.seat===own)+1;
-  return {id:event.id,ends:event.ends,advanceCount:event.advance_count,placement:place||null,advanced:place?place<=event.advance_count:null,standings:finalCache.rows};
+  return {id:event.id,ends:event.ends,advanceCount:event.advance_count,placement:place||null,rewarded:place?place<=event.advance_count:null,standings:finalCache.rows};
  }
- return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,bots,status:id=>getEvent.get(id)?.status||null};
+ return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
 }

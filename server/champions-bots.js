@@ -39,7 +39,6 @@ export function openChampionBots(db,{now=Date.now,generate=constructChampionBuil
  const available=q("SELECT * FROM champion_ai_entries WHERE state='eligible' ORDER BY advanced DESC,earned_at ASC,bot_id ASC,id ASC");
  const mark=q("UPDATE champion_ai_entries SET state='entered' WHERE id=? AND state='eligible'");
  const release=q("UPDATE champion_ai_entries SET state='eligible',advanced=advanced+? WHERE id=? AND state='entered'");
- const remove=q("DELETE FROM champion_ai_entries WHERE id=? AND state='entered'");
  function stats(){return {ready:ready.get().n,entries:counts.all().reduce((n,r)=>n+r.n,0),generatedBuilds:seq.get().sequence};}
  function trainOne(){
   const sequence=seq.get().sequence,countsById=new Map(counts.all().map(r=>[r.bot_id,r.n]));
@@ -76,7 +75,7 @@ export function openChampionBots(db,{now=Date.now,generate=constructChampionBuil
  }
  // AI settlement preserves the original squad byte-for-byte, never grants augment modules.
  function enter(id){return !!mark.run(id).changes;}
- function settle(id,advanced){return !!(advanced?release.run(1,id):remove.run(id)).changes;}
+ function settle(id,advanced){return !!release.run(advanced?1:0,id).changes;}
  function abort(id){return !!release.run(0,id).changes;}
  return {stats,trainOne,select,enter,settle,abort};
 }

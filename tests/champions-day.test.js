@@ -59,8 +59,8 @@ test('durable event reserves nominations, resumes batch, reveals on clock, follo
   assert.ok(watched.liveMatches.every(m=>!Object.hasOwn(m,'result')&&!Object.hasOwn(m,'winner')));
   t=start+2*SERIES_SLOT_MS-1;const late=h.championsDay.view(null);assert.ok(late.liveMatches.every(m=>m.finished));assert.equal(late.active,true);
   assert.equal(h.championsDay.settle(event.id),false);t=event.ends;assert.equal(h.championsDay.settleDue(),true);assert.equal(h.championsDay.settleDue(),false);
-  assert.equal(profiles.reduce((n,p)=>n+h.champions.read(p.id).entries.length,0),1);
-  for(const p of profiles){const result=h.championsDay.latestCompleted(p.id);assert.equal(result.standings.length,4);assert.ok(result.placement>=1);assert.equal(result.advanced,h.champions.read(p.id).entries.length===1);}
+  assert.equal(profiles.reduce((n,p)=>n+h.champions.read(p.id).entries.length,0),4);
+  for(const p of profiles){const result=h.championsDay.latestCompleted(p.id);assert.equal(result.standings.length,4);assert.ok(result.placement>=1);assert.equal(h.champions.read(p.id).entries[0].state,'eligible');assert.equal(result.rewarded,result.placement===1);assert.equal(h.championsDay.rewards(p.id).length,result.rewarded?1:0);if(result.rewarded){const reward=h.championsDay.rewards(p.id)[0],offer=reward.offers[0],target=offer.targets[0],before=h.champions.read(p.id).entries[0].squad;assert.equal(h.championsDay.claim(p.id,reward.eventId,reward.entryId,offer.key,target.slot,target.passiveSlot),true);assert.notDeepEqual(h.champions.read(p.id).entries[0].squad,before);assert.equal(h.championsDay.claim(p.id,reward.eventId,reward.entryId,offer.key,target.slot,target.passiveSlot),false);}}
   t+=8*86400000;h.championsDay.settleDue();assert.equal(h.championsDay.latestCompleted(profiles[0].id),null);
  }finally{h.close();rmSync(dir,{recursive:true,force:true});}
 });
