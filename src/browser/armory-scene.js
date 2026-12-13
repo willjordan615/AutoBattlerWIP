@@ -2,7 +2,7 @@ import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-12-cham
 import {openingViewportGeometry} from './match-intro.js?v=2026-12-12-champions-rewards-611';
 import {sweepRectangle} from './portrait-camera.js?v=2026-12-12-champions-rewards-611';
 import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
-const SWEEP_MS=950;
+const SWEEP_MS=380;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 // The Armory is a menu scene, not a navigation destination. Its existing
