@@ -18,7 +18,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const root=element.attachShadow({mode:'open'}),ready=[];
  for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const name=new URL(link.getAttribute('href'),location.href).pathname.split('/').pop();const shared=[...document.querySelectorAll('head link[rel=stylesheet]')].find(el=>new URL(el.href).pathname.split('/').pop()===name);const copy=document.importNode(shared||link,true);ready.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
  const style=document.createElement('style');style.textContent=`
- :host{display:block;color:var(--ui-text,var(--paper));font:12px/1.2 system-ui,sans-serif;--rail-width:clamp(150px,47%,380px);--footer-height:66px}
+ :host{display:block;color:var(--ui-text,var(--paper));font:12px/1.2 system-ui,sans-serif;--rail-width:clamp(150px,47%,380px);--footer-height:68px}
  *,*::before,*::after{box-sizing:border-box}
  main.armory-page,.armory-page .armory-panel{display:block!important;position:relative;width:100%;max-width:none;height:100%;min-height:0;margin:0!important;padding:0!important;overflow:hidden;background:none;border:0;box-shadow:none}
  .armory-page .armory-heading-block{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:5px;padding:3px 5px;height:36px;pointer-events:auto}
@@ -52,10 +52,11 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page #choices.armory-roles>.chassis-choice strong{font:600 12px/1 var(--heading)!important}
  .armory-page .armory-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0!important;gap:3px}
  .armory-page .armory-actions button,.armory-page .armory-arena-actions button{height:29px;min-height:29px!important;font:600 12px/1 var(--heading)!important;padding:2px!important;margin:0!important}
- .armory-page .armory-preview-column{position:absolute;left:0;right:0;bottom:calc(var(--footer-height) + 4px);top:auto;z-index:3;width:auto;max-width:none;padding:0;overflow:visible}
+ .armory-page .armory-preview-column{display:block;position:absolute;left:0;right:0;bottom:calc(var(--footer-height) + 4px);top:auto;z-index:3;width:auto;max-width:none;padding:0;overflow:visible}
  .armory-page .armory-fit-toggle{position:relative;width:min(100%,400px);margin:auto;pointer-events:none}
  .armory-page .armory-fit-toggle>summary{width:max-content;max-width:100%;margin:auto;cursor:pointer;list-style:none;padding:5px 14px;pointer-events:auto;font:600 12px/1.1 var(--heading);white-space:nowrap}
  .armory-page .armory-fit-toggle>summary::-webkit-details-marker{display:none}
+ .armory-page .armory-fit-toggle:not([open]){width:calc(100% - var(--rail-width) - 4px);margin-left:0}
  .armory-page .armory-fit-toggle[open]{pointer-events:auto}
  .armory-page .armory-fit-toggle[open]>summary{width:100%;text-align:center}
  .armory-fit-content{max-height:var(--fit-max,210px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px}
@@ -108,7 +109,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  for(const [key,label] of [['head','Head'],['armor','Armor'],['outer','Outerwear'],['body','Body'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']]){
   const row=document.createElement('div');row.className='armory-cycle';row.dataset.cycleSlot=key;
   const arrow=step=>{const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.cycleStep=String(step);button.textContent=step<0?'‹':'›';button.setAttribute('aria-label',(step<0?'Previous ':'Next ')+label);return button;};
-  const select=document.createElement('button');select.type='button';select.className='secondary';select.dataset.cycleSelect='';select.setAttribute('aria-label','Select '+label+' for fitting');
+  const select=document.createElement('button');select.type='button';select.className='secondary';select.dataset.cycleSelect='';select.setAttribute('aria-label',key==='body'?'Body style':'Select '+label+' for fitting');
   const name=document.createElement('span');name.textContent=label;const value=document.createElement('output');value.textContent='—';select.append(name,value);row.append(arrow(-1),select,arrow(1));rows.append(row);
  }
  footer.append(top.querySelector('#choices'),actions);
