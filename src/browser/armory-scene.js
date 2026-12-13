@@ -1,6 +1,7 @@
 import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-12-champions-rewards-611';
 import {openingViewportGeometry} from './match-intro.js?v=2026-12-12-champions-rewards-611';
 import {sweepRectangle} from './portrait-camera.js?v=2026-12-12-champions-rewards-611';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-12-champions-rewards-611';
 import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
 const SWEEP_MS=450;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
@@ -12,7 +13,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=8'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=2')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-12-champions-rewards-611&armory=8'),import('./armory-arena.js?v=2026-12-12-champions-rewards-611&armory=10')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
@@ -94,7 +95,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page .armory-browse-tools input,.armory-page .armory-browse-tools button,.armory-page .armory-browse-info button{min-width:0;min-height:27px!important;height:27px;font-size:10px;padding:2px}
  .armory-page .option-group{margin:3px 0;padding:0}.armory-page .option-group>summary{font-size:11px;padding:4px}
  .armory-page .option-content select,.armory-page .option-content button{min-height:27px!important;padding:3px;font-size:11px}
- .armory-page .armory-arena-panel{position:absolute;bottom:0;left:0;right:0;height:48%;display:block;padding:5px;overflow:auto;overscroll-behavior:contain;pointer-events:auto}
+ .armory-page .armory-arena-panel{position:absolute;bottom:0;left:0;right:0;height:var(--arena-controls-height,38%);display:block;padding:5px;overflow:auto;overscroll-behavior:contain;pointer-events:auto}
  .armory-page .armory-arena-preview{position:static}.armory-page .armory-arena-stage{display:none}
  .armory-page .armory-arena-field{gap:2px;font-size:11px}.armory-page .armory-arena-field select{min-height:29px!important;padding:3px;font-size:11px}
  .armory-page .armory-arena-fields{gap:4px;margin:3px 0}
@@ -140,11 +141,14 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  details.addEventListener('toggle',()=>{summary.textContent=details.open?'Adjust ▼':'Adjust ▲';draw();});
  const menu=layout.querySelector('#menuArena');
  element.inert=true;decision.append(element);
- let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1;
+ let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1,arenaMode=false,arenaStarted=0,arenaProgress=1,arenaFrom=null,lastView=null;
  const ctx=canvas.getContext('2d');
  function measure(){
   menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;
   from=bounds(canvas);target=bounds(layout);
+  // Reserve the arena's native aspect before assigning space to the editor.
+  const nativeHeight=target.width*(520+ARENA_HEADROOM)/720;
+  element.style.setProperty('--arena-controls-height',Math.max(100,Math.min(target.height*.42,target.height-nativeHeight-43))+'px');
   Object.assign(menu.style,{position:'absolute',inset:'0',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',overflow:'visible',containerType:'normal',zIndex:'0'});
   Object.assign(canvas.style,{position:'absolute',maxWidth:'none',maxHeight:'none',minHeight:'0',aspectRatio:'auto',objectFit:'fill',margin:'0',pointerEvents:'none'});
   pixelScale=Math.min(1.5,Math.max(.65,original.width/Math.max(1,from.width)),1200/Math.max(1,target.width,target.height));
@@ -162,17 +166,40 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   if(!active||!ctx||!backdrop||document.hidden)return;
   const arenas=$('armoryArenas').getAttribute('aria-pressed')==='true',source=arenas?$('arenaCosmeticPreview'):$('preview');
   dock.hidden=arenas||details.open;footer.hidden=arenas;
+  if(arenas!==arenaMode){arenaMode=arenas;arenaStarted=performance.now();arenaProgress=0;arenaFrom=lastView||target;onPlaybackChange();}
+  arenaProgress=reducedMotion()?1:clamp((performance.now()-arenaStarted)/SWEEP_MS,0,1);
   const p=exitFrom===null?progress():summon?exitFrom*(1-summon.progress):lastProgress;
   lastProgress=p; // The controls are fully visible and interactive from the first frame.
-  const v=openingViewportGeometry(from,target,p,reducedMotion()&&exitFrom===null),surface=v.surface,rect=v.rect,container=bounds(menu);
+  const focusRect=exposed(arenas);
+  const worldHeight=520+ARENA_HEADROOM;
+  const fit=Math.min(focusRect.width/720,focusRect.height/worldHeight);
+  const arenaRect={left:focusRect.left+(focusRect.width-720*fit)/2,top:focusRect.top+(focusRect.height-worldHeight*fit)/2,width:720*fit,height:worldHeight*fit};
+  const goal=arenas?arenaRect:target;
+  const modeView=arenaFrom?sweepRectangle(arenaFrom,goal,arenaProgress):goal;
+  const v=openingViewportGeometry(from,modeView,p,reducedMotion()&&exitFrom===null),surface=v.surface,rect=v.rect,container=bounds(menu);
+  lastView=rect;
   Object.assign(canvas.style,{left:(surface.left-container.left)+'px',top:(surface.top-container.top)+'px',width:surface.width+'px',height:surface.height+'px',clipPath:'inset('+v.clip.map(n=>n.toFixed(3)+'px').join(' ')+' round 5px)'});
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
   canvas.dataset.armorySweep=String(p);canvas.dataset.armoryVisibleRect=JSON.stringify([rect.left,rect.top,rect.width,rect.height]);
-  const focusRect=exposed(arenas),initial={left:from.left+from.width*.5,top:from.top+from.height*.6,width:Math.min(86,from.width*.3),height:Math.min(86,from.width*.3)*280/264};
-  const size=arenas?Math.min(focusRect.width,focusRect.height*source.width/source.height):Math.min(320,focusRect.width*.93,focusRect.height*.98*264/280);
+  if(arenas){
+   // Render the actual empty arena directly into the game canvas. Use the
+   // camera's world transform (not a scaled secondary preview image).
+   const unit=Math.min(rect.width/720,rect.height/worldHeight)*pixelScale;
+   const zoom=Math.max(.001,unit*(1+.72*(1-arenaProgress)*(1-arenaProgress)));
+   const centerX=(rect.left+rect.width/2-surface.left)*pixelScale;
+   const centerY=(rect.top+rect.height/2-surface.top)*pixelScale;
+   arena?.renderInto(ctx,{scale:1,camera:{zoom,left:360-centerX/zoom,top:(520-ARENA_HEADROOM)/2-centerY/zoom}});
+   canvas.dataset.armoryArena='true';canvas.dataset.armoryArenaSkin=source.dataset.skin||'courtyard';
+   canvas.dataset.armoryArenaReady=source.dataset.ready||'false';
+   canvas.dataset.armoryArenaSweep=String(arenaProgress);
+   return;
+  }
+  delete canvas.dataset.armoryArena;delete canvas.dataset.armoryArenaSkin;delete canvas.dataset.armoryArenaReady;delete canvas.dataset.armoryArenaSweep;
+  const initial={left:from.left+from.width*.5,top:from.top+from.height*.6,width:Math.min(86,from.width*.3),height:Math.min(86,from.width*.3)*280/264};
+  const size=Math.min(320,focusRect.width*.93,focusRect.height*.98*264/280);
   const destination={left:focusRect.left+focusRect.width/2,top:focusRect.top+focusRect.height/2,width:size,height:size*source.height/source.width};
   const actor=sweepRectangle(initial,destination,p);
-  const aspect=rect.width/Math.max(1,rect.height),zoom=arenas?1:1+.72*(p*p*(3-2*p));
+  const aspect=rect.width/Math.max(1,rect.height),zoom=1+.72*(p*p*(3-2*p));
   const cropWidth=Math.min(backdrop.width,backdrop.height*aspect)/zoom,cropHeight=cropWidth/aspect;
   const fx=clamp((actor.left-rect.left)/Math.max(1,rect.width),0,1),fy=clamp((actor.top-rect.top)/Math.max(1,rect.height),0,1);
   const sx=clamp(backdrop.width*.5-cropWidth*fx,0,backdrop.width-cropWidth),sy=clamp(backdrop.height*.6-cropHeight*fy,0,backdrop.height-cropHeight);
@@ -180,7 +207,6 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   ctx.save();try{
    ctx.setTransform(canvas.width/surface.width,0,0,canvas.height/surface.height,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,surface.width,surface.height);
    ctx.drawImage(backdrop,sx,sy,cropWidth,cropHeight,rect.left-surface.left,rect.top-surface.top,rect.width,rect.height);
-   if(arenas&&source.dataset.renderer!=='shared-arena')return;
    const color=root.querySelector('.armory-swatches [aria-pressed=true]')?.dataset.color||'#64b3ff';
    const effect=fn=>{ctx.save();try{ctx.translate(x+w/2,y+h*.85);ctx.scale(w/132,w/132);ctx.translate(-360,-260);fn();}finally{ctx.restore();}};
    if(!arenas&&summon)effect(()=>drawSummonGround(ctx,{units:[{id:0,owner:0,x:360,y:260,hp:1}]},[color],summon));
@@ -193,7 +219,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const redraw=()=>draw();
  try{
   await Promise.all(ready);
-  arena=arenaModule.mountArmoryArena({root,onExit,initialArena:false,onDraw:redraw});
+  arena=arenaModule.mountArmoryArena({root,onExit,initialArena:false,external:true,onDraw:redraw});
   fighter=await fighterModule.startArmory({root,sharedRenderer,onExit,external:true,onPlaybackChange,onDraw:redraw});
  }catch(error){fighter?.dispose();arena?.dispose();element.remove();throw error;}
  // Keep the warmed DOM out of the live menu until activation.
@@ -209,13 +235,13 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    layout.append(element);decision.style.opacity='0';decision.style.pointerEvents='none';decision.inert=true;layout.dataset.armory='true';measure();started=performance.now();active=true;element.inert=false;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
   },
   beginExit(){if(exitFrom===null){exitFrom=lastProgress;element.inert=true;}},
-  get playing(){return !!fighter?.playing||active&&exitFrom===null&&lastProgress<1;},
-  get targetFps(){return active&&lastProgress<1?60:fighter?.targetFps||30;},
+  get playing(){return !!fighter?.playing||active&&exitFrom===null&&(lastProgress<1||arenaProgress<1);},
+  get targetFps(){return active&&(lastProgress<1||arenaProgress<1)?60:fighter?.targetFps||30;},
   frame(now){if(fighter?.playing)fighter.frame(now);else draw();},draw,refresh:draw,
   dispose(){
    const wasActive=active;active=false;globalThis.removeEventListener('resize',resized);fighter?.dispose();arena?.dispose();element.remove();
    if(backdrop){backdrop.width=backdrop.height=0;backdrop=null;}
-   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;
+   if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;delete canvas.dataset.armoryArena;delete canvas.dataset.armoryArenaSkin;delete canvas.dataset.armoryArenaReady;delete canvas.dataset.armoryArenaSweep;
     menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;decision.style.cssText=original.decision;decision.inert=original.decisionInert;resizeBacking(canvas,original.width,original.height);
     for(const [child,inert,visibility] of [...previousChildren,...menuChildren]){child.inert=inert;child.style.visibility=visibility;}
     focus?.focus?.({preventScroll:true});}
