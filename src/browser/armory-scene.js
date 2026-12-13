@@ -2,7 +2,7 @@ import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-12-cham
 import {openingViewportGeometry} from './match-intro.js?v=2026-12-12-champions-rewards-611';
 import {sweepRectangle} from './portrait-camera.js?v=2026-12-12-champions-rewards-611';
 import {resizeBacking} from './render-surface.js?v=2026-12-12-champions-rewards-611';
-const SWEEP_MS=220;
+const SWEEP_MS=450;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 // The Armory is a menu scene, not a navigation destination. Its existing
@@ -16,17 +16,17 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
- for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);ready.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
+ for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const name=new URL(link.getAttribute('href'),location.href).pathname.split('/').pop();const shared=[...document.querySelectorAll('head link[rel=stylesheet]')].find(el=>new URL(el.href).pathname.split('/').pop()===name);const copy=document.importNode(shared||link,true);ready.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
  const style=document.createElement('style');style.textContent=`
  :host{display:block;color:var(--paper,#e9dfc7);font:12px/1.2 system-ui,sans-serif;--dock-height:clamp(252px,48%,296px);--dock-width:min(48%,460px)}
  *,*::before,*::after{box-sizing:border-box}
  main.armory-page,.armory-page .armory-panel{display:block!important;position:relative;width:100%;max-width:none;height:100%;min-height:0;margin:0!important;padding:0!important;overflow:hidden;background:none;border:0;box-shadow:none}
- .armory-heading-block,.armory-catalog-dock,.armory-arena-panel{position:absolute;box-sizing:border-box;pointer-events:auto;background:#222b2dec;border:1px solid #817453;border-radius:4px}
+ .armory-heading-block,.armory-catalog-dock,.armory-arena-panel{position:absolute;box-sizing:border-box;pointer-events:auto;border:1px solid transparent}
  .armory-page .armory-heading-block{top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:6px;padding:3px 4px;height:36px}
  .armory-page .armory-header{display:contents}
  .armory-page .armory-header h1{font:600 15px/1 var(--heading,serif);margin:0;white-space:nowrap}
  .armory-page .armory-header p{display:none}
- .armory-page .armory-back{order:3;display:flex;align-items:center;justify-content:center;min-height:28px!important;height:28px;margin:0!important;padding:3px 8px!important;font:600 11px/1 system-ui!important;white-space:nowrap}
+ .armory-page .armory-back{order:3;display:flex;align-items:center;justify-content:center;min-height:28px!important;height:28px;margin:0!important;padding:3px 8px!important;font:600 11px/1 var(--heading)!important;white-space:nowrap}
  .armory-page .armory-mode-tabs{order:2;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0!important}
  .armory-page .armory-mode-tabs button{height:28px;min-height:28px!important;padding:2px!important;font:600 11px/1 system-ui!important;margin:0!important}
  .armory-catalog-dock{bottom:0;left:0;right:0;height:var(--dock-height);display:flex;flex-direction:column;overflow:hidden;padding:3px;gap:3px}
@@ -35,9 +35,9 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page #choices.armory-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 0 3px!important}
  .armory-page #choices.armory-roles>.chassis-choice{height:28px!important;min-height:28px!important;padding:2px!important;justify-content:center;align-items:center;margin:0!important}
  .armory-page #choices.armory-roles>.chassis-choice::before{display:none!important}
- .armory-page #choices.armory-roles>.chassis-choice strong{font:600 12px/1 system-ui!important}
+ .armory-page #choices.armory-roles>.chassis-choice strong{font:600 12px/1 var(--heading)!important}
  .armory-page .armory-tabs{gap:3px;margin:0 0 3px!important}
- .armory-page .armory-tabs button{height:26px;min-height:26px!important;padding:2px!important;font:600 11px/1.1 system-ui!important;margin:0!important;white-space:nowrap}
+ .armory-page .armory-tabs button{height:26px;min-height:26px!important;padding:2px!important;font:600 11px/1.1 var(--heading)!important;margin:0!important;white-space:nowrap}
  .armory-page .armory-gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;max-height:none;overflow:visible;padding:0;margin:0}
  .armory-page .armory-gear .armory-item{height:55px;min-height:0!important;gap:2px;padding:2px!important;margin:0;justify-content:center}
  .armory-page .armory-item canvas,.armory-page .armory-empty{width:34px;max-width:34px;height:34px;flex:none}
@@ -49,10 +49,10 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page .armory-actions button,.armory-page .armory-arena-actions button{height:30px;min-height:30px!important;font:600 11px/1.1 system-ui!important;padding:2px!important;margin:0!important}
  .armory-page .armory-preview-column{position:absolute;top:40px;right:4px;left:auto;width:auto;max-width:calc(100% - 8px);z-index:3;background:transparent;border:0;padding:0;overflow:visible}
  .armory-fit-toggle{display:flex;justify-content:flex-end}
- .armory-page .armory-fit-toggle>summary{cursor:pointer;list-style:none;border:1px solid #817453;background:#202a2bea;border-radius:4px;padding:6px 8px;font:600 11px/1.15 system-ui;pointer-events:auto;white-space:nowrap}
+ .armory-page .armory-fit-toggle>summary{cursor:pointer;list-style:none;border:1px solid transparent;padding:6px 8px;font:600 11px/1.15 system-ui;pointer-events:auto;white-space:nowrap}
  .armory-fit-toggle>summary::-webkit-details-marker{display:none}
- .armory-fit-toggle[open]{display:block;width:min(190px,52vw);background:#222b2df5;border:1px solid #817453;border-radius:4px;pointer-events:auto}
- .armory-fit-toggle[open]>summary{border:0;border-bottom:1px solid #817453;border-radius:0}
+ .armory-fit-toggle[open]{display:block;width:min(190px,52vw);border:1px solid transparent;pointer-events:auto}
+ .armory-fit-toggle[open]>summary{border:0;border-bottom:1px solid var(--ui-divider);border-radius:0}
  .armory-fit-content{max-height:var(--fit-max,180px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px}
  .armory-page .armory-stage{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
  .armory-page .armory-fit{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0}
@@ -103,7 +103,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  @media(orientation:landscape) and (max-height:400px){.armory-page .armory-heading-block{height:30px}.armory-catalog-dock,.armory-page .armory-arena-panel{top:32px}.armory-page #choices.armory-roles>.chassis-choice,.armory-page .armory-tabs button{height:23px!important;min-height:23px!important}.armory-page .armory-gear .armory-item{height:48px}.armory-page .armory-item canvas,.armory-page .armory-empty{height:26px;width:26px}.armory-page .armory-actions button{height:26px;min-height:26px!important}}
  @media(min-width:1200px){.armory-page .armory-gear{grid-template-columns:repeat(6,minmax(0,1fr))}}
  [hidden]{display:none!important}
- `;root.append(style,document.importNode(content,true));
+ `;const workbench=document.importNode(content,true);workbench.classList.add('armory-menu-workbench');root.append(style,workbench);
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
  back.textContent='Back';back.addEventListener('click',e=>{e.preventDefault();onExit();});
  const panel=root.querySelector('.armory-panel'),dock=document.createElement('section'),scroll=document.createElement('div');
@@ -147,7 +147,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const arenas=$('armoryArenas').getAttribute('aria-pressed')==='true',source=arenas?$('arenaCosmeticPreview'):$('preview');
   dock.hidden=arenas;
   const p=exitFrom===null?progress():summon?exitFrom*(1-summon.progress):lastProgress;
-  lastProgress=p;element.style.opacity=String(Math.min(1,p*2.4));
+  lastProgress=p; // The controls are fully visible and interactive from the first frame.
   const v=openingViewportGeometry(from,target,p,reducedMotion()&&exitFrom===null),surface=v.surface,rect=v.rect,container=bounds(menu);
   Object.assign(canvas.style,{left:(surface.left-container.left)+'px',top:(surface.top-container.top)+'px',width:surface.width+'px',height:surface.height+'px',clipPath:'inset('+v.clip.map(n=>n.toFixed(3)+'px').join(' ')+' round 5px)'});
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
