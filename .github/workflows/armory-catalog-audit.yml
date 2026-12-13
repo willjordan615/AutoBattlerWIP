@@ -23,6 +23,7 @@ jobs:
       - run: python scripts/art/armory-remaster-compare.py art-audit-output/remaster-before art-audit-output/remaster-after art-audit-output/remaster-comparison
       - run: npm run audit:armory-art -- --candidate-dir art-audit-output/remaster-candidate --review scripts/art/reviews/armory-initial-review.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: armory-visual-catalog
           path: art-audit-output/

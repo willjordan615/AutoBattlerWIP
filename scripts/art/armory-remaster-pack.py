@@ -41,7 +41,15 @@ def pack(recipe,out):
                 old=before.getchannel('A').point(lambda a:255 if a>=128 else 0).getbbox()
                 new=crop.getchannel('A').point(lambda a:255 if a>=128 else 0).getbbox()
                 require(old and new,'Empty cell')
-                require(all(abs(a-b)<=max(4,round(max(w,h)*.12)) for a,b in zip(old,new)),'Silhouette outside safe envelope '+str(rect))
+                standard=max(4,round(max(w,h)*.12))
+                exception=layer.get('boundsExceptions',{}).get(','.join(map(str,rect)))
+                limits=[standard]*4
+                if exception:
+                    limits=exception['maxDelta']
+                    require(len(limits)==4 and all(isinstance(v,int) and 0<=v<=16 for v in limits) and bool(exception.get('reason')),'Invalid documented envelope exception')
+                    # Rear boundary may move inward, never outward beyond the default allowance.
+                    require(new[0]>=old[0]-standard,'Rear skull expanded beyond source')
+                require(all(abs(a-b)<=lim for a,b,lim in zip(old,new,limits)),f'Silhouette outside safe envelope {rect}: {old} -> {new}; allowed {limits}')
                 result.paste(crop,(x,y)); occupied.paste(255,box)
                 cells.append(dict(rect=rect,oldBounds=old,newBounds=new,source=layer['source']))
         target=out/name
