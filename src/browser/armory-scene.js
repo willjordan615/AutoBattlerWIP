@@ -18,61 +18,106 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const root=element.attachShadow({mode:'open'}),ready=[];
  for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);ready.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
  const style=document.createElement('style');style.textContent=`
- :host{display:block;color:var(--paper,#e9dfc7);font:12px/1.3 system-ui,sans-serif}
- main.armory-page{display:block;width:100%;max-width:none;min-height:0;padding:4px;margin:0;box-sizing:border-box}
- .armory-page .armory-panel{display:block;min-height:0;padding:3px;border:0;background:none;box-shadow:none}
- .armory-heading-block{position:sticky;top:0;z-index:3;background:#252b2e;padding:3px 0}
- .armory-header{margin:0 0 4px;gap:4px}.armory-header h1{font-size:17px;margin:0}.armory-header p{display:none}
- .armory-header .armory-back{font-size:12px;padding:4px 6px}
- .armory-mode-tabs{margin:0 0 4px}.armory-mode-tabs button,.armory-tabs button{min-height:30px;font-size:11px;padding:3px}
- .armory-selection-top,.armory-selection-bottom,.armory-preview-column{display:block;position:static;min-width:0}
- .armory-stage{background:none;border:0;box-shadow:none;padding:0}
- .armory-fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:2px;gap:4px;align-items:center}
- #preview,#arenaCosmeticPreview{display:none!important}
- .armory-piece-scale{margin:0;max-width:none}.armory-nudge{padding:3px}.armory-nudge h2{font-size:12px;margin:0}.armory-dpad button{min-height:28px}
- .armory-team{padding:3px}.armory-status{min-height:0;font-size:11px;margin:3px 0}
- #choices.armory-roles>.chassis-choice{min-height:32px;padding:4px 2px;font-size:11px}
- #choices.armory-roles>.chassis-choice::before{display:none}
- .armory-gear{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none;overflow:visible}
- .armory-gear .armory-item{min-height:60px;padding:3px 1px}.armory-item canvas,.armory-empty{max-width:40px}.armory-item span:not(.armory-empty){font-size:10px}
- .armory-actions button,.armory-arena-actions button{min-height:34px;font-size:11px}
- .armory-arena-panel{display:block}.armory-arena-preview{position:static}.armory-arena-field select{min-height:34px;font-size:12px;padding:4px}
- .armory-browse-tools input,.armory-browse-tools button,.armory-browse-info button{min-height:32px;height:32px;font-size:11px;padding:3px}
- /* Scene-sized overlay with bounded native control trays. */
- :host{--dock-height:49%;--fit-width:clamp(102px,31%,140px);--dock-width:min(46%,430px)}
- main.armory-page,.armory-page .armory-panel{position:relative;width:100%;height:100%;padding:0;overflow:hidden}
- .armory-heading-block,.armory-catalog-dock,.armory-preview-column{position:absolute;box-sizing:border-box;pointer-events:auto;background:linear-gradient(145deg,#292d30ed,#1d2125f5);border:1px solid #817453;border-radius:5px;padding:5px}
- .armory-heading-block{top:0;left:0;right:0;z-index:3;padding:4px 6px}
- .armory-header{align-items:center}.armory-mode-tabs{margin:0}
- .armory-catalog-dock{bottom:0;left:0;right:0;height:var(--dock-height);display:flex;flex-direction:column;overflow:hidden;gap:4px}
- .armory-catalog-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
- .armory-selection-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 4px}.armory-selection-top>.armory-roles,.armory-selection-top>.armory-tabs{grid-column:1/-1}.armory-selection-top>.armory-personal,.armory-selection-top>.armory-body-picker{min-width:0}.armory-selection-top>.armory-weapon{grid-column:1/-1}
- .armory-actions{flex:none;display:grid;margin:0;gap:4px}
- .armory-preview-column{top:74px;right:3px;width:var(--fit-width);max-height:calc(100% - var(--dock-height) - 78px);overflow:auto;scrollbar-width:thin;padding:3px}
- .armory-fit{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:0}
- .armory-nudge{padding:2px}.armory-nudge strong{font-size:10px;line-height:1.15;min-height:0}.armory-nudge output{font-size:10px}
- .armory-dpad{gap:2px}.armory-dpad button{min-height:26px;padding:0;font-size:14px}
- .armory-nudge select{min-height:27px;width:100%;font-size:11px;padding:2px}
- .armory-piece-scale{display:grid;grid-template-columns:26px 1fr 26px;gap:2px}.armory-piece-scale button{min-height:26px;padding:0}.armory-piece-scale span{font-size:9px}
- .armory-team{padding:2px 0}.armory-team>span{font-size:10px}.armory-swatches{gap:3px}.armory-swatches button{width:20px;min-height:20px;height:20px}
- .armory-status{font-size:10px;line-height:1.15;overflow-wrap:anywhere}
- .armory-roles,.armory-tabs{margin:0 0 3px}.armory-body-picker{margin:2px 0}.armory-body-picker select{min-height:29px;padding:2px}
- .armory-browse-tools,.armory-browse-info{margin:2px 0}.armory-gear .armory-item{min-height:52px}
- .armory-arena-panel{position:absolute;bottom:0;left:0;right:0;height:var(--dock-height);box-sizing:border-box;pointer-events:auto;background:linear-gradient(145deg,#292d30ed,#1d2125f5);border:1px solid #817453;border-radius:5px;padding:6px;overflow:auto;overscroll-behavior:contain}
- .armory-arena-preview{position:static}.armory-arena-stage{display:none}
+ :host{display:block;color:var(--paper,#e9dfc7);font:12px/1.2 system-ui,sans-serif;--dock-height:clamp(230px,45%,276px);--dock-width:min(48%,460px)}
+ *,*::before,*::after{box-sizing:border-box}
+ main.armory-page,.armory-page .armory-panel{display:block!important;position:relative;width:100%;max-width:none;height:100%;min-height:0;margin:0!important;padding:0!important;overflow:hidden;background:none;border:0;box-shadow:none}
+ .armory-heading-block,.armory-catalog-dock,.armory-arena-panel{position:absolute;box-sizing:border-box;pointer-events:auto;background:#222b2dec;border:1px solid #817453;border-radius:4px}
+ .armory-page .armory-heading-block{top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:6px;padding:3px 4px;height:36px}
+ .armory-page .armory-header{display:contents}
+ .armory-page .armory-header h1{font:600 15px/1 var(--heading,serif);margin:0;white-space:nowrap}
+ .armory-page .armory-header p{display:none}
+ .armory-page .armory-back{order:3;display:flex;align-items:center;justify-content:center;min-height:28px!important;height:28px;margin:0!important;padding:3px 8px!important;font:600 11px/1 system-ui!important;white-space:nowrap}
+ .armory-page .armory-mode-tabs{order:2;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0!important}
+ .armory-page .armory-mode-tabs button{height:28px;min-height:28px!important;padding:2px!important;font:600 11px/1 system-ui!important;margin:0!important}
+ .armory-catalog-dock{bottom:0;left:0;right:0;height:var(--dock-height);display:flex;flex-direction:column;overflow:hidden;padding:3px;gap:3px}
+ .armory-catalog-scroll{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .armory-page .armory-selection-top,.armory-page .armory-selection-bottom{display:block;position:static;min-width:0;margin:0!important;padding:0!important}
+ .armory-page #choices.armory-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 0 3px!important}
+ .armory-page #choices.armory-roles>.chassis-choice{height:28px!important;min-height:28px!important;padding:2px!important;justify-content:center;align-items:center;margin:0!important}
+ .armory-page #choices.armory-roles>.chassis-choice::before{display:none!important}
+ .armory-page #choices.armory-roles>.chassis-choice strong{font:600 12px/1 system-ui!important}
+ .armory-page .armory-tabs{gap:3px;margin:0 0 3px!important}
+ .armory-page .armory-tabs button{height:26px;min-height:26px!important;padding:2px!important;font:600 11px/1.1 system-ui!important;margin:0!important;white-space:nowrap}
+ .armory-page .armory-gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;max-height:none;overflow:visible;padding:0;margin:0}
+ .armory-page .armory-gear .armory-item{height:58px;min-height:0!important;gap:2px;padding:2px!important;margin:0;justify-content:center}
+ .armory-page .armory-item canvas,.armory-page .armory-empty{width:34px;max-width:34px;height:34px;flex:none}
+ .armory-page .armory-item span:not(.armory-empty){font:10px/1.05 system-ui!important;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+ .armory-page .armory-page-nav{margin:0!important;gap:3px}
+ .armory-page .armory-page-nav button{min-height:26px!important;height:26px;width:32px;line-height:1;padding:0;margin:0}
+ .armory-page .armory-page-nav output{font-size:11px;min-width:40px}
+ .armory-page .armory-actions{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0!important;gap:3px}
+ .armory-page .armory-actions button,.armory-page .armory-arena-actions button{height:30px;min-height:30px!important;font:600 11px/1.1 system-ui!important;padding:2px!important;margin:0!important}
+ .armory-page .armory-preview-column{position:absolute;top:40px;right:4px;left:auto;width:auto;max-width:calc(100% - 8px);z-index:3;background:transparent;border:0;padding:0;overflow:visible}
+ .armory-fit-toggle{display:flex;justify-content:flex-end}
+ .armory-page .armory-fit-toggle>summary{cursor:pointer;list-style:none;border:1px solid #817453;background:#202a2bea;border-radius:4px;padding:6px 8px;font:600 11px/1.15 system-ui;pointer-events:auto;white-space:nowrap}
+ .armory-fit-toggle>summary::-webkit-details-marker{display:none}
+ .armory-fit-toggle[open]{display:block;width:min(190px,52vw);background:#222b2df5;border:1px solid #817453;border-radius:4px;pointer-events:auto}
+ .armory-fit-toggle[open]>summary{border:0;border-bottom:1px solid #817453;border-radius:0}
+ .armory-fit-content{max-height:var(--fit-max,180px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px}
+ .armory-page .armory-stage{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+ .armory-page .armory-fit{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0}
+ .armory-page #preview,.armory-page #arenaCosmeticPreview{display:none!important}
+ .armory-page .armory-nudge{padding:3px}.armory-page .armory-nudge h2{font-size:12px;margin:0}
+ .armory-page .armory-nudge strong{font-size:11px;min-height:0}
+ .armory-page .armory-nudge output{margin:2px 0;font-size:10px}
+ .armory-page .armory-dpad{grid-template-rows:repeat(3,27px);gap:2px}
+ .armory-page .armory-dpad button{height:27px;min-height:27px!important;font-size:16px;padding:0}
+ .armory-page .armory-nudge select{min-height:28px!important;font-size:11px;padding:2px}
+ .armory-page .armory-piece-scale{margin:0;max-width:none;grid-template-columns:28px minmax(0,1fr) 28px}
+ .armory-page .armory-piece-scale button{min-height:28px!important;height:28px}
+ .armory-page .armory-team{padding:3px 0;gap:4px}.armory-page .armory-team>span{font-size:10px}
+ .armory-page .armory-swatches{gap:3px}.armory-page .armory-swatches button{width:20px;min-height:20px!important;height:20px}
+ .armory-page .armory-status{min-height:0;font-size:10px;line-height:1.1;margin:2px 0}
+ .armory-page .armory-body-picker,.armory-page .armory-personal{margin:2px 0!important;padding:2px;min-width:0;font-size:11px}
+ .armory-page .armory-body-picker span{font:11px/1 system-ui}
+ .armory-page .armory-body-picker select{min-height:26px!important;padding:2px;font-size:11px}
+ .armory-page .armory-personal-row{gap:3px;flex-wrap:nowrap}
+ .armory-page .armory-color-cycle{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;gap:2px;margin:0;flex:1;min-width:0}
+ .armory-page .armory-color-cycle button{width:24px;min-height:25px!important;height:25px;font-size:16px;padding:0}
+ .armory-page .armory-color-cycle output{min-width:0!important;font-size:10px;gap:2px;white-space:nowrap}
+ .armory-page .armory-color-cycle output span:first-child{width:12px;height:12px}
+ .armory-page .armory-skin .armory-personal-row>span{font-size:10px;white-space:nowrap}
+ .armory-page .armory-weapon{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:2px 0}
+ .armory-page .armory-weapon button{min-height:26px!important;height:26px;padding:2px;font-size:11px}
+ .armory-catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:26px}
+ .armory-search-toggle{flex:1;min-width:0}
+ .armory-search-toggle>summary{font:600 11px/1.2 system-ui;cursor:pointer;color:var(--paper);padding:5px 2px}
+ .armory-page .armory-browse-tools,.armory-page .armory-browse-info{margin:2px 0!important;gap:3px}
+ .armory-page .armory-browse-tools input,.armory-page .armory-browse-tools button,.armory-page .armory-browse-info button{min-width:0;min-height:28px!important;height:28px;font-size:11px;padding:2px;margin:0}
+ .armory-page .option-group{margin:3px 0;padding:0}.armory-page .option-group>summary{font-size:11px;padding:5px 2px}
+ .armory-page .option-content select,.armory-page .option-content button{min-height:28px!important;padding:3px;font-size:11px}
+ .armory-page .armory-arena-panel{bottom:0;left:0;right:0;height:var(--dock-height);display:block;padding:5px;overflow:auto;overscroll-behavior:contain}
+ .armory-page .armory-arena-preview{position:static}.armory-page .armory-arena-stage{display:none}
+ .armory-page .armory-arena-field{gap:2px;font-size:11px}.armory-page .armory-arena-field select{min-height:29px!important;padding:3px;font-size:11px}
+ .armory-page .armory-arena-fields{gap:4px;margin:3px 0}
+ .armory-page .armory-arena-note,.armory-page .armory-arena-equipped{font-size:10px;margin:3px 0}
+ @media(max-width:350px){.armory-page .armory-gear{grid-template-columns:repeat(3,minmax(0,1fr))}}
  @media(orientation:landscape) and (min-width:500px){
-  .armory-heading-block{left:auto;width:var(--dock-width)}
-  .armory-catalog-dock,.armory-arena-panel{top:68px;left:auto;right:0;bottom:0;width:var(--dock-width);height:auto}
-  .armory-preview-column{top:auto;bottom:4px;right:calc(var(--dock-width) + 5px);width:clamp(102px,17%,140px);max-height:calc(100% - 8px)}
+  .armory-page .armory-heading-block{left:auto;width:var(--dock-width)}
+  .armory-catalog-dock,.armory-page .armory-arena-panel{top:39px;left:auto;right:0;bottom:0;width:var(--dock-width);height:auto}
+  .armory-page .armory-preview-column{top:4px;right:calc(var(--dock-width) + 4px)}
+  .armory-fit-toggle[open]{width:min(190px,30vw)}
  }
+ @media(min-width:1200px){.armory-page .armory-gear{grid-template-columns:repeat(6,minmax(0,1fr))}}
  [hidden]{display:none!important}
  `;root.append(style,document.importNode(content,true));
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
  back.textContent='Back';back.addEventListener('click',e=>{e.preventDefault();onExit();});
  const panel=root.querySelector('.armory-panel'),dock=document.createElement('section'),scroll=document.createElement('div');
  dock.className='armory-catalog-dock';scroll.className='armory-catalog-scroll';dock.setAttribute('aria-label','Customize fighter');
- const top=$('armory-fighter-top'),bottom=$('armory-fighter-bottom'),actions=bottom.querySelector('.armory-actions');
+ const top=$('armory-fighter-top'),bottom=$('armory-fighter-bottom'),actions=bottom.querySelector('.armory-actions'),preview=$('armory-fighter-preview');
+ const details=document.createElement('details'),summary=document.createElement('summary'),fitContent=document.createElement('div');
+ details.className='armory-fit-toggle';summary.textContent='Customize ▾';fitContent.className='armory-fit-content';
+ // Keep the primary catalog entirely above the footer; rarely used editors
+ // are available next to the character, not in the primary scrolling flow.
+ fitContent.append(top.querySelector('.armory-body-picker'),$('skinTonePanel'),$('rangedEquipment'),$('personalColorPanel'),...preview.children,...bottom.querySelectorAll('details'));
+ details.append(summary,fitContent);preview.append(details);
+ const tools=document.createElement('div'),search=document.createElement('details'),searchSummary=document.createElement('summary');
+ tools.className='armory-catalog-tools';search.className='armory-search-toggle';searchSummary.textContent='Search / favorites';
+ search.append(searchSummary,bottom.querySelector('.armory-browse-tools'),bottom.querySelector('.armory-browse-info'));
+ tools.append(search,$('gearPages'));bottom.querySelector('.armory-browser').append(tools);
  scroll.append(top,bottom);dock.append(scroll,actions);panel.append(dock);
+ details.addEventListener('toggle',()=>{summary.textContent=details.open?'Customize ▴':'Customize ▾';draw();});
  const menu=layout.querySelector('#menuArena');
  element.inert=true;decision.append(element);
  let active=false,fighter=null,arena=null,backdrop=null,focus=null,previousChildren=[],menuChildren=[],original=null,from=null,target=null,started=0,exitFrom=null,lastProgress=0,pixelScale=1;
@@ -90,7 +135,8 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const left=target.left+6,top=wide?target.top+6:Math.max(target.top+6,header.top+header.height+3);
   const right=wide?control.left-6:target.left+target.width-6;
   const bottom=wide?target.top+target.height-6:control.top-4;
-  return {left,top,width:Math.max(1,(arenas?right:Math.min(right,fit.left-4))-left),height:Math.max(1,bottom-top)};
+  preview.style.setProperty('--fit-max',Math.max(48,bottom-top-34)+'px');
+  return {left,top,width:Math.max(1,(arenas||!details.open?right:Math.min(right,fit.left-4))-left),height:Math.max(1,bottom-top)};
  }
  function draw(alpha=1,summon=null){
   if(!active||!ctx||!backdrop||document.hidden)return;
@@ -103,7 +149,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   resizeBacking(canvas,surface.width*pixelScale,surface.height*pixelScale);
   canvas.dataset.armorySweep=String(p);canvas.dataset.armoryVisibleRect=JSON.stringify([rect.left,rect.top,rect.width,rect.height]);
   const focusRect=exposed(arenas),initial={left:from.left+from.width*.5,top:from.top+from.height*.6,width:Math.min(86,from.width*.3),height:Math.min(86,from.width*.3)*280/264};
-  const size=arenas?Math.min(focusRect.width,focusRect.height*source.width/source.height):Math.min(264,focusRect.width*.98,focusRect.height*.98*264/280);
+  const size=arenas?Math.min(focusRect.width,focusRect.height*source.width/source.height):Math.min(320,focusRect.width*.93,focusRect.height*.98*264/280);
   const destination={left:focusRect.left+focusRect.width/2,top:focusRect.top+focusRect.height/2,width:size,height:size*source.height/source.width};
   const actor=sweepRectangle(initial,destination,p);
   const aspect=rect.width/Math.max(1,rect.height),zoom=arenas?1:1+.72*(p*p*(3-2*p));
@@ -132,13 +178,13 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  }catch(error){fighter?.dispose();arena?.dispose();element.remove();throw error;}
  return {
   activate(){
-   original={menu:menu.style.cssText,canvas:canvas.style.cssText,width:canvas.width,height:canvas.height};
+   original={menu:menu.style.cssText,canvas:canvas.style.cssText,decision:decision.style.cssText,decisionInert:decision.inert,width:canvas.width,height:canvas.height};
    backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdrop.getContext('2d').drawImage(canvas,0,0);
    focus=document.activeElement;previousChildren=[...decision.children].filter(child=>child!==element).map(child=>[child,child.inert,child.style.visibility]);
    for(const [child] of previousChildren){child.inert=true;child.style.visibility='hidden';}
    menuChildren=[...menu.children].filter(child=>child!==canvas).map(child=>[child,child.inert,child.style.visibility]);
    for(const [child] of menuChildren){child.inert=true;child.style.visibility='hidden';}
-   layout.append(element);layout.dataset.armory='true';measure();started=performance.now();active=true;element.inert=false;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
+   layout.append(element);decision.style.opacity='0';decision.style.pointerEvents='none';decision.inert=true;layout.dataset.armory='true';measure();started=performance.now();active=true;element.inert=false;element.style.visibility='visible';canvas.dataset.armoryPreview='true';back.focus({preventScroll:true});draw();globalThis.addEventListener('resize',resized);onPlaybackChange();
   },
   beginExit(){if(exitFrom===null){exitFrom=lastProgress;element.inert=true;}},
   get playing(){return !!fighter?.playing||active&&exitFrom===null&&lastProgress<1;},
@@ -148,7 +194,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
    const wasActive=active;active=false;globalThis.removeEventListener('resize',resized);fighter?.dispose();arena?.dispose();element.remove();
    if(backdrop){backdrop.width=backdrop.height=0;backdrop=null;}
    if(wasActive){delete layout.dataset.armory;delete canvas.dataset.armoryPreview;delete canvas.dataset.armorySweep;delete canvas.dataset.armoryVisibleRect;
-    menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;resizeBacking(canvas,original.width,original.height);
+    menu.style.cssText=original.menu;canvas.style.cssText=original.canvas;decision.style.cssText=original.decision;decision.inert=original.decisionInert;resizeBacking(canvas,original.width,original.height);
     for(const [child,inert,visibility] of [...previousChildren,...menuChildren]){child.inert=inert;child.style.visibility=visibility;}
     focus?.focus?.({preventScroll:true});}
   }
