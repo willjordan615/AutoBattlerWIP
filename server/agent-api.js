@@ -1,6 +1,8 @@
 import {catalog,legal,canEquip} from '../src/headless.js';
 import {CHASSIS,DURATION} from '../src/simulation.js';
 import {cardSummary,cardDetail} from '../src/module-info.js';
+import {roundTeamLedger} from '../src/round-ledger.js';
+import {previewDraftAssignment} from '../src/draft-assignment-preview.js';
 import {summarizeMatch} from '../src/match-summary.js';
 import {RULES,QuickError} from './quick-play.js';
 import {AGENT_LIMITS,isAgentId} from './agent-players.js';
@@ -12,7 +14,7 @@ const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const cardInfo=c=>({...c,summary:cardSummary(c),description:cardDetail(c)});
 const version='1';
 export function agentCatalog(){return {apiVersion:version,chassis:CHASSIS,modules:catalog.map(cardInfo)};}
-export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','If the previous round winner has more drafted fighters than the lowest-placing surviving player, the next shared draft guarantees at least one randomly selected recruit without increasing pool size.','Recruit choices have kind=unit; their request slot is 0, but they append a new fighter. Each choice.options lists legal request pairs and their actual target/action.','After a successful pick, lastPick describes the exact before/after squad. ownSquad is the current build; summary.squad is combat statistics, summary.finalSquad is equipped fighters.','An intentional skip is legal when retaining the existing build is strategically preferable to all available choices. The module catalog shares the in-game Codex descriptions.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
+export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','If the previous round winner has more drafted fighters than the lowest-placing surviving player, the next shared draft guarantees at least one randomly selected recruit without increasing pool size.','Recruit choices have kind=unit; their request slot is 0, but they append a new fighter. Each choice.options lists legal request pairs and their actual target/action.','After a successful pick, lastPick describes the exact before/after squad. ownSquad is the current build; summary.squad is combat statistics, summary.finalSquad is equipped fighters.','lastRound.teams contains observed per-fighter combat results; choice.options[].preview shows deterministic build/stat changes and conditional requirements, not predicted win probability.','An intentional skip is legal when retaining the existing build is strategically preferable to all available choices. The module catalog shares the in-game Codex descriptions.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
 function compact(state){
  const m=state.match;
  const out={status:state.status,serverNow:state.serverNow};
@@ -21,9 +23,9 @@ function compact(state){
  if(!m)return base;
  const players=m.players.map((p,i)=>({seat:i,name:p.name,hp:p.hp,squad:visibleSquad(p.squad)}));
  const own=m.players[state.seat];
- const choices=state.phase==='draft'&&state.turn===state.seat&&own?m.draft.pool.filter(c=>legal(own,c)).map(c=>({...cardInfo(c),slots:c.kind==='unit'?[0]:own.squad.flatMap((u,i)=>canEquip(u,c)?[i]:[]),passiveSlots:[0,1],action:c.kind==='unit'?'recruit':'module',options:draftOptions(own.squad,c)})):[];
+ const choices=state.phase==='draft'&&state.turn===state.seat&&own?m.draft.pool.filter(c=>legal(own,c)).map(c=>({...cardInfo(c),slots:c.kind==='unit'?[0]:own.squad.flatMap((u,i)=>canEquip(u,c)?[i]:[]),passiveSlots:[0,1],action:c.kind==='unit'?'recruit':'module',options:draftOptions(own.squad,c).map(o=>({...o,preview:previewDraftAssignment(own,c,o.slot,o.passiveSlot)}))})):[];
  const recent=m.history?.at(-1);
- return {...base,round:m.round,players,ownSquad:players[state.seat]?.squad??[],choices,lastPick:state.lastPick??null,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:{...summarizeMatch(m,state.seat),finalSquad:players[state.seat]?.squad??[]}}:{})};
+ return {...base,round:m.round,players,ownSquad:players[state.seat]?.squad??[],choices,lastPick:state.lastPick??null,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time,teams:recent.ranking.map(seat=>roundTeamLedger(recent,seat))}:null,...(state.phase==='finished'?{summary:{...summarizeMatch(m,state.seat),finalSquad:players[state.seat]?.squad??[]}}:{})};
 }
 export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},supportAccounts=new Set(),supportSessions=null,now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
@@ -56,6 +58,8 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(method==='GET'){
    if(path==='profile')return {id:a.id,name:a.name,source:'agent'};
    if(path==='state'){const id=service.agentSession(a.id);return id?compact(service.get(id,undefined,a.id)):{status:'idle'};}
+   if(path==='combat-logs')return service.combatLogList(a.id);
+   if(path==='combat-log'){const q=new URL(req.url,'http://localhost').searchParams,m=q.get('matchId'),r=Number(q.get('round'));if(!m||m.length>128||!Number.isInteger(r)||r<1||r>128)fail(400,'Invalid round reference');const v=service.combatLogRead(a.id,m,r);if(!v)fail(404,'Round log unavailable or expired');return v;}
    if(path==='history')return history.read(a.id);
    if(path==='champions')return stable(a.id);
    if(path==='champions/day'){const v=history.championsDay.view(a.id);return {active:v.active,serverNow:v.serverNow,eventId:v.eventId,ends:v.ends,own:v.own,standings:v.standings,nextOwnAt:v.nextOwnAt};}

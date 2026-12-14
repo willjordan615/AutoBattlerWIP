@@ -19,7 +19,7 @@ test('agent HTTP pilot is opt-in, authenticates, plays legal drafts, keeps seed 
  assert.equal((await call('join',{type:'rogue'},a.token)).status,200);
  const ready=await call('ready',{ready:true},a.token);assert.equal(ready.status,200);const s=await ready.json();
  assert.equal(s.phase,'draft');assert.equal(s.agents[s.seat],true);assert.match(s.players[s.seat].name,/^AI:/);assert.equal(s.seed,undefined);assert.equal(s.token,undefined);assert.ok(s.choices.length);
- const c=s.choices[0],o=c.options[0];assert.equal(s.ownSquad.length,1);
+ const c=s.choices[0],o=c.options[0];assert.equal(s.ownSquad.length,1);assert.ok(o.preview);assert.ok(Array.isArray(o.preview.changes));assert.ok(o.preview.statsAfter);
  const picked=await call('pick',{revision:s.revision,uid:c.uid,slot:o.slot,passiveSlot:o.passiveSlot},a.token);assert.equal(picked.status,200);
  const after=await picked.json();assert.equal(after.lastPick.uid,c.uid);assert.equal(after.lastPick.action,o.action);assert.equal(after.lastPick.submittedRevision,s.revision);assert.deepEqual(after.lastPick.before,s.ownSquad);assert.notDeepEqual(after.lastPick.after,after.lastPick.before);assert.deepEqual(after.ownSquad,after.lastPick.after);
  assert.deepEqual((await (await call('state',undefined,a.token)).json()).lastPick,after.lastPick);

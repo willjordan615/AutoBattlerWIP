@@ -4,6 +4,7 @@ import {openAgentPlayers} from './agent-players.js';
 import {openActivityTelemetry} from './activity-telemetry.js';
 import {openPerformanceTelemetry} from './performance-telemetry.js';
 import {openDraftInsights} from './draft-insights.js';
+import {openCombatTelemetry} from './combat-telemetry.js';
 import {openRecognition} from './recognition.js';
 import {openArenaHosting} from './arena-hosting.js';
 import {openChampionsDay} from './champions-day.js';
@@ -36,6 +37,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
  const agents=openAgentPlayers(db,{now});
  const arenaHosting=openArenaHosting(db);
  const recognition=openRecognition(db,{now,championHonors:championsDay.accountHonors,latestChampionPlacement:championsDay.latestContestPlacement});
+ const combatTelemetry=openCombatTelemetry(db,{now});
  const draftInsights=openDraftInsights(db,{now}),performanceTelemetry=openPerformanceTelemetry(db,{now}),activityTelemetry=openActivityTelemetry(db,{now});
  db.exec('PRAGMA user_version=3');
  const get=db.prepare('SELECT opted_at,matches,wins,rounds FROM guest_history_profiles WHERE guest_id=?');
@@ -59,5 +61,5 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }

@@ -51,6 +51,7 @@ export function applyTerrainEffects(state,dt,origins){
   const h=Math.min(u.maxHp-u.hp,zones.reduce((v,o)=>v+o.healingPerSecond,0)*dt);
   if(h>0){
    u.hp+=h;
+   if(u.combatStats)u.combatStats.healing=(u.combatStats.healing||0)+h;
    state.visualEvents?.push({kind:'heal',ability:'terrain',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:h});
   }
  }

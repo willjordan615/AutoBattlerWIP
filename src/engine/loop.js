@@ -9,7 +9,8 @@ import {inStasis,castSuppressed,hexDamageMultiplier,hitProc} from './cast-defini
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-import {stats,resolveResistance,syncLivingAllies} from './stats.js?v=engine-360-r16';
+import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
+import {stats,resolveResistance,syncLivingAllies,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
 import {startGroundAttack,startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
 import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
@@ -38,7 +39,7 @@ export function emitAttackOutcomes(state,landed,before){
  for(const shot of before)if(shot.volley)volleys.set(shot.volley,shot);
  for(const [volley,shot] of volleys){
   if(landedIds.has(volley.attackId))volley.presentationContact=true;
-  if(!shot.utility&&!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,attackId:volley.attackId});
+  if(!shot.utility&&!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,sourceId:shot.source.id,targetId:shot.aimedAtId??null,attackId:volley.attackId});
  }
 }
 
@@ -55,7 +56,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.t
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
-const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;if(inStasis(state,u)){u.move=u.intent=u.moveDecision={x:0,y:0};continue;}const st=stats(u);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before)state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:u.hp-before});}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.cast=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(u.cast&&advanceCast(state,u,attacks)){continue;}if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(!state.exploration&&u.attack&&state.units.some(v=>v.owner!==u.owner&&v.hp>0&&inStasis(state,v)))advanceAttack(state,u,null,st,dt,attacks);if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
+const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;if(inStasis(state,u)){u.move=u.intent=u.moveDecision={x:0,y:0};continue;}const st=stats(u);if(coordinationStacks(u))measure(state,u,'coordinated','activeSeconds',dt);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before){const healed=u.hp-before;if(u.combatStats)u.combatStats.healing=(u.combatStats.healing||0)+healed;measure(state,u,'regen','actualHealing',healed);state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:healed});}}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.cast=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(u.cast&&advanceCast(state,u,attacks)){continue;}if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(!state.exploration&&u.attack&&state.units.some(v=>v.owner!==u.owner&&v.hp>0&&inStasis(state,v)))advanceAttack(state,u,null,st,dt,attacks);if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
  reactToThreat(state,u,t,st,awareness);
  if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;}
  const activeStats=stats(u);
@@ -201,8 +202,9 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  advanceProjectiles(state,dt,attacks,resolveHookContact);
  // Evasion blocks impacts and their on-hit effects before any status is applied.
  const landed=attacks.filter(a=>{
-  if(inStasis(state,a.target))return false;
+  if(inStasis(state,a.target)){if(state.combatLog)recordCombatEvent(state,'immune',a.source.id,a.target.id,'stasis');return false;}
   if(a.target.evadingUntil<=state.time)return true;
+  if(state.combatLog)recordCombatEvent(state,'evade',a.source.id,a.target.id,a.abilityKey??null,null,{attackId:a.attackId??null});
   a.target.combatStats&&(a.target.combatStats.evaded++);
   state.visualEvents.push({kind:'moduleCue',cue:'evade',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner});
   return false;
@@ -224,13 +226,17 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
   }
   const hexFactor=hexDamageMultiplier(state,a.target);if(hexFactor>1&&a.damage>0){const extra=a.damage*(hexFactor-1);a.damage*=hexFactor;const hexer=state.units.find(v=>v.id===a.target.hexSourceId);if(hexer)measure(state,hexer,'hex','nominalAmplifiedDamage',extra);}
   if(a.projectile&&a.source.combatStats)a.source.combatStats.hits++;
-  if(a.target.shieldUntil>state.time&&a.target.shield>0){const absorbed=Math.min(a.target.shield,a.damage);a.target.shield-=absorbed;a.damage-=absorbed;if(absorbed>0)state.visualEvents.push({kind:'moduleCue',cue:a.target.shield<=0?'shieldBreak':'shieldAbsorb',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner,angle:Math.atan2(a.source.y-a.target.y,a.source.x-a.target.x),value:absorbed});if(state.moduleTelemetry){const source=state.units.find(u=>u.id===a.target.shieldSource);if(source)measure(state,source,'aegis','damageAbsorbed',absorbed);}}
+  if(a.target.shieldUntil>state.time&&a.target.shield>0){const absorbed=Math.min(a.target.shield,a.damage);a.target.shield-=absorbed;a.damage-=absorbed;if(a.target.combatStats)a.target.combatStats.shieldAbsorbed=(a.target.combatStats.shieldAbsorbed||0)+absorbed;if(absorbed>0)state.visualEvents.push({kind:'moduleCue',cue:a.target.shield<=0?'shieldBreak':'shieldAbsorb',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner,angle:Math.atan2(a.source.y-a.target.y,a.source.x-a.target.x),value:absorbed});if(state.moduleTelemetry){const source=state.units.find(u=>u.id===a.target.shieldSource);if(source)measure(state,source,'aegis','damageAbsorbed',absorbed);}}
   const prior=totals.get(a.target)||0;
   const dealt=Math.max(0,Math.min(a.damage,a.target.hp-prior));
   if(dealt>0){
+   if(state.combatLog){const ability=a.abilityKey??(a.indirect?Object.keys(a.moduleDamage||{})[0]??'damage-over-time':a.secondary?Object.keys(a.moduleDamage||{})[0]??'secondary':null);const bonus=a.indirect?null:Object.fromEntries(Object.entries(a.moduleDamage||{}).filter(([,v])=>v>0).map(([k,v])=>[k,Math.round(Math.min(dealt,v*dealt/Math.max(1e-9,a.damage))*100)/100]));recordCombatEvent(state,a.indirect?'dot':'hit',a.source.id,a.target.id,ability,dealt,a.indirect?null:{attackId:a.attackId??null,bonus,delivery:a.deliveredBy||[]},!!a.indirect);}
    // Cosmetic attribution only: the first actual lethal contribution in resolved order.
-   if(prior<a.target.hp&&prior+a.damage>=a.target.hp&&a.source.owner!==a.target.owner)
+   if(prior<a.target.hp&&prior+a.damage>=a.target.hp&&a.source.owner!==a.target.owner){
+    if(a.source.combatStats)a.source.combatStats.defeats=(a.source.combatStats.defeats||0)+1;
+    if(state.combatLog)recordCombatEvent(state,'defeat',a.source.id,a.target.id);
     state.visualEvents.push({kind:'defeatCredit',sourceId:a.source.id,targetId:a.target.id});
+   }
    if(!a.indirect&&!a.secondary){
     // Presentation metadata is derived only from resolved outcomes, never from equipped modules alone.
     const cues=['precision','momentum','resonance','retaliation','expose'].filter(k=>a.moduleDamage?.[k]>0);
@@ -279,7 +285,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
    targetId:target.id,x:target.x,y:target.y,value:applied,owner:target.owner});
  }
  syncLivingAllies(state);
- for(const u of state.units){if(u.pendingSiphon){if(u.hp>0){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+u.pendingSiphon);const healed=u.hp-before;measure(state,u,'siphon','actualHealing',healed);if(healed>0){state.visualEvents.push({kind:'heal',ability:'siphon',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:healed});for(const contact of siphonContacts.get(u)||[]){state.visualEvents.push({kind:'siphon',owner:u.owner,sourceId:u.id,targetId:contact.target.id,x:contact.target.x,y:contact.target.y,toX:u.x,toY:u.y,value:healed*contact.value/u.pendingSiphon});}}measure(state,u,'siphon','overhealing',u.pendingSiphon-(u.hp-before));}u.pendingSiphon=0;}}
+ for(const u of state.units){if(u.pendingSiphon){if(u.hp>0){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+u.pendingSiphon);const healed=u.hp-before;measure(state,u,'siphon','actualHealing',healed);if(healed>0){if(u.combatStats)u.combatStats.healing=(u.combatStats.healing||0)+healed;state.visualEvents.push({kind:'heal',ability:'siphon',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:healed});for(const contact of siphonContacts.get(u)||[]){state.visualEvents.push({kind:'siphon',owner:u.owner,sourceId:u.id,targetId:contact.target.id,x:contact.target.x,y:contact.target.y,toX:u.x,toY:u.y,value:healed*contact.value/u.pendingSiphon});}}measure(state,u,'siphon','overhealing',u.pendingSiphon-(u.hp-before));}u.pendingSiphon=0;}}
  // Taunt begins on a landed attack. Repeated hits refresh the duration; stacks increase it.
  // Multiple simultaneous taunts resolve deterministically in attack processing order.
  for(const a of resolved){if(a.taunt>0&&a.source.hp>0&&a.target.hp>0){a.target.tauntedBy=a.source.id;a.target.tauntedUntil=state.time+.25*a.taunt}}
@@ -288,7 +294,8 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  applyTerrainEffects(state,dt,terrainOrigins);
  releaseOrphanedWithered(state);
  if(terrainOrigins)syncLivingAllies(state);
- for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;state.events.push((state.players[u.owner]?.name||'Neutral Withered')+' '+CHASSIS[u.type].name+' defeated');}
- const nowAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated')}
+ for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;if(u.combatStats)u.combatStats.deathAt=state.time;if(state.combatLog)recordCombatEvent(state,'death',null,u.id);state.events.push((state.players[u.owner]?.name||'Neutral Withered')+' '+CHASSIS[u.type].name+' defeated');}
+ const nowAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated');if(state.combatLog)recordCombatEvent(state,'teamOut',null,null,null,null,{seat:owner})}
+ if(state.combatLog)collectCombatCues(state);
  if(state.exploration){if(!state.units.some(u=>u.owner===state.exploration.partyOwner&&u.hp>0))return [...nowAlive];return null;}
  if(nowAlive.size<=1||state.time>=DURATION)return [...nowAlive];return null}
