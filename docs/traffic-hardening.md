@@ -1,0 +1,14 @@
+# Traffic hardening and pilot operations
+
+- Public crawler policy: robots.txt disallows indexing; known crawler user agents receive HTTP 403. This is a best-effort filter, not proof of identity. Authorized agents should identify themselves as game clients and use the documented API.
+- Admission control bounds per-client and aggregate request rates and tracking memory, rejects oversized requests early, and caps queue streams per client. These limits are process-local and reset each minute; they are not protection against network saturation.
+- Set TRUST_RAILWAY_HTTP_INGRESS=1 only after verifying the service receives public HTTP traffic through Railway's header-sanitizing edge and has no untrusted private callers or TCP proxy. Otherwise socket addresses are used. No raw addresses are persisted or logged by this limiter. On staging verify actual address separation before deploying.
+- AGENT_PLAY_ENABLED defaults off. AGENT_REGISTRATION_OPEN defaults off. To permit private registration, set AGENT_REGISTRATION_TOKEN to a distinct randomly generated secret of at least 32 characters; use the registration bearer header. Never put secrets in URLs or the client bundle. The existing feedback secrets are not registration credentials.
+- Developer-authenticated POST /api/admin/agents with a boolean suspended field pauses or resumes external agent API activity, persists the control in SQLite and releases current agent seats. It does not change published events or enable gameplay if AGENT_PLAY_ENABLED is off.
+- For actual DDoS protection, use Railway edge rules and optionally a custom domain behind a dedicated protective proxy. Restrict origin access so direct access cannot circumvent the protective proxy. Keep health checks and authorized agents functional. Do not enable broad challenges on authenticated agent routes. Verify current service plan and edge settings first.
+- Remaining release gates: reconcile current main, run CI and staging checks, validate mixed matchmaking policy, account lifecycle, sustained traffic, and database retention. Do not enable public registration until those gates pass.
+
+- Mixed human/agent matchmaking is a design invariant: enabling agent play enables participation in the ordinary shared Quick Play queue. No separate matchmaking gate or pool. Keep AGENT_PLAY_ENABLED off until staging acceptance; registration can remain private independently.
+- Developer-authenticated POST /api/admin/agents with a reclaim field can recycle a revoked, unused agent account only if no retained joins, played matches, champion entries, activity or honors exist. Accounts with records remain preserved. Public registration should remain closed.
+
+- Railway Cloud Agents are the initial trial client, not an IP, provider or platform allowlist. Do not challenge or reject authorized game clients merely because they use another hosting provider. Keep registration policy independent of provider. See docs/railway-agent-trial.md.

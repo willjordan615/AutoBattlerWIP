@@ -32,7 +32,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const nominateQ=q('INSERT INTO champion_nomination VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET entry_id=excluded.entry_id');
  const clear=q('DELETE FROM champion_nomination WHERE account_id=?');
  const nominee=q("SELECT n.entry_id FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id WHERE n.account_id=? AND s.account_id=n.account_id AND s.state='eligible'");
- const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' AND NOT EXISTS(SELECT 1 FROM champion_rewards r WHERE r.entry_id=s.id AND r.claimed=0) GROUP BY s.id HAVING activity>0 ORDER BY activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
+ const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' AND NOT EXISTS(SELECT 1 FROM champion_rewards r WHERE r.entry_id=s.id AND r.claimed=0) GROUP BY s.id HAVING activity>0 ORDER BY CASE WHEN a.id LIKE 'agent:%' THEN 1 ELSE 0 END,activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
  const getEvent=q('SELECT * FROM champion_events WHERE id=?');
  const current=q("SELECT * FROM champion_events WHERE status IN('ready','settled') AND starts<=? AND ends>? ORDER BY starts DESC LIMIT 1");
  const unfinished=q("SELECT id FROM champion_events WHERE status IN('building','ready') LIMIT 1");
@@ -47,7 +47,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const liveQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? AND offset_ms>? ORDER BY lane');
  const completedQ=q('SELECT * FROM champion_series WHERE event_id=? AND offset_ms<=? ORDER BY idx');
  const nextOwnQ=q('SELECT offset_ms FROM champion_series WHERE event_id=? AND offset_ms>? AND (a=? OR b=?) ORDER BY offset_ms LIMIT 1');
- let standingsCache=null,finalCache=null;
+ let standingsCache=null,finalCache=null,externalAgentsEnabled=false;
  const lastEvent=q("SELECT * FROM champion_events WHERE status='settled' AND ends>? ORDER BY ends DESC LIMIT 1");
  const nextQ=q('SELECT * FROM champion_series WHERE event_id=? AND result IS NULL ORDER BY idx LIMIT 1');
  const setResult=q('UPDATE champion_series SET result=? WHERE event_id=? AND idx=? AND result IS NULL');
@@ -102,7 +102,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
   return tx(()=>{
    const old=getEvent.get(id);if(old){if(old.status!=='building'||old.starts!==starts||old.advance_count!==advanceCount||old.ruleset!==CHAMPION_RULESET)throw Error('Existing event configuration differs');return old;}
    if(unfinished.get())throw Error('An event is already pending or active');
-   const humans=eligible.all(Math.floor(now()/DAY)-29),field=humans.slice();
+   const candidates=eligible.all(Math.floor(now()/DAY)-29),humans=candidates.filter(e=>!e.account_id.startsWith('agent:')),external=externalAgentsEnabled?candidates.filter(e=>e.account_id.startsWith('agent:')).slice(0,2):[],field=[...humans,...external].slice(0,100);
    if(fieldSize!==null){
     if(!Number.isInteger(fieldSize)||fieldSize<2||fieldSize>100)throw Error('Invalid target field size');
     for(const b of bots.select(Math.max(0,fieldSize-field.length)))field.push({...b,account_id:null});
@@ -215,5 +215,5 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function accountHonors(id){const latest=accountLastHonor.get(id);if(!latest)return null;const totals={gold:0,silver:0,bronze:0,participant:0};for(const {tier,n} of accountHonorCounts.all(id))totals[['','gold','silver','bronze','participant'][tier]]=n;return {latest:{...latest},totals,records:accountHonorRecords.all(id).map(r=>({...r}))};}
  function latestContestPlacement(id){return latestContestHonor.get(id)?.placement||null;}
  backfillBadges();
- return {accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
+ return {setExternalAgentsEnabled:v=>{externalAgentsEnabled=v===true;},accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
 }

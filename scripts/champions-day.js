@@ -7,6 +7,7 @@ const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;
 if(!dir)throw Error('Persistent history volume required');
 const history=openHistory(resolve(dir,'history.sqlite'));
 try{
+ history.championsDay.setExternalAgentsEnabled(process.env.AGENT_PLAY_ENABLED==='1'&&!history.agents.suspended());
  if(id==='train'){
   const count=Number(start||1);if(!Number.isInteger(count)||count<1||count>500)throw Error('Build count must be 1–500');
   for(let i=0;i<count;i++){const result=history.championsDay.bots.trainOne();console.log(JSON.stringify(result));if(!result.trained||result.ready>=110)break;}
