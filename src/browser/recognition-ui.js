@@ -1,3 +1,4 @@
+import {championMedal} from './champion-medal.js?v=champion-medal-1';
 const HONORS={'well-played':'Well Played','clever-build':'Clever Build','worthy-rival':'Worthy Rival','looking-sharp':'Looking Sharp'};
 export function highlightText(h){
  if(typeof h?.kind!=='string')return '';
@@ -110,8 +111,16 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||'Recognition unavailable');}
   return res.json();
  }
- function renderHonors(honors){
+ function renderHonors(honors,champions){
   rows.replaceChildren();
+  const title=$('recognitionDialogTitle');title.querySelector('.champion-profile-medal')?.remove();
+  if(champions?.latest?.placement){
+   title.append(championMedal(doc,champions.latest.placement,{eventId:champions.latest.eventId,className:'champion-profile-medal'}));
+   const group=node('div','');group.className='recognition-champion-honors';group.append(node('strong','Champions Arena honors'));
+   const medals=node('div','');medals.className='recognition-medal-collection';
+   for(const [tier,placement] of [['gold',1],['silver',2],['bronze',3],['participant',4]]){const count=champions.totals?.[tier]||0;if(!count)continue;const item=node('span','');item.className='recognition-medal-item';item.append(championMedal(doc,placement,{className:'champion-lifetime-medal'}),node('span','×'+count));medals.append(item);}
+   group.append(medals);rows.append(group);
+  }
   for(const [kind,label] of Object.entries(HONORS)){
    const row=node('div','');row.className='recognition-honor';row.append(node('span',label),node('strong',String(honors?.[kind]||0)));rows.append(row);
   }
@@ -128,7 +137,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    const value=await api('/profile?handle='+encodeURIComponent(handle));
    if(token!==profileRequest||profileMode!=='public'||!dialog.open)return;
    if(!value)throw Error('Profile unavailable');
-   $('recognitionDialogTitle').textContent=value.name;renderHonors(value.honors);
+   $('recognitionDialogTitle').textContent=value.name;renderHonors(value.honors,value.championHonors);
   }catch{if(token===profileRequest&&profileMode==='public'&&dialog.open)rows.textContent='Profile private or unavailable.';}
  }
  function renderTicker(text){
@@ -143,6 +152,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
    if(person.profile){
     const b=node('button',person.name);b.type='button';b.className='ticker-profile-link';b.onclick=()=>openPublic(person.profile);banner.append(b);
    }else banner.append(doc.createTextNode(person.name));
+   if(Number.isInteger(person.championPlacement)&&person.championPlacement>0)banner.append(championMedal(doc,person.championPlacement,{className:'champion-ticker-medal'}));
    offset=i+person.name.length;
   }
   banner.append(doc.createTextNode(text.slice(offset)));
@@ -186,7 +196,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   enabled.checked=!!data?.enabled;publicHighlights.checked=!!data?.publicHighlights;
   enabled.disabled=busy||!data?.account;publicHighlights.disabled=busy||!data?.enabled;
   if(profileMode==='self'){
-   if(data?.account)renderHonors(data.honors);else rows.textContent='Online profile unavailable.';
+   if(data?.account)renderHonors(data.honors,data.championHonors);else rows.textContent='Online profile unavailable.';
   }
  }
  async function refresh(force=false){
