@@ -39,7 +39,6 @@ test('browser issuance requires authentication and CSRF guard; closed registrati
  assert.equal((await post(browser,{invite:'Haiku01'},{Authorization:basic})).status,403);
  const auth={Authorization:basic,'X-RR-Admin':'1'};
  assert.equal((await post(browser,{invite:'Haiku01'},{...auth,Origin:'https://unrelated.invalid'})).status,403);
- assert.equal((await post(reg,{name:'Haiku01'})).status,403);
  const issued=await post(browser,{invite:'Haiku01'},auth);assert.equal(issued.status,201);assert.equal(issued.headers.get('cache-control'),'no-store');
  const {code}=await issued.json(),invite={Authorization:'Bearer '+code};
  assert.equal((await post(reg,{name:'Wrong'},invite)).status,403);
@@ -56,4 +55,11 @@ test('disabled gameplay prevents browser issuance',async t=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const response=await fetch('http://127.0.0.1:'+server.address().port+'/feedback-admin/agents',{method:'POST',headers:{Authorization:'Basic '+Buffer.from('admin:'+admin).toString('base64'),'Content-Type':'application/json','X-RR-Admin':'1'},body:JSON.stringify({invite:'Haiku01'})});
  assert.equal(response.status,409);
+});
+
+test('closed public registration cannot create an account without an invitation',async t=>{
+ const server=createApp({agentPlayEnabled:true,agentRegistrationOpen:false,agentRegistrationToken:null});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/agent/v1/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Haiku01'})});
+ assert.equal(r.status,403);
 });
