@@ -56,7 +56,7 @@ function renderAgents(data){
   agentList.append(row);}
 }
 async function runAgent(data){
- if(agentBusy)return;agentBusy=true;const generation=++agentGeneration;agentController=new AbortController();const timer=setTimeout(()=>agentController?.abort(),10000);agentButtons();agentMsg.textContent='';
+ if(agentBusy)return;agentBusy=true;const generation=++agentGeneration;agentController=new AbortController();const requestController=agentController,timer=setTimeout(()=>requestController.abort(),10000);agentButtons();agentMsg.textContent='';
  try{
   if(data?.invite!==undefined){clearInvite();const v=await agentRequest(data);if(generation!==agentGeneration)return;
    inviteName=v.name;inviteCode.value=v.code;el('invite-result').hidden=false;el('invite-expiry').textContent='For '+v.name+' · expires '+new Date(v.expiresAt).toLocaleTimeString();inviteTimer=setTimeout(clearInvite,Math.max(0,Math.min(300000,v.expiresAt-Date.now())));agentMsg.textContent='Copy the one-time code to the intended agent.';}
