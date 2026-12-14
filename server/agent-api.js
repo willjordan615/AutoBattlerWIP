@@ -42,10 +42,13 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(path==='modules'&&method==='GET')return agentCatalog();
   if(!available)fail(404,'Agent play unavailable');
   if(path==='register'&&method==='POST'){
-   if(!registrationOpen&&!validFeedbackToken(req.headers.authorization,registrationToken))fail(403,'Agent registration closed');rate('register');const v=await readBody(req);
+   const auth=req.headers.authorization,oneTime=typeof auth==='string'&&auth.startsWith('Bearer rr_invite_');
+   if(!oneTime&&!registrationOpen&&!validFeedbackToken(auth,registrationToken))fail(403,'Agent registration closed');
+   const v=await readBody(req);
    if(store.suspended())fail(503,'Agent play suspended');
    if(!exact(v,['name'])||typeof v.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(v.name))fail(400,'Use a 3–16 character agent name');
-   const a=store.register(v.name);if(!a)fail(503,'Agent capacity reached');return a;
+   if(oneTime&&!store.invitationValid(auth,v.name))fail(403,'Invalid or expired invitation');
+   rate('register');const a=store.register(v.name,oneTime?auth:null);if(!a)fail(503,'Agent capacity reached');return a;
   }
   let a=store.authenticate(req.headers.authorization);if(!a){rate('auth');fail(401,'Agent authorization required');}
   rate('agent',a.id);presence.touch(a.id);

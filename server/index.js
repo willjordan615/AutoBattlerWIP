@@ -42,6 +42,23 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
  const viewerEnabled=feedbackCredentialsDistinct&&typeof feedbackAdminToken==='string'&&feedbackAdminToken.length>=32&&feedbackAdminToken.length<=505;
  function feedbackBudget(source,max){const t=Date.now();if(t-feedbackWindow>=60000){feedbackWindow=t;feedbackCounts={human:0,agent:0,admin:0,auth:0};}if(++feedbackCounts[source]>max)throw new QuickError(429,'Feedback is busy. Try again shortly.');}
+ async function manageAgents(req,res){
+  feedbackBudget('admin',30);
+  if(req.method==='GET')return json(res,200,{agents:history.agents.list(),activeSeats:service.activeAgentCount(),presence:agentPresence.count(),suspended:history.agents.suspended(),enabled:agentPlayEnabled});
+  if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
+  const v=await body(req);
+  if(Object.keys(v).length!==1)throw new QuickError(400,'Invalid agent action');
+  if(Object.hasOwn(v,'invite')){
+   if(typeof v.invite!=='string'||!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(v.invite))throw new QuickError(400,'Use a 3–16 character agent name');
+   if(!agentPlayEnabled||history.agents.suspended())throw new QuickError(409,'Agent play unavailable');
+   const invite=history.agents.issueInvite(v.invite);if(!invite)throw new QuickError(409,'Invitation or account capacity reached');
+   return json(res,201,invite);
+  }
+  if(typeof v.suspended==='boolean'){agentApi.suspend(v.suspended);return json(res,200,{ok:true,suspended:history.agents.suspended()});}
+  if(typeof v.reclaim==='string'){if(!agentApi.reclaim(v.reclaim))throw new QuickError(409,'Agent cannot be reclaimed');return json(res,200,{ok:true});}
+  if(!agentApi.revoke(v.revoke))throw new QuickError(404,'Agent unavailable');
+  return json(res,200,{ok:true});
+ }
  function readFeedbackReports(url,res){
      feedbackBudget('admin',30);
      const source=url.searchParams.get('source'),before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER),limit=Number(url.searchParams.get('limit')??50);
@@ -84,7 +101,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    const admission=traffic.admit(req,path);
    if(admission.robots){res.writeHead(200,{...headers,'Content-Type':'text/plain; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:ROBOTS);}
    if(admission.status!==200){if(admission.status===429)res.setHeader('Retry-After','60');return json(res,admission.status,{error:'Request rejected'});}
-   if(path.startsWith('/api/')||path==='/feedback-admin/reports'){
+   if(path.startsWith('/api/')||path==='/feedback-admin/reports'||path==='/feedback-admin/agents'){
     if(['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw new QuickError(403,'Cross-origin request rejected');
     if(req.headers.origin){let origin;try{origin=new URL(req.headers.origin);}catch{throw new QuickError(403,'Invalid origin');}if(origin.host!==req.headers.host)throw new QuickError(403,'Cross-origin request rejected');}
    }
@@ -97,10 +114,15 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
      res.writeHead(302,{...headers,Location:'/feedback-admin/','X-Robots-Tag':'noindex, nofollow'});return res.end();
     }
     const files={'/feedback-admin/':'feedback-admin.html','/feedback-admin/viewer.js':'feedback-admin-client.js'};
-    if(!Object.hasOwn(files,path)&&path!=='/feedback-admin/reports')return json(res,404,{error:'Not found'});
+    if(!Object.hasOwn(files,path)&&path!=='/feedback-admin/reports'&&path!=='/feedback-admin/agents')return json(res,404,{error:'Not found'});
     if(!validFeedbackBasic(req.headers.authorization,feedbackAdminToken)){
      feedbackBudget('auth',60);
      res.writeHead(401,{...headers,'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="Rabble Rumble feedback", charset="UTF-8"','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:'Authentication required');
+    }
+    if(path==='/feedback-admin/agents'){
+     // Basic credentials are ambient in browsers; require a non-simple same-origin write header.
+     if(req.method==='POST'&&req.headers['x-rr-admin']!=='1')throw new QuickError(403,'Developer request header required');
+     return await manageAgents(req,res);
     }
     if(path==='/feedback-admin/reports'){
      if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
@@ -118,10 +140,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    if(path==='/api/admin/agents'){
     if(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
-    feedbackBudget('admin',30);
-    if(req.method==='GET')return json(res,200,{agents:history.agents.list(),activeSeats:service.activeAgentCount(),presence:agentPresence.count(),suspended:history.agents.suspended()});
-    if(req.method==='POST'){const v=await body(req);if(Object.keys(v).length===1&&typeof v.suspended==='boolean'){agentApi.suspend(v.suspended);return json(res,200,{ok:true,suspended:history.agents.suspended()});}if(Object.keys(v).length===1&&typeof v.reclaim==='string'){if(!agentApi.reclaim(v.reclaim))throw new QuickError(409,'Agent cannot be reclaimed');return json(res,200,{ok:true});}if(Object.keys(v).length!==1||!agentApi.revoke(v.revoke))throw new QuickError(404,'Agent unavailable');return json(res,200,{ok:true});}
-    return json(res,405,{error:'Method not allowed'});
+    return await manageAgents(req,res);
    }
    if(path==='/llms.txt'||path==='/agents'||path==='/agents/'||path==='/agents/SKILL.md'||path==='/agents/openapi.json'||path==='/agents/reference.mjs'){
     if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
