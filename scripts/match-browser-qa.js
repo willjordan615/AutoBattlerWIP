@@ -362,8 +362,10 @@ try{
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isEnabled(),'Champions stable is available');
  await page.locator('#choices .mode-choice[data-art=ranked]').click();
  await page.locator('#championsPanel').waitFor({state:'visible'});
- await page.waitForFunction(()=>document.querySelector('#championsEntries')?.textContent.includes('Win a completed Quick Play match'));
- assert.match(await page.locator('#championsEntries').innerText(),/Win a completed Quick Play match/);
+ await page.locator('#championsEmptyGuide').waitFor({state:'visible'});
+ assert.match(await page.locator('#championsEmptyGuide').innerText(),/Win in Quick Play to promote a squad to the Champions Arena/);
+ assert.equal(await page.locator('#championsEntries .champion-team-tabs button:disabled').count(),3,'empty stable has three unavailable slots');
+ assert.match(await page.locator('#championsStatus').innerText(),/0\/3 saved squads/);
  await page.locator('#championsClose').click();
  await page.locator('#championsPanel').waitFor({state:'hidden'});
  const secondaryStyles=await page.locator('#choices .mode-choice:is([data-art=armory],[data-art=guide],[data-art=options])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el),icon=getComputedStyle(el,'::before'),label=getComputedStyle(el.querySelector('strong'));return {height:s.height,padding:s.padding,background:s.backgroundColor,border:s.borderColor,iconSize:icon.width+' '+icon.height,iconColor:icon.backgroundColor,iconDisplay:icon.display,iconPosition:icon.position,mask:icon.maskImage,labelFont:label.fontFamily+' '+label.fontSize+' '+label.fontWeight,content:icon.content};}));
