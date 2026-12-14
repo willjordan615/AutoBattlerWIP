@@ -75,7 +75,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   clearIntent(g);g.revision++;g.turnStart=null;
  }
  function startFight(g){
-  g.replay=publicMatch(g.match);g.battle=beginCombat(g.match);
+  g.replay=publicMatch(g.match);g.battle=beginCombat(g.match,{roundLedger:true});
   let done=null;
   // Clients replay the authoritative seed; server narration is not needed for the result.
   for(let i=0;i<900;i++){done=tick(g.battle,STEP);g.battle.events.length=0;if(done!==null)break;}

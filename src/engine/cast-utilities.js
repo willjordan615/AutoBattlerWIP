@@ -252,7 +252,7 @@ function release(state,u,cast,attacks){
    c.mods.damage=(stats(target).damage*.25-CHASSIS[target.type].damage)/2;
    const id=state.nextSummonId??10000;state.nextSummonId=id+1;
    const v=initializeUnit(c,u.owner,id,1,p,state.arena,state.random);
-   v.summonedBy=u.id;v.bodyModOverride='withered';v.stateTime=now;
+   v.summonedBy=u.id;v.spawnedAt=now;v.bodyModOverride='withered';v.stateTime=now;
    v.raisedFromId=target.id;v.appearanceOwner=target.appearanceOwner??target.owner;
    if(target.menuOutfitOverride)v.menuOutfitOverride=target.menuOutfitOverride;
    target.raisedWithered=true;v.facing=target.facing;
