@@ -9,6 +9,7 @@ import {inStasis,castSuppressed,hexDamageMultiplier,hitProc} from './cast-defini
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
+import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
 import {stats,resolveResistance,syncLivingAllies,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {tacticalAssessment,reactToThreat,utilityMove,disengageDirection} from './utilities.js?v=engine-360-r16';
 import {startGroundAttack,startAttack,attackMovementMultiplier,advanceAttack,attackWindup,releaseFlankBonus} from './combat.js?v=engine-360-r16';
@@ -38,7 +39,7 @@ export function emitAttackOutcomes(state,landed,before){
  for(const shot of before)if(shot.volley)volleys.set(shot.volley,shot);
  for(const [volley,shot] of volleys){
   if(landedIds.has(volley.attackId))volley.presentationContact=true;
-  if(!shot.utility&&!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,attackId:volley.attackId});
+  if(!shot.utility&&!active.has(volley)&&!volley.presentationContact)state.visualEvents.push({kind:'attackMiss',type:shot.source.type,x:shot.x,y:shot.y,owner:shot.owner,sourceId:shot.source.id,targetId:shot.aimedAtId??null,attackId:volley.attackId});
  }
 }
 
@@ -201,8 +202,9 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  advanceProjectiles(state,dt,attacks,resolveHookContact);
  // Evasion blocks impacts and their on-hit effects before any status is applied.
  const landed=attacks.filter(a=>{
-  if(inStasis(state,a.target))return false;
+  if(inStasis(state,a.target)){if(state.combatLog)recordCombatEvent(state,'immune',a.source.id,a.target.id,'stasis');return false;}
   if(a.target.evadingUntil<=state.time)return true;
+  if(state.combatLog)recordCombatEvent(state,'evade',a.source.id,a.target.id,a.abilityKey??null,null,{attackId:a.attackId??null});
   a.target.combatStats&&(a.target.combatStats.evaded++);
   state.visualEvents.push({kind:'moduleCue',cue:'evade',x:a.target.x,y:a.target.y,targetId:a.target.id,owner:a.target.owner});
   return false;
@@ -228,9 +230,11 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
   const prior=totals.get(a.target)||0;
   const dealt=Math.max(0,Math.min(a.damage,a.target.hp-prior));
   if(dealt>0){
+   if(state.combatLog){const ability=a.abilityKey??(a.indirect?Object.keys(a.moduleDamage||{})[0]??'damage-over-time':a.secondary?Object.keys(a.moduleDamage||{})[0]??'secondary':null);const bonus=a.indirect?null:Object.fromEntries(Object.entries(a.moduleDamage||{}).filter(([,v])=>v>0).map(([k,v])=>[k,Math.round(Math.min(dealt,v*dealt/Math.max(1e-9,a.damage))*100)/100]));recordCombatEvent(state,a.indirect?'dot':'hit',a.source.id,a.target.id,ability,dealt,a.indirect?null:{attackId:a.attackId??null,bonus,delivery:a.deliveredBy||[]},!!a.indirect);}
    // Cosmetic attribution only: the first actual lethal contribution in resolved order.
    if(prior<a.target.hp&&prior+a.damage>=a.target.hp&&a.source.owner!==a.target.owner){
     if(a.source.combatStats)a.source.combatStats.defeats=(a.source.combatStats.defeats||0)+1;
+    if(state.combatLog)recordCombatEvent(state,'defeat',a.source.id,a.target.id);
     state.visualEvents.push({kind:'defeatCredit',sourceId:a.source.id,targetId:a.target.id});
    }
    if(!a.indirect&&!a.secondary){
@@ -290,7 +294,8 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  applyTerrainEffects(state,dt,terrainOrigins);
  releaseOrphanedWithered(state);
  if(terrainOrigins)syncLivingAllies(state);
- for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;if(u.combatStats)u.combatStats.deathAt=state.time;state.events.push((state.players[u.owner]?.name||'Neutral Withered')+' '+CHASSIS[u.type].name+' defeated');}
- const nowAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated')}
+ for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;if(u.combatStats)u.combatStats.deathAt=state.time;if(state.combatLog)recordCombatEvent(state,'death',null,u.id);state.events.push((state.players[u.owner]?.name||'Neutral Withered')+' '+CHASSIS[u.type].name+' defeated');}
+ const nowAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated');if(state.combatLog)recordCombatEvent(state,'teamOut',null,null,null,null,{seat:owner})}
+ if(state.combatLog)collectCombatCues(state);
  if(state.exploration){if(!state.units.some(u=>u.owner===state.exploration.partyOwner&&u.hp>0))return [...nowAlive];return null;}
  if(nowAlive.size<=1||state.time>=DURATION)return [...nowAlive];return null}

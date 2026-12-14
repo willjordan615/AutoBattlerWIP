@@ -330,6 +330,8 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     presence.touch(guest.id);
     const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
     if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');if(v.shareDraftStats!==undefined&&typeof v.shareDraftStats!=='boolean')throw new QuickError(400,'Invalid draft statistics preference');return json(res,200,service.join(v.type,guest,v.outfit??null,v.shareDraftStats===true,v.arena??null));}
+    if(path==='/api/quick/combat-logs'&&req.method==='GET')return json(res,200,service.combatLogList(guest.id));
+    if(path==='/api/quick/combat-log'&&req.method==='GET'){const m=url.searchParams.get('matchId'),r=Number(url.searchParams.get('round'));if(!m||m.length>128||!Number.isInteger(r)||r<1||r>128)throw new QuickError(400,'Invalid round reference');const v=service.combatLogRead(guest.id,m,r);if(!v)throw new QuickError(404,'Round log unavailable or expired');return json(res,200,v);}
     if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
     if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
     if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));

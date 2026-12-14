@@ -2,6 +2,7 @@
 import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis,supportsModifier,abilityProc} from './cast-definitions.js?v=engine-360-r16';
 import {radiusOf,CHASSIS,morphologyTier} from './config.js?v=engine-360-r16';
 import {stats,makeChassis} from './stats.js?v=engine-360-r16';
+import {recordCombatEvent} from './combat-log.js?v=combat-log-1';
 import {initializeUnit} from './round.js?v=engine-360-r16';
 import {distance,clearLine,attackLine,bound,rectHit,clamp} from './geometry.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -197,7 +198,7 @@ function launchHook(state,u,target){
 export function resolveHookContact(state,shot,target){
  const u=shot.source;
  if(!alive(state,u)||!alive(state,target)||target.hookPull||shot.volley.hitIds.has(target.id))return false;
- if(target.evadingUntil>state.time){measure(state,u,'hook','evaded');if(target.combatStats)target.combatStats.evaded++;state.visualEvents.push({kind:'moduleCue',cue:'evade',x:target.x,y:target.y,targetId:target.id,owner:target.owner});return false;}
+ if(target.evadingUntil>state.time){if(state.combatLog)recordCombatEvent(state,'evade',u.id,target.id,'hook');measure(state,u,'hook','evaded');if(target.combatStats)target.combatStats.evaded++;state.visualEvents.push({kind:'moduleCue',cue:'evade',x:target.x,y:target.y,targetId:target.id,owner:target.owner});return false;}
  const p=hookDestination(state,u,target);if(!p)return false;
  shot.volley.hitIds.add(target.id);
  target.hookPull={sourceId:u.id,remaining:distance(target,p),until:state.time+.24,speed:distance(target,p)/.20};

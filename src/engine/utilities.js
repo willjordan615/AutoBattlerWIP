@@ -63,7 +63,7 @@ export function reactToThreat(state,u,target,st,context){
  const activate=(key,duration,cooldown)=>{
   cds[key]=now+cooldown;u[key+'Until']=now+duration;measure(state,u,key,'activations');
   if(u.combatStats)u.combatStats[key]=(u.combatStats[key]||0)+1;
-  state.visualEvents.push({kind:'reaction',ability:key,x:u.x,y:u.y,owner:u.owner});
+  state.visualEvents.push({kind:'reaction',ability:key,sourceId:u.id,x:u.x,y:u.y,owner:u.owner});
  };
  // Emergency defense has priority. Dodge is displacement away from the actual
  // incoming projectile direction, not a generic target-relative sidestep.
@@ -111,7 +111,7 @@ export function reactToThreat(state,u,target,st,context){
     cds.dodge=now+utilityRechargeSeconds(timingCooldown('dodge',5,dodgeMode),u,'dodge');
     if(dodgeMode==='balanced')resetEmergencyRoute(state,u,'dodge');
     u.combatStats&&(u.combatStats.dodges++);
-    state.visualEvents.push({kind:'mobility',ability:'dodge',owner:u.owner,type:u.type,x:old.x,y:old.y,toX:u.x,toY:u.y});
+    state.visualEvents.push({kind:'mobility',ability:'dodge',sourceId:u.id,owner:u.owner,type:u.type,x:old.x,y:old.y,toX:u.x,toY:u.y});
    }
   }
  }

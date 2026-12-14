@@ -1,5 +1,6 @@
 import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayerHP,makeChassis,rng,morphologyTier} from './simulation.js?v=engine-360-r16';
 // Headless match orchestration: no DOM, Canvas or wall-clock dependencies.
+import {startCombatLog} from './engine/combat-log.js?v=combat-log-1';
 import {fighterLedger} from './round-ledger.js?v=round-ledger-1';
 import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_MODULES,TACTIC_DEFINITIONS,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r16';
 import {CAST_UTILITIES,isCastUtility} from './engine/cast-definitions.js?v=engine-360-r16';
@@ -133,7 +134,7 @@ export function rankRound(match,battle){
  const ranking=[];for(const group of groups){if(group.length===1){ranking.push(group[0]);continue}const wins=new Map(group.map(i=>[i,0]));for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){const winner=duel(match,group[i],group[j],battle.mobilityTimingExperiment);wins.set(winner,wins.get(winner)+1)}ranking.push(...group.sort((a,b)=>wins.get(b)-wins.get(a)||a-b))}return ranking}
 // Read-only prediction of the exact seeded formation used by beginCombat. No match RNG is consumed.
 export function previewCombatSpawn(match){return spawn(match.players,ARENAS[(match.round-1)%ARENAS.length],match.seed+match.round*991,match.round,match.lastSpawnSlots);}
-export function beginCombat(match,{roundLedger=false}={}){if(match.phase!=='combat')throw Error('Complete the draft first');const battle=previewCombatSpawn(match);if(roundLedger){battle.roundLedger=true;battle.moduleTelemetry=Object.create(null);}match.lastSpawnSlots=battle.spawnSlots.slice();return battle}
+export function beginCombat(match,{roundLedger=false,combatLog=false}={}){if(match.phase!=='combat')throw Error('Complete the draft first');const battle=previewCombatSpawn(match);if(roundLedger){battle.roundLedger=true;battle.moduleTelemetry=Object.create(null);}if(combatLog)startCombatLog(battle);match.lastSpawnSlots=battle.spawnSlots.slice();return battle}
 export function completeCombat(match,battle){if(match.phase!=='combat')throw Error('Combat already resolved');const ranking=rankRound(match,battle);const before=match.players.map(p=>p.hp);resolvePlayerHP(match.players,ranking,match.round);match.lastRanking=ranking;const result={round:match.round,ranking,damage:before.map((hp,i)=>hp-match.players[i].hp),remaining:match.players.map(p=>p.hp),time:battle.time,eliminations:battle.eliminations,
  ...(battle.moduleTelemetry&&!battle.roundLedger?{moduleTelemetry:battle.moduleTelemetry}:{}),
  combatReport:battle.units.map(u=>({id:u.id,owner:u.owner,type:u.type,

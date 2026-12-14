@@ -5,6 +5,8 @@ import {validateArenaEquipment,pickArenaHost,memoryArenaHosting} from './arena-h
 import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
+import {completedCombatLog} from '../src/engine/combat-log.js';
+import {createCombatLogArchive} from './combat-log-archive.js';
 import {draftTarget,visibleSquad} from './agent-draft.js';
 
 import {MATCH_INTRO_MS} from '../src/match-intro-timing.js';
@@ -18,7 +20,7 @@ const seed=()=>randomBytes(4).readUInt32LE();
 const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.players),lastRanking:[...m.lastRanking],lastSpawnSlots:m.lastSpawnSlots?.slice()||null,draft:copy(m.draft),history:copy(m.history)});
 
 export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
- const sessions=new Map(),games=new Map(),queue=[];
+ const sessions=new Map(),games=new Map(),queue=[],combatLogs=createCombatLogArchive({now});
  let queueDeadline=null,support=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
  const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{ref:s.connectionRef,gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
@@ -75,7 +77,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   clearIntent(g);g.revision++;g.turnStart=null;
  }
  function startFight(g){
-  g.replay=publicMatch(g.match);g.battle=beginCombat(g.match,{roundLedger:true});
+  g.replay=publicMatch(g.match);g.battle=beginCombat(g.match,{roundLedger:true,combatLog:true});
   let done=null;
   // Clients replay the authoritative seed; server narration is not needed for the result.
   for(let i=0;i<900;i++){done=tick(g.battle,STEP);g.battle.events.length=0;if(done!==null)break;}
@@ -116,7 +118,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   if(g.phase==='draft'){draftPool(m);advanceDraft(g,t);}return g;
  }
  function pump(){
-  const t=now();
+  const t=now();combatLogs.prune();
   for(const s of [...queue])if(s.left||t-s.lastSeen>=rules.queueLeaseMs){if(!s.left)report('queue_lease_expired',{ref:s.connectionRef});removeQueued(s);sessions.delete(s.id);}
   refreshSupport(t);
   while(queue.length&&games.size<rules.maxMatches&&(queue.length>=4||t>=queueDeadline||queue.every(s=>s.ready))){
@@ -130,7 +132,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    if(g.phase==='intro'&&t>=g.deadline){g.phase='draft';g.turnStart=null;g.deadline=null;g.revision++;draftPool(g.match);advanceDraft(g,t);}
    else if(g.phase==='draft')advanceDraft(g,t);
    else if(g.phase==='combat'&&t>=g.deadline){
-    g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
+    g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);combatLogs.add(g.id,g.humans.filter(h=>h&&!h.left&&h.guestId).map(h=>h.guestId),completedCombatLog(g.battle));g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
     if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,combatCohorts:g.humans.map(h=>!h?'native':h.left?null:h.agent?'agent':h.shareDraftStats?'human':null),participants:g.humans.flatMap(h=>h?.guestId&&!h.left&&!h.agent?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}g.draftChoices=[];for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined,outfit:human.cosmetics});}catch{console.error('Match history write failed');}}}}
    }else if(g.phase==='results'&&t>=g.deadline){
@@ -228,5 +230,5 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   })};
  }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {supportWindow,supportEligibility,join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {supportWindow,supportEligibility,combatLogList:id=>combatLogs.list(id),combatLogRead:(id,matchId,round)=>combatLogs.read(id,matchId,round),join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }

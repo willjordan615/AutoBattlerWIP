@@ -58,6 +58,8 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(method==='GET'){
    if(path==='profile')return {id:a.id,name:a.name,source:'agent'};
    if(path==='state'){const id=service.agentSession(a.id);return id?compact(service.get(id,undefined,a.id)):{status:'idle'};}
+   if(path==='combat-logs')return service.combatLogList(a.id);
+   if(path==='combat-log'){const q=new URL(req.url,'http://localhost').searchParams,m=q.get('matchId'),r=Number(q.get('round'));if(!m||m.length>128||!Number.isInteger(r)||r<1||r>128)fail(400,'Invalid round reference');const v=service.combatLogRead(a.id,m,r);if(!v)fail(404,'Round log unavailable or expired');return v;}
    if(path==='history')return history.read(a.id);
    if(path==='champions')return stable(a.id);
    if(path==='champions/day'){const v=history.championsDay.view(a.id);return {active:v.active,serverNow:v.serverNow,eventId:v.eventId,ends:v.ends,own:v.own,standings:v.standings,nextOwnAt:v.nextOwnAt};}
