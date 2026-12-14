@@ -9,7 +9,7 @@ import {reloadEquippedArena,setArenaSkin,loadArenaSkin,currentArenaSkin} from '.
 import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile,resolveArmoryOutfit} from './armory-outfit.js?v=2026-12-13-headwear-fit-612';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-13-headwear-fit-612';
 import {CHASSIS,ARENAS,STEP,tick,rng,radiusOf} from './simulation.js?v=engine-360-r16';
-import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16';
+import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from './headless.js?v=engine-360-r16&draft=catchup-1';
 import {chooseCpuDraft} from './draft-ai.js?v=engine-360-r16';
 import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from './tutorial.js?v=2026-12-13-headwear-fit-612';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';

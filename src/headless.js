@@ -51,6 +51,13 @@ export function draftPool(match){
  let available=pool.filter(x=>x.kind!=='unit').length;
  for(let i=pool.length-1;i>=0&&available<full;i--)if(pool[i].kind==='unit'){pool[i]={...sampleOffer(match,false),uid:pool[i].uid};available++}
  const order=match.lastRanking.length?match.lastRanking.filter(i=>match.players[i].hp>0).reverse():active;
+ // Catch-up: first refusal for the lowest-ranked surviving squad, without adding a pick.
+ const winner=match.players[match.lastRanking[0]],loser=match.players[order[0]];
+ if(match.lastRanking.length&&order.length>1&&winner&&loser&&winner.squad.length>loser.squad.length&&!pool.some(c=>c.kind==='unit')){
+  const recruits=catalog.filter(c=>c.kind==='unit');
+  const i=pool.length-1,card=recruits[Math.floor(match.random()*recruits.length)];
+  pool[i]={...card,uid:pool[i].uid};
+ }
  match.draft={pool,originalPool:pool.map(card=>({...card})),order,turn:0,picks:[]};match.phase='draft';ensureDraftChoice(match);return match.draft
 }
 export function assign(match,playerIndex,cardUid,chassisIndex=0,passiveSlot=0,reasoning=null){
