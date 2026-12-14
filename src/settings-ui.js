@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-13-headwear-fit-612';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-13-recruit-catchup-614';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

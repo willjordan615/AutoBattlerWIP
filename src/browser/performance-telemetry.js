@@ -1,7 +1,7 @@
 // Optional anonymous beta performance telemetry. No identifiers, cookies,
  // raw traces, device specs, battery status or browser memory fingerprinting.
-import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-13-headwear-fit-612';
-const BUILD='2026-12-13-headwear-fit-612';
+import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-13-recruit-catchup-614';
+const BUILD='2026-12-13-recruit-catchup-614';
 const SCENES=['menu','solo','quick','tutorial','codex','armory','dungeon'];
 const PRESETS=['saver','balanced','high','legacy'];
 export function performancePreference(){return telemetryPreference('performance');}

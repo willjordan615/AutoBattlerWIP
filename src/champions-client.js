@@ -1,5 +1,5 @@
 // Server-authoritative stable, staged in the existing arena viewport.
-import {moduleChip,applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-headwear-fit-612';
+import {moduleChip,applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-recruit-catchup-614';
 import {catalog} from './headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from './module-info.js?v=engine-360-r16';
 import {CHASSIS} from './simulation.js?v=engine-360-r16';

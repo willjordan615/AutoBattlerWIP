@@ -1143,6 +1143,10 @@
                   "arena": {
                     "type": "object",
                     "description": "Optional validated arena skin and slot selection"
+                  },
+                  "supportTicket": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{48}$"
                   }
                 },
                 "required": [
@@ -2457,6 +2461,72 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/support": {
+      "post": {
+        "summary": "Check dispatched support ticket eligibility",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ticket"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{48}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "join, wait, or closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "join",
+                        "wait",
+                        "closed"
+                      ]
+                    },
+                    "nextAt": {
+                      "type": "number"
+                    },
+                    "deadline": {
+                      "type": "number"
+                    },
+                    "serverNow": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Support unavailable"
           }
         }
       }

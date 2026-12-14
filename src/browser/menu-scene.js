@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-13-headwear-fit-612';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-13-headwear-fit-612';
-import {visualCue} from './visual-cues.js?v=2026-12-13-headwear-fit-612';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-13-headwear-fit-612';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-13-recruit-catchup-614';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-13-recruit-catchup-614';
+import {visualCue} from './visual-cues.js?v=2026-12-13-recruit-catchup-614';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-13-headwear-fit-612';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-13-recruit-catchup-614';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-headwear-fit-612';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-13-headwear-fit-612';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-headwear-fit-612';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-headwear-fit-612';
-import {drawArena} from './arena-renderer.js?v=2026-12-13-headwear-fit-612';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-headwear-fit-612';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-headwear-fit-612';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-13-headwear-fit-612';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-13-recruit-catchup-614';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-recruit-catchup-614';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-recruit-catchup-614';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-13-recruit-catchup-614';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-13-headwear-fit-612';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-headwear-fit-612';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-13-recruit-catchup-614';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

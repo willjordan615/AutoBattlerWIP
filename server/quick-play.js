@@ -19,10 +19,30 @@ const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.pl
 
 export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
  const sessions=new Map(),games=new Map(),queue=[];
- let queueDeadline=null;
+ let queueDeadline=null,support=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
  const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{ref:s.connectionRef,gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
  function removeQueued(s){const i=queue.indexOf(s);if(i>=0)queue.splice(i,1);if(!queue.length)queueDeadline=null;}
+ // Track continuous solo waiting separately from the ordinary FIFO deadline.
+ function refreshSupport(t){
+  const humans=queue.filter(s=>!s.agent);
+  // Never leave automatically dispatched agents in a queue without their original human.
+  for(const s of [...queue])if(s.supportTicket&&!humans.some(h=>h.id===s.supportHuman)){s.left=true;removeQueued(s);sessions.delete(s.id);}
+  if(humans.length!==1){support=null;return;}
+  const h=humans[0],others=queue.filter(s=>s!==h);
+  if(support?.human!==h.id){support=null;if(others.length===0)support={human:h.id,since:t,ticket:randomBytes(24).toString('hex'),firstAt:null,admitted:new Set()};}
+  if(support&&others.some(s=>s.supportTicket!==support.ticket))support=null;
+ }
+ function supportWindow(){
+  pump();const t=now();
+  if(!support||t-support.since<30000||queueDeadline===null||t>=queueDeadline||support.admitted.size>=2)return null;
+  return {ticket:support.ticket,deadline:queueDeadline,joined:support.admitted.size,nextAt:support.firstAt===null?support.since+30000:support.firstAt+15000};
+ }
+ function supportEligibility(ticket,guestId){
+  const w=supportWindow(),t=now();
+  if(!w||w.ticket!==ticket||support.admitted.has(guestId)||hasActiveGuest(guestId))return {status:'closed'};
+  return {status:t>=w.nextAt?'join':'wait',nextAt:w.nextAt,deadline:w.deadline,serverNow:t};
+ }
  function authenticate(id,guestId){const s=sessions.get(id);if(!s||s.left||s.guestId!==guestId)fail(401,'Session expired');return s;}
  function activeSeat(g){return g.phase==='draft'&&g.match.phase==='draft'?g.match.draft.order[g.match.draft.turn]:null;}
  function allowance(g,seat){return Math.max(rules.minTurnMs,rules.initialMs-g.missed[seat]*rules.missPenaltyMs);}
@@ -98,9 +118,10 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function pump(){
   const t=now();
   for(const s of [...queue])if(s.left||t-s.lastSeen>=rules.queueLeaseMs){if(!s.left)report('queue_lease_expired',{ref:s.connectionRef});removeQueued(s);sessions.delete(s.id);}
+  refreshSupport(t);
   while(queue.length&&games.size<rules.maxMatches&&(queue.length>=4||t>=queueDeadline||queue.every(s=>s.ready))){
    const group=queue.splice(0,4);queueDeadline=queue.length?queue[0].joined+rules.queueMs:null;
-   createGame(group,t);
+   createGame(group,t);refreshSupport(t);
   }
   for(const [id,g] of games){
    if(g.humans.every(s=>!s||s.left||t-s.lastSeen>=rules.abandonedMs)||(g.finishedAt!==null&&t-g.finishedAt>=rules.finishedMs)){
@@ -133,7 +154,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function activeAgentCount(){return [...sessions.values()].filter(s=>s.agent&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished')).length;}
  function agentSession(id){pump();return [...sessions.values()].reverse().find(s=>s.agent&&s.guestId===id&&!s.left)?.id??null;}
  function hasActiveGuest(id){return [...sessions.values()].some(s=>s.guestId===id&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));}
- function join(type,guest,outfit=null,shareDraftStats=false,arena=null){
+ function join(type,guest,outfit=null,shareDraftStats=false,arena=null,supportTicket=null){
   const arenaEquipment=validateArenaEquipment(arena);if(!arenaEquipment)fail(400,'Invalid arena cosmetic');
   const cosmetics=outfit===null?null:validateSeatOutfits(outfit);
   if(outfit!==null&&!cosmetics)fail(400,'Invalid cosmetic outfit');
@@ -141,8 +162,11 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,agent:guest?.agent===true,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  if(supportTicket!==null&&(guest?.agent!==true||supportEligibility(supportTicket,guest.id).status!=='join'))fail(409,'Support window unavailable');
+  const t=now(),id=makeToken(),s={supportTicket,supportHuman:supportTicket!==null?support.human:null,id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,agent:guest?.agent===true,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  if(supportTicket!==null){support.admitted.add(guest.id);support.firstAt??=t;}
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
+  if(!sessions.has(id))fail(409,'Support window ended');
   return {token:id,...state(s)};
  }
  function get(id,revision,guestId){const s=authenticate(id,guestId);touch(s);pump();if(!sessions.has(id))fail(401,'Session expired');return state(s,revision);}
@@ -151,7 +175,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  function ready(id,input,guestId){
   const s=authenticate(id,guestId);
   if(!input||typeof input.ready!=='boolean'||Object.keys(input).some(k=>k!=='ready'&&k!=='type')||(Object.hasOwn(input,'type')&&(!Object.hasOwn(CHASSIS,input.type)||typeof input.type!=='string')))fail(400,'Expected a ready vote or valid starting chassis');
-  s.lastSeen=now();pump();
+  s.lastSeen=now();pump();if(!sessions.has(id))fail(409,'Support window ended');
   // A full queue or deadline may have matched this player while the vote was in transit.
   if(!s.game){if(Object.hasOwn(input,'type'))s.type=input.type;s.ready=input.ready;pump();}
   return state(s);
@@ -198,5 +222,5 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   })};
  }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {supportWindow,supportEligibility,join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }
