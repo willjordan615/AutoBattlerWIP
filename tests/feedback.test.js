@@ -114,3 +114,22 @@ test('developer viewer fails closed when missing, short or shared credentials',a
   }finally{await new Promise(resolve=>server.close(resolve));}
  }
 });
+
+test('feedback migration preserves old reports and only authenticated agent names become attribution',()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE playtest_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,submitted_at INTEGER NOT NULL,source TEXT NOT NULL,category TEXT NOT NULL,message TEXT NOT NULL,build TEXT NOT NULL);");
+ db.prepare("INSERT INTO playtest_feedback(submitted_at,source,category,message,build) VALUES(?,?,?,?,?)").run(1000,'agent','general','old','');
+ const store=openFeedback(db,{now:()=>1001});
+ const input={category:'general',message:'report'};
+ assert.ok(store.submit('agent',input,'AI:Haiku01-ab12'));
+ assert.ok(store.submit('human',input,'AI:Haiku02-cd34'));
+ assert.ok(store.submit('agent',input));
+ assert.equal(store.submit('agent',{...input,agent_name:'Haiku02'},'AI:Haiku01-ab12'),null);
+ const rows=store.read();
+ assert.equal(rows[0].agent_name,undefined);
+ assert.equal(rows[1].agent_name,undefined);
+ assert.equal(rows[2].agent_name,'Haiku01');
+ assert.equal(rows[3].agent_name,undefined);
+ assert.equal(rows[3].message,'old');
+ db.close();
+});

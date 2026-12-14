@@ -162,7 +162,13 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  if(supportTicket!==null&&(guest?.agent!==true||supportEligibility(supportTicket,guest.id).status!=='join'))fail(409,'Support window unavailable');
+  if(supportTicket!==null){
+   if(guest?.agent!==true)fail(403,'Support unavailable');
+   const eligibility=supportEligibility(supportTicket,guest.id);
+   // Both awakened clients can observe join before either commits. Decide again
+   // synchronously here, and return a timed wait without consuming a seat.
+   if(eligibility.status!=='join')return eligibility;
+  }
   const t=now(),id=makeToken(),s={supportTicket,supportHuman:supportTicket!==null?support.human:null,id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,agent:guest?.agent===true,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   if(supportTicket!==null){support.admitted.add(guest.id);support.firstAt??=t;}
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();

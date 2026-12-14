@@ -12,7 +12,7 @@ const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const cardInfo=c=>({...c,summary:cardSummary(c),description:cardDetail(c)});
 const version='1';
 export function agentCatalog(){return {apiVersion:version,chassis:CHASSIS,modules:catalog.map(cardInfo)};}
-export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','If the previous round winner has more drafted fighters than the lowest-placing surviving player, the next shared draft guarantees at least one randomly selected recruit without increasing pool size.','Recruit choices have kind=unit; their request slot is 0, but they append a new fighter. Each choice.options lists legal request pairs and their actual target/action.','After a successful pick, lastPick describes the exact before/after squad. ownSquad is the current build; summary.squad is combat statistics, summary.finalSquad is equipped fighters.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
+export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','If the previous round winner has more drafted fighters than the lowest-placing surviving player, the next shared draft guarantees at least one randomly selected recruit without increasing pool size.','Recruit choices have kind=unit; their request slot is 0, but they append a new fighter. Each choice.options lists legal request pairs and their actual target/action.','After a successful pick, lastPick describes the exact before/after squad. ownSquad is the current build; summary.squad is combat statistics, summary.finalSquad is equipped fighters.','An intentional skip is legal when retaining the existing build is strategically preferable to all available choices. The module catalog shares the in-game Codex descriptions.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
 function compact(state){
  const m=state.match;
  const out={status:state.status,serverNow:state.serverNow};
@@ -75,7 +75,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
    if(!exact(v,['type'],['outfit','arena','supportTicket']))fail(400,'Invalid join fields');
    idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
    if(supportAccounts.has(a.id)!==Object.hasOwn(v,'supportTicket')||Object.hasOwn(v,'supportTicket')&&(typeof v.supportTicket!=='string'||! /^[a-f0-9]{48}$/.test(v.supportTicket)))fail(403,'Support ticket required or unavailable');
-   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);store.chargeJoin(a.id);return compact(s);
+   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);if(v.supportTicket&&['wait','closed'].includes(s.status))return s;store.chargeJoin(a.id);return compact(s);
   }
   if(path==='ready'){if(!exact(v,['ready'],['type']))fail(400,'Invalid ready fields');return compact(service.ready(session(a.id),v,a.id));}
   if(path==='pick'){
@@ -84,7 +84,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   }
   if(path==='stage'){if(!(exact(v,['revision','seq','clear'])&&v.clear===true)&&!exact(v,['revision','seq','uid','slot','passiveSlot']))fail(400,'Invalid staged selection');return service.stage(session(a.id),v,a.id);}
   if(path==='leave'){if(!exact(v,[]))fail(400,'Expected empty body');return service.leave(session(a.id),a.id);}
-  if(path==='feedback'){feedbackQuota();const r=history.feedback.submit('agent',v);if(!r)fail(400,'Invalid feedback');return {ok:true};}
+  if(path==='feedback'){feedbackQuota();const r=history.feedback.submit('agent',v,a.name);if(!r)fail(400,'Invalid feedback');return {ok:true};}
   if(path==='champions'){
    idle(a.id);
    if(exact(v,['nominate'])&&(v.nominate===null||uid(v.nominate))){
