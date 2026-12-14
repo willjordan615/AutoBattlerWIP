@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'src/game.js'
       - 'scripts/match-browser-qa.js'
+      - 'scripts/browser-menu-readiness.js'
       - 'scripts/solo-presentation-qa.js'
       - 'src/browser/render-surface.js'
       - 'src/browser/visual-cues.js'
@@ -29,6 +30,7 @@ on:
       - 'index.html'
       - 'src/game.js'
       - 'scripts/match-browser-qa.js'
+      - 'scripts/browser-menu-readiness.js'
       - 'scripts/solo-presentation-qa.js'
       - 'src/browser/render-surface.js'
       - 'src/browser/visual-cues.js'
@@ -43,6 +45,11 @@ on:
       - 'game-shell.css'
       - 'src/browser/fighter-inspector.js'
   workflow_dispatch:
+concurrency:
+  # Only supersede runs for the same workflow, event and development ref.
+  # Keep manual dispatches and main/staging validation independent.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != 'main' && github.ref_name != 'staging')) && github.ref || github.run_id }}
+  cancel-in-progress: true
 jobs:
   asset-resource-audit:
     runs-on: ubuntu-latest

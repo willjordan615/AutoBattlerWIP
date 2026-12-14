@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
+import {navigateToReadyMenu} from './browser-menu-readiness.js';
 import {createApp} from '../server/index.js';
 import {createQuickPlay} from '../server/quick-play.js';
 import {ARENAS} from '../src/simulation.js';
 import {ARENA_SKINS} from '../src/browser/arena-skin-catalog.js';
-const server=createApp({service:createQuickPlay({drawHost:()=>0,openingMs:MATCH_INTRO_MS})});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/staging';await mkdir(dir,{recursive:true});let browser;
+const server=createApp({service:createQuickPlay({drawHost:()=>0,openingMs:MATCH_INTRO_MS})});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const dir='qa-artifacts/staging';await mkdir(dir,{recursive:true});let browser,queueServer;
 const skins=[{id:'courtyard',label:'Original courtyard',assets:{}},...ARENA_SKINS];
 const selection=(m,layout)=>({skin:m.id,...Object.fromEntries(Object.entries(m.slots||{}).map(([k,s])=>{const v=s.values.filter(x=>x!=='none');return [k,v[layout%v.length]||s.default];}))});
 const parity=new Map();
@@ -96,7 +97,7 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
 
  // Existing semantic raster and inactive/active/retracted spike transitions.
  const cues=await page.evaluate(async()=>{const {drawMenuTerrain}=await import('/src/browser/menu-terrain.js?v=2026-12-11-kagi-fort-5927');const {drawMenuSpikes}=await import('/src/browser/menu-spike-art.js?v=2026-12-11-kagi-fort-5927');const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),r={x:16,y:16,w:128,h:128,shape:'circle',cycle:{period:3.5,active:1.25,offset:.5}};const tags=[['damage'],['damage','periodic'],['slow'],['beneficial'],['obscure']];const pixels=()=>g.getImageData(0,0,160,160).data;const counts=tags.map(t=>{g.clearRect(0,0,160,160);drawMenuTerrain(g,{arena:{terrain:[{...r,tags:t}]},time:1});const a=pixels();let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>50)n++;return n;});const capture=t=>{g.clearRect(0,0,160,160);return {n:drawMenuSpikes(g,r,t,false),a:pixels()};};const inactive=capture(.1),active=capture(1),reset=capture(2);let raised=0,retracted=true;for(let i=3;i<active.a.length;i+=4){if(active.a[i]>0&&inactive.a[i]===0)raised++;if(reset.a[i]!==inactive.a[i])retracted=false;}return {counts,raised,retracted,spikes:active.n};});assert.ok(cues.counts.every(n=>n>0)&&cues.raised>50&&cues.retracted,JSON.stringify(cues));
- const game=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});game.on('pageerror',e=>errors.push(String(e)));await game.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',soundEnabled:false}));});await game.goto(origin);await game.waitForFunction(()=>document.querySelector('#arena')?.dataset.renderedTick,{},{timeout:30000});await game.screenshot({path:`${dir}/full-game-mobile.png`});const gameMenu=await game.locator('#arena').evaluate(el=>({...el.dataset,width:el.width,height:el.height}));
+ let game=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});game.on('pageerror',e=>errors.push(String(e)));await game.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',soundEnabled:false}));});await game.goto(origin);await game.waitForFunction(()=>document.querySelector('#arena')?.dataset.renderedTick,{},{timeout:30000});await game.screenshot({path:`${dir}/full-game-mobile.png`});const gameMenu=await game.locator('#arena').evaluate(el=>({...el.dataset,width:el.width,height:el.height}));
  // Actual Armory: keyboard-accessible navigation, responsive preview, transactional equip and game return.
  await game.goto(origin+'/armory.html');
  await game.getByRole('button',{name:'Arenas',exact:true}).click();
@@ -135,9 +136,25 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  assert.equal(await game.locator('#armoryArenaPanel').isVisible(),false);
  assert.equal(await game.locator('#armory-fighter-top').isVisible(),true);
  console.log('Armory arena QA PASS: catalog, previews, saved equipment, no save on browse, return to game, responsive layout');
- // Real menu-to-queue transition: preserve DOM identity and running encounter, select chassis, leave, and rejoin.
- await game.goto(origin+'/');
- await game.locator('#layout[data-phase=mode] #arena').waitFor();
+ // Real menu-to-queue transition is a separate scenario from asset/Armory review.
+ // Preserve the actually equipped arena, but start a fresh local server and browser
+ // context so the asset-heavy preceding scenario cannot consume this client's quota.
+ await game.close();
+ queueServer=createApp({service:createQuickPlay({drawHost:()=>0,openingMs:MATCH_INTRO_MS})});
+ await new Promise(r=>queueServer.listen(0,'127.0.0.1',r));
+ const queueOrigin='http://127.0.0.1:'+queueServer.address().port;
+ game=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ game.on('pageerror',e=>errors.push(String(e)));
+ await game.addInitScript(({equipped})=>{
+  localStorage.setItem('ab-beta-statistics-notice-v1','yes');
+  localStorage.setItem('autobattler-share-playtest-v2','no');
+  localStorage.setItem('autobattler-share-performance-v1','no');
+  localStorage.setItem('ab-share-draft-stats-v1','no');
+  localStorage.setItem('ab-tutorial-invited-v1','yes');
+  if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',soundEnabled:false}));
+  if(!localStorage.getItem('ab-arena-skin-v2'))localStorage.setItem('ab-arena-skin-v2',JSON.stringify(equipped));
+ },{equipped:saved});
+ await navigateToReadyMenu(game,queueOrigin+'/',{artifact:dir+'/menu-return-readiness-failure.png'});
  await game.evaluate(()=>{window.queueCanvas=document.querySelector('#arena');window.queueTick=Number(window.queueCanvas.dataset.renderedTick||0);});
  const arenaBounds=()=>game.locator('#arena').evaluate(el=>{const visible=JSON.parse(el.dataset.openingVisibleRect||'null');if(document.querySelector('#layout').dataset.phase==='intro'&&visible){const [x,y,width,height]=visible;return {x,y,width,height};}const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});
  const assertSameArena=async(before,label)=>{const after=await arenaBounds();assert.ok(before&&after,label+' missing arena');for(const k of ['x','y','width','height'])assert.ok(Math.abs(before[k]-after[k])<=1,label+' '+k+': '+before[k]+' -> '+after[k]);};
@@ -208,4 +225,4 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  const actualSpawn=JSON.parse(await game.locator('#arena').getAttribute('data-combat-spawn'));assert.deepEqual(actualSpawn.find(u=>u[0]===0),spawnPositions.find(u=>u[0]===0),'local fighter starts at the introduced coordinate');
  console.log('Arena hosting browser QA PASS: actual join, host snapshot, reconnect banner, equipped arena preserved');
 assert.equal(errors.length,0,errors.join('\n'));await writeFile(`${dir}/report.json`,JSON.stringify({cases,verified,budgets,environment,engineParity:true,shared,cues,gameMenu,errors},null,2));console.log('Shared arena browser QA PASS:',cases.length,'cases;',verified.length,'byte-verified HTTP assets');
-}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}finally{await browser?.close();if(queueServer)await new Promise(r=>queueServer.close(r));await new Promise(r=>server.close(r));}
