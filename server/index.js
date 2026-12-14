@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {validFeedbackToken,validFeedbackBasic} from './feedback.js';
 import {createAgentApi} from './agent-api.js';
+import {createTrafficGuard,ROBOTS} from './traffic-guard.js';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
@@ -17,7 +18,7 @@ import {mkdirSync} from 'node:fs';
 const gzipAsync=promisify(gzip);
 const root=fileURLToPath(new URL('../',import.meta.url));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.json':'application/json; charset=utf-8','.ogg':'audio/ogg','.wav':'audio/wav'};
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 function json(res,status,value){res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
 // Developer report retrieval is JSON, never HTML. Escape HTML-significant characters
 // on the wire as additional protection against accidental embedding in a page.
@@ -31,10 +32,11 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1'}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1',agentRegistrationToken=process.env.AGENT_REGISTRATION_TOKEN,trustRailwayIngress=process.env.TRUST_RAILWAY_HTTP_INGRESS==='1',blockCrawlers=process.env.BLOCK_CRAWLERS!=='0'}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence(),agentPresence=createPresence();
- const agentApi=createAgentApi({history,service,enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,presence:agentPresence,feedbackQuota:()=>feedbackBudget('agent',10)});
+ const traffic=createTrafficGuard({trustRailway:trustRailwayIngress,blockCrawlers});
+ const agentApi=createAgentApi({history,service,enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,registrationToken:agentRegistrationToken&&agentRegistrationToken!==feedbackAdminToken&&agentRegistrationToken!==agentFeedbackToken?agentRegistrationToken:null,presence:agentPresence,feedbackQuota:()=>feedbackBudget('agent',10)});
  history.championsDay.setExternalAgentsEnabled(agentPlayEnabled);
  let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0,auth:0};
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
@@ -55,10 +57,12 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
   if(changed){lastQueueCount=count;for(const res of queueListeners)writeQueueEvent(res,'data: '+JSON.stringify({queued:count})+'\n\n');}
   if(t-lastQueuePing>=25000){lastQueuePing=t;for(const res of queueListeners)writeQueueEvent(res,': keepalive\n\n');}
  }
- function queueStream(req,res){
+ function queueStream(req,res,ip){
   // Compatibility snapshot for older clients during rolling deployment.
   if(!req.headers.accept?.includes('text/event-stream'))return json(res,200,{queued:service.counts().queued});
   if(queueListeners.size>=256)return json(res,503,{error:'News stream busy'});
+  const release=traffic.openStream(ip);if(!release)return json(res,429,{error:'News stream busy'});
+  res.once('close',release);res.once('error',release);
   res.writeHead(200,{...headers,'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no','Connection':'keep-alive'});
   res.flushHeaders();queueListeners.add(res);
   res.on('close',()=>queueListeners.delete(res));res.on('error',()=>queueListeners.delete(res));
@@ -73,9 +77,13 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
  };
  const requireIdle=id=>{if(id&&service.hasActiveGuest?.(id))throw new QuickError(409,'Finish or leave Quick Play before switching profiles.');};
  function budget(kind){const t=Date.now();if(t-limitStart>=60000){limitStart=t;guestRequests=historyWrites=accountWrites=0;}if(kind==='guest'?++guestRequests>120:kind==='account'?++accountWrites>60:++historyWrites>120)throw new QuickError(429,'Try again shortly');}
- const server=createServer(async(req,res)=>{
+ const server=createServer({maxHeaderSize:8192,requestTimeout:10000,headersTimeout:10000,keepAliveTimeout:5000},async(req,res)=>{
   try{
+   if(typeof req.url!=='string'||req.url.length>2048)return json(res,414,{error:'Request URL too long'});
    const url=new URL(req.url,'http://localhost'),path=url.pathname;
+   const admission=traffic.admit(req,path);
+   if(admission.robots){res.writeHead(200,{...headers,'Content-Type':'text/plain; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:ROBOTS);}
+   if(admission.status!==200){if(admission.status===429)res.setHeader('Retry-After','60');return json(res,admission.status,{error:'Request rejected'});}
    if(path.startsWith('/api/')||path==='/feedback-admin/reports'){
     if(['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw new QuickError(403,'Cross-origin request rejected');
     if(req.headers.origin){let origin;try{origin=new URL(req.headers.origin);}catch{throw new QuickError(403,'Invalid origin');}if(origin.host!==req.headers.host)throw new QuickError(403,'Cross-origin request rejected');}
@@ -111,8 +119,8 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    if(path==='/api/admin/agents'){
     if(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
     feedbackBudget('admin',30);
-    if(req.method==='GET')return json(res,200,{agents:history.agents.list(),activeSeats:service.activeAgentCount(),presence:agentPresence.count()});
-    if(req.method==='POST'){const v=await body(req);if(Object.keys(v).length!==1||!agentApi.revoke(v.revoke))throw new QuickError(404,'Agent unavailable');return json(res,200,{ok:true});}
+    if(req.method==='GET')return json(res,200,{agents:history.agents.list(),activeSeats:service.activeAgentCount(),presence:agentPresence.count(),suspended:history.agents.suspended()});
+    if(req.method==='POST'){const v=await body(req);if(Object.keys(v).length===1&&typeof v.suspended==='boolean'){agentApi.suspend(v.suspended);return json(res,200,{ok:true,suspended:history.agents.suspended()});}if(Object.keys(v).length!==1||!agentApi.revoke(v.revoke))throw new QuickError(404,'Agent unavailable');return json(res,200,{ok:true});}
     return json(res,405,{error:'Method not allowed'});
    }
    if(path==='/llms.txt'||path==='/agents'||path==='/agents/'||path==='/agents/SKILL.md'||path==='/agents/openapi.json'||path==='/agents/reference.mjs'){
@@ -180,7 +188,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     return json(res,404,{error:'Unknown endpoint'});
    }
    // Public aggregate only: no identities, session references or queue deadline.
-   if(path==='/api/recognition/queue'&&req.method==='GET')return queueStream(req,res);
+   if(path==='/api/recognition/queue'&&req.method==='GET')return queueStream(req,res,admission.ip);
    if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),agentPopulation:agentPresence.count(),tips:history.draftInsights.tips()});}
    if(path==='/api/recognition/profile'&&req.method==='GET'){
     const value=history.recognition.publicProfile(url.searchParams.get('handle'));
@@ -317,7 +325,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
   if((rows.length||activity.length)&&signature!==lastPerformanceReview){lastPerformanceReview=signature;console.info(JSON.stringify({type:'beta_performance_daily',rows,activity}));}
  }catch{console.error('Performance retention cleanup failed');}},6*3600000);maintenance.unref();
  server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);history.close();});
- server.requestTimeout=10000;server.headersTimeout=10000;
+ server.requestTimeout=10000;server.headersTimeout=10000;server.keepAliveTimeout=5000;server.maxRequestsPerSocket=1000;
  return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const server=createApp({history});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}

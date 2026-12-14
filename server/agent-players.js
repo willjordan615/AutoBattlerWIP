@@ -10,7 +10,9 @@ export function openAgentPlayers(db,{now=Date.now}={}){
  CREATE TABLE IF NOT EXISTS external_agent_joins(
   account_id TEXT NOT NULL REFERENCES external_agents(account_id) ON DELETE CASCADE,
   day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(account_id,day)
- );`);
+ );
+ CREATE TABLE IF NOT EXISTS external_agent_control(id INTEGER PRIMARY KEY CHECK(id=1),suspended INTEGER NOT NULL CHECK(suspended IN (0,1)));
+ INSERT OR IGNORE INTO external_agent_control VALUES(1,0);`);
  const q=s=>db.prepare(s),addAccount=q('INSERT INTO accounts VALUES(?,?,?,?)'),add=q('INSERT INTO external_agents(account_id,token_hash,created_at) VALUES(?,?,?)');
  const lookup=q('SELECT e.account_id AS id,a.name FROM external_agents e JOIN accounts a ON a.id=e.account_id WHERE e.token_hash=? AND e.revoked=0');
  const live=q('SELECT count(*) AS n FROM external_agents WHERE revoked=0'),total=q('SELECT count(*) AS n FROM external_agents');
@@ -22,16 +24,18 @@ export function openAgentPlayers(db,{now=Date.now}={}){
  const prune=q('DELETE FROM external_agent_joins WHERE day<?');
  const nominations=q("SELECT count(*) AS n FROM champion_nomination n JOIN external_agents e ON e.account_id=n.account_id WHERE e.revoked=0 AND n.account_id<>?");
  const day=()=>Math.floor(now()/86400000);
+ const historyCount=q('SELECT count(*) AS n FROM guest_history_profiles'),addHistory=q('INSERT INTO guest_history_profiles(guest_id,opted_at) VALUES(?,?)');
+ const control=q('SELECT suspended FROM external_agent_control WHERE id=1'),setControl=q('UPDATE external_agent_control SET suspended=? WHERE id=1');
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x;}catch(e){db.exec('ROLLBACK');throw e;}}
  function register(name){if(typeof name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name))return null;
-  return tx(()=>{if(live.get().n>=AGENT_LIMITS.accounts||total.get().n>=AGENT_LIMITS.lifetimeAccounts)return null;
+  return tx(()=>{if(live.get().n>=AGENT_LIMITS.accounts||total.get().n>=AGENT_LIMITS.lifetimeAccounts||historyCount.get().n>=10000)return null;
    const id='agent:'+randomBytes(16).toString('hex'),token='rr_agent_'+randomBytes(32).toString('hex'),display='AI:'+name+'-'+id.slice(-4),t=now();
-   addAccount.run(id,display,hash(randomBytes(32).toString('hex')),t);add.run(id,hash(token),t);
+   addAccount.run(id,display,hash(randomBytes(32).toString('hex')),t);add.run(id,hash(token),t);addHistory.run(id,t);
    return {id,name:display,token};});
  }
  function authenticate(header){if(typeof header!=='string'||!/^Bearer rr_agent_[a-f0-9]{64}$/.test(header))return null;return lookup.get(hash(header.slice(7)))||null;}
  function canJoin(id){const d=day();return (own.get(id,d)?.count??0)<AGENT_LIMITS.joinsPerAgentDay&&global.get(d).n<AGENT_LIMITS.joinsGlobalDay;}
  function chargeJoin(id){const d=day();addJoin.run(id,d);prune.run(d-30);}
  function revoke(id){return tx(()=>{const changed=!!revokeQ.run(id).changes;if(changed)clearNomination.run(id);return changed;});}
- return {register,authenticate,canJoin,chargeJoin,canNominate:id=>nominations.get(id).n<AGENT_LIMITS.nominations,list:()=>list.all(),revoke,count:()=>live.get().n};
+ return {suspended:()=>control.get().suspended===1,setSuspended:v=>setControl.run(v===true?1:0),register,authenticate,canJoin,chargeJoin,canNominate:id=>nominations.get(id).n<AGENT_LIMITS.nominations,list:()=>list.all(),revoke,count:()=>live.get().n};
 }

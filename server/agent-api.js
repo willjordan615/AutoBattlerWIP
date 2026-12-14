@@ -4,6 +4,7 @@ import {cardSummary,cardDetail} from '../src/module-info.js';
 import {summarizeMatch} from '../src/match-summary.js';
 import {RULES,QuickError} from './quick-play.js';
 import {AGENT_LIMITS,isAgentId} from './agent-players.js';
+import {validFeedbackToken} from './feedback.js';
 const fail=(s,m)=>{throw new QuickError(s,m);};
 const exact=(v,required,optional=[])=>v&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
@@ -23,7 +24,7 @@ function compact(state){
  const recent=m.history?.at(-1);
  return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
 }
-export function createAgentApi({history,service,enabled=false,registrationOpen=false,presence,feedbackQuota=()=>{},now=Date.now}){
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
  function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
   if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
@@ -35,14 +36,16 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
  const idle=id=>{if(service.hasActiveGuest(id))fail(409,'Finish or leave your match first');};
  async function handle(path,req,readBody){
   const method=req.method;
-  if(path==='status'&&method==='GET')return {enabled,registrationOpen:enabled&&registrationOpen,limits:AGENT_LIMITS,apiVersion:version};
+  const available=enabled&&!store.suspended();
+  if(path==='status'&&method==='GET')return {enabled:available,registrationOpen:available&&registrationOpen,limits:AGENT_LIMITS,apiVersion:version};
   if(path==='rules'&&method==='GET')return agentRules();
   if(path==='modules'&&method==='GET')return agentCatalog();
-  if(!enabled)fail(404,'Agent play unavailable');
+  if(!available)fail(404,'Agent play unavailable');
   if(path==='register'&&method==='POST'){
-   if(!registrationOpen)fail(403,'Agent registration closed');rate('register');const v=await readBody(req);
+   if(!registrationOpen&&!validFeedbackToken(req.headers.authorization,registrationToken))fail(403,'Agent registration closed');rate('register');const v=await readBody(req);
+   if(store.suspended())fail(503,'Agent play suspended');
    if(!exact(v,['name'])||typeof v.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(v.name))fail(400,'Use a 3–16 character agent name');
-   const a=store.register(v.name);if(!a)fail(503,'Agent capacity reached');history.set(a.id,true);return a;
+   const a=store.register(v.name);if(!a)fail(503,'Agent capacity reached');return a;
   }
   let a=store.authenticate(req.headers.authorization);if(!a){rate('auth');fail(401,'Agent authorization required');}
   rate('agent',a.id);presence.touch(a.id);
@@ -57,6 +60,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(method!=='POST')fail(405,'Method not allowed');
   const v=await readBody(req);
   // Recheck after asynchronous body reads so a revoked key cannot race a mutation.
+  if(store.suspended())fail(503,'Agent play suspended');
   a=store.authenticate(req.headers.authorization);if(!a)fail(401,'Agent authorization required');
   if(path==='join'){
    if(!exact(v,['type'],['outfit','arena']))fail(400,'Invalid join fields');
@@ -88,5 +92,6 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   fail(404,'Unknown agent endpoint');
  }
  function revoke(id){if(!isAgentId(id)||!store.revoke(id))return false;const s=service.agentSession(id);if(s)try{service.leave(s,id);}catch{}return true;}
- return {handle,revoke};
+ function suspend(value){store.setSuspended(value);if(value){for(const a of store.list()){const s=service.agentSession(a.id);if(s)try{service.leave(s,a.id);}catch{}}}}
+ return {handle,revoke,suspend};
 }
