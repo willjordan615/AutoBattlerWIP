@@ -81,7 +81,25 @@
           "players": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hp": {
+                  "type": "number"
+                },
+                "squad": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquippedFighter"
+                  }
+                }
+              }
             }
           },
           "choices": {
@@ -94,7 +112,8 @@
                   "pattern": "^[0-9]+-[0-9]+$"
                 },
                 "kind": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "unit recruits a new fighter; all other kinds modify an existing fighter."
                 },
                 "key": {
                   "type": "string"
@@ -114,7 +133,8 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 2
-                  }
+                  },
+                  "description": "Request fighter indices; recruit always uses 0."
                 },
                 "passiveSlots": {
                   "type": "array",
@@ -122,6 +142,19 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1
+                  },
+                  "description": "Legacy request field; use options for exact valid pairs and effects."
+                },
+                "action": {
+                  "enum": [
+                    "recruit",
+                    "module"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DraftOption"
                   }
                 }
               }
@@ -130,6 +163,24 @@
           "summary": {
             "$ref": "#/components/schemas/MatchSummary",
             "description": "Present only when phase is finished."
+          },
+          "ownSquad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquippedFighter"
+            },
+            "description": "Current equipped build, not combat statistics."
+          },
+          "lastPick": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PickReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recent intentional pick receipt in this match. Correlate submittedRevision; unchanged on automatic drafts."
           }
         }
       },
@@ -267,7 +318,8 @@
                 "bulwark",
                 "followthrough"
               ]
-            }
+            },
+            "description": "Aggregated combat statistics, not equipped builds."
           },
           "totals": {
             "type": "object",
@@ -331,6 +383,13 @@
               "minItems": 2,
               "maxItems": 2
             }
+          },
+          "finalSquad": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquippedFighter"
+            },
+            "description": "Actual final equipped fighters."
           }
         },
         "required": [
@@ -343,6 +402,188 @@
           "totals",
           "moduleDamage"
         ]
+      },
+      "EquippedFighter": {
+        "type": "object",
+        "required": [
+          "slot",
+          "type",
+          "mods",
+          "passives",
+          "modules"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string"
+          },
+          "mods": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "passives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tactics": {
+            "type": "object"
+          }
+        }
+      },
+      "DraftOption": {
+        "type": "object",
+        "required": [
+          "slot",
+          "passiveSlot",
+          "action",
+          "fighterSlot",
+          "utilitySlot",
+          "replaced"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passiveSlot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "action": {
+            "enum": [
+              "recruit",
+              "equip",
+              "upgrade",
+              "replace",
+              "stack",
+              "skip"
+            ]
+          },
+          "fighterSlot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "utilitySlot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "replaced": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PickReceipt": {
+        "type": "object",
+        "required": [
+          "round",
+          "submittedRevision",
+          "uid",
+          "kind",
+          "key",
+          "name",
+          "action",
+          "fighterSlot",
+          "utilitySlot",
+          "replaced",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "round": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "submittedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "recruit",
+              "equip",
+              "upgrade",
+              "replace",
+              "stack",
+              "skip"
+            ]
+          },
+          "fighterSlot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "utilitySlot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "replaced": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquippedFighter"
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquippedFighter"
+            }
+          }
+        }
       }
     }
   },
@@ -1354,7 +1595,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Choose a legal option using the observed revision and UID. A successful response includes lastPick with the exact committed action and before/after builds. The receipt remains available in subsequent state reads."
       }
     },
     "/api/agent/v1/stage": {

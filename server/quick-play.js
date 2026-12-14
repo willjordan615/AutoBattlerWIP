@@ -5,6 +5,7 @@ import {validateArenaEquipment,pickArenaHost,memoryArenaHosting} from './arena-h
 import {createMatch,draftPool,assign,skipDraft,legal,canEquip,beginCombat,completeCombat} from '../src/headless.js';
 import {CHASSIS,STEP,tick,rng} from '../src/simulation.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
+import {draftTarget,visibleSquad} from './agent-draft.js';
 
 import {MATCH_INTRO_MS} from '../src/match-intro-timing.js';
 export {MATCH_INTRO_MS};
@@ -33,12 +34,15 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   return card;
  }
  function intentionalPick(g,s,card,input){
+  const squad=g.match.players[s.seat].squad;
+  const receipt=s.agent?{round:g.match.round,submittedRevision:g.revision,uid:card?.uid??null,kind:card?.kind??null,key:card?.key??null,name:card?.name??'Skipped draft',...draftTarget(squad,card,input.slot,input.passiveSlot),before:copy(visibleSquad(squad))}:null;
   if(!card)skipDraft(g.match,s.seat);
   else{
    assign(g.match,s.seat,card.uid,input.slot,input.passiveSlot);
    g.match.draft.picks.at(-1).passiveSlot=input.passiveSlot;
    if(s.shareDraftStats&&card.kind!=='unit')g.draftChoices.push({seat:s.seat,module:card.kind+':'+card.key});
   }
+  if(receipt)s.lastPick={...receipt,after:copy(visibleSquad(squad))};
   g.missed[s.seat]=0;clearIntent(g);g.turnStart=null;g.revision++;
  }
  function botPick(g,seat,t){
@@ -121,6 +125,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
   const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,...(g.phase==='intro'?{openingAt:g.openingAt}:{}),arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),agents:g.humans.map(x=>Boolean(x?.agent&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
   if(g.phase==='finished')out.completedMatchId=g.id;
+  if(s.agent&&s.lastPick)out.lastPick=copy(s.lastPick);
   if(g.phase==='draft'&&turn===s.seat){out.draftIntent=g.intent?copy(g.intent):null;out.draftIntentSeq=g.intentSeq;}
   if(revision!==g.revision)Object.assign(out,{match:g.phase==='combat'?copy(g.replay):publicMatch(g.match),types:[...g.types],completedDraft:copy(g.completedDraft),result:copy(g.result)});
   return out;
