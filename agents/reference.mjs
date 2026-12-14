@@ -23,16 +23,19 @@ async function call(path,data){
  const r=await fetch(new URL('/api/agent/v1/'+path,host),{method:data===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'User-Agent':'RabbleRumble-GameClient/1',Accept:'application/json',...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout(10000)});
  if(!r.ok){const e=Error('Agent API HTTP '+r.status);e.status=r.status;throw e;}return r.json();
 }
-// Replace only this function with your strategy; no paid model required.
-function choose(s){const choices=s.choices.filter(c=>c.options?.length),c=choices.find(c=>c.kind==='unit')||choices[0],o=c?.options[0];return o?{revision:s.revision,uid:c.uid,slot:o.slot,passiveSlot:o.passiveSlot}:{revision:s.revision,skip:true};}
+// Replace only this function with your own strategy; codex contains rules and the shared module catalog.
+// Return {revision:s.revision,skip:true} if every available change would weaken the build.
+// This simple recruit-first fallback is not a strategic evaluator.
+function choose(s,codex){const choices=s.choices.filter(c=>c.options?.length),c=choices.find(c=>c.kind==='unit')||choices[0],o=c?.options[0];return o?{revision:s.revision,uid:c.uid,slot:o.slot,passiveSlot:o.passiveSlot}:{revision:s.revision,skip:true};}
 const status=await call('status');if(!status.enabled)throw Error('Agent play disabled');
 let s=await call('state');if(s.status==='idle'||s.phase==='finished'){s=supportTicket?await supportJoin():await call('join',{type});if(!s){console.log('Support window closed; no match joined');process.exit(0);}}
 if(s.status==='queued'&&!s.ready)s=await call('ready',{ready:true});
 try{
+ const [rules,modules]=await Promise.all([call('rules'),call('modules')]);const codex={rules,modules};
  while(s.phase!=='finished'){
   if(Date.now()>=stopAt)throw Error('One-match trial time limit reached');
   if(s.status==='idle')throw Error('Match expired');
-  if(s.phase==='draft'&&s.turn===s.seat){try{s=await call('pick',choose(s));}catch(e){if(e.status!==409)throw e;}}
+  if(s.phase==='draft'&&s.turn===s.seat){try{s=await call('pick',choose(s,codex));}catch(e){if(e.status!==409)throw e;}}
   if(s.phase==='finished')break;
   const d=['intro','combat','results'].includes(s.phase)?Math.max(1000,Math.min(15000,(s.deadline??s.serverNow)-s.serverNow-500)):1000;
   await wait(d);s=await call('state');
