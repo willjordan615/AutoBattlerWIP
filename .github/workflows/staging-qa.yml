@@ -8,6 +8,11 @@ on:
       - 'scripts/browser-menu-readiness.js'
       - '.github/workflows/staging-qa.yml'
   workflow_dispatch:
+concurrency:
+  # Only supersede runs for the same workflow, event and development ref.
+  # Keep manual dispatches and main/staging validation independent.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != 'main' && github.ref_name != 'staging')) && github.ref || github.run_id }}
+  cancel-in-progress: true
 jobs:
   collection:
     runs-on: ubuntu-latest
