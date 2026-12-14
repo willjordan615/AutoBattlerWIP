@@ -93,7 +93,7 @@ export function stepCourse(run){
 }
 import {tick as tickCourse} from './simulation.js?v=engine-360-r16';
 export function courseSummary(run){
- const b=run.battle,party=b.units.filter(u=>u.owner===0),foes=b.units.filter(u=>u.owner!==0);
+ const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null),foes=b.units.filter(u=>u.owner!==0&&u.summonedBy==null);
  return {seconds:b.time,alive:party.filter(u=>u.hp>0).length,defeated:foes.filter(u=>u.hp<=0).length,
   totalEnemies:foes.length,discovered:run.discovered.size,checkpoints:Math.min(...party.filter(u=>u.hp>0).map(u=>run.progress[u.id].checkpoints.length),run.layout.checkpoints.length),
   dashCrossings:party.reduce((n,u)=>n+(b.moduleTelemetry?.[u.id]?.dash?.routeCrossings||0),0),
