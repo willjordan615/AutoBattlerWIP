@@ -12,6 +12,7 @@ import {resolve,sep,extname} from 'node:path';
 import {createQuickPlay,QuickError,MATCH_INTRO_MS} from './quick-play.js';
 import {createGuests} from './guest.js';
 import {createPresence} from './presence.js';
+import {createSupportSessions} from './agent-support-session.js';
 import {startChampionScheduler,startChampionTraining} from './champions-scheduler.js';
 import {openHistory} from './history.js';
 import {mkdirSync} from 'node:fs';
@@ -32,13 +33,15 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1',agentRegistrationToken=process.env.AGENT_REGISTRATION_TOKEN,trustRailwayIngress=process.env.TRUST_RAILWAY_HTTP_INGRESS==='1',blockCrawlers=process.env.BLOCK_CRAWLERS!=='0',supportToken=process.env.AGENT_SUPPORT_TOKEN,supportAccountIds=(process.env.AGENT_SUPPORT_ACCOUNTS||'').split(',').filter(Boolean)}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1',agentRegistrationToken=process.env.AGENT_REGISTRATION_TOKEN,trustRailwayIngress=process.env.TRUST_RAILWAY_HTTP_INGRESS==='1',blockCrawlers=process.env.BLOCK_CRAWLERS!=='0',supportToken=process.env.AGENT_SUPPORT_TOKEN,supportAccountIds=(process.env.AGENT_SUPPORT_ACCOUNTS||'').split(',').filter(Boolean),supportSessionMode=process.env.AGENT_SUPPORT_SESSION_MODE==='1'}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence(),agentPresence=createPresence();
  const traffic=createTrafficGuard({trustRailway:trustRailwayIngress,blockCrawlers});
  const supportAccounts=new Set(supportAccountIds);
  const supportEnabled=typeof supportToken==='string'&&supportToken.length>=32&&![feedbackAdminToken,agentFeedbackToken,agentRegistrationToken].includes(supportToken)&&supportAccounts.size===2&&[...supportAccounts].every(id=>/^agent:[a-f0-9]{32}$/.test(id));
- const agentApi=createAgentApi({history,service,supportAccounts:supportEnabled?supportAccounts:new Set(),enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,registrationToken:agentRegistrationToken&&agentRegistrationToken!==feedbackAdminToken&&agentRegistrationToken!==agentFeedbackToken?agentRegistrationToken:null,presence:agentPresence,feedbackQuota:()=>feedbackBudget('agent',10)});
+ const supportEligible=id=>supportAccounts.has(id)&&!history.agents.suspended()&&history.agents.list().some(a=>a.id===id&&!a.revoked)&&history.agents.canJoin(id);
+ const supportSessions=supportEnabled&&supportSessionMode?createSupportSessions({service,canJoin:supportEligible}):null;
+ const agentApi=createAgentApi({history,service,supportSessions,supportAccounts:supportEnabled?supportAccounts:new Set(),enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,registrationToken:agentRegistrationToken&&agentRegistrationToken!==feedbackAdminToken&&agentRegistrationToken!==agentFeedbackToken?agentRegistrationToken:null,presence:agentPresence,feedbackQuota:()=>feedbackBudget('agent',10)});
  history.championsDay.setExternalAgentsEnabled(agentPlayEnabled);
  let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0,auth:0};
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
@@ -135,13 +138,22 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     res.writeHead(200,{...headers,'Content-Type':MIME[extname(file)],'X-Robots-Tag':'noindex, nofollow','Vary':'Authorization'});
     return res.end(req.method==='HEAD'?undefined:data);
    }
-   if(path==='/api/internal/agent-support'){
+   if(path==='/api/internal/agent-support'||path==='/api/internal/agent-support/session'){
     if(!supportEnabled||!agentPlayEnabled||history.agents.suspended())return json(res,404,{error:'Not found'});
-    if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
     if(!validFeedbackToken(req.headers.authorization,supportToken))return json(res,401,{error:'Unauthorized'});
+    const isSession=path.endsWith('/session');
+    if(isSession&&!supportSessions)return json(res,404,{error:'Not found'});
+    if(isSession&&req.method==='POST'){
+     const v=await body(req);
+     if(Object.keys(v).length!==2||typeof v.ticket!=='string'||! /^[a-f0-9]{48}$/.test(v.ticket)||!Array.isArray(v.accounts)||!v.accounts.every(id=>typeof id==='string'&&supportAccounts.has(id)))return json(res,400,{error:'Invalid support session'});
+     if(history.agents.suspended())return json(res,409,{error:'Support unavailable'});
+     return json(res,200,{granted:supportSessions.grant(v.ticket,v.accounts)});
+    }
+    if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
     const window=service.supportWindow();
-    const accounts=history.agents.list().filter(a=>supportAccounts.has(a.id)&&!a.revoked&&history.agents.canJoin(a.id)&&!service.hasActiveGuest(a.id)).map(a=>a.id);
-    return json(res,200,{window:window?.joined===0&&service.activeAgentCount()===0&&accounts.length===2?window:null,accounts});
+    const accounts=history.agents.list().filter(a=>supportEligible(a.id)&&!service.hasActiveGuest(a.id)).map(a=>a.id);
+    const available=window?.joined===0&&service.activeAgentCount()===0&&(isSession?accounts.length>0&&!supportSessions.busy():!supportSessions&&accounts.length===2);
+    return json(res,200,{window:available?window:null,accounts});
    }
    if(path.startsWith('/api/agent/v1/')){
     const action=path.slice('/api/agent/v1/'.length);

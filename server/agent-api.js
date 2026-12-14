@@ -25,7 +25,7 @@ function compact(state){
  const recent=m.history?.at(-1);
  return {...base,round:m.round,players,ownSquad:players[state.seat]?.squad??[],choices,lastPick:state.lastPick??null,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:{...summarizeMatch(m,state.seat),finalSquad:players[state.seat]?.squad??[]}}:{})};
 }
-export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},supportAccounts=new Set(),now=Date.now}){
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},supportAccounts=new Set(),supportSessions=null,now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
  function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
   if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
@@ -66,16 +66,24 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   // Recheck after asynchronous body reads so a revoked key cannot race a mutation.
   if(store.suspended())fail(503,'Agent play suspended');
   a=store.authenticate(req.headers.authorization);if(!a)fail(401,'Agent authorization required');
+  if(path==='support/next'||path==='support/end'){
+   if(!supportSessions||!supportAccounts.has(a.id)||!exact(v,['sessionTicket'])||typeof v.sessionTicket!=='string'||! /^[a-f0-9]{48}$/.test(v.sessionTicket))fail(403,'Support session unavailable');
+   if(path==='support/end')return supportSessions.end(a.id,v.sessionTicket);
+   if(!store.canJoin(a.id))return {status:'closed'};
+   return supportSessions.next(a.id,v.sessionTicket);
+  }
   if(path==='support'){
    if(!supportAccounts.has(a.id)||!exact(v,['ticket'])||typeof v.ticket!=='string'||! /^[a-f0-9]{48}$/.test(v.ticket))fail(403,'Support unavailable');
    if(!store.canJoin(a.id)||service.activeAgentCount()>=AGENT_LIMITS.activeSeats)return {status:'closed'};
+   if(supportSessions&&!supportSessions.allows(a.id,v.ticket))return {status:'closed'};
    return service.supportEligibility(v.ticket,a.id);
   }
   if(path==='join'){
    if(!exact(v,['type'],['outfit','arena','supportTicket']))fail(400,'Invalid join fields');
    idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
    if(supportAccounts.has(a.id)!==Object.hasOwn(v,'supportTicket')||Object.hasOwn(v,'supportTicket')&&(typeof v.supportTicket!=='string'||! /^[a-f0-9]{48}$/.test(v.supportTicket)))fail(403,'Support ticket required or unavailable');
-   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);if(v.supportTicket&&['wait','closed'].includes(s.status))return s;store.chargeJoin(a.id);return compact(s);
+   if(v.supportTicket&&supportSessions&&!supportSessions.allows(a.id,v.supportTicket))return {status:'closed'};
+   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);if(v.supportTicket&&['wait','closed'].includes(s.status))return s;store.chargeJoin(a.id);if(v.supportTicket)supportSessions?.joined(a.id);return compact(s);
   }
   if(path==='ready'){if(!exact(v,['ready'],['type']))fail(400,'Invalid ready fields');return compact(service.ready(session(a.id),v,a.id));}
   if(path==='pick'){
@@ -102,7 +110,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   fail(404,'Unknown agent endpoint');
  }
  function revoke(id){if(!isAgentId(id)||!store.revoke(id))return false;const s=service.agentSession(id);if(s)try{service.leave(s,id);}catch{}return true;}
- function suspend(value){store.setSuspended(value);if(value){for(const a of store.list()){const s=service.agentSession(a.id);if(s)try{service.leave(s,a.id);}catch{}}}}
+ function suspend(value){store.setSuspended(value);if(value){supportSessions?.clear();for(const a of store.list()){const s=service.agentSession(a.id);if(s)try{service.leave(s,a.id);}catch{}}}}
  function reclaim(id){return isAgentId(id)&&!service.hasActiveGuest(id)&&store.reclaim(id);}
  return {handle,revoke,suspend,reclaim};
 }

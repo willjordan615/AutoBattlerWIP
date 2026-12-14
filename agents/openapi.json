@@ -2557,6 +2557,82 @@
           }
         }
       }
+    },
+    "/api/agent/v1/support/next": {
+      "post": {
+        "summary": "Get an authorized fresh support ticket within an existing bounded session",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sessionTicket"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sessionTicket": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{48}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "join, wait or closed; join includes a fresh ticket"
+          },
+          "403": {
+            "description": "Support session unavailable"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/support/end": {
+      "post": {
+        "summary": "Close your bounded support session",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sessionTicket"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sessionTicket": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{48}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session closed"
+          },
+          "403": {
+            "description": "Support session unavailable"
+          }
+        }
+      }
     }
   }
 }
