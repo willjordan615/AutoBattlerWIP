@@ -15,9 +15,9 @@ export function previewDraftAssignment(player,card,index=0,passive=0){
  try{assign(sandbox,0,offer.uid,index,passive);}catch{return null;}
  if(card.kind==='unit'){
   const next=unitStats(copy.squad.at(-1),copy.squad.length);
-  return {recipient:CHASSIS[card.key].name,changes:['Squad '+player.squad.length+' → '+copy.squad.length,'New fighter: '+number(next.hp)+' HP · '+number(next.damage)+' DMG','Squad HP and damage scale with size'],statsAfter:next,squadSize:copy.squad.length,condition:null};
+  return {recipient:CHASSIS[card.key].name,changes:['Squad '+player.squad.length+' → '+copy.squad.length,'New fighter: '+number(next.hp)+' HP · '+number(next.damage)+' DMG','Squad HP and damage scale with size'],statsAfter:next,squadSize:copy.squad.length,squadStatsBefore:player.squad.map(u=>unitStats(u,player.squad.length)),squadStatsAfter:copy.squad.map(u=>unitStats(u,copy.squad.length)),condition:null};
  }
- const condition=['coordinated','exchange','enlarge','intercept','aegis','inspiration'].includes(card.key)&&player.squad.length===1?'Requires a teammate · inactive while solo':null;
+ const condition=player.squad.length===1?(['coordinated','exchange','enlarge'].includes(card.key)?'Requires a drafted teammate · inactive while solo':['intercept','aegis','inspiration'].includes(card.key)?'Requires an eligible ally · none in current squad':null):null;
  const before=player.squad[index],after=copy.squad[index],a=unitStats(before,player.squad.length),b=unitStats(after,copy.squad.length),changes=[];
  for(const [key,label] of Object.entries(PREVIEW_STATS))if(number(a[key])!==number(b[key]))changes.push(label+' '+number(a[key])+' → '+number(b[key])+(key==='rate'?'s':''));
  if(card.kind==='utility'||card.kind==='passive'){

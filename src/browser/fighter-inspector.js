@@ -1,4 +1,5 @@
 // Read-only fighter inspection and diagnostics.
+import {activityText} from '../round-ledger.js?v=round-ledger-1';
 import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-13-recruit-catchup-614';
 import {CHASSIS,stats,METRICS,positionScore,targetScoreDetails,morphologyTier} from '../simulation.js?v=engine-360-r16';
 const LABELS={kill:'Kill Opportunity',damage:'Damage Opportunity',threat:'Threat',distance:'Target Distance',allyProximity:'Ally Proximity',safety:'Safety',protection:'Protection',ability:'Ability Readiness',isolation:'Isolation',preferredRange:'Preferred Range',coordinated:'Coordinated',independent:'Independent',opportunist:'Opportunist',pursuer:'Pursuer',challenger:'Challenger',matchElimination:'Match Elimination',roundElimination:'Round Elimination',underdog:'Underdog'};
@@ -164,6 +165,17 @@ export function renderInspectorView({$,match,inspected,view,battle,advancedOpen,
  line('Movement speed',current.speed,'speed');
  line('Size / radius',(morphologyTier(ch)>0?'+':'')+morphologyTier(ch)+' / '+format(st.radius));
  line('Attack lanes / pierce',st.projectiles+' / '+st.piercing);
+ if(view==='draft'||view==='results'){
+  const recent=match.history?.at(-1),report=recent?.combatReport?.find(u=>u.owner===inspected.owner&&u.summonedBy==null&&u.id%100===inspected.slot);
+  if(report?.ledgerVersion===1){
+   section('Last round · '+recent.round);
+   line('Outcome',(report.survived?'Survived':'Defeated')+' · '+format(report.survivalSeconds)+'s');
+   line('Defeats / restored',(report.defeats||0)+' / '+format(report.healing||0)+' HP');
+   line('Damage dealt / taken',format(report.damage||0)+' / '+format(report.damageTaken||0));
+   if(report.shieldAbsorbed)line('Shield absorbed',format(report.shieldAbsorbed));
+   for(const activity of activityText(report.moduleActivity)){const separator=activity.indexOf(': ');line(activity.slice(0,separator),activity.slice(separator+2));}
+  }
+ }
  if(pages.build){destination=pages.build;section('Equipped build');}
  line('Attack modules',Object.entries(ch.mods).filter(([key,v])=>v>0&&!UTILITY_COOLDOWNS[key]&&['range','sunder','precision','expose','disruption','momentum','chain','burning','hazardous','restless','area','projectiles','piercing','knockback','taunt','velocity','rally','resonance','fortify','siphon','steadfast','patience','resolve','ricochet'].includes(key)).map(([key,v])=>key+' ×'+v).join(', ')||'None');
  line('Area / knockback / taunt',st.area+' / '+st.knockback+' / '+st.taunt);

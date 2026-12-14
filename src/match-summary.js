@@ -6,7 +6,7 @@ export function summarizeMatch(match,seat){
   return {seat:i,name:p.name,hp:p.hp,eliminatedRound:eliminated?.round??null,roundPlace:eliminated?eliminated.ranking.indexOf(i):0};
  }).sort((a,b)=> (b.eliminatedRound??Infinity)-(a.eliminatedRound??Infinity)||a.roundPlace-b.roundPlace||a.seat-b.seat);
  const fighters=new Map(),modules=new Map();
- const fields=['damage','damageTaken','prevented','evaded','dodges','interceptions','haste','focus','bulwark','followthrough'];
+ const fields=['damage','damageTaken','prevented','evaded','dodges','interceptions','haste','focus','bulwark','followthrough','defeats','deaths','healing','shieldAbsorbed'];
  let rounds=0,wins=0;
  for(const round of history){
   if(round.ranking.includes(seat)){rounds++;if(round.ranking[0]===seat)wins++;}
@@ -42,7 +42,7 @@ export function renderMatchSummary({headline,results,summary,actionsRoot=summary
  summary.append(metrics);
  for(const f of report.squad){
   const row=el('div','','round-stat');row.setAttribute?.('data-art',f.type);
-  row.append(el('strong',(chassis[f.type]?.name||f.type)+' #'+(f.id%100+1)),el('span',fmt(f.damage)+' dealt · '+fmt(f.damageTaken)+' taken · '+fmt(f.prevented)+' prevented'),el('span',f.survived+'/'+f.rounds+' rounds survived · '+f.dodges+' dodge rolls · '+f.interceptions+' interceptions'),el('small','Utility: '+f.haste+' haste · '+f.focus+' focus · '+f.bulwark+' bulwark · '+f.followthrough+' follow-through','muted'));
+  row.append(el('strong',(chassis[f.type]?.name||f.type)+' #'+(f.id%100+1)),el('span',fmt(f.damage)+' dealt · '+fmt(f.damageTaken)+' taken · '+fmt(f.prevented)+' prevented'),el('span',f.survived+'/'+f.rounds+' rounds survived · '+f.dodges+' dodge rolls · '+f.interceptions+' interceptions'),el('span',f.defeats+' defeats · '+f.deaths+' deaths · '+fmt(f.healing)+' HP restored'),el('small','Utility: '+f.haste+' haste · '+f.focus+' focus · '+f.bulwark+' bulwark · '+f.followthrough+' follow-through','muted'));
   summary.append(row);
  }
  if(report.moduleDamage.length){
