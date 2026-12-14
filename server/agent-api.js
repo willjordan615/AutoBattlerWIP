@@ -24,7 +24,7 @@ function compact(state){
  const recent=m.history?.at(-1);
  return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
 }
-export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,matchmakingEnabled=true,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
  function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
   if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
@@ -63,6 +63,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(store.suspended())fail(503,'Agent play suspended');
   a=store.authenticate(req.headers.authorization);if(!a)fail(401,'Agent authorization required');
   if(path==='join'){
+   if(!matchmakingEnabled)fail(403,'Agent matchmaking not enabled');
    if(!exact(v,['type'],['outfit','arena']))fail(400,'Invalid join fields');
    idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
    const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null);store.chargeJoin(a.id);return compact(s);
@@ -93,5 +94,6 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
  }
  function revoke(id){if(!isAgentId(id)||!store.revoke(id))return false;const s=service.agentSession(id);if(s)try{service.leave(s,id);}catch{}return true;}
  function suspend(value){store.setSuspended(value);if(value){for(const a of store.list()){const s=service.agentSession(a.id);if(s)try{service.leave(s,a.id);}catch{}}}}
- return {handle,revoke,suspend};
+ function reclaim(id){return isAgentId(id)&&!service.hasActiveGuest(id)&&store.reclaim(id);}
+ return {handle,revoke,suspend,reclaim};
 }

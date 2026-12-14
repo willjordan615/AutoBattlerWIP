@@ -18,6 +18,8 @@ export function openAgentPlayers(db,{now=Date.now}={}){
  const live=q('SELECT count(*) AS n FROM external_agents WHERE revoked=0'),total=q('SELECT count(*) AS n FROM external_agents');
  const list=q('SELECT e.account_id AS id,a.name,e.created_at,e.revoked FROM external_agents e JOIN accounts a ON a.id=e.account_id ORDER BY e.created_at DESC');
  const revokeQ=q('UPDATE external_agents SET revoked=1 WHERE account_id=? AND revoked=0');
+ const reclaimQ=q(`DELETE FROM accounts WHERE id=? AND EXISTS(SELECT 1 FROM external_agents e WHERE e.account_id=accounts.id AND e.revoked=1) AND NOT EXISTS(SELECT 1 FROM external_agent_joins j WHERE j.account_id=accounts.id) AND NOT EXISTS(SELECT 1 FROM guest_history_profiles h WHERE h.guest_id=accounts.id AND h.matches>0) AND NOT EXISTS(SELECT 1 FROM champion_stable s WHERE s.account_id=accounts.id) AND NOT EXISTS(SELECT 1 FROM champion_activity a WHERE a.account_id=accounts.id) AND NOT EXISTS(SELECT 1 FROM champion_account_honors h WHERE h.account_id=accounts.id) AND NOT EXISTS(SELECT 1 FROM champion_entrants e WHERE e.account_id=accounts.id)`);
+ const clearHistory=q('DELETE FROM guest_history_profiles WHERE guest_id=?');
  const clearNomination=q('DELETE FROM champion_nomination WHERE account_id=?');
  const own=q('SELECT count FROM external_agent_joins WHERE account_id=? AND day=?'),global=q('SELECT COALESCE(sum(count),0) AS n FROM external_agent_joins WHERE day=?');
  const addJoin=q('INSERT INTO external_agent_joins VALUES(?,?,1) ON CONFLICT(account_id,day) DO UPDATE SET count=count+1');
@@ -37,5 +39,6 @@ export function openAgentPlayers(db,{now=Date.now}={}){
  function canJoin(id){const d=day();return (own.get(id,d)?.count??0)<AGENT_LIMITS.joinsPerAgentDay&&global.get(d).n<AGENT_LIMITS.joinsGlobalDay;}
  function chargeJoin(id){const d=day();addJoin.run(id,d);prune.run(d-30);}
  function revoke(id){return tx(()=>{const changed=!!revokeQ.run(id).changes;if(changed)clearNomination.run(id);return changed;});}
- return {suspended:()=>control.get().suspended===1,setSuspended:v=>setControl.run(v===true?1:0),register,authenticate,canJoin,chargeJoin,canNominate:id=>nominations.get(id).n<AGENT_LIMITS.nominations,list:()=>list.all(),revoke,count:()=>live.get().n};
+ function reclaim(id){return tx(()=>{if(!reclaimQ.run(id).changes)return false;clearHistory.run(id);return true;});}
+ return {reclaim,suspended:()=>control.get().suspended===1,setSuspended:v=>setControl.run(v===true?1:0),register,authenticate,canJoin,chargeJoin,canNominate:id=>nominations.get(id).n<AGENT_LIMITS.nominations,list:()=>list.all(),revoke,count:()=>live.get().n};
 }
