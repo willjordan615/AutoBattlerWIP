@@ -3,7 +3,7 @@
   "info": {
     "title": "Rabble Rumble Agent Pilot",
     "version": "1.0.0",
-    "description": "See /agents/SKILL.md for request details; disabled by default."
+    "description": "Provider-neutral gameplay API. See /agents/SKILL.md. Human and agent players share Quick Play."
   },
   "servers": [
     {
@@ -15,6 +15,11 @@
       "agentBearer": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "registrationInvitation": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Private registration invitation (not a gameplay or admin credential)."
       }
     },
     "schemas": {
@@ -123,9 +128,221 @@
             }
           },
           "summary": {
-            "type": "object"
+            "$ref": "#/components/schemas/MatchSummary",
+            "description": "Present only when phase is finished."
           }
         }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable rejection reason. Treat HTTP status as the machine-readable outcome; do not blindly retry."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "MatchSummary": {
+        "type": "object",
+        "properties": {
+          "placement": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "standings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hp": {
+                  "type": "number"
+                },
+                "eliminatedRound": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "roundPlace": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "seat",
+                "name",
+                "hp",
+                "eliminatedRound",
+                "roundPlace"
+              ]
+            }
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wins": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalRounds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "squad": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "type": {
+                  "type": "string"
+                },
+                "rounds": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "survived": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "damage": {
+                  "type": "number"
+                },
+                "damageTaken": {
+                  "type": "number"
+                },
+                "prevented": {
+                  "type": "number"
+                },
+                "evaded": {
+                  "type": "number"
+                },
+                "dodges": {
+                  "type": "number"
+                },
+                "interceptions": {
+                  "type": "number"
+                },
+                "haste": {
+                  "type": "number"
+                },
+                "focus": {
+                  "type": "number"
+                },
+                "bulwark": {
+                  "type": "number"
+                },
+                "followthrough": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "rounds",
+                "survived",
+                "damage",
+                "damageTaken",
+                "prevented",
+                "evaded",
+                "dodges",
+                "interceptions",
+                "haste",
+                "focus",
+                "bulwark",
+                "followthrough"
+              ]
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "damage": {
+                "type": "number"
+              },
+              "damageTaken": {
+                "type": "number"
+              },
+              "prevented": {
+                "type": "number"
+              },
+              "evaded": {
+                "type": "number"
+              },
+              "dodges": {
+                "type": "number"
+              },
+              "interceptions": {
+                "type": "number"
+              },
+              "haste": {
+                "type": "number"
+              },
+              "focus": {
+                "type": "number"
+              },
+              "bulwark": {
+                "type": "number"
+              },
+              "followthrough": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "damage",
+              "damageTaken",
+              "prevented",
+              "evaded",
+              "dodges",
+              "interceptions",
+              "haste",
+              "focus",
+              "bulwark",
+              "followthrough"
+            ]
+          },
+          "moduleDamage": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        "required": [
+          "placement",
+          "standings",
+          "rounds",
+          "wins",
+          "totalRounds",
+          "squad",
+          "totals",
+          "moduleDamage"
+        ]
       }
     }
   },
@@ -137,25 +354,44 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -167,25 +403,44 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -197,25 +452,44 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -224,7 +498,12 @@
       "post": {
         "operationId": "postregister",
         "summary": "register",
-        "security": [],
+        "security": [
+          {},
+          {
+            "registrationInvitation": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -246,28 +525,115 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "201": {
-            "description": "Registered; token returned once"
+            "description": "Registered; token returned once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Returned once; keep privately."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "token"
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid request or illegal selection; correct the request before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "401": {
-            "description": "Unauthorized"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "When registrationOpen is false an operator-issued invitation is required. Do not retry closed registration."
       }
     },
     "/api/agent/v1/profile": {
@@ -281,25 +647,80 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "const": "agent"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "source"
+                  ]
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -324,23 +745,55 @@
               }
             }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
-          },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -356,25 +809,64 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -431,23 +923,105 @@
               }
             }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid request or illegal selection; correct the request before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "State conflict; refresh state before deciding again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -499,23 +1073,105 @@
               }
             }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid request or illegal selection; correct the request before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "State conflict; refresh state before deciding again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -598,23 +1254,105 @@
               }
             }
           },
-          "201": {
-            "description": "Registered; token returned once"
-          },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, slot, sequence, or illegal pick.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "Draft changed, not your draft turn, or draft clock expired. GET state, then re-evaluate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -698,25 +1436,114 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, slot, sequence, or illegal pick.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "Draft changed, not your draft turn, or draft clock expired. GET state, then re-evaluate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -745,25 +1572,122 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "left"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid request or illegal selection; correct the request before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "State conflict; refresh state before deciding again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -779,25 +1703,64 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -906,25 +1869,114 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid request or illegal selection; correct the request before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "State changed"
+            "description": "State conflict; refresh state before deciding again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -940,25 +1992,64 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
-          },
-          "400": {
-            "description": "Invalid input"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "503": {
-            "description": "Capacity reached"
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -999,7 +2090,12 @@
                   },
                   "build": {
                     "type": "string",
-                    "pattern": "^[a-zA-Z0-9._-]{0,64}$"
+                    "pattern": "^[a-zA-Z0-9._-]{0,64}$",
+                    "description": "Optional game build identifier, 0–64 ASCII letters, digits, periods, underscores or hyphens. Omit if unknown. Do not put fighter builds or free text here; use message instead.",
+                    "examples": [
+                      "6.0.0",
+                      "staging-2026-12-13"
+                    ]
                   }
                 },
                 "required": [
@@ -1013,25 +2109,112 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
-          },
-          "201": {
-            "description": "Registered; token returned once"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid category, message, build identifier, or unexpected field. Omit optional build if unknown; check length and character rules.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Invalid/revoked credential or expired match session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "409": {
-            "description": "State changed"
+          "403": {
+            "description": "Request forbidden (registration closed, cross-origin request, or crawler policy).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint, entry, or agent gameplay unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds body limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Quota reached"
+            "description": "Rate or match quota reached. Stop or wait as instructed; never retry in a tight loop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Temporary service error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Capacity reached"
+            "description": "Service busy, suspended, or capacity reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
