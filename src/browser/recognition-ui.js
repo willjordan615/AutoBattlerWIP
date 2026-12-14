@@ -113,12 +113,11 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
  }
  function renderHonors(honors,champions){
   rows.replaceChildren();
-  const title=$('recognitionDialogTitle');title.querySelector('.champion-profile-medal')?.remove();
   if(champions?.latest?.placement){
-   title.append(championMedal(doc,champions.latest.placement,{eventId:champions.latest.eventId,className:'champion-profile-medal'}));
    const group=node('div','');group.className='recognition-champion-honors';group.append(node('strong','Champions Arena honors'));
    const medals=node('div','');medals.className='recognition-medal-collection';
-   for(const [tier,placement] of [['gold',1],['silver',2],['bronze',3],['participant',4]]){const count=champions.totals?.[tier]||0;if(!count)continue;const item=node('span','');item.className='recognition-medal-item';item.append(championMedal(doc,placement,{className:'champion-lifetime-medal'}),node('span','×'+count));medals.append(item);}
+   if(Array.isArray(champions.records)){for(const record of champions.records){medals.append(championMedal(doc,record.placement,{wins:record.wins,played:record.played,eventId:record.eventId,className:'champion-lifetime-medal'}));}}
+   else{for(const [tier,placement] of [['gold',1],['silver',2],['bronze',3],['participant',4]]){const count=champions.totals?.[tier]||0;if(!count)continue;const item=node('span','');item.className='recognition-medal-item';item.append(championMedal(doc,placement,{className:'champion-lifetime-medal'}),node('span','×'+count));medals.append(item);}}
    group.append(medals);rows.append(group);
   }
   for(const [kind,label] of Object.entries(HONORS)){

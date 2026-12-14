@@ -57,7 +57,7 @@ import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-headwear
 import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-13-headwear-fit-612';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-13-headwear-fit-612';
 import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-13-headwear-fit-612';
-import {createRecognitionUI} from './browser/recognition-ui.js?v=champion-medal-1';
+import {createRecognitionUI} from './browser/recognition-ui.js?v=champion-profile-scores-1';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHandoff=null;
 let introNames=[],introViewport=null;

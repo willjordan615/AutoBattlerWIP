@@ -64,7 +64,7 @@ test('durable event reserves nominations, resumes batch, reveals on clock, follo
   for(const p of profiles){const result=h.championsDay.latestCompleted(p.id);assert.equal(result.standings.length,4);assert.ok(result.placement>=1);assert.equal(h.champions.read(p.id).entries[0].state,'eligible');assert.equal(result.rewarded,result.placement===1);assert.equal(h.championsDay.rewards(p.id).length,result.rewarded?1:0);if(result.rewarded){const reward=h.championsDay.rewards(p.id)[0],offer=reward.offers[0],target=offer.targets[0],before=h.champions.read(p.id).entries[0].squad;assert.equal(h.championsDay.claim(profiles.find(x=>x.id!==p.id).id,reward.eventId,reward.entryId,offer.key,target.slot,target.passiveSlot),false);assert.equal(h.championsDay.claim(p.id,reward.eventId,reward.entryId,offer.key,99,target.passiveSlot),false);assert.equal(h.championsDay.claim(p.id,reward.eventId,reward.entryId,offer.key,target.slot,target.passiveSlot),true);assert.notDeepEqual(h.champions.read(p.id).entries[0].squad,before);assert.equal(h.championsDay.claim(p.id,reward.eventId,reward.entryId,offer.key,target.slot,target.passiveSlot),false);}}
   const records=profiles.map(p=>{const result=h.championsDay.latestCompleted(p.id),r=result.standings[result.placement-1];return [{eventId:event.id,wins:r.wins,played:r.played,placement:result.placement}];});
   for(const [i,p] of profiles.entries())assert.deepEqual(h.champions.read(p.id).entries[0].contestBadges,records[i]);
-  for(const [i,p] of profiles.entries()){const honor=h.championsDay.accountHonors(p.id);assert.equal(honor.latest.placement,records[i][0].placement);assert.equal(h.championsDay.latestContestPlacement(p.id),records[i][0].placement);assert.equal(Object.values(honor.totals).reduce((a,b)=>a+b,0),1);}
+  for(const [i,p] of profiles.entries()){const honor=h.championsDay.accountHonors(p.id);assert.equal(honor.latest.placement,records[i][0].placement);assert.deepEqual(honor.records,records[i]);assert.equal(h.championsDay.latestContestPlacement(p.id),records[i][0].placement);assert.equal(Object.values(honor.totals).reduce((a,b)=>a+b,0),1);}
   // Simulate an upgrade of a database whose contest settled before badges existed.
   h.close();const legacy=new DatabaseSync(path);legacy.exec('DROP TABLE champion_contest_badges;DROP TABLE champion_account_honors;DROP TABLE champion_honor_events');legacy.close();h=openHistory(path,{now:()=>t});
   for(const [i,p] of profiles.entries())assert.deepEqual(h.champions.read(p.id).entries[0].contestBadges,records[i]);
@@ -73,15 +73,18 @@ test('durable event reserves nominations, resumes batch, reveals on clock, follo
   // Upgrade an intermediate badge schema without placement, preserving exact historical results.
   h.close();const intermediate=new DatabaseSync(path);intermediate.exec('ALTER TABLE champion_contest_badges DROP COLUMN placement');intermediate.close();h=openHistory(path,{now:()=>t});
   for(const [i,p] of profiles.entries())assert.deepEqual(h.champions.read(p.id).entries[0].contestBadges,records[i]);
+  // Upgrade the previously deployed account-honor schema, recovering the actual scores.
+  h.close();const accountLegacy=new DatabaseSync(path);accountLegacy.exec('ALTER TABLE champion_account_honors DROP COLUMN played;ALTER TABLE champion_account_honors DROP COLUMN wins');accountLegacy.close();h=openHistory(path,{now:()=>t});
+  for(const [i,p] of profiles.entries())assert.deepEqual(h.championsDay.accountHonors(p.id).records,records[i]);
   // The same squads can earn another independent contest badge.
   for(const p of profiles)assert.equal(h.championsDay.nominate(p.id,h.champions.read(p.id).entries[0].id),true);
   const next=h.championsDay.prepare('2026-12-19',t+10000,1);assert.equal(h.championsDay.batch(next.id).published,true);
   t=next.ends;assert.equal(h.championsDay.settleDue(),true);
   for(const [i,p] of profiles.entries()){const result=h.championsDay.latestCompleted(p.id),r=result.standings[result.placement-1];records[i].push({eventId:next.id,wins:r.wins,played:r.played,placement:result.placement});assert.deepEqual(h.champions.read(p.id).entries[0].contestBadges,records[i]);}
-  for(const [i,p] of profiles.entries()){const honor=h.championsDay.accountHonors(p.id);assert.equal(honor.latest.placement,records[i][1].placement);assert.equal(Object.values(honor.totals).reduce((a,b)=>a+b,0),2);}
+  for(const [i,p] of profiles.entries()){const honor=h.championsDay.accountHonors(p.id);assert.equal(honor.latest.placement,records[i][1].placement);assert.deepEqual(honor.records,[...records[i]].reverse());assert.equal(Object.values(honor.totals).reduce((a,b)=>a+b,0),2);}
   t+=8*86400000;h.championsDay.settleDue();assert.equal(h.championsDay.latestCompleted(profiles[0].id),null);
   for(const [i,p] of profiles.entries())assert.deepEqual(h.champions.read(p.id).entries[0].contestBadges,records[i]);
-  // An account honor survives squad retirement and even receipt deletion. No private win totals in recognition lookup.
+  // An account honor survives squad retirement and even receipt deletion. Only recorded contest results are exposed through opted-in recognition lookup.
   const retired=profiles[0],beforeHonor=h.championsDay.accountHonors(retired.id),retiredId=h.champions.read(retired.id).entries[0].id;
   assert.equal(h.champions.discard(retired.id,retiredId),true);assert.deepEqual(h.championsDay.accountHonors(retired.id),beforeHonor);
   h.close();const oldDb=new DatabaseSync(path);oldDb.exec('PRAGMA foreign_keys=ON');oldDb.prepare('DELETE FROM champion_stable WHERE id=?').run(retiredId);oldDb.close();h=openHistory(path,{now:()=>t});

@@ -670,7 +670,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsPanel .champion-reward-selection .champion-reward-detail{color:var(--ui-muted)}
 @media (orientation:landscape) and (min-width:650px){.champion-reward-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-/* Champions medallions: approved WebPs, live text only inside squad medals. */
+/* Champions medallions: numbered squad and profile honors, unnumbered marquee medals. */
 .champion-medallion{--medal-size:40px;position:relative;display:inline-grid;place-items:center;width:var(--medal-size);height:var(--medal-size);min-width:var(--medal-size);flex:none;vertical-align:middle;line-height:1}
 .champion-medallion>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .champion-medallion-number{position:relative;z-index:1;color:#352419;font-family:Georgia,serif;font-size:calc(var(--medal-size)*.29);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 1px #fff4d4}
@@ -680,8 +680,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champion-badge-count{font-size:10px;color:var(--ui-muted);font-weight:650;margin-right:2px}
 .champion-contest-badge{--medal-size:44px}
 .champion-ticker-medal{--medal-size:20px;margin:0 2px;vertical-align:middle}
-.champion-profile-medal{--medal-size:34px;margin-left:5px}
-.champion-lifetime-medal{--medal-size:38px}
+.champion-lifetime-medal{--medal-size:44px}
 .recognition-champion-honors{padding:6px 8px;border-bottom:1px solid var(--ui-line)}
 .recognition-medal-collection{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .recognition-medal-item{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--ui-text)}
