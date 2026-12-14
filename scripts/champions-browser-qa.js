@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {createApp} from '../server/index.js';
 import {openHistory} from '../server/history.js';
@@ -22,6 +22,8 @@ try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const origin='http://127.0.0.1:'+server.address().port;
+ for(const tier of ['gold','silver','bronze','participant']){const asset='assets/art/champions-medals/'+tier+'.webp',response=await fetch(origin+'/'+asset);assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/webp');assert.deepEqual(Buffer.from(await response.arrayBuffer()),readFileSync(asset));}
+
  const raw=profiles[0].cookie.split(';')[0],at=raw.indexOf('=');
  await page.context().addCookies([{name:raw.slice(0,at),value:raw.slice(at+1),url:origin}]);
  await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,livingMenu:true}));});
