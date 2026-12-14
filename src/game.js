@@ -20,7 +20,7 @@ import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=202
 import {loadGuest} from './guest-client.js?v=2026-12-13-headwear-fit-612';
 import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-13-headwear-fit-612';
 import {setupHistory} from './history-client.js?v=2026-12-13-headwear-fit-612';
-import {createChampionsUI} from './champions-client.js?v=champions-reward-4';
+import {createChampionsUI} from './champions-client.js?v=champion-medal-1';
 import {setupAccounts} from './account-client.js?v=2026-12-13-headwear-fit-612';
 import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-13-headwear-fit-612';
 import {createSettingsUI} from './settings-ui.js?v=2026-12-13-headwear-fit-612';
@@ -57,7 +57,7 @@ import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-headwear
 import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-13-headwear-fit-612';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-13-headwear-fit-612';
 import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-13-headwear-fit-612';
-import {createRecognitionUI} from './browser/recognition-ui.js?v=2026-12-13-headwear-fit-612';
+import {createRecognitionUI} from './browser/recognition-ui.js?v=champion-medal-1';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHandoff=null;
 let introNames=[],introViewport=null;

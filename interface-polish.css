@@ -670,12 +670,19 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsPanel .champion-reward-selection .champion-reward-detail{color:var(--ui-muted)}
 @media (orientation:landscape) and (min-width:650px){.champion-reward-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-/* One compact win-count medallion per completed Champions contest. */
-.champion-contest-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.champion-contest-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:20px;padding:1px 4px;border:1px solid var(--ui-gold);border-radius:10px;background:var(--surface-grain),var(--ui-control);color:#e4c88c;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;box-shadow:var(--ui-bevel)}
-
-/* Medal color denotes final placement, not number of series won. */
+/* Champions medallions: approved WebPs, live text only inside squad medals. */
+.champion-medallion{--medal-size:40px;position:relative;display:inline-grid;place-items:center;width:var(--medal-size);height:var(--medal-size);min-width:var(--medal-size);flex:none;vertical-align:middle;line-height:1}
+.champion-medallion>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.champion-medallion-number{position:relative;z-index:1;color:#352419;font-family:Georgia,serif;font-size:calc(var(--medal-size)*.29);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 1px #fff4d4}
+.champion-team-label{display:flex;gap:3px;align-items:center;justify-content:center;white-space:nowrap}
+.champion-team-medal{--medal-size:36px}
+.champion-contest-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .champion-badge-count{font-size:10px;color:var(--ui-muted);font-weight:650;margin-right:2px}
-.champion-contest-badge[data-medal=gold]{border-color:#e5c16d;color:#ffe29d;background:var(--surface-grain),linear-gradient(150deg,#64512d,#302b20)}
-.champion-contest-badge[data-medal=silver]{border-color:#b9c4ce;color:#e5edf5;background:var(--surface-grain),linear-gradient(150deg,#535f69,#292f35)}
-.champion-contest-badge[data-medal=bronze]{border-color:#c88f64;color:#f6c69d;background:var(--surface-grain),linear-gradient(150deg,#624634,#302921)}
-.champion-contest-badge[data-medal=participant]{border-color:#7d898b;color:#cbd3d2;background:var(--surface-grain),linear-gradient(150deg,#3a4445,#262d30)}
+.champion-contest-badge{--medal-size:44px}
+.champion-ticker-medal{--medal-size:20px;margin:0 2px;vertical-align:middle}
+.champion-profile-medal{--medal-size:34px;margin-left:5px}
+.champion-lifetime-medal{--medal-size:38px}
+.recognition-champion-honors{padding:6px 8px;border-bottom:1px solid var(--ui-line)}
+.recognition-medal-collection{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.recognition-medal-item{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--ui-text)}
+@media(max-width:360px){.champion-team-medal{--medal-size:30px}.champion-team-label{gap:2px}}

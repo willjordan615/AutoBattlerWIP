@@ -31,7 +31,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
  const champions=openChampions(db,{now});
  const championsDay=openChampionsDay(db,{now});
  const arenaHosting=openArenaHosting(db);
- const recognition=openRecognition(db,{now});
+ const recognition=openRecognition(db,{now,championHonors:championsDay.accountHonors,latestChampionPlacement:championsDay.latestContestPlacement});
  const draftInsights=openDraftInsights(db,{now}),performanceTelemetry=openPerformanceTelemetry(db,{now}),activityTelemetry=openActivityTelemetry(db,{now});
  db.exec('PRAGMA user_version=3');
  const get=db.prepare('SELECT opted_at,matches,wins,rounds FROM guest_history_profiles WHERE guest_id=?');
