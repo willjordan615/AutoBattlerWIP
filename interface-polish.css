@@ -669,3 +669,6 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champion-reward-selection{display:flex;flex-direction:column;gap:4px;min-width:0}.champion-reward-selection select{min-width:0;width:100%;min-height:32px}.champion-reward-selection select[hidden]{display:none!important}
 #championsPanel .champion-reward-selection .champion-reward-detail{color:var(--ui-muted)}
 @media (orientation:landscape) and (min-width:650px){.champion-reward-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* One compact win-count medallion per completed Champions contest. */
+.champion-contest-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.champion-contest-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:20px;padding:1px 4px;border:1px solid var(--ui-gold);border-radius:10px;background:var(--surface-grain),var(--ui-control);color:#e4c88c;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;box-shadow:var(--ui-bevel)}
