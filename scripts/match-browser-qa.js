@@ -7,7 +7,7 @@ import {createApp} from '../server/index.js';
 
 const server=createApp();
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-let browser;
+let browser,armoryServer;
 try{
  browser=await chromium.launch({headless:true});
  await mkdir('qa-artifacts',{recursive:true});
@@ -737,35 +737,53 @@ try{
  await page.waitForFunction(()=>document.querySelector('#layout').dataset.portraitCamera==='follow');
  await page.waitForFunction(()=>{const el=document.querySelector('#arena');return el.clientHeight>0&&Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02;},{},{timeout:2000});
  assert.ok(await page.locator('#arena').evaluate(el=>Math.abs(el.width/el.height-el.clientWidth/el.clientHeight)<.02),'round two uniform combat backing');
- // Capture the actual Armory and its browsing controls in the same browser run.
- await page.goto('http://127.0.0.1:'+server.address().port+'/armory.html');
- assert.ok(await page.locator('link[href*="interface-polish.css"]').count(),'Armory shares interface materials');
- await page.waitForFunction(()=>!document.getElementById('equip').disabled);
+ // The standalone Armory is an independent scenario. Use a fresh server and
+ // context so the many preceding menu/match navigations cannot exhaust its
+ // per-client asset budget. Keep the normal production admission guard enabled.
+ await page.close();
+ armoryServer=createApp();
+ await new Promise(resolve=>armoryServer.listen(0,'127.0.0.1',resolve));
+ const armoryPage=await browser.newPage({viewport:{width:360,height:640},deviceScaleFactor:1});
+ const armoryErrors=[],armoryHttpErrors=[],armoryFailedRequests=[];
+ armoryPage.on('pageerror',e=>{errors.push(String(e));armoryErrors.push(String(e));});
+ armoryPage.on('response',r=>{if(r.status()>=400)armoryHttpErrors.push({status:r.status(),path:new URL(r.url()).pathname});});
+ armoryPage.on('requestfailed',r=>armoryFailedRequests.push({path:new URL(r.url()).pathname,error:r.failure()?.errorText}));
+ try{
+  await armoryPage.goto('http://127.0.0.1:'+armoryServer.address().port+'/armory.html',{waitUntil:'domcontentloaded'});
+  assert.ok(await armoryPage.locator('link[href*="interface-polish.css"]').count(),'Armory shares interface materials');
+  await armoryPage.waitForFunction(()=>document.getElementById('equip')?.disabled===false);
+ }catch(error){
+  const state=await armoryPage.evaluate(()=>({readyState:document.readyState,status:document.getElementById('status')?.textContent,equipDisabled:document.getElementById('equip')?.disabled,playDisabled:document.getElementById('play')?.disabled})).catch(e=>({evaluationError:String(e)}));
+  console.error('ARMORY_READINESS_FAILURE '+JSON.stringify({state,errors:armoryErrors,httpErrors:armoryHttpErrors,failedRequests:armoryFailedRequests}));
+  await armoryPage.screenshot({path:'qa-artifacts/armory-readiness-failure.png'}).catch(()=>{});
+  throw error;
+ }
  for(const [name,width,height] of [['desktop',1366,768],['portrait',390,844],['landscape',844,390]]){
-  await page.setViewportSize({width,height});await page.waitForTimeout(100);
-  await page.evaluate(()=>window.scrollTo(0,0));
-  assert.ok(await page.locator('#preview').isVisible());
-  assert.ok(await page.locator('#preview').evaluate(el=>el.width===264&&el.height===280&&el.getBoundingClientRect().width<=264.1),'native preview dimensions');
-  assert.ok(await page.locator('#gearSearch').isVisible());
-  const count=await page.locator('#gear .armory-item:not([hidden])').count();
+  await armoryPage.setViewportSize({width,height});await armoryPage.waitForTimeout(100);
+  await armoryPage.evaluate(()=>window.scrollTo(0,0));
+  assert.ok(await armoryPage.locator('#preview').isVisible());
+  assert.ok(await armoryPage.locator('#preview').evaluate(el=>el.width===264&&el.height===280&&el.getBoundingClientRect().width<=264.1),'native preview dimensions');
+  assert.ok(await armoryPage.locator('#gearSearch').isVisible());
+  const count=await armoryPage.locator('#gear .armory-item:not([hidden])').count();
   assert.ok(count>0&&count<=(width>=1200?6:4),name+' one equipment row');
-  if(await page.locator('#gearNext').isVisible()){
-   const first=await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item');
-   await page.locator('#gearNext').click();
-   assert.notEqual(await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
-   await page.locator('#gearPrev').click();
-   assert.equal(await page.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
+  if(await armoryPage.locator('#gearNext').isVisible()){
+   const first=await armoryPage.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item');
+   await armoryPage.locator('#gearNext').click();
+   assert.notEqual(await armoryPage.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
+   await armoryPage.locator('#gearPrev').click();
+   assert.equal(await armoryPage.locator('#gear .armory-item:not([hidden])').first().getAttribute('data-item'),first);
   }
-  await page.locator('#gearSearch').fill('zzzz-no-match');
-  assert.equal(await page.locator('#gear .armory-item:not([hidden])').count(),0);
-  assert.ok(await page.locator('#gearEmpty').isVisible());
-  await page.locator('#gearSearch').fill('');
-  assert.equal(await page.locator('#gear .armory-item:not([hidden])').count(),count);
-  await page.screenshot({path:'qa-artifacts/armory-'+name+'.png',fullPage:true});
+  await armoryPage.locator('#gearSearch').fill('zzzz-no-match');
+  assert.equal(await armoryPage.locator('#gear .armory-item:not([hidden])').count(),0);
+  assert.ok(await armoryPage.locator('#gearEmpty').isVisible());
+  await armoryPage.locator('#gearSearch').fill('');
+  assert.equal(await armoryPage.locator('#gear .armory-item:not([hidden])').count(),count);
+  await armoryPage.screenshot({path:'qa-artifacts/armory-'+name+'.png',fullPage:true});
  }
  assert.deepEqual(errors,[]);
  console.log('Responsive arena, draft, and rotation browser checks passed');
 }finally{
  await browser?.close();
+ if(armoryServer)await new Promise(resolve=>armoryServer.close(resolve));
  await new Promise(resolve=>server.close(resolve));
 }

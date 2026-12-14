@@ -17,11 +17,17 @@ export function createPhaseTransitions(getNode){
   getNode('phaseVeil')?.setAttribute?.('data-reveal','');
   getNode('phaseVeil')?.setAttribute?.('data-handoff','false');
  }
- function sync(phase,round,{reducedMotion=false,systemReducedMotion=false,hidden=false}={}){
-  const key=phase+':'+(round??'');
+ function sync(phase,round,{reducedMotion=false,systemReducedMotion=false,hidden=false,draftBoard=false}={}){
+  // Draft boards contain a fixed-position arena; distinguish them from the
+  // cinematic/menu phase without applying a transform to their ancestor.
+  const key=(draftBoard?'draft-board':phase)+':'+(round??'');
   if(reducedMotion||systemReducedMotion||hidden){cancel();lastKey=key;report(hidden?'Skipped: browser tab hidden':systemReducedMotion?'Disabled: system/browser requests reduced motion':'Disabled: game reduced-motion setting');return false;}
   if(lastKey===key)return false;
-  const previous=lastKey;lastKey=key;cancel();lastPhase=phase;
+  const previous=lastKey;lastKey=key;cancel();lastPhase=draftBoard?'draft':phase;
+  if(draftBoard){
+   report('draft · card reveal requested');
+   return revealDraftBoard();
+  }
   if(previous!==null)report(phase+' · transition requested');
   if(previous===null)return false;
   // Alternate animation names so even consecutive rapid phase changes restart
@@ -42,7 +48,7 @@ export function createPhaseTransitions(getNode){
   if(!reveal&&!active.length)report(phase+' · animation unavailable');
   return reveal||active.length>0;
  }
- // One-shot reveal on the cinematic-to-draft handoff. Never animate the
+ // One-shot reveal on each preparation-board entry. Never animate the
  // decision board itself: it contains the persistent arena canvas.
  function revealDraftBoard({reducedMotion=false,hidden=false}={}){
   if(reducedMotion||hidden)return false;
