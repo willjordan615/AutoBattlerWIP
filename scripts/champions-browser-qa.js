@@ -79,7 +79,7 @@ try{
  await cards.first().click();assert.equal(await cards.first().getAttribute('aria-pressed'),'true');assert.ok(await confirm.isEnabled());assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,beforeReward);
  assert.ok(await reward.getByLabel('Fighter to upgrade').isVisible());await page.screenshot({path:'qa-artifacts/champions-reward-draft.png'});
  await page.setViewportSize({width:844,height:390});assert.ok(await cards.first().isVisible());assert.ok(await reward.locator('.champion-reward-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:'qa-artifacts/champions-reward-draft-landscape.png'});await page.setViewportSize({width:390,height:844});
- page.once('dialog',d=>d.accept());await confirm.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));
+ const acceptReplacement=d=>d.accept();page.once('dialog',acceptReplacement);try{await confirm.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));}finally{page.off('dialog',acceptReplacement);}
  assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);assert.equal(await badge.innerText(),'('+record.wins+')');
  assert.equal(h.champions.read(profiles[0].profile.id).entries.length,1);
  // Retire the disposable QA fixture only, to exercise the real empty stable response.

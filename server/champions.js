@@ -32,7 +32,7 @@ export function openChampions(db,{now=Date.now}={}){
  // Match completion is delivered once; retain recent retirement receipts for idempotency.
  const trim=db.prepare("DELETE FROM champion_stable WHERE account_id=? AND state='retired' AND id IN (SELECT id FROM champion_stable WHERE account_id=? AND state='retired' ORDER BY earned_at DESC,id DESC LIMIT -1 OFFSET 200)");
  const badges=db.prepare('SELECT event_id AS eventId,wins,played,placement FROM champion_contest_badges WHERE entry_id=? ORDER BY event_id ASC');
- const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds,state:r.state||'candidate',contestBadges:badges.all(r.id)}:null;
+ const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds,state:r.state||'candidate',contestBadges:badges.all(r.id).map(b=>({...b}))}:null;
  function read(id){return {limit:STABLE_LIMIT,entries:list.all(id).map(decode),candidate:decode(pending.get(id))};}
  function record(id,matchId,match,seat,outfit=null){
   if(!account.get(id)||typeof matchId!=='string'||!matchId||match.phase!=='finished'||!Number.isInteger(seat))return false;
