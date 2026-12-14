@@ -4,13 +4,13 @@ import {DatabaseSync} from 'node:sqlite';
 import {openRecognition} from '../server/recognition.js';
 import {highlightText,createAchievementQueue,eligibleRivals} from '../src/browser/recognition-ui.js';
 const DAY=86400000;
-function fixture(t){
+function fixture(t,championOptions={}){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE accounts(id TEXT PRIMARY KEY,name TEXT NOT NULL)');
  const insert=db.prepare('INSERT INTO accounts VALUES(?,?)');
  for(const id of ['a','b','c'])insert.run(id,'Player '+id);
  let clock=1000;
- const r=openRecognition(db,{now:()=>clock});
+ const r=openRecognition(db,{now:()=>clock,...championOptions});
  const players=[{name:'Player a',hp:1},{name:'Player b',hp:0},{name:'Player c',hp:0},{name:'Bot',hp:0}];
  const match={phase:'finished',players,history:[{round:1,ranking:[0,1,2,3],remaining:[3,2,1,0]},{round:2,ranking:[0,1,2],remaining:[2,1,0,0]},{round:3,ranking:[0,1],remaining:[1,0,0,0]}]};
  const participants=['a','b','c','guest'].map((id,seat)=>({id,seat,joinedAt:clock}));
@@ -162,4 +162,14 @@ test('match profile handles require current public opt-in and enabled recognitio
  r.setPrivate('a',false);const handle=r.publicProfileHandle('a');assert.match(handle,/^[a-f0-9]{32}$/);assert.equal(r.publicProfile(handle).name,'Player a');
  r.setPrivate('a',true);assert.equal(r.publicProfileHandle('a'),null);assert.equal(r.publicProfile(handle),null);
  r.setPrivate('a',false);r.set('a',{enabled:false,publicHighlights:false});assert.equal(r.publicProfileHandle('a'),null);
+});
+
+test('Champions placement in marquee is current-contest only; opted-in profiles retain permanent honors',t=>{
+ const lifetime={latest:{eventId:'2026-12-13',placement:1},totals:{gold:1,silver:0,bronze:0,participant:0},records:[{eventId:'2026-12-13',placement:1,wins:97,played:99}]};
+ let current=1;const {r,record}=fixture(t,{championHonors:id=>id==='a'?lifetime:null,latestChampionPlacement:id=>id==='a'?current:null});
+ record();assert.equal(r.feed().find(h=>h.name==='Player a').championPlacement,1);
+ r.setPrivate('a',false);const handle=r.publicProfileHandle('a');assert.deepEqual(r.publicProfile(handle).championHonors,lifetime);
+ current=null;assert.equal(r.feed().find(h=>h.name==='Player a').championPlacement,undefined);assert.deepEqual(r.publicProfile(handle).championHonors,lifetime);
+ r.set('a',{enabled:true,publicHighlights:false});assert.ok(!r.feed().some(h=>h.name==='Player a'));assert.deepEqual(r.publicProfile(handle).championHonors,lifetime);
+ r.setPrivate('a',true);assert.equal(r.publicProfile(handle),null);
 });

@@ -7,7 +7,7 @@ const empty=()=>Object.fromEntries(HONORS.map(kind=>[kind,0]));
 // Device profiles and recoverable accounts; recognition is independent of private match history.
 const kinds=ACHIEVEMENT_KINDS.map(k=>"'"+k+"'").join(',');
 const highlightTable=`CREATE TABLE recognition_highlights(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN(${kinds})),value INTEGER NOT NULL,achieved_at INTEGER NOT NULL,PRIMARY KEY(account_id,kind));`;
-export function openRecognition(db,{now=Date.now}={}){
+export function openRecognition(db,{now=Date.now,championHonors=()=>null,latestChampionPlacement=()=>null}={}){
  db.exec(`
  CREATE TABLE IF NOT EXISTS recognition_preferences(
   account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
@@ -85,7 +85,7 @@ export function openRecognition(db,{now=Date.now}={}){
  const oldAttribution=q('DELETE FROM recognition_attribution WHERE awarded_at<=?');
  const addAttribution=q('INSERT OR REPLACE INTO recognition_attribution VALUES(?,?,?,?)');
  const publicAccount=q('SELECT a.id,a.name FROM recognition_public_profiles p JOIN accounts a ON a.id=p.account_id WHERE p.handle=?');
- const attribution=q('SELECT a.name,p.handle FROM recognition_attribution e JOIN accounts a ON a.id=e.sender JOIN recognition_public_profiles p ON p.account_id=e.sender WHERE e.recipient=? AND e.kind=? AND e.awarded_at>? AND e.awarded_at>=? ORDER BY e.awarded_at,e.sender LIMIT 20');
+ const attribution=q('SELECT a.id,a.name,p.handle FROM recognition_attribution e JOIN accounts a ON a.id=e.sender JOIN recognition_public_profiles p ON p.account_id=e.sender WHERE e.recipient=? AND e.kind=? AND e.awarded_at>? AND e.awarded_at>=? ORDER BY e.awarded_at,e.sender LIMIT 20');
  const clearHighlights=q('DELETE FROM recognition_highlights WHERE account_id=?');
  const clearProps=q('DELETE FROM recognition_public_props WHERE account_id=?');
  const addProps=q('INSERT INTO recognition_public_props VALUES(?,?,1,?) ON CONFLICT(account_id,kind) DO UPDATE SET count=CASE WHEN CAST(achieved_at/86400000 AS INTEGER)=CAST(excluded.achieved_at/86400000 AS INTEGER) THEN count+1 ELSE 1 END,achieved_at=excluded.achieved_at');
@@ -119,7 +119,8 @@ export function openRecognition(db,{now=Date.now}={}){
   const p=profile.get(id),t=now(),counts=empty(),r=last.get(id);
   if(p?.enabled)for(const row of totals.all(id))counts[row.kind]=row.count;
   const recent=p?.enabled&&r&&r.completed_at>t-DAY?opponents.all(id).map(o=>({handle:o.handle,name:o.name,kind:o.kind})): [];
-  return {account:!!p,enabled:!!p?.enabled,publicHighlights:!!p?.enabled&&!!p?.public_highlights,honors:counts,recent,recentMatchId:p?.enabled&&r&&r.completed_at>t-DAY?r.match_id:null,private:!publicHandle.get(id)};
+  const champions=p?championHonors(id):null;
+  return {...(champions?{championHonors:champions}:{}),account:!!p,enabled:!!p?.enabled,publicHighlights:!!p?.enabled&&!!p?.public_highlights,honors:counts,recent,recentMatchId:p?.enabled&&r&&r.completed_at>t-DAY?r.match_id:null,private:!publicHandle.get(id)};
  }
  function setPrivate(id,isPrivate){
   if(!profile.get(id))return null;
@@ -134,7 +135,7 @@ export function openRecognition(db,{now=Date.now}={}){
   if(typeof handle!=='string'||!/^[a-f0-9]{32}$/.test(handle))return null;
   const a=publicAccount.get(handle);
   if(!a||!profile.get(a.id)?.enabled)return null;
-  return {name:a.name,honors:read(a.id).honors};
+  const data=read(a.id);return {name:a.name,honors:data.honors,...(data.championHonors?{championHonors:data.championHonors}:{})};
  }
  function set(id,{enabled,publicHighlights}){
   if(!profile.get(id))return null;
@@ -197,9 +198,10 @@ export function openRecognition(db,{now=Date.now}={}){
   }).slice(0,20).map(({id,name,kind,value,achieved_at})=>{
    const entry={name,kind,value},handle=publicHandle.get(id)?.handle;
    if(handle)entry.profile=handle;
+   const placement=latestChampionPlacement(id);if(placement)entry.championPlacement=placement;
    if(kind.startsWith('props-')){
     const senders=attribution.all(id,kind.slice(6),cutoff,Math.floor(achieved_at/DAY)*DAY).slice(0,value);
-    if(senders.length)entry.senders=senders.map(({name,handle})=>({name,profile:handle}));
+    if(senders.length)entry.senders=senders.map(({id:sender,name,handle})=>{const prefs=profile.get(sender),placement=prefs?.enabled&&prefs.public_highlights?latestChampionPlacement(sender):null;return {name,profile:handle,...(placement?{championPlacement:placement}:{})};});
    }
    return entry;
   });

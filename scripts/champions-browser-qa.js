@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {createApp} from '../server/index.js';
 import {openHistory} from '../server/history.js';
@@ -22,6 +22,8 @@ try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const origin='http://127.0.0.1:'+server.address().port;
+ for(const tier of ['gold','silver','bronze','participant']){const asset='assets/art/champions-medals/'+tier+'.webp',response=await fetch(origin+'/'+asset);assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/webp');assert.deepEqual(Buffer.from(await response.arrayBuffer()),readFileSync(asset));}
+
  const raw=profiles[0].cookie.split(';')[0],at=raw.indexOf('=');
  await page.context().addCookies([{name:raw.slice(0,at),value:raw.slice(at+1),url:origin}]);
  await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,livingMenu:true}));});
@@ -72,13 +74,18 @@ try{
  const nominate=stable.getByRole('button',{name:'Nominate for Arena Day',exact:true});assert.ok(await nominate.isVisible());assert.match(await nominate.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
  await nominate.click();await stable.getByRole('button',{name:'Withdraw nomination',exact:true}).waitFor();assert.equal(await stable.locator('[data-nominated=true]').count(),1);
  await page.setViewportSize({width:844,height:390});assert.ok(await stable.locator('#championsClose').isVisible());assert.ok(await page.locator('#decision').evaluate(e=>e.getBoundingClientRect().height<=innerHeight));assert.ok(await guideFits());await toggle.click();assert.ok(await blurb.isVisible());assert.ok(await guideFits());await toggle.click();assert.equal(await blurb.isVisible(),false);await page.screenshot({path:'qa-artifacts/champions-stable-landscape.png'});await page.setViewportSize({width:390,height:844});
- await stable.getByText('Tournament bonus · Choose one module').click();
- const reward=stable.locator('.champion-reward');const button=reward.locator('button').first();assert.ok(await button.isVisible());
- await button.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));
- assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);
+ const badge=stable.locator('.champion-contest-badge');assert.equal(await badge.count(),1);const record=h.champions.read(profiles[0].profile.id).entries[0].contestBadges[0];assert.equal(await badge.innerText(),String(record.wins));assert.equal(await badge.getAttribute('data-medal'),['participant','gold','silver','bronze'][record.placement]||'participant');assert.equal(await stable.locator('.champion-badge-count').innerText(),'1 badge');const tabMedal=stable.locator('.champion-team-label .champion-team-medal');assert.equal(await tabMedal.count(),1);assert.equal(await tabMedal.innerText(),String(record.wins));await tabMedal.locator('img').evaluate(e=>e.decode());assert.equal(await tabMedal.locator('img').evaluate(e=>e.naturalWidth),128);assert.ok(await stable.locator('.champion-team-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:'qa-artifacts/champions-medal-stable.png'});
+ const reward=stable.locator('.champion-reward');assert.ok(await reward.isVisible());assert.equal(await reward.evaluate(e=>e.tagName),'SECTION');
+ const cards=reward.locator('.draft-card');assert.ok(await cards.count()>0);assert.ok(await cards.first().isVisible());const confirm=reward.getByRole('button',{name:'Confirm pick',exact:true});assert.ok(await confirm.isDisabled());
+ const beforeReward=h.championsDay.rewards(profiles[0].profile.id).length;
+ await cards.first().click();assert.equal(await cards.first().getAttribute('aria-pressed'),'true');assert.ok(await confirm.isEnabled());assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,beforeReward);
+ assert.ok(await reward.getByLabel('Fighter to upgrade').isVisible());await page.screenshot({path:'qa-artifacts/champions-reward-draft.png'});
+ await page.setViewportSize({width:844,height:390});assert.ok(await cards.first().isVisible());assert.ok(await reward.locator('.champion-reward-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:'qa-artifacts/champions-reward-draft-landscape.png'});await page.setViewportSize({width:390,height:844});
+ const acceptReplacement=d=>d.accept();page.once('dialog',acceptReplacement);try{await confirm.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));}finally{page.off('dialog',acceptReplacement);}
+ assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);assert.equal(await badge.innerText(),String(record.wins));
  assert.equal(h.champions.read(profiles[0].profile.id).entries.length,1);
  // Retire the disposable QA fixture only, to exercise the real empty stable response.
  page.once('dialog',d=>d.accept());await stable.getByRole('button',{name:'Retire squad',exact:true}).click();await emptyGuide.waitFor({state:'visible'});assert.match(await emptyGuide.innerText(),/Win in Quick Play to promote a squad to the Champions Arena/);assert.equal(await page.locator('#arena').getAttribute('data-champion-preview'),'0');assert.equal(await disclosure.evaluate(e=>e.open),false);await page.screenshot({path:'qa-artifacts/champions-stable-empty.png'});
- await stable.getByRole('button',{name:'Back',exact:true}).click();await stable.waitFor({state:'hidden'});assert.equal(await guide.isVisible(),false);assert.equal(await page.locator('#arena').getAttribute('data-champion-preview-tick'),null);assert.equal(await page.locator('#choices').evaluate(e=>e.inert),false);assert.equal(await page.evaluate(()=>document.querySelector('#arena')===window.qaStableCanvas&&document.querySelector('#arena').parentElement===window.qaStableParent),true);assert.deepEqual(errors,[]);
+ await stable.getByRole('button',{name:'Back',exact:true}).click();await stable.waitFor({state:'hidden'});assert.equal(await guide.isVisible(),false);assert.equal(await page.locator('#arena').getAttribute('data-champion-preview-tick'),null);assert.equal(await page.locator('#choices').evaluate(e=>e.inert),false);assert.equal(await page.evaluate(()=>document.querySelector('#arena')===window.qaStableCanvas&&document.querySelector('#arena').parentElement===window.qaStableParent),true);assert.deepEqual(errors,[]);await page.locator('#guestName').click();const profileMedal=page.locator('.recognition-champion-honors .champion-lifetime-medal');await profileMedal.waitFor({state:'visible'});assert.equal(await page.locator('#recognitionDialogTitle .champion-medallion').count(),0);assert.equal(await profileMedal.locator('.champion-medallion-number').innerText(),String(record.wins));await profileMedal.locator('img').evaluate(e=>e.decode());assert.ok(await page.locator('.recognition-champion-honors').isVisible());await page.screenshot({path:'qa-artifacts/champions-medal-profile.png'});await page.locator('#recognitionDialog form button').click();assert.deepEqual(errors,[]);
  console.log('Champions Day actual browser replay, lane switch, owner follow, standings, Solo and courtyard fallback passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

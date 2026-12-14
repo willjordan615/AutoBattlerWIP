@@ -651,3 +651,37 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
  #layout[data-phase=mode][data-champion-standings=true][data-standings-expanded=true] #championsTelemetryPanel{justify-content:flex-start}
  #layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{inset:58px 4px 4px auto;width:min(64%,300px)}
 }
+
+/* Compact Champions reward board, styled like the round draft. */
+#championsPanel .champion-reward{display:flex;flex-direction:column;gap:5px;padding:6px 0;border-top:1px solid var(--ui-divider)}
+#championsPanel .champion-reward-title{color:var(--ui-gold);font-size:13px}
+.champion-reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
+#championsPanel .champion-reward-grid>.draft-card{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-areas:"icon name" "kind kind" "summary summary";align-content:start;align-items:center;gap:2px 5px;min-width:0;min-height:64px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:6px;background:var(--menu-grain),linear-gradient(150deg,#3a4447,#262e31);border:1px solid #9a825c;box-shadow:none}
+#championsPanel .champion-reward-grid>.draft-card::before{content:"";grid-area:icon;width:17px;height:17px;background:var(--offer-accent,#d3c29a);mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+#championsPanel .champion-reward-grid>.draft-card[data-kind=attack]{--offer-accent:#e6a29b;background:var(--menu-grain),linear-gradient(150deg,#463733,#302b2b)}
+#championsPanel .champion-reward-grid>.draft-card[data-kind=target]{--offer-accent:#a6c8ec;background:var(--menu-grain),linear-gradient(150deg,#434039,#302f2a)}
+#championsPanel .champion-reward-grid>.draft-card[data-kind=morphology]{--offer-accent:#a4cca4}
+#championsPanel .champion-reward-grid>.draft-card[data-kind=utility],#championsPanel .champion-reward-grid>.draft-card[data-kind=passive]{--offer-accent:#cfca91;background:var(--menu-grain),linear-gradient(150deg,#3d433b,#282e2c)}
+#championsPanel .champion-reward-grid>.draft-card[aria-pressed=true]{background:var(--menu-grain),linear-gradient(150deg,#4a4537,#2a302e);border-color:#f3d69c;outline:1px solid #f3d69c;outline-offset:-2px;box-shadow:inset 0 0 14px #d4b77b22}
+#championsPanel .champion-reward-grid>.draft-card strong{grid-area:name;font-size:13px;line-height:1.1;min-width:0}
+#championsPanel .champion-reward-grid>.draft-card .card-kind{grid-area:kind;color:var(--offer-accent,#d3c29a);font-size:9px;line-height:1.1;text-transform:uppercase}
+#championsPanel .champion-reward-grid>.draft-card>span{grid-area:summary;color:#e0d9ca;font-size:11px;line-height:1.2;font-weight:400}
+.champion-reward-selection{display:flex;flex-direction:column;gap:4px;min-width:0}.champion-reward-selection select{min-width:0;width:100%;min-height:32px}.champion-reward-selection select[hidden]{display:none!important}
+#championsPanel .champion-reward-selection .champion-reward-detail{color:var(--ui-muted)}
+@media (orientation:landscape) and (min-width:650px){.champion-reward-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Champions medallions: numbered squad and profile honors, unnumbered marquee medals. */
+.champion-medallion{--medal-size:40px;position:relative;display:inline-grid;place-items:center;width:var(--medal-size);height:var(--medal-size);min-width:var(--medal-size);flex:none;vertical-align:middle;line-height:1}
+.champion-medallion>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.champion-medallion-number{position:relative;z-index:1;color:#352419;font-family:Georgia,serif;font-size:calc(var(--medal-size)*.29);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 1px #fff4d4}
+.champion-team-label{display:flex;gap:3px;align-items:center;justify-content:center;white-space:nowrap}
+.champion-team-medal{--medal-size:36px}
+.champion-contest-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.champion-badge-count{font-size:10px;color:var(--ui-muted);font-weight:650;margin-right:2px}
+.champion-contest-badge{--medal-size:44px}
+.champion-ticker-medal{--medal-size:20px;margin:0 2px;vertical-align:middle}
+.champion-lifetime-medal{--medal-size:44px}
+.recognition-champion-honors{padding:6px 8px;border-bottom:1px solid var(--ui-line)}
+.recognition-medal-collection{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.recognition-medal-item{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--ui-text)}
+@media(max-width:360px){.champion-team-medal{--medal-size:30px}.champion-team-label{gap:2px}}

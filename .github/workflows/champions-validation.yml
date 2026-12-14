@@ -1,7 +1,7 @@
 name: Champions stable validation
 on:
   push:
-    branches: [feature/champions-stable, feature/champions-rewards, dev]
+    branches: [feature/champions-stable, feature/champions-rewards, feature/champions-reward-draft, feature/champions-medal-art, feature/champions-profile-scores, dev]
   workflow_dispatch:
 jobs:
   validate:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/champions.test.js tests/champions-day.test.js tests/champions-bots.test.js tests/accounts.test.js
+      - run: node --test tests/champions.test.js tests/champions-day.test.js tests/champions-bots.test.js tests/accounts.test.js tests/recognition.test.js
       - run: npm run audit:architecture
       - run: node scripts/champions-benchmark.js
 
