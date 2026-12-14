@@ -1,0 +1,5 @@
+# Round combat evidence
+
+Detailed is the default human event feed; Essential is optional and Verbose adds windups, release attempts, blocked effects and credited module contributions. Completed rounds can be reviewed through the existing combat breakdown and advanced match panels. Server logs are RAM-only, participant-authorized, and expire one hour after each round completes; a 256-round / 24 MiB archive cap may evict older entries earlier. Local Solo logs are in-memory only and limited to 32 rounds, with the same expiry. At most 1,200 events per round; periodic effects are grouped in one-second buckets and omitted events are reported. No raw events are included in permanent match history, exports or developer telemetry. The reference agent reads full verbose logs once per newly completed round, produces bounded evidence digests, and uses them for its existing consolidated feedback. No new tasks, credits, or increased dispatch quotas.
+
+Do not treat missing counters, a cast release, or a projectile miss alone as proof of cause. Round ledger totals remain authoritative. Server restarts clear the temporary archive.

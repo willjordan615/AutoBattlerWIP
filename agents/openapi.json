@@ -2848,6 +2848,164 @@
           }
         }
       }
+    },
+    "/api/agent/v1/combat-logs": {
+      "get": {
+        "summary": "List your retained completed round logs",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Round references expire at most one hour after completion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "matchId": {
+                            "type": "string"
+                          },
+                          "round": {
+                            "type": "integer"
+                          },
+                          "expiresAt": {
+                            "type": "integer"
+                          },
+                          "eventCount": {
+                            "type": "integer"
+                          },
+                          "dropped": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/combat-log": {
+      "get": {
+        "summary": "Read full verbose events for an authorized completed round",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "matchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "round",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chronological observed events; periodic effects are aggregated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "round": {
+                      "type": "integer"
+                    },
+                    "duration": {
+                      "type": "number"
+                    },
+                    "expiresAt": {
+                      "type": "integer"
+                    },
+                    "dropped": {
+                      "type": "integer"
+                    },
+                    "fighters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "t": {
+                            "type": "number"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "targetId": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "ability": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "bonus": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "count": {
+                            "type": "integer"
+                          },
+                          "until": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unavailable, expired, or not a participant"
+          }
+        }
+      }
     }
   }
 }

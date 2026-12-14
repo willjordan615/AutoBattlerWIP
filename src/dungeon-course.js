@@ -69,7 +69,7 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
 }
 export function stepCourse(run){
  if(run.status!=='exploring')return run.status;
- const b=run.battle,party=b.units.filter(u=>u.owner===0);
+ const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null);
  const before=new Map(party.map(u=>[u.id,{x:u.x,y:u.y}]));
  // Observe perception before movement and after the real shared combat tick.
  for(const u of party)if(u.hp>0)for(const e of perceivedOpponents(b,u))run.discovered.add(e.id);
