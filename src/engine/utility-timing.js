@@ -2,7 +2,6 @@
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
 import {routeAppraisalEnabled,needsEngagementRoute,cachedEngagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
 import {groundDanger,terrainUtilityClear} from './terrain-mobility.js?v=engine-360-r16';
-import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {distance,movementLine,projectileLine,clearLine,attackLine,clamp,segmentCircleHit} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 
