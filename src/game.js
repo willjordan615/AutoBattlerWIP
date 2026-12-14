@@ -20,7 +20,7 @@ import {analyticsPreference,createPlayAnalytics} from './play-analytics.js?v=202
 import {loadGuest} from './guest-client.js?v=2026-12-13-headwear-fit-612';
 import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from './solo-storage.js?v=2026-12-13-headwear-fit-612';
 import {setupHistory} from './history-client.js?v=2026-12-13-headwear-fit-612';
-import {createChampionsUI} from './champions-client.js?v=2026-12-13-headwear-fit-612';
+import {createChampionsUI} from './champions-client.js?v=2026-12-13-headwear-fit-612&reward=1';
 import {setupAccounts} from './account-client.js?v=2026-12-13-headwear-fit-612';
 import {ARENA_HEADROOM,loadSettings,renderProfile,arenaPoint,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-13-headwear-fit-612';
 import {createSettingsUI} from './settings-ui.js?v=2026-12-13-headwear-fit-612';
