@@ -28,19 +28,21 @@ export function createCycleBudget(db,firstEnd){
  billingPeriod(firstEnd,Date.parse(firstEnd)-1);
  db.exec('CREATE TABLE IF NOT EXISTS support_cycle_budget (ticket TEXT PRIMARY KEY, at INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS support_cycle_budget_at ON support_cycle_budget(at)');
  const existing=db.prepare('SELECT 1 FROM support_cycle_budget WHERE ticket=?');
- const count=db.prepare('SELECT count(*) AS n FROM support_cycle_budget WHERE at>=? AND at<?');
- const insert=db.prepare('INSERT INTO support_cycle_budget(ticket,at) VALUES(?,?)');
+ if(!db.prepare('PRAGMA table_info(support_cycle_budget)').all().some(c=>c.name==='weight'))db.exec('ALTER TABLE support_cycle_budget ADD COLUMN weight INTEGER NOT NULL DEFAULT 1');
+ const count=db.prepare('SELECT coalesce(sum(weight),0) AS n FROM support_cycle_budget WHERE at>=? AND at<?');
+ const insert=db.prepare('INSERT INTO support_cycle_budget(ticket,at,weight) VALUES(?,?,?)');
  // Caller holds the same BEGIN IMMEDIATE transaction as the dispatch ledger.
- function reserve(ticket,now){
+ function reserve(ticket,now,weight=1){
+  if(!Number.isInteger(weight)||weight<1||weight>2)throw Error('Invalid support reservation weight');
   const {start,end,limit}=billingPeriod(firstEnd,now);
   const used=count.get(start,end).n;
   const result=(allowed,reason,n=used)=>({allowed,reason,used:n,limit,end});
   if(existing.get(ticket))return result(false,'duplicate');
-  if(used>=limit)return result(false,'billing_period');
-  if(count.get(now-7*DAY,now+1).n>=5)return result(false,'rolling_week');
-  if(count.get(now-DAY,now+1).n>=2)return result(false,'rolling_day');
-  insert.run(ticket,now);
-  return result(true,null,used+1);
+  if(used+weight>limit)return result(false,'billing_period');
+  if(count.get(now-7*DAY,now+1).n+weight>5)return result(false,'rolling_week');
+  if(count.get(now-DAY,now+1).n+weight>2)return result(false,'rolling_day');
+  insert.run(ticket,now,weight);
+  return result(true,null,used+weight);
  }
  return {reserve};
 }
