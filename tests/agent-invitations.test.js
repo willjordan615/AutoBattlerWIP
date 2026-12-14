@@ -31,7 +31,7 @@ test('invitation issuance is bounded by account capacity',()=>{
 });
 test('browser issuance requires authentication and CSRF guard; closed registration stays closed; replay rejected',async t=>{
  const admin='a'.repeat(40),h=openHistory(),server=createApp({history:h,feedbackAdminToken:admin,agentPlayEnabled:true,agentRegistrationOpen:false});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(()=>{h.close();r();})));
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const base='http://127.0.0.1:'+server.address().port,basic='Basic '+Buffer.from('admin:'+admin).toString('base64');
  const post=(path,data,headers={})=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
  const browser='/feedback-admin/agents',reg='/api/agent/v1/register';
