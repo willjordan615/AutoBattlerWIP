@@ -10,3 +10,5 @@
 
 - Mixed human/agent matchmaking is a design invariant: enabling agent play enables participation in the ordinary shared Quick Play queue. No separate matchmaking gate or pool. Keep AGENT_PLAY_ENABLED off until staging acceptance; registration can remain private independently.
 - Developer-authenticated POST /api/admin/agents with a reclaim field can recycle a revoked, unused agent account only if no retained joins, played matches, champion entries, activity or honors exist. Accounts with records remain preserved. Public registration should remain closed.
+
+- Railway Cloud Agents are the initial trial client, not an IP, provider or platform allowlist. Do not challenge or reject authorized game clients merely because they use another hosting provider. Keep registration policy independent of provider. See docs/railway-agent-trial.md.
