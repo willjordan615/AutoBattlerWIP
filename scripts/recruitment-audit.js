@@ -7,7 +7,7 @@ const count=()=>({turns:0,offered:0,recruited:0,replaced:0,upgraded:0});
 export function auditOffers(samples=2000){
  let boards=0,withRecruit=0,recruits=0;const seats=Array.from({length:4},count);
  for(let seed=1;seed<=samples;seed++){
-  const m=createMatch(undefined,seed);draftPool(m);boards++;const n=m.draft.pool.filter(c=>c.kind==='unit').length;
+  const m=createMatch(undefined,Math.imul(seed,0x9e3779b9)>>>0);draftPool(m);boards++;const n=m.draft.pool.filter(c=>c.kind==='unit').length;
   withRecruit+=Number(n>0);recruits+=n;
   while(m.phase==='draft'){const i=m.draft.order[m.draft.turn],p=m.players[i],r=seats[m.draft.turn];r.turns++;r.offered+=Number(m.draft.pool.some(c=>c.kind==='unit'&&legal(p,c)));
    const pick=chooseCpuDraft(m,i);r.recruited+=Number(pick.card.kind==='unit');assign(m,i,pick.card.uid,pick.chassisIndex,pick.passiveSlot,pick);
@@ -18,7 +18,7 @@ export function auditOffers(samples=2000){
 export function auditMatches(samples=24,maxRounds=40){
  const byRoundSize={},finalSize={},pickCounts=count();let completed=0,unfinished=0;
  for(let seed=1;seed<=samples;seed++){
-  const m=createMatch(undefined,seed);draftPool(m);
+  const m=createMatch(undefined,Math.imul(seed,0x9e3779b9)>>>0);draftPool(m);
   while(m.phase!=='finished'&&m.round<=maxRounds){
    while(m.phase==='draft'){
     const i=m.draft.order[m.draft.turn],p=m.players[i];pickCounts.turns++;
