@@ -5,6 +5,7 @@ import {cardDetail,cardSummary,SUMMARIES} from './module-info.js?v=engine-360-r1
 import {CHASSIS} from './simulation.js?v=engine-360-r16';
 const rewardCards=new Map(catalog.filter(c=>c.kind!=='unit').map(c=>[c.key,c]));
 const cleanName=name=>name.replace(/^(Attack|Targeting|Tactics|Utility|Morphology|Passive): /,'');
+const medalFor=placement=>placement===1?'gold':placement===2?'silver':placement===3?'bronze':'participant';
 const kindLabels={attack:'Attack',target:'Tactics',utility:'Utility',passive:'Passive',morphology:'Morphology'};
 export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPreview=()=>{},onRequestClose=null}){
  const body=document.getElementById('championsEntries'),status=document.getElementById('championsStatus');
@@ -25,7 +26,7 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
   if(current){
    const row=el('div','','champion-selected-team');row.dataset.nominated=String(value.nomination===current.id);
    row.append(el('p',(current.id===value.nomination?'Nominated · ':current.state==='entered'?'Entered · ':'')+current.rounds+' rounds · '+new Date(current.earnedAt).toLocaleDateString(),'muted'));
-   if(current.contestBadges?.length){const honors=el('div','','champion-contest-badges');honors.setAttribute('role','group');honors.setAttribute('aria-label','Champions Arena contest records');for(const record of current.contestBadges){const badge=el('span','('+record.wins+')','champion-contest-badge');badge.title=record.eventId+' · '+record.wins+' wins of '+record.played;badge.setAttribute('aria-label',badge.title);honors.append(badge);}row.append(honors);}
+   if(current.contestBadges?.length){const honors=el('div','','champion-contest-badges');honors.setAttribute('role','group');honors.setAttribute('aria-label','Champions Arena contest records');const count=current.contestBadges.length;honors.append(el('span',count+' '+(count===1?'badge':'badges'),'champion-badge-count'));for(const record of current.contestBadges){const medal=medalFor(record.placement),badge=el('span','('+record.wins+')','champion-contest-badge');badge.dataset.medal=medal;badge.title=record.eventId+' · '+record.wins+' wins of '+record.played+(record.placement?' · #'+record.placement+' · '+medal:' · Placement unavailable');badge.setAttribute('aria-label',badge.title);honors.append(badge);}row.append(honors);}
    const fighters=el('div','','champion-fighter-tabs');for(const [slot,c] of current.squad.entries()){const b=el('button',String(slot+1)+'. '+c.type,'secondary');b.type='button';b.dataset.art=c.type;b.setAttribute('aria-pressed',String(slot===fighter));b.onclick=()=>selectFighter(slot);fighters.append(b);}row.append(fighters);
    const chips=el('div','','champion-module-chips'),counts=new Map();for(const mod of current.squad[fighter].modules||[]){const key=mod.key||mod.name,old=counts.get(key);counts.set(key,{mod,n:(old?.n||0)+1});}for(const {mod,n} of counts.values()){const label=(mod.name||mod.key).replace(/^(Attack|Targeting|Tactics|Utility|Morphology|Passive): /,'')+(n>1?' ×'+n:'');chips.append(moduleChip(mod.key||'',label,mod.kind));}if(!counts.size)chips.append(el('span','Starting fighter','muted'));row.append(chips);
    const actions=el('div','','champion-stable-actions');

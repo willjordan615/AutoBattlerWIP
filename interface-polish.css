@@ -672,3 +672,10 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* One compact win-count medallion per completed Champions contest. */
 .champion-contest-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.champion-contest-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:20px;padding:1px 4px;border:1px solid var(--ui-gold);border-radius:10px;background:var(--surface-grain),var(--ui-control);color:#e4c88c;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;box-shadow:var(--ui-bevel)}
+
+/* Medal color denotes final placement, not number of series won. */
+.champion-badge-count{font-size:10px;color:var(--ui-muted);font-weight:650;margin-right:2px}
+.champion-contest-badge[data-medal=gold]{border-color:#e5c16d;color:#ffe29d;background:var(--surface-grain),linear-gradient(150deg,#64512d,#302b20)}
+.champion-contest-badge[data-medal=silver]{border-color:#b9c4ce;color:#e5edf5;background:var(--surface-grain),linear-gradient(150deg,#535f69,#292f35)}
+.champion-contest-badge[data-medal=bronze]{border-color:#c88f64;color:#f6c69d;background:var(--surface-grain),linear-gradient(150deg,#624634,#302921)}
+.champion-contest-badge[data-medal=participant]{border-color:#7d898b;color:#cbd3d2;background:var(--surface-grain),linear-gradient(150deg,#3a4445,#262d30)}
