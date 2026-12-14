@@ -1,3 +1,4 @@
+import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
 import {readEquippedArena} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
@@ -19,7 +20,7 @@ export class QuickClient{
   const started=performance.now();
   const res=await this.fetcher('./api/quick/'+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});
   if(!res.headers.get('content-type')?.includes('application/json')){const e=Error(res.status===404?'Quick Play requires the hosted multiplayer server.':'Quick Play temporarily unavailable');e.status=res.status;throw e;}
-  const json=await res.json();if(!res.ok){const e=Error(json.error||'Quick Play unavailable');e.status=res.status;throw e;}if(/^(state(?:\?|$)|join$|pick$|ready$)/.test(path))this.lastLatencyMs=Math.max(0,performance.now()-started);return json;
+  const json=await res.json();if(!res.ok){const e=Error(json.error||'Quick Play unavailable');e.status=res.status;throw e;}if(/^(state(?:\?|$)|join$|pick$|ready$)/.test(path))this.lastLatencyMs=Math.max(0,performance.now()-started);return presentPublicNames(json);
  }
  async leavePending(){const id=pendingLeave();if(!id)return;try{await this.request('leave','POST',undefined,id);}catch(e){if(e.status!==401)throw e;}if(pendingLeave()===id)saveLeave(null);}
  async lookup(){await this.leavePending();return (await this.request('recover','GET',undefined,null)).token||null;}

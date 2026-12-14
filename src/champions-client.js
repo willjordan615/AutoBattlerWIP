@@ -1,3 +1,4 @@
+import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
 // Server-authoritative stable, staged in the existing arena viewport.
 import {moduleChip,applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-recruit-catchup-614';
 import {catalog} from './headless.js?v=engine-360-r16';
@@ -12,7 +13,7 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
  let revision=0,busy=false,active=false,data=null,selected=null,fighter=0;
  const el=(tag,label,cls)=>{const n=document.createElement(tag);n.textContent=label;if(cls)n.className=cls;return n;};
  const entry=()=>data?.entries.find(e=>e.id===selected)||(data?.candidate?.id===selected?data.candidate:null);
- async function request(payload){const res=await fetch('./api/champions',{method:payload?'POST':'GET',...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{}),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});const value=await res.json();if(!res.ok)throw Error(value.error||'Champions stable unavailable');return value;}
+ async function request(payload){const res=await fetch('./api/champions',{method:payload?'POST':'GET',...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{}),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});const value=await res.json();if(!res.ok)throw Error(value.error||'Champions stable unavailable');return presentPublicNames(value);}
  function selectFighter(slot){if(!entry()?.squad[slot])return;fighter=slot;show(data,revision);}
  function show(value,seq){
   if(!active||seq!==revision)return;data=value;

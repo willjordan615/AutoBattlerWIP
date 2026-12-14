@@ -1,3 +1,4 @@
+import {presentPublicNames} from './public-player-names.js?v=public-alias-1';
 import {championMedal} from './champion-medal.js?v=champion-medal-1';
 const HONORS={'well-played':'Well Played','clever-build':'Clever Build','worthy-rival':'Worthy Rival','looking-sharp':'Looking Sharp'};
 export function highlightText(h){
@@ -109,7 +110,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   const res=await request('/api/recognition'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(res.status===401)return null;
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||'Recognition unavailable');}
-  return res.json();
+  return presentPublicNames(await res.json());
  }
  function renderHonors(honors,champions){
   rows.replaceChildren();
@@ -268,7 +269,7 @@ export function createRecognitionUI({doc=document,request=globalThis.fetch,prepa
   try{
    const response=await request('/api/history',{cache:'no-store'});
    if(!response.ok)throw Error();
-   const history=await response.json();
+   const history=presentPublicNames(await response.json());
    if(token===profileRequest&&profileMode==='self'&&dialog.open)stats.textContent=history.enabled?history.totals.matches+' matches · '+history.totals.wins+' wins · '+history.totals.rounds+' rounds':'Quick Play history off (enable in Options).';
   }catch{if(token===profileRequest&&profileMode==='self'&&dialog.open)stats.textContent='Match statistics unavailable.';}
  };

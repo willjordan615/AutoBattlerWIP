@@ -1,3 +1,4 @@
+import {presentPublicNames} from './public-player-names.js?v=public-alias-1';
 // Scheduled Champions Day spectator: uses the same simulation and arena renderer as normal combat.
 import {championBattle,championRoundWinner,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-13-recruit-catchup-614';
 import {STEP,tick,radiusOf} from '../simulation.js?v=engine-360-r16';
@@ -139,7 +140,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    const started=performance.now(),params=new URLSearchParams();if(liveFeed)params.set('live','1');if(watch!==null)params.set('watch',String(watch));else if(lane!==null||autoLane!==null)params.set('lane',String(lane??autoLane));
    const response=await fetch('./api/champions/day?'+params,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
    if(!response.ok)throw Error('Champion replay unavailable');
-   const value=await response.json();if(seq!==generation||!enabled)return;
+   const value=presentPublicNames(await response.json());if(seq!==generation||!enabled)return;
    if(value.active&&automatic()){
     const choices=autoCandidates(value),actual=value.playback?.lane;
     if(autoLane===null&&choices.length){autoLane=randomLane(choices);if(actual!==autoLane){schedule(0);return;}}
