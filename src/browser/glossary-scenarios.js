@@ -2,7 +2,7 @@
 import {catalog,createMatch,assign} from '../headless.js?v=engine-360-r16';
 import {ARENAS,makeChassis,spawn,stats,tick,STEP,bound,startAttack} from '../simulation.js?v=engine-360-r16';
 import {spawnProjectileVolley} from '../engine/projectiles.js?v=engine-360-r16';
-import {cardDetail,cardSummary} from '../module-info.js?v=engine-360-r16';
+import {cardDetail,cardSummary} from '../module-info.js?v=engine-360-r16&recruit=1';
 export const GROUPS={unit:'Recruits',attack:'Attack',utility:'Active utility',passive:'Passive utility',target:'Tactics',morphology:'Morphology'};
 export const entries=catalog.map(card=>({...card,id:card.kind+':'+card.key,title:card.name.replace(/^(Attack|Utility|Tactics|Morphology): /,''),summary:cardSummary(card),detail:cardDetail(card)}));
 export const DUAL=new Set(['projectiles','piercing','area','range','velocity','ricochet']);

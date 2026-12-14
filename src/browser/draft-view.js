@@ -3,7 +3,7 @@ import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-13-headwear-fit-612
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip,assign} from '../headless.js?v=engine-360-r16';
 import {stats} from '../engine/stats.js?v=engine-360-r16';
-import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
+import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16&recruit=1';
 // Preview the authoritative assignment on an isolated, one-turn copy. Never
 // mutate the live match, consume its RNG, or run a combat simulation.
 const PREVIEW_STATS={hp:'HP',damage:'DMG',defense:'DEF',speed:'Speed',range:'Range',rate:'Interval',radius:'Size',projectiles:'Shots',piercing:'Pierce',area:'Area',knockback:'Knockback'};

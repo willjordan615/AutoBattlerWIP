@@ -52,11 +52,11 @@ import {drawArena} from './browser/arena-renderer.js?v=2026-12-13-headwear-fit-6
 import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-13-headwear-fit-612';
 import {createPortraitCamera,portraitBacking} from './browser/portrait-camera.js?v=2026-12-13-headwear-fit-612';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-13-headwear-fit-612';
-import {renderDraftView,renderSquadView,renderOpponentBuilds,draftScoutOrder,nextDraftScoutSeat} from './browser/draft-view.js?v=2026-12-13-headwear-fit-612';
+import {renderDraftView,renderSquadView,renderOpponentBuilds,draftScoutOrder,nextDraftScoutSeat} from './browser/draft-view.js?v=2026-12-13-headwear-fit-612&recruit=1';
 import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-headwear-fit-612';
 import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-13-headwear-fit-612';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-13-headwear-fit-612';
-import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-13-headwear-fit-612';
+import {createGlossaryPlayer} from './browser/glossary-page.js?v=2026-12-13-headwear-fit-612&recruit=1';
 import {createRecognitionUI} from './browser/recognition-ui.js?v=champion-profile-scores-1';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 let menuDemo=null,recognitionUI=null,codexPlayer=null,codexFocus=null,sceneHandoff=null;

@@ -148,6 +148,7 @@ export const SUMMARIES={
 export function cardDetail(card){
  const key=card.kind+':'+card.key;
  const detail=DETAILS[key]||card.name;
+ if(card.kind==='unit')return detail+' Catch-up: if the previous round winner has more fighters than the lowest-placing surviving player, the next draft guarantees a random recruit. That player drafts first, but recruiting still costs one pick.';
  return (['coordinated','intercept'].includes(card.key)||Object.hasOwn(CAST_UTILITIES,card.key))&&card.kind==='utility'?detail:card.kind==='utility'?detail+' A second copy on the same fighter halves the cooldown without using another slot (maximum two copies).':
   card.kind==='attack'&&ATTACK_STAGES[card.key]?detail+' Category: '+ATTACK_STAGES[card.key].stage+'.':detail;
 }
