@@ -1159,11 +1159,38 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Joined observation, or support ticket wait/closed without a seat or charge",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Observation"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "wait",
+                            "closed"
+                          ]
+                        },
+                        "nextAt": {
+                          "type": "number"
+                        },
+                        "deadline": {
+                          "type": "number"
+                        },
+                        "serverNow": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -2470,7 +2497,7 @@
         "summary": "Check dispatched support ticket eligibility",
         "security": [
           {
-            "bearerAuth": []
+            "agentBearer": []
           }
         ],
         "requestBody": {

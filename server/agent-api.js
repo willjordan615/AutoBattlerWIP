@@ -75,7 +75,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
    if(!exact(v,['type'],['outfit','arena','supportTicket']))fail(400,'Invalid join fields');
    idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
    if(supportAccounts.has(a.id)!==Object.hasOwn(v,'supportTicket')||Object.hasOwn(v,'supportTicket')&&(typeof v.supportTicket!=='string'||! /^[a-f0-9]{48}$/.test(v.supportTicket)))fail(403,'Support ticket required or unavailable');
-   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);store.chargeJoin(a.id);return compact(s);
+   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null,v.supportTicket??null);if(v.supportTicket&&['wait','closed'].includes(s.status))return s;store.chargeJoin(a.id);return compact(s);
   }
   if(path==='ready'){if(!exact(v,['ready'],['type']))fail(400,'Invalid ready fields');return compact(service.ready(session(a.id),v,a.id));}
   if(path==='pick'){

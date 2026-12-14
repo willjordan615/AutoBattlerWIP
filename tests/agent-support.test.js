@@ -15,3 +15,13 @@ test('human departure drops support seats instead of creating an agent-only matc
 test('another human closes outstanding ticket without admitting another support agent',()=>{
  const {q,advance}=fixture();advance(30000);const {ticket}=q.supportWindow();q.join('rogue',{id:'a',agent:true},null,false,null,ticket);q.join('ranged',{id:'h2'});assert.equal(q.supportEligibility(ticket,'b').status,'closed');assert.equal(q.counts().queued,3);
 });
+
+test('simultaneous eligibility checks cannot turn second admission into a fatal rejection',()=>{
+ const {q,advance}=fixture();advance(30000);const {ticket}=q.supportWindow();
+ assert.equal(q.supportEligibility(ticket,'a').status,'join');
+ assert.equal(q.supportEligibility(ticket,'b').status,'join');
+ q.join('rogue',{id:'a',agent:true},null,false,null,ticket);
+ const delayed=q.join('ranged',{id:'b',agent:true},null,false,null,ticket);
+ assert.equal(delayed.status,'wait');assert.equal(delayed.nextAt-delayed.serverNow,15000);assert.equal(q.activeAgentCount(),1);
+ advance(15000);assert.equal(q.join('ranged',{id:'b',agent:true},null,false,null,ticket).status,'queued');assert.equal(q.activeAgentCount(),2);
+});
