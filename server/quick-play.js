@@ -107,7 +107,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
    else if(g.phase==='combat'&&t>=g.deadline){
     g.completedDraft=copy(g.match.draft);g.result=completeCombat(g.match,g.battle);g.battle=null;g.replay=null;
     g.phase=g.match.phase==='finished'?'finished':'results';g.deadline=t+rules.resultMs;g.revision++;
-    if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}g.draftChoices=[];for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined,outfit:human.cosmetics});}catch{console.error('Match history write failed');}}}}
+    if(g.phase==='finished'){g.finishedAt=t;try{arenaHosting.completed(g.humans.flatMap((h,i)=>h?.guestId&&!h.left&&i!==g.arenaHost.seat?[h.guestId]:[]));}catch{console.error('Arena hosting fairness write failed');}try{onMatchFinished({matchId:g.id,match:g.match,draftChoices:g.draftChoices,participants:g.humans.flatMap(h=>h?.guestId&&!h.left&&!h.agent?[{id:h.guestId,seat:h.seat,joinedAt:h.joined,shareDraftStats:h.shareDraftStats}]:[])});}catch{console.error('Match recognition write failed');}g.draftChoices=[];for(const human of g.humans){if(human?.guestId&&!human.left){try{onFinished({guestId:human.guestId,matchId:g.id,match:g.match,seat:human.seat,joinedAt:human.joined,outfit:human.cosmetics});}catch{console.error('Match history write failed');}}}}
    }else if(g.phase==='results'&&t>=g.deadline){
     g.phase='draft';g.turnStart=null;g.revision++;advanceDraft(g,t);
    }
@@ -119,12 +119,14 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));
-  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,...(g.phase==='intro'?{openingAt:g.openingAt}:{}),arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
+  const out={status:'matched',connectionRef:s.connectionRef,revision:g.revision,seat:s.seat,phase:g.phase,serverNow:t,turn,clocks,missed:g.missed.slice(),deadline:g.phase==='draft'&&turn!==null?g.turnStart+allowance(g,turn):g.deadline,startedAt:g.startedAt,...(g.phase==='intro'?{openingAt:g.openingAt}:{}),arenaHost:copy(g.arenaHost),humans:g.humans.map(x=>Boolean(x&&!x.left)),agents:g.humans.map(x=>Boolean(x?.agent&&!x.left)),outfits:g.humans.map(x=>x?.cosmetics?copy(x.cosmetics):null)};
   if(g.phase==='finished')out.completedMatchId=g.id;
   if(g.phase==='draft'&&turn===s.seat){out.draftIntent=g.intent?copy(g.intent):null;out.draftIntentSeq=g.intentSeq;}
   if(revision!==g.revision)Object.assign(out,{match:g.phase==='combat'?copy(g.replay):publicMatch(g.match),types:[...g.types],completedDraft:copy(g.completedDraft),result:copy(g.result)});
   return out;
  }
+ function activeAgentCount(){return [...sessions.values()].filter(s=>s.agent&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished')).length;}
+ function agentSession(id){pump();return [...sessions.values()].reverse().find(s=>s.agent&&s.guestId===id&&!s.left)?.id??null;}
  function hasActiveGuest(id){return [...sessions.values()].some(s=>s.guestId===id&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));}
  function join(type,guest,outfit=null,shareDraftStats=false,arena=null){
   const arenaEquipment=validateArenaEquipment(arena);if(!arenaEquipment)fail(400,'Invalid arena cosmetic');
@@ -134,7 +136,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   pump();
   if(guest&&hasActiveGuest(guest.id))fail(409,'This guest is already queued or playing. Return to your original tab.');
   if(sessions.size>=rules.maxSessions||games.size>=rules.maxMatches)fail(503,'Quick Play is busy');
-  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
+  const t=now(),id=makeToken(),s={id,connectionRef:randomBytes(6).toString('hex'),type,guestId:guest?.id,guestName:guest?.name,agent:guest?.agent===true,shareDraftStats:shareDraftStats===true,cosmetics,arenaEquipment,joined:t,lastSeen:t,game:null,seat:null,left:false,ready:false};
   sessions.set(id,s);if(!queue.length)queueDeadline=t+rules.queueMs;queue.push(s);pump();
   return {token:id,...state(s)};
  }
@@ -191,5 +193,5 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   })};
  }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }

@@ -12,7 +12,7 @@ export function validateArenaEquipment(v){
 const misses=n=>Number.isSafeInteger(n)?Math.max(0,Math.min(MAX_MISSES,n)):0;
 export function pickArenaHost(humans,players,weights,draw=randomInt){
  // Integer tickets: human base 4, +4 per miss; bot base 1.
- const w=humans.map(h=>h?4*(1+(h.guestId?misses(weights.misses(h.guestId)):0)):1),total=w.reduce((a,b)=>a+b,0);
+ const w=humans.map(h=>h?.agent?1:h?4*(1+(h.guestId?misses(weights.misses(h.guestId)):0)):1),total=w.reduce((a,b)=>a+b,0);
  let ticket=draw(total);
  if(!Number.isInteger(ticket)||ticket<0||ticket>=total)throw Error('Invalid host lottery draw');
  let seat=0;while(ticket>=w[seat])ticket-=w[seat++];

@@ -2,6 +2,7 @@ import {CHAMPION_LANES} from '../src/champions-match.js';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {validFeedbackToken,validFeedbackBasic} from './feedback.js';
+import {createAgentApi} from './agent-api.js';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
@@ -30,9 +31,11 @@ async function body(req){
  for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
 }
-export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN}={}){
+export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1'}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
- const accounts=history.accounts,presence=createPresence();
+ const accounts=history.accounts,presence=createPresence(),agentPresence=createPresence();
+ const agentApi=createAgentApi({history,service,enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,presence:agentPresence});
+ history.championsDay.setExternalAgentsEnabled(agentPlayEnabled);
  let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0,auth:0};
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
  const viewerEnabled=feedbackCredentialsDistinct&&typeof feedbackAdminToken==='string'&&feedbackAdminToken.length>=32&&feedbackAdminToken.length<=505;
@@ -100,6 +103,25 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     res.writeHead(200,{...headers,'Content-Type':MIME[extname(file)],'X-Robots-Tag':'noindex, nofollow','Vary':'Authorization'});
     return res.end(req.method==='HEAD'?undefined:data);
    }
+   if(path.startsWith('/api/agent/v1/')){
+    const action=path.slice('/api/agent/v1/'.length);
+    if(action==='feedback'&&req.method==='POST')feedbackBudget('agent',10);
+    const result=await agentApi.handle(action,req,body);
+    return json(res,action==='register'?201:200,result);
+   }
+   if(path==='/api/admin/agents'){
+    if(!feedbackCredentialsDistinct||!validFeedbackToken(req.headers.authorization,feedbackAdminToken))throw new QuickError(401,'Developer authorization required');
+    feedbackBudget('admin',30);
+    if(req.method==='GET')return json(res,200,{agents:history.agents.list(),activeSeats:service.activeAgentCount(),presence:agentPresence.count()});
+    if(req.method==='POST'){const v=await body(req);if(Object.keys(v).length!==1||!agentApi.revoke(v.revoke))throw new QuickError(404,'Agent unavailable');return json(res,200,{ok:true});}
+    return json(res,405,{error:'Method not allowed'});
+   }
+   if(path==='/llms.txt'||path==='/agents'||path==='/agents/'||path==='/agents/SKILL.md'||path==='/agents/openapi.json'||path==='/agents/reference.mjs'){
+    if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
+    const docs={'/llms.txt':'llms.txt','/agents':'index.html','/agents/':'index.html','/agents/SKILL.md':'SKILL.md','/agents/openapi.json':'openapi.json','/agents/reference.mjs':'reference.mjs'};
+    const file=docs[path],data=await readFile(new URL('../agents/'+file,import.meta.url));
+    res.writeHead(200,{...headers,'Content-Type':file.endsWith('.html')?MIME['.html']:file.endsWith('.json')?MIME['.json']:'text/plain; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:data);
+   }
    if(path==='/api/feedback'||path==='/api/agents/feedback'||path==='/api/admin/feedback'){
     if(path==='/api/admin/feedback'){
      if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
@@ -160,7 +182,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    // Public aggregate only: no identities, session references or queue deadline.
    if(path==='/api/recognition/queue'&&req.method==='GET')return queueStream(req,res);
-   if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),tips:history.draftInsights.tips()});}
+   if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),agentPopulation:agentPresence.count(),tips:history.draftInsights.tips()});}
    if(path==='/api/recognition/profile'&&req.method==='GET'){
     const value=history.recognition.publicProfile(url.searchParams.get('handle'));
     return value?json(res,200,value):json(res,404,{error:'Profile private or unavailable'});

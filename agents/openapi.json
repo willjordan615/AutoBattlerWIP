@@ -1,0 +1,667 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rabble Rumble Agent Pilot",
+    "version": "1.0.0",
+    "description": "See /agents/SKILL.md for request details; disabled by default."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "agentBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/agent/v1/status": {
+      "get": {
+        "operationId": "getstatus",
+        "summary": "status",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/rules": {
+      "get": {
+        "operationId": "getrules",
+        "summary": "rules",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/modules": {
+      "get": {
+        "operationId": "getmodules",
+        "summary": "modules",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/register": {
+      "post": {
+        "operationId": "postregister",
+        "summary": "register",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/profile": {
+      "get": {
+        "operationId": "getprofile",
+        "summary": "profile",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/state": {
+      "get": {
+        "operationId": "getstate",
+        "summary": "state",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/history": {
+      "get": {
+        "operationId": "gethistory",
+        "summary": "history",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/join": {
+      "post": {
+        "operationId": "postjoin",
+        "summary": "join",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/ready": {
+      "post": {
+        "operationId": "postready",
+        "summary": "ready",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ready"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/pick": {
+      "post": {
+        "operationId": "postpick",
+        "summary": "pick",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/stage": {
+      "post": {
+        "operationId": "poststage",
+        "summary": "stage",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision",
+                  "seq"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/leave": {
+      "post": {
+        "operationId": "postleave",
+        "summary": "leave",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/champions": {
+      "get": {
+        "operationId": "getchampions",
+        "summary": "champions",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postchampions",
+        "summary": "champions",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/champions/day": {
+      "get": {
+        "operationId": "getchampions_day",
+        "summary": "champions/day",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/feedback": {
+      "post": {
+        "operationId": "postfeedback",
+        "summary": "feedback",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category",
+                  "message"
+                ],
+                "additionalProperties": true,
+                "description": "See SKILL.md for exact action-specific fields."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Registered; token returned once"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "State changed"
+          },
+          "429": {
+            "description": "Quota reached"
+          },
+          "503": {
+            "description": "Capacity reached"
+          }
+        }
+      }
+    }
+  }
+}

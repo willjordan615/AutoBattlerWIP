@@ -1,0 +1,92 @@
+import {catalog,legal,canEquip} from '../src/headless.js';
+import {CHASSIS,DURATION} from '../src/simulation.js';
+import {cardSummary,cardDetail} from '../src/module-info.js';
+import {summarizeMatch} from '../src/match-summary.js';
+import {RULES,QuickError} from './quick-play.js';
+import {AGENT_LIMITS,isAgentId} from './agent-players.js';
+const fail=(s,m)=>{throw new QuickError(s,m);};
+const exact=(v,required,optional=[])=>v&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
+const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+const cardInfo=c=>({...c,summary:cardSummary(c),description:cardDetail(c)});
+const version='1';
+export function agentCatalog(){return {apiVersion:version,chassis:CHASSIS,modules:catalog.map(cardInfo)};}
+export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.']};}
+function compact(state){
+ const m=state.match;
+ const out={status:state.status,serverNow:state.serverNow};
+ if(state.status==='queued')return {...out,queueCount:state.queueCount,queueDeadline:state.queueDeadline,readyCount:state.readyCount,ready:state.ready,type:state.type};
+ const base={...out,seat:state.seat,phase:state.phase,revision:state.revision,turn:state.turn,deadline:state.deadline,clocks:state.clocks,agents:state.agents,arena:state.arenaHost?.selection};
+ if(!m)return base;
+ const players=m.players.map((p,i)=>({seat:i,name:p.name,hp:p.hp,squad:p.squad.map(u=>({type:u.type,mods:u.mods,passives:u.passives,modules:u.modules,tactics:u.tactics}))}));
+ const own=m.players[state.seat];
+ const choices=state.phase==='draft'&&state.turn===state.seat&&own?m.draft.pool.filter(c=>legal(own,c)).map(c=>({...cardInfo(c),slots:c.kind==='unit'?[0]:own.squad.flatMap((u,i)=>canEquip(u,c)?[i]:[]),passiveSlots:[0,1]})):[];
+ const recent=m.history?.at(-1);
+ return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
+}
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,presence,now=Date.now}){
+ const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
+ function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
+  if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
+  if(kind==='auth'){if(++badAuth>60)fail(429,'Authentication rate limited');return;}
+  const n=(perAgent.get(id)||0)+1;perAgent.set(id,n);if(n>150||++global>400)fail(429,'Agent request quota reached');
+ }
+ const stable=id=>({...history.champions.read(id),nomination:history.championsDay.nomination(id),lastEvent:history.championsDay.latestCompleted(id),rewards:history.championsDay.rewards(id)});
+ const session=id=>{const s=service.agentSession(id);if(!s)fail(409,'No match session; join Quick Play');return s;};
+ const idle=id=>{if(service.hasActiveGuest(id))fail(409,'Finish or leave your match first');};
+ async function handle(path,req,readBody){
+  const method=req.method;
+  if(path==='status'&&method==='GET')return {enabled,registrationOpen:enabled&&registrationOpen,limits:AGENT_LIMITS,apiVersion:version};
+  if(path==='rules'&&method==='GET')return agentRules();
+  if(path==='modules'&&method==='GET')return agentCatalog();
+  if(!enabled)fail(404,'Agent play unavailable');
+  if(path==='register'&&method==='POST'){
+   if(!registrationOpen)fail(403,'Agent registration closed');rate('register');const v=await readBody(req);
+   if(!exact(v,['name'])||typeof v.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(v.name))fail(400,'Use a 3–16 character agent name');
+   const a=store.register(v.name);if(!a)fail(503,'Agent capacity reached');history.set(a.id,true);return a;
+  }
+  let a=store.authenticate(req.headers.authorization);if(!a){rate('auth');fail(401,'Agent authorization required');}
+  rate('agent',a.id);presence.touch(a.id);
+  if(method==='GET'){
+   if(path==='profile')return {id:a.id,name:a.name,source:'agent'};
+   if(path==='state'){const id=service.agentSession(a.id);return id?compact(service.get(id,undefined,a.id)):{status:'idle'};}
+   if(path==='history')return history.read(a.id);
+   if(path==='champions')return stable(a.id);
+   if(path==='champions/day'){const v=history.championsDay.view(a.id);return {active:v.active,serverNow:v.serverNow,eventId:v.eventId,ends:v.ends,own:v.own,standings:v.standings,nextOwnAt:v.nextOwnAt};}
+   fail(404,'Unknown agent endpoint');
+  }
+  if(method!=='POST')fail(405,'Method not allowed');
+  const v=await readBody(req);
+  // Recheck after asynchronous body reads so a revoked key cannot race a mutation.
+  a=store.authenticate(req.headers.authorization);if(!a)fail(401,'Agent authorization required');
+  if(path==='join'){
+   if(!exact(v,['type'],['outfit','arena']))fail(400,'Invalid join fields');
+   idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
+   const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null);store.chargeJoin(a.id);return compact(s);
+  }
+  if(path==='ready'){if(!exact(v,['ready'],['type']))fail(400,'Invalid ready fields');return compact(service.ready(session(a.id),v,a.id));}
+  if(path==='pick'){
+   if(!(exact(v,['revision','skip'])&&v.skip===true)&&!exact(v,['revision','uid','slot','passiveSlot']))fail(400,'Invalid pick fields');
+   return compact(service.pick(session(a.id),v,a.id));
+  }
+  if(path==='stage'){return service.stage(session(a.id),v,a.id);}
+  if(path==='leave'){if(!exact(v,[]))fail(400,'Expected empty body');return service.leave(session(a.id),a.id);}
+  if(path==='feedback'){const r=history.feedback.submit('agent',v);if(!r)fail(400,'Invalid feedback');return {ok:true};}
+  if(path==='champions'){
+   idle(a.id);
+   if(exact(v,['nominate'])&&(v.nominate===null||uid(v.nominate))){
+    if(v.nominate!==null&&!store.canNominate(a.id))fail(429,'Agent tournament nomination quota reached');
+    if(!history.championsDay.nominate(a.id,v.nominate))fail(404,'Eligible squad unavailable');
+   }else if(exact(v,['retire'])&&uid(v.retire)){
+    if(!history.champions.discard(a.id,v.retire))fail(404,'Eligible squad unavailable');
+   }else if(exact(v,['candidate','replace'])&&uid(v.candidate)&&(v.replace===null||uid(v.replace))){
+    const result=history.champions.accept(a.id,v.candidate,v.replace);if(result!==200)fail(result,'Stable action unavailable');
+   }else if(exact(v,['entryId','eventId','module','slot','passiveSlot'])&&uid(v.entryId)&&typeof v.eventId==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.eventId)&&typeof v.module==='string'&&Number.isInteger(v.slot)&&Number.isInteger(v.passiveSlot)){
+    if(!history.championsDay.claim(a.id,v.eventId,v.entryId,v.module,v.slot,v.passiveSlot))fail(409,'Reward unavailable');
+   }else fail(400,'Invalid stable action');
+   return stable(a.id);
+  }
+  fail(404,'Unknown agent endpoint');
+ }
+ function revoke(id){if(!isAgentId(id)||!store.revoke(id))return false;const s=service.agentSession(id);if(s)try{service.leave(s,id);}catch{}return true;}
+ return {handle,revoke};
+}
