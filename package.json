@@ -26,6 +26,7 @@
     "verify:parity": "node scripts/verify-engine-parity.js",
     "champions:batch": "node scripts/champions-day.js",
     "start": "node server/index.js",
-    "audit:armory-art": "node scripts/art/armory-audit-cli.js"
+    "audit:armory-art": "node scripts/art/armory-audit-cli.js",
+    "balance:recruitment": "node scripts/recruitment-audit.js"
   }
 }

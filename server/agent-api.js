@@ -5,24 +5,25 @@ import {summarizeMatch} from '../src/match-summary.js';
 import {RULES,QuickError} from './quick-play.js';
 import {AGENT_LIMITS,isAgentId} from './agent-players.js';
 import {validFeedbackToken} from './feedback.js';
+import {visibleSquad,draftOptions} from './agent-draft.js';
 const fail=(s,m)=>{throw new QuickError(s,m);};
 const exact=(v,required,optional=[])=>v&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const cardInfo=c=>({...c,summary:cardSummary(c),description:cardDetail(c)});
 const version='1';
 export function agentCatalog(){return {apiVersion:version,chassis:CHASSIS,modules:catalog.map(cardInfo)};}
-export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
+export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','Recruit choices have kind=unit; their request slot is 0, but they append a new fighter. Each choice.options lists legal request pairs and their actual target/action.','After a successful pick, lastPick describes the exact before/after squad. ownSquad is the current build; summary.squad is combat statistics, summary.finalSquad is equipped fighters.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
 function compact(state){
  const m=state.match;
  const out={status:state.status,serverNow:state.serverNow};
  if(state.status==='queued')return {...out,queueCount:state.queueCount,queuedAgents:state.queuedAgents,queueDeadline:state.queueDeadline,readyCount:state.readyCount,ready:state.ready,type:state.type};
  const base={...out,seat:state.seat,phase:state.phase,revision:state.revision,turn:state.turn,deadline:state.deadline,clocks:state.clocks,agents:state.agents,arena:state.arenaHost?.selection};
  if(!m)return base;
- const players=m.players.map((p,i)=>({seat:i,name:p.name,hp:p.hp,squad:p.squad.map(u=>({type:u.type,mods:u.mods,passives:u.passives,modules:u.modules,tactics:u.tactics}))}));
+ const players=m.players.map((p,i)=>({seat:i,name:p.name,hp:p.hp,squad:visibleSquad(p.squad)}));
  const own=m.players[state.seat];
- const choices=state.phase==='draft'&&state.turn===state.seat&&own?m.draft.pool.filter(c=>legal(own,c)).map(c=>({...cardInfo(c),slots:c.kind==='unit'?[0]:own.squad.flatMap((u,i)=>canEquip(u,c)?[i]:[]),passiveSlots:[0,1]})):[];
+ const choices=state.phase==='draft'&&state.turn===state.seat&&own?m.draft.pool.filter(c=>legal(own,c)).map(c=>({...cardInfo(c),slots:c.kind==='unit'?[0]:own.squad.flatMap((u,i)=>canEquip(u,c)?[i]:[]),passiveSlots:[0,1],action:c.kind==='unit'?'recruit':'module',options:draftOptions(own.squad,c)})):[];
  const recent=m.history?.at(-1);
- return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
+ return {...base,round:m.round,players,ownSquad:players[state.seat]?.squad??[],choices,lastPick:state.lastPick??null,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:{...summarizeMatch(m,state.seat),finalSquad:players[state.seat]?.squad??[]}}:{})};
 }
 export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;

@@ -19,7 +19,10 @@ test('agent HTTP pilot is opt-in, authenticates, plays legal drafts, keeps seed 
  assert.equal((await call('join',{type:'rogue'},a.token)).status,200);
  const ready=await call('ready',{ready:true},a.token);assert.equal(ready.status,200);const s=await ready.json();
  assert.equal(s.phase,'draft');assert.equal(s.agents[s.seat],true);assert.match(s.players[s.seat].name,/^AI:/);assert.equal(s.seed,undefined);assert.equal(s.token,undefined);assert.ok(s.choices.length);
- const c=s.choices[0];assert.equal((await call('pick',{revision:s.revision,uid:c.uid,slot:c.slots[0],passiveSlot:0},a.token)).status,200);
+ const c=s.choices[0],o=c.options[0];assert.equal(s.ownSquad.length,1);
+ const picked=await call('pick',{revision:s.revision,uid:c.uid,slot:o.slot,passiveSlot:o.passiveSlot},a.token);assert.equal(picked.status,200);
+ const after=await picked.json();assert.equal(after.lastPick.uid,c.uid);assert.equal(after.lastPick.action,o.action);assert.equal(after.lastPick.submittedRevision,s.revision);assert.deepEqual(after.lastPick.before,s.ownSquad);assert.notDeepEqual(after.lastPick.after,after.lastPick.before);assert.deepEqual(after.ownSquad,after.lastPick.after);
+ assert.deepEqual((await (await call('state',undefined,a.token)).json()).lastPick,after.lastPick);
  assert.equal((await call('feedback',{category:'bug',message:'test'},a.token)).status,200);
  assert.equal((await fetch(base+'/api/admin/feedback',{headers:{Authorization:'Bearer '+a.token}})).status,401);
  assert.equal((await call('champions',undefined,a.token)).status,200);
@@ -48,7 +51,7 @@ test('a complete agent match uses real server drafting and combat, records histo
   if(s.phase==='draft'&&s.turn===s.seat){const c=s.choices.find(c=>c.kind==='unit')||s.choices[0];s=await request('pick',c?{revision:s.revision,uid:c.uid,slot:c.slots[0],passiveSlot:0}:{revision:s.revision,skip:true},a.token);}
   else{time=Math.max(time+1,s.deadline??time+1000);s=await request('state',undefined,a.token);}
  }
- assert.equal(s.phase,'finished');assert.ok(s.summary.totalRounds>=1);assert.equal(q.activeAgentCount(),0);
+ assert.equal(s.phase,'finished');assert.ok(s.summary.totalRounds>=1);assert.deepEqual(s.summary.finalSquad,s.ownSquad);assert.ok(s.summary.finalSquad.every(u=>Array.isArray(u.modules)));assert.equal(q.activeAgentCount(),0);
  const history=await request('history',undefined,a.token);assert.equal(history.totals.matches,1);assert.equal(history.history[0].placement,s.summary.placement);
  const resumed=await request('state',undefined,a.token);assert.equal(resumed.phase,'finished');
  const stable=await request('champions',undefined,a.token);
