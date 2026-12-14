@@ -84,7 +84,7 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   }
   if(path==='stage'){if(!(exact(v,['revision','seq','clear'])&&v.clear===true)&&!exact(v,['revision','seq','uid','slot','passiveSlot']))fail(400,'Invalid staged selection');return service.stage(session(a.id),v,a.id);}
   if(path==='leave'){if(!exact(v,[]))fail(400,'Expected empty body');return service.leave(session(a.id),a.id);}
-  if(path==='feedback'){feedbackQuota();const r=history.feedback.submit('agent',v);if(!r)fail(400,'Invalid feedback');return {ok:true};}
+  if(path==='feedback'){feedbackQuota();const r=history.feedback.submit('agent',v,a.name);if(!r)fail(400,'Invalid feedback');return {ok:true};}
   if(path==='champions'){
    idle(a.id);
    if(exact(v,['nominate'])&&(v.nominate===null||uid(v.nominate))){

@@ -24,6 +24,9 @@ test('agent HTTP pilot is opt-in, authenticates, plays legal drafts, keeps seed 
  const after=await picked.json();assert.equal(after.lastPick.uid,c.uid);assert.equal(after.lastPick.action,o.action);assert.equal(after.lastPick.submittedRevision,s.revision);assert.deepEqual(after.lastPick.before,s.ownSquad);assert.notDeepEqual(after.lastPick.after,after.lastPick.before);assert.deepEqual(after.ownSquad,after.lastPick.after);
  assert.deepEqual((await (await call('state',undefined,a.token)).json()).lastPick,after.lastPick);
  assert.equal((await call('feedback',{category:'bug',message:'test'},a.token)).status,200);
+ assert.equal((await call('feedback',{category:'bug',message:'test',agent_name:'OtherAgent'},a.token)).status,400);
+ const reports=await (await fetch(base+'/api/admin/feedback?source=agent',{headers:{Authorization:'Bearer '+admin}})).json();
+ assert.equal(reports.rows[0].agent_name,'Tester');assert.equal(reports.rows[0].message,'test');
  assert.equal((await fetch(base+'/api/admin/feedback',{headers:{Authorization:'Bearer '+a.token}})).status,401);
  assert.equal((await call('champions',undefined,a.token)).status,200);
  assert.equal((await fetch(base+'/api/admin/agents',{method:'POST',headers:{Authorization:'Bearer '+admin,'Content-Type':'application/json'},body:JSON.stringify({revoke:a.id})})).status,200);

@@ -7,7 +7,7 @@ function clearReports(){
 }
 function appendReport(row){
  const article=document.createElement('article'),heading=document.createElement('h2'),meta=document.createElement('small'),body=document.createElement('p');
- heading.textContent='#'+row.id+' · '+row.source+' · '+row.category;
+ heading.textContent='#'+row.id+' · '+row.source+(row.source==='agent'&&row.agent_name?' · '+row.agent_name:'')+' · '+row.category;
  meta.textContent=new Date(row.submitted_at).toLocaleString()+(row.build?' · '+row.build:'');
  body.textContent=row.message;article.append(heading,meta,body);reports.append(article);
 }
