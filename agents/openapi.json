@@ -181,6 +181,45 @@
               }
             ],
             "description": "Most recent intentional pick receipt in this match. Correlate submittedRevision; unchanged on automatic drafts."
+          },
+          "lastRound": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Last completed authoritative round. No future simulation data.",
+            "properties": {
+              "round": {
+                "type": "integer"
+              },
+              "ranking": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "damage": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "remaining": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "time": {
+                "type": "number"
+              },
+              "teams": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RoundTeamLedger"
+                }
+              }
+            }
           }
         }
       },
@@ -492,6 +531,59 @@
               "string",
               "null"
             ]
+          },
+          "preview": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Deterministic changes if this legal assignment is made; never predicted win probability.",
+            "properties": {
+              "recipient": {
+                "type": "string"
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "condition": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "squadSize": {
+                "type": "integer"
+              },
+              "cooldown": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "statsBefore": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "statsAfter": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "squadStatsBefore": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "squadStatsAfter": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       },
@@ -584,6 +676,129 @@
             }
           }
         }
+      },
+      "RoundTeamLedger": {
+        "type": "object",
+        "properties": {
+          "seat": {
+            "type": "number"
+          },
+          "ledgerVersion": {
+            "type": "number"
+          },
+          "defeats": {
+            "type": "number"
+          },
+          "deaths": {
+            "type": "number"
+          },
+          "deployed": {
+            "type": "number"
+          },
+          "survived": {
+            "type": "number"
+          },
+          "damage": {
+            "type": "number"
+          },
+          "damageTaken": {
+            "type": "number"
+          },
+          "healing": {
+            "type": "number"
+          },
+          "prevented": {
+            "type": "number"
+          },
+          "shieldAbsorbed": {
+            "type": "number"
+          },
+          "fighters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundFighterLedger"
+            }
+          }
+        },
+        "description": "Deaths and deployed/survived count drafted fighters. Defeat credit and damage include aligned summoned units. Neutral summons are not assigned to player teams."
+      },
+      "RoundFighterLedger": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "owner": {
+            "type": "number"
+          },
+          "ledgerVersion": {
+            "type": "number"
+          },
+          "defeats": {
+            "type": "number"
+          },
+          "deaths": {
+            "type": "number"
+          },
+          "damage": {
+            "type": "number"
+          },
+          "damageTaken": {
+            "type": "number"
+          },
+          "prevented": {
+            "type": "number"
+          },
+          "shieldAbsorbed": {
+            "type": "number"
+          },
+          "healing": {
+            "type": "number"
+          },
+          "survivalSeconds": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "survived": {
+            "type": "boolean"
+          },
+          "summonedBy": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "equippedModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moduleDamage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "moduleHits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "moduleActivity": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "description": "Observed counters, not a causal value score. Cast release is not necessarily a successful hit; delivery-enabled damage may overlap bonus damage."
       }
     }
   },

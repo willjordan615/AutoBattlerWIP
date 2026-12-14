@@ -31,7 +31,7 @@ export function previewDraftAssignment(player,card,index=0,passive=0){
  }else if(card.kind==='morphology'&&!changes.length)changes.push(cleanName(card.name));
  if(!changes.length)changes.push(cleanName(card.name));
  const cooldown=card.kind==='utility'&&Object.hasOwn(CAST_UTILITIES,card.key)?castCooldown(card.key,after.mods[card.key]||1):null;
- if(cooldown!==null)changes.push('Cast cooldown '+number(cooldown)+'s');
+ if(cooldown!==null)changes.splice(Math.min(changes.length,1),0,'Cast cooldown '+number(cooldown)+'s');
  if(condition)changes.unshift(condition);
  return {recipient:(index+1)+'. '+CHASSIS[before.type].name,changes,statsBefore:a,statsAfter:b,squadSize:player.squad.length,condition,cooldown};
 }

@@ -29,8 +29,8 @@ import {createScreenWakeLock,shouldKeepAwake} from './wake-lock.js?v=2026-12-13-
 import {highFiveHandPoint,createStandeeRenderer} from './standee-renderer.js?v=2026-12-13-recruit-catchup-614';
 import {createAudioManager} from './audio-manager.js?v=2026-12-13-recruit-catchup-614';
 import {createMusicManager} from './music-manager.js?v=2026-12-13-recruit-catchup-614';
-import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-13-recruit-catchup-614';
-import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-13-recruit-catchup-614';
+import {renderRoundResults,confirmedResultScene} from './browser/results-view.js?v=2026-12-13-recruit-catchup-614&ledger=1';
+import {renderInspectorView,refreshInspectorLive,renderPortraitFighters,refreshPortraitDashboard,refreshCombatEvents} from './browser/fighter-inspector.js?v=2026-12-13-recruit-catchup-614&ledger=1';
 import {drawCombatEffects,drawMovementEffects} from './browser/effects-renderer.js?v=2026-12-13-recruit-catchup-614';
 import {createGraphicsPrewarmer,draftWarmPieces} from './browser/graphics-prewarm.js?v=2026-12-13-recruit-catchup-614';
 import {buffWarmTasks} from './browser/vfx-buff-glyphs.js?v=2026-12-13-recruit-catchup-614';
@@ -52,7 +52,7 @@ import {drawArena} from './browser/arena-renderer.js?v=2026-12-13-recruit-catchu
 import {draftTableau,draftSceneCamera,draftScenePoint,drawDraftSlotLabels} from './browser/draft-scene.js?v=2026-12-13-recruit-catchup-614';
 import {createPortraitCamera,portraitBacking} from './browser/portrait-camera.js?v=2026-12-13-recruit-catchup-614';
 import {drawDraftHistory,drawStandings} from './browser/standings-view.js?v=2026-12-13-recruit-catchup-614';
-import {renderDraftView,renderSquadView,renderOpponentBuilds,draftScoutOrder,nextDraftScoutSeat} from './browser/draft-view.js?v=2026-12-13-recruit-catchup-614';
+import {renderDraftView,renderSquadView,renderOpponentBuilds,draftScoutOrder,nextDraftScoutSeat} from './browser/draft-view.js?v=2026-12-13-recruit-catchup-614&ledger=1';
 import {applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-13-recruit-catchup-614';
 import {saveMenuSquad,readMenuRun} from './browser/menu-encounter.js?v=2026-12-13-recruit-catchup-614';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-13-recruit-catchup-614';

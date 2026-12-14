@@ -22,7 +22,8 @@ export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,res
  const summary=$('roundSummary');summary.replaceChildren();
  const header=document.createElement('strong');header.textContent='Your squad · combat breakdown';summary.append(header);
  const team=roundTeamLedger(result,localSeat),own=team.fighters;
- const recap=document.createElement('div');recap.className='round-stat';const recapTitle=document.createElement('strong');recapTitle.textContent='Round '+result.round+' · '+team.survived+'/'+team.deployed+' fighters survived';const recapValues=document.createElement('span');recapValues.textContent=team.defeats+' defeats · '+team.deaths+' fighter deaths · '+team.healing+' HP restored';recap.append(recapTitle,recapValues);summary.append(recap);
+ if(team.ledgerVersion===1&&team.deployed){const outcome=document.createElement('p');outcome.className='muted';outcome.textContent=team.defeats+' defeats · '+team.deaths+' lost · '+team.survived+'/'+team.deployed+' fighters survived';headline.append(outcome);}
+ const recap=document.createElement('div');recap.className='round-stat';const recapTitle=document.createElement('strong');recapTitle.textContent='Round '+result.round+' · '+team.survived+'/'+team.deployed+' fighters survived';const recapValues=document.createElement('span');recapValues.textContent=team.defeats+' defeats · '+team.deaths+' fighter deaths · '+team.healing+' HP restored';recap.append(recapTitle,recapValues);if(team.ledgerVersion===1)summary.append(recap);
  const fmt=n=>Math.round(n*10)/10;
  for(const u of own){
   const row=document.createElement('div');row.className='round-stat';
@@ -63,9 +64,9 @@ export function renderRoundResults({$,result,match,localSeat,COLORS,view,log,res
  }).join(' · ');
  summary.append(totals);
  if(view==='over'){
-  const roundRecap=summary.cloneNode(true);
+  const roundRecap=Array.from(summary.children);
   headline.setAttribute('data-outcome',match.players[localSeat]?.hp>0?'victory':'placed');
   renderMatchSummary({headline,results:$('results'),summary,actionsRoot:$('matchActions'),match,seat:localSeat,colors:COLORS,chassis:CHASSIS,onMenu:reset,onReplay:playAgain});
-  const details=document.createElement('details');const label=document.createElement('summary');label.textContent='Final round breakdown';details.append(label,...Array.from(roundRecap.childNodes));summary.append(details);
+  const details=document.createElement('details');const label=document.createElement('summary');label.textContent='Final round breakdown';details.append(label,...roundRecap);summary.append(details);
  }
 }
