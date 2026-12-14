@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
+import {navigateToReadyMenu} from './browser-menu-readiness.js';
 import {createApp} from '../server/index.js';
 import {createQuickPlay} from '../server/quick-play.js';
 import {ARENAS} from '../src/simulation.js';
@@ -136,8 +137,7 @@ console.log('Shared arena environment QA',JSON.stringify(shared));
  assert.equal(await game.locator('#armory-fighter-top').isVisible(),true);
  console.log('Armory arena QA PASS: catalog, previews, saved equipment, no save on browse, return to game, responsive layout');
  // Real menu-to-queue transition: preserve DOM identity and running encounter, select chassis, leave, and rejoin.
- await game.goto(origin+'/');
- await game.locator('#layout[data-phase=mode] #arena').waitFor();
+ await navigateToReadyMenu(game,origin+'/',{artifact:dir+'/menu-return-readiness-failure.png'});
  await game.evaluate(()=>{window.queueCanvas=document.querySelector('#arena');window.queueTick=Number(window.queueCanvas.dataset.renderedTick||0);});
  const arenaBounds=()=>game.locator('#arena').evaluate(el=>{const visible=JSON.parse(el.dataset.openingVisibleRect||'null');if(document.querySelector('#layout').dataset.phase==='intro'&&visible){const [x,y,width,height]=visible;return {x,y,width,height};}const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});
  const assertSameArena=async(before,label)=>{const after=await arenaBounds();assert.ok(before&&after,label+' missing arena');for(const k of ['x','y','width','height'])assert.ok(Math.abs(before[k]-after[k])<=1,label+' '+k+': '+before[k]+' -> '+after[k]);};
