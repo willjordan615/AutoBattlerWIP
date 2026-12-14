@@ -65,7 +65,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-page #choices.armory-roles>.chassis-choice strong{font:600 12px/1 var(--heading)!important}
  .armory-page .armory-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0!important;gap:3px}
  .armory-page .armory-actions button,.armory-page .armory-arena-actions button{height:29px;min-height:29px!important;font:600 12px/1 var(--heading)!important;padding:2px!important;margin:0!important}
- .armory-page .armory-preview-column{display:block;position:absolute;left:0;right:0;bottom:calc(var(--footer-height) + 4px);top:auto;z-index:3;width:auto;max-width:none;padding:0;overflow:visible}
+ .armory-page .armory-preview-column{display:block;position:absolute;left:0;right:0;bottom:calc(var(--footer-height) + 4px);top:auto;z-index:3;width:auto;max-width:none;padding:0;overflow:visible;pointer-events:none}
  .armory-page .armory-fit-toggle{position:relative;width:min(100%,400px);margin:auto;pointer-events:none}
  .armory-page .armory-fit-toggle>summary{width:max-content;max-width:100%;margin:auto;cursor:pointer;list-style:none;padding:5px 14px;pointer-events:auto;font:600 12px/1.1 var(--heading);white-space:nowrap}
  .armory-page .armory-fit-toggle>summary::-webkit-details-marker{display:none}
@@ -135,7 +135,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
     as the main menu on individual controls, leaving the arena unobstructed. */
  .armory-menu-workbench.armory-page .armory-fit-toggle[open]{width:min(calc(100% - 8px),248px);margin-inline:auto;background:none!important;border:0!important;box-shadow:none!important;padding:0}
  .armory-menu-workbench.armory-page .armory-fit-toggle[open]>summary{width:max-content;min-height:24px;padding:3px 12px;margin:0 auto 3px}
- .armory-menu-workbench.armory-page .armory-fit-content{background:none!important;border:0!important;box-shadow:none!important;padding:0;overflow:visible}
+ .armory-menu-workbench.armory-page .armory-fit-content{background:none!important;border:0!important;box-shadow:none!important;padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  .armory-adjust-controls{grid-template-columns:minmax(0,1fr) 82px;gap:6px;align-items:center}
  .armory-adjust-line{display:block}
  .armory-adjust-selection{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:2px;align-items:center}
@@ -145,7 +145,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  .armory-adjust-info{display:none}
  .armory-menu-workbench.armory-page .armory-adjust-more{background:none!important;box-shadow:none!important;margin:2px 0 0}
  .armory-menu-workbench.armory-page .armory-adjust-more>summary{width:max-content;min-height:18px;margin:auto;padding:2px 6px}
- .armory-menu-workbench.armory-page .armory-adjust-more[open]{background:var(--surface-grain),var(--ui-plate)!important;border:1px solid var(--ui-line);padding:4px;max-height:var(--fit-max,180px);overflow:auto}
+ .armory-menu-workbench.armory-page .armory-adjust-more[open]{background:var(--surface-grain),var(--ui-plate)!important;border:1px solid var(--ui-line);padding:4px;max-height:none;overflow:visible}
  [hidden]{display:none!important}
  `;const workbench=document.importNode(content,true);workbench.classList.add('armory-menu-workbench');root.append(style,workbench);
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
@@ -217,7 +217,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   const wide=globalThis.matchMedia('(orientation:landscape) and (min-width:500px)').matches,header=bounds(root.querySelector('.armory-heading-block')),control=bounds(arenas?$('armoryArenaPanel'):dock);
   const left=target.left+5,top=Math.max(target.top+5,header.top+header.height+3);
   const right=arenas&&!wide||!arenas&&details.open?target.left+target.width-5:control.left-5;
-  preview.style.setProperty('--fit-max',Math.max(85,Math.min(250,(target.height-90)*.48))+'px');
+  preview.style.setProperty('--fit-max',Math.max(70,Math.min(250,(target.height-90)*.48,target.height-header.height-bounds(footer).height-40))+'px');
   const bottom=arenas?(wide?target.top+target.height-5:control.top-4):details.open?bounds(details).top-4:bounds(footer).top-34;
   return {left,top,width:Math.max(1,right-left),height:Math.max(1,bottom-top)};
  }
