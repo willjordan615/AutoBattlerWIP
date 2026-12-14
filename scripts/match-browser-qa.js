@@ -26,6 +26,8 @@ try{
   await route.fulfill({response,body:body.replace('terrain=createMenuTerrain(battle);','terrain=createMenuTerrain(battle);terrain.update(20);')});
  });
  await terrainPage.goto(origin);
+ // A rendered frame can precede completion of the visible loading screen.
+ await terrainPage.locator('#bootSplash').waitFor({state:'hidden',timeout:30000});
  const field=terrainPage.locator('#menuArena #arena');
  await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuTerrainPending==='1',null,{timeout:15000});
  assert.equal(await field.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
