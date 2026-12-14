@@ -1,21 +1,21 @@
 // Scheduled Champions Day spectator: uses the same simulation and arena renderer as normal combat.
-import {championBattle,championRoundWinner,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-13-headwear-fit-612';
+import {championBattle,championRoundWinner,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-13-recruit-catchup-614';
 import {STEP,tick,radiusOf} from '../simulation.js?v=engine-360-r16';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-13-headwear-fit-612';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-13-headwear-fit-612';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-13-headwear-fit-612';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-headwear-fit-612';
-import {drawArena} from './arena-renderer.js?v=2026-12-13-headwear-fit-612';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-headwear-fit-612';
-import {visualCue} from './visual-cues.js?v=2026-12-13-headwear-fit-612';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-headwear-fit-612';
-import {sceneSummonPose,SCENE_SUMMON_MS} from './summoning.js?v=2026-12-13-headwear-fit-612';
-import {CELEBRATION_MS,pairGroupCelebrations} from './victory-replay.js?v=2026-12-13-headwear-fit-612';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-headwear-fit-612';
-import {createHealingReadouts} from './healing-readouts.js?v=2026-12-13-headwear-fit-612';
-import {createHealthTrails} from './health-trail.js?v=2026-12-13-headwear-fit-612';
-import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-headwear-fit-612';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-headwear-fit-612';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-recruit-catchup-614';
+import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {visualCue} from './visual-cues.js?v=2026-12-13-recruit-catchup-614';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {sceneSummonPose,SCENE_SUMMON_MS} from './summoning.js?v=2026-12-13-recruit-catchup-614';
+import {CELEBRATION_MS,pairGroupCelebrations} from './victory-replay.js?v=2026-12-13-recruit-catchup-614';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {createHealingReadouts} from './healing-readouts.js?v=2026-12-13-recruit-catchup-614';
+import {createHealthTrails} from './health-trail.js?v=2026-12-13-recruit-catchup-614';
+import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-recruit-catchup-614';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-recruit-catchup-614';
 export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,particleGPU,onChange=()=>{}}){
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const healingReadouts=createHealingReadouts(),healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
