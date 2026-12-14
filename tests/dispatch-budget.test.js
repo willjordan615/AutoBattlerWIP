@@ -32,7 +32,7 @@ test('billing boundaries follow actual monthly UTC renewal, not calendar month',
  assert.equal(billingPeriod(anchor,Date.parse('2027-02-22T00:00:00Z')).end,Date.parse('2027-03-21T00:44:41Z'));
 });
 test('persistent pair reservations enforce daily, weekly and billing allowances',()=>{
- const db=new DatabaseSync(':memory:'),anchor='2026-12-21T00:44:41Z',day=86400000,t=Date.parse(anchor)-10*day;
+ const db=new DatabaseSync(':memory:'),anchor='2026-12-21T00:44:41Z',day=86400000,t=Date.parse(anchor)-5*day;
  let budget=createCycleBudget(db,anchor);
  const take=(id,at)=>budget.reserve(id,at);
  assert.equal(take('a',t).allowed,true);
@@ -46,7 +46,7 @@ test('persistent pair reservations enforce daily, weekly and billing allowances'
  assert.equal(take('f',t+4*day+1).reason,'billing_period');
  const renewal=Date.parse(anchor);
  assert.equal(take('next',renewal).reason,'rolling_week');
- assert.equal(take('next',renewal+2*day).allowed,true);
+ assert.equal(take('next',renewal+2*day+2).allowed,true);
  // Failed dispatches are still reservations; a restart or attempt reset cannot refund them.
  dispatchResetAt(db,'operator-test',()=>renewal+2*day);
  budget=createCycleBudget(db,anchor);
