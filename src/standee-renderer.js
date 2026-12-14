@@ -1,5 +1,5 @@
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-13-recruit-catchup-614';
-import {rasterStats,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-13-recruit-catchup-614';
+import {RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-13-recruit-catchup-614';
 import {createArenaSkin} from './browser/arena-skin.js?v=arena-skin-stage-4';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-13-recruit-catchup-614';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-13-recruit-catchup-614';

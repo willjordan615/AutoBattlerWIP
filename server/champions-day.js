@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {catalog,assign,canEquip,COOPERATIVE_KEYS} from '../src/headless.js';
 import {rng} from '../src/simulation.js';
 import {openChampionBots} from './champions-bots.js';
-import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS,CHAMPION_LANES} from '../src/champions-match.js';
+import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../src/champions-match.js';
 const DAY=86400000;
 const hash=(id,index)=>createHash('sha256').update(id+':'+index).digest().readUInt32LE(0);
 export function openChampionsDay(db,{now=Date.now}={}){

@@ -40,7 +40,7 @@ import {createParticles,drawParticles2D,particleWarmTasks} from './browser/vfx-p
 import {createParticleGPU} from './browser/vfx-webgl.js?v=2026-12-13-recruit-catchup-614';
 import {createAnimationMotion} from './browser/animation-motion.js?v=2026-12-13-recruit-catchup-614';
 import {motionSnapshot,liveRenderBattle} from './browser/render-interpolation.js?v=2026-12-13-recruit-catchup-614';
-import {summonWarmTasks,sceneSummonPose,SCENE_SUMMON_MS} from './browser/summoning.js?v=2026-12-13-recruit-catchup-614';
+import {summonWarmTasks,sceneSummonPose} from './browser/summoning.js?v=2026-12-13-recruit-catchup-614';
 import {courtyardWarmTasks} from './browser/courtyard-ambient.js?v=2026-12-13-recruit-catchup-614';
 import {groundWarmTasks} from './browser/ground-lighting.js?v=2026-12-13-recruit-catchup-614';
 import {createPhaseTransitions} from './browser/phase-transition.js?v=2026-12-13-recruit-catchup-614';

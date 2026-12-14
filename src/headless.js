@@ -3,7 +3,7 @@ import {ARENAS,CHASSIS,STEP,spawn,tick,teamPercent,placementGroups,resolvePlayer
 import {startCombatLog} from './engine/combat-log.js?v=combat-log-1';
 import {fighterLedger} from './round-ledger.js?v=round-ledger-1';
 import {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TARGET_STAT_BONUSES,TACTIC_MODULES,TACTIC_DEFINITIONS,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES} from './engine/module-registry.js?v=engine-360-r16';
-import {CAST_UTILITIES,isCastUtility} from './engine/cast-definitions.js?v=engine-360-r16';
+import {CAST_UTILITIES} from './engine/cast-definitions.js?v=engine-360-r16';
 export {ATTACK_MODULES,UTILITY_MODULES,TARGET_MODULES,TACTIC_MODULES,TACTIC_DEFINITIONS,PASSIVE_MODULES,COOPERATIVE_KEYS,MORPHOLOGY_MODULES};
 export function cooperativeWeight(players){const alive=players.filter(p=>p.hp>0);return alive.length?alive.filter(p=>p.squad.length>1).length/alive.length:0;}
 export const catalog=[
