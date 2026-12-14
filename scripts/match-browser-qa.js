@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {navigateToReadyMenu} from './browser-menu-readiness.js';
 import {createApp} from '../server/index.js';
 
 const server=createApp();
@@ -191,8 +192,7 @@ try{
  let queueFeed=false;
  let releaseFeed;const feedGate=new Promise(resolve=>{releaseFeed=resolve;});
  await tickerPage.route('**/api/recognition/feed',async route=>{await feedGate;await route.fulfill({json:{highlights:[{kind:'victory',name:'Test Rival',value:6},{kind:'props-well-played',name:'Another Rival',value:3},...(queueFeed?[{kind:'solo-victory',name:'Queue Rival',value:9}]:[])],population:2,tips:['Test draft insight.']}});});
- await tickerPage.goto('http://127.0.0.1:'+server.address().port);
- await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode'&&document.querySelector('#achievementTicker').clientWidth>0);
+ await navigateToReadyMenu(tickerPage,origin,{ticker:true,artifact:'qa-artifacts/menu-ticker-readiness-failure.png'});
  const layoutSnapshot=()=>tickerPage.evaluate(()=>['#achievementTicker','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
  // Allow graphics initialization to finish before comparing layout.
  await tickerPage.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
