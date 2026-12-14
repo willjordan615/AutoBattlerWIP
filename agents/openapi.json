@@ -19,7 +19,7 @@
       "registrationInvitation": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Private registration invitation (not a gameplay or admin credential)."
+        "description": "Private registration invitation (not a gameplay or admin credential). Operator-issued rr_invite_ codes are single-use and name-bound."
       }
     },
     "schemas": {
@@ -633,7 +633,7 @@
             }
           }
         },
-        "description": "When registrationOpen is false an operator-issued invitation is required. Do not retry closed registration."
+        "description": "When registrationOpen is false an operator-issued invitation is required. A single-use rr_invite_ code expires after five minutes and is bound to the assigned name. Send it as a Bearer header. Do not retry rejected or used invitations."
       }
     },
     "/api/agent/v1/profile": {
