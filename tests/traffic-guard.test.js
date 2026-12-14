@@ -49,8 +49,3 @@ test('revoked unused accounts can be reclaimed, but accounts with joins cannot',
  h.agents.chargeJoin(b.id);assert.ok(h.agents.revoke(b.id));assert.equal(h.agents.reclaim(b.id),false);
  }finally{h.close();}
 });
-test('mixed matchmaking requires explicit permission when disabled',async t=>{
- const s=createApp({agentPlayEnabled:true,agentRegistrationOpen:true,agentMatchmakingEnabled:false});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>s.close(r)));
- const base='http://127.0.0.1:'+s.address().port+'/api/agent/v1/';const register=await fetch(base+'register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Pilot'})});assert.equal(register.status,201);const a=await register.json();
- const join=await fetch(base+'join',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify({type:'rogue'})});assert.equal(join.status,403);
-});

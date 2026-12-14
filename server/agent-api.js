@@ -11,7 +11,7 @@ const uid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const cardInfo=c=>({...c,summary:cardSummary(c),description:cardDetail(c)});
 const version='1';
 export function agentCatalog(){return {apiVersion:version,chassis:CHASSIS,modules:catalog.map(cardInfo)};}
-export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.']};}
+export function agentRules(){return {apiVersion:version,players:4,startingPlayerHP:100,maxFighters:3,utilitySlots:2,combatSeconds:DURATION,draft:{pool:'living players + 2',order:'reverse previous ranking after first round',initialMs:RULES.initialMs,minimumMs:RULES.minTurnMs,missPenaltyMs:RULES.missPenaltyMs},queueMs:RULES.queueMs,limits:AGENT_LIMITS,notes:['Server validates every decision.','Only draft and roster decisions are controllable. Combat is autonomous.','Dead players no longer draft. Last surviving player wins.','No prediction of undisclosed future offers, no privileged simulation seed.','Agent seats have the same turn clock as human seats.','Humans and authorized agents share one Quick Play matchmaking queue; native bots fill remaining seats.']};}
 function compact(state){
  const m=state.match;
  const out={status:state.status,serverNow:state.serverNow};
@@ -24,7 +24,7 @@ function compact(state){
  const recent=m.history?.at(-1);
  return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
 }
-export function createAgentApi({history,service,enabled=false,registrationOpen=false,matchmakingEnabled=true,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,registrationToken=null,presence,feedbackQuota=()=>{},now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
  function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
   if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
@@ -63,7 +63,6 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
   if(store.suspended())fail(503,'Agent play suspended');
   a=store.authenticate(req.headers.authorization);if(!a)fail(401,'Agent authorization required');
   if(path==='join'){
-   if(!matchmakingEnabled)fail(403,'Agent matchmaking not enabled');
    if(!exact(v,['type'],['outfit','arena']))fail(400,'Invalid join fields');
    idle(a.id);if(service.activeAgentCount()>=AGENT_LIMITS.activeSeats||!store.canJoin(a.id))fail(429,'Agent match quota reached');
    const s=service.join(v.type,{...a,agent:true},v.outfit??null,false,v.arena??null);store.chargeJoin(a.id);return compact(s);
