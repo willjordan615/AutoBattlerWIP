@@ -1,8 +1,8 @@
 // Read-only deterministic diagnostics using actual production pool and native draft policy.
 import {pathToFileURL} from 'node:url';
-import {catalog,createMatch,draftPool,legal,assign,skipDraft,fight} from '../src/headless.js';
+import {catalog,createMatch,draftPool,legal,assign,fight} from '../src/headless.js';
 import {chooseCpuDraft} from '../src/draft-ai.js';
-import {draftOptions} from '../server/agent-draft.js';
+import {draftTarget} from '../server/agent-draft.js';
 const count=()=>({turns:0,offered:0,recruited:0,replaced:0,upgraded:0});
 export function auditOffers(samples=2000){
  let boards=0,withRecruit=0,recruits=0;const seats=Array.from({length:4},count);
@@ -23,7 +23,7 @@ export function auditMatches(samples=24,maxRounds=40){
    while(m.phase==='draft'){
     const i=m.draft.order[m.draft.turn],p=m.players[i];pickCounts.turns++;
     pickCounts.offered+=Number(m.draft.pool.some(c=>c.kind==='unit'&&legal(p,c)));
-    const d=chooseCpuDraft(m,i),o=draftOptions(p.squad,d.card).find(x=>x.slot===d.chassisIndex&&x.passiveSlot===d.passiveSlot);
+    const d=chooseCpuDraft(m,i),o=draftTarget(p.squad,d.card,d.chassisIndex,d.passiveSlot);
     pickCounts.recruited+=Number(d.card.kind==='unit');pickCounts.replaced+=Number(o?.action==='replace');pickCounts.upgraded+=Number(o?.action==='upgrade');
     assign(m,i,d.card.uid,d.chassisIndex,d.passiveSlot,d);
    }
