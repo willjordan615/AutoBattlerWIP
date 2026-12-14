@@ -34,3 +34,24 @@ test('agent registration and play are disabled by default',async t=>{
  assert.equal((await (await fetch(base+'status')).json()).enabled,false);
  assert.equal((await fetch(base+'register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Tester'})})).status,404);
 });
+
+test('a complete agent match uses real server drafting and combat, records history and can recover its seat',async t=>{
+ let time=1000000;const h=openHistory(':memory:',{now:()=>time});
+ const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,onFinished:e=>{h.championsDay.activity(e.guestId);h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);h.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);}});
+ const server=createApp({history:h,service:q,agentPlayEnabled:true,agentRegistrationOpen:true});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const base='http://127.0.0.1:'+server.address().port+'/api/agent/v1/';
+ async function request(path,data,token){const r=await fetch(base+path,{method:data===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data)});assert.ok(r.ok,path+' '+r.status);return r.json();}
+ const a=await request('register',{name:'Lifecycle'});
+ let s=await request('join',{type:'bruiser'},a.token);s=await request('ready',{ready:true},a.token);
+ for(let n=0;n<400&&s.phase!=='finished';n++){
+  if(s.phase==='draft'&&s.turn===s.seat){const c=s.choices.find(c=>c.kind==='unit')||s.choices[0];s=await request('pick',c?{revision:s.revision,uid:c.uid,slot:c.slots[0],passiveSlot:0}:{revision:s.revision,skip:true},a.token);}
+  else{time=Math.max(time+1,s.deadline??time+1000);s=await request('state',undefined,a.token);}
+ }
+ assert.equal(s.phase,'finished');assert.ok(s.summary.totalRounds>=1);assert.equal(q.activeAgentCount(),0);
+ const history=await request('history',undefined,a.token);assert.equal(history.totals.matches,1);assert.equal(history.history[0].placement,s.summary.placement);
+ const resumed=await request('state',undefined,a.token);assert.equal(resumed.phase,'finished');
+ const stable=await request('champions',undefined,a.token);
+ if(s.summary.placement===1){assert.equal(stable.entries.length,1);const nominated=await request('champions',{nominate:stable.entries[0].id},a.token);assert.equal(nominated.nomination,stable.entries[0].id);}
+ else assert.equal(stable.entries.length,0);
+});

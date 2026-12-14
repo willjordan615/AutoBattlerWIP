@@ -115,7 +115,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
  }
  function state(s,revision){
   const t=now();
-  if(!s.game)return {status:'queued',connectionRef:s.connectionRef,serverNow:t,queueCount:queue.length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready,type:s.type};
+  if(!s.game)return {status:'queued',connectionRef:s.connectionRef,serverNow:t,queueCount:queue.length,queuedAgents:queue.filter(p=>p.agent).length,queueDeadline,readyCount:queue.filter(p=>p.ready).length,ready:s.ready,type:s.type};
   const g=games.get(s.game);if(!g)fail(401,'Match expired');
   const seat=activeSeat(g),turn=g.phase==='draft'?seat:null;
   const clocks=g.humans.map((human,i)=>!human||human.left?null:Math.max(0,allowance(g,i)-(i===turn&&g.turnStart!==null?Math.max(0,t-g.turnStart):0)));

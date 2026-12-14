@@ -34,7 +34,7 @@ async function body(req){
 export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1'}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence(),agentPresence=createPresence();
- const agentApi=createAgentApi({history,service,enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,presence:agentPresence});
+ const agentApi=createAgentApi({history,service,enabled:agentPlayEnabled,registrationOpen:agentRegistrationOpen,presence:agentPresence,feedbackQuota:()=>feedbackBudget('agent',10)});
  history.championsDay.setExternalAgentsEnabled(agentPlayEnabled);
  let feedbackWindow=0,feedbackCounts={human:0,agent:0,admin:0,auth:0};
  const feedbackCredentialsDistinct=!agentFeedbackToken||!feedbackAdminToken||agentFeedbackToken!==feedbackAdminToken;
@@ -105,7 +105,6 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    if(path.startsWith('/api/agent/v1/')){
     const action=path.slice('/api/agent/v1/'.length);
-    if(action==='feedback'&&req.method==='POST')feedbackBudget('agent',10);
     const result=await agentApi.handle(action,req,body);
     return json(res,action==='register'?201:200,result);
    }

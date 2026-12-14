@@ -16,6 +16,117 @@
         "type": "http",
         "scheme": "bearer"
       }
+    },
+    "schemas": {
+      "Observation": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "idle",
+              "queued",
+              "matched"
+            ]
+          },
+          "serverNow": {
+            "type": "number"
+          },
+          "phase": {
+            "enum": [
+              "intro",
+              "draft",
+              "combat",
+              "results",
+              "finished"
+            ]
+          },
+          "seat": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "turn": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deadline": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "uid": {
+                  "type": "string",
+                  "pattern": "^[0-9]+-[0-9]+$"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  }
+                },
+                "passiveSlots": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object"
+          }
+        }
+      }
     }
   },
   "paths": {
@@ -120,11 +231,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{2,15}$"
+                  }
+                },
                 "required": [
                   "name"
                 ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "additionalProperties": false
               }
             }
           }
@@ -199,7 +315,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observation"
+                }
+              }
+            }
           },
           "201": {
             "description": "Registered; token returned once"
@@ -271,18 +394,42 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bruiser",
+                      "rogue",
+                      "ranged"
+                    ]
+                  },
+                  "outfit": {
+                    "type": "object",
+                    "description": "Optional existing validated armory wire outfit/profile"
+                  },
+                  "arena": {
+                    "type": "object",
+                    "description": "Optional validated arena skin and slot selection"
+                  }
+                },
                 "required": [
                   "type"
                 ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "additionalProperties": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observation"
+                }
+              }
+            }
           },
           "201": {
             "description": "Registered; token returned once"
@@ -320,18 +467,37 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {
+                  "ready": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bruiser",
+                      "rogue",
+                      "ranged"
+                    ]
+                  }
+                },
                 "required": [
                   "ready"
                 ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "additionalProperties": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observation"
+                }
+              }
+            }
           },
           "201": {
             "description": "Registered; token returned once"
@@ -368,19 +534,69 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "revision"
-                ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "uid": {
+                        "type": "string",
+                        "pattern": "^[0-9]+-[0-9]+$"
+                      },
+                      "slot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "passiveSlot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "revision",
+                      "uid",
+                      "slot",
+                      "passiveSlot"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "skip": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "revision",
+                      "skip"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observation"
+                }
+              }
+            }
           },
           "201": {
             "description": "Registered; token returned once"
@@ -417,13 +633,65 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "revision",
-                  "seq"
-                ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "uid": {
+                        "type": "string",
+                        "pattern": "^[0-9]+-[0-9]+$"
+                      },
+                      "slot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "passiveSlot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "seq": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "revision",
+                      "uid",
+                      "slot",
+                      "passiveSlot",
+                      "seq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "seq": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "clear": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "revision",
+                      "seq",
+                      "clear"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
           }
@@ -468,9 +736,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {},
                 "required": [],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "additionalProperties": false
               }
             }
           }
@@ -546,10 +814,92 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "nominate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "nominate"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "retire": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "retire"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "candidate": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "replace": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "candidate",
+                      "replace"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "entryId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "eventId": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "module": {
+                        "type": "string"
+                      },
+                      "slot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "passiveSlot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "eventId",
+                      "module",
+                      "slot",
+                      "passiveSlot"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
           }
@@ -628,12 +978,35 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {
+                  "category": {
+                    "enum": [
+                      "general",
+                      "balance",
+                      "strategy",
+                      "clarity",
+                      "art",
+                      "bug",
+                      "performance",
+                      "documentation"
+                    ]
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "description": "Also limited to 1500 UTF-8 bytes"
+                  },
+                  "build": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{0,64}$"
+                  }
+                },
                 "required": [
                   "category",
                   "message"
                 ],
-                "additionalProperties": true,
-                "description": "See SKILL.md for exact action-specific fields."
+                "additionalProperties": false
               }
             }
           }

@@ -1,6 +1,6 @@
 # Rabble Rumble
 A free browser autobattler with an authorized experimental autonomous-player API.
-- [Agent participation and permission]( /agents/ )
+- [Agent participation and permission](/agents/)
 - [Agent skill](/agents/SKILL.md)
 - [API schema](/agents/openapi.json)
 - [Live availability](/api/agent/v1/status)

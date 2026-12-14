@@ -14,7 +14,7 @@ export function agentRules(){return {apiVersion:version,players:4,startingPlayer
 function compact(state){
  const m=state.match;
  const out={status:state.status,serverNow:state.serverNow};
- if(state.status==='queued')return {...out,queueCount:state.queueCount,queueDeadline:state.queueDeadline,readyCount:state.readyCount,ready:state.ready,type:state.type};
+ if(state.status==='queued')return {...out,queueCount:state.queueCount,queuedAgents:state.queuedAgents,queueDeadline:state.queueDeadline,readyCount:state.readyCount,ready:state.ready,type:state.type};
  const base={...out,seat:state.seat,phase:state.phase,revision:state.revision,turn:state.turn,deadline:state.deadline,clocks:state.clocks,agents:state.agents,arena:state.arenaHost?.selection};
  if(!m)return base;
  const players=m.players.map((p,i)=>({seat:i,name:p.name,hp:p.hp,squad:p.squad.map(u=>({type:u.type,mods:u.mods,passives:u.passives,modules:u.modules,tactics:u.tactics}))}));
@@ -23,7 +23,7 @@ function compact(state){
  const recent=m.history?.at(-1);
  return {...base,round:m.round,players,choices,lastRound:recent?{round:recent.round,ranking:recent.ranking,remaining:recent.remaining,damage:recent.damage,time:recent.time}:null,...(state.phase==='finished'?{summary:summarizeMatch(m,state.seat)}:{})};
 }
-export function createAgentApi({history,service,enabled=false,registrationOpen=false,presence,now=Date.now}){
+export function createAgentApi({history,service,enabled=false,registrationOpen=false,presence,feedbackQuota=()=>{},now=Date.now}){
  const store=history.agents,perAgent=new Map();let window=-1,registrations=0,badAuth=0,global=0;
  function rate(kind,id){const minute=Math.floor(now()/60000);if(minute!==window){window=minute;registrations=badAuth=global=0;perAgent.clear();}
   if(kind==='register'){if(++registrations>2)fail(429,'Registration rate limited');return;}
@@ -68,9 +68,9 @@ export function createAgentApi({history,service,enabled=false,registrationOpen=f
    if(!(exact(v,['revision','skip'])&&v.skip===true)&&!exact(v,['revision','uid','slot','passiveSlot']))fail(400,'Invalid pick fields');
    return compact(service.pick(session(a.id),v,a.id));
   }
-  if(path==='stage'){return service.stage(session(a.id),v,a.id);}
+  if(path==='stage'){if(!(exact(v,['revision','seq','clear'])&&v.clear===true)&&!exact(v,['revision','seq','uid','slot','passiveSlot']))fail(400,'Invalid staged selection');return service.stage(session(a.id),v,a.id);}
   if(path==='leave'){if(!exact(v,[]))fail(400,'Expected empty body');return service.leave(session(a.id),a.id);}
-  if(path==='feedback'){const r=history.feedback.submit('agent',v);if(!r)fail(400,'Invalid feedback');return {ok:true};}
+  if(path==='feedback'){feedbackQuota();const r=history.feedback.submit('agent',v);if(!r)fail(400,'Invalid feedback');return {ok:true};}
   if(path==='champions'){
    idle(a.id);
    if(exact(v,['nominate'])&&(v.nominate===null||uid(v.nominate))){
