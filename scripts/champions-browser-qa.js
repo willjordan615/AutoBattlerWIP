@@ -72,10 +72,15 @@ try{
  const nominate=stable.getByRole('button',{name:'Nominate for Arena Day',exact:true});assert.ok(await nominate.isVisible());assert.match(await nominate.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
  await nominate.click();await stable.getByRole('button',{name:'Withdraw nomination',exact:true}).waitFor();assert.equal(await stable.locator('[data-nominated=true]').count(),1);
  await page.setViewportSize({width:844,height:390});assert.ok(await stable.locator('#championsClose').isVisible());assert.ok(await page.locator('#decision').evaluate(e=>e.getBoundingClientRect().height<=innerHeight));assert.ok(await guideFits());await toggle.click();assert.ok(await blurb.isVisible());assert.ok(await guideFits());await toggle.click();assert.equal(await blurb.isVisible(),false);await page.screenshot({path:'qa-artifacts/champions-stable-landscape.png'});await page.setViewportSize({width:390,height:844});
- await stable.getByText('Tournament bonus · Choose one module').click();
- const reward=stable.locator('.champion-reward');const button=reward.locator('button').first();assert.ok(await button.isVisible());
- await button.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));
- assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);
+ const badge=stable.locator('.champion-contest-badge');assert.equal(await badge.count(),1);const record=h.champions.read(profiles[0].profile.id).entries[0].contestBadges[0];assert.equal(await badge.innerText(),'('+record.wins+')');assert.equal(await badge.getAttribute('data-medal'),['participant','gold','silver','bronze'][record.placement]||'participant');assert.equal(await stable.locator('.champion-badge-count').innerText(),'1 badge');
+ const reward=stable.locator('.champion-reward');assert.ok(await reward.isVisible());assert.equal(await reward.evaluate(e=>e.tagName),'SECTION');
+ const cards=reward.locator('.draft-card');assert.ok(await cards.count()>0);assert.ok(await cards.first().isVisible());const confirm=reward.getByRole('button',{name:'Confirm pick',exact:true});assert.ok(await confirm.isDisabled());
+ const beforeReward=h.championsDay.rewards(profiles[0].profile.id).length;
+ await cards.first().click();assert.equal(await cards.first().getAttribute('aria-pressed'),'true');assert.ok(await confirm.isEnabled());assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,beforeReward);
+ assert.ok(await reward.getByLabel('Fighter to upgrade').isVisible());await page.screenshot({path:'qa-artifacts/champions-reward-draft.png'});
+ await page.setViewportSize({width:844,height:390});assert.ok(await cards.first().isVisible());assert.ok(await reward.locator('.champion-reward-grid').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await page.screenshot({path:'qa-artifacts/champions-reward-draft-landscape.png'});await page.setViewportSize({width:390,height:844});
+ const acceptReplacement=d=>d.accept();page.once('dialog',acceptReplacement);try{await confirm.click();await page.waitForFunction(()=>!document.querySelector('#championsPanel .champion-reward'));}finally{page.off('dialog',acceptReplacement);}
+ assert.equal(h.championsDay.rewards(profiles[0].profile.id).length,0);assert.equal(await badge.innerText(),'('+record.wins+')');
  assert.equal(h.champions.read(profiles[0].profile.id).entries.length,1);
  // Retire the disposable QA fixture only, to exercise the real empty stable response.
  page.once('dialog',d=>d.accept());await stable.getByRole('button',{name:'Retire squad',exact:true}).click();await emptyGuide.waitFor({state:'visible'});assert.match(await emptyGuide.innerText(),/Win in Quick Play to promote a squad to the Champions Arena/);assert.equal(await page.locator('#arena').getAttribute('data-champion-preview'),'0');assert.equal(await disclosure.evaluate(e=>e.open),false);await page.screenshot({path:'qa-artifacts/champions-stable-empty.png'});

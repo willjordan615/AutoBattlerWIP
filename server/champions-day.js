@@ -48,6 +48,8 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
  const markSettled=q("UPDATE champion_events SET status='settled' WHERE id=? AND status='ready'");
  const release=q("UPDATE champion_stable SET state='eligible' WHERE id=? AND state='entered'");
+ const saveBadge=q('INSERT INTO champion_contest_badges(entry_id,event_id,wins,played,placement) VALUES(?,?,?,?,?) ON CONFLICT(entry_id,event_id) DO UPDATE SET placement=excluded.placement WHERE champion_contest_badges.placement IS NULL');
+ const missingBadgeEvents=q("SELECT DISTINCT e.id FROM champion_events e JOIN champion_entrants c ON c.event_id=e.id WHERE e.status='settled' AND c.account_id IS NOT NULL AND c.entry_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM champion_contest_badges b WHERE b.entry_id=c.entry_id AND b.event_id=e.id AND b.placement IS NOT NULL)");
  const saveReward=q('INSERT OR IGNORE INTO champion_rewards(event_id,entry_id,offers) VALUES(?,?,?)');
  const pendingRewards=q("SELECT r.event_id,r.entry_id,r.offers,s.squad,s.state FROM champion_rewards r JOIN champion_stable s ON s.id=r.entry_id WHERE s.account_id=? AND s.state IN('eligible','entered') AND r.claimed=0 ORDER BY r.event_id,r.entry_id");
  const rewardQ=q("SELECT r.*,s.squad,s.state FROM champion_rewards r JOIN champion_stable s ON s.id=r.entry_id WHERE r.event_id=? AND r.entry_id=? AND s.account_id=? AND r.claimed=0");
@@ -157,10 +159,18 @@ export function openChampionsDay(db,{now=Date.now}={}){
   }
   return {active:true,eventId:event.id,serverNow:t,ends:event.ends,own,nextOwnAt:next?event.starts+next.offset_ms:null,lanes:(running.length?running:live).map(s=>s.lane),liveMatches,followed,nextFollowAt:nextFollow?event.starts+nextFollow.offset_ms:null,playback,standings:standingsCache.rows};
  }
+ function recordBadges(id,field,rows){
+  const bySeat=new Map(rows.map((r,i)=>[r.seat,{...r,placement:i+1}]));
+  for(const e of field){const r=bySeat.get(e.seat);if(e.account_id&&e.entry_id&&r)saveBadge.run(e.entry_id,id,r.wins,r.played,r.placement);}
+ }
+ // Backfill already-settled contests before replay retention can remove them.
+ // Startup and repeated settlement are idempotent via the composite primary key.
+ function backfillBadges(){const missing=missingBadgeEvents.all();if(!missing.length)return;tx(()=>{for(const {id} of missing){const field=entrantsQ.all(id),series=seriesQ.all(id);if(series.some(s=>!s.result))continue;recordBadges(id,field,ranked(field,series,Infinity));}});}
  function settle(id){return tx(()=>{
   const event=getEvent.get(id);if(!event||event.status!=='ready'||now()<event.ends)return false;
   const field=entrantsQ.all(id),series=seriesQ.all(id);if(series.some(s=>!s.result))throw Error('Incomplete event');
   const rows=ranked(field,series,Infinity),winners=new Set(rows.slice(0,event.advance_count).map(r=>r.seat));
+  recordBadges(id,field,rows);
   for(const e of field){
    if(e.bot_entry)bots.settle(e.bot_entry,winners.has(e.seat));
    else if(e.entry_id){
@@ -181,5 +191,6 @@ export function openChampionsDay(db,{now=Date.now}={}){
   const place=own===null?0:finalCache.rows.findIndex(r=>r.seat===own)+1;
   return {id:event.id,ends:event.ends,advanceCount:event.advance_count,placement:place||null,rewarded:place?place<=event.advance_count:null,standings:finalCache.rows};
  }
+ backfillBadges();
  return {activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
 }

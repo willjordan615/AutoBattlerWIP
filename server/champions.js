@@ -15,7 +15,11 @@ export function openChampions(db,{now=Date.now}={}){
  );
  CREATE UNIQUE INDEX IF NOT EXISTS champion_one_candidate ON champion_stable(account_id) WHERE state='candidate';
  CREATE INDEX IF NOT EXISTS champion_owner_state ON champion_stable(account_id,state,earned_at DESC);
+ -- Contest badges outlive the replay and follow the saved squad, not its stable slot.
+ CREATE TABLE IF NOT EXISTS champion_contest_badges(entry_id TEXT NOT NULL REFERENCES champion_stable(id) ON DELETE CASCADE,event_id TEXT NOT NULL,wins INTEGER NOT NULL,played INTEGER NOT NULL,placement INTEGER CHECK(placement IS NULL OR placement>=1),PRIMARY KEY(entry_id,event_id),CHECK(wins>=0 AND wins<=played));
+
  `);
+ if(!db.prepare('PRAGMA table_info(champion_contest_badges)').all().some(c=>c.name==='placement'))db.exec('ALTER TABLE champion_contest_badges ADD COLUMN placement INTEGER CHECK(placement IS NULL OR placement>=1)');
  const account=db.prepare('SELECT 1 FROM accounts WHERE id=?');
  const list=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds,state FROM champion_stable WHERE account_id=? AND state IN('eligible','entered') ORDER BY earned_at DESC,id DESC");
  const pending=db.prepare("SELECT id,earned_at,format,ruleset,squad,outfit,rounds FROM champion_stable WHERE account_id=? AND state='candidate'");
@@ -27,7 +31,8 @@ export function openChampions(db,{now=Date.now}={}){
  const retire=db.prepare("UPDATE champion_stable SET state='retired',squad=NULL,outfit=NULL WHERE account_id=? AND id=? AND state='eligible'");
  // Match completion is delivered once; retain recent retirement receipts for idempotency.
  const trim=db.prepare("DELETE FROM champion_stable WHERE account_id=? AND state='retired' AND id IN (SELECT id FROM champion_stable WHERE account_id=? AND state='retired' ORDER BY earned_at DESC,id DESC LIMIT -1 OFFSET 200)");
- const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds,state:r.state||'candidate'}:null;
+ const badges=db.prepare('SELECT event_id AS eventId,wins,played,placement FROM champion_contest_badges WHERE entry_id=? ORDER BY event_id ASC');
+ const decode=r=>r?{id:r.id,earnedAt:r.earned_at,format:r.format,ruleset:r.ruleset,squad:JSON.parse(r.squad),outfit:r.outfit?JSON.parse(r.outfit):null,rounds:r.rounds,state:r.state||'candidate',contestBadges:badges.all(r.id).map(b=>({...b}))}:null;
  function read(id){return {limit:STABLE_LIMIT,entries:list.all(id).map(decode),candidate:decode(pending.get(id))};}
  function record(id,matchId,match,seat,outfit=null){
   if(!account.get(id)||typeof matchId!=='string'||!matchId||match.phase!=='finished'||!Number.isInteger(seat))return false;
