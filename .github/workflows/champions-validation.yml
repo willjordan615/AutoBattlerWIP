@@ -1,7 +1,7 @@
 name: Champions stable validation
 on:
   push:
-    branches: [feature/champions-stable, feature/champions-rewards, feature/champions-reward-draft, feature/champions-medal-art, dev]
+    branches: [feature/champions-stable, feature/champions-rewards, feature/champions-reward-draft, feature/champions-medal-art, feature/champions-profile-scores, dev]
   workflow_dispatch:
 jobs:
   validate:

@@ -165,7 +165,7 @@ test('match profile handles require current public opt-in and enabled recognitio
 });
 
 test('Champions placement in marquee is current-contest only; opted-in profiles retain permanent honors',t=>{
- const lifetime={latest:{eventId:'2026-12-13',placement:1},totals:{gold:1,silver:0,bronze:0,participant:0}};
+ const lifetime={latest:{eventId:'2026-12-13',placement:1},totals:{gold:1,silver:0,bronze:0,participant:0},records:[{eventId:'2026-12-13',placement:1,wins:97,played:99}]};
  let current=1;const {r,record}=fixture(t,{championHonors:id=>id==='a'?lifetime:null,latestChampionPlacement:id=>id==='a'?current:null});
  record();assert.equal(r.feed().find(h=>h.name==='Player a').championPlacement,1);
  r.setPrivate('a',false);const handle=r.publicProfileHandle('a');assert.deepEqual(r.publicProfile(handle).championHonors,lifetime);
