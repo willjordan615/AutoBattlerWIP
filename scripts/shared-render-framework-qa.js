@@ -45,6 +45,44 @@ try{
  const publicShell=await browser.newPage({viewport:{width:390,height:844}});await publicShell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('ab-share-draft-stats-v1','no');});await navigateToReadyMenu(publicShell,publicFixture.url,{artifact:'qa-artifacts/public-menu-readiness.png'});await publicShell.locator('#choices [data-art=options]').click();assert.equal(await publicShell.getByRole('button',{name:/Dungeon Lab/}).count(),0,'developer tool absent from public Options');assert.equal(await publicShell.locator('#sceneHost').count(),0);await publicShell.close();await traffic.close(publicFixture);
  const embedded=await traffic.start('embedded-armory-and-dungeon');
  await navigateToReadyMenu(shell,embedded.url+'/?assetQA=1',{artifact:'qa-artifacts/shared-menu-readiness.png'});
+ // Simulate the reported Android failure: detached canvas backing pixels vanish,
+ // but cached JS objects survive. Exercise the real resume path and rendered sources.
+ await shell.evaluate(()=>{
+  const original=CanvasRenderingContext2D.prototype.drawImage,arena=document.querySelector('#arena');
+  const terrain=new Set(),frames=new Set();
+  window.resumeProbe={original,terrain,frames};
+  CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+   if(this.canvas===arena&&source instanceof HTMLCanvasElement){
+    if(source.width===128&&source.height===144)frames.add(source);
+    else if(source.width>=400&&Math.abs(source.width/source.height-720/632)<.01)terrain.add(source);
+   }
+   return original.call(this,source,...args);
+  };
+ });
+ await shell.waitForFunction(()=>window.resumeProbe.terrain.size>0&&window.resumeProbe.frames.size>0);
+ const recovery=await shell.evaluate(()=>{
+  const {original,terrain,frames}=window.resumeProbe,arena=document.querySelector('#arena');
+  const oldTerrain=new Set(terrain),oldFrames=new Set(frames),oldTick=arena.dataset.renderedTick;
+  const realNow=Date.now,hiddenDescriptor=Object.getOwnPropertyDescriptor(document,'hidden');
+  let hidden=true,clock=realNow();
+  Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+  Date.now=()=>clock;
+  try{
+   document.dispatchEvent(new Event('visibilitychange'));
+   for(const c of [...oldTerrain,...oldFrames])c.width=c.width;
+   terrain.clear();frames.clear();
+   clock+=11000;hidden=false;
+   document.dispatchEvent(new Event('visibilitychange'));
+   const painted=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0);
+   return {terrain:[...terrain].some(c=>!oldTerrain.has(c)&&painted(c)),fighter:[...frames].some(c=>!oldFrames.has(c)&&painted(c)),sameTick:arena.dataset.renderedTick===oldTick,sameCanvas:arena===document.querySelector('#arena')};
+  }finally{
+   Date.now=realNow;
+   if(hiddenDescriptor)Object.defineProperty(document,'hidden',hiddenDescriptor);else delete document.hidden;
+   CanvasRenderingContext2D.prototype.drawImage=original;delete window.resumeProbe;
+  }
+ });
+ assert.deepEqual(recovery,{terrain:true,fighter:true,sameTick:true,sameCanvas:true},'suspension repaints lost cached art without resetting the menu encounter');
+ await shell.screenshot({path:'qa-artifacts/mobile-raster-resume.png'});
  await shell.evaluate(()=>{window.originalArena=document.querySelector('#arena');window.navigationIdentity={};});
  const identity=()=>shell.evaluate(()=>!!window.navigationIdentity&&window.originalArena===document.querySelector('#arena'));
  await shell.locator('#choices [data-art=armory]').click();
