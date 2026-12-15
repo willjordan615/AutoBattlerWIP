@@ -2,10 +2,10 @@
 name: architecture-readability
 description: Make Rabble Rumble's architecture understandable from the file tree and public interfaces. Use for responsibility-based naming, module moves, ownership review, safe refactoring and dependency migrations; preserve behavior and validate all consumers.
 ---
-# Architecture readability — v1.1
+# Architecture readability — v1.2
 
 ## Goal
-A developer should be able to browse the repository and predict what a file owns, what it does not own, and where to make a change, without reading its implementation. Treat human readability as a functional quality requirement, not a reason for cosmetic churn.
+A developer should be able to browse the repository and predict what a file owns, what it does not own, and where to make a change, without reading its implementation. Treat human readability and LLM context efficiency as functional quality requirements. Prioritize correctness, measured low-end performance, then readability and focused context over minimizing total repository bytes. Additional module wiring is acceptable when it reduces per-task context without materially harming runtime performance.
 
 Read the relevant ownership rows in [engineering reference](../../../docs/agent-guides/engineering-reference.md) and the applicable subsystem guide.
 
