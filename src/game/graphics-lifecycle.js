@@ -16,7 +16,7 @@ import {courtyardWarmTasks} from '../browser/courtyard-ambient.js?v=2026-12-13-r
 import {groundWarmTasks} from '../browser/ground-lighting.js?v=2026-12-13-recruit-catchup-614';
 // Canvas 2D source images survive suspension, but derived GPU-backed canvases
 // can lose their pixels while their JS cache entries remain valid.
-export function createArenaRecovery(game,{now=Date.now,minSuspensionMs=10000}={}){
+export function createArenaRecovery(game,{now=()=>Date.now(),minSuspensionMs=10000}={}){
  let suspendedAt=null,pending=false;
  function suspend(){if(suspendedAt===null)suspendedAt=now();}
  function lost(){pending=true;}
