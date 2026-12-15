@@ -53,6 +53,8 @@ jobs:
           git worktree add --detach "$baseline" "$BASE_SHA"
           trap 'git worktree remove --force "$baseline"' EXIT
           npm run audit:motion-parity -- "$baseline"
+      - name: Traffic and static delivery regression
+        run: node --test tests/traffic-guard.test.js tests/architecture.test.js
       - run: npm run audit:architecture
   test:
     if: github.event_name == 'workflow_dispatch'

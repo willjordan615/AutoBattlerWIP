@@ -2,14 +2,15 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {createApp} from '../server/index.js';
-const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const url='http://127.0.0.1:'+server.address().port;
+import {createBrowserQaTraffic} from './browser-qa-traffic.js';
+import {navigateToReadyMenu} from './browser-menu-readiness.js';
+const traffic=createBrowserQaTraffic();
 let browser;
 try{
  browser=await chromium.launch({headless:true});await mkdir('qa-artifacts',{recursive:true});
  const errors=[];
  for(const [preset,theme] of [['balanced','standees'],['saver','classic']]){
+  const fixture=await traffic.start('dungeon-'+theme),url=fixture.url;
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(({preset,theme})=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme,reducedMotion:false})),{preset,theme});
@@ -25,10 +26,11 @@ try{
   await page.locator('#pause').click();const tick=await field.getAttribute('data-tick');await page.waitForTimeout(300);assert.equal(await field.getAttribute('data-tick'),tick);
   await page.locator('#room').selectOption('3');await page.locator('#jump').click();await page.waitForFunction(()=>Number(document.querySelector('#field').dataset.tick)>5);
   await page.setViewportSize({width:844,height:390});await page.screenshot({path:'qa-artifacts/dungeon-gallery-'+theme+'.png'});
-  await page.close();
+  await page.close();await traffic.close(fixture);
  }
+ const standalone=await traffic.start('standalone-armory');
  const page=await browser.newPage({viewport:{width:390,height:844}});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url+'/armory.html#arenas');
+ await page.goto(standalone.url+'/armory.html#arenas');
  const preview=page.locator('#arenaCosmeticPreview[data-ready=true]');
  await preview.waitFor({timeout:20000});assert.equal(await preview.getAttribute('data-renderer'),'shared-arena');
  assert.deepEqual(await preview.evaluate(c=>[c.width,c.height]),[720,632]);
@@ -36,11 +38,13 @@ try{
  await page.locator('#arenaPreviewLayout').selectOption('0');await page.waitForFunction(before=>document.querySelector('#arenaCosmeticPreview').toDataURL()!==before,before);
  await page.screenshot({path:'qa-artifacts/shared-armory-arena.png'});
  await page.locator('#armoryFighters').click();assert.ok(await page.locator('#preview').isVisible());
- await page.screenshot({path:'qa-artifacts/shared-armory-fighter.png'});await page.close();
+ await page.screenshot({path:'qa-artifacts/shared-armory-fighter.png'});await page.close();await traffic.close(standalone);
  const shell=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});shell.on('pageerror',e=>errors.push(e.message));
  await shell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
- const publicShell=await browser.newPage({viewport:{width:390,height:844}});await publicShell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('ab-share-draft-stats-v1','no');});await publicShell.goto(url);await publicShell.locator('#choices [data-art=options]').click();assert.equal(await publicShell.getByRole('button',{name:/Dungeon Lab/}).count(),0,'developer tool absent from public Options');assert.equal(await publicShell.locator('#sceneHost').count(),0);await publicShell.close();
- await shell.goto(url+'/?assetQA=1');await shell.locator('#bootSplash').waitFor({state:'hidden',timeout:30000});await shell.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>0);
+ const publicFixture=await traffic.start('public-menu');
+ const publicShell=await browser.newPage({viewport:{width:390,height:844}});await publicShell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('ab-share-draft-stats-v1','no');});await navigateToReadyMenu(publicShell,publicFixture.url,{artifact:'qa-artifacts/public-menu-readiness.png'});await publicShell.locator('#choices [data-art=options]').click();assert.equal(await publicShell.getByRole('button',{name:/Dungeon Lab/}).count(),0,'developer tool absent from public Options');assert.equal(await publicShell.locator('#sceneHost').count(),0);await publicShell.close();await traffic.close(publicFixture);
+ const embedded=await traffic.start('embedded-armory-and-dungeon');
+ await navigateToReadyMenu(shell,embedded.url+'/?assetQA=1',{artifact:'qa-artifacts/shared-menu-readiness.png'});
  await shell.evaluate(()=>{window.originalArena=document.querySelector('#arena');window.navigationIdentity={};});
  const identity=()=>shell.evaluate(()=>!!window.navigationIdentity&&window.originalArena===document.querySelector('#arena'));
  await shell.locator('#choices [data-art=armory]').click();
@@ -69,5 +73,5 @@ try{
  await dungeon.locator('a').click();await dungeon.waitFor({state:'detached'});assert.ok(await identity());
  await shell.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await shell.close();
- assert.deepEqual(errors,[]);console.log('Shared render framework browser QA passed');
-}finally{await browser?.close();await new Promise(r=>server.close(r));}
+ traffic.verify();assert.deepEqual(errors,[]);console.log('Shared render framework browser QA passed');
+}finally{await browser?.close();await traffic.closeAll();}
