@@ -74,8 +74,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
   u.facing+=Math.max(-dt*10,Math.min(dt*10,delta));
  }
  // A directional impulse commits movement, not the attack clock. Both
- // overlapping tokens retain ordinary attack eligibility. Only the legacy
- // destination commitment suppresses new attacks during its movement.
+ // overlapping tokens retain ordinary attack eligibility.
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
  const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||state.hazardousGroundCast!==false&&activeStats.delivery==='projectile'&&u.chassis.mods.hazardous||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
  const tacticalPause=['ground-cast','recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);

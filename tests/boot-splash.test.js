@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../src/boot-splash.js',import.meta.url),'utf8');
 function fixture(){
@@ -38,5 +38,6 @@ test('startup shell has versioned graphics and approved artwork paths',()=>{
  assert.equal((html.match(/loader\/title\.webp\?v=splash-2/g)||[]).length,2);
  assert.ok(html.includes('title.webp?v=splash-2" width="1448" height="1086"'));
  for(const name of ['empty','full'])assert.ok(html.includes('loader/'+name+'.webp?v=splash-1'));
- assert.ok(server.includes('loader\\/(?:title|empty|full|fill|fill-left|fill-middle|fill-right)'));
+ assert.ok(server.includes('loader\\/(?:title|empty|full)'));
+ for(const name of ['fill','fill-left','fill-middle','fill-right'])assert.equal(existsSync(new URL('../assets/art/loader/'+name+'.webp',import.meta.url)),false,'retired splash layer '+name);
 });

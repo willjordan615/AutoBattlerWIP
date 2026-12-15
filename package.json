@@ -26,6 +26,9 @@
     "champions:batch": "node scripts/champions-day.js",
     "start": "node server/index.js",
     "audit:armory-art": "node scripts/art/armory-audit-cli.js",
-    "balance:recruitment": "node scripts/recruitment-audit.js"
+    "balance:recruitment": "node scripts/recruitment-audit.js",
+    "audit:decisions": "node scripts/fighter-decision-audit.js",
+    "diagnose:shambler": "node scripts/shambler-benchmark.js",
+    "audit:parity": "node scripts/refactor-parity.js"
   }
 }

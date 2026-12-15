@@ -50,11 +50,15 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: npm run audit:assets
+        env:
+          ASSET_CYCLES: ${{ github.event_name == 'workflow_dispatch' && '6' || '3' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: asset-resource-audit
-          path: qa-artifacts/asset-resource-report.json
+          path: |
+            qa-artifacts/asset-resource-report.json
+            qa-artifacts/asset-menu-readiness.png
   virtual-endurance:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

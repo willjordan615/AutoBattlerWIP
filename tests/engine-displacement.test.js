@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {distance,CHASSIS,ARENAS,STEP,makeChassis,stats,resolveCollision,tick,spawn,startAttack,advanceAttack,ATTACK_STAGES,applyFollowthrough,advanceFollowthrough,recentMovement,collisionStability,disengageDirection,resolveFollowthroughImpacts,finishFollowthrough,radiusOf} from '../src/simulation.js';
-import {ATTACK_MODULES,catalog,assign,canEquip} from '../src/headless.js';
+import {ATTACK_MODULES,catalog,canEquip} from '../src/headless.js';
 import {DETAILS,SUMMARIES} from '../src/module-info.js';
 import {players} from './simulation-fixtures.js';
 

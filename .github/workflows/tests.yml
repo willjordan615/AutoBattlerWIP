@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -28,6 +30,17 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs';for(const f of fs.readdirSync('.github/workflows')){const s=fs.readFileSync('.github/workflows/'+f,'utf8');for(const m of s.matchAll(/\\btests?\\/[a-zA-Z0-9._-]+\\.test\\.js\\b/g)){if(!fs.existsSync(m[0]))throw Error(f+': missing test '+m[0]);}}"
       - name: Utility and opportunity regression
         run: node --test --test-timeout=15000 tests/utility-timing.test.js tests/utility-revisions.test.js tests/utility-balance.test.js tests/engine-opportunity-recognition.test.js
+      - name: Displacement and HUD regression
+        run: node --test --test-timeout=15000 tests/engine-displacement.test.js tests/engine-decision-audit.test.js tests/match-hud.test.js tests/boot-splash.test.js
+      - name: Compare refactor with base simulation
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'refactor/')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          baseline="$RUNNER_TEMP/refactor-baseline"
+          git worktree add --detach "$baseline" "$BASE_SHA"
+          trap 'git worktree remove --force "$baseline"' EXIT
+          npm run audit:parity -- "$baseline"
       - run: npm run audit:architecture
   test:
     if: github.event_name == 'workflow_dispatch'

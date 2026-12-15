@@ -85,7 +85,8 @@ test('game uses a compact functional HUD without a title masthead',()=>{
  assert.doesNotMatch(html,/<main><header>/);
  assert.match(html,/<div id="gameHud"[^>]*><button id="guestName"[^>]*aria-label="View your profile"/);
  assert.match(html,/id="hudVersion"/);assert.match(html,/id="hudLatency"/);assert.match(html,/id="hudServer"/);
- assert.match(read('src/game.js'),/fetch\('\.\/health'/);
+ assert.match(read('src/game.js'),/createConnectionHud/);
+ assert.match(read('src/browser/match-hud.js'),/request\('\.\/health'/);
  assert.match(html,/<strong id="status" hidden>/);
  assert.equal((html.match(/id="guestName"/g)||[]).length,1);
 });
