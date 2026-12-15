@@ -1,49 +1,37 @@
 name: Responsive match browser QA
 on:
   push:
-    branches: [main, 'ui-audit-*', feature/champions-stable]
+    branches: [main, staging]
     paths:
       - 'presentation.css'
       - 'style.css'
       - 'index.html'
       - 'src/game.js'
+      - 'src/browser/**'
       - 'scripts/match-browser-qa.js'
       - 'scripts/browser-menu-readiness.js'
       - 'scripts/solo-presentation-qa.js'
-      - 'src/browser/render-surface.js'
-      - 'src/browser/visual-cues.js'
-      - 'src/browser/dungeon-lab.js'
-      - 'src/browser/armory-arena.js'
-      - 'src/browser/arena-renderer.js'
       - 'src/standee-renderer.js'
       - 'scripts/shared-render-framework-qa.js'
       - 'scripts/asset-resource-qa.js'
       - 'scripts/virtual-endurance-qa.js'
-      - 'src/browser/asset-lifecycle.js'
       - '.github/workflows/match-browser-qa.yml'
       - 'game-shell.css'
-      - 'src/browser/fighter-inspector.js'
   pull_request:
     paths:
       - 'presentation.css'
       - 'style.css'
       - 'index.html'
       - 'src/game.js'
+      - 'src/browser/**'
       - 'scripts/match-browser-qa.js'
       - 'scripts/browser-menu-readiness.js'
       - 'scripts/solo-presentation-qa.js'
-      - 'src/browser/render-surface.js'
-      - 'src/browser/visual-cues.js'
-      - 'src/browser/dungeon-lab.js'
-      - 'src/browser/armory-arena.js'
-      - 'src/browser/arena-renderer.js'
       - 'src/standee-renderer.js'
       - 'scripts/shared-render-framework-qa.js'
       - 'scripts/asset-resource-qa.js'
-      - 'src/browser/asset-lifecycle.js'
       - '.github/workflows/match-browser-qa.yml'
       - 'game-shell.css'
-      - 'src/browser/fighter-inspector.js'
   workflow_dispatch:
 concurrency:
   # Only supersede runs for the same workflow, event and development ref.

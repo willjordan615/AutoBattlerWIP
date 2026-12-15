@@ -10,6 +10,8 @@ const text=new Map(files.filter(p=>/\.(?:js|mjs|cjs|py|html|css|json|md|ya?ml|sv
 const production=files.filter(p=>/^(src|server)\/.*\.js$/.test(p));
 const edges=new Map(production.map(p=>[p,new Set()]));
 const roots=new Set(['server/index.js','server/staging.js','src/headless.js','src/simulation.js','server/feedback-admin-client.js']);
+// Do not count a retired entry point as reachable simply because it was once a root.
+for(const p of roots)if(!edges.has(p))roots.delete(p);
 for(const [p,s] of text){
  if(!edges.has(p)&&!p.endsWith('.html'))continue;
  // Literal JS specifiers and HTML script URLs; intentionally conservative.

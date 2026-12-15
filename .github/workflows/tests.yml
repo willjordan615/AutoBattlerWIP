@@ -1,6 +1,7 @@
 name: Node tests
 on:
   push:
+    branches: [main, staging]
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -25,6 +26,8 @@ jobs:
       - name: Verify literal workflow test paths
         run: |
           node --input-type=module -e "import fs from 'node:fs';for(const f of fs.readdirSync('.github/workflows')){const s=fs.readFileSync('.github/workflows/'+f,'utf8');for(const m of s.matchAll(/\\btests?\\/[a-zA-Z0-9._-]+\\.test\\.js\\b/g)){if(!fs.existsSync(m[0]))throw Error(f+': missing test '+m[0]);}}"
+      - name: Utility and opportunity regression
+        run: node --test --test-timeout=15000 tests/utility-timing.test.js tests/utility-revisions.test.js tests/utility-balance.test.js tests/engine-opportunity-recognition.test.js
       - run: npm run audit:architecture
   test:
     if: github.event_name == 'workflow_dispatch'

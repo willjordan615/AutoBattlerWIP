@@ -8,7 +8,7 @@ import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-// Release candidate: refined target and reaction recognition plus conservative mobility.
+// Production: refined target and reaction recognition plus conservative mobility.
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
  if(s.opportunityRecognition===false)return false;
@@ -17,7 +17,6 @@ export const opportunitiesEnabled=(s,u,group=null)=>{
  return !group||['mobility','target','reaction'].includes(group);
 };
 export const conservativeOpportunities=s=>['conservative','refined'].includes(s.opportunityCalibration)||s.opportunityRecognition!==true;
-const calibrated=conservativeOpportunities;
 export const refinedOpportunities=s=>s.opportunityCalibration==='refined'||s.opportunityRecognition==null&&s.opportunityCalibration==null;
 const active=(s,v,k)=>v[k+'Until']>s.time;
 const access=(s,p,e,st)=>e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
@@ -69,7 +68,7 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
  const factor=.8+skill.opportunity+.12*Math.min(3,t.opportunist||0)+skill.cooperation*.35;
  // Recovery, finish and defensive openings overlap existing target weights.
  // Use independent marginal categories, not a sum of correlated cues.
- const sum=calibrated(s)?Math.max(values.distracted||0,values.defensiveWindow||0,values.recoveryWindow||0,values.finish||0)+Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0,values.retaliation||0,values.siphon||0)+Math.max(values.multiContact||0,values.chain||0,values.burning||0):Object.values(values).reduce((n,v)=>n+v,0);
+ const sum=conservativeOpportunities(s)?Math.max(values.distracted||0,values.defensiveWindow||0,values.recoveryWindow||0,values.finish||0)+Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0,values.retaliation||0,values.siphon||0)+Math.max(values.multiContact||0,values.chain||0,values.burning||0):Object.values(values).reduce((n,v)=>n+v,0);
  // A shielding buff is temporary; do not override a finishing blow.
  const shield=active(s,e,'shield')&&e.shield>0&&e.shieldUntil>s.time+contactTime(s,u,u,e,st)&&e.hp>st.damage&&Object.keys(values).length?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
  if(refinedOpportunities(s)){
@@ -82,7 +81,7 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
   const area=Math.max(values.multiContact||0,values.chain||0,(u.effectActivations?.burning?.until||0)<=at?values.burning||0:0);
   return {bonus:clamp((opening*.35+synergy*.55+area*.45)*factor-shield*.5,-.10,.32),values};
  }
- if(calibrated(s)){
+ if(conservativeOpportunities(s)){
   // Do not trade immediate legal attack access for a speculative opening.
   const reachable=access(s,u,e,st);
   const otherReachable=enemies.some(a=>a!==e&&access(s,u,a,st));
@@ -165,7 +164,7 @@ export function opportunityProposals(s,u,target,st,enemies,goal=null){
    return travel+back+.25<u.cd&&(!back||access(s,u,target,st)&&physicalLineClear(p.point,u,s.arena,radiusOf(u)+3,true));
   }).map(p=>({...p,score:p.score-.15}));
  }
- if(!calibrated(s))return proposals;
+ if(!conservativeOpportunities(s))return proposals;
  // A detour must fit entirely inside an existing attack recovery window.
  // No delay of a ready attack or abandonment of a reachable target.
  return proposals.filter(p=>!target||u.cd>distance(u,p.point)/Math.max(1,st.speed)+.25&&(!access(s,u,target,st)||access(s,p.point,target,st))).map(p=>({...p,score:p.score-.25}));
