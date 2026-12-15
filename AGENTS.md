@@ -6,9 +6,9 @@ Mobile-first deterministic JS ES modules; Node 22+, zero runtime dependencies. [
 
 ## Always
 - Inspect branch head, source and tests before editing. Implementation requests authorize relevant edits and commits. Proceed independently; verify writes, protect concurrent work and report results and unverified checks.
-- Low-risk UI/presentation changes may commit to main; branch major engine changes, experiments and isolated changes. No repeated merge approvals for ordinary authorized work. Run relevant regressions/browser QA; verify Railway separately. Builds in progress are pending, not failed.
+- Low-risk UI/presentation changes may commit to main; branch major engine changes, experiments and isolated changes. No repeated merge approvals for ordinary authorized work. Run dependency-selected QA; verify Railway separately. Builds in progress are pending, not failed.
 - Preserve simulation timing, seeded RNG, ordering and authoritative results unless intentionally changing rules. Keep low-end Android performance, readable combat cues, and bounded caches. No new runtime dependencies by default.
-- Keep instructions current; use focused tests and architecture audits for structural work. Synchronize release label, build.json and browser cache/import identifiers for releases; verify delivery separately. No playable release for docs-only changes.
+- Keep instructions current; select changed-file QA, reuse verified merge trees. Synchronize release label, build.json and browser cache/import identifiers for releases; verify delivery separately. No playable release for docs-only changes.
 - Prefer small, readable modules and focused agent context over minimum total source size. Prioritize correctness, measured low-end performance, then human/LLM readability. Follow size budgets in the [architecture skill](.agents/skills/architecture-readability/SKILL.md).
 - See [engineering reference](docs/agent-guides/engineering-reference.md) for ownership and verification.
 

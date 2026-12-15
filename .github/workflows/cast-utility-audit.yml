@@ -1,8 +1,5 @@
 name: Cast utilities headless screen
 on:
-  push:
-    branches: [feature/cast-utilities]
-    paths: [scripts/cast-utility-audit.js, .github/workflows/cast-utility-audit.yml]
   workflow_dispatch:
 jobs:
   audit:

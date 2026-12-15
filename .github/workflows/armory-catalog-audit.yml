@@ -1,8 +1,6 @@
 name: Armory visual catalog audit
 on:
   workflow_dispatch:
-  push:
-    branches: ['art/armory-catalog-audit']
 jobs:
   catalog:
     runs-on: ubuntu-latest

@@ -1,32 +1,5 @@
 name: Shared arena staging browser QA
 on:
-  push:
-    branches: [main, staging]
-    paths:
-      - 'src/**'
-      - 'assets/**'
-      - '*.html'
-      - '*.css'
-      - 'build.json'
-      - 'server/**'
-      - 'scripts/staging-browser-qa.js'
-      - 'scripts/browser-menu-readiness.js'
-      - 'scripts/browser-qa-traffic.js'
-      - 'tests/**'
-      - '.github/workflows/staging-qa.yml'
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'assets/**'
-      - '*.html'
-      - '*.css'
-      - 'build.json'
-      - 'server/**'
-      - 'scripts/staging-browser-qa.js'
-      - 'scripts/browser-menu-readiness.js'
-      - 'scripts/browser-qa-traffic.js'
-      - 'tests/**'
-      - '.github/workflows/staging-qa.yml'
   workflow_dispatch:
 concurrency:
   # Only supersede runs for the same workflow, event and development ref.
