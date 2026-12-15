@@ -1,3 +1,4 @@
+import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-13-recruit-catchup-614';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-13-recruit-catchup-614';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-13-recruit-catchup-614';
 import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-13-recruit-catchup-614';
@@ -30,7 +31,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const slotItems=key=>{const items=(FACE_SLOTS.includes(key)?FACE_ITEMS:ARMORY.items).filter(x=>x.slot===key);if(key!=='armor')items.unshift({id:'',name:key==='eyes'?'Classic eyes':key==='hair'?'Bald':'None'});return items;};
  const slotValue=key=>FACE_SLOTS.includes(key)?outfit().face?.[key]||'':outfit()[key];
  function updateCycles(){for(const row of cycleRows){const key=row.dataset.cycleSlot,body=key==='body',items=body?BODY_MODS.ids.map(id=>({id,name:BODY_MODS.catalog[id].name})):slotItems(key),value=body?bodyModId(outfit()):slotValue(key);const name=items.find(x=>x.id===value)?.name||'None';row.querySelector('output').textContent=name;row.querySelector('output').title=name;row.querySelector('[data-cycle-select]').setAttribute('aria-pressed',String(!body&&slot===key));for(const b of row.querySelectorAll('[data-cycle-step]'))b.disabled=body?$('bodyMod').disabled:FACE_SLOTS.includes(key)&&!faceReady;}}
- function selectSlot(key){if(key===slot)return;slot=key;$('gearSearch').value='';gearPage=0;gear();updateCycles();}
+ function selectSlot(key){if(key===slot)return;slot=key;$('gearSearch').value='';catalogBrowser.resetPage();gear();updateCycles();}
  for(const row of cycleRows){const key=row.dataset.cycleSlot;row.querySelector('[data-cycle-select]').onclick=()=>{if(key!=='body')selectSlot(key);};for(const b of row.querySelectorAll('[data-cycle-step]'))b.onclick=()=>{const step=Number(b.dataset.cycleStep);if(key==='body'){const ids=BODY_MODS.ids,i=ids.indexOf(bodyModId(outfit()));$('bodyMod').value=ids[(i+step+ids.length)%ids.length];$('bodyMod').onchange();updateCycles();return;}selectSlot(key);const items=slotItems(key),i=items.findIndex(x=>x.id===slotValue(key));if(items.length)choose(items[(i+step+items.length)%items.length].id);};}
  function setFace(patch){const current=outfit(),scales={...current.scales};if(Object.hasOwn(patch,'id')&&patch.id!==selected())delete scales[slot];profile[role]=normalizeOutfit({...current,scales,face:updateFace(current,slot,patch)});}
  function moveSelected(dx,dy,reset=false){if(facial()){const [x,y]=offset();setFace({offset:reset?[0,0]:[x+dx,y+dy]});}else profile[role]=nudgeOutfit(outfit(),slot,dx,dy,{reset});}
@@ -46,32 +47,8 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function portraits(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
- const favoriteKey='autobattler.armory.favorites.v1';
- const knownFavorites=new Set([...ARMORY.items,...FACE_ITEMS].map(item=>item.slot+':'+item.id));
- let favorites=new Set();
- try{const saved=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(saved))favorites=new Set(saved.filter(id=>knownFavorites.has(id)));}catch{}
- const favoriteId=id=>slot+':'+id;
- let gearPage=0;
- const wideCatalog=globalThis.matchMedia?.('(min-width:1200px)');
- const narrowCatalog=globalThis.matchMedia?.('(max-width:350px)');
- function filterGear(resetPage=false){
-  if(resetPage)gearPage=0;
-  const query=$('gearSearch').value.trim().toLowerCase(),only=$('favoritesOnly').getAttribute('aria-pressed')==='true';
-  const tiles=Array.from($('gear').children),matches=[];
-  for(const b of tiles){const liked=favorites.has(favoriteId(b.dataset.item));b.classList.toggle('is-favorite',liked);b.hidden=!!(query&&!b.dataset.name.includes(query)||only&&!liked);if(!b.hidden)matches.push(b);}
-  const pageSize=wideCatalog?.matches?6:narrowCatalog?.matches?3:4;
-  const pageCount=Math.max(1,Math.ceil(matches.length/pageSize));
-  gearPage=Math.min(Math.max(0,gearPage),pageCount-1);
-  for(const [i,b] of matches.entries())b.hidden=i<gearPage*pageSize||i>=(gearPage+1)*pageSize;
-  $('gearCount').textContent=matches.length+' of '+tiles.length+' pieces';$('gearEmpty').hidden=matches.length!==0;
-  $('gearPages').hidden=pageCount<=1;
-  $('gearPageLabel').textContent=(gearPage+1)+' / '+pageCount;
-  $('gearPrev').disabled=gearPage===0;$('gearNext').disabled=gearPage+1>=pageCount;
- }
- function markGear(){
-  for(const b of $('gear').children)b.setAttribute('aria-pressed',String(b.dataset.item===selected()));
-  const id=selected(),liked=!!id&&favorites.has(favoriteId(id)),star=$('favoritePiece');star.disabled=!id;star.setAttribute('aria-pressed',String(liked));star.textContent=liked?'★ Favorited':'☆ Favorite equipped';filterGear();
- }
+ const catalogBrowser=createArmoryCatalogBrowser({$,getSlot:()=>slot,selected,lifetime,onFailure:()=>{status.textContent='Favorites could not be saved on this device.';}});
+ const {filterGear,markGear}=catalogBrowser;
  const nudgeButtons=[...root.querySelectorAll('[data-nudge]')],adjustSlot=$('adjustSlot');
  if(adjustSlot){
   for(const o of adjustSlot.options)o.disabled=FACE_SLOTS.includes(o.value)&&!faceReady;
@@ -123,13 +100,6 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  }
  for(const b of roles){b.disabled=false;b.onclick=()=>{stop();role=b.dataset.art;clips();gear();draw();};}
  for(const b of tabs){if(FACE_SLOTS.includes(b.dataset.slot))b.disabled=!faceReady;b.onclick=()=>{selectSlot(b.dataset.slot);gear();updateCycles();};}
- $('gearSearch').disabled=$('favoritesOnly').disabled=false;
- $('gearSearch').oninput=()=>filterGear(true);
- $('gearPrev').onclick=()=>{gearPage--;filterGear();};
- $('gearNext').onclick=()=>{gearPage++;filterGear();};
- for(const media of [wideCatalog,narrowCatalog])media?.addEventListener?.('change',()=>filterGear(true),{signal:lifetime.signal});
- $('favoritesOnly').onclick=()=>{const b=$('favoritesOnly');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));filterGear(true);};
- $('favoritePiece').onclick=()=>{const id=selected();if(!id||!knownFavorites.has(favoriteId(id)))return;const key=favoriteId(id);if(favorites.has(key))favorites.delete(key);else favorites.add(key);try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{status.textContent='Favorites could not be saved on this device.';}markGear();};
  for(const [id,step] of [['naturalColorPrev',-1],['naturalColorNext',1]])$(id).onclick=()=>{if(!isNaturalHairSlot(slot)||!faceReady)return;stop();setFace({color:cycleHairColor(faceColor(outfit(),slot),step).color});gear();draw(true);};
  $('personalColor').oninput=()=>{stop();if(facial()&&!isNaturalHairSlot(slot)){setFace({color:$('personalColor').value});draw(true);}};
  $('personalColor').onchange=()=>{if(facial())gear();};

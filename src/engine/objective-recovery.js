@@ -6,7 +6,7 @@ import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 import {engagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
 import {balancedThreat} from './utility-timing.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
-import {weights,usable,refinedObjectives} from './objective-policy.js?v=engine-360-r16';
+import {usable,refinedObjectives} from './objective-policy.js?v=engine-360-r16';
 
 // Optional recovery is a shared team resource. This shared adjustment
 // only discounts overlapping withdrawal when a fighter can still contribute.

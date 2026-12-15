@@ -28,8 +28,8 @@ const rules=[
  [/^(?:src\/(?:champions-|account-client|history-client|guest-client)|src\/browser\/(?:champion-|champions-|recognition-ui|public-player-names)|server\/(?:champions|accounts|recognition|history|guest)|assets\/art\/champions-medals\/)/,['champions','match']],
  [/^(?:server\/(?:quick-play|presence|agent-|feedback|account)|src\/feedback-client)/,['match']],
  [/^(?:src\/engine\/|src\/(?:simulation|headless|bot-profiles|draft-ai|draft-coherence|draft-policy|draft-empirical|draft-horizon))/,['match','presentation','glossary']],
- [/^(?:src\/engine\/(?:geometry|collision|navigation|positioning|config|terrain|round|spawn|loop)|src\/match-intro-timing)/,['arena','shared-render']],
- [/^(?:src\/engine\/(?:combat|projectiles|utilities|effects|followthrough|module-registry|loop|config|stats|.*cast)|src\/browser\/(?:vfx-cast-utilities|glossary-scenarios)|src\/character-motion)/,['cast']],
+ [/^(?:src\/engine\/(?:geometry|collision|navigation|positioning|config|terrain|round|spawn|loop|tick-impacts|tick-diagnostics)|src\/match-intro-timing)/,['arena','shared-render']],
+ [/^(?:src\/engine\/(?:combat|projectiles|utilities|effects|followthrough|module-registry|loop|tick-impacts|attack-outcomes|utility-|disengage-movement|config|stats|.*cast)|src\/browser\/(?:vfx-cast-utilities|glossary-scenarios)|src\/character-motion)/,['cast']],
  [/^src\/character-motion\/clips\/emotes\/(?:arrival|grand-entrance|late-arrival)\.js$/,['arena','presentation']],
  [/^scripts\/(?:browser-menu-readiness|browser-qa-traffic)\.js$/,['match','presentation','arena','shared-render','resources']]
 ];
