@@ -15,7 +15,7 @@ test('presentation stylesheet and original menu art are local and versioned',()=
 });
 
 test('courtyard and portrait assets remain local, and the court is independently rendered',()=>{
- const css=read('presentation.css'),server=read('server/index.js');
+ const css=read('presentation.css'),server=read('server/static-delivery.js');
  for(const asset of ['grain','bruiser','rogue','ranged']){assert.ok(css.includes('./assets/art/'+asset+'.svg'));assert.match(read('assets/art/'+asset+'.svg'),/<svg[^>]+viewBox=/);assert.ok(server.includes(asset));}
  assert.match(read('src/standee-renderer.js'),/paintCourtyard\(g,arena,grid\)/);
  assert.match(read('src/courtyard-art.js'),/rect\(20,20,680,480\)/);
@@ -27,7 +27,7 @@ test('combat removes interface grain; detailed surfaces stay in menus',()=>{
 });
 
 test('shared Armory assets are preloaded and retired renderer assets are not served',()=>{
- const html=read('index.html'),server=read('server/index.js');assert.ok(server.includes("'image/webp'"));
+ const html=read('index.html'),server=read('server/static-delivery.js');assert.ok(read('server/http-response.js').includes("'image/webp'"));
  for(const name of ['armory-base','armory-head','armory-armor','armory-outer','miniature-frames']){
   assert.ok(html.includes('assets/art/'+name+'.webp'));
   const b=readFileSync(new URL('../assets/art/'+name+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');
@@ -101,7 +101,7 @@ test('combat has a read-only timer and inline Solo speed without pause or single
 });
 
 test('desktop Armory has one responsive preview and one set of customization controls',()=>{
- const html=read('armory.html'),css=read('armory-layout.css'),preview=read('src/armory-preview.js'),server=read('server/index.js'),version=JSON.parse(read('build.json')).version;
+ const html=read('armory.html'),css=read('armory-layout.css'),preview=read('src/armory-preview.js'),server=read('server/static-delivery.js'),version=JSON.parse(read('build.json')).version;
  assert.ok(html.includes('armory-layout.css?v='+version));
  for(const id of ['preview','choices','gear','nudgeStep','nudgeReset','pieceScaleDown','pieceScaleUp','equip','clip','play'])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/class="armory-selection-top"[^>]*>[\s\S]*?class="armory-preview-column"[^>]*>[\s\S]*?id="preview"[\s\S]*?id="nudgeStep"[\s\S]*?class="armory-selection-bottom"[^>]*>[\s\S]*?id="gear"/);
@@ -118,7 +118,7 @@ test('desktop Armory has one responsive preview and one set of customization con
 });
 
 test('shared action states preserve draft cards and swatches, and Armory browsing stays local',()=>{
- const css=read('presentation.css'),layout=read('armory-layout.css'),html=read('armory.html'),js=read('src/armory-preview.js');
+ const css=read('presentation.css'),layout=read('armory-layout.css'),html=read('armory.html'),js=read('src/armory-catalog-browser.js');
  for(const token of ['--action-primary','--action-secondary','--action-selected','--action-focus'])assert.ok(css.includes(token));
  assert.ok(css.includes('button:not(.choice):not(.fighter):not([data-color])'));
  assert.ok(css.includes('.armory-back:focus-visible'));
@@ -141,7 +141,7 @@ test('opponent scouting uses a dedicated desktop region and compact landscape ac
 });
 
 test('Armory pages keep all filtered pieces accessible without scrolling the catalog',()=>{
- const html=read('armory.html'),css=read('armory-layout.css'),js=read('src/armory-preview.js');
+ const html=read('armory.html'),css=read('armory-layout.css'),js=read('src/armory-catalog-browser.js');
  for(const id of ['gearPages','gearPrev','gearNext','gearPageLabel','equip'])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(js,/Math\.ceil\(matches.length\/pageSize\)/);
  assert.match(js,/b.hidden=i<gearPage\*pageSize/);
@@ -151,17 +151,17 @@ test('Armory pages keep all filtered pieces accessible without scrolling the cat
 });
 
 test('portrait fighter roster is persistent and desktop inspector retains bounded pages',()=>{
- const game=read('src/game.js'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js');
+ const game=read('src/game.js'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js'),stats=read('src/browser/fighter-inspection-stats.js'),roster=read('src/browser/portrait-fighters.js');
  assert.doesNotMatch(game,/syncInspectionDock/);
  assert.match(game,/renderPortraitFighters\(\{root:/);
  assert.match(css,/#portraitFighters:not\(\[hidden\]\)/);
- assert.match(inspector,/draftedModuleEntries/);
+ assert.match(stats,/draftedModuleEntries/);assert.match(roster,/draftedModuleEntries/);
  assert.match(game,/refreshInspectorLive\(\{root:/);
  assert.match(inspector,/\['stats','Stats'\],\['build','Build'\],\['tactics','Tactics'\]/);
- assert.match(inspector,/node.textContent!==value/);
+ assert.match(stats,/node.textContent!==value/);
  assert.match(css,/\.portrait-team-roster\{display:grid/);
- assert.match(inspector,/refreshPortraitDashboard/);
- assert.match(inspector,/Recent combat events/);
+ assert.match(roster,/refreshPortraitDashboard/);
+ assert.match(roster,/Recent combat events/);
  assert.match(css,/\.inspector-page\[hidden\]\{display:none!important\}/);
 });
 
