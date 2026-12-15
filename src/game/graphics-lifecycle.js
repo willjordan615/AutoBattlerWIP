@@ -14,6 +14,31 @@ import {particleWarmTasks} from '../browser/vfx-particles.js?v=2026-12-13-recrui
 import {summonWarmTasks} from '../browser/summoning.js?v=2026-12-13-recruit-catchup-614';
 import {courtyardWarmTasks} from '../browser/courtyard-ambient.js?v=2026-12-13-recruit-catchup-614';
 import {groundWarmTasks} from '../browser/ground-lighting.js?v=2026-12-13-recruit-catchup-614';
+// Canvas 2D source images survive suspension, but derived GPU-backed canvases
+// can lose their pixels while their JS cache entries remain valid.
+export function createArenaRecovery(game,{now=()=>Date.now(),minSuspensionMs=10000}={}){
+ let suspendedAt=null,pending=false;
+ function suspend(){if(suspendedAt===null)suspendedAt=now();}
+ function lost(){pending=true;}
+ function resume({hidden=false,force=false}={}){
+  if(force)pending=true;
+  if(hidden)return false;
+  const prolonged=suspendedAt!==null&&now()-suspendedAt>=minSuspensionMs;
+  suspendedAt=null;
+  if(prolonged)pending=true;
+  if(game.ctx.isContextLost?.()){pending=true;return false;}
+  if(!pending)return false;
+  game.prewarmer.stop();game.warmKey='';
+  // The shared owner clears terrain, obstacles, tinted atlases and pose frames.
+  // Source images, outfits, encounter state and particle pools stay intact.
+  game.standees.trim('pressure');
+  game.canvas.width=game.canvas.width;
+  game.portraitCamera.invalidate();
+  pending=false;
+  return true;
+ }
+ return {suspend,lost,resume};
+}
 export function createGameGraphicsLifecycle(game){
 function combatProfile(safe=false){const p=game.combatGovernor.profile(renderProfile(game.settings),'combat',{safeScale:safe});if(safe)game.combatScale=p.scale;else if(game.combatScale!==null)p.scale=game.combatScale;return p;}
 function syncArmory(){
@@ -81,11 +106,17 @@ function scheduleFrame(){
 }
 function restartFrame(){stopFrame();game.last=performance.now();game.frameGate.reset();game.advisor.reset();game.combatGovernor.suspend();scheduleFrame();}
 function installGraphicsRecovery(){
-// Reset only the arena backing store and terrain cache, preserving simulation and particle pools.
-function recoverArenaGraphics(){if(document.hidden||game.sceneHost?.active)return;/* Redraw the valid backing on resume; do not destroy warm textures for an ordinary tab switch. */game.portraitCamera.invalidate();}
-game.canvas.addEventListener?.('contextrestored',()=>{if(document.hidden)return;recoverArenaGraphics();game.draw();});
-globalThis.addEventListener?.('pageshow',event=>{if(event.persisted&&!document.hidden){recoverArenaGraphics();game.draw();}});
-document.addEventListener?.('visibilitychange',()=>{syncWake();if(game.sceneHost?.active){if(document.hidden)stopFrame();else{game.sceneHost.resume();game.sceneHost.draw();restartFrame();}return;}if(!document.hidden)recoverArenaGraphics();if(document.hidden){game.phaseTransitions.cancel();stopFrame();game.prewarmer.stop();game.warmKey='';if(game.finale)game.finishFinale();}else if(game.menuViewport()){if(game.armoryScene){game.armoryScene.refresh();restartFrame();}else if(game.championSceneActive){game.championScene.refresh();restartFrame();}else if(game.codexPlayer?.active){game.codexPlayer.refresh();restartFrame();}else game.menuDemo?.refresh();}else if(game.view==='fight'){game.draw();restartFrame();}else{if(game.view==='intro'){game.draw();restartFrame();}else if(game.view==='draft'||game.view==='results')game.draw();prepareGraphics();}});
+const recovery=createArenaRecovery(game);
+function recoverAndDraw(force=false){
+ if(recovery.resume({hidden:document.hidden,force})){game.draw();restartFrame();}
+}
+game.canvas.addEventListener?.('contextlost',recovery.lost);
+game.canvas.addEventListener?.('contextrestored',()=>recoverAndDraw(true));
+globalThis.addEventListener?.('pagehide',recovery.suspend);
+globalThis.addEventListener?.('pageshow',event=>{if(event.persisted)recoverAndDraw(true);else recoverAndDraw();});
+globalThis.addEventListener?.('blur',recovery.suspend);
+globalThis.addEventListener?.('focus',()=>recoverAndDraw());
+document.addEventListener?.('visibilitychange',()=>{syncWake();if(document.hidden)recovery.suspend();else{if(!recovery.resume())game.portraitCamera.invalidate();}if(game.sceneHost?.active){if(document.hidden)stopFrame();else{game.sceneHost.resume();game.sceneHost.draw();restartFrame();}return;}if(document.hidden){game.phaseTransitions.cancel();stopFrame();game.prewarmer.stop();game.warmKey='';if(game.finale)game.finishFinale();}else if(game.menuViewport()){if(game.armoryScene){game.armoryScene.refresh();restartFrame();}else if(game.championSceneActive){game.championScene.refresh();restartFrame();}else if(game.codexPlayer?.active){game.codexPlayer.refresh();restartFrame();}else game.menuDemo?.refresh();}else if(game.view==='fight'){game.draw();restartFrame();}else{if(game.view==='intro'){game.draw();restartFrame();}else if(game.view==='draft'||game.view==='results')game.draw();prepareGraphics();}});
 }
 
 return {combatProfile,syncArmory,prepareGraphics,installAudioLifecycle,syncWake,installWakeLifecycle,applyGraphics,stopFrame,scheduleFrame,restartFrame,installGraphicsRecovery};
