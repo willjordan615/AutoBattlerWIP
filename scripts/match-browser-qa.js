@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import {navigateToReadyMenu} from './browser-menu-readiness.js';
 import {createApp} from '../server/index.js';
 
-const server=createApp();
+let server=createApp();
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser,armoryServer;
 try{
@@ -13,7 +13,9 @@ try{
  await mkdir('qa-artifacts',{recursive:true});
  // Exercise the real recognition controller in isolation before graphics QA.
  const propsPage=await browser.newPage({viewport:{width:390,height:844}});
- const origin='http://127.0.0.1:'+server.address().port;
+ let origin='http://127.0.0.1:'+server.address().port;
+ // Independent scenarios use fresh local servers so their asset budgets do not accumulate.
+ const freshServer=async()=>{await new Promise(resolve=>server.close(resolve));server=createApp();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;};
  const shell=(await (await propsPage.request.get(origin)).text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
  await propsPage.route('**/recognition-test',route=>route.fulfill({contentType:'text/html',body:shell}));
  await propsPage.goto(origin+'/recognition-test');
@@ -99,6 +101,7 @@ try{
  });
  await propsPage.close();
  // Migration: keep an earlier explicit opt-out, default-enable the other anonymous categories only after the visible notice.
+ await freshServer();
  const betaPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await betaPage.addInitScript(()=>{localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');});
  await betaPage.goto(origin);await betaPage.locator('#betaStatisticsNotice[open]').waitFor();
@@ -110,6 +113,7 @@ try{
  assert.deepEqual(await betaPage.evaluate(()=>['playtestConsent','performanceConsent','draftStatsConsent'].map(id=>document.getElementById(id).checked)),[false,false,false]);await betaPage.close();
  // Fresh browsers see the invitation; test the real dialog and its responsive materials.
  await mkdir('qa-artifacts',{recursive:true});
+ await freshServer();
  const tutorialPage=await browser.newPage({viewport:{width:390,height:844}});
  await tutorialPage.goto(origin);
  await tutorialPage.locator('#betaStatisticsNotice[open]').waitFor();
@@ -186,6 +190,7 @@ try{
  await trainingPhase('mode');
  await tutorialPage.close();
  // The actual menu controller must animate even when combat motion is reduced.
+ await freshServer();
  const tickerPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
  await tickerPage.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true,tickerMotion:true}));});
  await mkdir('qa-artifacts',{recursive:true});
@@ -272,6 +277,7 @@ try{
  await tickerPage.locator('#draftRestartConfirm').click();
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await tickerPage.close();
+ await freshServer();
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
  const errors=[];
