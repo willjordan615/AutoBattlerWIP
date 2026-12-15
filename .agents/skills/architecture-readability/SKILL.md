@@ -33,3 +33,5 @@ Read the relevant ownership rows in [engineering reference](../../../docs/agent-
 
 ## Acceptance
 The new name makes ownership clearer to a person browsing the tree. All live consumers resolve the intended module. A pure rename changes no gameplay, art, animation timing, public API behavior or asset identity. Prefer no change when the existing name is accurate.
+
+The browser composition root and `src/game/` feature controllers have a 20 KB hard cap. The former oversized-file remediation exception has been removed. Prefer adding behavior to its current feature owner; retain one live state context and explicit initialization order.

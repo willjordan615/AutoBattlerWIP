@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const controller=owner=>read('src/game/'+owner+'.js').replace(/\bgame\./g,'');
 test('presentation stylesheet and original menu art are local and versioned',()=>{
  const version=JSON.parse(read('build.json')).version;
  assert.ok(read('index.html').includes('presentation.css?v='+version));
@@ -60,24 +61,24 @@ test('compact draft keeps all offers and controls available in both orientations
 });
 
 test('new drafts prioritize the entire decision panel without scrolling on each selection',()=>{
- const game=read('src/game.js');
+ const game=controller('viewport-layout'),screen=controller('match-screen'),visuals=controller('combat-visuals');
  assert.match(game,/if\(key===draftScrollKey\)return/);
  assert.match(game,/view==='draft'&&match\?String\(match.seed\)\+':'\+match.round:null/);
  assert.match(game,/if\(view!=='draft'\|\|draftScrollKey!==key\)return/);
  assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
- assert.match(game,/prepareGraphics\(\);alignNewDraft\(\)/);
+ assert.match(screen,/prepareGraphics\(\);alignNewDraft\(\)/);
  assert.match(game,/const anchor=fits\?hud:decision/);
- assert.match(game,/\$\('battlePanel'\)\.hidden=view==='draft'/);
- assert.match(game,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
+ assert.match(screen,/\$\('battlePanel'\)\.hidden=view==='draft'/);
+ assert.match(visuals,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
  assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
  assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
 });
 
 test('combat entry restores the top of the page rather than hiding standings above the arena',()=>{
- const game=read('src/game.js');
+ const game=controller('match-lifecycle'),layout=controller('viewport-layout');
  assert.match(game,/const roundBattle=battle;requestAnimationFrame\(\(\)=>\{if\(view==='fight'&&battle===roundBattle\)\{window.scrollTo\(\{top:0,left:0,behavior:'instant'\}\)/);
- assert.ok(!game.includes("$('arena').scrollIntoView"));
+ for(const source of [game,layout])assert.ok(!source.includes("$('arena').scrollIntoView"));
 });
 
 test('game uses a compact functional HUD without a title masthead',()=>{
@@ -92,12 +93,12 @@ test('game uses a compact functional HUD without a title masthead',()=>{
 });
 
 test('combat has a read-only timer and inline Solo speed without pause or single-step controls',()=>{
- const html=read('index.html'),game=read('src/game.js');
+ const html=read('index.html'),game=controller('match-lifecycle'),bindings=controller('ui-bindings'),loop=controller('frame-loop');
  assert.match(html,/<div class="round-playback"><span id="round">Round 1<\/span><span id="timer">0\.0s<\/span><select id="speed"/);
  assert.doesNotMatch(html,/id="(?:pause|step)"/);
- assert.ok(!game.includes("$('pause')")&&!game.includes("$('step')"));
+ for(const source of [game,bindings,loop])assert.ok(!source.includes("$('pause')")&&!source.includes("$('step')"));
  assert.match(game,/\$\('speed'\)\.disabled=!!online;if\(online\)\$\('speed'\)\.value='1'/);
- assert.match(game,/function step\(\)/);
+ assert.match(loop,/function step\(\)/);
 });
 
 test('desktop Armory has one responsive preview and one set of customization controls',()=>{
@@ -151,12 +152,12 @@ test('Armory pages keep all filtered pieces accessible without scrolling the cat
 });
 
 test('portrait fighter roster is persistent and desktop inspector retains bounded pages',()=>{
- const game=read('src/game.js'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js'),stats=read('src/browser/fighter-inspection-stats.js'),roster=read('src/browser/portrait-fighters.js');
+ const game=controller('fighter-interaction'),loop=controller('frame-loop'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js'),stats=read('src/browser/fighter-inspection-stats.js'),roster=read('src/browser/portrait-fighters.js');
  assert.doesNotMatch(game,/syncInspectionDock/);
  assert.match(game,/renderPortraitFighters\(\{root:/);
  assert.match(css,/#portraitFighters:not\(\[hidden\]\)/);
  assert.match(stats,/draftedModuleEntries/);assert.match(roster,/draftedModuleEntries/);
- assert.match(game,/refreshInspectorLive\(\{root:/);
+ assert.match(loop,/refreshInspectorLive\(\{root:/);
  assert.match(inspector,/\['stats','Stats'\],\['build','Build'\],\['tactics','Tactics'\]/);
  assert.match(stats,/node.textContent!==value/);
  assert.match(css,/\.portrait-team-roster\{display:grid/);
@@ -166,15 +167,15 @@ test('portrait fighter roster is persistent and desktop inspector retains bounde
 });
 
 test('draft scene reuses the persistent arena canvas rather than another renderer',()=>{
- const html=read('index.html'),game=read('src/game.js');
+ const html=read('index.html'),game=controller('viewport-layout'),visuals=controller('combat-visuals');
  assert.equal(html.split('id="arena"').length,2);
  assert.match(html,/id="draftScene"/);
  assert.match(game,/function syncDraftStage\(\)/);
- assert.match(game,/draftTableau\(match,localSeat\)/);
+ assert.match(visuals,/draftTableau\(match,localSeat\)/);
 });
 
 test('round results share the arena heading and retain a bounded breakdown',()=>{
- const game=read('src/game.js'),html=read('index.html'),css=read('game-shell.css');
+ const game=controller('viewport-layout'),html=read('index.html'),css=read('game-shell.css');
  assert.match(html,/id="arenaHeading"/);
  assert.match(game,/syncResultHeading\(\)/);
  assert.match(game,/confirmedResultScene\(battle,lastResult\)/);
@@ -182,17 +183,17 @@ test('round results share the arena heading and retain a bounded breakdown',()=>
 });
 
 test('active match exit lives in a separate HUD menu and requires confirmation',()=>{
- const html=read('index.html'),game=read('src/game.js');
+ const html=read('index.html'),game=controller('ui-bindings'),lifecycle=controller('match-lifecycle'),screen=controller('match-screen');
  assert.match(html,/<dialog id="draftRestartDialog"/);
  assert.match(html,/<button id="draftRestartCancel" type="submit" class="secondary" autofocus>Keep playing/);
  assert.match(html,/<button id="draftRestartConfirm" type="button"/);
  assert.ok(game.includes("$('restart').onclick=requestRestart"));
- assert.ok(game.includes("if(!activeMatchView()){reset();return;}"));
+ assert.ok(lifecycle.includes("if(!activeMatchView()){reset();return;}"));
  assert.ok(game.includes("$('matchMenu').onclick=openMatchMenu"));assert.ok(game.includes("$('matchMenuExit').onclick=requestRestart"));
  assert.match(html,/<dialog id="matchMenuDialog"/);assert.match(html,/id="matchMenuSelf"/);assert.match(html,/id="matchMenuRoster"/);
- assert.ok(game.includes("$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()"));
+ assert.ok(screen.includes("$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()"));
  assert.match(html,/<button id="matchMenu"[^>]*aria-haspopup="dialog" hidden>/);
  assert.ok(read('presentation.css').includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));
  assert.ok(game.includes("if(activeMatchView()&&$('draftRestartDialog').open)"));
- assert.ok(game.includes("if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
+ assert.ok(screen.includes("if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
 });

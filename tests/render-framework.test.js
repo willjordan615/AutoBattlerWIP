@@ -25,9 +25,10 @@ test('all consumers use canonical cue timing without changing source events',()=
 });
 test('world scene adapters use one compositor, no legacy lab actor drawing',()=>{
  const source=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- for(const path of ['src/game.js','src/browser/menu-scene.js','src/browser/glossary-page.js','src/browser/dungeon-lab.js','src/browser/armory-arena.js']){
+ for(const path of ['src/game/combat-visuals.js','src/browser/menu-scene.js','src/browser/glossary-page.js','src/browser/dungeon-lab.js','src/browser/armory-arena.js']){
   const s=source(path);assert.match(s,/import \{drawArena\}/,path);assert.match(s,/\bdrawArena\(/,path);assert.match(s,/render-surface\.js/,path);
  }
+ assert.match(source('src/game/round-finale.js'),/import \{drawArena\}/);assert.match(source('src/game/round-finale.js'),/\bdrawArena\(/);
  assert.doesNotMatch(source('src/browser/dungeon-lab.js'),/radiusOf\(|ctx\.arc\(u\.x,u\.y,r|ctx\.arc\(p\.x,p\.y,p\.radius/);
  assert.match(source('src/armory-preview.js'),/createArmoryRenderer/);
  assert.match(source('src/standee-renderer.js'),/createArmoryRenderer/);

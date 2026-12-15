@@ -1,0 +1,20 @@
+// draft controller for the persistent game controller.
+import {assign,skipDraft} from '../headless.js?v=engine-360-r16';
+import {renderSquadView,draftScoutOrder,nextDraftScoutSeat} from '../browser/draft-view.js?v=2026-12-13-recruit-catchup-614';
+export function createGameDraftController(game){
+function stageHighlighted(){
+ if(game.view!=='draft'||game.pendingDraft||game.online&&game.onlineState?.turn!==game.localSeat)return;
+ const card=game.match.draft.pool.find(c=>c.uid===game.chosen);
+ game.draftAssignment=card?{uid:card.uid,slot:Number(game.$('slot')?.value||0),passiveSlot:Number(game.$('passiveSlot')?.value||0)}:null;
+ if(game.online)game.online.stageDraft(game.draftAssignment,game.onlineState?.revision);
+}
+function choose(card){if(game.pendingDraft||game.chosen===card.uid)return;game.draftAssignment=null;game.chosen=card.uid;game.render();stageHighlighted();if(game.settings.reducedMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||document.hidden)return;const selected=Array.from(game.$('choices').children).find(b=>b.getAttribute?.('aria-pressed')==='true');try{selected?.animate?.([{transform:'scale(.985)',filter:'brightness(1.18)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:160,easing:'ease-out'});}catch{}}
+async function submitOnlineDraft(card,chassis,passive){const client=game.online,token={client,chosen:game.chosen},flight=game.draftTransfer(card,chassis);game.pendingDraft=token;game.render();let accepted=false;try{accepted=await (card?client.pick(card.uid,chassis,passive):client.skip());}finally{if(game.pendingDraft===token&&game.online===client){game.pendingDraft=null;if(accepted)game.draftConfirmed(card,flight);if(game.view==='draft'){game.render();if(!accepted&&game.chosen===token.chosen&&card&&card.kind!=='unit'){const slot=game.$('slot');if(slot){slot.value=String(chassis);slot.onchange?.();}const utility=game.$('passiveSlot');if(utility){utility.value=String(passive);utility.onchange?.();}}}}}}
+function takePick(){if(!game.chosen||game.pendingDraft||game.view!=='draft'||(game.online&&game.onlineState?.turn!==game.localSeat))return;if(game.chosen==='skip'){if(game.online){submitOnlineDraft(null,0,0);return;}skipDraft(game.match,0);game.log('You skipped the draft');game.chosen=null;game.draftConfirmed(null);game.processBots();game.render();return;}const card=game.match.draft.pool.find(c=>c.uid===game.chosen);if(!card)return;const chassis=Number(game.$('slot')?.value||0),passive=Number(game.$('passiveSlot')?.value||0);if(game.online){submitOnlineDraft(card,chassis,passive);return;}const flight=game.draftTransfer(card,chassis);assign(game.match,0,card.uid,chassis,passive);game.match.draft.picks.at(-1).passiveSlot=passive;game.log('You draft '+card.name);game.chosen=null;game.draftConfirmed(card,flight);game.processBots();game.render()}
+function showDraftDetails(title,body){const dialog=game.$('draftInfoDialog');game.$('draftInfoTitle').textContent=title;game.$('draftInfoBody').textContent=body;if(!dialog.open)dialog.showModal();}
+function currentDraftScout(){if(!game.introBoard()||game.view!=='draft')return game.localSeat;const seats=draftScoutOrder(game.match,game.localSeat);if(!seats.includes(game.opening.viewport.scoutSeat))game.opening.viewport.scoutSeat=game.localSeat;return game.opening.viewport.scoutSeat;}
+function renderDraftSquad(){const scoutSeat=currentDraftScout();renderSquadView({$:game.$,match:game.match,localSeat:game.localSeat,COLORS:game.COLORS,view:game.view,showDetails:showDraftDetails,selectFighter:game.selectFighter,inspected:game.inspected,chosen:game.chosen,pending:!!game.pendingDraft,scoutSeat,onScout:game.view==='draft'&&game.introBoard()?cycleDraftScout:null});}
+function cycleDraftScout(){if(game.view!=='draft'||!game.introBoard())return;game.opening.viewport.scoutSeat=nextDraftScoutSeat(game.match,game.localSeat,currentDraftScout());renderDraftSquad();game.draw();game.$('squad').querySelector?.('.draft-scout')?.focus?.({preventScroll:true});}
+
+return {stageHighlighted,choose,submitOnlineDraft,takePick,showDraftDetails,currentDraftScout,renderDraftSquad,cycleDraftScout};
+}

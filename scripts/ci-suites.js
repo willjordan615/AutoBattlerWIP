@@ -14,6 +14,14 @@ export const BROWSER_SUITES=Object.freeze({
 });
 const all=Object.keys(BROWSER_SUITES);
 const rules=[
+ [/^src\/game\/(?:boot|graphics-lifecycle)\.js$/,all],
+ [/^src\/game\/scene-navigation\.js$/,['match','presentation','armory','arena','shared-render','resources','glossary','champions']],
+ [/^src\/game\/(?:tutorial-flow|draft-controller|match-screen|match-lifecycle|quick-session)\.js$/,['match','presentation','arena','champions']],
+ [/^src\/game\/(?:combat-visuals|frame-loop)\.js$/,['match','presentation','arena','shared-render','resources','cast']],
+ [/^src\/game\/viewport-layout\.js$/,['match','presentation','arena','shared-render','resources']],
+ [/^src\/game\/(?:fighter-interaction|round-finale)\.js$/,['match','presentation','cast']],
+ [/^src\/game\/(?:ui-bindings|ui-setup)\.js$/,['match','presentation','champions','shared-render','glossary']],
+ [/^src\/game\/developer-diagnostics\.js$/,['resources','shared-render']],
  [/^(?:src\/character-motion(?:\/|\.js)|src\/armory-|src\/paperdoll-|src\/standee-renderer|src\/browser\/(?:animation-motion|ambient-idle|defeat-visual|chassis-portraits|victory-replay)|assets\/art\/(?:armory-|miniature-|bruiser\.|rogue\.|ranged\.))/,
   ['armory','match','shared-render','resources']],
  [/^(?:armory\.html|armory-layout\.css|src\/browser\/armory-)/,['armory','shared-render','resources','arena']],

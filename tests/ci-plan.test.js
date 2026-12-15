@@ -59,3 +59,10 @@ test('selected browser suites share at most two runners with no duplicate work',
  assert.equal(groups.length,2);assert.ok(groups.every(g=>g.suites.length));
  assert.deepEqual(groups.flatMap(g=>g.suites).sort(),all.sort());
 });
+
+test('decomposed game controller files route to their affected browser suites',()=>{
+ assert.deepEqual(selectBrowser(['src/game/developer-diagnostics.js']).browser,['shared-render','resources']);
+ assert.deepEqual(selectBrowser(['src/game/round-finale.js']).browser,['match','presentation','cast']);
+ assert.deepEqual(selectBrowser(['src/game/boot.js']).browser,Object.keys(BROWSER_SUITES));
+ assert.deepEqual(selectBrowser(['src/game.js']).browser,Object.keys(BROWSER_SUITES));
+});
