@@ -1,7 +1,7 @@
 import {createArmoryRenderer} from '../../src/armory-renderer.js';
 import {artScale} from '../../src/standee-renderer.js';
 import {CHASSIS} from '../../src/engine/config.js';
-import {sampleArmoryClip} from '../../src/armory-motion.js';
+import {sampleArmoryClip} from '../../src/character-motion.js';
 import {catalog,categories,byId,criteria,grades,blank,checked,reviewDocument,outfit,proposedDest} from './armory-audit-core.js';
 const renderer=createArmoryRenderer();
 const $=id=>document.getElementById(id);

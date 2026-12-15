@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY_PROPS,armoryPropNames,armoryPropPoint,armoryPropTransform} from '../src/armory-props.js';
-import {ARMORY_CLIPS,sampleArmoryClip,armoryMotionPose,armoryGrip} from '../src/armory-motion.js';
+import {ARMORY_CLIPS,sampleArmoryClip,armoryMotionPose,armoryGrip} from '../src/character-motion.js';
 import {ARMORY} from '../src/armory-data.js';
 import {armoryDrawList,normalizeOutfit,outfitKey,readOutfit,saveOutfit,tintPixels,createArmoryRenderer} from '../src/armory-renderer.js';
 test('shared assembly resolves every mixed outfit without mutating input',()=>{

@@ -1,7 +1,7 @@
 import {catalog,byId,outfit} from './armory-audit-core.js';
 import {assetPaths,editPixels,changedRuns} from './armory-audit-pixel-core.js';
 import {createArmoryRenderer} from '../../src/armory-renderer.js';
-import {sampleArmoryClip} from '../../src/armory-motion.js';
+import {sampleArmoryClip} from '../../src/character-motion.js';
 import {artScale} from '../../src/standee-renderer.js';
 import {CHASSIS} from '../../src/engine/config.js';
 const $=id=>document.getElementById(id),items=catalog.filter(i=>assetPaths(i));

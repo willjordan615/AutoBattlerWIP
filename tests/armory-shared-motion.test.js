@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS,ARMORY_MOBILITY_LABELS,ARMORY_MOBILITY_DURATION,sampleArmoryMobility,armoryRollPoint,armoryRollTransform} from '../src/armory-motion.js';
+import {ARMORY_ACTION_POSES,armoryMotionPose,normalizeArmoryPose,sampleArmoryClip,armoryBodyPoint,armoryUpperPoint,armoryWarmPoses,ARMORY_ATTACK_VARIANTS,ARMORY_MOBILITY_LABELS,ARMORY_MOBILITY_DURATION,sampleArmoryMobility,armoryRollPoint,armoryRollTransform} from '../src/character-motion.js';
 import {ARMORY_CHASSIS,generatedArmoryOutfit,resolveArmoryOutfit,defaultArmoryProfile,validateWireOutfit} from '../src/armory-outfit.js';
 import {armoryPropPoint} from '../src/armory-props.js';
 test('missing profiles resolve stable valid outfits without replacing saved choices',()=>{

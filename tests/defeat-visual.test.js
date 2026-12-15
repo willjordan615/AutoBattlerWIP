@@ -17,7 +17,7 @@ test('topple has bounded tilt and fades cleanly; reduced motion remains static',
 });
 
 test('four deterministic miniature exits retain duration, static accessibility and distinct silhouettes',async()=>{
- const {sampleArmoryDefeat,sampleHighFive,normalizeArmoryPose}=await import('../src/armory-motion.js');
+ const {sampleArmoryDefeat,sampleHighFive,normalizeArmoryPose}=await import('../src/character-motion.js');
  assert.equal(new Set(Array.from({length:80},(_,i)=>defeatVariant(i,i*19,3))).size,4);
  for(const type of ['bruiser','rogue','ranged']){
   assert.equal(new Set(DEFEAT_VARIANTS.map(v=>JSON.stringify(sampleArmoryDefeat(type,v,.8)))).size,4);

@@ -9,7 +9,7 @@ import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-bod
 import {ARMORY} from './armory-data.js?v=2026-12-13-recruit-catchup-614';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-13-recruit-catchup-614';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-13-recruit-catchup-614';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './armory-motion.js?v=2026-12-13-recruit-catchup-614';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=2026-12-13-recruit-catchup-614';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 // Match the original miniature atlas nominal height (76px * 1.27).

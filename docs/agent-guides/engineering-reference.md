@@ -30,6 +30,7 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 | Draft/match lifecycle | src/headless.js | headless, engine-draft |
 | Bot choices | src/draft-ai.js, bot-profiles.js, draft-empirical*.js, draft-policy.js | bot-profiles, draft-empirical, draft-model-release, headless |
 | Browser coordination/card text | src/game.js, module-info.js | responsive match browser QA |
+| Shared authored character poses, animation clips and grip transforms | src/character-motion.js | armory-shared-motion, armory-runtime, armory-emotes |
 | Match HUD/trays, profile menu, connection | src/browser/match-hud.js | match-hud, presentation |
 | Opening and preparation board | src/browser/opening-presentation.js, match-intro.js | opening-presentation, match-intro, presentation-parity |
 | Draft confirmation and consent UI | src/browser/draft-feedback.js, game-telemetry.js | draft-feedback, telemetry-preferences |

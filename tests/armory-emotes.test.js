@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EMOTE_GROUPS,EMOTE_NAMES,ENTRANCE_MS,selectEmote,equippedEmotes,toggleEmote,validateEmotes} from '../src/armory-emotes.js';
 import {defaultArmoryProfile,validateArmoryProfile,normalizeOutfit,outfitKey} from '../src/armory-outfit.js';
-import {sampleArmoryClip,armoryMotionPose,sampleArmoryEmote} from '../src/armory-motion.js';
+import {sampleArmoryClip,armoryMotionPose,sampleArmoryEmote} from '../src/character-motion.js';
 import {createAnimationMotion,safeEmote} from '../src/browser/animation-motion.js';
 test('emotes are catalog-only bounded per-spec cosmetic selections, independent of raster keys',()=>{
  const p=defaultArmoryProfile(),old=outfitKey(p.rogue);

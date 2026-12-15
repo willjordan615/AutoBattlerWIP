@@ -39,7 +39,7 @@ try{
  const result=await page.evaluate(async()=>{
   const {createArmoryRenderer}=await import('/src/armory-renderer.js?v=2026-12-13-recruit-catchup-614');
   const {ARMORY}=await import('/src/armory-data.js?v=2026-12-13-recruit-catchup-614');
-  const {sampleArmoryClip}=await import('/src/armory-motion.js?v=2026-12-13-recruit-catchup-614');
+  const {sampleArmoryClip}=await import('/src/character-motion.js?v=2026-12-13-recruit-catchup-614');
   const renderer=createArmoryRenderer();await renderer.prepare();
   const outfits=[
    {head:'head-01',armor:'armor-01',outer:'outer-04'},
@@ -70,7 +70,7 @@ try{
   }
   // Side-by-side original vs modular pose strips; inspect all eight real
   // cells for each chassis, plus the ranged bow variant.
-  const {ARMORY_ACTION_POSES}=await import('/src/armory-motion.js?v=2026-12-13-recruit-catchup-614');
+  const {ARMORY_ACTION_POSES}=await import('/src/character-motion.js?v=2026-12-13-recruit-catchup-614');
   const source=new Image();source.src='/assets/art/miniature-frames.webp';await source.decode();
   const comparison=document.createElement('canvas');comparison.width=1024;comparison.height=720;
   const cctx=comparison.getContext('2d');cctx.fillStyle='#665446';cctx.fillRect(0,0,1024,720);
@@ -93,7 +93,7 @@ try{
   const sequenceArt=sequence.toDataURL('image/webp',.82).split(',')[1];
   const block=document.createElement('canvas');block.width=960;block.height=1056;
   const bg=block.getContext('2d');bg.fillStyle='#a18c75';bg.fillRect(0,0,960,1056);
-  const {ARMORY_ATTACK_VARIANTS,ARMORY_CLIPS}=await import('/src/armory-motion.js?v=2026-12-13-recruit-catchup-614');
+  const {ARMORY_ATTACK_VARIANTS,ARMORY_CLIPS}=await import('/src/character-motion.js?v=2026-12-13-recruit-catchup-614');
   const rows=['bruiser','rogue','ranged'];
   for(const [r,type] of rows.entries()){
    const fit=outfits[[0,2,1][r]];
@@ -120,7 +120,7 @@ try{
    }
   }
   const variantArt=variants.toDataURL('image/webp',.82).split(',')[1];
-  const {ARMORY_MOBILITY_LABELS}=await import('/src/armory-motion.js?v=2026-12-13-recruit-catchup-614');
+  const {ARMORY_MOBILITY_LABELS}=await import('/src/character-motion.js?v=2026-12-13-recruit-catchup-614');
   const movement=document.createElement('canvas');movement.width=1152;movement.height=1008;
   const mg=movement.getContext('2d');mg.fillStyle='#665446';mg.fillRect(0,0,movement.width,movement.height);
   for(const [row,ability] of Object.keys(ARMORY_MOBILITY_LABELS).entries()){
@@ -181,7 +181,7 @@ try{
   const comboArt=combo.toDataURL('image/webp',.82).split(',')[1];
   const late=document.createElement('canvas');late.width=864;late.height=1080;
   const lg=late.getContext('2d');lg.fillStyle='#665446';lg.fillRect(0,0,864,1080);
-  const {armoryMotionPose}=await import('/src/armory-motion.js?v=2026-12-13-recruit-catchup-614');
+  const {armoryMotionPose}=await import('/src/character-motion.js?v=2026-12-13-recruit-catchup-614');
   for(const [a,ability] of ['dash','backstep','flank'].entries())for(const [row,type] of ['bruiser','rogue','ranged'].entries())for(let i=0;i<9;i++){
    const fit=outfits[[0,2,1][row]],phase=i<5?'windup':'recovery',t=i<5?i/4:(i-5)/3;
    const pose=armoryMotionPose({type,visualAttackMobility:ability,visualAttackMobilityProgress:.75,attackPhase:phase,attackDuration:1,attackElapsed:t},0);
