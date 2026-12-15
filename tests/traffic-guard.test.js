@@ -49,3 +49,13 @@ test('revoked unused accounts can be reclaimed, but accounts with joins cannot',
  h.agents.chargeJoin(b.id);assert.ok(h.agents.revoke(b.id));assert.equal(h.agents.reclaim(b.id),false);
  }finally{h.close();}
 });
+
+test('static request admission remains bounded independently of API budgets and fixture lifetimes',()=>{
+ let time=0;const a=createTrafficGuard({now:()=>time}),b=createTrafficGuard({now:()=>time});
+ const client=req('192.0.2.1');
+ for(let i=0;i<900;i++)assert.equal(a.admit(client,'/src/character-motion.js').status,200);
+ assert.equal(a.admit(client,'/src/character-motion.js').status,429);
+ assert.equal(a.admit(client,'/api/quick/state').status,200);
+ assert.equal(b.admit(client,'/src/character-motion.js').status,200);
+ time=60000;assert.equal(a.admit(client,'/src/character-motion.js').status,200);
+});

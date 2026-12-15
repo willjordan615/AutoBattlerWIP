@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {createApp} from '../server/index.js';
+import {createBrowserQaTraffic} from './browser-qa-traffic.js';
 import {navigateToReadyMenu} from './browser-menu-readiness.js';
-const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const url='http://127.0.0.1:'+server.address().port,report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.','Cold menu startup is measured unthrottled; repeated scene/resource cycles use 3x CPU throttle.']};
+const traffic=createBrowserQaTraffic();
+const report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.','Cold menu startup is measured unthrottled; repeated scene/resource cycles use 3x CPU throttle.']};
 let browser;
 const cycles=Math.max(3,Math.min(120,Number(process.env.ASSET_CYCLES)||6));
 
@@ -15,6 +15,7 @@ async function sample(page,ms=500){const frames=await page.evaluate(ms=>new Prom
 try{
  browser=await chromium.launch({headless:true});await mkdir('qa-artifacts',{recursive:true});
  for(const preset of ['balanced','saver']){
+  const fixture=await traffic.start('resource-'+preset),url=fixture.url;
   const result={preset,cycles:[],cold:[]};report.scenarios.push(result);
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
   await context.addInitScript(preset=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme:'standees',soundEnabled:false,musicEnabled:false}));},preset);
@@ -63,7 +64,8 @@ try{
    if(i===cycles-2){row.pressure=await page.evaluate(()=>window.gameAssetQA.cleanup('pressure','audit'));assert.equal(row.pressure.skipped,false);assert.deepEqual(row.pressure.errors,[]);assert.equal(row.pressure.after.owners.renderer.armory.frames.entries,0);assert.equal(row.pressure.after.owners.particlesGPU.initialized,false);}
   }
   result.elapsedMs=Date.now()-enduranceStart;
-  result.final=await checkpoint();result.errors=errors;assert.deepEqual(errors,[]);await context.close();
+  result.final=await checkpoint();result.errors=errors;assert.deepEqual(errors,[]);await context.close();await traffic.close(fixture);
  }
+ report.traffic=traffic.verify();
  console.log('Asset audit completed',JSON.stringify(report.scenarios.map(s=>({preset:s.preset,cycles:s.cycles.length,baselineHeap:s.baseline.browser.heapUsed,finalHeap:s.final.browser.heapUsed,armoryEntryMedian:percentile(s.cycles.map(x=>x.armoryMs),.5),dungeonEntryMedian:percentile(s.cycles.map(x=>x.dungeonMs),.5)}))));
-}finally{await mkdir('qa-artifacts',{recursive:true});await writeFile('qa-artifacts/asset-resource-report.json',JSON.stringify(report,null,2));await browser?.close();await new Promise(r=>server.close(r));}
+}finally{await mkdir('qa-artifacts',{recursive:true});await writeFile('qa-artifacts/asset-resource-report.json',JSON.stringify(report,null,2));await browser?.close();await traffic.closeAll();}

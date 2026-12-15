@@ -41,7 +41,7 @@ test('nearby allies shuffle into exact palm contact without changing snapshots',
 });
 
 test('paired high five meets palms at the airborne apex and lands before returning',async()=>{
- const {sampleHighFive}=await import('../src/armory-motion.js');
+ const {sampleHighFive}=await import('../src/character-motion.js');
  const {highFiveHandPoint}=await import('../src/standee-renderer.js');
  for(const type of ['bruiser','rogue','ranged']){
   const lift=t=>sampleHighFive(type,t).bodyLift||0;

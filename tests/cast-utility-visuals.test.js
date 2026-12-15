@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CAST_KEYS} from '../src/engine/cast-definitions.js';
 import {drawCastCue,drawCastStates,drawCastGround,castCueDuration} from '../src/browser/vfx-cast-utilities.js';
 import {createAnimationMotion} from '../src/browser/animation-motion.js';
-import {armoryMotionPose} from '../src/armory-motion.js';
+import {armoryMotionPose} from '../src/character-motion.js';
 function canvas(){let depth=0,draws=0;const ctx=new Proxy({}, {get(o,k){if(k==='save')return ()=>depth++;if(k==='restore')return ()=>{assert.ok(depth>0);depth--;};if(k==='stroke'||k==='fill'||k==='fillText')return ()=>draws++;return (...args)=>{for(const a of args)if(typeof a==='number')assert.ok(Number.isFinite(a),k);};},set(){return true;}});return {ctx,check(){assert.equal(depth,0);assert.ok(draws>0);}};}
 test('all cast cue phases render finite balanced Canvas paths',()=>{for(const ability of CAST_KEYS)for(const phase of ['windup','release','fizzle',...(ability==='summon'?['summoned','expire']:[])])for(const animate of [true,false]){
  const c=canvas(),units=[{id:1,x:50,y:100,hp:20,cast:{key:ability}},{id:2,x:110,y:130,hp:20}];

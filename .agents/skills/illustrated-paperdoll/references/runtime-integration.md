@@ -1,6 +1,6 @@
 # Runtime integration notes
 
-The active implementation uses a single shared Armory rig and live cosmetic atlases. See `src/armory-motion.js`, `src/armory-renderer.js`, `src/armory-props.js`, `src/standee-renderer.js`, and `src/browser/arena-renderer.js`. The retired chassis-specific renderers are not active examples.
+The active implementation uses a single shared Armory rig and live cosmetic atlases. See `src/character-motion.js`, `src/armory-renderer.js`, `src/armory-props.js`, `src/standee-renderer.js`, and `src/browser/arena-renderer.js`. The retired chassis-specific renderers are not active examples.
 
 ## Rig contract
 

@@ -40,5 +40,16 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
-      - run: node --test tests/armory-shared-motion.test.js tests/standee-renderer.test.js tests/animation-motion.test.js tests/mobility-visual.test.js tests/vfx-particles.test.js tests/armory-emotes.test.js tests/victory-replay.test.js tests/defeat-visual.test.js
+      - name: Verify shared character motion path migration
+        run: |
+          retired="$(printf '%s-%s.js' armory motion)"
+          test -f src/character-motion.js
+          test ! -e "src/$retired"
+          if git grep -I -n -F "$retired"; then
+            echo "Retired motion library path is still referenced"
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+      - run: node --test tests/armory-runtime.test.js tests/armory-shared-motion.test.js tests/standee-renderer.test.js tests/animation-motion.test.js tests/mobility-visual.test.js tests/vfx-particles.test.js tests/armory-emotes.test.js tests/victory-replay.test.js tests/defeat-visual.test.js
       - run: node scripts/armory-browser-qa.js

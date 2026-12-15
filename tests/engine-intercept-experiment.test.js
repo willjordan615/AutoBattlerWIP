@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARENAS,advanceProjectiles,resolveAttackModules,stats,startAttack,advanceAttack,ATTACK_TIMING,meleeAttackTargets} from '../src/simulation.js';
 import {interceptCooldown,interceptRange,interceptLandingPlan,interceptMeleeRelease} from '../src/engine/intercept.js';
-import {sampleArmoryMobility} from '../src/armory-motion.js';
+import {sampleArmoryMobility} from '../src/character-motion.js';
 import {projectileFixture,testShot} from './simulation-fixtures.js';
 
 function fixture(piercing=0,legacy=false){

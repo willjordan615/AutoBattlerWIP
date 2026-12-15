@@ -6,6 +6,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const walk=dir=>readdirSync(resolve(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);
 const files=[...walk('src'),...walk('server')].filter(p=>p.endsWith('.js'));
 const errors=[],review=[],edges=new Map(),specs=new Map();
+// Existing remediation debt: no growth above these measured sizes; all new authored files use the normal cap.
+const existingOversize=new Map([['src/game.js',90159],['src/browser/armory-scene.js',33896]]);
+const preferredReview=[],oversize=[];
 const version=JSON.parse(readFileSync(resolve(root,'build.json'),'utf8')).version;
 for(const p of files){
  const body=readFileSync(resolve(root,p),'utf8'),imports=[];
@@ -24,7 +27,16 @@ for(const p of files){
   if(p.startsWith('src/')){if(!specs.has(target))specs.set(target,new Set());specs.get(target).add(query);}
  }
  edges.set(p,imports);
- if(p.startsWith('src/')&&! /\/draft-(?:empirical|horizon)-model\.js$/.test(p)&&statSync(resolve(root,p)).size>20000)review.push(p);
+ if(p.startsWith('src/')&&! /\/draft-(?:empirical|horizon)-model\.js$/.test(p)){
+  const size=statSync(resolve(root,p)).size;
+  if(size>10000)preferredReview.push(p);
+  if(size>20000)review.push(p+' ('+size+' bytes)');
+  if(size>30000){
+   oversize.push(p+' ('+size+' bytes)');
+   if(size>(existingOversize.get(p)||30000))errors.push(p+': authored source exceeds size budget; extract responsibilities or document an evidence-based exception');
+  }
+  if((p==='src/character-motion.js'||p.startsWith('src/character-motion/'))&&size>10000)errors.push(p+': character motion module exceeds 10 KB');
+ }
 }
 for(const [p,queries] of specs)if(queries.size>1)errors.push(p+': inconsistent browser module identities '+[...queries].join(', '));
 const done=new Set(),active=new Set();
@@ -41,7 +53,10 @@ const assetPaths=walk('assets').filter(p=>!p.endsWith('.md'));
 const sourceBytes=bytes(files.filter(p=>p.startsWith('src/'))),assetBytes=bytes(assetPaths);
 console.log('Architecture: '+files.length+' production modules; '+sourceBytes+' client source bytes; '+assetBytes+' asset bytes');
 console.log('Repository byte totals are inventory, not startup transfer or decoded memory budgets.');
-console.log('Authored client modules over 20 KB (informational responsibility review): '+review.length);
+console.log('Authored client modules over preferred 10 KB: '+preferredReview.length);
+console.log('Authored client modules over 20 KB (mandatory responsibility review): '+review.length);
 for(const p of review)console.log('  '+p);
+console.log('Authored client modules over 30 KB (remediation backlog; no growth): '+oversize.length);
+for(const p of oversize)console.log('  '+p);
 for(const e of errors)console.error(e);
 if(errors.length)process.exitCode=1;
