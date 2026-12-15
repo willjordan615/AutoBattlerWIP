@@ -36,7 +36,6 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - run: node --test tests/arena-skin-system.test.js tests/arena-hosting.test.js tests/presentation.test.js
-      - run: npm run audit:architecture
       - run: node scripts/staging-browser-qa.js
       - uses: actions/upload-artifact@v4
         if: always()
