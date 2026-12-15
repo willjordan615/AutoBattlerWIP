@@ -9,20 +9,43 @@ const multi=process.env.RR_SUPPORT_SESSION==='1',stopAt=Date.now()+(multi?34:20)
 if(multi&&!supportTicket)throw Error('Support session requires an original ticket');
 if(!['bruiser','rogue','ranged'].includes(type))throw Error('Invalid starting chassis');
 if(supportTicket&&!/^[a-f0-9]{48}$/.test(supportTicket))throw Error('Invalid support ticket');
+// Keep the standalone client observable without exposing bearer tokens or tickets.
+const pauseController=new AbortController();
+let interrupted=null,authorized=false,lastHeartbeat=0,lastKey=null,phaseStarted=0,phaseBudget=60000;
+function progress(event,details={}){console.log(JSON.stringify({event,...details}));}
+function checkStop(){if(interrupted)throw Error('Interrupted: '+interrupted);}
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{
+ if(interrupted)return;
+ interrupted=signal;progress('interrupt',{signal});pauseController.abort();
+});
+async function pause(ms){try{await wait(ms,undefined,{signal:pauseController.signal});}catch(e){checkStop();throw e;}checkStop();}
+function observe(s,context='match'){
+ const now=Date.now(),phase=s.phase??s.status,deadline=s.queueDeadline??s.deadline;
+ const remaining=Number.isFinite(deadline)&&Number.isFinite(s.serverNow)?deadline-s.serverNow:null;
+ const key=JSON.stringify([context,s.status,phase,s.round,s.revision,s.turn,s.ready,s.queueCount,s.readyCount]);
+ const details={context,status:s.status,phase,round:s.round,revision:s.revision,turn:s.turn,seat:s.seat,remainingMs:remaining};
+ if(key!==lastKey){lastKey=key;phaseStarted=now;phaseBudget=remaining===null?60000:Math.max(15000,remaining+15000);lastHeartbeat=now;progress('state',details);}
+ else if(now-lastHeartbeat>=15000){lastHeartbeat=now;progress('heartbeat',details);}
+ if(context==='match'&&s.status!=='idle'&&phase!=='finished'&&((remaining!==null&&remaining< -15000)||now-phaseStarted>phaseBudget)){
+  progress('stall',details);throw Error('Server state stopped advancing');
+ }
+}
 async function supportJoin(){
  for(let i=0;i<120&&Date.now()<stopAt;i++){
   let w=multi?await call('support/next',{sessionTicket:supportTicket}):await call('support',{ticket:supportTicket});
   if(w.status==='join')w=await call('join',{type,supportTicket:multi?w.ticket:supportTicket});
+  observe(w,'support');
   if(w.status==='queued'||w.status==='matched')return w;
   if(w.status==='closed')return null;
   if(w.status!=='wait'||!Number.isFinite(w.nextAt)||!Number.isFinite(w.serverNow)||Number.isFinite(w.deadline)&&w.nextAt>=w.deadline)throw Error('Support unavailable');
-  await wait(Math.max(1000,Math.min(15000,w.nextAt-w.serverNow+100)));
+  await pause(Math.max(1000,Math.min(15000,w.nextAt-w.serverNow+100)));
  }
  return null;
 }
-async function call(path,data){
+async function call(path,data,cleanup=false){
+ if(!cleanup)checkStop();
  const r=await fetch(new URL('/api/agent/v1/'+path,host),{method:data===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'User-Agent':'RabbleRumble-GameClient/1',Accept:'application/json',...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout(10000)});
- if(!r.ok){const e=Error('Agent API HTTP '+r.status);e.status=r.status;throw e;}return r.json();
+ if(!r.ok){const e=Error('Agent API '+path.split('?')[0]+' HTTP '+r.status);e.status=r.status;throw e;}return r.json();
 }
 // Replace only this function with your own strategy; codex contains rules and the shared module catalog.
 // Return {revision:s.revision,skip:true} if every available change would weaken the build.
@@ -40,35 +63,58 @@ async function reviewVerboseRounds(seen,roundEvidence){
    if(e.ability){const v=abilities[e.ability]||={};v[e.kind]=(v[e.kind]||0)+1;}
    if(['evade','defeat','fizzle','effect','immune'].includes(e.kind)&&notable.length<8)notable.push(e);
   }
-  const digest={round:r.round,matchId:r.matchId,eventsReviewed:log.events.length,dropped:log.dropped,counts,fighters,abilities,notable};roundEvidence.push(digest);if(roundEvidence.length>48)roundEvidence.shift();
+  const digest={round:r.round,matchId:r.matchId,eventsReviewed:log.events.length,dropped:log.dropped,counts,fighters,abilities,notable};roundEvidence.push(digest);if(roundEvidence.length>48)roundEvidence.shift();progress('round-reviewed',{round:r.round,eventsReviewed:digest.eventsReviewed,dropped:digest.dropped,counts,abilities});
  }
 }
-const status=await call('status');if(!status.enabled)throw Error('Agent play disabled');
-let s=await call('state');const sessionResults=[],reviewedRounds=new Set(),roundEvidence=[];
-// Do not reprocess earlier sessions' evidence. Review newly completed rounds once.
-for(const r of (await call('combat-logs')).rounds||[])reviewedRounds.add(r.matchId+':'+r.round);
-try{
+async function releaseSeat(){
+ // Fetch fresh state even if an earlier join/pick request failed after being accepted.
+ if(!authorized)return;
+ try{
+  const current=await call('state',undefined,true);
+  if(current.status==='idle'||current.phase==='finished'){progress('cleanup',{status:current.status,phase:current.phase});return;}
+  const result=await call('leave',{},true);progress('cleanup',{status:result.status});
+ }catch(e){progress('cleanup-failed',{message:e.message});process.exitCode=1;}
+}
+async function run(){
+ progress('starting',{support:!!supportTicket,multi,chassis:type});
+ const status=await call('status');if(!status.enabled)throw Error('Agent play disabled');
+ authorized=true;
+ let s=await call('state');observe(s);
+ const sessionResults=[],reviewedRounds=new Set(),roundEvidence=[];
+ // Do not reprocess earlier sessions' evidence. Review newly completed rounds once.
+ for(const r of (await call('combat-logs')).rounds||[])reviewedRounds.add(r.matchId+':'+r.round);
  if(s.status==='idle'||s.phase==='finished')s=supportTicket?await supportJoin():await call('join',{type});
- if(!s){console.log('Support window closed; no match joined');process.exit(0);}
- if(s.status==='queued'&&!s.ready)s=await call('ready',{ready:true});
+ if(!s){progress('support-closed');return;}
+ observe(s);
+ if(s.status==='queued'&&!s.ready){s=await call('ready',{ready:true});observe(s);}
  const [rules,modules]=await Promise.all([call('rules'),call('modules')]);const codex={rules,modules};
  for(let match=0;match<(multi?3:1);match++){
+  const priorEvidence=new Set(roundEvidence.map(r=>r.matchId+':'+r.round));
   while(s.phase!=='finished'){
+   checkStop();
    if(Date.now()>=stopAt)throw Error('Session time limit reached');
    if(s.status==='idle')throw Error('Match expired');
-   if(s.phase==='draft'&&s.turn===s.seat){try{s=await call('pick',choose(s,codex,sessionResults,roundEvidence));}catch(e){if(e.status!==409)throw e;}}
+   if(s.phase==='draft'&&s.turn===s.seat){
+    const pick=choose(s,codex,sessionResults,roundEvidence);
+    try{s=await call('pick',pick);progress('pick-confirmed',{round:s.round,revision:pick.revision,skip:pick.skip===true});observe(s);}
+    catch(e){if(e.status!==409)throw e;progress('pick-conflict');}
+   }
    if(s.phase==='finished')break;
    if(s.phase==='results')await reviewVerboseRounds(reviewedRounds,roundEvidence);
    const d=['intro','combat','results'].includes(s.phase)?Math.max(1000,Math.min(15000,(s.deadline??s.serverNow)-s.serverNow-500)):1000;
-   await wait(d);s=await call('state');
+   await pause(Number.isFinite(d)?d:1000);s=await call('state');observe(s);
   }
+  checkStop();
   await reviewVerboseRounds(reviewedRounds,roundEvidence);
-  const matchEvidence=roundEvidence.filter(r=>r.matchId===roundEvidence.at(-1)?.matchId);
-  console.log(JSON.stringify({verboseReview:{rounds:matchEvidence.length,eventsReviewed:matchEvidence.reduce((n,r)=>n+r.eventsReviewed,0),omitted:matchEvidence.reduce((n,r)=>n+r.dropped,0),roundsEvidence:matchEvidence.map(r=>({round:r.round,counts:r.counts,abilities:r.abilities,notable:r.notable.slice(0,2)}))}}));
+  const matchEvidence=roundEvidence.filter(r=>!priorEvidence.has(r.matchId+':'+r.round));
+  console.log(JSON.stringify({verboseReview:{rounds:matchEvidence.length,eventsReviewed:matchEvidence.reduce((n,r)=>n+r.eventsReviewed,0),omitted:matchEvidence.reduce((n,r)=>n+(r.dropped||0),0),roundsEvidence:matchEvidence.map(r=>({round:r.round,counts:r.counts,abilities:r.abilities,notable:r.notable.slice(0,2)}))}}));
   sessionResults.push(s.summary??{});console.log(JSON.stringify({match:match+1,summary:s.summary??{}},null,2));
   if(!multi||match===2||Date.now()+10*60000>=stopAt)break;
   s=await supportJoin();if(!s)break;
-  if(s.status==='queued'&&!s.ready)s=await call('ready',{ready:true});
+  observe(s);
+  if(s.status==='queued'&&!s.ready){s=await call('ready',{ready:true});observe(s);}
  }
-}catch(e){try{if(s&&s.status!=='idle'&&s.phase!=='finished')await call('leave',{});}catch{}throw e;}
- // The agent submits its consolidated feedback and closes the lease after reflection.
+}
+try{await run();checkStop();progress('session-play-complete');}
+catch(e){progress('session-stopped',{message:e.message});await releaseSeat();process.exitCode=interrupted==='SIGINT'?130:interrupted==='SIGTERM'?143:1;}
+// Feedback and support/end remain operator/agent-owned, in that order.
