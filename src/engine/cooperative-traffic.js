@@ -10,7 +10,7 @@ export function cooperativeYield(state,u,goal,{kind='travel',enemies=[]}={}){
  const key=combat?'combatYield':'travelYield';
  const committed=a=>a.attack||a.tauntedUntil>now||a.disengageUntil>now||a.followthroughCommit?.until>now||a.ricochetStunUntil>now;
  const access=(a,point=a)=>{const st=stats(a);return enemies.some(e=>e.hp>0&&distance(point,e)<=st.range&&attackLine(point,e,state.arena,st));};
- if(combat&&(committed(u)||access(u)||u.terrainGoal||u.holdingPosition||state.cooperativeYield===false||(state.aiExperiment??'production')!=='production')){
+ if(combat&&(committed(u)||access(u)||u.terrainGoal||u.holdingPosition||state.cooperativeYield===false)){
   u[key]=null;return null;
  }
  const candidate=a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(u,a)<radiusOf(u)+radiusOf(a)+14;

@@ -20,7 +20,7 @@ import {opportunityProposals,opportunityEnded} from './opportunity-recognition.j
 import {groundCastProposal} from './ground-cast.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 
-export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||(state.objectivePolicy??'unified-v2')==='unified-v2')&&(state.aiExperiment??'production')==='production';
+export const unifiedObjectives=state=>(state.objectivePolicy==='unified'||(state.objectivePolicy??'unified-v2')==='unified-v2');
 const weights=u=>({safety:clamp(u.chassis.weights.safety||0,0,3),protection:clamp(u.chassis.weights.protection||0,0,3),distance:clamp(u.chassis.weights.distance||0,0,3)});
 export {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 const usable=(state,u,target,st)=>target?.hp>0&&distance(u,target)<=st.range&&attackLine(u,target,state.arena,st);
@@ -114,7 +114,7 @@ function recoveryTrade(state,u,ally,enemy,st,f){
  const lostAllyHP=Math.min(ally.hp,enemyDps*wait),gainedHP=Math.min(u.maxHp-u.hp,2*wait);
  return combinedTime<allyLife+.4&&enemyHP/allyDps>allyLife*.85&&lostAllyHP>gainedHP*1.5;
 }
-const coverEnabled=s=>s.coverReentry!==false&&(s.aiExperiment??'production')==='production';
+const coverEnabled=s=>s.coverReentry!==false;
 const refinedCover=s=>coverEnabled(s)&&s.coverReentryPolicy!=='initial';
 function liveCoverCommit(state,u){
  const c=u.coverReentryCommit;
@@ -176,7 +176,7 @@ export function optionalRecovery(p){
  return p?.kind==='recuperate'||p?.kind==='recover'&&['cover','regroup'].includes(p.terrain?.kind);
 }
 export function recoveryOverlapCost(state,u,st,enemies,p){
- if(state.coordinatedRecovery===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!enemies.length)return 0;
+ if(state.coordinatedRecovery===false||!refinedObjectives(state)||!optionalRecovery(p)||!enemies.length)return 0;
  const allies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0);
  if(!allies.length||groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return 0;
  const priority=a=>1-a.hp/Math.max(1,a.maxHp)+(a.chassis.passives.includes('regen')?.18:0);
@@ -211,7 +211,7 @@ export function recoveryOverlapCost(state,u,st,enemies,p){
 // Personal Safety is a preference, not a physical restriction. In particular,
 // passive regeneration occurs during ordinary movement and attacks as well.
 export function recoveryAppraisal(state,u,st,enemies,p,target){
- if(state.recoveryOpportunity===false||(state.aiExperiment??'production')!=='production'||!refinedObjectives(state)||!optionalRecovery(p)||!p.point||!target||!enemies.length)return p;
+ if(state.recoveryOpportunity===false||!refinedObjectives(state)||!optionalRecovery(p)||!p.point||!target||!enemies.length)return p;
  if(groundDanger(state,u,u,1)>=1||balancedThreat(state,u,st,u,.5)>=u.hp*.65)return p;
  // A usable position need not surrender engagement at all.
  if(p.kind!=='recuperate'&&enemies.some(e=>distance(p.point,e)<=st.range&&attackLine(p.point,e,state.arena,st)))return p;

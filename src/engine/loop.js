@@ -76,20 +76,19 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  // A directional impulse commits movement, not the attack clock. Both
  // overlapping tokens retain ordinary attack eligibility. Only the legacy
  // destination commitment suppresses new attacks during its movement.
- const attackBlocked=u.followthroughCommit?.until>state.time&&!u.followthroughCommit.impulse;
  const groundAppraisal=terrainTeamworkEnabled(state)&&(state.arena.terrain?.length||state.zones?.some(z=>!z.slow&&z.dps>0));
  const profilePlan=(opportunitiesEnabled(state,u,'position')&&!refinedOpportunities(state)||groundAppraisal||state.hazardousGroundCast!==false&&activeStats.delivery==='projectile'&&u.chassis.mods.hazardous||tacticalProfilesEnabled(state)&&(profileCopies(u,'recuperation')||profileCopies(u,'opportunist')))?selectObjective(state,u,t,activeStats,enemies,state.exploration?.goals?.[u.id]):null;
  const tacticalPause=['ground-cast','recuperate','observe','wake-wait','wake-follow','escape','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(profilePlan?.kind)||profilePlan?.kind==='hazard-position'&&(groundDanger(state,u,u,1)>=1||!inRange);
  // A useful bonus-release Flank should not be preempted by an ordinary
  // windup. Other utility actions retain their normal cooldown window.
- if(opportunitiesEnabled(state,u,'mobility')&&!tacticalPause&&!u.attack&&!retreating&&!attackBlocked&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
+ if(opportunitiesEnabled(state,u,'mobility')&&!tacticalPause&&!u.attack&&!retreating&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
   if(utilityMove(state,u,t,activeStats,dt,enemies,{...awareness,opportunityBeforeAttack:true})){
    t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
    d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   }
  }
- if(profilePlan?.kind==='ground-cast'&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&u.cd<=0)startGroundAttack(state,u,profilePlan.castPoint,activeStats,profilePlan);
- if(!tacticalPause&&!u.attack&&!u.flankBonusPending&&!retreating&&!attackBlocked&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
+ if(profilePlan?.kind==='ground-cast'&&!u.attack&&!u.flankBonusPending&&!retreating&&u.cd<=0)startGroundAttack(state,u,profilePlan.castPoint,activeStats,profilePlan);
+ if(!tacticalPause&&!u.attack&&!u.flankBonusPending&&!retreating&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
  if(!tacticalPause&&!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){

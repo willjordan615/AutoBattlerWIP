@@ -102,11 +102,10 @@ export function advanceAttack(state,u,target,st,dt,attacks){
   }
   applyAttackRally(state,u);
   u.cd+=st.rate+profile.windup*timing-attackWindup(u);
-  const conditional=u.chassis.utilityExperiment?.disengage??!u.chassis.utilityExperiment;
-  const retreat=u.chassis.mods.disengage&&conditional&&!attack.followthroughBonus&&!attack.flankBonus&&!u.followthroughCommit?conditionalDisengage(state,u,target,st):0;
-  if(u.chassis.mods.disengage&&!attack.flankBonus&&(!conditional||retreat)){
-   u.disengageUntil=state.time+(conditional?retreat.time:.5);
-   u.disengagePlan=conditional?retreat.dir:null;
+  const retreat=u.chassis.mods.disengage&&!attack.followthroughBonus&&!attack.flankBonus&&!u.followthroughCommit?conditionalDisengage(state,u,target,st):0;
+  if(retreat){
+   u.disengageUntil=state.time+retreat.time;
+   u.disengagePlan=retreat.dir;
    u.navigation=null;u.navProgress=null;
    state.visualEvents.push({kind:'reaction',ability:'disengage',sourceId:u.id,type:u.type,x:u.x,y:u.y,owner:u.owner});
   }
