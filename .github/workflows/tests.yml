@@ -1,42 +1,80 @@
-name: Node tests
+name: Selective CI
 on:
   push:
     branches: [main, staging]
+    paths-ignore:
+      - '**/*.md'
+      - '.agents/**'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '.agents/**'
+      - 'docs/**'
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
 concurrency:
-  # Only supersede runs for the same workflow, event and development ref.
-  # Keep manual dispatches and main/staging validation independent.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != 'main' && github.ref_name != 'staging')) && github.ref || github.run_id }}
+  group: selective-ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
-  cleanup:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    outputs:
+      browser: ${{ steps.plan.outputs.browser || '[]' }}
+      groups: ${{ steps.plan.outputs.groups || '[]' }}
+      tree: ${{ steps.plan.outputs.tree }}
+      base_tree: ${{ steps.plan.outputs.base_tree }}
+      reused: ${{ steps.reuse.outputs.reused }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm run audit:cleanup
-      - run: npm run test:harness
-      - name: Production targeting regression
-        run: node --test --test-timeout=15000 tests/engine-33-production.test.js tests/engine-threat-v2.test.js
-      - run: node --test tests/menu-encounter.test.js tests/menu-showcase.test.js tests/menu-terrain.test.js
-      - name: Verify literal workflow test paths
+      - name: Reuse verified merge tree
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_BASE: ${{ github.event.before }}
+        run: node scripts/ci-verified-tree.js
+      - name: Plan affected suites
+        id: plan
+        if: steps.reuse.outputs.reused != 'true'
+        env:
+          CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            node scripts/ci-plan.js --full
+          else
+            node scripts/ci-plan.js
+          fi
+      - name: Structural checks
+        if: steps.reuse.outputs.reused != 'true'
+        run: |
+          npm run audit:cleanup
+          npm run audit:architecture
           node --input-type=module -e "import fs from 'node:fs';for(const f of fs.readdirSync('.github/workflows')){const s=fs.readFileSync('.github/workflows/'+f,'utf8');for(const m of s.matchAll(/\\btests?\\/[a-zA-Z0-9._-]+\\.test\\.js\\b/g)){if(!fs.existsSync(m[0]))throw Error(f+': missing test '+m[0]);}}"
-      - name: Utility and opportunity regression
-        run: node --test --test-timeout=15000 tests/utility-timing.test.js tests/utility-revisions.test.js tests/utility-balance.test.js tests/engine-opportunity-recognition.test.js
-      - name: Displacement and HUD regression
-        run: node --test --test-timeout=15000 tests/engine-displacement.test.js tests/engine-decision-audit.test.js tests/match-hud.test.js tests/opening-presentation.test.js tests/draft-feedback.test.js tests/boot-splash.test.js
+          retired="$(printf '%s-%s.js' armory motion)"
+          test -f src/character-motion.js
+          test ! -e "src/$retired"
+          if git grep -I -n -F "$retired"; then exit 1; else test "$?" -eq 1; fi
+      - name: Affected Node tests
+        if: steps.reuse.outputs.reused != 'true' && steps.plan.outputs.tests != '[]'
+        env:
+          CI_TESTS: ${{ steps.plan.outputs.tests }}
+        run: |
+          node --input-type=module -e "import {spawnSync} from 'node:child_process';const files=JSON.parse(process.env.CI_TESTS);const result=spawnSync(process.execPath,['--test','--test-concurrency=2',...files],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1)"
       - name: Compare refactor with base simulation
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'refactor/')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- src/engine/ src/simulation.js src/headless.js src/draft-ai.js src/draft-policy.js; then exit 0; fi
           baseline="$RUNNER_TEMP/refactor-baseline"
           git worktree add --detach "$baseline" "$BASE_SHA"
           trap 'git worktree remove --force "$baseline"' EXIT
@@ -46,23 +84,68 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$BASE_SHA" HEAD -- src/character-motion.js src/character-motion/ "src/$(printf '%s-%s.js' armory motion)"; then
-            exit 0
-          fi
+          if git diff --quiet "$BASE_SHA" HEAD -- src/character-motion.js src/character-motion/ "src/$(printf '%s-%s.js' armory motion)"; then exit 0; fi
           baseline="$RUNNER_TEMP/motion-baseline"
           git worktree add --detach "$baseline" "$BASE_SHA"
           trap 'git worktree remove --force "$baseline"' EXIT
           npm run audit:motion-parity -- "$baseline"
-      - name: Traffic and static delivery regression
-        run: node --test tests/traffic-guard.test.js tests/architecture.test.js
-      - run: npm run audit:architecture
-  test:
-    if: github.event_name == 'workflow_dispatch'
-    timeout-minutes: 30
+  browser:
+    needs: plan
+    if: needs.plan.outputs.reused != 'true' && needs.plan.outputs.browser != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.groups) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: Browser group ${{ matrix.id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm test
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - name: Run selected browser suite
+        env:
+          CI_BROWSER_GROUP: ${{ toJSON(matrix.suites) }}
+          ASSET_CYCLES: ${{ github.event_name == 'workflow_dispatch' && '6' || '3' }}
+        run: node scripts/ci-run-browser.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-group-${{ matrix.id }}
+          path: ci-browser-artifacts/
+          if-no-files-found: ignore
+  verified:
+    name: Verified changes
+    needs: [plan, browser]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all planned checks
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          BROWSER_PLAN: ${{ needs.plan.outputs.browser }}
+          TREE: ${{ needs.plan.outputs.tree }}
+          BASE_TREE: ${{ needs.plan.outputs.base_tree }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$PLAN_RESULT" = success
+          if [ "$BROWSER_PLAN" = '[]' ]; then
+            test "$BROWSER_RESULT" = skipped
+          else
+            test "$BROWSER_RESULT" = success
+          fi
+          test -n "$TREE"
+          node -e "const fs=require('fs');const e=process.env;fs.writeFileSync('verified-tree.json',JSON.stringify({tree:e.TREE,baseTree:e.BASE_TREE,pr:Number(e.PR_NUMBER),head:e.PR_HEAD,run:e.GITHUB_RUN_ID}))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-verified-tree
+          path: verified-tree.json
+          retention-days: 30
+          overwrite: true

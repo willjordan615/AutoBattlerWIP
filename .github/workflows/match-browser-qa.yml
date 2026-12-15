@@ -1,45 +1,5 @@
 name: Responsive match browser QA
 on:
-  push:
-    branches: [main, staging]
-    paths:
-      - 'presentation.css'
-      - 'style.css'
-      - 'index.html'
-      - 'src/game.js'
-      - 'src/browser/**'
-      - 'src/character-motion.js'
-      - 'src/character-motion/**'
-      - 'server/**'
-      - 'scripts/match-browser-qa.js'
-      - 'scripts/browser-menu-readiness.js'
-      - 'scripts/browser-qa-traffic.js'
-      - 'scripts/solo-presentation-qa.js'
-      - 'src/standee-renderer.js'
-      - 'scripts/shared-render-framework-qa.js'
-      - 'scripts/asset-resource-qa.js'
-      - 'scripts/virtual-endurance-qa.js'
-      - '.github/workflows/match-browser-qa.yml'
-      - 'game-shell.css'
-  pull_request:
-    paths:
-      - 'presentation.css'
-      - 'style.css'
-      - 'index.html'
-      - 'src/game.js'
-      - 'src/browser/**'
-      - 'src/character-motion.js'
-      - 'src/character-motion/**'
-      - 'server/**'
-      - 'scripts/match-browser-qa.js'
-      - 'scripts/browser-menu-readiness.js'
-      - 'scripts/browser-qa-traffic.js'
-      - 'scripts/solo-presentation-qa.js'
-      - 'src/standee-renderer.js'
-      - 'scripts/shared-render-framework-qa.js'
-      - 'scripts/asset-resource-qa.js'
-      - '.github/workflows/match-browser-qa.yml'
-      - 'game-shell.css'
   workflow_dispatch:
 concurrency:
   # Only supersede runs for the same workflow, event and development ref.
