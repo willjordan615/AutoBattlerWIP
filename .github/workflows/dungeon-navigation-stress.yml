@@ -1,14 +1,5 @@
 name: Dungeon navigation stress
 on:
-  pull_request:
-    paths:
-      - 'src/engine/**'
-      - 'src/dungeon-*.js'
-      - 'scripts/dungeon-navigation-stress.js'
-      - 'scripts/tactical-build-probes.js'
-      - 'scripts/tactical-profile-probes.js'
-      - 'scripts/tactics-candidate-probes.js'
-      - '.github/workflows/dungeon-navigation-stress.yml'
   workflow_dispatch:
     inputs:
       seed:

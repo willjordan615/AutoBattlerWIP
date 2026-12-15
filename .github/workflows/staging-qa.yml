@@ -2,6 +2,17 @@ name: Shared arena staging browser QA
 on:
   push:
     branches: ['staging', 'main', 'ui-audit-*']
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - '*.html'
+      - '*.css'
+      - 'build.json'
+      - 'server/**'
+      - 'scripts/staging-browser-qa.js'
+      - 'scripts/browser-menu-readiness.js'
+      - 'tests/**'
+      - '.github/workflows/staging-qa.yml'
   pull_request:
     paths:
       - 'scripts/staging-browser-qa.js'
