@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dependencies,affectedFiles} from '../scripts/ci-dependency-graph.js';
+import {selectPlan} from '../scripts/ci-plan.js';
+import {BROWSER_SUITES,selectBrowser} from '../scripts/ci-suites.js';
+const source={
+ 'src/browser/match-hud.js':'export const x=1;',
+ 'src/browser/draft-view.js':"import {x} from './match-hud.js?v=release';",
+ 'tests/match-hud.test.js':"import '../src/browser/match-hud.js';",
+ 'tests/draft-presentation.test.js':"const m=await import('../src/browser/draft-view.js');",
+ 'src/armory-data.js':'export const y=2;',
+ 'tests/armory-runtime.test.js':"import '../src/armory-data.js';",
+ 'tests/fixture.test.js':"const s=readFileSync(new URL('../index.html',import.meta.url));",
+ 'index.html':'<script type="module" src="/src/browser/draft-view.js?v=release"></script>',
+ 'scripts/helper.js':'export const fixture=1;',
+ 'tests/helper.test.js':"import '../scripts/helper.js';",
+ 'src/character-motion/clips/emotes/hello.js':'export const hello=1;',
+ 'src/character-motion.js':"export {hello} from './character-motion/clips/emotes/hello.js';",
+ 'tests/armory-emotes.test.js':"import '../src/character-motion.js';"
+};
+const files=Object.keys(source),graph=dependencies(files,p=>source[p]);
+const plan=(changed,full=false)=>selectPlan({files,graph,changed,full});
+test('transitive changes include dependent unchanged tests, not unrelated ones',()=>{
+ assert.ok(affectedFiles(['src/browser/match-hud.js'],graph).has('tests/fixture.test.js'));
+ const p=plan(['src/browser/match-hud.js']);
+ assert.deepEqual(p.tests,['tests/draft-presentation.test.js','tests/fixture.test.js','tests/match-hud.test.js']);
+ assert.deepEqual(p.browser,['match','presentation']);
+});
+test('test and tool changes run only affected Node tests without browser runners',()=>{
+ assert.deepEqual(plan(['tests/armory-runtime.test.js']).tests,['tests/armory-runtime.test.js']);
+ assert.deepEqual(plan(['tests/armory-runtime.test.js']).browser,[]);
+ assert.deepEqual(plan(['scripts/helper.js']).tests,['tests/helper.test.js']);
+ assert.deepEqual(plan(['docs/guide.md']).tests,[]);
+ assert.deepEqual(plan(['docs/guide.md']).browser,[]);
+});
+test('animation and arena scopes include dynamic visual consumers',()=>{
+ const p=plan(['src/character-motion/clips/emotes/hello.js']);
+ assert.deepEqual(p.tests,['tests/armory-emotes.test.js']);
+ assert.ok(p.browser.includes('armory'));assert.ok(p.browser.includes('match'));
+ assert.ok(!p.browser.includes('arena'));assert.ok(!p.browser.includes('champions'));
+ assert.ok(selectBrowser(['assets/art/arena-skins/kagi-fort/floor.webp']).browser.includes('arena'));
+ assert.deepEqual(selectBrowser(['scripts/staging-browser-qa.js']).browser,['arena']);
+});
+test('unknown runtime dependencies and manual runs fall back safely',()=>{
+ const p=plan(['src/new-feature.js']);assert.equal(p.tests.length,files.filter(x=>x.endsWith('.test.js')).length);
+ assert.deepEqual(p.browser,Object.keys(BROWSER_SUITES));
+ assert.deepEqual(plan([],true).browser,Object.keys(BROWSER_SUITES));
+ assert.deepEqual(selectBrowser(['server/traffic-guard.js']).browser,Object.keys(BROWSER_SUITES));
+});
+test('deleted literal imports still identify consumers when old paths are in inventory',()=>{
+ const g=dependencies(['src/old.js','tests/old.test.js'],p=>p.endsWith('.test.js')?"import '../src/old.js';":null);
+ assert.ok(affectedFiles(['src/old.js'],g).has('tests/old.test.js'));
+});
