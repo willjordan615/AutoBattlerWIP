@@ -1,14 +1,10 @@
-import {CHAMPION_LANES} from '../src/champions-match.js';
 import {createServer} from 'node:http';
-import {createHash} from 'node:crypto';
-import {validFeedbackToken,validFeedbackBasic} from './feedback.js';
+import {validFeedbackToken} from './feedback.js';
 import {createAgentApi} from './agent-api.js';
 import {createTrafficGuard,ROBOTS} from './traffic-guard.js';
-import {gzip} from 'node:zlib';
-import {promisify} from 'node:util';
 import {readFile} from 'node:fs/promises';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import {resolve,sep,extname} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
 import {createQuickPlay,QuickError,MATCH_INTRO_MS} from './quick-play.js';
 import {createGuests} from './guest.js';
 import {createPresence} from './presence.js';
@@ -16,23 +12,13 @@ import {createSupportSessions} from './agent-support-session.js';
 import {startChampionScheduler,startChampionTraining} from './champions-scheduler.js';
 import {openHistory} from './history.js';
 import {mkdirSync} from 'node:fs';
-const gzipAsync=promisify(gzip);
-const root=fileURLToPath(new URL('../',import.meta.url));
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.json':'application/json; charset=utf-8','.ogg':'audio/ogg','.wav':'audio/wav'};
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
-function json(res,status,value){res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
-// Developer report retrieval is JSON, never HTML. Escape HTML-significant characters
-// on the wire as additional protection against accidental embedding in a page.
-function feedbackJson(res,value){
- res.writeHead(200,{...headers,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="feedback.json"'});
- res.end(JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
-}
-async function body(req){
- if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw new QuickError(415,'Expected JSON');
- let n=0,parts=[];
- for await(const chunk of req){n+=chunk.length;if(n>2048)throw new QuickError(413,'Request too large');parts.push(chunk);}
- try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new QuickError(400,'Invalid JSON');}
-}
+import {MIME,headers,json,feedbackJson,body} from './http-response.js';
+import {serveStatic} from './static-delivery.js';
+import {handleAccountRoute} from './account-routes.js';
+import {handleRecognitionRoute} from './recognition-routes.js';
+import {handleChampionRoute} from './champion-routes.js';
+import {handleQuickRoute} from './quick-routes.js';
+import {handleFeedbackViewerRoute} from './feedback-viewer-route.js';
 export function createApp({history=openHistory(),service=createQuickPlay({openingMs:MATCH_INTRO_MS,arenaHosting:history.arenaHosting,onFinished:e=>{try{history.championsDay.activity(e.guestId);}catch{console.error('Champions activity write failed');}try{history.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);}catch{console.error('Champions qualification write failed');}return history.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);},onMatchFinished:e=>{history.recognition.record(e);history.draftInsights.record(e);history.combatTelemetry.record(e);},onConnection:e=>console.info(JSON.stringify({type:'quick_connection',...e}))}),pulseMs=100,guests=createGuests(),feedbackAdminToken=process.env.FEEDBACK_ADMIN_TOKEN,agentFeedbackToken=process.env.AGENT_FEEDBACK_TOKEN,agentPlayEnabled=process.env.AGENT_PLAY_ENABLED==='1',agentRegistrationOpen=process.env.AGENT_REGISTRATION_OPEN==='1',agentRegistrationToken=process.env.AGENT_REGISTRATION_TOKEN,trustRailwayIngress=process.env.TRUST_RAILWAY_HTTP_INGRESS==='1',blockCrawlers=process.env.BLOCK_CRAWLERS!=='0',supportToken=process.env.AGENT_SUPPORT_TOKEN,supportAccountIds=(process.env.AGENT_SUPPORT_ACCOUNTS||'').split(',').filter(Boolean),supportSessionMode=process.env.AGENT_SUPPORT_SESSION_MODE==='1'}={}){
  let limitStart=Date.now(),guestRequests=0,historyWrites=0,accountWrites=0;
  const accounts=history.accounts,presence=createPresence(),agentPresence=createPresence();
@@ -112,36 +98,7 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    // Never serve the viewer from the public static-file allowlist. Browser authentication
    // is scoped to /feedback-admin/, and disabled entirely if not configured.
-   if(path==='/feedback-admin.html'||path==='/feedback-admin'||path.startsWith('/feedback-admin/')){
-    if(!viewerEnabled)return json(res,404,{error:'Not found'});
-    if(path==='/feedback-admin.html'||path==='/feedback-admin'){
-     if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
-     res.writeHead(302,{...headers,Location:'/feedback-admin/','X-Robots-Tag':'noindex, nofollow'});return res.end();
-    }
-    const files={'/feedback-admin/':'feedback-admin.html','/feedback-admin/viewer.js':'feedback-admin-client.js'};
-    if(!Object.hasOwn(files,path)&&path!=='/feedback-admin/reports'&&path!=='/feedback-admin/agents'&&path!=='/feedback-admin/combat')return json(res,404,{error:'Not found'});
-    if(!validFeedbackBasic(req.headers.authorization,feedbackAdminToken)){
-     feedbackBudget('auth',60);
-     res.writeHead(401,{...headers,'Content-Type':'text/plain; charset=utf-8','WWW-Authenticate':'Basic realm="Rabble Rumble feedback", charset="UTF-8"','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:'Authentication required');
-    }
-    if(path==='/feedback-admin/combat'){
-     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
-     feedbackBudget('admin',30);return json(res,200,history.combatTelemetry.report());
-    }
-    if(path==='/feedback-admin/agents'){
-     // Basic credentials are ambient in browsers; require a non-simple same-origin write header.
-     if(req.method==='POST'&&req.headers['x-rr-admin']!=='1')throw new QuickError(403,'Developer request header required');
-     return await manageAgents(req,res);
-    }
-    if(path==='/feedback-admin/reports'){
-     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
-     return readFeedbackReports(url,res);
-    }
-    if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed'});
-    const file=files[path],data=await readFile(new URL('./'+file,import.meta.url));
-    res.writeHead(200,{...headers,'Content-Type':MIME[extname(file)],'X-Robots-Tag':'noindex, nofollow','Vary':'Authorization'});
-    return res.end(req.method==='HEAD'?undefined:data);
-   }
+   if(path==='/feedback-admin.html'||path==='/feedback-admin'||path.startsWith('/feedback-admin/'))return await handleFeedbackViewerRoute({req,res,path,url,viewerEnabled,feedbackAdminToken,feedbackBudget,history,manageAgents,readFeedbackReports});
    if(path==='/api/internal/agent-support'||path==='/api/internal/agent-support/session'){
     if(!supportEnabled||!agentPlayEnabled||history.agents.suspended())return json(res,404,{error:'Not found'});
     if(!validFeedbackToken(req.headers.authorization,supportToken))return json(res,401,{error:'Unauthorized'});
@@ -189,112 +146,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     if(!report)throw new QuickError(400,'Choose a category and enter a short message (up to 1000 characters and 1500 UTF-8 bytes).');
     return json(res,201,{ok:true});
    }
-   if(path==='/api/account'||path.startsWith('/api/account/')){
-    if(path==='/api/account'&&req.method==='GET'){const a=accountFor(req);return json(res,200,{account:!!a,...(a?{name:a.name}:{})});}
-    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
-    budget('account');const v=await body(req);
-    // Authenticate after the asynchronous body read, immediately before writes.
-    const account=accountFor(req),guest=identity(req);
-    const exact=keys=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
-    if(path==='/api/account/create'){
-     if(!exact([]))throw new QuickError(400,'Expected an empty request');
-     if(account)throw new QuickError(409,'Already signed in');
-     if(!guest)throw new QuickError(401,'Guest profile required');
-     requireIdle(guest.id);
-     const result=accounts.create(guest);if(!result)throw new QuickError(503,'Account capacity reached');
-     res.setHeader('Set-Cookie',[result.cookie,guests.clear()]);return json(res,201,{account:true,name:result.account.name,recoveryCode:result.code});
-    }
-    if(path==='/api/account/sign-in'){
-     if(!exact(['code'])||typeof v.code!=='string')throw new QuickError(400,'Expected a recovery code');
-     if(account)throw new QuickError(409,'Sign out first');
-     requireIdle(guest?.id);
-     const result=accounts.signIn(v.code);if(!result)throw new QuickError(401,'Invalid recovery code');
-     res.setHeader('Set-Cookie',result.cookie);return json(res,200,{account:true,name:result.account.name});
-    }
-    if(path==='/api/account/rename'){
-     if(!exact(['name'])||typeof v.name!=='string')throw new QuickError(400,'Expected a display name');
-     if(!account)throw new QuickError(401,'Sign in first');
-     requireIdle(account.id);
-     const result=accounts.rename(account.id,v.name);
-     if(result.status!==200)throw new QuickError(result.status,result.error);
-     return json(res,200,{account:true,name:result.name});
-    }
-    if(path==='/api/account/sign-out'){
-     if(!exact([]))throw new QuickError(400,'Expected an empty request');
-     requireIdle(account?.id);res.setHeader('Set-Cookie',accounts.signOut(req.headers.cookie));return json(res,200,{account:false});
-    }
-    if(path==='/api/account/delete'){
-     if(!exact(['code'])||typeof v.code!=='string')throw new QuickError(400,'Expected a recovery code');
-     if(!account)throw new QuickError(401,'Sign in first');
-     requireIdle(account.id);
-     if(!accounts.deleteAccount(account.id,v.code))throw new QuickError(401,'Invalid recovery code');
-     res.setHeader('Set-Cookie',accounts.signOut(req.headers.cookie));return json(res,200,{account:false});
-    }
-    return json(res,404,{error:'Unknown endpoint'});
-   }
-   // Public aggregate only: no identities, session references or queue deadline.
-   if(path==='/api/recognition/queue'&&req.method==='GET')return queueStream(req,res,admission.ip);
-   if(path==='/api/recognition/feed'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{highlights:history.recognition.feed(),population:presence.count(),agentPopulation:agentPresence.count(),tips:history.draftInsights.tips()});}
-   if(path==='/api/recognition/profile'&&req.method==='GET'){
-    const value=history.recognition.publicProfile(url.searchParams.get('handle'));
-    return value?json(res,200,value):json(res,404,{error:'Profile private or unavailable'});
-   }
-   if(path==='/api/recognition'||path==='/api/recognition/award'||path==='/api/recognition/privacy'){
-    const a=identity(req);
-    if(!a)throw new QuickError(401,'Profile required');
-    if(path==='/api/recognition'&&req.method==='GET')return json(res,200,history.recognition.read(a.id));
-    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
-    budget('account');const v=await body(req);
-    if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
-    if(path==='/api/recognition/privacy'){
-     if(Object.keys(v).length!==1||typeof v.private!=='boolean')throw new QuickError(400,'Invalid profile privacy');
-     return json(res,200,history.recognition.setPrivate(a.id,v.private));
-    }
-    if(path==='/api/recognition'){
-     if(Object.keys(v).length!==2||typeof v.enabled!=='boolean'||typeof v.publicHighlights!=='boolean')throw new QuickError(400,'Invalid recognition preference');
-     return json(res,200,history.recognition.set(a.id,v));
-    }
-    if(Object.keys(v).length!==2||!Object.hasOwn(v,'kind')||!Object.hasOwn(v,'handle'))throw new QuickError(400,'Invalid commendation');
-    const result=history.recognition.award(a.id,v);
-    if(result.status!==200)throw new QuickError(result.status,result.error);
-    return json(res,200,result.value);
-   }
-   if(path==='/api/champions/day'&&req.method==='GET'){
-    const a=identity(req),raw=url.searchParams.get('lane'),lane=raw===null?null:Number(raw);
-    if(lane!==null&&(!Number.isInteger(lane)||lane<0||lane>=CHAMPION_LANES))throw new QuickError(400,'Invalid arena lane');
-    const watchRaw=url.searchParams.get('watch'),watch=watchRaw===null?null:Number(watchRaw);
-    if(watch!==null&&(!/^\d{1,2}$/.test(watchRaw)||!Number.isInteger(watch)||watch<0||watch>=100))throw new QuickError(400,'Invalid champion seat');
-    if(watch!==null&&lane!==null)throw new QuickError(400,'Choose a champion or arena');
-    // Explicit development spectator mode: anonymous, fixed upstream, GET only.
-    if(url.searchParams.get('live')==='1'&&process.env.RAILWAY_ENVIRONMENT_NAME==='staging'){
-     const upstream=new URL('https://quick-play-production-4fff294f.up.railway.app/api/champions/day');
-     if(lane!==null)upstream.searchParams.set('lane',String(lane));if(watch!==null)upstream.searchParams.set('watch',String(watch));
-     try{const response=await fetch(upstream,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'application/json'}});
-      if(!response.ok)throw Error('upstream');const value=await response.json();return json(res,200,value);
-     }catch{throw new QuickError(503,'Live spectator feed unavailable');}
-    }
-    return json(res,200,history.championsDay.view(a?.id,lane,watch));
-   }
-   if(path==='/api/champions'){
-    const a=identity(req);if(!a)throw new QuickError(401,'Profile required');
-    if(req.method==='GET')return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id),rewards:history.championsDay.rewards(a.id)});
-    if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
-    budget('account');const v=await body(req);
-    if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
-    requireIdle(a.id);
-    const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
-    if(Object.keys(v).length===5&&validId(v.entryId)&&typeof v.eventId==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.eventId)&&typeof v.module==='string'&&Number.isInteger(v.slot)&&Number.isInteger(v.passiveSlot)){
-     if(!history.championsDay.claim(a.id,v.eventId,v.entryId,v.module,v.slot,v.passiveSlot))throw new QuickError(409,'Reward or module unavailable; reopen the stable.');
-    }else if(Object.keys(v).length===1&&Object.hasOwn(v,'nominate')&&(v.nominate===null||validId(v.nominate))){
-     if(!history.championsDay.nominate(a.id,v.nominate))throw new QuickError(404,'Eligible squad unavailable');
-    }else if(Object.keys(v).length===1&&validId(v.retire)){
-     if(!history.champions.discard(a.id,v.retire))throw new QuickError(404,'Eligible squad unavailable');
-    }else if(Object.keys(v).length===2&&validId(v.candidate)&&(v.replace===null||validId(v.replace))){
-     const result=history.champions.accept(a.id,v.candidate,v.replace);
-     if(result!==200)throw new QuickError(result,result===409?'Stable full; choose a squad to replace.':'Squad unavailable; reopen the stable.');
-    }else throw new QuickError(400,'Invalid stable action');
-    return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id),rewards:history.championsDay.rewards(a.id)});
-   }
+   if(path==='/api/account'||path.startsWith('/api/account/'))return await handleAccountRoute({req,res,path,accounts,accountFor,identity,requireIdle,budget,guests});
+   if((req.method==='GET'&&['/api/recognition/queue','/api/recognition/feed','/api/recognition/profile'].includes(path))||['/api/recognition','/api/recognition/award','/api/recognition/privacy'].includes(path))return await handleRecognitionRoute({req,res,path,url,admission,queueStream,presence,identity,agentPresence,history,budget});
+   if((path==='/api/champions/day'&&req.method==='GET')||path==='/api/champions')return await handleChampionRoute({req,res,path,url,history,identity,budget,requireIdle});
    if(path==='/api/history'){
     const guest=identity(req);if(!guest)throw new QuickError(401,'Guest profile required');
     if(req.method==='GET')return json(res,200,history.read(guest.id));
@@ -323,41 +177,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
    }
    // Old profile-linked collection has been retired; stale clients fail closed.
    if((path==='/api/playtest'||path==='/api/playtest/guest')&&req.method==='POST')return json(res,410,{ok:false});
-   if(path.startsWith('/api/quick/')){
-    if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
-    const guest=identity(req);
-    if(!guest)throw new QuickError(401,'Guest profile required. Reload the game and allow first-party cookies.');
-    presence.touch(guest.id);
-    const auth=req.headers.authorization||'',id=auth.startsWith('Bearer ')?auth.slice(7):'';
-    if(path==='/api/quick/join'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');if(v.shareDraftStats!==undefined&&typeof v.shareDraftStats!=='boolean')throw new QuickError(400,'Invalid draft statistics preference');return json(res,200,service.join(v.type,guest,v.outfit??null,v.shareDraftStats===true,v.arena??null));}
-    if(path==='/api/quick/combat-logs'&&req.method==='GET')return json(res,200,service.combatLogList(guest.id));
-    if(path==='/api/quick/combat-log'&&req.method==='GET'){const m=url.searchParams.get('matchId'),r=Number(url.searchParams.get('round'));if(!m||m.length>128||!Number.isInteger(r)||r<1||r>128)throw new QuickError(400,'Invalid round reference');const v=service.combatLogRead(guest.id,m,r);if(!v)throw new QuickError(404,'Round log unavailable or expired');return json(res,200,v);}
-    if(path==='/api/quick/recover'&&req.method==='GET')return json(res,200,service.recover(guest.id));
-    if(path==='/api/quick/connection'&&req.method==='POST'){const v=await body(req);return json(res,200,service.connection(id,v,guest.id));}
-    if(path==='/api/quick/state'&&req.method==='GET')return json(res,200,service.get(id,url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined,guest.id));
-    if(path==='/api/quick/profiles'&&req.method==='GET')return json(res,200,service.profiles(id,guest.id,accountId=>history.recognition.publicProfileHandle(accountId)));
-    if(path==='/api/quick/ready'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.ready(id,v,guest.id));}
-    if(path==='/api/quick/stage'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.stage(id,v,guest.id));}
-    if(path==='/api/quick/pick'&&req.method==='POST'){const v=await body(req);if(identity(req)?.id!==guest.id)throw new QuickError(401,'Profile session changed');return json(res,200,service.pick(id,v,guest.id));}
-    if(path==='/api/quick/leave'&&req.method==='POST')return json(res,200,service.leave(id,guest.id));
-    return json(res,404,{error:'Unknown endpoint'});
-   }
+   if(path.startsWith('/api/quick/'))return await handleQuickRoute({req,res,path,url,identity,presence,service,history});
    if(path==='/health'&&req.method==='GET'){presence.touch(identity(req)?.id);return json(res,200,{ok:true});}
-   if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
-   const p=decodeURIComponent(path==='/'?'/index.html':path);
-   if(!/^\/(?:index\.html|arena-review\.html|dungeon-lab\.html|armory\.html|glossary\.html|glossary\.css|codex-carousel\.css|style\.css|presentation\.css|game-shell\.css|interface-polish\.css|armory-layout\.css|assets\/art\/(?:(?:keep|grain|arena-surround|bruiser|rogue|ranged|armory-body-(?:withered|skeletal|furry|spectral|construct))\.svg|(?:miniature-frames|courtyard-spike|armory-(?:base|head|armor|outer))\.webp|(?:miniature-fabric|armory-(?:head|armor|outer)-mask|armory-face-(?:hair|eyes|mouth|beard|crew))\.png)|assets\/art\/champions-medals\/(?:gold|silver|bronze|participant)\.webp|assets\/art\/loader\/(?:title|empty|full)\.webp|assets\/art\/(?:glassmire|arena-skins\/[a-z0-9-]+)\/(?:[a-z0-9-]+\.webp|manifest\.json)|build\.json|src\/[a-zA-Z0-9_/-]+\.js|assets\/audio\/(?:(?:hazard|guard|click|confirm|start|finish)\.wav|(?:heavy|light|pluck|miss|impact|utility|music)\.ogg))$/.test(p))return json(res,404,{error:'Not found'});
-   const file=resolve(root,'.'+p);if(!file.startsWith(root.endsWith(sep)?root:root+sep))return json(res,404,{error:'Not found'});
-   let data;try{data=await readFile(file);}catch{return json(res,404,{error:'Not found'});}
-   const ext=extname(file),compressible=['.js','.css','.svg','.html','.json'].includes(ext);
-   const acceptsGzip=String(req.headers['accept-encoding']||'').split(',').some(part=>/^\s*gzip\s*(?:;\s*q=(?:1(?:\.0*)?|0\.[0-9]*[1-9][0-9]*))?\s*$/i.test(part));
-   const compressed=compressible&&data.length>=1024&&acceptsGzip;
-   const etag='"'+createHash('sha256').update(data).digest('hex')+(compressed?'-gzip':'')+'"';
-   const staticHeaders={...headers,'Cache-Control':'no-cache','Content-Type':MIME[ext],ETag:etag};
-   if(compressible)staticHeaders.Vary='Accept-Encoding';
-   if(compressed)staticHeaders['Content-Encoding']='gzip';
-   if(String(req.headers['if-none-match']||'').split(',').some(tag=>tag.trim().replace(/^W\//,'')===etag||tag.trim()==='*')){res.writeHead(304,staticHeaders);return res.end();}
-   if(compressed)data=await gzipAsync(data);
-   res.writeHead(200,{...staticHeaders,'Content-Length':data.length});res.end(req.method==='HEAD'?undefined:data);
+   return await serveStatic(req,res,path);
   }catch(e){if(e instanceof QuickError)return json(res,e.status,{error:e.message});console.error('Request processing failed');json(res,500,{error:'Service temporarily unavailable'});}
  });
  let lastChampionSettlement=0;

@@ -7,7 +7,7 @@ const walk=dir=>readdirSync(resolve(root,dir),{withFileTypes:true}).flatMap(e=>e
 const files=[...walk('src'),...walk('server')].filter(p=>p.endsWith('.js'));
 const errors=[],review=[],edges=new Map(),specs=new Map();
 // Existing remediation debt: no growth above these measured sizes; all new authored files use the normal cap.
-const existingOversize=new Map([['src/game.js',90159],['server/index.js',34947]]);
+const existingOversize=new Map([['src/game.js',90159]]);
 const preferredReview=[],oversize=[];
 const version=JSON.parse(readFileSync(resolve(root,'build.json'),'utf8')).version;
 for(const p of files){
