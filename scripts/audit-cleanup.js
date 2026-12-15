@@ -9,7 +9,7 @@ const files=git('ls-files','-z').split('\0').filter(Boolean);
 const text=new Map(files.filter(p=>/\.(?:js|mjs|cjs|py|html|css|json|md|ya?ml|svg|txt)$/i.test(p)).map(p=>[p,readFileSync(new URL(p,root),'utf8')]));
 const production=files.filter(p=>/^(src|server)\/.*\.js$/.test(p));
 const edges=new Map(production.map(p=>[p,new Set()]));
-const roots=new Set(['server/index.js','server/staging.js','src/headless.js','src/simulation.js']);
+const roots=new Set(['server/index.js','server/staging.js','src/headless.js','src/simulation.js','server/feedback-admin-client.js']);
 for(const [p,s] of text){
  if(!edges.has(p)&&!p.endsWith('.html'))continue;
  // Literal JS specifiers and HTML script URLs; intentionally conservative.
@@ -40,8 +40,10 @@ for(const p of production){
 report('Named import bindings with no other lexical occurrence (review only)',unusedImports);
 const tooling=files.filter(p=>/^scripts\/.*\.(?:js|mjs|py)$/.test(p)&&p!=='scripts/audit-cleanup.js');
 report('Standalone scripts without filename references (may be manual entry points)',tooling.filter(p=>!referrers(p).length));
+// Dynamic filename families verified in armory-face-renderer, champion-medal and audio-manager.
+const dynamicAsset=p=>/^assets\/art\/armory-face-(?:hair|eyes|mouth|beard|crew)\.png$/.test(p)||/^assets\/art\/champions-medals\/(?:gold|silver|bronze|participant)\.webp$/.test(p)||/^assets\/audio\/(?:click|confirm|finish|start)\.wav$/.test(p);
 const art=files.filter(p=>/^assets\/.*\.(?:webp|png|jpg|jpeg|svg|ogg|wav|mp3)$/i.test(p));
-report('Assets without literal basename references (check dynamic atlases/manifests)',art.filter(p=>!referrers(p).length));
+report('Assets without literal basename references (check dynamic atlases/manifests)',art.filter(p=>!dynamicAsset(p)&&!referrers(p).length));
 const blobs=new Map();
 for(const line of git('ls-files','-s','-z').split('\0').filter(Boolean)){
  const m=line.match(/^\d+ ([a-f0-9]+) \d+\t([\s\S]+)$/);
