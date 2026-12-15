@@ -166,7 +166,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt,{selected:unified});
  if(terrainDirection){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return terrainDirection;}
- if((!unified||objective.kind==='engage')&&!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)&&((state.aiExperiment??'production')==='production')){
+ if((!unified||objective.kind==='engage')&&!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)){
   const d=distance(u,target),gap=Math.max(st.range*.75,r+radiusOf(target)+3);
   const goal={x:target.x+(u.x-target.x)/d*gap,y:target.y+(u.y-target.y)/d*gap};
   const action=routeAction(state,u,goal,dt);

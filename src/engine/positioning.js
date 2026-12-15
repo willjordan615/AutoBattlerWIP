@@ -4,14 +4,14 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
-import {healthFraction,safetySensitivity,localThreat,encounterPressure,EVALUATION_ARMS} from './targeting.js?v=engine-360-r16';
+import {healthFraction,encounterPressure} from './targeting.js?v=engine-360-r16';
 import {METRICS,STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
- if((state.aiExperiment??'production')!=='production'||!(u.chassis.weights.safety>0))return null;
+ if(!(u.chassis.weights.safety>0))return null;
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  if(new Set(live.map(e=>e.owner)).size<2)return null;
  const threats=live.map(e=>{
@@ -98,21 +98,9 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   isolation:isolated?.6:0,
   preferredRange:rangeFit
  };
- // Change only the named metric in each isolated experiment. Holding, formation,
- // route commitments, and the safety exposure term in the threat arm stay fixed.
- if(state.aiExperiment==='safety')features.safety*=safetySensitivity(u);
- if(state.aiExperiment==='threat')features.threat=-forecast.reduce((sum,f)=>sum+localThreat(state,u,point,f.e,f.es),0)*.5;
- const experiment=state.aiExperiment??'production',arm=EVALUATION_ARMS[experiment];
- if(experiment==='production'||experiment==='threat-v2'||experiment==='threat-position'||arm?.position){
-  const pressure=forecast.reduce((sum,f)=>sum+encounterPressure(state,u,point,f.e,f.es),0);
-  features.threat=-pressure*.5;
-  // Separate sensitivity experiment: replace legacy safety exposure with the
-  // same damage-independent pressure, preserving distance and existing weight.
-  if(arm?.safetyPressure)features.safety=Math.min(1,nearest/Math.max(145,st.range*.95))-pressure*.55;
- }
- // Slightly amplify the existing incoming-pressure term only in production.
- // Do not change standing/retreating opponent pressure or drafted weights.
- if(experiment==='production')features.safety-=.12*approachingThreat;
+ const pressure=forecast.reduce((sum,f)=>sum+encounterPressure(state,u,point,f.e,f.es),0);
+ features.threat=-pressure*.5;
+ features.safety-=.12*approachingThreat;
  features.safety-=1.5*encirclementRisk(encirclement,point);
  let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.
