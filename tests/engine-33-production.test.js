@@ -19,10 +19,10 @@ test('production opportunity is independent of remaining HP, respects access and
  b.arena={name:'wall',obstacles:[{x:220,y:180,w:5,h:40}]};
  assert.equal(targetScoreDetails(b,u,a).features.damage,0);
 });
-test('default position uses the measured position-only threat arm',()=>{
+test('position threat weight uses encounter pressure',()=>{
  const b=spawn(['ranged','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],43);
- const [u,e]=b.units;Object.assign(u,{x:200,y:200});Object.assign(e,{x:250,y:200,focus:u.id,intent:{x:0,y:0}});
- const point={x:195,y:200},s=stats(u),p=positionScore(b,u,e,point,s,[e]);
+ const [u,e]=b.units;Object.assign(u,{x:200,y:200});Object.assign(e,{x:215,y:200,focus:u.id,intent:{x:0,y:0}});
+ const point={x:200,y:200},s=stats(u),p=positionScore(b,u,e,point,s,[e]);
  assert.ok(Number.isFinite(p));
  u.chassis.weights.threat=0;const neutral=positionScore(b,u,e,point,s,[e]);
  u.chassis.weights.threat=1;assert.ok(positionScore(b,u,e,point,s,[e])<neutral);
@@ -48,8 +48,8 @@ test('production applies a small extra safety cost only for incoming pressure on
   const b=spawn([type,'bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],44);
   const [u,e]=b.units;Object.assign(u,{x:200,y:200});Object.assign(e,{x:300,y:200,intent:{x:-1,y:0}});
   const st=stats(u),score=()=>positionScore(b,u,e,u,st,[e]);
-  u.chassis.weights.safety=1;const incoming=score();
- u.chassis.weights.safety=0;const neutral=score();
- assert.ok(Number.isFinite(incoming)&&Number.isFinite(neutral),type);
+  const safetyContribution=()=>{u.chassis.weights.safety=1;const weighted=score();u.chassis.weights.safety=0;return weighted-score();};
+ const incoming=safetyContribution();e.intent={x:0,y:0};const stationary=safetyContribution();
+ assert.ok(incoming<stationary,type);
  }
 });

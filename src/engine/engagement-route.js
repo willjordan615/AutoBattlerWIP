@@ -7,7 +7,7 @@ import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
-export const routeAppraisalEnabled=s=>s.utilityRouteAppraisal!==false&&!s.mobilityTimingExperiment&&(s.aiExperiment??'production')==='production';
+export const routeAppraisalEnabled=s=>s.utilityRouteAppraisal!==false&&!s.mobilityTimingExperiment;
 const copy=p=>({x:p.x,y:p.y});
 const legal=(arena,p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,arena,r,true);
 export const attackAccess=(s,p,target,st)=>distance(p,target)<=st.range&&attackLine(p,target,s.arena,st);

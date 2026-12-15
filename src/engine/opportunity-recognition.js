@@ -11,7 +11,7 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 // Release candidate: refined target and reaction recognition plus conservative mobility.
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
- if(s.opportunityRecognition===false||(s.aiExperiment??'production')!=='production')return false;
+ if(s.opportunityRecognition===false)return false;
  if(s.opportunityOwners&&!s.opportunityOwners.includes(u?.owner))return s.opportunityBackgroundMobility===true&&group==='mobility';
  if(s.opportunityRecognition===true)return !group||!s.opportunityGroups||s.opportunityGroups.includes(group);
  return !group||['mobility','target','reaction'].includes(group);
