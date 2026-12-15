@@ -1,6 +1,6 @@
 // Private, bounded session authorization. The dispatcher alone grants a lease;
 // the agent can only reuse it for fresh human-initiated support windows.
-export const SUPPORT_SESSION=Object.freeze({maxMatches:3,maxMs:35*60000,idleMs:90000,initialIdleMs:120000,minRemainingMs:10*60000});
+export const SUPPORT_SESSION=Object.freeze({maxMatches:3,maxMs:35*60000,idleMs:5*60000,initialIdleMs:120000,minRemainingMs:10*60000});
 export function createSupportSessions({service,now=Date.now,canJoin=()=>true}){
  let lease=null;
  function refresh(){

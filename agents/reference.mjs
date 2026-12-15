@@ -31,7 +31,7 @@ function observe(s,context='match'){
  }
 }
 async function supportJoin(){
- for(let i=0;i<120&&Date.now()<stopAt;i++){
+ while(Date.now()<stopAt){
   let w=multi?await call('support/next',{sessionTicket:supportTicket}):await call('support',{ticket:supportTicket});
   if(w.status==='join')w=await call('join',{type,supportTicket:multi?w.ticket:supportTicket});
   observe(w,'support');
