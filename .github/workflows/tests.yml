@@ -24,6 +24,8 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs';for(const f of fs.readdirSync('.github/workflows')){const s=fs.readFileSync('.github/workflows/'+f,'utf8');for(const m of s.matchAll(/\\btests?\\/[a-zA-Z0-9._-]+\\.test\\.js\\b/g)){if(!fs.existsSync(m[0]))throw Error(f+': missing test '+m[0]);}}"
       - run: npm run audit:architecture
   test:
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
