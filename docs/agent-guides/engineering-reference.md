@@ -36,6 +36,8 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 | Draft confirmation and consent UI | src/browser/draft-feedback.js, game-telemetry.js | draft-feedback, telemetry-preferences |
 | Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, style.css | responsive match browser QA, mobility-visual, presentation |
 
+Use the [architecture readability skill](../../.agents/skills/architecture-readability/SKILL.md) for module names, moves and responsibility extraction. Keep this ownership map current.
+
 Engine modules import direct dependencies, not the facade. Preserve ordered registries and avoid cycles. Add focused tests in owning suites.
 
 ## Verification
