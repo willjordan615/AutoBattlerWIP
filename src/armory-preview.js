@@ -48,7 +48,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
  const catalogBrowser=createArmoryCatalogBrowser({$,getSlot:()=>slot,selected,lifetime,onFailure:()=>{status.textContent='Favorites could not be saved on this device.';}});
- const {filterGear,markGear}=catalogBrowser;
+ const {markGear}=catalogBrowser;
  const nudgeButtons=[...root.querySelectorAll('[data-nudge]')],adjustSlot=$('adjustSlot');
  if(adjustSlot){
   for(const o of adjustSlot.options)o.disabled=FACE_SLOTS.includes(o.value)&&!faceReady;
