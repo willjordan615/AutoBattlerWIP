@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn,makeChassis,stats,tick,STEP,ARENAS,distance} from '../src/simulation.js';
 import {applyDraftCard,moduleCards} from '../src/dungeon-draft.js';
 import {opportunitiesEnabled,conservativeOpportunities,targetOpportunities,opportunityTargetBonus,opportunityProposals,opportunityEnded,settleOpportunityObservation} from '../src/engine/opportunity-recognition.js?v=engine-360-r16';
-import {chooseTarget,targetScoreDetails} from '../src/engine/targeting.js?v=engine-360-r16';
+import {chooseTarget} from '../src/engine/targeting.js?v=engine-360-r16';
 import {staticAttackContacts} from '../src/engine/attack-geometry.js?v=engine-360-r16';
 import {reactToThreat,tacticalAssessment} from '../src/engine/utilities.js?v=engine-360-r16';
 const equip=(c,key)=>applyDraftCard([c],0,moduleCards.find(m=>m.key===key));
@@ -128,7 +128,8 @@ test('release candidate selects refined targeting, reactions and conservative mo
  b.opportunityGroups=['mobility'];b.opportunityCalibration='conservative';
  assert.equal(opportunitiesEnabled(b,u,'target'),false);
  assert.equal(conservativeOpportunities(b),true);
- b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),false);
+ // Removed global AI selector must not override the explicit opportunity diagnostic.
+ b.aiExperiment='legacy';assert.equal(opportunitiesEnabled(b,u,'mobility'),true);
 });
 
 test('default all-faction release candidate matches explicit refined policy deterministically',()=>{

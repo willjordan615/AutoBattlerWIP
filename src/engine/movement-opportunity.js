@@ -1,6 +1,5 @@
-// Experimental, opt-in policy for existing movement modules. No new
-// simulation capabilities or random choices. Evaluate ordinary movement
-// opportunity cost against a short, legal destination.
+// Production Disengage appraisal: compare a short, legal retreat with
+// ordinary movement and attack access. No random choices.
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,clearLine,attackLine,clamp,rectHit} from './geometry.js?v=engine-360-r16';

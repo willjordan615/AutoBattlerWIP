@@ -268,7 +268,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
 // to arena walls/obstacles and cannot initiate another attack until the window ends.
 export function disengageDirection(state,u,enemies){
  if(!enemies.length)return {x:0,y:0};
- if((u.chassis.utilityExperiment?.disengage??!u.chassis.utilityExperiment)&&u.disengagePlan){
+ if(u.disengagePlan){
   const dir=u.disengagePlan,r=radiusOf(u)+3;
   const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};

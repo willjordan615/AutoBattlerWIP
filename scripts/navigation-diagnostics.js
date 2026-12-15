@@ -31,7 +31,7 @@ function summarize(battle,scenario){
  const timeout=battle.time>=30-1e-6;
  return {scenario,arena:battle.arena.name,duration:+battle.time.toFixed(2),timeout,summary:classify(units,timeout),units};
 }
-function play(battle,scenario,{cooperativeYield=true,objectivePolicy='legacy',utilityRouteAppraisal=true}={}){
+function play(battle,scenario,{cooperativeYield=true,objectivePolicy='unified-v2',utilityRouteAppraisal=true}={}){
  battle.cooperativeYield=cooperativeYield;battle.objectivePolicy=objectivePolicy;battle.utilityRouteAppraisal=utilityRouteAppraisal;battle.moduleTelemetry={};
  battle.diagnostics={units:{}};
  for(let i=0;i<900;i++)if(tick(battle,STEP)!==null)break;
@@ -99,7 +99,7 @@ export function runCooperativeSupportDiagnostics({seed=8261}={}){
   passed:(t.supportUnitFrames||0)>0&&(t.screenUnitFrames||0)>0&&
    (t.attackReleases||0)>0&&(t.maxMutualPassiveFrames||0)<90};
 }
-export function runNavigationDiagnostics({matches=8,seed=1,cooperativeYield=true,objectivePolicy='legacy',utilityRouteAppraisal=true}={}){
+export function runNavigationDiagnostics({matches=8,seed=1,cooperativeYield=true,objectivePolicy='unified-v2',utilityRouteAppraisal=true}={}){
  if(!Number.isInteger(matches)||matches<1||matches>100)throw Error('matches must be 1..100');
  if(!Number.isInteger(seed))throw Error('seed must be an integer');
  const battles=[];
@@ -141,7 +141,7 @@ export function runNavigationDiagnostics({matches=8,seed=1,cooperativeYield=true
  return {config:{matches,seed,cooperativeYield,objectivePolicy,utilityRouteAppraisal},yieldCommitments:battles.reduce((n,b)=>n+b.yieldCommitments,0),objectiveEvaluations:battles.reduce((n,b)=>n+b.objectiveEvaluations,0),routeUtilityActivations:battles.reduce((n,b)=>n+b.routeUtilityActivations,0),battles:battles.length,timeouts:timeouts.length,causes,navigationFlags,timeoutDetails:timeouts,fixtures,defensiveStandoffs:runDefensiveStandoffDiagnostics({seed:seed+7700}),cooperativeSupport:runCooperativeSupportDiagnostics()};
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
- const report=runNavigationDiagnostics({matches:Number(process.argv[2]||8),seed:Number(process.argv[3]||1),cooperativeYield:!process.argv.includes('--without-yield'),objectivePolicy:process.argv.includes('--unified')?'unified':'legacy'});
+ const report=runNavigationDiagnostics({matches:Number(process.argv[2]||8),seed:Number(process.argv[3]||1),cooperativeYield:!process.argv.includes('--without-yield'),objectivePolicy:process.argv.includes('--legacy')?'legacy':process.argv.includes('--unified')?'unified':'unified-v2'});
  if(process.argv.includes('--json'))console.log(JSON.stringify(report,null,2));
  else{
   console.log('NAVIGATION DIAGNOSTICS: '+report.battles+' battles, '+report.timeouts+' timeouts');

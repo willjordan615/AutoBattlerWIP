@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createApp} from '../server/index.js';
+import {navigateToReadyMenu} from './browser-menu-readiness.js';
 const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const url='http://127.0.0.1:'+server.address().port,report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.']};
+const url='http://127.0.0.1:'+server.address().port,report={version:1,scenarios:[],notes:['RGBA estimates omit native overhead; JS heap excludes GPU and decoded images.','CDP GC is diagnostic only. CPU throttle is not a real Android power measurement.','Cold menu startup is measured unthrottled; repeated scene/resource cycles use 3x CPU throttle.']};
 let browser;
 const cycles=Math.max(3,Math.min(120,Number(process.env.ASSET_CYCLES)||6));
 
@@ -21,8 +22,11 @@ try{
    const cold=await context.newPage(),start=Date.now();await cold.goto(url+'/'+route);await cold.locator(ready).waitFor({state:'attached',timeout:20000});result.cold.push({route,entryMs:Date.now()-start});await cold.close();
   }
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const cdp=await context.newCDPSession(page);await cdp.send('Performance.enable');await cdp.send('Emulation.setCPUThrottlingRate',{rate:3});
-  await page.goto(url+'/?assetQA=1');await page.locator('#bootSplash').waitFor({state:'hidden',timeout:30000});await page.waitForFunction(()=>window.gameAssetQA&&Number(document.querySelector('#arena').dataset.renderedTick)>0,null,{timeout:30000});
+  const cdp=await context.newCDPSession(page);await cdp.send('Performance.enable');
+  // Measure real cold boot independently; throttle the repeated in-game resource workload.
+  const bootStart=Date.now();await navigateToReadyMenu(page,url+'/?assetQA=1',{artifact:'qa-artifacts/asset-menu-readiness.png'});result.menuBootMs=Date.now()-bootStart;
+  await page.waitForFunction(()=>!!window.gameAssetQA,null,{timeout:30000});
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:3});
   await page.evaluate(()=>window.originalArena=document.querySelector('#arena'));
   const checkpoint=async()=>{await cdp.send('HeapProfiler.collectGarbage');return {browser:await cdpMetrics(cdp),assets:await page.evaluate(()=>window.gameAssetQA.snapshot())};};
   result.baseline=await checkpoint();

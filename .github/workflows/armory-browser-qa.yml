@@ -2,7 +2,18 @@ name: Armory actual-art browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, armory-shared-motion, 'animation-quality-pass-*', 'ui-audit-*']
+    branches: [main, staging]
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - '*.html'
+      - '*.css'
+      - 'build.json'
+      - 'server/**'
+      - 'scripts/armory-browser-qa.js'
+      - 'tests/**'
+      - '.github/workflows/armory-browser-qa.yml'
+  pull_request:
     paths:
       - 'src/**'
       - 'assets/**'

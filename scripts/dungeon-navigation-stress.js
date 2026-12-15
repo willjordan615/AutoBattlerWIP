@@ -12,7 +12,7 @@ import {createDescent,stepDescent} from '../src/dungeon-descent.js';
 const round=n=>Math.round(n*100)/100;
 const distanceAlong=(p,path)=>path?.reduce((n,q,i)=>n+distance(i?path[i-1]:p,q),0)??null;
 const modes=['solo-bruiser','solo-rogue','solo-ranged','party-walk','party-utilities','combat-walk','combat-utilities','party-drafted','combat-drafted'];
-export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null,opportunityRecognition=undefined,opportunityGroups=null,opportunityCalibration=null,opportunityBackgroundMobility=false,coverReentry=undefined,coordinatedRecovery=undefined,recoveryOpportunity=undefined}={}){
+export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90,objectivePolicy='unified-v2',terrainTeamwork=true,utilityRouteAppraisal=true,extraDraftCard=null,opportunityRecognition=undefined,opportunityGroups=null,opportunityCalibration=null,opportunityBackgroundMobility=false,coverReentry=undefined,coordinatedRecovery=undefined,recoveryOpportunity=undefined}={}){
  if(!modes.includes(mode))throw Error('Unknown diagnostic mode '+mode);
  const layout=generateDungeon(seed,depth),utilities=!mode.endsWith('walk')&&!mode.startsWith('solo');
  const loadout=mode.endsWith('drafted')?'drafted':utilities?'utility':'bare';
@@ -107,7 +107,7 @@ export function runScenario({seed=8127,depth=1,mode='combat-utilities',budget=90
  if(completed&&!allArrived)flags.push('partial-party-completion');
  return {seed,depth,mode,completed,allArrived,flags,healthAt,healthAtDeadline,completionHealth,meanHealthOverBudget,seconds:round(b.time),cpuMs:round(elapsedMs),summary:courseSummary(run),fighters};
 }
-export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='legacy',terrainTeamwork=true,utilityRouteAppraisal=true}={}){
+export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget=90,objectivePolicy='unified-v2',terrainTeamwork=true,utilityRouteAppraisal=true}={}){
  const results=[];
  for(let s=seed;s<seed+seeds;s++)for(const depth of depths)for(const mode of cases)results.push(runScenario({seed:s,depth,mode,budget,objectivePolicy,terrainTeamwork,utilityRouteAppraisal}));
  const aggregate=Object.fromEntries(cases.map(mode=>{
@@ -116,14 +116,14 @@ export function runStress({seed=8127,seeds=4,depths=[1,2,4,8],cases=modes,budget
  }));
  return {config:{seed,seeds,depths,cases,budget,objectivePolicy,terrainTeamwork,utilityRouteAppraisal},aggregate,results};
 }
-export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy='legacy'){
+export function runCampaign(seed=8127,maxDepth=8,utilities=true,objectivePolicy='unified-v2'){
  const run=createDescent(seed,{maxDepth,utilities,objectivePolicy});
  for(let i=0;i<Math.ceil(maxDepth*180/STEP)&&run.status==='exploring';i++)stepDescent(run);
  return {seed,utilities,status:run.status,depth:run.depth,kills:run.kills,rewards:run.rewards,completedFloors:run.completedFloors,lastFloor:courseSummary(run),health:run.health};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=Object.fromEntries(process.argv.slice(2).filter(x=>x.includes('=')).map(x=>x.replace(/^--/,'').split('=')));
- const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'legacy',terrainTeamwork:args.teamwork!=='false',utilityRouteAppraisal:args.utilityRoutes!=='false'});
+ const report=runStress({seed:Number(args.seed||8127),seeds:Number(args.seeds||4),depths:(args.depths||'1,2,4,8').split(',').map(Number),cases:args.modes?args.modes.split(','):modes,budget:Number(args.budget||90),objectivePolicy:args.policy||'unified-v2',terrainTeamwork:args.teamwork!=='false',utilityRouteAppraisal:args.utilityRoutes!=='false'});
  if(process.argv.includes('--campaign'))report.campaigns=[runCampaign(report.config.seed,8,false,report.config.objectivePolicy),runCampaign(report.config.seed,8,true,report.config.objectivePolicy)];
  console.log(JSON.stringify(report));
 }

@@ -8,7 +8,7 @@ import {runtimeTerrainLayers,terrainContains} from './terrain.js?v=engine-360-r1
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {forecastWalk} from './terrain-route.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
-export const terrainTeamworkEnabled=s=>s.terrainTeamwork!==false&&(s.objectivePolicy??'unified-v2')==='unified-v2'&&(s.aiExperiment??'production')==='production';
+export const terrainTeamworkEnabled=s=>s.terrainTeamwork!==false&&(s.objectivePolicy??'unified-v2')==='unified-v2';
 const dangerousMap=s=>s.arena.terrain?.some(o=>o.tags?.includes('damage')||o.properties?.damagePerSecond>0)||s.zones?.some(z=>!z.slow&&z.dps>0);
 const access=(s,u,p,e,st)=>e&&e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const legal=(s,u,p)=>{const r=radiusOf(u)+3;return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,s.arena,r,true);};
