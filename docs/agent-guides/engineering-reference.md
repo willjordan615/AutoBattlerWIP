@@ -29,7 +29,13 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 | Tick/round/telemetry | src/engine/loop.js, round.js, telemetry.js | engine-core, engine-module-telemetry |
 | Draft/match lifecycle | src/headless.js | headless, engine-draft |
 | Bot choices | src/draft-ai.js, bot-profiles.js, draft-empirical*.js, draft-policy.js | bot-profiles, draft-empirical, draft-model-release, headless |
-| Browser coordination/card text | src/game.js, module-info.js | responsive match browser QA |
+| Browser composition and live state | src/game.js | game-controller, responsive match browser QA |
+| Match lifecycle, draft, online session | src/game/match-lifecycle.js, draft-controller.js, quick-session.js | game-controller, match-intro, draft-presentation, match browser QA |
+| Screen, viewport and fighter interaction | src/game/match-screen.js, viewport-layout.js, fighter-interaction.js | presentation, game-controller, shared rendering browser QA |
+| Combat frames, visuals and finale | src/game/frame-loop.js, combat-visuals.js, round-finale.js | game-controller, render-framework, victory-replay, match browser QA |
+| Scene navigation, boot, graphics and UI | src/game/scene-navigation.js, graphics-lifecycle.js, boot.js, ui-bindings.js, ui-setup.js | game-controller, shared rendering, asset resources, arena staging |
+| Tutorial and developer diagnostics | src/game/tutorial-flow.js, developer-diagnostics.js | tutorial, asset resources |
+| Card text | src/module-info.js, src/module-info/ | glossary, presentation parity |
 | Shared character motion public API, pose primitives and named clips | src/character-motion.js, src/character-motion/ | armory-shared-motion, armory-runtime, armory-emotes |
 | Match HUD/trays, profile menu, connection | src/browser/match-hud.js | match-hud, presentation |
 | Opening and preparation board | src/browser/opening-presentation.js, match-intro.js | opening-presentation, match-intro, presentation-parity |
@@ -58,3 +64,5 @@ Engine modules import direct dependencies, not the facade. Preserve ordered regi
 - Replay combat/build telemetry, Codex carousel navigation, and Armory catalog browsing have separate presentation owners. Tick impacts are resolved after movement, casts and projectile advancement in the original order. Presentation extraction parity compares original catalog output and key order plus the exact embedded Armory style string.
 
 Server request orchestration delegates HTTP encoding/body parsing, static delivery, account, recognition, champion, Quick Play and feedback-viewer routes to responsibility-named modules. Shared authentication, quotas, error handling and database transaction boundaries remain in the original orchestration. Champion reward eligibility/claim handling and replay standings rendering have separate owners.
+
+- The game composition root preserves initialization order, a single canvas and one live state object. Feature factories receive that context, use direct imports for pure helpers, and register methods without touching DOM or services until explicitly invoked. Keep new presentation behavior in the owning feature module; do not grow game.js into a second feature library. The root and controller modules have a 20 KB hard cap, with no legacy oversize exception. The shared state is browser coordination only; authoritative simulation and online rules stay in their existing owners.

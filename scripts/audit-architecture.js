@@ -6,8 +6,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const walk=dir=>readdirSync(resolve(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);
 const files=[...walk('src'),...walk('server')].filter(p=>p.endsWith('.js'));
 const errors=[],review=[],edges=new Map(),specs=new Map();
-// Existing remediation debt: no growth above these measured sizes; all new authored files use the normal cap.
-const existingOversize=new Map([['src/game.js',90159]]);
+// All authored source now uses the normal size cap.
 const preferredReview=[],oversize=[];
 const version=JSON.parse(readFileSync(resolve(root,'build.json'),'utf8')).version;
 for(const p of files){
@@ -33,8 +32,9 @@ for(const p of files){
   if(size>20000)review.push(p+' ('+size+' bytes)');
   if(size>30000){
    oversize.push(p+' ('+size+' bytes)');
-   if(size>(existingOversize.get(p)||30000))errors.push(p+': authored source exceeds size budget; extract responsibilities or document an evidence-based exception');
+   errors.push(p+': authored source exceeds size budget; extract responsibilities or document an evidence-based exception');
   }
+  if((p==='src/game.js'||p.startsWith('src/game/'))&&size>20000)errors.push(p+': browser controller module exceeds 20 KB');
   if((p==='src/character-motion.js'||p.startsWith('src/character-motion/'))&&size>10000)errors.push(p+': character motion module exceeds 10 KB');
  }
 }
@@ -56,7 +56,7 @@ console.log('Repository byte totals are inventory, not startup transfer or decod
 console.log('Authored production modules over preferred 10 KB: '+preferredReview.length);
 console.log('Authored production modules over 20 KB (mandatory responsibility review): '+review.length);
 for(const p of review)console.log('  '+p);
-console.log('Authored production modules over 30 KB (remediation backlog; no growth): '+oversize.length);
+console.log('Authored production modules over 30 KB (hard cap): '+oversize.length);
 for(const p of oversize)console.log('  '+p);
 for(const e of errors)console.error(e);
 if(errors.length)process.exitCode=1;
