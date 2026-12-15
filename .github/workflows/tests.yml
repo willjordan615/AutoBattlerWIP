@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       browser: ${{ steps.plan.outputs.browser || '[]' }}
+      groups: ${{ steps.plan.outputs.groups || '[]' }}
       tree: ${{ steps.plan.outputs.tree }}
       base_tree: ${{ steps.plan.outputs.base_tree }}
       reused: ${{ steps.reuse.outputs.reused }}
@@ -95,10 +96,10 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(needs.plan.outputs.browser) }}
+        include: ${{ fromJSON(needs.plan.outputs.groups) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    name: Browser / ${{ matrix.suite }}
+    timeout-minutes: 30
+    name: Browser group ${{ matrix.id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -108,15 +109,14 @@ jobs:
       - run: npx playwright install chromium --with-deps
       - name: Run selected browser suite
         env:
-          CI_SUITE: ${{ matrix.suite }}
+          CI_BROWSER_GROUP: ${{ toJSON(matrix.suites) }}
           ASSET_CYCLES: ${{ github.event_name == 'workflow_dispatch' && '6' || '3' }}
-        run: |
-          node --input-type=module -e "import {spawnSync} from 'node:child_process';import {BROWSER_SUITES} from './scripts/ci-suites.js';const script=BROWSER_SUITES[process.env.CI_SUITE];if(!script)throw Error('Unknown browser suite');const result=spawnSync(process.execPath,['scripts/'+script],{stdio:'inherit'});if(result.error)throw result.error;process.exit(result.status??1)"
+        run: node scripts/ci-run-browser.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-${{ matrix.suite }}
-          path: qa-artifacts/
+          name: browser-group-${{ matrix.id }}
+          path: ci-browser-artifacts/
           if-no-files-found: ignore
   verified:
     name: Verified changes

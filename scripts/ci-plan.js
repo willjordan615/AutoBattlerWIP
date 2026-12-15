@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {dependencies,affectedFiles} from './ci-dependency-graph.js';
-import {BROWSER_SUITES,isRuntime,selectBrowser} from './ci-suites.js';
+import {BROWSER_SUITES,isRuntime,selectBrowser,groupBrowser} from './ci-suites.js';
 const root=new URL('../',import.meta.url);
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}).trimEnd();
 const split=s=>s.split('\0').filter(Boolean);
@@ -35,7 +35,9 @@ function main(){
  // modules too so removing an import never conceals its former dependency.
  const known=[...new Set([...files,...changed])],current=dependencies(known,p=>{try{return readFileSync(new URL(p,root),'utf8');}catch{return null;}});
  if(!unknown&&baseTree){
+  const basePaths=new Set(split(git('ls-tree','-r','--name-only','-z',base)));
   const previous=dependencies(known,p=>{
+   if(!basePaths.has(p))return null;
    if(!changed.includes(p))try{return readFileSync(new URL(p,root),'utf8');}catch{return null;}
    try{return git('show',base+':'+p);}catch{return null;}
   });
@@ -46,9 +48,10 @@ function main(){
  // don't automatically burn every browser runner when game code is identical.
  if(changed.some(p=>/^scripts\/ci-|^\.github\/workflows\/tests\.yml$/.test(p))&&files.includes('tests/ci-plan.test.js')&&!plan.tests.includes('tests/ci-plan.test.js'))plan.tests.push('tests/ci-plan.test.js');
  plan.tests.sort();
- const output={...plan,changed,tree,baseTree,full:unknown};
+ const groups=groupBrowser(plan.browser);
+ const output={...plan,groups,changed,tree,baseTree,full:unknown};
  console.log('CI_PLAN '+JSON.stringify(output));
- if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,['tests='+JSON.stringify(plan.tests),'browser='+JSON.stringify(plan.browser),'tree='+tree,'base_tree='+baseTree,'full='+unknown,''].join('\n'));
+ if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,['tests='+JSON.stringify(plan.tests),'browser='+JSON.stringify(plan.browser),'groups='+JSON.stringify(groups),'tree='+tree,'base_tree='+baseTree,'full='+unknown,''].join('\n'));
  return output;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)main();

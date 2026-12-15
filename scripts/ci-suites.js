@@ -47,3 +47,16 @@ export function selectBrowser(changed){
  }
  return {browser:all.filter(n=>selected.has(n)),unclassified};
 }
+
+// Amortize Playwright installation across independent suites, not one runner
+// per suite. More than three suites split into two deterministic groups.
+export function groupBrowser(suites){
+ if(!suites.length)return [];
+ if(suites.length<=3)return [{id:1,suites:[...suites]}];
+ const weights={arena:5,match:5,glossary:4,armory:3,resources:3,champions:3,presentation:2,'shared-render':2,cast:2};
+ const groups=[{id:1,suites:[],weight:0},{id:2,suites:[],weight:0}];
+ for(const suite of [...suites].sort((a,b)=>weights[b]-weights[a])){
+  const g=groups[0].weight<=groups[1].weight?groups[0]:groups[1];g.suites.push(suite);g.weight+=weights[suite];
+ }
+ return groups.map(({id,suites})=>({id,suites}));
+}

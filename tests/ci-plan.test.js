@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dependencies,affectedFiles} from '../scripts/ci-dependency-graph.js';
 import {selectPlan} from '../scripts/ci-plan.js';
-import {BROWSER_SUITES,selectBrowser} from '../scripts/ci-suites.js';
+import {BROWSER_SUITES,selectBrowser,groupBrowser} from '../scripts/ci-suites.js';
 const source={
  'src/browser/match-hud.js':'export const x=1;',
  'src/browser/draft-view.js':"import {x} from './match-hud.js?v=release';",
@@ -50,4 +50,12 @@ test('unknown runtime dependencies and manual runs fall back safely',()=>{
 test('deleted literal imports still identify consumers when old paths are in inventory',()=>{
  const g=dependencies(['src/old.js','tests/old.test.js'],p=>p.endsWith('.test.js')?"import '../src/old.js';":null);
  assert.ok(affectedFiles(['src/old.js'],g).has('tests/old.test.js'));
+});
+
+test('selected browser suites share at most two runners with no duplicate work',()=>{
+ assert.deepEqual(groupBrowser([]),[]);
+ assert.deepEqual(groupBrowser(['match','presentation']),[{id:1,suites:['match','presentation']}]);
+ const all=Object.keys(BROWSER_SUITES),groups=groupBrowser(all);
+ assert.equal(groups.length,2);assert.ok(groups.every(g=>g.suites.length));
+ assert.deepEqual(groups.flatMap(g=>g.suites).sort(),all.sort());
 });
