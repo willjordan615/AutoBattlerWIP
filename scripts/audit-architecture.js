@@ -7,7 +7,7 @@ const walk=dir=>readdirSync(resolve(root,dir),{withFileTypes:true}).flatMap(e=>e
 const files=[...walk('src'),...walk('server')].filter(p=>p.endsWith('.js'));
 const errors=[],review=[],edges=new Map(),specs=new Map();
 // Existing remediation debt: no growth above these measured sizes; all new authored files use the normal cap.
-const existingOversize=new Map([['src/game.js',90159],['src/browser/armory-scene.js',33896]]);
+const existingOversize=new Map([['src/game.js',90159],['server/index.js',34947]]);
 const preferredReview=[],oversize=[];
 const version=JSON.parse(readFileSync(resolve(root,'build.json'),'utf8')).version;
 for(const p of files){
@@ -27,7 +27,7 @@ for(const p of files){
   if(p.startsWith('src/')){if(!specs.has(target))specs.set(target,new Set());specs.get(target).add(query);}
  }
  edges.set(p,imports);
- if(p.startsWith('src/')&&! /\/draft-(?:empirical|horizon)-model\.js$/.test(p)){
+ if(! /\/draft-(?:empirical|horizon)-model\.js$/.test(p)){
   const size=statSync(resolve(root,p)).size;
   if(size>10000)preferredReview.push(p);
   if(size>20000)review.push(p+' ('+size+' bytes)');
@@ -53,10 +53,10 @@ const assetPaths=walk('assets').filter(p=>!p.endsWith('.md'));
 const sourceBytes=bytes(files.filter(p=>p.startsWith('src/'))),assetBytes=bytes(assetPaths);
 console.log('Architecture: '+files.length+' production modules; '+sourceBytes+' client source bytes; '+assetBytes+' asset bytes');
 console.log('Repository byte totals are inventory, not startup transfer or decoded memory budgets.');
-console.log('Authored client modules over preferred 10 KB: '+preferredReview.length);
-console.log('Authored client modules over 20 KB (mandatory responsibility review): '+review.length);
+console.log('Authored production modules over preferred 10 KB: '+preferredReview.length);
+console.log('Authored production modules over 20 KB (mandatory responsibility review): '+review.length);
 for(const p of review)console.log('  '+p);
-console.log('Authored client modules over 30 KB (remediation backlog; no growth): '+oversize.length);
+console.log('Authored production modules over 30 KB (remediation backlog; no growth): '+oversize.length);
 for(const p of oversize)console.log('  '+p);
 for(const e of errors)console.error(e);
 if(errors.length)process.exitCode=1;
