@@ -2,7 +2,7 @@
 name: architecture-readability
 description: Make Rabble Rumble's architecture understandable from the file tree and public interfaces. Use for responsibility-based naming, module moves, ownership review, safe refactoring and dependency migrations; preserve behavior and validate all consumers.
 ---
-# Architecture readability — v1.0
+# Architecture readability — v1.1
 
 ## Goal
 A developer should be able to browse the repository and predict what a file owns, what it does not own, and where to make a change, without reading its implementation. Treat human readability as a functional quality requirement, not a reason for cosmetic churn.
@@ -14,7 +14,8 @@ Read the relevant ownership rows in [engineering reference](../../../docs/agent-
 - Prefer concise descriptive kebab-case filenames and consistent domain vocabulary: character, arena, match, draft, combat, account. Distinguish authored data and clip libraries from renderers, state controllers, event adapters and preview interfaces. Avoid generic helpers, misc, new-system and unclear abbreviations.
 - Preserve layer boundaries: engine owns deterministic rules and simulation; server owns authoritative online state; browser owns presentation and interaction; shared modules serve multiple consumers; scripts own tooling; tests own verification.
 - Use descriptive exported identifiers, meaningful local names at boundaries, and short ownership comments when needed. Comments explain intent or invariants, not obvious code. Avoid mass identifier renames and forced verbosity.
-- File size is a review signal, not a quota. Keep cohesive registries, animation libraries and authored data together. Extract independently testable responsibilities, not trivial wrappers or fragments created to meet 20 KB.
+- Context efficiency is an architectural requirement. Prefer authored modules below 10 KB; 10–20 KB is acceptable; above 20 KB requires responsibility review; above 30 KB requires decomposition or an evidence-based, documented exception. Existing oversized files may not grow until remediated. Exempt genuinely generated model data, not ordinary authored animation or catalogs.
+- For naturally separable authored libraries, use a stable public entry point, shared primitives and individually named content modules. Keep each character-motion module at or below 10 KB; one authored clip per file where practical, with shared pose/timing helpers. Preserve registries, order, identities and actual runtime behavior. Measure additional browser loading overhead rather than assuming smaller files improve FPS.
 - Maintain the existing ownership map and focused test references. Avoid duplicate catalogs, historical alias directories and documentation that merely repeats the tree.
 
 ## Safe migration

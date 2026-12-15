@@ -29,6 +29,7 @@
     "balance:recruitment": "node scripts/recruitment-audit.js",
     "audit:decisions": "node scripts/fighter-decision-audit.js",
     "diagnose:shambler": "node scripts/shambler-benchmark.js",
-    "audit:parity": "node scripts/refactor-parity.js"
+    "audit:parity": "node scripts/refactor-parity.js",
+    "audit:motion-parity": "node scripts/character-motion-parity.js"
   }
 }

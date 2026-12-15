@@ -1,3 +1,6 @@
+import {dashAttack} from './clips/dash-attack.js?v=2026-12-13-recruit-catchup-614';
+import {flankAttack} from './clips/flank-attack.js?v=2026-12-13-recruit-catchup-614';
+import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-13-recruit-catchup-614';
 import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-13-recruit-catchup-614';
 import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-13-recruit-catchup-614';
 import {segment} from './interpolation.js?v=2026-12-13-recruit-catchup-614';
@@ -8,23 +11,9 @@ export const ARMORY_MOVEMENT_ATTACKS=Object.freeze(['dash','flank','backstep']);
 export function movementAttackKeys(type,ability){
  const ready=readyPoseKey(type),burst=mobilityKeys(type,ability)[2],landing=mobilityKeys(type,ability)[3];
  const release=ARMORY_ACTION_POSES[type][5],follow=ARMORY_ACTION_POSES[type][6];
- // Both ranged implements share the canonical release socket. Distinct
- // openers and follow-through surround it, never offset the projectile.
- if(type==='ranged'){
-  const aim={...burst,nearShape:'bent',nearHand:5,farShape:'raised',bowDraw:true,weaponAngle:-1.55};
-  if(ability==='dash')return [ready,burst,{...aim,bodyAngle:.23,upperX:9,upperY:5},release,{...landing,bodyAngle:.10,upperX:6,nearHand:6,nearShape:'extended',near:-.24,farShape:'raised'},ready];
-  if(ability==='flank')return [ready,burst,{...aim,bodyAngle:-.10,bodyLift:10,near:-.42,far:-.52},release,{...landing,bodyAngle:.14,upperX:4,nearHand:2,farShape:'extended',far:-.45,clothAngle:.25},ready];
-  return [ready,burst,{...aim,bodyAngle:-.24,bodyLift:6,upperX:-9,far:-.68},release,{...landing,bodyAngle:-.20,nearHand:2,farShape:'raised',far:-.50,clothAngle:.26},ready];
- }
- if(ability==='dash')return [ready,burst,{...burst,bodyAngle:.32,bodyScaleY:.84,nearShape:'backswing',near:1.28,weaponAngle:2.65,front:true},
-  {...release,bodyAngle:.28,upperX:14,upperY:8,legs:4,nearShape:'extended',near:-.27,weaponAngle:.24},
-  {...landing,nearShape:'bent',near:.26,weaponAngle:1.05,front:true},ready];
- if(ability==='flank')return [ready,burst,{...burst,bodyLift:12,bodyAngle:-.13,nearShape:'backswing',near:1.65,weaponAngle:-1.32,front:true},
-  {...release,bodyAngle:.32,upperX:11,upperY:10,legs:4,near:-.42,weaponAngle:-.47},
-  {...follow,bodyAngle:.14,upperX:5,weaponAngle:.88,clothAngle:.31},ready];
- return [ready,burst,{...burst,bodyLift:8,bodyAngle:-.23,nearShape:'extended',near:-.48,weaponAngle:-.58,front:true},
-  {...release,bodyAngle:-.13,upperX:-5,upperY:5,legs:4,near:-.50,weaponAngle:-.10},
-  {...landing,nearShape:'bent',near:.12,weaponAngle:.46,front:true},ready];
+ // Both ranged implements retain the canonical release socket.
+ const clip=ability==='dash'?dashAttack:ability==='flank'?flankAttack:backstepAttack;
+ return clip({type,ready,burst,landing,release,follow});
 }
 export function movementAttackPose(type,ability,phase,t,entry=.22){
  const [ready,burst,load,release,follow,end]=movementAttackKeys(type,ability);
