@@ -39,6 +39,22 @@ test('idle grace, hard deadline, revoked quota and explicit end stop reuse',()=>
  g.active.add('a');g.leases.joined('a');g.advance(SUPPORT_SESSION.maxMs);assert.equal(g.leases.next('a',g.ticket).status,'closed');
  const h=fixture();assert.equal(h.leases.grant(h.ticket,['a']),true);h.leases.end('a',h.ticket);assert.equal(h.leases.busy(),false);
 });
+test('replay grace accepts a fresh queue after 90 seconds and closes exactly at five minutes',()=>{
+ const f=fixture(),{leases,active,ticket}=f;
+ assert.equal(SUPPORT_SESSION.idleMs,300000);
+ assert.equal(SUPPORT_SESSION.initialIdleMs,120000);
+ assert.equal(leases.grant(ticket,['a']),true);
+ active.add('a');leases.joined('a');active.delete('a');f.setWindow(null);
+ assert.equal(leases.next('a',ticket).status,'wait');
+ f.advance(180000);const fresh='b'.repeat(48);
+ f.setWindow({ticket:fresh,joined:0,deadline:f.now()+120000});
+ assert.equal(leases.next('a',ticket).ticket,fresh);
+ assert.equal(leases.allows('a',fresh),true);
+ f.advance(119999);assert.equal(leases.next('a',ticket).status,'join');
+ f.advance(1);assert.equal(leases.next('a',ticket).status,'closed');
+ const g=fixture();assert.equal(g.leases.grant(g.ticket,['a']),true);
+ g.setWindow(null);g.advance(120000);assert.equal(g.leases.next('a',g.ticket).status,'closed');
+});
 test('real queue only offers fresh support after lone wait and retains second-seat stagger',()=>{
  let now=1000;const q=createQuickPlay({now:()=>now}),leases=createSupportSessions({service:q,now:()=>now});
  const h=q.join('bruiser',{id:'h'});now+=30000;q.get(h.token,undefined,'h');
