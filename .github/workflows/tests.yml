@@ -31,7 +31,7 @@ jobs:
       - name: Utility and opportunity regression
         run: node --test --test-timeout=15000 tests/utility-timing.test.js tests/utility-revisions.test.js tests/utility-balance.test.js tests/engine-opportunity-recognition.test.js
       - name: Displacement and HUD regression
-        run: node --test --test-timeout=15000 tests/engine-displacement.test.js tests/engine-decision-audit.test.js tests/match-hud.test.js tests/boot-splash.test.js
+        run: node --test --test-timeout=15000 tests/engine-displacement.test.js tests/engine-decision-audit.test.js tests/match-hud.test.js tests/opening-presentation.test.js tests/draft-feedback.test.js tests/boot-splash.test.js
       - name: Compare refactor with base simulation
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'refactor/')
         env:

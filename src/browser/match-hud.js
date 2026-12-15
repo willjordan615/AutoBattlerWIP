@@ -46,10 +46,10 @@ export function createConnectionHud({$,getOnline,isHidden=()=>document.hidden,no
   if(changed){server.dataset.state=state;server.textContent=({online:'Online',checking:'Checking',reconnecting:'Reconnecting',unavailable:'Unavailable'})[state];}
   if(state!=='online')hudLatency=null;
   else if(Number.isFinite(latency))hudLatency=hudLatency===null?latency:hudLatency*.75+latency*.25;
-  const now=now();
-  if(changed||force||now-lastHudPaint>=2000){
+  const time=now();
+  if(changed||force||time-lastHudPaint>=2000){
    const value=hudLatency===null?'— ms':Math.round(hudLatency)+' ms';
-   if(display.textContent!==value)display.textContent=value;lastHudPaint=now;
+   if(display.textContent!==value)display.textContent=value;lastHudPaint=time;
   }
  }
  async function checkServerHealth(){
