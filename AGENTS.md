@@ -29,5 +29,8 @@ Mobile-first deterministic JavaScript ES modules; Node 22+, no runtime dependenc
 ## Open design ideas
 - [Project corkboard](docs/corkboard.md): living collection of uncommitted concepts, questions and experiments. Record promising ideas when asked; keep them distinct from approved implementation scope.
 
+## Repository hygiene
+Git history is the archive. Delete superseded implementations, one-off experiments, historical reports and obsolete workflows after checking active consumers. Do not create legacy/archive directories. Keep current reusable diagnostics and regression coverage; expensive research is opt-in. Update references in the same change.
+
 ## Context discipline
 Follow scoped mandatory routes and applicable gates; skip unrelated skills and recursive reading. Read files once; prefer targeted excerpts and summarized results over full diffs, logs or base64. Never print binary payloads or complete generated pose/atlas data into chat. Implement and verify one subsystem at a time. Keep root under 4 KB; put details in scoped guides. Preserve art/animation gates.

@@ -29,13 +29,13 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 | Tick/round/telemetry | src/engine/loop.js, round.js, telemetry.js | engine-core, engine-module-telemetry |
 | Draft/match lifecycle | src/headless.js | headless, engine-draft |
 | Bot choices | src/draft-ai.js, bot-profiles.js, draft-empirical*.js, draft-policy.js | bot-profiles, draft-empirical, draft-model-release, headless |
-| Browser coordination/card text | src/game.js, module-info.js | browser |
-| Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, style.css | browser, mobility-visual, presentation |
+| Browser coordination/card text | src/game.js, module-info.js | responsive match browser QA |
+| Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, style.css | responsive match browser QA, mobility-visual, presentation |
 
 Engine modules import direct dependencies, not the facade. Preserve ordered registries and avoid cycles. Add focused tests in owning suites.
 
 ## Verification
 - Run `npm run audit:architecture` for import integrity, browser module identity, and authored source/asset budgets. Resolve structural errors; review size warnings by responsibility, not arbitrary splitting.
 - Run smallest relevant tests for ordinary changes; npm test for milestones. All automatic Node regressions live in tests/*.test.js. Descriptive Intercept comparisons run separately with npm run diagnose:intercept; keep the focused Intercept behavior assertions in the regression suite. Run npm run test:harness before large module audits. Balance: npm run balance:report -- 100 strategic 1 (or random). Navigation: npm run diagnose:navigation -- 8 1. Scripted player: node scripts/agent-playtest.js 12 1 (see PLAYTESTING.md). This is a policy harness, not human or browser play.
-- For major changes use matched seeds, varied chassis and roster situations, and complete matches; parallelize by condition. Report completed samples, timeouts, uncertainty and causal limitations. Structural parity only for behavior-preserving refactors: npm run verify:parity -- <commit SHA>.
-- Refit the empirical model after material combat-rule changes using the manual empirical audit; validate on independent seeds before adopting coefficients. See docs/empirical-draft.md. Reusable final-balance, historical tactic-calibration and arena position workflows are manual only. Ordinary pushes run standard tests, plus an explicitly active experiment if needed.
+- For major changes use matched seeds, varied chassis and roster situations, and complete matches; parallelize by condition. Report completed samples, timeouts, uncertainty and causal limitations. For behavior-preserving refactors compare matched seeds against an explicitly selected revision using current focused tests.
+- Refit the empirical model after material combat-rule changes using the manual empirical audit; validate on independent seeds before adopting coefficients. See docs/empirical-draft.md. Reusable final-balance and arena position workflows are manual only. Ordinary pushes run focused automatic QA; the full Node suite and expensive research are manual only.

@@ -23,7 +23,6 @@
     "balance:audit": "node scripts/build-audit.js",
     "balance:full-audit": "node scripts/final-audit.js",
     "test:harness": "node --test tests/balance-harness.test.js",
-    "verify:parity": "node scripts/verify-engine-parity.js",
     "champions:batch": "node scripts/champions-day.js",
     "start": "node server/index.js",
     "audit:armory-art": "node scripts/art/armory-audit-cli.js",
