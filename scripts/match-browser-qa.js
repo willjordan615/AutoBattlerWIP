@@ -289,7 +289,7 @@ try{
   assert.ok(res.headers()['content-type'].startsWith(mime),asset+' content type');
  }
  await page.goto('http://127.0.0.1:'+server.address().port);
- const phase=key=>page.waitForFunction(key=>document.querySelector('#layout').dataset.phase===key,key);
+ const phase=key=>page.waitForFunction(key=>document.querySelector('#layout')?.dataset.phase===key,key);
  await phase('mode');
  const living=page.locator('#menuArena #arena');
  assert.ok(await living.isVisible(),'living menu canvas visible');
