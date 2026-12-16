@@ -44,7 +44,7 @@ export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,bu
  // Exercise the actual Balanced default unless explicitly selecting another
  // workload. Explicit cadence intervals retain the historical controls.
  if(targetTicks!==3||movementTicks!==3)state.decisionCadence={targetTicks,movementTicks};
- if(!['default','baseline','conservative','balanced','aggressive','dense','denseFast'].includes(workload))throw Error('invalid workload policy');
+ if(!['default','baseline','conservative','balanced','aggressive','dense','denseFast','local'].includes(workload))throw Error('invalid workload policy');
  if(workload==='baseline')state.workloadPolicy=null;
  else if(workload!=='default')state.workloadPolicy={mode:workload};
  let warmed=0,termination='complete';
@@ -57,7 +57,7 @@ export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,bu
  const sorted=samples.slice().sort((a,b)=>a-b),total=samples.reduce((a,b)=>a+b,0),mean=samples.length?total/samples.length:null;
  const alive=state.units.filter(u=>u.hp>0).length;
  if(state.units.some(u=>![u.x,u.y,u.hp].every(Number.isFinite)))throw Error('non-finite actor state');
- return {count,seed,policy,targetTicks,movementTicks,workload,workloadCounts:state.workloadCounts??null,decisionCadenceCounts:state.decisionCadenceCounts??null,movementCadenceCounts:state.movementCadenceCounts??null,scenario:count===12?'ordinary-ffa':'synthetic-dense-grid',initialActors:count,finalAlive:alive,
+ return {count,seed,policy,targetTicks,movementTicks,workload,workloadCounts:state.workloadCounts??null,localWorkloadCounts:state.localWorkloadCounts?{...state.localWorkloadCounts,balanced:state.units.filter(u=>u.hp>0&&u.localWorkload?.mode==='balanced').length,denseFast:state.units.filter(u=>u.hp>0&&u.localWorkload?.mode==='denseFast').length}:null,decisionCadenceCounts:state.decisionCadenceCounts??null,movementCadenceCounts:state.movementCadenceCounts??null,scenario:count===12?'ordinary-ffa':'synthetic-dense-grid',initialActors:count,finalAlive:alive,
   warmupRequested:warmup,warmupCompleted:warmed,samplesRequested:ticks,samplesCompleted:samples.length,termination,
   meanMs:mean,medianMs:percentile(sorted,.5),p95Ms:percentile(sorted,.95),maxMs:sorted.at(-1)??null,
   simulatedSecondsPerWallSecond:mean>0?STEP*1000/mean:null,wallMs:performance.now()-start,fingerprint:fingerprint(state)};

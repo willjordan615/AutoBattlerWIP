@@ -14,10 +14,12 @@ const presets=Object.freeze({
 });
 export function workloadPolicy(state,u){
  const config=state.workloadPolicy;
- if(!config||config.owners&&!config.owners.includes(u.owner)||!Object.hasOwn(presets,config.mode))return null;
- const policy=presets[config.mode];
+ if(!config||config.owners&&!config.owners.includes(u.owner))return null;
+ const mode=config.mode==='local'?(u.localWorkload?.mode==='denseFast'?'denseFast':'balanced'):config.mode;
+ if(!Object.hasOwn(presets,mode))return null;
+ const policy=presets[mode];
  // Refined variants are deliberately density-gated. Preserve ordinary FFA.
- if(policy.denseStride&&state.units.length<24)return null;
+ if(config.mode!=='local'&&policy.denseStride&&state.units.length<24)return null;
  return policy;
 }
 export function workloadCount(state,key,n=1){

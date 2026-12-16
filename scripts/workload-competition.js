@@ -11,7 +11,7 @@ const count=Number(process.argv[2]||12);
 assert.ok([12,36,60].includes(count));
 // Balanced is now selected; verify it against the historical control at
 // larger populations, with Dense Fast retained as the comparison candidate.
-const modes=['balanced','denseFast'];
+const modes=['balanced','denseFast','local'];
 const seeds=count===12?[17,71,101,193,251,307]:count===36?[17,71,193]:[17,71],groups=new Map();
 function fixture(seed){
  const initial=makeScalingState(count,seed),players=initial.players;
@@ -58,7 +58,7 @@ function trial(seed,mode,owner){
    attacks:team.reduce((n,u)=>n+(u.combatStats?.attacks||0),0),damage:team.reduce((n,u)=>n+(u.combatStats?.damage||0),0),
    survivors:team.filter(u=>u.hp>0).length,survival:Number(team.some(u=>u.hp>0)),place:order.find(x=>x.owner===i).place};
  });
- return {count,seed,mode,owner,steps,wallMs:performance.now()-start,teams,outcome,workloadCounts:state.workloadCounts??null,fingerprint:fingerprint(state)};
+ return {count,seed,mode,owner,steps,wallMs:performance.now()-start,teams,outcome,workloadCounts:state.workloadCounts??null,localWorkloadCounts:state.localWorkloadCounts??null,fingerprint:fingerprint(state)};
 }
 for(const seed of seeds){
  const base=trial(seed,'default',null);
@@ -75,7 +75,7 @@ for(const seed of seeds){
   if(b.place>a.place)row.placementLoss++;
   if(b.place<a.place)row.placementGain++;
   groups.set(mode,row);
-  console.log('WORKLOAD_PAIR '+JSON.stringify({count,seed,owner,mode,base:a,candidate:b,steps:c.steps,workloadCounts:c.workloadCounts,fingerprint:c.fingerprint}));
+  console.log('WORKLOAD_PAIR '+JSON.stringify({count,seed,owner,mode,base:a,candidate:b,steps:c.steps,workloadCounts:c.workloadCounts,localWorkloadCounts:c.localWorkloadCounts,fingerprint:c.fingerprint}));
  }
 }
 for(const row of groups.values())console.log('WORKLOAD_SUMMARY '+JSON.stringify({...row,damageRatio:row.damage/Math.max(1,row.baseDamage),attackRatio:row.attacks/Math.max(1,row.baseAttacks),meanHpDelta:(row.hp-row.baseHp)/row.pairs,meanPlacementDelta:(row.placement-row.basePlacement)/row.pairs}));
