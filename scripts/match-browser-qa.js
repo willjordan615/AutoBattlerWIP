@@ -278,10 +278,32 @@ try{
  await tickerPage.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
  await tickerPage.close();
  await freshServer();
- const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
- await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false}));});
- const errors=[];
- page.on('pageerror',e=>errors.push(String(e)));
+ const errors=[],fixtureTraffic=[];
+ const newMenuPage=async(preset,viewport,label)=>{
+  const p=await browser.newPage({viewport,deviceScaleFactor:1});
+  await p.addInitScript(initialPreset=>{
+   localStorage.setItem('ab-beta-statistics-notice-v1','yes');
+   localStorage.setItem('autobattler-share-playtest-v2','no');
+   localStorage.setItem('autobattler-share-performance-v1','no');
+   localStorage.setItem('ab-share-draft-stats-v1','no');
+   localStorage.setItem('ab-tutorial-invited-v1','yes');
+   if(!localStorage.getItem('ab-performance-v1'))localStorage.setItem('ab-performance-v1',JSON.stringify({preset:initialPreset,reducedMotion:false}));
+  },preset);
+  const traffic={label,requests:0,rateLimited:[],staticTimes:[]};fixtureTraffic.push(traffic);
+  p.on('request',r=>{traffic.requests++;if(!new URL(r.url()).pathname.startsWith('/api/'))traffic.staticTimes.push(Date.now());});
+  p.on('response',r=>{if(r.status()===429)traffic.rateLimited.push(new URL(r.url()).pathname);});
+  p.on('pageerror',e=>errors.push(String(e)));
+  return p;
+ };
+ const verifyFixtureTraffic=()=>{
+  const reports=fixtureTraffic.map(({label,requests,rateLimited,staticTimes})=>{
+   let first=0,peak=0;for(let i=0;i<staticTimes.length;i++){while(staticTimes[i]-staticTimes[first]>=60000)first++;peak=Math.max(peak,i-first+1);}
+   return {label,requests,peakStaticPerMinute:peak,rateLimited};
+  });
+  console.log('MATCH_FIXTURE_TRAFFIC '+JSON.stringify(reports));
+  assert.ok(reports.every(r=>r.rateLimited.length===0),'unexpected fixture rate limits '+JSON.stringify(reports));
+ };
+ let page=await newMenuPage('balanced',{width:390,height:844},'living-menu');
  await mkdir('qa-artifacts',{recursive:true});
  for(const [asset,mime] of [['game-shell.css','text/css'],['interface-polish.css','text/css'],['assets/art/arena-surround.svg','image/svg+xml']]){
   const res=await page.request.get('http://127.0.0.1:'+server.address().port+'/'+asset);
@@ -291,7 +313,7 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  const phase=key=>page.waitForFunction(key=>document.querySelector('#layout')?.dataset.phase===key,key);
  await phase('mode');
- const living=page.locator('#menuArena #arena');
+ let living=page.locator('#menuArena #arena');
  assert.ok(await living.isVisible(),'living menu canvas visible');
  assert.equal(await page.locator('#achievementTicker').isVisible(),true,'stable reserved ticker lane');
  assert.equal(await page.locator('#achievementTicker').getAttribute('data-active'),'false','no announcement initially');
@@ -442,10 +464,15 @@ try{
    }finally{await ticker.evaluate((el,was)=>{const text=el.firstElementChild;el.dataset.active=was.active;if(was.static===undefined)delete el.dataset.static;else el.dataset.static=was.static;text.textContent=was.text;text.style.setProperty('--ticker-duration',was.duration);text.style.setProperty('--ticker-travel',was.travel);},original);}
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');
   await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
- await page.setViewportSize({width:390,height:580});
+ // Saver startup and Solo handoff are independent of the long menu/ticker
+ // fixture above. Keep one origin/context across the actual saver-to-normal
+ // reload and subsequent match, without accumulating unrelated startup loads.
+ await page.close();verifyFixtureTraffic();
+ await freshServer();
+ page=await newMenuPage('saver',{width:390,height:580},'saver-to-solo');
+ living=page.locator('#menuArena #arena');
  const mobile=await page.context().newCDPSession(page);await mobile.send('Emulation.setCPUThrottlingRate',{rate:4});
- await page.evaluate(()=>{localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'saver',reducedMotion:false}));});
- await page.reload();await phase('mode');
+ await navigateToReadyMenu(page,origin,{artifact:'qa-artifacts/menu-saver-readiness.png'});await phase('mode');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>10,null,{timeout:20000});
  const saverSignature=await page.locator('#arena').getAttribute('data-pose-signature');
  const saverPixels=await page.locator('#arena').evaluate(el=>el.toDataURL());
@@ -453,7 +480,7 @@ try{
  await page.waitForFunction(p=>document.querySelector('#arena').toDataURL()!==p,saverPixels,{timeout:20000});
  await page.screenshot({path:'qa-artifacts/menu-saver-short-portrait.png'});
  await mobile.send('Emulation.setCPUThrottlingRate',{rate:1});
- await page.evaluate(()=>localStorage.removeItem('ab-performance-v1'));await page.reload();await phase('mode');
+ await page.evaluate(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:false})));await navigateToReadyMenu(page,page.url(),{reload:true,artifact:'qa-artifacts/menu-post-saver-readiness.png'});await phase('mode');
  await page.setViewportSize({width:390,height:844});
  const currentArena=await page.locator('#arena').elementHandle();
  await page.locator('#choices .mode-choice').first().click();
@@ -746,7 +773,7 @@ try{
  // The standalone Armory is an independent scenario. Use a fresh server and
  // context so the many preceding menu/match navigations cannot exhaust its
  // per-client asset budget. Keep the normal production admission guard enabled.
- await page.close();
+ await page.close();verifyFixtureTraffic();
  armoryServer=createApp();
  await new Promise(resolve=>armoryServer.listen(0,'127.0.0.1',resolve));
  const armoryPage=await browser.newPage({viewport:{width:360,height:640},deviceScaleFactor:1});

@@ -1,6 +1,6 @@
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
 import {actorClearance,physicalLineClear} from './navigation.js?v=engine-360-r16';
-import {positionScore,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
+import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 
@@ -12,6 +12,7 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
  for(let i=0;i<16;i++){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
  const holdValue=(recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
+ const positionContext=positionScoreContext(state,u,enemies);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  // When progress has failed, compare a short legal destination rather than
@@ -23,7 +24,7 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
   const gain=(distance(u,target)-distance(q,target))/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
   const safetyCost=Math.max(0,encirclementRisk(encirclement,q)-currentRisk)*Math.min(2,safety);
-  const tacticalDelta=positionScore(state,u,target,q,st,enemies,encirclement)-localScore;
+  const tacticalDelta=positionScore(state,u,target,q,st,enemies,encirclement,positionContext)-localScore;
   const traffic=actorClearance(state,u,q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
@@ -40,7 +41,7 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,500-r)};
    projectedRisk=encirclementRisk(encirclement,movementLine(u,look,arena,r)?look:p);
   }
-  const localScore=positionScore(state,u,target,p,st,enemies,encirclement);
+  const localScore=positionScore(state,u,target,p,st,enemies,encirclement,positionContext);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*(currentRisk-projectedRisk)

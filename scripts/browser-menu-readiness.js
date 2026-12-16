@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // A menu DOM can exist before the loading screen has made it interactive.
 // Keep the real boot flow under test and report why it did not reach readiness.
-export async function navigateToReadyMenu(page,url,{artifact,ticker=false}={}){
+export async function navigateToReadyMenu(page,url,{artifact,ticker=false,reload=false}={}){
  const errors=[],failedRequests=[],httpErrors=[];
  const onError=error=>errors.push(String(error));
  const onFailed=request=>{
@@ -14,7 +14,7 @@ export async function navigateToReadyMenu(page,url,{artifact,ticker=false}={}){
  page.on('pageerror',onError);
  page.on('requestfailed',onFailed);
  try{
-  await page.goto(url,{waitUntil:'domcontentloaded'});
+  if(reload)await page.reload({waitUntil:'domcontentloaded'});else await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>{
    const splash=document.querySelector('#bootSplash'),retry=document.querySelector('#bootSplashRetry');
    return !!splash&&(splash.hidden||!!retry&&!retry.hidden);
