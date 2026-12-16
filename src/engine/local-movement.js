@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
 import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
@@ -28,7 +29,7 @@ export function chooseLocalMovement(args){
  // rewarding only a one-tick movement. Safety remains in the tactical score.
  const viabilityLookahead=(dir,p,localScore)=>{
   if(frustration<.65||holdValue>0||u.attack||(!dir.x&&!dir.y))return 0;
-  const look={x:clamp(u.x+dir.x*st.speed*.45,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.45,20+r,500-r)};
+  const look={x:clamp(u.x+dir.x*st.speed*.45,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.45,20+r,arenaBottom(arena)-r)};
   const q=movementLine(u,look,arena,r)||physicalLineClear(u,look,arena,r,true)?look:p;
   const gain=(targetDistance-distance(q,target))/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
@@ -47,7 +48,7 @@ export function chooseLocalMovement(args){
   // well so a meaningful safety improvement is not drowned out by progress.
   let projectedRisk=currentRisk;
   if(encirclement&&(dir.x||dir.y)){
-   const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,500-r)};
+   const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
    projectedRisk=encirclementRisk(encirclement,movementLine(u,look,arena,r)?look:p);
   }
   const localScore=positionScore(state,u,target,p,st,enemies,encirclement,positionContext);

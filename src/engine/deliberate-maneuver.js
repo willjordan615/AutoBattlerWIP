@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {ATTACK_TIMING,attackTimeScale} from './config.js?v=engine-360-r16';
 import {movementLine,clearLine,distance,clamp,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {actorClearance,physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -24,8 +25,8 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  const horizon=.55;
  const foes=enemies.filter(e=>e.hp>0).map(e=>{
   const enemyStats=statsForExposure(e),intent=e.intent||{x:0,y:0};
-  const p={x:clamp(e.x+intent.x*enemyStats.speed*horizon,20+enemyStats.radius,700-enemyStats.radius),
-   y:clamp(e.y+intent.y*enemyStats.speed*horizon,20+enemyStats.radius,500-enemyStats.radius)};
+  const p={x:clamp(e.x+intent.x*enemyStats.speed*horizon,20+enemyStats.radius,arenaRight(state.arena)-enemyStats.radius),
+   y:clamp(e.y+intent.y*enemyStats.speed*horizon,20+enemyStats.radius,arenaBottom(state.arena)-enemyStats.radius)};
   return {e,st:enemyStats,p:movementLine(e,p,arena,enemyStats.radius)?p:e};
  });
  const pressureAt=p=>foes.reduce((sum,f)=>{
@@ -64,7 +65,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
  for(let i=0;i<12;i++){
   const a=base+i*Math.PI/6,dir={x:Math.cos(a),y:Math.sin(a)};
   const p={x:u.x+dir.x*length,y:u.y+dir.y*length};
-  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
+  if(p.x<20+r||p.x>arenaRight(state.arena)-r||p.y<20+r||p.y>arenaBottom(state.arena)-r||!physicalLineClear(u,p,arena,r,true))continue;
   const threat=pressureAt(p),nextRisk=encirclementRisk(encirclement,p);
   const relief=pressure-threat+1.2*(risk-nextRisk);
   if(relief<(profile.tempo?.38:.25)||nextRisk>risk+.08)continue;

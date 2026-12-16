@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Production movement utility policy and explicit historical benchmark controls.
 import {ATTACK_TIMING,attackTimeScale,radiusOf} from './config.js?v=engine-360-r16';
 import {routeAppraisalEnabled,needsEngagementRoute,cachedEngagementRoute,routeReachTime} from './engagement-route.js?v=engine-360-r16';
@@ -15,14 +16,14 @@ export function timingMode(state,u,key){
 const angleDiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 export function legalUtilityLanding(state,u,p,key){
  const r=radiusOf(u)+3;
- return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
+ return p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&
   terrainUtilityClear(state,u,p,key)&&
   !state.units.some(a=>a!==u&&a.hp>0&&distance(a,p)<radiusOf(a)+radiusOf(u)+2&&distance(a,p)<distance(a,u)-2);
 }
 const access=(state,p,e,st)=>distance(p,e)<=st.range&&attackLine(p,e,state.arena,st);
 function forecast(state,e,seconds){
  const es=stats(e),dir=e.intent||{x:0,y:0},r=es.radius+3;
- const p={x:clamp(e.x+dir.x*es.speed*seconds,20+r,700-r),y:clamp(e.y+dir.y*es.speed*seconds,20+r,500-r)};
+ const p={x:clamp(e.x+dir.x*es.speed*seconds,20+r,arenaRight(state.arena)-r),y:clamp(e.y+dir.y*es.speed*seconds,20+r,arenaBottom(state.arena)-r)};
  return movementLine(e,p,state.arena,r)?p:e;
 }
 function reachTime(state,p,e,st){

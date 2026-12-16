@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {routeAppraisalEnabled} from './engagement-route.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
@@ -14,7 +15,7 @@ export function disengageDirection(state,u,enemies){
   const dir=u.disengagePlan,r=radiusOf(u)+3;
   const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))return dir;
+  if(p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))return dir;
   if(!routeAppraisalEnabled(state)){u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};}
   // The committed direction is blocked; find a legal alternate for the
   // remaining retreat window instead of giving up or walking into the wall.
@@ -28,7 +29,7 @@ export function disengageDirection(state,u,enemies){
   const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const end={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const r=radiusOf(u)+3;
-  if(end.x<20+r||end.x>700-r||end.y<20+r||end.y>500-r)continue;
+  if(end.x<20+r||end.x>arenaRight(state.arena)-r||end.y<20+r||end.y>arenaBottom(state.arena)-r)continue;
   if(!movementLine(u,end,state.arena,r))continue;
   if(terrainLayer(state.arena,'voluntary').some(o=>rectHit(end.x,end.y,r,o)))continue;
   const pressure=nearby.reduce((value,e)=>{

@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared goal-directed travel: routes use the same static graph and physical
 // clearance as combat. No targeting, attack decisions, or encounter rules.
 import {cooperativeYield} from './cooperative-traffic.js?v=engine-360-r16';
@@ -45,7 +46,7 @@ export function goalDirection(state,u,goal,speed,dt){
  let best=null;
  for(const offset of [0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2]){
   const angle=heading+offset,p={x:u.x+Math.cos(angle)*length,y:u.y+Math.sin(angle)*length};
-  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
+  if(p.x<20+r||p.x>arenaRight(arena)-r||p.y<20+r||p.y>arenaBottom(arena)-r||!physicalLineClear(u,p,arena,r,true))continue;
   // Prefer forward progress; modest local traffic pressure permits yielding.
   const progress=(yielding?distance(p,yielding)-distance(u,yielding):gap-distance(p,waypoint))/Math.max(.001,length);
   const score=progress*3-actorClearance(state,u,p,dt)*.025;

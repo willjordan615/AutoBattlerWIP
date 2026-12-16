@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared environmental and recovery tactics. This is combat policy, not a
 // dungeon-specific controller. All distances and effects are game simulation values.
 import {routeAction,forecastWalk} from './terrain-route.js?v=engine-360-r16';
@@ -52,7 +53,7 @@ export function terrainPushValue(state,p,target,push){
  const d=distance(p,target);
  if(d<1)return 0;
  const r=radiusOf(target)+3;
- const landing={x:clamp(target.x+(target.x-p.x)/d*push,20+r,700-r),y:clamp(target.y+(target.y-p.y)/d*push,20+r,500-r)};
+ const landing={x:clamp(target.x+(target.x-p.x)/d*push,20+r,arenaRight(state.arena)-r),y:clamp(target.y+(target.y-p.y)/d*push,20+r,arenaBottom(state.arena)-r)};
  if(!physicalLineClear(target,landing,state.arena,r))return 0;
  let value=0;
  for(const o of runtimeTerrainLayers(state.arena).regions){
@@ -73,7 +74,7 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  const canFinish=target&&distance(u,target)<=st.range&&attackLine(u,target,arena,st)&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&u.cd<=.15;
  let best=null;
  const consider=(p,kind,benefit)=>{
-  if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)return;
+  if(p.x<20+r||p.x>arenaRight(state.arena)-r||p.y<20+r||p.y>arenaBottom(state.arena)-r)return;
   const path=navigationPath(u,p,arena,r);
   if(!path)return;
   const travel=length(u,path)/speed;
@@ -180,7 +181,7 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt,{selected=fals
  for(const off of [0,.25,-.25,.5,-.5,.9,-.9,1.4,-1.4]){
   const dir={x:Math.cos(a+off),y:Math.sin(a+off)};
   const next={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  if(next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||!physicalLineClear(u,next,arena,r,true))continue;
+  if(next.x<20+r||next.x>arenaRight(state.arena)-r||next.y<20+r||next.y>arenaBottom(state.arena)-r||!physicalLineClear(u,next,arena,r,true))continue;
   const value=(distance(u,p)-distance(next,p))/Math.max(.001,step)*3-actorClearance(state,u,next,dt)*.035;
   if(!best||value>best.value)best={...dir,value};
  }

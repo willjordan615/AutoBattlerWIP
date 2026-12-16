@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: followthrough. See AGENTS.md for ownership and test routes.
 import {unimpededTerrainSpeed} from './terrain-mobility.js?v=engine-360-r16';
 import {resolveCollision} from './collision.js?v=engine-360-r16';
@@ -70,7 +71,7 @@ export function advanceFollowthrough(state,u,dt){
   }
   else if(distance(u,target)>=gap-1e-6)c.entryPoint=before;
  }
- if(step<=1e-8||!movementLine(u,next,state.arena)||next.x<20+r||next.x>700-r||next.y<20+r||next.y>500-r||terrainLayer(state.arena,'voluntary').some(o=>rectHit(next.x,next.y,r,o))){
+ if(step<=1e-8||!movementLine(u,next,state.arena)||next.x<20+r||next.x>arenaRight(state.arena)-r||next.y<20+r||next.y>arenaBottom(state.arena)-r||terrainLayer(state.arena,'voluntary').some(o=>rectHit(next.x,next.y,r,o))){
   c.until=state.time;return false;
  }
  // Stop at unrelated bodies rather than phase through them. The struck

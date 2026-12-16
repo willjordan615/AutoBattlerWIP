@@ -1,16 +1,16 @@
-name: Balanced default adoption
+name: Scalability execution and world verification
 on:
   push:
-    branches: ['feature/balanced-workload-default']
+    branches: ['feature/local-workload-density']
 permissions:
   contents: read
 concurrency:
-  group: balanced-workload-default
+  group: local-workload-density
   cancel-in-progress: true
 jobs:
-  compare:
+  execution:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,50 +18,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Focused workload and cadence tests
-        run: node --test tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/engine-target-cadence.test.js tests/scalability-benchmark.test.js
-      - name: Verify selected default and legacy control against merged experiment
+      - name: Focused scale and world tests
+        run: node --test tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
+      - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" a31d772f3af2246e649dd3cb5348e3b07109c5ee
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 14e407fc21ddc35fbef4cea6d5d87cfeacc44bc5
           mkdir -p scalability-artifacts
+          npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
           for seed in 17 71; do
-            for mode in default balanced; do
-              node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/old-$mode-$seed.jsonl"
-            done
-            for mode in default baseline; do
-              node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/new-$mode-$seed.jsonl"
-            done
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/old-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/current-$seed.jsonl"
           done
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=(p,seed)=>fs.readFileSync("scalability-artifacts/"+p+"-"+seed+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("old-default",seed),experiment=read("old-balanced",seed),control=read("new-baseline",seed),adopted=read("new-default",seed);for(const cases of [old,experiment,control,adopted])assert.deepEqual(cases.map(r=>r.count),[12,60,120,240]);for(let i=0;i<4;i++){const a=old[i],b=experiment[i],c=control[i],d=adopted[i];for(const r of [a,b,c,d]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}for(const [x,y] of [[a,c],[b,d]]){assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);assert.deepEqual(x.workloadCounts,y.workloadCounts);}console.log("BALANCED_ADOPTED "+JSON.stringify({seed,count:d.count,baselineMs:c.meanMs,defaultMs:d.meanMs,baselineP95:c.p95Ms,defaultP95:d.p95Ms,exactExperiment:true,exactControl:true}));}}' | tee scalability-artifacts/adoption.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: balanced-adoption
-          path: scalability-artifacts/
-          retention-days: 30
-          if-no-files-found: warn
-  competition:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        count: [36, 60]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Compare Balanced and Dense Fast against baseline
+          node scripts/verify-execution-scaling.js | tee scalability-artifacts/comparison.txt
+      - name: Regional scaling and CPU profile
         run: |
           set -o pipefail
-          mkdir -p scalability-artifacts
-          node scripts/workload-competition.js ${{ matrix.count }} | tee scalability-artifacts/competition.jsonl
+          node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
+          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch3-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
+          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: balanced-competition-${{ matrix.count }}
+          name: execution-world-results
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn

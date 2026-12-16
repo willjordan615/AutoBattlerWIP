@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
 import {terrainLayers,terrainRouteCost,terrainLayer,runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
@@ -33,7 +34,7 @@ export function recoverClearance(state,u,step){
  let best=null;
  for(let i=0;i<16;i++){
   const angle=i*Math.PI/8,dir={x:Math.cos(angle),y:Math.sin(angle)},p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  if(!inBounds(p,r)||!physicalLineClear(u,p,arena,r)||blocked.some(o=>segmentRect(u,p,o)))continue;
+  if(!inBounds(p,r,arena)||!physicalLineClear(u,p,arena,r)||blocked.some(o=>segmentRect(u,p,o)))continue;
   // Do not enter another clearance margin; improve each current overlap.
   if(blocked.some(o=>gap(p,o)<Math.min(r,gap(u,o))-1e-8))continue;
   const gain=touching.reduce((sum,o)=>sum+Math.min(r+.1,gap(p,o))-gap(u,o),0);
@@ -44,13 +45,13 @@ export function recoverClearance(state,u,step){
 // Static visibility graphs are shared by all fighters of a given physical
 // radius. Weak arena keys and a small per-arena radius cache bound memory.
 const graphs=new WeakMap();
-const inBounds=(p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r;
+const inBounds=(p,r,arena)=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r;
 const cornersOf=(o,r)=>[
  {x:o.x-r,y:o.y-r},{x:o.x+o.w+r,y:o.y-r},
  {x:o.x-r,y:o.y+o.h+r},{x:o.x+o.w+r,y:o.y+o.h+r}
 ];
 function terrainGraph(arena,r){
- const signature=JSON.stringify([arena.obstacles,arena.terrain||[],arena.navigationMode]);
+ const signature=JSON.stringify([arena.obstacles,arena.terrain||[],arena.navigationMode,arena.bounds]);
  let entry=graphs.get(arena);
  if(!entry||entry.signature!==signature){
   entry={signature,radii:new Map(),layers:terrainLayers(arena)};
@@ -69,7 +70,7 @@ function terrainGraph(arena,r){
  const corners=[
   ...obstacles.flatMap(o=>cornersOf(o,r+(tagged?.5:4))),
   ...weighted.flatMap(o=>cornersOf(o,.5))
- ].filter(p=>inBounds(p,r)&&obstacles.every(o=>!rectHit(p.x,p.y,r+(tagged?0:1),o)));
+ ].filter(p=>inBounds(p,r,arena)&&obstacles.every(o=>!rectHit(p.x,p.y,r+(tagged?0:1),o)));
  const nodes=tagged?corners.filter((p,i)=>corners.findIndex(q=>p.x===q.x&&p.y===q.y)===i):corners;
  const links=nodes.map((p,i)=>nodes.map((q,j)=>i!==j&&legal(p,q)));
  const edgeCosts=new Map();
@@ -98,7 +99,7 @@ export function navigationPath(start,end,arena,r,options=0){
  if(!arena.terrain?.length&&arena.navigationMode!=='exact'&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
  const graph=terrainGraph(arena,r);
  const {nodes:corners,links,legal,cost,staticCost,weighted,obstacles,tagged}=graph;
- if(tagged&&(!inBounds(start,r)||!inBounds(end,r)||
+ if(tagged&&(!inBounds(start,r,arena)||!inBounds(end,r,arena)||
   obstacles.some(o=>rectHit(start.x,start.y,r,o)||rectHit(end.x,end.y,r,o))))return null;
  const direct=legal(start,end,true);
  if(direct&&!weighted.length)return [end];
@@ -144,14 +145,14 @@ export function clearanceContext(state,u){
   if(!view){
    const points=rows.map(({other,intent,speed})=>({x:other.x+intent.x*speed*seconds,y:other.y+intent.y*speed*seconds}));
    const grid=rows.length>=24&&points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))&&Number.isFinite(maxRadius)?createSpatialGrid(points):null;
-   view={points,grid,maxRadius};projections.set(seconds,view);
+   view={points,grid,maxRadius,indices:[]};projections.set(seconds,view);
   }
   let pressure=0;
   const add=i=>{const r=rows[i],p=view.points[i],bound=radius+r.radius+31;
    const dx=Math.abs(point.x-p.x),dy=Math.abs(point.y-p.y);
    if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>bound||dy>bound))return;
    const gap=distance(point,p)-radius-r.radius-5;if(gap<25)pressure+=Math.max(0,25-gap)*r.weight;};
-  if(view.grid&&Number.isFinite(radius))for(const i of view.grid.query(point,radius+view.maxRadius+30))add(i);
+  if(view.grid&&Number.isFinite(radius))for(const i of view.grid.queryInto(point,radius+view.maxRadius+30,view.indices))add(i);
   else for(let i=0;i<rows.length;i++)add(i);
   return pressure;
  }

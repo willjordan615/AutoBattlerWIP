@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared opportunity recognition for the game simulation. Bounded proposals,
 // no new effects, invented knowledge, or forced rival activations.
 import {staticAttackContacts} from './attack-geometry.js?v=engine-360-r16';
@@ -94,7 +95,7 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
 const safe=(s,u,p,enemies,st)=>{
  if(groundDanger(s,u,p,1)>=.5||!physicalLineClear(u,p,s.arena,radiusOf(u)+3,true))return false;
  const r=radiusOf(u)+3;
- if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)return false;
+ if(p.x<20+r||p.x>arenaRight(s.arena)-r||p.y<20+r||p.y>arenaBottom(s.arena)-r)return false;
  return !s.units.some(a=>a!==u&&a.hp>0&&distance(p,a)<radiusOf(a)+radiusOf(u)+3);
 };
 const hostileExposure=(s,p,enemies)=>enemies.reduce((sum,e)=>{

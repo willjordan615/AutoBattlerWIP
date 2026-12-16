@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
 import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {abilityProc,hitProc,supportsModifier} from './cast-definitions.js?v=engine-360-r16';
@@ -72,7 +73,7 @@ export function applyRicochetSlide(state,hit){
  let blocked=false;
  for(let i=1;i<=steps;i++){
   const point={x:before.x+dx*i/steps,y:before.y+dy*i/steps};
-  if(point.x<20+r||point.x>700-r||point.y<20+r||point.y>500-r||!physicalLineClear(target,point,state.arena,r)){blocked=true;break;}
+  if(point.x<20+r||point.x>arenaRight(state.arena)-r||point.y<20+r||point.y>arenaBottom(state.arena)-r||!physicalLineClear(target,point,state.arena,r)){blocked=true;break;}
   if(state.units.some(other=>other!==target&&other.hp>0&&
    distance(point,other)<radiusOf(target)+radiusOf(other)+5&&
    distance(point,other)<distance(target,other)-1e-8)){blocked=true;break;}

@@ -11,7 +11,7 @@ const count=Number(process.argv[2]||12);
 assert.ok([12,36,60].includes(count));
 // Balanced is now selected; verify it against the historical control at
 // larger populations, with Dense Fast retained as the comparison candidate.
-const modes=['balanced','denseFast'];
+const modes=['balanced','denseFast','local'];
 const seeds=count===12?[17,71,101,193,251,307]:count===36?[17,71,193]:[17,71],groups=new Map();
 function fixture(seed){
  const initial=makeScalingState(count,seed),players=initial.players;
@@ -58,14 +58,14 @@ function trial(seed,mode,owner){
    attacks:team.reduce((n,u)=>n+(u.combatStats?.attacks||0),0),damage:team.reduce((n,u)=>n+(u.combatStats?.damage||0),0),
    survivors:team.filter(u=>u.hp>0).length,survival:Number(team.some(u=>u.hp>0)),place:order.find(x=>x.owner===i).place};
  });
- return {count,seed,mode,owner,steps,wallMs:performance.now()-start,teams,outcome,workloadCounts:state.workloadCounts??null,fingerprint:fingerprint(state)};
+ return {count,seed,mode,owner,steps,wallMs:performance.now()-start,teams,outcome,workloadCounts:state.workloadCounts??null,localWorkloadCounts:state.localWorkloadCounts??null,fingerprint:fingerprint(state)};
 }
 for(const seed of seeds){
  const base=trial(seed,'default',null);
  console.log('WORKLOAD_CONTROL '+JSON.stringify(base));
  for(const owner of [0,1,2,3])for(const mode of modes){
   const c=trial(seed,mode,owner),a=base.teams[owner],b=c.teams[owner];
-  if(count===12&&['dense','denseFast'].includes(mode))assert.equal(c.fingerprint,base.fingerprint,'density-gated policy changed normal FFA');
+  if(count===12&&mode==='denseFast')assert.equal(c.fingerprint,base.fingerprint,'density-gated policy changed normal FFA');
   const row=groups.get(mode)||{count,mode,pairs:0,baseDamage:0,damage:0,baseAttacks:0,attacks:0,baseHp:0,hp:0,baseSurvival:0,survival:0,basePlacement:0,placement:0,damageLoss25:0,damageGain25:0,placementLoss:0,placementGain:0};
   row.pairs++;row.baseDamage+=a.damage;row.damage+=b.damage;row.baseAttacks+=a.attacks;row.attacks+=b.attacks;
   row.baseHp+=a.hp;row.hp+=b.hp;row.baseSurvival+=a.survival;row.survival+=b.survival;
@@ -75,7 +75,7 @@ for(const seed of seeds){
   if(b.place>a.place)row.placementLoss++;
   if(b.place<a.place)row.placementGain++;
   groups.set(mode,row);
-  console.log('WORKLOAD_PAIR '+JSON.stringify({count,seed,owner,mode,base:a,candidate:b,steps:c.steps,workloadCounts:c.workloadCounts,fingerprint:c.fingerprint}));
+  console.log('WORKLOAD_PAIR '+JSON.stringify({count,seed,owner,mode,base:a,candidate:b,steps:c.steps,workloadCounts:c.workloadCounts,localWorkloadCounts:c.localWorkloadCounts,fingerprint:c.fingerprint}));
  }
 }
 for(const row of groups.values())console.log('WORKLOAD_SUMMARY '+JSON.stringify({...row,damageRatio:row.damage/Math.max(1,row.baseDamage),attackRatio:row.attacks/Math.max(1,row.baseAttacks),meanHpDelta:(row.hp-row.baseHp)/row.pairs,meanPlacementDelta:(row.placement-row.basePlacement)/row.pairs}));

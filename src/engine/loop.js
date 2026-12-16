@@ -11,6 +11,7 @@ import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
 import {createLiveTargetGeometry} from './live-target-geometry.js?v=engine-360-r16';
 import {createIntentIntel,workloadPolicy} from './workload-policy.js?v=engine-360-r16';
+import {updateLocalWorkload} from './local-workload-density.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
@@ -39,6 +40,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  // Only geometry is shared: focus and intent still update in original order.
  // Dense fights share live nearest-team rows across both deliberation stages.
  // Full target selections refresh coordinates and membership before using them.
+ updateLocalWorkload(state);
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
