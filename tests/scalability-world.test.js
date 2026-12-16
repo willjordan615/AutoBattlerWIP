@@ -89,3 +89,20 @@ test('camera culling only affects clearly offscreen presentation',()=>{
  assert.ok(visibleActor(u,null,canvas));assert.ok(!visibleActor(u,{zoom:2,left:0,top:0},canvas));
  assert.ok(visibleActor(u,{zoom:2,left:900,top:700},canvas));
 });
+
+test('inactive regional snapshot cache is independent of caller writes and transfers',()=>{
+ const a=createScaleSession({count:120,seed:17,layout:'frontier',workload:'local'});
+ const first=a.snapshot(),reference=a.snapshot();
+ first.actors.fill(-1);first.shots.fill(-1);
+ assert.deepEqual(a.snapshot(),reference);
+ const transferred=a.snapshot();
+ structuredClone(transferred,{transfer:[transferred.actors.buffer,transferred.shots.buffer]});
+ assert.deepEqual(a.snapshot(),reference);
+ a.activate(4);
+ const next=a.advance(2).snapshot;
+ assert.equal(next.regions[4].tick,2);
+ assert.equal(next.regions[5].tick,0);
+ assert.equal(next.activeRegions,5);
+ const check=a.snapshot();next.actors.fill(-1);
+ assert.deepEqual(a.snapshot(),check);
+});
