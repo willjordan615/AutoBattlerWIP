@@ -53,7 +53,7 @@ test('all workload modes are deterministic; ordinary defaults are unaffected by 
   for(let i=0;i<25;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
   assert.ok(a.workloadCounts.shortlists>0);
  }
- const a=makeScalingState(12,17),b=makeScalingState(12,17);b.workloadPolicy={mode:'aggressive',owners:[]};
+ const a=makeScalingState(12,17),b=makeScalingState(12,17);a.workloadPolicy=null;b.workloadPolicy={mode:'aggressive',owners:[]};
  for(let i=0;i<40;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
  assert.equal(b.workloadCounts,undefined);
 });
@@ -61,7 +61,7 @@ test('all workload modes are deterministic; ordinary defaults are unaffected by 
 test('dense policies preserve 12-fighter FFA and are deterministic in larger battles',()=>{
  for(const mode of ['dense','denseFast']){
   const a=makeScalingState(12,17),b=makeScalingState(12,17);
-  b.workloadPolicy={mode};
+  a.workloadPolicy=null;b.workloadPolicy={mode};
   for(let i=0;i<40;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
   assert.equal(b.workloadCounts,undefined);
   const c=makeScalingState(36,71),d=makeScalingState(36,71);
@@ -69,5 +69,19 @@ test('dense policies preserve 12-fighter FFA and are deterministic in larger bat
   for(let i=0;i<25;i++){assert.deepEqual(tick(c,STEP),tick(d,STEP));assert.equal(fingerprint(c),fingerprint(d));}
   assert.ok(c.workloadCounts.shortlists>0);
   assert.ok(c.workloadCounts.denseIntentChecks>0);
+ }
+});
+
+test('new default matches explicit Balanced, while null preserves the prior policy',()=>{
+ for(const count of [12,36,60])for(const seed of [17,71]){
+  const a=makeScalingState(count,seed),b=makeScalingState(count,seed),old=makeScalingState(count,seed),legacy=makeScalingState(count,seed);
+  b.workloadPolicy={mode:'balanced'};old.workloadPolicy=null;legacy.decisionCadence={targetTicks:3,movementTicks:3};
+  for(let i=0;i<35;i++){
+   assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));
+   assert.deepEqual(tick(old,STEP),tick(legacy,STEP));assert.equal(fingerprint(old),fingerprint(legacy));
+  }
+  assert.deepEqual(a.workloadPolicy,{mode:'balanced'});assert.deepEqual(a.workloadCounts,b.workloadCounts);
+  assert.equal(old.workloadCounts,undefined);assert.equal(legacy.workloadPolicy,null);
+  assert.ok(a.workloadCounts.shortlists>0);
  }
 });

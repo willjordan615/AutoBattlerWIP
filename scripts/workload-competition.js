@@ -1,5 +1,5 @@
 // Matched 30-second rounds. One team uses a workload experiment while
-// opponents retain the production 10/10 policy. Use legal drafted builds
+// opponents retain the previous unmodified 10/10 policy. Use legal drafted builds
 // applied before spawn; report performance/quality without hiding losses.
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
@@ -9,7 +9,9 @@ import {assign,catalog} from '../src/headless.js?v=engine-360-r16';
 import {makeScalingState,fingerprint} from './scalability-benchmark.js';
 const count=Number(process.argv[2]||12);
 assert.ok([12,36,60].includes(count));
-const modes=count===12?['conservative','balanced','aggressive','dense','denseFast']:['conservative','dense','denseFast'];
+// Balanced is now selected; verify it against the historical control at
+// larger populations, with Dense Fast retained as the comparison candidate.
+const modes=['balanced','denseFast'];
 const seeds=count===12?[17,71,101,193,251,307]:count===36?[17,71,193]:[17,71],groups=new Map();
 function fixture(seed){
  const initial=makeScalingState(count,seed),players=initial.players;
@@ -41,7 +43,7 @@ function fixture(seed){
 }
 function trial(seed,mode,owner){
  const state=fixture(seed);
- if(mode!=='default')state.workloadPolicy={mode,owners:[owner]};
+ state.workloadPolicy=mode==='default'?null:{mode,owners:[owner]};
  const start=performance.now(),initial=state.units.map(u=>({owner:u.owner,id:u.id,maxHp:u.maxHp}));
  let outcome=null,steps=0;
  while(steps<900&&outcome===null){outcome=tick(state,STEP);steps++;}

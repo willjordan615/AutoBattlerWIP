@@ -32,7 +32,9 @@ export {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 
 // Default deliberation is independent of rendering and device speed. Explicit
 // per-state cadence controls remain available for matched research and replay.
-export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.decisionCadence??={targetTicks:3,movementTicks:3};state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
+// Explicit historical cadence controls opt out of the workload policy unless
+// a workload is supplied. Null is the explicit previous 10/10 control.
+export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(state.workloadPolicy===undefined)state.workloadPolicy=state.decisionCadence?null:{mode:'balanced'};state.decisionCadence??={targetTicks:3,movementTicks:3};state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  // Only geometry is shared: focus and intent still update in original order.
  // Dense fights share live nearest-team rows across both deliberation stages.
