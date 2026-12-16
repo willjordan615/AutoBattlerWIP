@@ -1,6 +1,6 @@
 # Engine scalability roadmap
 
-**Status:** Approved development direction. Phase A (baseline and diagnosis) is underway. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
+**Status:** Approved development direction. Headless Phase A baseline complete; B1 decision-input reuse verified and merged. B2 exact spatial facts and positional scoring are under evaluation. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
 
 ## Goals and constraints
 

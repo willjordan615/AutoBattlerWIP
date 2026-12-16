@@ -1,7 +1,7 @@
 name: Scalability matched comparison
 on:
   push:
-    branches: ['refactor/scalability-decision-reuse']
+    branches: ['refactor/scalability-spatial-facts']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
       - name: Matched original and candidate sweeps
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 04c70c42b7093744c8ce80660060539064f6f5d2
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 9d94a9256658da897e7e7cecf7364244c2f4a619
           mkdir -p scalability-artifacts
           for seed in 17 71; do
             node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"

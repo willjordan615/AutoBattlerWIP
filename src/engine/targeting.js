@@ -5,6 +5,7 @@ import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {opportunityTargetBonus,opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
+import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
 
@@ -16,18 +17,15 @@ export function engagementPreference(state,u,e,st,d,bonus=.65){
 }
 // V2 recognizes engagement likelihood, not potential damage severity.
 // Current sight is required. Short forecasts are discounted and cannot pass terrain.
-export function encounterPressure(state,u,point,e,es){
+export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,forecastPoint){
  if(e.hp<=0||!clearLine(point,e,state.arena))return 0;
  const reach=Math.max(1,es.range);
- const proximity=p=>{
-  const d=distance(point,p);
-  return d<=reach?.6+.4*(1-d/reach):0;
- };
- const now=proximity(e);
+ const proximity=d=>d<=reach?.6+.4*(1-d/reach):0;
+ const now=proximity(nowDistance??distance(point,e));
  const intent=e.intent||{x:0,y:0};
- const future={x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
+ const future=forecastPoint??{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
  const valid=clearLine(e,future,state.arena)&&clearLine(point,future,state.arena);
- const soon=valid?proximity(future):0;
+ const soon=valid?proximity(soonDistance??distance(point,future)):0;
  const intentFactor=e.focus===u.id?1:.75;
  return (.75*now+.25*soon)*intentFactor;
 }
@@ -131,12 +129,15 @@ export function observeEngagement(state,u,enemies){
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
 // Valid only during a single synchronous target selection. No cross-tick cache.
-function targetContext(state,u){return {allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st:stats(u)};}
+function targetContext(state,u,geometry=createTargetGeometry(state)){
+ const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
+ return {allies,st:stats(u),geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus))};
+}
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u)){
- const w=u.chassis.weights,{allies,st}=context;
- const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
- const isolated=enemyAllies.length?Math.min(...enemyAllies.map(a=>distance(a,e)))/200:1,nearAllies=allies.length?Math.min(...allies.map(a=>distance(a,e))):250;
- const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allies.some(a=>e.focus===a.id)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allies.some(a=>a.focus===e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
+ const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
+ const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e);
+ const isolated=geometry.nearestOther(e,e.owner,e.id,200)/200,nearAllies=geometry.nearestOther(e,u.owner,u.id,250);
+ const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allyIds.has(e.focus)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allyFocus.has(e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
  Object.assign(features,standingsFeatures(state,u,e));
  const contributions={};let weighted=0;
  for(const k of METRICS){const v=(w[k]||0)*(features[k]||0);contributions[k]=v;weighted+=v;}
@@ -168,9 +169,9 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  situational+=recognition.bonus;
  return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
-function selectTarget(state,u,enemies){
+function selectTarget(state,u,enemies,geometry){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
- const context=targetContext(state,u),{st}=context;
+ const context=targetContext(state,u,geometry),{st}=context;
  const current=enemies.find(e=>e.id===u.focus);
  const committed=u.exposedEngagement;
  if(committed?.until>state.time){
@@ -188,7 +189,7 @@ function selectTarget(state,u,enemies){
  const old=current?targetScoreDetails(state,u,current,enemies,context):null;
  const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
-  const detail=targetScoreDetails(state,u,e,enemies,context);
+  const detail=e===current?old:targetScoreDetails(state,u,e,enemies,context);
   let value=detail.total;
   if(accessibleAlternative&&e===current)value-=.85;
   // Frustration alone should not exchange a stalled pursuit for an equally
@@ -212,10 +213,10 @@ function selectTarget(state,u,enemies){
 }
 
 // Diagnostic wrapper preserves tie order and taunt.
-export function chooseTarget(state,u,enemies,stage='direct'){
+export function chooseTarget(state,u,enemies,stage='direct',geometry){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
- const selected=selectTarget(state,u,enemies);
+ const selected=selectTarget(state,u,enemies,geometry);
  if(stage==='action'&&selected&&opportunitiesEnabled(state,u,'target')&&state.moduleTelemetry&&state.time>=(u.opportunitySampleAt||0)){
   u.opportunitySampleAt=state.time+.3;
   const info=opportunityTargetBonus(state,u,selected,stats(u),enemies);

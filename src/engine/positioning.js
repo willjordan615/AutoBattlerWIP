@@ -78,18 +78,21 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
- const forecast=enemyForecast.map(({e,es,future,aimed})=>{
+ // Maintain the original arithmetic order of every sum, sharing distance
+ // results and eliminating transient per-position forecast arrays.
+ let nearest=Infinity,threat=0,approachingThreat=0,pressure=0,isolated=true;
+ for(const {e,es,future,aimed} of enemyForecast){
   const now=distance(point,e),soon=distance(point,future);
   const exposure=Math.max(0,1-Math.min(now,soon)/Math.max(1,es.range+es.radius+35));
-  const approaching=soon<now-3;
-  return {e,es,now,soon,exposure,approaching,aimed};
- });
- const nearest=forecast.reduce((best,f)=>Math.min(best,f.now,f.soon),Infinity);
- const threat=forecast.reduce((sum,f)=>sum+f.exposure*f.es.damage/25*f.aimed,0);
- const approachingThreat=forecast.reduce((sum,f)=>sum+(f.approaching?Math.max(0,1-f.soon/Math.max(90,f.es.range+80))*.65:0)*f.es.damage/25,0);
- const allyDistance=allies.length?Math.min(...allies.map(a=>distance(point,a))):120;
- const protectionDistance=threatenedAllies.length?Math.min(...threatenedAllies.map(a=>distance(point,a))):120;
- const isolated=enemies.filter(e=>e!==target).every(e=>distance(point,e)>90);
+  nearest=Math.min(nearest,now,soon);
+  threat+=exposure*es.damage/25*aimed;
+  approachingThreat+=(soon<now-3?Math.max(0,1-soon/Math.max(90,es.range+80))*.65:0)*es.damage/25;
+  pressure+=encounterPressure(state,u,point,e,es,now,soon,future);
+  if(e!==target&&!(now>90))isolated=false;
+ }
+ let allyDistance=allies.length?Infinity:120,protectionDistance=threatenedAllies.length?Infinity:120;
+ for(const a of allies)allyDistance=Math.min(allyDistance,distance(point,a));
+ for(const a of threatenedAllies)protectionDistance=Math.min(protectionDistance,distance(point,a));
  const ideal=st.range*.85;
  const rangeFit=1-Math.min(1,Math.abs(d-ideal)/Math.max(35,st.range*.55));
  const attack=visible&&d<=st.range?1:0;
@@ -105,7 +108,6 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   isolation:isolated?.6:0,
   preferredRange:rangeFit
  };
- const pressure=forecast.reduce((sum,f)=>sum+encounterPressure(state,u,point,f.e,f.es),0);
  features.threat=-pressure*.5;
  features.safety-=.12*approachingThreat;
  features.safety-=1.5*encirclementRisk(encirclement,point);

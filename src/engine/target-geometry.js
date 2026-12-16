@@ -1,0 +1,47 @@
+// Position-only facts, scoped to one target selection or the pre-movement
+// intent pass. Callers must discard the context before positions or HP change.
+import {distance} from './geometry.js?v=engine-360-r16';
+
+export function createTargetGeometry(state,shared=false){
+ const teams=new Map(),cache=new Map();
+ for(const a of state.units)if(a.hp>0){
+  if(!teams.has(a.owner))teams.set(a.owner,[]);
+  teams.get(a.owner).push(a);
+ }
+ const team=owner=>teams.get(owner)||[];
+ function nearestOther(target,owner,excludedId,fallback){
+  // A single actor selection rarely repeats a query. Avoid allocating a
+  // per-target cache unless the whole stationary intent pass shares it.
+  if(!shared){
+   let nearest=Infinity,found=false;
+   for(const a of team(owner))if(a.id!==excludedId){found=true;nearest=Math.min(nearest,distance(a,target));}
+   return found?nearest:fallback;
+  }
+  let byOwner=cache.get(target);
+  if(!byOwner){byOwner=new Map();cache.set(target,byOwner);}
+  let entry=byOwner.get(owner);
+  if(!entry){
+   const members=team(owner),minById=new Map();
+   for(const a of members){
+    const d=distance(a,target);
+    minById.set(a.id,Math.min(minById.get(a.id)??Infinity,d));
+   }
+   let first=Infinity,second=Infinity,firstId,firstSet=false,secondSet=false,invalid=false;
+   for(const [id,d] of minById){
+    if(!Number.isFinite(d)){invalid=true;break;}
+    if(!firstSet||d<first){
+     second=first;secondSet=firstSet;first=d;firstId=id;firstSet=true;
+    }else if(!secondSet||d<second){second=d;secondSet=true;}
+   }
+   entry={first,second,firstId,firstSet,secondSet,invalid,minById:invalid?minById:null};
+   byOwner.set(owner,entry);
+  }
+  if(entry.invalid){
+   let nearest=Infinity,found=false;
+   for(const [id,d] of entry.minById)if(id!==excludedId){found=true;nearest=Math.min(nearest,d);}
+   return found?nearest:fallback;
+  }
+  return entry.firstSet&&entry.firstId!==excludedId?entry.first:entry.secondSet?entry.second:fallback;
+ }
+ return {team,nearestOther};
+}

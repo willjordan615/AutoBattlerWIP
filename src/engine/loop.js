@@ -8,6 +8,7 @@ import {isShambler,shamblerTarget,stepShambler} from './shambler-ai.js?v=engine-
 import {advanceCastEffects,advanceCast,considerCast,releaseOrphanedWithered,castAftermath,resolveHookContact} from './cast-utilities.js?v=engine-360-r16';
 import {inStasis,castSuppressed} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
+import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
@@ -29,10 +30,12 @@ export {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 
 export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
+ // Only geometry is shared: focus and intent still update in original order.
+ const intentGeometry=createTargetGeometry(state,true);
  for(const unit of state.units){
   if(unit.hp<=0)continue;
   const opponents=perceivedOpponents(state,unit);
-  const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent')):null;
+  const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry)):null;
   unit.focus=target?.id??null;
   if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
   const prior=unit.moveDecision||{x:0,y:0};
