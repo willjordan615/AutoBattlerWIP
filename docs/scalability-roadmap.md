@@ -1,6 +1,6 @@
 # Engine scalability roadmap
 
-**Status:** Approved development direction. Headless Phase A baseline complete; B1 decision-input reuse verified and merged. B2 exact spatial facts and positional scoring verified and merged; C1 spatial broad phase and local clearance verified and merged; D1 opt-in target cadence verified experimentally; 10 Hz is the preferred candidate, not a production default. D2 compares opt-in free-movement cadence and combined policy with expanded competitive trials. The production cadence remains unchanged. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
+**Status:** Approved development direction. Headless Phase A baseline complete; B1 decision-input reuse verified and merged. B2 exact spatial facts and positional scoring verified and merged; C1 spatial broad phase and local clearance verified and merged; D1/D2 completed; 10 Hz target deliberation per stage and 10 Hz free-movement planning selected for default adoption. Explicit 30 Hz controls remain available; adoption requires default-vs-experimental parity and focused CI. Combat execution and emergency reactions remain at 30 Hz. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
 
 ## Goals and constraints
 
@@ -32,11 +32,12 @@ Run from the repository root with Node 22+:
 node scripts/scalability-benchmark.js
 node scripts/scalability-benchmark.js --counts=12,24,60,120,240 --ticks=60 --warmup=10 --seed=71
 node scripts/scalability-benchmark.js --counts=120 --policy=mixed
+node scripts/scalability-benchmark.js --counts=12,60,120 --target-ticks=1 --movement-ticks=1 # historical full-frequency control
 node --cpu-prof scripts/scalability-benchmark.js --counts=60 --ticks=60
 node --test tests/scalability-benchmark.test.js
 ```
 
-Default cases use four teams of standard AI. The 12-actor case uses ordinary FFA spawn; larger cases deliberately bypass the three-fighter formation cap with a deterministic synthetic grid on the existing arena. This stresses increasing density, not a large world; report a larger-world suite separately when bounds are generalized. Mixed mode marks alternating fighters as shamblers; compare it separately, never substitute it for the full baseline.
+Default cases use four teams of standard AI at the selected 10/10 Hz deliberation cadence. Pass explicit 1/1 tick intervals for the historical full-frequency control; neither policy changes the 30 Hz simulation. The 12-actor case uses ordinary FFA spawn; larger cases deliberately bypass the three-fighter formation cap with a deterministic synthetic grid on the existing arena. This stresses increasing density, not a large world; report a larger-world suite separately when bounds are generalized. Mixed mode marks alternating fighters as shamblers; compare it separately, never substitute it for the full baseline.
 
 The harness reports mean, median, p95, maximum, achieved simulation throughput, warmup/sample counts, initial and final live population, seed, host runtime and termination reason. Timed-out or early-ended cases are incomplete, not successful target gates. Wall time is diagnostic only; it never enters the engine or determines a combat decision. Run multiple seeds, repeat on the same hardware and compare like-for-like. Keep raw results in Actions artifacts or external profiles rather than accumulating historical dumps in the repository.
 

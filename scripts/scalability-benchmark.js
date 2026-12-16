@@ -36,12 +36,14 @@ export function fingerprint(state){
  return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 }
 const percentile=(sorted,p)=>sorted[Math.max(0,Math.ceil(sorted.length*p)-1)]??null;
-export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,budgetMs=20000,targetTicks=1,movementTicks=1}){
+export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,budgetMs=20000,targetTicks=3,movementTicks=3}){
  if(!Number.isInteger(warmup)||warmup<0||!Number.isInteger(ticks)||ticks<1||!Number.isFinite(budgetMs)||budgetMs<=0)throw Error('invalid benchmark limits');
  if(!Number.isInteger(targetTicks)||targetTicks<1||targetTicks>30)throw Error('invalid target cadence');
  const state=makeScalingState(count,seed,policy),samples=[],start=performance.now();
  if(![1,2,3].includes(movementTicks))throw Error('invalid movement cadence');
- if(targetTicks>1||movementTicks>1)state.decisionCadence={targetTicks,movementTicks};
+ // Exercise the actual engine default for the adopted policy; explicit 1/1
+ // restores the historical full-frequency control for matched comparisons.
+ if(targetTicks!==3||movementTicks!==3)state.decisionCadence={targetTicks,movementTicks};
  let warmed=0,termination='complete';
  for(let i=0;i<warmup+ticks;i++){
   if(performance.now()-start>=budgetMs){termination='budget';break;}
@@ -58,7 +60,7 @@ export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,bu
   simulatedSecondsPerWallSecond:mean>0?STEP*1000/mean:null,wallMs:performance.now()-start,fingerprint:fingerprint(state)};
 }
 function main(){
- const options={counts:'12,24,60,120,240',seed:'17',policy:'full',warmup:'5',ticks:'20','budget-ms':'20000','target-ticks':'1','movement-ticks':'1'};
+ const options={counts:'12,24,60,120,240',seed:'17',policy:'full',warmup:'5',ticks:'20','budget-ms':'20000','target-ticks':'3','movement-ticks':'3'};
  for(const arg of process.argv.slice(2)){
   const m=/^--([^=]+)=(.+)$/.exec(arg);
   if(!m||!Object.hasOwn(options,m[1]))throw Error('Unknown option: '+arg);

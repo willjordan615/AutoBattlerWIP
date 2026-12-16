@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {shouldRefreshTarget,chooseTarget} from '../src/engine/targeting.js?v=engine-360-r16';
 import {makeScalingState,fingerprint} from '../scripts/scalability-benchmark.js';
 import {tick,STEP} from '../src/simulation.js?v=engine-360-r16';
-test('cadence is opt-in and staggered, with immediate invalidation',()=>{
+test('full-frequency control and staggered targeting with immediate invalidation',()=>{
  const s=makeScalingState(12,17),u=s.units[0],e=s.units.find(a=>a.owner!==u.owner);
- u.cd=1;u.focus=e.id;s.tick=1;s.time=.03;
+ u.cd=1;u.focus=e.id;s.tick=1;s.time=.03;s.decisionCadence={targetTicks:1,movementTicks:1};
  assert.equal(shouldRefreshTarget(s,u,[e],'intent',e),true);
  s.decisionCadence={targetTicks:6};
  s.tick=6-(u.id%6)+1;
