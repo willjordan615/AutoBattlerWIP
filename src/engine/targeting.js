@@ -233,7 +233,7 @@ export function chooseTarget(state,u,enemies,stage='direct',geometry){
  const current=enemies.find(e=>e.id===u.focus);
  const refresh=shouldRefreshTarget(state,u,enemies,stage,current);
  const selected=refresh?selectTarget(state,u,enemies,geometry):current;
- if(state.decisionCadence&&['intent','action'].includes(stage)){
+ if(state.decisionCadence?.targetTicks>1&&(!state.decisionCadence.owners||state.decisionCadence.owners.includes(u.owner))&&['intent','action'].includes(stage)){
   const counters=state.decisionCadenceCounts||={full:0,retained:0};
   counters[refresh?'full':'retained']++;
  }

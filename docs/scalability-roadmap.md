@@ -1,6 +1,6 @@
 # Engine scalability roadmap
 
-**Status:** Approved development direction. Headless Phase A baseline complete; B1 decision-input reuse verified and merged. B2 exact spatial facts and positional scoring verified and merged; C1 spatial broad phase and local clearance verified and merged; D1 opt-in target-deliberation cadence is under evaluation. The production cadence remains unchanged. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
+**Status:** Approved development direction. Headless Phase A baseline complete; B1 decision-input reuse verified and merged. B2 exact spatial facts and positional scoring verified and merged; C1 spatial broad phase and local clearance verified and merged; D1 opt-in target cadence verified experimentally; 10 Hz is the preferred candidate, not a production default. D2 compares opt-in free-movement cadence and combined policy with expanded competitive trials. The production cadence remains unchanged. Dungeon Lab is a scalability demonstrator first, not a commitment to ship an ARPG. Do not add content, progression, monetization, or world systems simply to demonstrate scale.
 
 ## Goals and constraints
 

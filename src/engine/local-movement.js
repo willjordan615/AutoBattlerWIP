@@ -3,8 +3,15 @@ import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
+import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './movement-cadence.js?v=engine-360-r16';
 
-export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed}){
+export function chooseLocalMovement(args){
+ const {state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed}=args;
+ const cadenceFrame=movementCadenceActive(state,u)?movementCadenceFrame(args):null;
+ if(cadenceFrame){
+  const retained=retainedLocalDirection(args,cadenceFrame);
+  if(retained){recordLocalCadence(state,u,cadenceFrame,retained,true);return {x:retained.x,y:retained.y};}
+ }
  // Free movement: tactical scores choose positions; local actors only penalize
  // immediate overlaps and do not trigger expensive global replanning.
  const angle=Math.atan2(target.y-u.y,target.x-u.x);
@@ -64,12 +71,13 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
  }
  if(exposed&&!(best.x||best.y)){
   const dir=resolveExposedPosition(state,u,target,st,enemies,dt,encirclement);
-  if(dir)return dir;
+  if(dir){if(cadenceFrame)recordLocalCadence(state,u,cadenceFrame,{x:0,y:0},false);return dir;}
  }
  u.holdingPosition=!(best.x||best.y)&&holdValue>0;
  if(state.moduleTelemetry&&u.chassis.mods.patience&&u.holdingPosition)measure(state,u,'patience',distance(u,target)<=st.range&&attackLine(u,target,state.arena,st)?'holdWithAttackAccessSeconds':'holdAwaitingApproachSeconds',dt);
  if(u.holdingPosition){
   u.navProgress=null;u.navMotion={x:u.x,y:u.y,time:state.time,stalls:0};
  }
+ if(cadenceFrame)recordLocalCadence(state,u,cadenceFrame,best,false);
  return {x:best.x,y:best.y};
 }
