@@ -6,9 +6,9 @@ import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 // A planted fighter braces; movement over the previous half second supplies
 // momentum. Max HP provides mass without making damage change physics mid-fight.
 export function recentMovement(u,now,window=.5){
- const points=(u.motion||[]).filter(p=>p.time>=now-window-1e-8);
- let total=0;
- for(let i=1;i<points.length;i++)total+=distance(points[i-1],points[i]);
+ const threshold=now-window-1e-8;
+ let total=0,previous=null;
+ for(const point of u.motion||[])if(point.time>=threshold){if(previous)total+=distance(previous,point);previous=point;}
  return total;
 }
 export function collisionStability(u,now){
@@ -18,7 +18,7 @@ export function collisionStability(u,now){
  const brace=normalized<.1;
  return (u.maxHp||CHASSIS[u.type].hp)*(brace?1.5:1+normalized)*(u.steadfastUntil>now?1+(u.steadfastStrength||0):1);
 }
-function resolvePair(state,a,b){
+function resolvePair(state,a,b,stability){
   const min=radiusOf(a)+radiusOf(b)+5;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
   if(d>=min-1e-6)return false;
@@ -27,7 +27,7 @@ function resolvePair(state,a,b){
   if(phases(a,b)||phases(b,a))return false;
   if(d<.001){dx=a.id<b.id?1:-1;dy=0;d=1}
   const overlap=min-d,ax=dx/d,ay=dy/d;
-  const sa=collisionStability(a,state.time),sb=collisionStability(b,state.time);
+  const sa=stability(a),sb=stability(b);
   const ca=a.followthroughCommit?.until>state.time?1:0;
   const cb=b.followthroughCommit?.until>state.time?1:0;
   // Ordinary navigation remains mostly cooperative. The directional
@@ -60,23 +60,27 @@ function resolvePair(state,a,b){
 }
 export function resolveCollision(state){
  const units=state.units.filter(u=>u.hp>0);
+ // Collision changes coordinates only. Mass, brace history and status are
+ // invariant throughout both passes; compute stability only on contact.
+ const cache=new Map();
+ const stability=u=>{if(!cache.has(u))cache.set(u,collisionStability(u,state.time));return cache.get(u);};
  // Small matches avoid indexing overhead. Both paths use the identical
  // narrow phase and preserve lexicographic pair order on each pass.
  if(units.length<24||units.some(u=>!Number.isFinite(u.x)||!Number.isFinite(u.y)||!Number.isFinite(radiusOf(u)))){
-  for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++)resolvePair(state,units[i],units[j]);
+  for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++)resolvePair(state,units[i],units[j],stability);
   return;
  }
- const grid=createSpatialGrid(units),maxRadius=Math.max(...units.map(radiusOf));
+ const grid=createSpatialGrid(units),maxRadius=Math.max(...units.map(radiusOf)),candidates=[];
  for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++){
   const a=units[i],reach=radiusOf(a)+maxRadius+5;
-  let candidates=grid.query(a,reach,i);
+  grid.queryInto(a,reach,candidates,i);
   for(let k=0;k<candidates.length;k++){
    const j=candidates[k],b=units[j];
-   if(!resolvePair(state,a,b))continue;
+   if(!resolvePair(state,a,b,stability))continue;
    // Bound and residual recovery can move either token into another cell.
    // Requery only later pair ordinals, exactly as the exhaustive loop does.
    grid.update(i,a);grid.update(j,b);
-   candidates=grid.query(a,reach,j);k=-1;
+   grid.queryInto(a,reach,candidates,j);k=-1;
   }
  }
 }

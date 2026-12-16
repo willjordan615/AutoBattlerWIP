@@ -45,20 +45,26 @@ export function updateLocalWorkload(state){
  // applicable local threshold. Previously dense actors use the lower exit
  // threshold; normal actor staggering still applies.
  const activeCount=state.units.reduce((n,u)=>n+Number(active(state,u)),0);
+ const rows=state.localWorkloadRows;
+ // Below the entry threshold, a fresh encounter is exactly Balanced:
+ // avoid per-actor properties, map allocation and index construction.
+ if(activeCount-1<enter&&!rows)return;
+ const records=state.localWorkloadRows||=new Map();
+ if(state.tick%interval===0){const live=new Set(state.units);for(const u of records.keys())if(!live.has(u)||u.hp<=0)records.delete(u);}
  const due=state.units.filter(u=>active(state,u)&&selected(config,u)&&
-  (!u.localWorkload||((state.tick+u.id)%interval+interval)%interval===0));
+  (!records.has(u)||((state.tick+u.id)%interval+interval)%interval===0));
  if(!due.length)return;
  let snapshot=null;
  const counts=state.localWorkloadCounts||={samples:0,entered:0,exited:0,indexBuilds:0};
  for(const u of due){
-  const previous=u.localWorkload?.mode??'balanced';
+  const previous=records.get(u)?.mode??'balanced';
   let result={nearby:null,hostiles:null};
   if(activeCount-1>=(previous==='denseFast'?LOCAL_DENSITY.exit:enter)){
    if(!snapshot){snapshot=localDensitySnapshot(state);counts.indexBuilds++;}
    result=localDensityCount(state,u,snapshot);
   }
   const mode=localDensityMode(previous,result);
-  u.localWorkload={mode,tick:state.tick,...result};
+  records.set(u,{mode,tick:state.tick,...result});
   counts.samples++;
   if(mode===previous)continue;
   counts[mode==='denseFast'?'entered':'exited']++;

@@ -4,7 +4,9 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const angle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 function positions(items,projectiles=false){
- return new Map((items||[]).map(u=>[u.id,{x:u.x,y:u.y,hp:u.hp,facing:u.facing,vx:u.vx,vy:u.vy,distanceTraveled:u.distanceTraveled,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,projectiles}]));
+ const rows=new Map();
+ for(const u of items||[])rows.set(u.id,{x:u.x,y:u.y,hp:u.hp,facing:u.facing,vx:u.vx,vy:u.vy,distanceTraveled:u.distanceTraveled,attackPhase:u.attack?.phase,attackElapsed:u.attack?.elapsed,motionBlend:u.motionBlend,gaitPhase:u.gaitPhase,motionInertia:u.motionInertia,visualRecoil:u.visualRecoil,projectiles});
+ return rows;
 }
 export function motionSnapshot(battle){
  return battle?{time:battle.time,tick:battle.tick,units:positions(battle.units),shots:positions(battle.projectiles,true)}:null;
@@ -25,7 +27,8 @@ function sample(from,to,base,t,shot=false,span=1){
 export function liveRenderBattle(previous,battle,alpha=1){
  if(!previous||!battle||battle.tick!==previous.tick+1||!Number.isFinite(alpha)||alpha>=1)return battle;
  const t=clamp(alpha);
- return {...battle,units:(battle.units||[]).map(u=>({...sample(previous.units.get(u.id),u,u,t),poseTime:lerp(previous.time,battle.time,t)})),
+ const poseTime=lerp(previous.time,battle.time,t);
+ return {...battle,units:(battle.units||[]).map(u=>{const p=sample(previous.units.get(u.id),u,u,t);return p===u?{...u,poseTime}:Object.assign(p,{poseTime});}),
   projectiles:(battle.projectiles||[]).map(p=>sample(previous.shots.get(p.id),p,p,t,true))};
 }
 export function replayRenderBattle(before,after,time){
@@ -34,6 +37,6 @@ export function replayRenderBattle(before,after,time){
  const t=clamp((time-before.time)/(after.time-before.time)),span=Math.max(1,after.tick-before.tick);
  const units=new Map((after.units||[]).map(u=>[u.id,u])),shots=new Map((after.projectiles||[]).map(p=>[p.id,p]));
  // Use the earlier frame's discrete state, so a future hit or defeat cannot appear early.
- return {...before,time,units:(before.units||[]).map(u=>({...sample(u,units.get(u.id),u,t,false,span),poseTime:time})),
+ return {...before,time,units:(before.units||[]).map(u=>{const p=sample(u,units.get(u.id),u,t,false,span);return p===u?{...u,poseTime:time}:Object.assign(p,{poseTime:time});}),
   projectiles:(before.projectiles||[]).map(p=>sample(p,shots.get(p.id),p,t,true,span))};
 }
