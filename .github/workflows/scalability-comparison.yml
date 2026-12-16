@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - name: Focused scale and world tests
-        run: node --test tests/engine-scalability-batch6.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
+        run: node --test tests/engine-target-geometry.test.js tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
       - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
@@ -35,6 +35,7 @@ jobs:
       - name: Regional scaling and CPU profile
         run: |
           set -o pipefail
+          node "$RUNNER_TEMP/scaling-base/scripts/regional-scaling-benchmark.js" | tee scalability-artifacts/regional-base.jsonl
           node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
           node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch6-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
