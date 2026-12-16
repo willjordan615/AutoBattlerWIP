@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared cooperative traffic recovery. Only a physically stalled fighter
 // with a genuine nearby allied traveler may request a short yield.
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
@@ -47,8 +48,8 @@ export function combatYieldDirection(state,u,ally,st,dt,scorePosition){
   const dir={x:Math.cos(angle+off),y:Math.sin(angle+off)};
   const point={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const look={x:u.x+dir.x*Math.max(step,Math.min(24,st.speed*.35)),y:u.y+dir.y*Math.max(step,Math.min(24,st.speed*.35))};
-  if(point.x<20+r||point.x>700-r||point.y<20+r||point.y>500-r||!physicalLineClear(u,point,arena,r,true))continue;
-  const future=physicalLineClear(u,look,arena,r,true)&&look.x>=20+r&&look.x<=700-r&&look.y>=20+r&&look.y<=500-r?look:point;
+  if(point.x<20+r||point.x>arenaRight(arena)-r||point.y<20+r||point.y>arenaBottom(arena)-r||!physicalLineClear(u,point,arena,r,true))continue;
+  const future=physicalLineClear(u,look,arena,r,true)&&look.x>=20+r&&look.x<=arenaRight(arena)-r&&look.y>=20+r&&look.y<=arenaBottom(arena)-r?look:point;
   const separation=(distance(point,ally)-distance(u,ally))/step;
   if(separation<=.1)continue;
   const delta=scorePosition(future)-base;

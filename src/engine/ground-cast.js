@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Optional fantasy game ground-targeted Hazardous cast. This proposal
 // never deals damage itself; the ordinary projectile must reach its tile.
 import {distance,attackLine,projectileLine} from './geometry.js?v=engine-360-r16';
@@ -22,7 +23,7 @@ export function groundCastProposal(state,u,st,enemies){
   for(const offset of [radius*.6,radius])for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])candidates.push({x:e.x+dx*offset,y:e.y+dy*offset});
   for(const p of candidates){
    const d=distance(u,p),gap=distance(p,e);
-   if(d<1||d>st.range||gap>radius+radiusOf(e)||p.x<20+pad||p.x>700-pad||p.y<20+pad||p.y>500-pad)continue;
+   if(d<1||d>st.range||gap>radius+radiusOf(e)||p.x<20+pad||p.x>arenaRight(state.arena)-pad||p.y<20+pad||p.y>arenaBottom(state.arena)-pad)continue;
    if(!attackLine(u,p,state.arena,st)||!projectileLine(u,p,state.arena,pad))continue;
    if((state.zones||[]).some(z=>!z.slow&&z.owner===u.owner&&z.until>state.time+.5&&distance(p,z)<radius*.75))continue;
    const score=(finishing?3.8:1.75)+.5*(1-gap/(radius+radiusOf(e)))+.15*Math.min(4,u.chassis.mods.hazardous);

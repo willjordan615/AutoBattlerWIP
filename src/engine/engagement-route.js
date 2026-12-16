@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared, bounded appraisal of attack-access destinations and walking cost.
 // A utility must improve the route to a usable position, not merely shorten
 // Euclidean distance to an opponent. No changes to physical action rules.
@@ -9,7 +10,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 export const routeAppraisalEnabled=s=>s.utilityRouteAppraisal!==false&&!s.mobilityTimingExperiment;
 const copy=p=>({x:p.x,y:p.y});
-const legal=(arena,p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,arena,r,true);
+const legal=(arena,p,r)=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&physicalLineClear(p,p,arena,r,true);
 export const attackAccess=(s,p,target,st)=>distance(p,target)<=st.range&&attackLine(p,target,s.arena,st);
 export function engagementPoints(u,target,st,{dense=false}={}){
  const ideal=Math.max(radiusOf(u)+radiusOf(target)+4,st.range*.78),points=[];

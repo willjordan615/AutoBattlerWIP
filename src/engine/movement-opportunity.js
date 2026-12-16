@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Production Disengage appraisal: compare a short, legal retreat with
 // ordinary movement and attack access. No random choices.
 import {stats} from './stats.js?v=engine-360-r16';
@@ -9,8 +10,8 @@ export function movementOpportunity(state,u,target,st,point,travel,{bonus=false}
  const horizon=Math.min(.75,Math.max(.2,travel));
  const pressure=p=>enemies.reduce((sum,e)=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
-  const future={x:clamp(e.x+intent.x*es.speed*horizon,20+es.radius,700-es.radius),
-   y:clamp(e.y+intent.y*es.speed*horizon,20+es.radius,500-es.radius)};
+  const future={x:clamp(e.x+intent.x*es.speed*horizon,20+es.radius,arenaRight(state.arena)-es.radius),
+   y:clamp(e.y+intent.y*es.speed*horizon,20+es.radius,arenaBottom(state.arena)-es.radius)};
   const q=clearLine(e,future,state.arena,es.radius)?future:e;
   const exposure=v=>attackLine(v,p,state.arena,es)?clamp((es.range+18-distance(v,p))/36,0,1):0;
   const readiness=e.attack?.phase==='windup'?1:clamp(1-Math.max(0,e.cd||0)/Math.max(.2,es.rate),.25,1);
@@ -41,7 +42,7 @@ export function conditionalDisengage(state,u,target,st){
   const a=away+offset,dir={x:Math.cos(a),y:Math.sin(a)};
   for(const time of [duration,Math.min(duration,.25)]){
    const point={x:u.x+dir.x*rate*time,y:u.y+dir.y*rate*time};
-   if(point.x<20+r||point.x>700-r||point.y<20+r||point.y>500-r||
+   if(point.x<20+r||point.x>arenaRight(state.arena)-r||point.y<20+r||point.y>arenaBottom(state.arena)-r||
     !clearLine(u,point,state.arena,r)||state.arena.obstacles.some(o=>rectHit(point.x,point.y,r,o)))continue;
    if(state.units.some(v=>v!==u&&v.hp>0&&distance(point,v)<r+radiusOf(v)))continue;
    const value=movementOpportunity(state,u,target,st,point,time);

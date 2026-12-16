@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Reactive Intercept: physical collision, one triggering contact.
 import {radiusOf,UTILITY_MOVE_SCALE,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
 import {distance,segmentCircleHit,projectileLine} from './geometry.js?v=engine-360-r16';
@@ -117,7 +118,7 @@ export function interceptLandingPlan(state,u,p){
  const cost=travel+2*push*stability/Math.max(.01,1-resolveResistance(enemy));
  if(cost>budget+1e-8)return null;
  const q={x:enemy.x+dx*push,y:enemy.y+dy*push},r=radiusOf(enemy)+3;
- if(q.x<20+r||q.x>700-r||q.y<20+r||q.y>500-r||!physicalLineClear(enemy,q,state.arena,r))return null;
+ if(q.x<20+r||q.x>arenaRight(state.arena)-r||q.y<20+r||q.y>arenaBottom(state.arena)-r||!physicalLineClear(enemy,q,state.arena,r))return null;
  for(const a of state.units){
   if(a===enemy||a.hp<=0)continue;
   const clearance=radiusOf(enemy)+radiusOf(a)+5;

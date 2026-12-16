@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Movement orchestration; local scoring, deliberate maneuvers and exposed recovery have independent owners.
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
@@ -52,7 +53,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
     for(const off of [0,.25,-.25,.5,-.5,.9,-.9]){
      const dir={x:Math.cos(angle+off)*scale,y:Math.sin(angle+off)*scale};
      const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-     if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
+     if(p.x<20+r||p.x>arenaRight(arena)-r||p.y<20+r||p.y>arenaBottom(arena)-r||!physicalLineClear(u,p,arena,r,true))continue;
      const score=(len-distance(p,action.point))/Math.max(.001,step)*3-clearanceAt(p,dt)*.035;
      if(!best||score>best.score)best={...dir,score};
     }
@@ -97,7 +98,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
   if(d>radius+45){
    const p={x:leader.x+(u.x-leader.x)*radius/d,y:leader.y+(u.y-leader.y)*radius/d};
-   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
+   if(distance(p,target)<distance(u,target)-15&&p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))teamSupport={point:p,allyId:leader.id,enemyId:target.id,mode:'formation'};
   }
  }
  // Do not choose a fresh support goal that exposes the fighter more than its current position.
@@ -140,7 +141,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   points.push({x:target.x,y:target.y});
   let chosen=null,best=-Infinity;const context=positionScoreContext(state,u,enemies);
   for(const p of points){
-   if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
+   if(p.x<20+r||p.x>arenaRight(arena)-r||p.y<20+r||p.y>arenaBottom(arena)-r)continue;
    if(terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r+1,o)))continue;
    if(!attackLine(p,target,arena,st,recovering?2:0))continue;
     if(recovering&&distance(p,u.terrainRecovery)<24)continue;
@@ -176,8 +177,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    let bestEscape=null,bestEscapeScore=-Infinity;
    const context=positionScoreContext(state,u,enemies),clearanceAt=clearanceContext(state,u);
    for(const a of options){
-    const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,700-r),
-             y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,500-r)};
+    const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,arenaRight(arena)-r),
+             y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,arenaBottom(arena)-r)};
     if(!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
      const score=positionScore(state,u,target,p,st,enemies,encirclement,context)-clearanceAt(p,.25)*.05-distance(p,target)*.012;
      if(score>bestEscapeScore){bestEscapeScore=score;bestEscape=p;}
@@ -188,7 +189,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  const valid=(dir)=>{
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r
+  return p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r
    &&movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  };
  const steer=(goal,committed=false)=>{
@@ -263,7 +264,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const corners=terrainLayer(arena,'voluntary').flatMap(o=>[
    {x:o.x-r-6,y:o.y-r-6},{x:o.x+o.w+r+6,y:o.y-r-6},
    {x:o.x-r-6,y:o.y+o.h+r+6},{x:o.x+o.w+r+6,y:o.y+o.h+r+6}
-  ]).filter(p=>p.x>20+r&&p.x<700-r&&p.y>20+r&&p.y<500-r);
+  ]).filter(p=>p.x>20+r&&p.x<arenaRight(arena)-r&&p.y>20+r&&p.y<arenaBottom(arena)-r);
   const options=corners.map(p=>({p,route:navigationPath(u,p,arena,r)})).filter(x=>x.route);
   options.sort((a,b)=>distance(a.p,target)+distance(u,a.p)-distance(b.p,target)-distance(u,b.p));
   if(options.length){

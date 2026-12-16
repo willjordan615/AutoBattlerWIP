@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
 import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 
@@ -12,7 +13,7 @@ export function inRearSector(target,dx,dy){
 }
 export function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 export function rectHit(x,y,r,o){return Math.hypot(x-clamp(x,o.x,o.x+o.w),y-clamp(y,o.y,o.y+o.h))<r}
-export function bound(u,arena=ARENAS[0]){const r=radiusOf(u)+3;u.x=clamp(u.x,20+r,700-r);u.y=clamp(u.y,20+r,500-r);for(const o of terrainLayer(arena,'movement')){if(!rectHit(u.x,u.y,r,o))continue;const cx=clamp(u.x,o.x,o.x+o.w),cy=clamp(u.y,o.y,o.y+o.h);let dx=u.x-cx,dy=u.y-cy,d=Math.hypot(dx,dy);if(d<.0001){const sides=[{v:Math.abs(u.x-o.x),x:o.x-r,y:u.y},{v:Math.abs(u.x-(o.x+o.w)),x:o.x+o.w+r,y:u.y},{v:Math.abs(u.y-o.y),x:u.x,y:o.y-r},{v:Math.abs(u.y-(o.y+o.h)),x:u.x,y:o.y+o.h+r}].sort((a,b)=>a.v-b.v);u.x=sides[0].x;u.y=sides[0].y}else{u.x=cx+dx/d*(r+.01);u.y=cy+dy/d*(r+.01)}u.x=clamp(u.x,20+r,700-r);u.y=clamp(u.y,20+r,500-r)}}
+export function bound(u,arena=ARENAS[0]){const r=radiusOf(u)+3;u.x=clamp(u.x,20+r,arenaRight(arena)-r);u.y=clamp(u.y,20+r,arenaBottom(arena)-r);for(const o of terrainLayer(arena,'movement')){if(!rectHit(u.x,u.y,r,o))continue;const cx=clamp(u.x,o.x,o.x+o.w),cy=clamp(u.y,o.y,o.y+o.h);let dx=u.x-cx,dy=u.y-cy,d=Math.hypot(dx,dy);if(d<.0001){const sides=[{v:Math.abs(u.x-o.x),x:o.x-r,y:u.y},{v:Math.abs(u.x-(o.x+o.w)),x:o.x+o.w+r,y:u.y},{v:Math.abs(u.y-o.y),x:u.x,y:o.y-r},{v:Math.abs(u.y-(o.y+o.h)),x:u.x,y:o.y+o.h+r}].sort((a,b)=>a.v-b.v);u.x=sides[0].x;u.y=sides[0].y}else{u.x=cx+dx/d*(r+.01);u.y=cy+dy/d*(r+.01)}u.x=clamp(u.x,20+r,arenaRight(arena)-r);u.y=clamp(u.y,20+r,arenaBottom(arena)-r)}}
 export function segmentRect(a,b,o,pad=0){
  if(o.shape==='circle')return segmentCircleHit(a,b,{x:o.x+o.w/2,y:o.y+o.h/2},Math.max(0,o.w/2+pad))!==null;
  const dx=b.x-a.x,dy=b.y-a.y;let lo=0,hi=1,t;

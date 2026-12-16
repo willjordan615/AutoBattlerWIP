@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {movementLine,distance,rectHit,clamp,attackLine} from './geometry.js?v=engine-360-r16';
 import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
@@ -10,7 +11,7 @@ import {stats as statsForExposure} from './stats.js?v=engine-360-r16';
 // permanent aggression bias or bypass collision/terrain.
 export function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement){
  const arena=state.arena,r=radiusOf(u),step=st.speed*dt;
- const legal=p=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
+ const legal=p=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&
   movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  const threatStats=enemies.map(e=>({e,es:statsForExposure(e)}));
  const pressureAt=p=>threatStats.reduce((sum,{e,es})=>{
@@ -31,7 +32,7 @@ export function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement
   for(let i=0;i<16;i++){
    const angle=base+i*Math.PI/8,dx=Math.cos(angle),dy=Math.sin(angle);
    for(const length of [Math.max(22,st.speed*.4),Math.max(42,st.speed*.72)]){
-    const p={x:clamp(u.x+dx*length,20+r,700-r),y:clamp(u.y+dy*length,20+r,500-r)};
+    const p={x:clamp(u.x+dx*length,20+r,arenaRight(arena)-r),y:clamp(u.y+dy*length,20+r,arenaBottom(arena)-r)};
     if(distance(u,p)<10||!legal(p)||!physicalLineClear(u,p,arena,r,true))continue;
     const clearance=clearanceAt(p,.3);
     const access=enemies.some(e=>distance(p,e)<=st.range&&attackLine(p,e,arena,st));
