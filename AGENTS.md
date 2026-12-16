@@ -28,6 +28,9 @@ Mobile-first deterministic JS ES modules; Node 22+, zero runtime dependencies. [
 | Online play, accounts, persistence | [Quick Play](docs/agent-guides/quick-play.md) |
 | Binary asset transfer | [Verified transfer skill](.agents/skills/github-binary-asset-transfer/SKILL.md) |
 
+## Active development roadmap
+- [Engine scalability / Dungeon Lab](docs/scalability-roadmap.md): approved engineering priority; preserve tactical behavior, profile before optimizing, use isolated branches and measured gates.
+
 ## Open design ideas
 - [Project corkboard](docs/corkboard.md): unapproved concepts and experiments. Record ideas when asked; distinguish from approved work.
 
