@@ -37,3 +37,49 @@ test('axis pruning retains exact minima for distant, tied and nonfinite candidat
   }
  }
 });
+
+import {maxEncirclementPair,boundMovementScoreContexts,encirclementContext,encirclementRisk,positionScoreContext,positionScore} from '../src/engine/positioning.js?v=engine-360-r16';
+import {makeScalingState} from '../src/engine/scaling-fixture.js?v=engine-360-r16';
+import {stats} from '../src/engine/stats.js?v=engine-360-r16';
+
+function exhaustivePairs(rows){
+ let risk=0;
+ for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+  const a=rows[i],b=rows[j];if(a.owner===b.owner)continue;
+  const separation=Math.max(0,Math.min(1,(.25-a.x*b.x-a.y*b.y)/1.25));
+  risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
+ }
+ return risk;
+}
+test('pressure-ordered maximum is exact for sparse, dense, tied and single-owner inputs',()=>{
+ for(const count of [0,2,15,16,36,120])for(let seed=1;seed<=20;seed++){
+  const rows=Array.from({length:count},(_,i)=>{
+   const angle=(i*73+seed*31)*.11;
+   return {owner:seed%5===0?0:i%4,x:Math.cos(angle),y:Math.sin(angle),pressure:seed%3===0?.8:((i*13+seed*7)%101)/100};
+  });
+  assert.equal(maxEncirclementPair(rows),exhaustivePairs(rows));
+  assert.equal(maxEncirclementPair(rows.slice().reverse()),exhaustivePairs(rows.slice().reverse()));
+ }
+ const rows=Array.from({length:20},(_,i)=>({owner:i%2,x:0,y:1,pressure:.4}));
+ rows[5].x=NaN;assert.equal(maxEncirclementPair(rows),NaN);
+});
+test('local movement sweep culls only zero-contribution rows, preserving exact scores',()=>{
+ for(const seed of [17,71]){
+  const state=makeScalingState(120,seed),u=state.units[0],st=stats(u);
+  u.x=100;u.y=100;
+  const enemies=state.units.filter(e=>e.owner!==u.owner);
+  for(const [i,e] of enemies.entries()){
+   e.x=i%3===0?130+i:510+i;e.y=i%3===0?130+i:390;
+   e.intent={x:Math.sin(i),y:Math.cos(i)};
+  }
+  const target=enemies[0],p=positionScoreContext(state,u,enemies),e=encirclementContext(state,u,enemies);
+  const scoped=boundMovementScoreContexts(u,st,32,p,e);
+  assert.ok(scoped.position.enemyForecast.length<p.enemyForecast.length);
+  for(const dx of [-32,-16,0,16,32])for(const dy of [-32,-16,0,16,32]){
+   const point={x:u.x+dx,y:u.y+dy};
+   assert.equal(encirclementRisk(scoped.encirclement,point),encirclementRisk(e,point));
+   assert.equal(positionScore(state,u,target,point,st,enemies,scoped.encirclement,scoped.position),positionScore(state,u,target,point,st,enemies,e,p));
+  }
+  assert.equal(boundMovementScoreContexts(u,st,NaN,p,e).position,p);
+ }
+});
