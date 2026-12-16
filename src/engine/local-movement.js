@@ -1,5 +1,5 @@
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
-import {actorClearance,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
@@ -13,6 +13,7 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
  const holdValue=(recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
  const positionContext=positionScoreContext(state,u,enemies);
+ const clearance=clearanceContext(state,u);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  // When progress has failed, compare a short legal destination rather than
@@ -25,14 +26,14 @@ export function chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,v
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
   const safetyCost=Math.max(0,encirclementRisk(encirclement,q)-currentRisk)*Math.min(2,safety);
   const tacticalDelta=positionScore(state,u,target,q,st,enemies,encirclement,positionContext)-localScore;
-  const traffic=actorClearance(state,u,q,.35)*.008;
+  const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
  let best={x:0,y:0,score:-Infinity};
  for(const dir of candidates){
   if((dir.x||dir.y)&&!valid(dir))continue;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  const pressure=actorClearance(state,u,p,dt*.8);
+  const pressure=clearance(p,dt*.8);
   const progress=distance(u,target)-distance(p,target);
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.

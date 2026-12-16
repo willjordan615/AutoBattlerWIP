@@ -1,6 +1,7 @@
 // Engine subsystem: collision. See AGENTS.md for ownership and test routes.
 import {distance,bound} from './geometry.js?v=engine-360-r16';
 import {CHASSIS,radiusOf} from './config.js?v=engine-360-r16';
+import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 
 // A planted fighter braces; movement over the previous half second supplies
 // momentum. Max HP provides mass without making damage change physics mid-fight.
@@ -17,15 +18,13 @@ export function collisionStability(u,now){
  const brace=normalized<.1;
  return (u.maxHp||CHASSIS[u.type].hp)*(brace?1.5:1+normalized)*(u.steadfastUntil>now?1+(u.steadfastStrength||0):1);
 }
-export function resolveCollision(state){
- const units=state.units.filter(u=>u.hp>0);
- for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++){
-  const a=units[i],b=units[j],min=radiusOf(a)+radiusOf(b)+5;
+function resolvePair(state,a,b){
+  const min=radiusOf(a)+radiusOf(b)+5;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d>=min-1e-6)continue;
+  if(d>=min-1e-6)return false;
   const phases=(u,other)=>u.followthroughCommit?.phaseTargetId===other.id&&
    (u.followthroughCommit.until>state.time||!!u.followthroughStepStart);
-  if(phases(a,b)||phases(b,a))continue;
+  if(phases(a,b)||phases(b,a))return false;
   if(d<.001){dx=a.id<b.id?1:-1;dy=0;d=1}
   const overlap=min-d,ax=dx/d,ay=dy/d;
   const sa=collisionStability(a,state.time),sb=collisionStability(b,state.time);
@@ -56,6 +55,28 @@ export function resolveCollision(state){
     winner.x+=ax*direction*remaining;winner.y+=ay*direction*remaining;
     bound(winner,state.arena);
    }
+  }
+ return true;
+}
+export function resolveCollision(state){
+ const units=state.units.filter(u=>u.hp>0);
+ // Small matches avoid indexing overhead. Both paths use the identical
+ // narrow phase and preserve lexicographic pair order on each pass.
+ if(units.length<24||units.some(u=>!Number.isFinite(u.x)||!Number.isFinite(u.y)||!Number.isFinite(radiusOf(u)))){
+  for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++)resolvePair(state,units[i],units[j]);
+  return;
+ }
+ const grid=createSpatialGrid(units),maxRadius=Math.max(...units.map(radiusOf));
+ for(let pass=0;pass<2;pass++)for(let i=0;i<units.length;i++){
+  const a=units[i],reach=radiusOf(a)+maxRadius+5;
+  let candidates=grid.query(a,reach,i);
+  for(let k=0;k<candidates.length;k++){
+   const j=candidates[k],b=units[j];
+   if(!resolvePair(state,a,b))continue;
+   // Bound and residual recovery can move either token into another cell.
+   // Requery only later pair ordinals, exactly as the exhaustive loop does.
+   grid.update(i,a);grid.update(j,b);
+   candidates=grid.query(a,reach,j);k=-1;
   }
  }
 }
