@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Opt-in enemy decision policy, not a cosmetic or mode flag. The common
 // tick still owns collision, attacks, damage, terrain effects and timing.
 import {radiusOf} from './config.js?v=engine-360-r16';
@@ -23,9 +24,9 @@ export function shamblerTarget(state,u,enemies){
 const physicalArenas=new WeakMap();
 function physicalArena(arena){
  const old=physicalArenas.get(arena);
- if(old&&old.terrain===arena.terrain&&old.obstacles===arena.obstacles)return old.view;
- const view={obstacles:terrainLayer(arena,'movement'),navigationMode:'exact'};
- physicalArenas.set(arena,{terrain:arena.terrain,obstacles:arena.obstacles,view});
+ if(old&&old.terrain===arena.terrain&&old.obstacles===arena.obstacles&&old.bounds===arena.bounds)return old.view;
+ const view={obstacles:terrainLayer(arena,'movement'),navigationMode:'exact',bounds:arena.bounds};
+ physicalArenas.set(arena,{terrain:arena.terrain,obstacles:arena.obstacles,bounds:arena.bounds,view});
  return view;
 }
 function pursuit(state,u,target,st,dt){
@@ -40,7 +41,7 @@ function pursuit(state,u,target,st,dt){
  if(arena.obstacles.length&&!physicalLineClear(u,target,arena,r)){
   const old=u.shamblerRoute;
   if(!old||old.arena!==arena||old.targetId!==target.id||old.until<=state.time){
-   const goal={x:clamp(target.x,20+r,700-r),y:clamp(target.y,20+r,500-r)};
+   const goal={x:clamp(target.x,20+r,arenaRight(state.arena)-r),y:clamp(target.y,20+r,arenaBottom(state.arena)-r)};
    u.shamblerRoute={arena,targetId:target.id,until:state.time+.5,path:navigationPath(u,goal,arena,r)||[]};
   }
   const path=u.shamblerRoute.path;
@@ -54,7 +55,7 @@ function pursuit(state,u,target,st,dt){
  for(const offset of [0,.4,-.4,.8,-.8,1.4,-1.4]){
   const dir={x:Math.cos(heading+offset)*scale,y:Math.sin(heading+offset)*scale};
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  if(p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(u,p,arena,r))return dir;
+  if(p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&physicalLineClear(u,p,arena,r))return dir;
  }
  return {x:0,y:0};
 }

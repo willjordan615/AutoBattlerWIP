@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared environmental objective candidates. Assess actual ground exposure,
 // attack access and allied capability, not just distance to a destination.
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
@@ -11,7 +12,7 @@ const copy=p=>({x:p.x,y:p.y});
 export const terrainTeamworkEnabled=s=>s.terrainTeamwork!==false&&(s.objectivePolicy??'unified-v2')==='unified-v2';
 const dangerousMap=s=>s.arena.terrain?.some(o=>o.tags?.includes('damage')||o.properties?.damagePerSecond>0)||s.zones?.some(z=>!z.slow&&z.dps>0);
 const access=(s,u,p,e,st)=>e&&e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
-const legal=(s,u,p)=>{const r=radiusOf(u)+3;return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,s.arena,r,true);};
+const legal=(s,u,p)=>{const r=radiusOf(u)+3;return p.x>=20+r&&p.x<=arenaRight(s.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(s.arena)-r&&physicalLineClear(p,p,s.arena,r,true);};
 const inReach=(s,u,enemies)=>enemies.some(e=>access(s,u,u,e,stats(u)));
 export function hazardPosition(state,u,target,st,enemies){
  if(!terrainTeamworkEnabled(state)||!target||!dangerousMap(state))return null;
@@ -22,7 +23,7 @@ export function hazardPosition(state,u,target,st,enemies){
  // A quick finishing attack can be a rational cost, but not at critical HP.
  if(current>=1&&ownAccess&&u.cd<=0&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&current<u.hp*.12)return null;
  const r=radiusOf(u)+3,points=[];
- const offer=(x,y)=>points.push({x:clamp(x,20+r,700-r),y:clamp(y,20+r,500-r)});
+ const offer=(x,y)=>points.push({x:clamp(x,20+r,arenaRight(state.arena)-r),y:clamp(y,20+r,arenaBottom(state.arena)-r)});
  if(current>=1){
   for(const o of runtimeTerrainLayers(state.arena)?.regions||[]){
    if(!o.damagePerSecond||!terrainContains(u,o))continue;

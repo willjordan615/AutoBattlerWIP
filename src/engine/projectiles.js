@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom,arenaWidth,arenaHeight} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: projectiles. See AGENTS.md for ownership and test routes.
 import {interceptProjectileContact,forecastInterceptContact} from './intercept.js?v=engine-360-r16';
 import {volleyHeadings} from './attack-geometry.js?v=engine-360-r16';
@@ -71,8 +72,8 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
    };
    for(const o of terrainLayer(state.arena,'projectiles'))consider(segmentBoxHit(from,to,o,shot.radius),'wall',null,o,shot.radius);
    // The enclosed arena's playable boundary also absorbs outgoing shots.
-   const limits=[{x:20,y:0,w:0,h:520},{x:700,y:0,w:0,h:520},
-                 {x:0,y:20,w:720,h:0},{x:0,y:500,w:720,h:0}];
+   const limits=[{x:20,y:0,w:0,h:arenaHeight(state.arena)},{x:arenaRight(state.arena),y:0,w:0,h:arenaHeight(state.arena)},
+                 {x:0,y:20,w:arenaWidth(state.arena),h:0},{x:0,y:arenaBottom(state.arena),w:arenaWidth(state.arena),h:0}];
    for(const o of limits)consider(segmentBoxHit(from,to,o,0),'wall',null,o,0);
    for(const enemy of state.units){
     if(enemy.hp<=0||enemy.stasisUntil>state.time||enemy.owner===shot.owner||shot.hitIds.has(enemy.id)||shot.utility==='hook'&&shot.volley.hitIds.has(enemy.id))continue;

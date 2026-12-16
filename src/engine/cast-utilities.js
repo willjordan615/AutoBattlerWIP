@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared deterministic cast-time utility actions. No new targeting policy.
 import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis,supportsModifier,abilityProc} from './cast-definitions.js?v=engine-360-r16';
 import {radiusOf,CHASSIS,morphologyTier} from './config.js?v=engine-360-r16';
@@ -26,7 +27,7 @@ function stop(u){u.moveDecision=u.move=u.intent={x:0,y:0};u.holdingPosition=true
 function resetNav(u){u.navigation=null;u.navProgress=null;u.localEscape=null;u.objectivePlan=null;}
 function legalPoint(state,u,p,ignore=null){
  const r=radiusOf(u)+3;
- return p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&
+ return p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&
  !terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&
  !state.units.some(v=>v!==u&&v!==ignore&&v.hp>0&&distance(p,v)<radiusOf(u)+radiusOf(v)+5-1e-7);
 }

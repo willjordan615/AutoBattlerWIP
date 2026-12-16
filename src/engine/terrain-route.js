@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Bounded time-aware overlay on the static graph: walk or one deliberate
 // Dash. Reactive Backstep/Dodge remain contingent on an actual threat.
 import {radiusOf,UTILITY_MOVE_SCALE} from './config.js?v=engine-360-r16';
@@ -11,7 +12,7 @@ import {legalBalancedLanding,timingMode,timingCooldown} from './utility-timing.j
 import {measure} from './telemetry.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
 const inside=terrainContains;
-const legal=(arena,p,r)=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&physicalLineClear(p,p,arena,r,true);
+const legal=(arena,p,r)=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=arenaBottom(arena)-r&&physicalLineClear(p,p,arena,r,true);
 const dashRange=u=>unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35;
 export function forecastWalk(state,u,path,from=u,start=state.time){
  const layers=runtimeTerrainLayers(state.arena),speed=Math.max(1,unimpededTerrainSpeed(u,stats(u).speed));

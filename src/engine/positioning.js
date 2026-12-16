@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
@@ -16,8 +17,8 @@ export function encirclementContext(state,u,enemies){
  if(new Set(live.map(e=>e.owner)).size<2)return null;
  const threats=live.map(e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
-  const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,700-es.radius),
-   y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,500-es.radius)};
+  const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,arenaRight(state.arena)-es.radius),
+   y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,arenaBottom(state.arena)-es.radius)};
   return {e,reach:es.range+es.radius+12,future:movementLine(e,future,state.arena,es.radius)?future:e};
  });
  return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
@@ -261,7 +262,7 @@ export function cooperativeEngagement(state,u,st,enemies){
     y:enemy.y-dy*reach+dx*side*flank};
   }
   const r=st.radius+3;
-  point.x=clamp(point.x,20+r,700-r);point.y=clamp(point.y,20+r,500-r);
+  point.x=clamp(point.x,20+r,arenaRight(state.arena)-r);point.y=clamp(point.y,20+r,arenaBottom(state.arena)-r);
   if(terrainLayer(state.arena,'voluntary').some(o=>rectHit(point.x,point.y,r+2,o)))continue;
   // Avoid forming a pile or abandoning an active personal engagement.
   const crowded=allies.filter(a=>a!==ally&&a.supportingAlly===ally.id&&distance(a,point)<65).length;

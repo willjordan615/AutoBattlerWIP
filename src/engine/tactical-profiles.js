@@ -1,3 +1,4 @@
+import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Experimental in-game tactical dispositions. Proposals are ranked with all
 // other objectives and executed through the existing shared goal steering.
 import {distance,clamp,attackLine,clearLine} from './geometry.js?v=engine-360-r16';
@@ -20,12 +21,12 @@ function candidatePoints(state,u,enemies){
  // Search nearby spaces and existing obstacle cover. No mode-specific zones.
  for(const length of [70,130,200])for(let i=0;i<8;i++){
   const angle=i*Math.PI/4;
-  points.push({x:clamp(u.x+Math.cos(angle)*length,20+r,700-r),y:clamp(u.y+Math.sin(angle)*length,20+r,500-r)});
+  points.push({x:clamp(u.x+Math.cos(angle)*length,20+r,arenaRight(state.arena)-r),y:clamp(u.y+Math.sin(angle)*length,20+r,arenaBottom(state.arena)-r)});
  }
  for(const o of state.arena.obstacles||[]){
   points.push({x:o.x-r-8,y:o.y+o.h/2},{x:o.x+o.w+r+8,y:o.y+o.h/2},{x:o.x+o.w/2,y:o.y-r-8},{x:o.x+o.w/2,y:o.y+o.h+r+8});
  }
- return points.filter(p=>p.x>=20+r&&p.x<=700-r&&p.y>=20+r&&p.y<=500-r&&safePoint(state,u,p,enemies));
+ return points.filter(p=>p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&safePoint(state,u,p,enemies));
 }
 function recoveryProposal(state,u,st,enemies,n){
  if(!u.chassis.passives.includes('regen')||u.hp/u.maxHp>.72)return null;
