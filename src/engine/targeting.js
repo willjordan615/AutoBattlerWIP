@@ -241,6 +241,9 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
   const quiet=quietApproach(state,u,current,stats(u),enemies,0,adaptive);
   const last=u.workloadTargetFrames?.[stage];
   if(quiet){interval=Math.max(interval,adaptive.travelTargetTicks);workloadCount(state,'quietTargetChecks');}
+  else if(adaptive.denseIntentTicks&&stage==='intent'&&current&&!(u.engagementViability?.[current.id]?.value>=.45)&&!u.attack&&u.revisedMobilityAt!==state.time){
+   interval=Math.max(interval,adaptive.denseIntentTicks);workloadCount(state,'denseIntentChecks');
+  }
   if(last&&last.quiet&&!quiet){workloadCount(state,'targetWakeups');return true;}
   if(!last||state.tick-last.tick>=interval)return true;
  }

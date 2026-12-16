@@ -3,7 +3,7 @@ import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
-import {workloadPolicy,adaptiveMovementInterval,workloadCount} from './workload-policy.js?v=engine-360-r16';
+import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './movement-cadence.js?v=engine-360-r16';
 
 export function chooseLocalMovement(args){
@@ -19,7 +19,8 @@ export function chooseLocalMovement(args){
  const candidates=[{x:0,y:0}];
  const policy=workloadPolicy(state,u),base=state.decisionCadence?.movementTicks||3;
  const refine=!!(policy?.refine&&!exposed&&!recovering&&!terrainBlocked&&!u.attack&&frustration<.65&&currentRisk<=policy.risk&&hasGoal);
- const stride=policy?.coarse&&(refine||adaptiveMovementInterval(args,base)>base)?2:1;
+ const dense=denseMovementEligible(args,policy);
+ const stride=dense?policy.denseStride:policy?.coarse&&(refine||adaptiveMovementInterval(args,base)>base)?2:1;
  if(policy){workloadCount(state,'movementSweeps');workloadCount(state,'movementCandidates',1+16/stride);if(stride>1)workloadCount(state,'coarseSweeps');}
  for(let i=0;i<16;i+=stride){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
@@ -43,7 +44,9 @@ export function chooseLocalMovement(args){
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
  let best={x:0,y:0,score:-Infinity},bestIndex=-1;
+ const evaluated=dense?new Set():null;
  const evaluate=(dir,index)=>{
+  evaluated?.add(index);
   if((dir.x||dir.y)&&!valid(dir))return;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const pressure=clearance(p,dt*.8);
@@ -65,7 +68,16 @@ export function chooseLocalMovement(args){
   if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
  };
  for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
- if(refine&&stride===2&&bestIndex>=0){
+ if(dense){
+  // Hierarchical angular search: wide headings, neighboring half-angle,
+  // then original 22.5-degree neighbors. Every sampled direction uses the
+  // complete tactical score and physical checks. Hold/no viable heading
+  // falls back to all directions so a narrow escape is not missed.
+  const sample=i=>{i=(i+16)%16;if(evaluated.has(i))return;const a=angle+i*Math.PI/8;evaluate({x:Math.cos(a),y:Math.sin(a)},i);workloadCount(state,'movementCandidates');};
+  if(stride===4&&bestIndex>=0){const center=bestIndex;sample(center-2);sample(center+2);}
+  if(bestIndex>=0){const center=bestIndex;sample(center-1);sample(center+1);workloadCount(state,'denseRefinements');}
+  if(bestIndex<0){for(let i=0;i<16;i++)sample(i);workloadCount(state,'denseFallbacks');}
+ }else if(refine&&stride===2&&bestIndex>=0){
   const adjacent=[(bestIndex+15)%16,(bestIndex+1)%16].sort((a,b)=>a-b);
   for(const i of adjacent){const a=angle+i*Math.PI/8;evaluate({x:Math.cos(a),y:Math.sin(a)},i);}
   workloadCount(state,'movementCandidates',2);workloadCount(state,'refinements');

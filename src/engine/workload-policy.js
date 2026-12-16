@@ -7,11 +7,17 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 const presets=Object.freeze({
  conservative:Object.freeze({shortlist:12,travelTargetTicks:5,travelMovementTicks:5,risk:.08,coarse:false}),
  balanced:Object.freeze({shortlist:8,travelTargetTicks:6,travelMovementTicks:6,risk:.15,coarse:true}),
- aggressive:Object.freeze({shortlist:6,travelTargetTicks:9,travelMovementTicks:8,risk:.25,coarse:true,refine:true})
+ aggressive:Object.freeze({shortlist:6,travelTargetTicks:9,travelMovementTicks:8,risk:.25,coarse:true,refine:true}),
+ dense:Object.freeze({shortlist:12,travelTargetTicks:5,travelMovementTicks:5,risk:.08,coarse:false,denseStride:2,denseIntentTicks:6,denseMoveTicks:4,denseRisk:.55}),
+ denseFast:Object.freeze({shortlist:10,travelTargetTicks:5,travelMovementTicks:5,risk:.08,coarse:false,denseStride:4,denseIntentTicks:9,denseMoveTicks:5,denseRisk:.65})
 });
 export function workloadPolicy(state,u){
  const config=state.workloadPolicy;
- return config&&(!config.owners||config.owners.includes(u.owner))&&Object.hasOwn(presets,config.mode)?presets[config.mode]:null;
+ if(!config||config.owners&&!config.owners.includes(u.owner)||!Object.hasOwn(presets,config.mode))return null;
+ const policy=presets[config.mode];
+ // Refined variants are deliberately density-gated. Preserve ordinary FFA.
+ if(policy.denseStride&&state.units.length<24)return null;
+ return policy;
 }
 export function workloadCount(state,key,n=1){
  const counters=state.workloadCounts||={};
@@ -94,9 +100,17 @@ export function quietApproach(state,u,target,st,enemies,risk,policy){
  }
  return true;
 }
+// Only extend dense travel while actual decisions remain stable. Emergency,
+// high-risk, blocked and exposed movement remain on the ordinary path.
+export function denseMovementEligible(args,policy){
+ const {state,u,target,exposed,recovering,frustration,terrainBlocked,hasGoal,currentRisk}=args;
+ return !!(policy?.denseStride&&target&&!exposed&&!recovering&&frustration<.45&&!terrainBlocked&&hasGoal&&currentRisk<=policy.denseRisk&&
+  !u.attack&&!u.cast&&!(u.tauntedUntil>state.time)&&!(u.disengageUntil>state.time)&&u.revisedMobilityAt!==state.time);
+}
 export function adaptiveMovementInterval(args,base){
  const {state,u,target,st,enemies,exposed,recovering,frustration,terrainBlocked,hasGoal,currentRisk}=args;
  const p=workloadPolicy(state,u);
  if(!p||exposed||recovering||frustration>=.65||terrainBlocked||!hasGoal)return base;
+ if(denseMovementEligible(args,p))return Math.max(base,p.denseMoveTicks);
  return quietApproach(state,u,target,st,enemies,currentRisk,p)?Math.max(base,p.travelMovementTicks):base;
 }

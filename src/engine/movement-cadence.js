@@ -9,14 +9,15 @@ export function movementCadenceActive(state,u){
 export function movementCadenceFrame({state,u,target,st,terrainBlocked,hasGoal,currentRisk}){
  return {tick:state.tick,targetId:target.id,phase:u.attack?.phase??null,
   targetAccess:!terrainBlocked&&distance(u,target)<=st.range,hasGoal,
-  currentRisk,x:u.x,y:u.y,targetX:target.x,targetY:target.y,speed:st.speed};
+  currentRisk,x:u.x,y:u.y,targetX:target.x,targetY:target.y,speed:st.speed,
+  traffic:u.navigationActorPressure??0};
 }
 export function retainedLocalDirection(args,frame){
  const {state,u,target,st,valid,exposed,recovering,frustration,step}=args;
  if(!movementCadenceActive(state,u))return null;
  const base=state.decisionCadence.movementTicks;
- const n=workloadPolicy(state,u)?adaptiveMovementInterval(args,base):base,old=u.localCadence;
- if(n>base)workloadCount(state,'quietMoveChecks');
+ const policy=workloadPolicy(state,u),n=policy?adaptiveMovementInterval(args,base):base,old=u.localCadence;
+ if(n>base)workloadCount(state,policy?.denseStride?'denseMoveChecks':'quietMoveChecks');
  if(!old||((state.tick+u.id)%n+n)%n===0||old.lastTick!==state.tick-1||
   state.tick-old.frame.tick>=n||exposed||recovering||frustration>=.65||
   u.tauntedUntil>state.time||u.revisedMobilityAt===state.time)return null;
@@ -24,7 +25,8 @@ export function retainedLocalDirection(args,frame){
  // Never retain a hold or idle command: live hold opportunity can change.
  if(!(dir.x||dir.y)||prev.targetId!==frame.targetId||prev.phase!==frame.phase||
   prev.targetAccess!==frame.targetAccess||prev.hasGoal!==frame.hasGoal||
-  Math.abs(prev.currentRisk-frame.currentRisk)>.15||prev.speed!==frame.speed||
+  Math.abs(prev.currentRisk-frame.currentRisk)>(policy?.denseStride?.08:.15)||prev.speed!==frame.speed||
+  (policy?.denseStride&&Math.abs((prev.traffic??0)-frame.traffic)>Math.max(10,Math.abs(prev.traffic??0)*.20))||
   distance(u,prev)>Math.max(8,step*n*2)||distance(target,{x:prev.targetX,y:prev.targetY})>18||
   !valid(dir))return null;
  // A newly reachable attack must be appraised rather than walked past.

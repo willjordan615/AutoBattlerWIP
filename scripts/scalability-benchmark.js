@@ -44,7 +44,7 @@ export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,bu
  // Exercise the actual engine default for the adopted policy; explicit 1/1
  // restores the historical full-frequency control for matched comparisons.
  if(targetTicks!==3||movementTicks!==3)state.decisionCadence={targetTicks,movementTicks};
- if(!['default','conservative','balanced','aggressive'].includes(workload))throw Error('invalid workload policy');
+ if(!['default','conservative','balanced','aggressive','dense','denseFast'].includes(workload))throw Error('invalid workload policy');
  if(workload!=='default')state.workloadPolicy={mode:workload};
  let warmed=0,termination='complete';
  for(let i=0;i<warmup+ticks;i++){
