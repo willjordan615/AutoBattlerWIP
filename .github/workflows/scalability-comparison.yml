@@ -10,7 +10,7 @@ concurrency:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,11 +27,11 @@ jobs:
           mkdir -p scalability-artifacts
           for seed in 17 71; do
             node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/original-$seed.jsonl"
-            for mode in default conservative balanced aggressive; do
+            for mode in default conservative balanced aggressive dense denseFast; do
               node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/$mode-$seed.jsonl"
             done
           done
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=p=>fs.readFileSync("scalability-artifacts/"+p+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("original-"+seed),base=read("default-"+seed);assert.equal(old.length,4);assert.equal(base.length,4);for(let i=0;i<4;i++){assert.equal(old[i].fingerprint,base[i].fingerprint);assert.deepEqual(old[i].decisionCadenceCounts,base[i].decisionCadenceCounts);assert.deepEqual(old[i].movementCadenceCounts,base[i].movementCadenceCounts);}for(const mode of ["default","conservative","balanced","aggressive"]){const rows=read(mode+"-"+seed);assert.equal(rows.length,4);for(let i=0;i<4;i++){const x=base[i],y=rows[i];assert.equal(x.count,y.count);for(const r of [old[i],x,y]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}console.log("WORKLOAD_MATCHED "+JSON.stringify({seed,mode,count:x.count,originalMs:old[i].meanMs,baseMs:x.meanMs,candidateMs:y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,speedup:x.meanMs/y.meanMs,counts:y.workloadCounts,exactDefault:old[i].fingerprint===base[i].fingerprint}));}}}' | tee scalability-artifacts/comparison.txt
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=p=>fs.readFileSync("scalability-artifacts/"+p+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("original-"+seed),base=read("default-"+seed);assert.equal(old.length,4);assert.equal(base.length,4);for(let i=0;i<4;i++){assert.equal(old[i].fingerprint,base[i].fingerprint);assert.deepEqual(old[i].decisionCadenceCounts,base[i].decisionCadenceCounts);assert.deepEqual(old[i].movementCadenceCounts,base[i].movementCadenceCounts);}for(const mode of ["default","conservative","balanced","aggressive","dense","denseFast"]){const rows=read(mode+"-"+seed);assert.equal(rows.length,4);for(let i=0;i<4;i++){const x=base[i],y=rows[i];assert.equal(x.count,y.count);for(const r of [old[i],x,y]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}if(x.count===12&&["dense","denseFast"].includes(mode))assert.equal(x.fingerprint,y.fingerprint);console.log("WORKLOAD_MATCHED "+JSON.stringify({seed,mode,count:x.count,originalMs:old[i].meanMs,baseMs:x.meanMs,candidateMs:y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,speedup:x.meanMs/y.meanMs,counts:y.workloadCounts,exactDefault:old[i].fingerprint===base[i].fingerprint}));}}}' | tee scalability-artifacts/comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -41,7 +41,11 @@ jobs:
           if-no-files-found: warn
   competition:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [12, 36, 60]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,11 +55,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p scalability-artifacts
-          node scripts/workload-competition.js | tee scalability-artifacts/competition.jsonl
+          node scripts/workload-competition.js ${{ matrix.count }} | tee scalability-artifacts/competition.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: workload-competition
+          name: workload-competition-${{ matrix.count }}
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn

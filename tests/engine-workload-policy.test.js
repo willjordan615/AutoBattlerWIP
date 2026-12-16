@@ -57,3 +57,17 @@ test('all workload modes are deterministic; ordinary defaults are unaffected by 
  for(let i=0;i<40;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
  assert.equal(b.workloadCounts,undefined);
 });
+
+test('dense policies preserve 12-fighter FFA and are deterministic in larger battles',()=>{
+ for(const mode of ['dense','denseFast']){
+  const a=makeScalingState(12,17),b=makeScalingState(12,17);
+  b.workloadPolicy={mode};
+  for(let i=0;i<40;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
+  assert.equal(b.workloadCounts,undefined);
+  const c=makeScalingState(36,71),d=makeScalingState(36,71);
+  c.workloadPolicy={mode};d.workloadPolicy={mode};
+  for(let i=0;i<25;i++){assert.deepEqual(tick(c,STEP),tick(d,STEP));assert.equal(fingerprint(c),fingerprint(d));}
+  assert.ok(c.workloadCounts.shortlists>0);
+  assert.ok(c.workloadCounts.denseIntentChecks>0);
+ }
+});
