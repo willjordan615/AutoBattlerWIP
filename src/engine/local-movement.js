@@ -18,7 +18,8 @@ export function chooseLocalMovement(args){
  const angle=Math.atan2(target.y-u.y,target.x-u.x);
  const candidates=[{x:0,y:0}];
  const policy=workloadPolicy(state,u),base=state.decisionCadence?.movementTicks||3;
- const stride=policy?.coarse&&adaptiveMovementInterval(args,base)>base?2:1;
+ const refine=!!(policy?.refine&&!exposed&&!recovering&&!terrainBlocked&&!u.attack&&frustration<.65&&currentRisk<=policy.risk&&hasGoal);
+ const stride=policy?.coarse&&(refine||adaptiveMovementInterval(args,base)>base)?2:1;
  if(policy){workloadCount(state,'movementSweeps');workloadCount(state,'movementCandidates',1+16/stride);if(stride>1)workloadCount(state,'coarseSweeps');}
  for(let i=0;i<16;i+=stride){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
@@ -41,9 +42,9 @@ export function chooseLocalMovement(args){
   const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
- let best={x:0,y:0,score:-Infinity};
- for(const dir of candidates){
-  if((dir.x||dir.y)&&!valid(dir))continue;
+ let best={x:0,y:0,score:-Infinity},bestIndex=-1;
+ const evaluate=(dir,index)=>{
+  if((dir.x||dir.y)&&!valid(dir))return;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const pressure=clearance(p,dt*.8);
   const progress=targetDistance-distance(p,target);
@@ -61,7 +62,13 @@ export function chooseLocalMovement(args){
     +(recovering?.6*(distance(p,u.terrainRecovery)-recoveryDistance):0)
     +viabilityLookahead(dir,p,localScore);
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
-  if(score>best.score+1e-8)best={...dir,score};
+  if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
+ };
+ for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+ if(refine&&stride===2&&bestIndex>=0){
+  const adjacent=[(bestIndex+15)%16,(bestIndex+1)%16].sort((a,b)=>a-b);
+  for(const i of adjacent){const a=angle+i*Math.PI/8;evaluate({x:Math.cos(a),y:Math.sin(a)},i);}
+  workloadCount(state,'movementCandidates',2);workloadCount(state,'refinements');
  }
  if(trace){
   const rows=audit.units||=(Object.create(null));

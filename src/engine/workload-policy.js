@@ -7,7 +7,7 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 const presets=Object.freeze({
  conservative:Object.freeze({shortlist:12,travelTargetTicks:5,travelMovementTicks:5,risk:.08,coarse:false}),
  balanced:Object.freeze({shortlist:8,travelTargetTicks:6,travelMovementTicks:6,risk:.15,coarse:true}),
- aggressive:Object.freeze({shortlist:6,travelTargetTicks:9,travelMovementTicks:8,risk:.25,coarse:true})
+ aggressive:Object.freeze({shortlist:6,travelTargetTicks:9,travelMovementTicks:8,risk:.25,coarse:true,refine:true})
 });
 export function workloadPolicy(state,u){
  const config=state.workloadPolicy;
@@ -42,7 +42,8 @@ export function shortlistTargets(state,u,enemies,context,policy){
   const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
   const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
   const efficiency=Math.max(0,Math.min(1,Math.max(1,st.damage-es.defense)/Math.max(1,st.damage)));
-  const score=(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
+  const standing=context.standingFor(e);
+  const score=(w.matchElimination||0)*standing.matchElimination+(w.roundElimination||0)*standing.roundElimination+(w.underdog||0)*standing.underdog+(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
    +(w.threat||0)*(es.damage/30+(e.focus===u.id?.5:0))
    +(w.distance||0)*(1-d/500)+(w.safety||0)*d/500
    +(w.protection||0)*Number(allyIds.has(e.focus))

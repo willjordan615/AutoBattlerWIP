@@ -136,8 +136,9 @@ export function observeEngagement(state,u,enemies){
 // Valid only during a single synchronous target selection. No cross-tick cache.
 function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
- const statsFor=intel?.statsFor||stats;
- return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings:new Map()};
+ const statsFor=intel?.statsFor||stats,standings=new Map();
+ const standingFor=e=>{if(!standings.has(e.owner))standings.set(e.owner,standingsFeatures(state,u,e));return standings.get(e.owner);};
+ return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings,standingFor};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
@@ -236,8 +237,12 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
  if(!Number.isInteger(interval)||interval<2||interval>30||policy.owners&&!policy.owners.includes(u.owner)||!['intent','action'].includes(stage))return true;
  if(!current||current.hp<=0||current.owner===u.owner||current.stasisUntil>state.time||u.tauntedUntil>state.time||u.exposedEngagement?.until>state.time||exposedIdleUrgent(state,u))return true;
  const adaptive=workloadPolicy(state,u);
- if(adaptive&&quietApproach(state,u,current,stats(u),enemies,0,adaptive)){
-  interval=Math.max(interval,adaptive.travelTargetTicks);workloadCount(state,'quietTargetChecks');
+ if(adaptive){
+  const quiet=quietApproach(state,u,current,stats(u),enemies,0,adaptive);
+  const last=u.workloadTargetFrames?.[stage];
+  if(quiet){interval=Math.max(interval,adaptive.travelTargetTicks);workloadCount(state,'quietTargetChecks');}
+  if(last&&last.quiet&&!quiet){workloadCount(state,'targetWakeups');return true;}
+  if(!last||state.tick-last.tick>=interval)return true;
  }
  const offset=stage==='action'?Math.floor(interval/2):0;
  if(((state.tick+u.id+offset)%interval+interval)%interval===0)return true;
@@ -253,6 +258,11 @@ export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
  const current=enemies.find(e=>e.id===u.focus);
  const refresh=shouldRefreshTarget(state,u,enemies,stage,current);
  const selected=refresh?selectTarget(state,u,enemies,geometry,stage,intel):current;
+ const workload=workloadPolicy(state,u);
+ if(refresh&&workload&&['intent','action'].includes(stage)){
+  const frames=u.workloadTargetFrames||={};
+  frames[stage]={tick:state.tick,quiet:quietApproach(state,u,selected,stats(u),enemies,0,workload)};
+ }
  if(state.decisionCadence?.targetTicks>1&&(!state.decisionCadence.owners||state.decisionCadence.owners.includes(u.owner))&&['intent','action'].includes(stage)){
   const counters=state.decisionCadenceCounts||={full:0,retained:0};
   counters[refresh?'full':'retained']++;
