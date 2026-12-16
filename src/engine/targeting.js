@@ -130,16 +130,19 @@ export function observeEngagement(state,u,enemies){
  const rate=alternate?1.5+(blocked?.65:0):.55+(blocked?.35:0);
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
-export function targetScoreDetails(state,u,e,enemies=[e]){
- const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st=stats(u);
+// Valid only during a single synchronous target selection. No cross-tick cache.
+function targetContext(state,u){return {allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id),st:stats(u)};}
+export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u)){
+ const w=u.chassis.weights,{allies,st}=context;
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e),enemyAllies=state.units.filter(a=>a.hp>0&&a.owner===e.owner&&a.id!==e.id);
  const isolated=enemyAllies.length?Math.min(...enemyAllies.map(a=>distance(a,e)))/200:1,nearAllies=allies.length?Math.min(...allies.map(a=>distance(a,e))):250;
  const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allies.some(a=>e.focus===a.id)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allies.some(a=>a.focus===e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
  Object.assign(features,standingsFeatures(state,u,e));
- const contributions=Object.fromEntries(METRICS.map(k=>[k,(w[k]||0)*(features[k]||0)]));
+ const contributions={};let weighted=0;
+ for(const k of METRICS){const v=(w[k]||0)*(features[k]||0);contributions[k]=v;weighted+=v;}
  const restlessness=u.chassis.mods.restless||0;
  const recent=u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0;
- const baseTotal=METRICS.reduce((sum,k)=>sum+contributions[k],0)+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
+ const baseTotal=weighted+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
  const viabilityPenalty=engagementPenalty(state,u,e,st);
  // Situational preferences are separate from shared static weights. They
  // never invent attack access, remove terrain restrictions, or lock a target.
@@ -167,7 +170,8 @@ export function targetScoreDetails(state,u,e,enemies=[e]){
 }
 function selectTarget(state,u,enemies){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
- const current=enemies.find(e=>e.id===u.focus),st=stats(u);
+ const context=targetContext(state,u),{st}=context;
+ const current=enemies.find(e=>e.id===u.focus);
  const committed=u.exposedEngagement;
  if(committed?.until>state.time){
   const e=enemies.find(e=>e.id===committed.id);
@@ -176,15 +180,15 @@ function selectTarget(state,u,enemies){
  if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
   let alternate=null,value=-Infinity;
   for(const e of enemies)if(engagementAccess(state,u,e,st)){
-   const score=targetScoreDetails(state,u,e,enemies).total;if(score>value){alternate=e;value=score;}
+   const score=targetScoreDetails(state,u,e,enemies,context).total;if(score>value){alternate=e;value=score;}
   }
   if(alternate)return alternate;
  }
  let best=null,score=-Infinity;
- const old=current?targetScoreDetails(state,u,current,enemies):null;
+ const old=current?targetScoreDetails(state,u,current,enemies,context):null;
  const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
-  const detail=targetScoreDetails(state,u,e,enemies);
+  const detail=targetScoreDetails(state,u,e,enemies,context);
   let value=detail.total;
   if(accessibleAlternative&&e===current)value-=.85;
   // Frustration alone should not exchange a stalled pursuit for an equally

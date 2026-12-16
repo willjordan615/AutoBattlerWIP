@@ -62,24 +62,31 @@ export function encirclementRisk(context,point){
 // consumes its own cooldown. Terrain still blocks every movement technique.
 // Shared movement policy: the same ten editable weights score every position.
 // Chassis differ through stats and initial weights, never privileged AI branches.
-export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies)){
- const w=u.chassis.weights,allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
+// Only reuse within a synchronous candidate sweep; subsequent actors may change live state.
+export function positionScoreContext(state,u,enemies){
+ const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
+ const threatenedAllies=allies.filter(a=>enemies.some(e=>e.focus===a.id||distance(e,a)<65));
+ const enemyForecast=enemies.map(e=>{
+  const es=stats(e),intent=e.intent||{x:0,y:0};
+  return {e,es,future:{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45},aimed:e.focus===u.id?1.25:1};
+ });
+ const coordinators=allies.filter(a=>coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
+ return {allies,threatenedAllies,enemyForecast,coordinator:coordinators[0]};
+}
+export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies)){
+ const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,coordinator}=context;
  const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
- const forecast=enemies.map(e=>{
-  const es=stats(e),intent=e.intent||{x:0,y:0};
-  const future={x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
+ const forecast=enemyForecast.map(({e,es,future,aimed})=>{
   const now=distance(point,e),soon=distance(point,future);
   const exposure=Math.max(0,1-Math.min(now,soon)/Math.max(1,es.range+es.radius+35));
   const approaching=soon<now-3;
-  const aimed=e.focus===u.id?1.25:1;
   return {e,es,now,soon,exposure,approaching,aimed};
  });
  const nearest=forecast.reduce((best,f)=>Math.min(best,f.now,f.soon),Infinity);
  const threat=forecast.reduce((sum,f)=>sum+f.exposure*f.es.damage/25*f.aimed,0);
  const approachingThreat=forecast.reduce((sum,f)=>sum+(f.approaching?Math.max(0,1-f.soon/Math.max(90,f.es.range+80))*.65:0)*f.es.damage/25,0);
- const threatenedAllies=allies.filter(a=>enemies.some(e=>e.focus===a.id||distance(e,a)<65));
  const allyDistance=allies.length?Math.min(...allies.map(a=>distance(point,a))):120;
  const protectionDistance=threatenedAllies.length?Math.min(...threatenedAllies.map(a=>distance(point,a))):120;
  const isolated=enemies.filter(e=>e!==target).every(e=>distance(point,e)>90);
@@ -106,8 +113,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  // More safety-conscious allies yield space to teammates who prefer taking risks.
  // The preference is relative: a bold ranged build may stand its ground.
  // A coordinator attracts teammates toward a formation radius without overriding terrain or evasion.
- const coordinators=allies.filter(a=>coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
- const coordinator=coordinators[0],myWeight=coordinationStacks(u);
+ const myWeight=coordinationStacks(u);
  if(coordinator&&!attack&&(coordinationStacks(coordinator)>myWeight||(coordinationStacks(coordinator)===myWeight&&coordinator.id<u.id))){
   const desired=st.radius+radiusOf(coordinator)+55;
   const excess=Math.max(0,distance(point,coordinator)-desired);
