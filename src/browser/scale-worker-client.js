@@ -29,5 +29,5 @@ export function createScaleWorkerClient({makeWorker=()=>new Worker(new URL('./sc
   try{worker.postMessage({kind,requestId:id,generation,...fields});return true;}
   catch(error){fail(String(error?.message||error));return false;}
  }
- return {start,advance:steps=>send('advance',{steps}),get busy(){return !!pending;},dispose(){disposed=true;close();}};
+ return {start,advance:steps=>send('advance',{steps}),activate:region=>send('activate',{region}),get busy(){return !!pending;},dispose(){disposed=true;close();}};
 }

@@ -14,6 +14,9 @@ export function createScaleMessageHandler(send,now=()=>performance.now()){
    }else if(kind==='advance'){
     if(!session||message.generation!==generation)throw Error('Stale session');
     const result=session.advance(message.steps);snapshot=result.snapshot;completed=result.completed;
+   }else if(kind==='activate'){
+    if(!session||message.generation!==generation||!session.activate)throw Error('Region activation unavailable');
+    snapshot=session.activate(message.region);
    }else throw Error('Unknown request');
    send({kind:'frame',requestId,generation,completed,workMs:now()-start,snapshot},[snapshot.actors.buffer,snapshot.shots.buffer]);
   }catch(error){send({kind:'error',requestId,generation:message?.generation,message:String(error?.message||error)},[]);}

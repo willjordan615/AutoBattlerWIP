@@ -21,6 +21,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    for(const style of parsed.querySelectorAll('head style'))root.append(document.importNode(style,true));
    const shellStyles=document.createElement('style');shellStyles.textContent=':host{display:block;color:var(--paper,#e9dfc7);font-family:system-ui,sans-serif}main{margin-inline:auto}'+(name==='dungeon'?'main{padding:8px;min-height:100%;align-content:start}header{margin:0}canvas{max-height:65dvh}':'');root.append(shellStyles);
    root.append(document.importNode(content,true));
+   for(const link of root.querySelectorAll('[data-standalone-only]'))link.remove();
    for(const anchor of root.querySelectorAll('a[href="./"]'))anchor.addEventListener('click',e=>{e.preventDefault();close();});
    document.body.append(element);await Promise.all(stylesReady);if(current!==state)return false;
    onEnter(name);state.entered=true;main.inert=true;main.style.visibility='hidden';element.style.visibility='visible';
