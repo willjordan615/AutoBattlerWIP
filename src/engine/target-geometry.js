@@ -2,7 +2,7 @@
 // intent pass. Callers must discard the context before positions or HP change.
 import {distance} from './geometry.js?v=engine-360-r16';
 
-export function createTargetGeometry(state){
+export function createTargetGeometry(state,shared=false){
  const teams=new Map(),cache=new Map();
  for(const a of state.units)if(a.hp>0){
   if(!teams.has(a.owner))teams.set(a.owner,[]);
@@ -10,6 +10,13 @@ export function createTargetGeometry(state){
  }
  const team=owner=>teams.get(owner)||[];
  function nearestOther(target,owner,excludedId,fallback){
+  // A single actor selection rarely repeats a query. Avoid allocating a
+  // per-target cache unless the whole stationary intent pass shares it.
+  if(!shared){
+   let nearest=Infinity,found=false;
+   for(const a of team(owner))if(a.id!==excludedId){found=true;nearest=Math.min(nearest,distance(a,target));}
+   return found?nearest:fallback;
+  }
   let byOwner=cache.get(target);
   if(!byOwner){byOwner=new Map();cache.set(target,byOwner);}
   let entry=byOwner.get(owner);
