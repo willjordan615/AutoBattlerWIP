@@ -11,13 +11,14 @@ import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 export function engagementPreference(state,u,e,st,d,bonus=.65){
+ if(Number.isFinite(d)&&Number.isFinite(st.range)&&d>st.range+Math.max(35,st.range*.5)+1&&Number.isFinite(bonus))return 0;
  if(!attackLine(u,e,state.arena,st))return 0;
  if(d<=st.range)return bonus;
  return (.20*bonus/.65)*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
 }
 // V2 recognizes engagement likelihood, not potential damage severity.
 // Current sight is required. Short forecasts are discounted and cannot pass terrain.
-export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,forecastPoint){
+export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,forecastPoint,forecastVisible){
  const reach=Math.max(1,es.range);
  // In score sweeps the live and projected distances are already known.
  // Neither proximity term can contribute beyond reach.
@@ -27,7 +28,7 @@ export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,fo
  const now=proximity(nowDistance??distance(point,e));
  const intent=e.intent||{x:0,y:0};
  const future=forecastPoint??{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
- const valid=clearLine(e,future,state.arena)&&clearLine(point,future,state.arena);
+ const valid=(forecastVisible??clearLine(e,future,state.arena))&&clearLine(point,future,state.arena);
  const soon=valid?proximity(soonDistance??distance(point,future)):0;
  const intentFactor=e.focus===u.id?1:.75;
  return (.75*now+.25*soon)*intentFactor;
@@ -134,16 +135,20 @@ export function observeEngagement(state,u,enemies){
 // Valid only during a single synchronous target selection. No cross-tick cache.
 function targetContext(state,u,geometry=createTargetGeometry(state)){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
- return {allies,st:stats(u),geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus))};
+ return {allies,st:stats(u),geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings:new Map()};
 }
-export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u)){
+export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
  const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e);
  const isolated=geometry.nearestOther(e,e.owner,e.id,200)/200,nearAllies=geometry.nearestOther(e,u.owner,u.id,250);
  const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allyIds.has(e.focus)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allyFocus.has(e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
- Object.assign(features,standingsFeatures(state,u,e));
- const contributions={};let weighted=0;
- for(const k of METRICS){const v=(w[k]||0)*(features[k]||0);contributions[k]=v;weighted+=v;}
+ // Standings are identical for a given owner throughout one selection.
+ const cache=context.standings;
+ let standing=cache?.get(e.owner);
+ if(!standing){standing=standingsFeatures(state,u,e);cache?.set(e.owner,standing);}
+ Object.assign(features,standing);
+ const contributions=diagnostic?{}:null;let weighted=0;
+ for(const k of METRICS){const v=(w[k]||0)*(features[k]||0);if(contributions)contributions[k]=v;weighted+=v;}
  const restlessness=u.chassis.mods.restless||0;
  const recent=u.lastAttacked===e.id?Math.max(0,1-(state.time-u.lastAttackAt)/3):0;
  const baseTotal=weighted+(u.focus===e.id?.2:0)-Math.min(2.4,.9*restlessness)*recent;
@@ -170,7 +175,9 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
  const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
  situational+=recognition.bonus;
- return {opportunities:recognition.values,total:baseTotal-viabilityPenalty+situational,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
+ const total=baseTotal-viabilityPenalty+situational;
+ if(!diagnostic)return {total,baseTotal:baseTotal+situational,viabilityPenalty};
+ return {opportunities:recognition.values,total,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies,geometry){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
@@ -185,15 +192,15 @@ function selectTarget(state,u,enemies,geometry){
  if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
   let alternate=null,value=-Infinity;
   for(const e of enemies)if(engagementAccess(state,u,e,st)){
-   const score=targetScoreDetails(state,u,e,enemies,context).total;if(score>value){alternate=e;value=score;}
+   const score=targetScoreDetails(state,u,e,enemies,context,false).total;if(score>value){alternate=e;value=score;}
   }
   if(alternate)return alternate;
  }
  let best=null,score=-Infinity;
- const old=current?targetScoreDetails(state,u,current,enemies,context):null;
+ const old=current?targetScoreDetails(state,u,current,enemies,context,false):null;
  const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
  for(const e of enemies){
-  const detail=e===current?old:targetScoreDetails(state,u,e,enemies,context);
+  const detail=e===current?old:targetScoreDetails(state,u,e,enemies,context,false);
   let value=detail.total;
   if(accessibleAlternative&&e===current)value-=.85;
   // Frustration alone should not exchange a stalled pursuit for an equally

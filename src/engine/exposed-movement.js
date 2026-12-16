@@ -14,8 +14,9 @@ export function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement
   movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  const threatStats=enemies.map(e=>({e,es:statsForExposure(e)}));
  const pressureAt=p=>threatStats.reduce((sum,{e,es})=>{
-  const d=distance(e,p);
-  return sum+(attackLine(e,p,arena,es)?Math.max(0,1-d/(es.range+30)):0);
+  const d=distance(e,p),reach=es.range+30;
+  if(reach>0&&d>reach)return sum;
+  return sum+(attackLine(e,p,arena,es)?Math.max(0,1-d/reach):0);
  },0);
  const exposure=pressureAt(u),clearanceAt=clearanceContext(state,u);
  let scoreContext;
@@ -46,11 +47,12 @@ export function resolveExposedPosition(state,u,target,st,enemies,dt,encirclement
  // rather than pretending a move command has solved the physical stall.
  const goal=route?.point||target,heading=Math.atan2(goal.y-u.y,goal.x-u.x);
  let best=null,score=-Infinity;
+ const goalDistance=distance(u,goal);
  for(let i=0;i<16;i++){
   const a=heading+i*Math.PI/8,dir={x:Math.cos(a),y:Math.sin(a)};
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   if(!legal(p))continue;
-  const gain=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
+  const gain=(goalDistance-distance(p,goal))/Math.max(step,.001);
   const traffic=clearanceAt(p,.2);
   const v=(route?gain*2:scoreAt(p))-
    traffic*.11+1.2*(exposure-pressureAt(p));
