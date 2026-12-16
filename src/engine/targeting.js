@@ -174,6 +174,7 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
 }
 function selectTarget(state,u,enemies,geometry){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
+ geometry?.refresh?.();
  const context=targetContext(state,u,geometry),{st}=context;
  const current=enemies.find(e=>e.id===u.focus);
  const committed=u.exposedEngagement;

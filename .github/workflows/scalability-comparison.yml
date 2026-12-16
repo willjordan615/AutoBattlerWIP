@@ -1,11 +1,11 @@
-name: Scalability matched geometry comparison
+name: Scalability live geometry comparison
 on:
   push:
-    branches: ['refactor/scalability-bounded-geometry']
+    branches: ['refactor/scalability-live-geometry']
 permissions:
   contents: read
 concurrency:
-  group: scalability-bounded-geometry
+  group: scalability-live-geometry
   cancel-in-progress: true
 jobs:
   compare:
@@ -19,11 +19,11 @@ jobs:
         with:
           node-version: '22'
       - name: Focused geometry tests
-        run: node --test tests/engine-target-geometry.test.js tests/engine-spatial-grid.test.js tests/engine-movement-cadence.test.js
+        run: node --test tests/engine-target-geometry.test.js tests/engine-live-target-geometry.test.js tests/engine-spatial-grid.test.js tests/engine-movement-cadence.test.js
       - name: Matched original and candidate sweeps
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" fb1b0f753978a41b922bc59c0cec8278e332e01a
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 09958975b7be544b1ffd58866fdc0c02db661ad7
           mkdir -p scalability-artifacts
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/geometry.txt
           for seed in 17 71; do
@@ -31,6 +31,13 @@ jobs:
             node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
           done
           node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,4);assert.equal(b.length,4);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,30);assert.equal(y.samplesCompleted,30);assert.equal(x.warmupCompleted,5);assert.equal(y.warmupCompleted,5);assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
+      - name: Reprofile after E2
+        run: |
+          set -o pipefail
+          for count in 60 120; do
+            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="E2-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
+          done
+          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:

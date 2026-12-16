@@ -4,7 +4,7 @@ import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-import {physicalLineClear,actorClearance} from './navigation.js?v=engine-360-r16';
+import {physicalLineClear,clearanceContext} from './navigation.js?v=engine-360-r16';
 export function cooperativeYield(state,u,goal,{kind='travel',enemies=[]}={}){
  const now=state.time,combat=kind==='combat';
  const key=combat?'combatYield':'travelYield';
@@ -41,7 +41,7 @@ export function cooperativeYield(state,u,goal,{kind='travel',enemies=[]}={}){
 export function combatYieldDirection(state,u,ally,st,dt,scorePosition){
  const r=radiusOf(u)+3,step=st.speed*dt,arena=state.arena;
  if(step<=0)return null;
- const angle=Math.atan2(u.y-ally.y,u.x-ally.x),base=scorePosition(u);
+ const angle=Math.atan2(u.y-ally.y,u.x-ally.x),base=scorePosition(u),clearanceAt=clearanceContext(state,u);
  let best=null;
  for(const off of [0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2]){
   const dir={x:Math.cos(angle+off),y:Math.sin(angle+off)};
@@ -53,7 +53,7 @@ export function combatYieldDirection(state,u,ally,st,dt,scorePosition){
   if(separation<=.1)continue;
   const delta=scorePosition(future)-base;
   if(delta<-.65)continue;
-  const score=separation*3+delta*.7-actorClearance(state,u,point,dt)*.025;
+  const score=separation*3+delta*.7-clearanceAt(point,dt)*.025;
   if(!best||score>best.score)best={...dir,score};
  }
  return best?{x:best.x,y:best.y}:null;

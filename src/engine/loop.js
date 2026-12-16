@@ -9,6 +9,7 @@ import {advanceCastEffects,advanceCast,considerCast,releaseOrphanedWithered,cast
 import {inStasis,castSuppressed} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
+import {createLiveTargetGeometry} from './live-target-geometry.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
@@ -33,7 +34,10 @@ export {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.decisionCadence??={targetTicks:3,movementTicks:3};state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  // Only geometry is shared: focus and intent still update in original order.
- const intentGeometry=createTargetGeometry(state,true);
+ // Dense fights share live nearest-team rows across both deliberation stages.
+ // Full target selections refresh coordinates and membership before using them.
+ const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
+ const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  for(const unit of state.units){
   if(unit.hp<=0)continue;
   const opponents=perceivedOpponents(state,unit);
@@ -45,9 +49,9 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.d
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
-const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;if(inStasis(state,u)){u.move=u.intent=u.moveDecision={x:0,y:0};continue;}const st=stats(u);if(coordinationStacks(u))measure(state,u,'coordinated','activeSeconds',dt);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before){const healed=u.hp-before;if(u.combatStats)u.combatStats.healing=(u.combatStats.healing||0)+healed;measure(state,u,'regen','actualHealing',healed);state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:healed});}}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.cast=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(u.cast&&advanceCast(state,u,attacks)){continue;}if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(!state.exploration&&u.attack&&state.units.some(v=>v.owner!==u.owner&&v.hp>0&&inStasis(state,v)))advanceAttack(state,u,null,st,dt,attacks);if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action');if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
+const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const u of state.units){if(u.hp<=0)continue;u.stateTime=state.time;if(inStasis(state,u)){u.move=u.intent=u.moveDecision={x:0,y:0};continue;}const st=stats(u);if(coordinationStacks(u))measure(state,u,'coordinated','activeSeconds',dt);if(u.chassis.passives.includes('regen')){const before=u.hp;u.hp=Math.min(u.maxHp,u.hp+2*dt);if(u.hp>before){const healed=u.hp-before;if(u.combatStats)u.combatStats.healing=(u.combatStats.healing||0)+healed;measure(state,u,'regen','actualHealing',healed);state.visualEvents.push({kind:'heal',ability:'regen',targetId:u.id,owner:u.owner,x:u.x,y:u.y,value:healed});}}u.cd-=dt;if(u.interceptHold){const source=state.units.find(e=>e.id===u.interceptHold.sourceId);if(source?.hp>0&&source.attack?.phase==='windup'&&source.attack.interceptorId===u.id){u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};u.holdingPosition=true;continue;}delete u.interceptHold;u.holdingPosition=false;}if(u.ricochetStunUntil>state.time){u.cast=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};continue;}const enemies=perceivedOpponents(state,u);if(u.cast&&advanceCast(state,u,attacks)){continue;}if(isShambler(u)){stepShambler(state,u,st,enemies,dt,attacks);continue;}if(!enemies.length){if(!state.exploration&&u.attack&&state.units.some(v=>v.owner!==u.owner&&v.hp>0&&inStasis(state,v)))advanceAttack(state,u,null,st,dt,attacks);if(state.exploration){if(u.attack)advanceAttack(state,u,null,st,dt,attacks);exploreWithoutTarget(state,u,st,dt);}continue;}let t=chooseTarget(state,u,enemies,'action',liveGeometry||undefined);if(!t)continue;u.focus=t.id;const awareness=tacticalAssessment(state,u,t,st,enemies);
  reactToThreat(state,u,t,st,awareness);
- if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;}
+ if(u.revisedMobilityAt===state.time){t=chooseTarget(state,u,enemies,'utility',liveGeometry||undefined)||t;u.focus=t.id;}
  const activeStats=stats(u);
  if(considerCast(state,u,t,activeStats,enemies,awareness))continue;
  if(state.moduleTelemetry){if(u.rallyUntil>state.time){const source=state.units.find(a=>a.id===u.rallySource);if(source)measure(state,source,'rally','allyBuffSeconds',dt);}if(u.chassis.mods.resolve&&u.effects?.slowUntil>state.time){measure(state,u,'resolve','slowActiveSeconds',dt);measure(state,u,'resolve','slowFractionSecondsAvoided',Math.min(.45,u.effects.slowStrength||0)*resolveResistance(u)*dt);}for(const key of ['fortify','steadfast','anchor'])if(u[key+'Until']>state.time)measure(state,u,key,'activeSeconds',dt);}
@@ -71,7 +75,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  // windup. Other utility actions retain their normal cooldown window.
  if(opportunitiesEnabled(state,u,'mobility')&&!tacticalPause&&!u.attack&&!retreating&&inRange&&u.cd<=0&&activeStats.flank&&!(u.followthroughCommit?.until>state.time-dt)){
   if(utilityMove(state,u,t,activeStats,dt,enemies,{...awareness,opportunityBeforeAttack:true})){
-   t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
+   t=chooseTarget(state,u,enemies,'utility',liveGeometry||undefined)||t;u.focus=t.id;
    d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   }
  }
@@ -80,7 +84,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
  // Committed attacks reduce movement; only an emergency Dodge can cancel windup.
  const committing=u.followthroughCommit?.until>state.time-dt;
  if(!tacticalPause&&!u.attack&&!retreating&&!committing&&utilityMove(state,u,t,activeStats,dt,enemies,awareness)&&u.revisedMobilityAt===state.time){
-  t=chooseTarget(state,u,enemies,'utility')||t;u.focus=t.id;
+  t=chooseTarget(state,u,enemies,'utility',liveGeometry||undefined)||t;u.focus=t.id;
   d=distance(u,t);visible=attackLine(u,t,state.arena,activeStats);inRange=d<=activeStats.range&&visible;
   if(!u.flankBonusPending&&inRange&&!terrainRecoveryActive(state,u,t)&&u.cd<=0)startAttack(state,u,t);
  }

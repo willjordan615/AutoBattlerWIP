@@ -1,7 +1,7 @@
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
 import {terrainLayers,terrainRouteCost,terrainLayer,runtimeTerrainLayers} from './terrain.js?v=engine-360-r16';
-import {stats} from './stats.js?v=engine-360-r16';
+import {stats,speedOf} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 
@@ -122,32 +122,38 @@ export function clearanceContext(state,u){
  for(const other of state.units){
   if(other===u||other.hp<=0)continue;
   const intent=other.intent||{x:0,y:0};
-  rows.push({other,intent,speed:stats(other).speed,radius:radiusOf(other),weight:other.owner===u.owner?1.3:1});
+  rows.push({other,intent,speed:speedOf(other),radius:radiusOf(other),weight:other.owner===u.owner?1.3:1});
  }
+ const maxRadius=rows.reduce((max,r)=>Math.max(max,r.radius),0);
  const projections=new Map();
  return pointPressure;
  function pointPressure(point,seconds=0){
   let view=projections.get(seconds);
   if(!view){
    const points=rows.map(({other,intent,speed})=>({x:other.x+intent.x*speed*seconds,y:other.y+intent.y*speed*seconds}));
-   const maxRadius=rows.reduce((max,r)=>Math.max(max,r.radius),0);
    const grid=rows.length>=24&&points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))&&Number.isFinite(maxRadius)?createSpatialGrid(points):null;
    view={points,grid,maxRadius};projections.set(seconds,view);
   }
   let pressure=0;
-  const add=i=>{const r=rows[i],gap=distance(point,view.points[i])-radius-r.radius-5;if(gap<25)pressure+=Math.max(0,25-gap)*r.weight;};
+  const add=i=>{const r=rows[i],p=view.points[i],bound=radius+r.radius+31;
+   const dx=Math.abs(point.x-p.x),dy=Math.abs(point.y-p.y);
+   if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>bound||dy>bound))return;
+   const gap=distance(point,p)-radius-r.radius-5;if(gap<25)pressure+=Math.max(0,25-gap)*r.weight;};
   if(view.grid&&Number.isFinite(radius))for(const i of view.grid.query(point,radius+view.maxRadius+30))add(i);
   else for(let i=0;i<rows.length;i++)add(i);
   return pressure;
  }
 }
 export function actorClearance(state,u,point,seconds=0){
- let pressure=0;
+ let pressure=0;const radius=radiusOf(u);
  for(const other of state.units){
   if(other===u||other.hp<=0)continue;
-  const intent=other.intent||{x:0,y:0},speed=stats(other).speed;
+  const intent=other.intent||{x:0,y:0},speed=speedOf(other);
   const projected={x:other.x+intent.x*speed*seconds,y:other.y+intent.y*speed*seconds};
-  const gap=distance(point,projected)-radiusOf(u)-radiusOf(other)-5;
+  const otherRadius=radiusOf(other),limit=radius+otherRadius+31;
+  const dx=Math.abs(point.x-projected.x),dy=Math.abs(point.y-projected.y);
+  if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>limit||dy>limit))continue;
+  const gap=distance(point,projected)-radius-otherRadius-5;
   if(gap<25)pressure+=Math.max(0,25-gap)*(other.owner===u.owner?1.3:1);
  }
  return pressure;

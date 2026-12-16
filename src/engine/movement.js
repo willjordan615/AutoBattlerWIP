@@ -2,7 +2,7 @@
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {movementLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
-import {actorClearance,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=engine-360-r16';
+import {actorClearance,clearanceContext,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {cooperativeEngagement,positionScore,positionScoreContext,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks} from './stats.js?v=engine-360-r16';
@@ -46,12 +46,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const len=distance(u,action.point),scale=Math.min(1,len/Math.max(.001,step));
    if(len>1e-6){
     const angle=Math.atan2(action.point.y-u.y,action.point.x-u.x);
-    let best=null;
+    let best=null;const clearanceAt=clearanceContext(state,u);
     for(const off of [0,.25,-.25,.5,-.5,.9,-.9]){
      const dir={x:Math.cos(angle+off)*scale,y:Math.sin(angle+off)*scale};
      const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
      if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r||!physicalLineClear(u,p,arena,r,true))continue;
-     const score=(len-distance(p,action.point))/Math.max(.001,step)*3-actorClearance(state,u,p,dt)*.035;
+     const score=(len-distance(p,action.point))/Math.max(.001,step)*3-clearanceAt(p,dt)*.035;
      if(!best||score>best.score)best={...dir,score};
     }
     if(best)return {x:best.x,y:best.y};
@@ -64,7 +64,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const waypoint=u.navigation?.path?.[0]||u.localEscape?.point||target;
   const ally=cooperativeYield(state,u,waypoint,{kind:'combat',enemies});
   if(ally){
-   const direction=combatYieldDirection(state,u,ally,st,dt,p=>positionScore(state,u,target,p,st,enemies,encirclement)-2*Math.max(0,encirclementRisk(encirclement,p)-currentRisk));
+   const context=positionScoreContext(state,u,enemies);
+   const direction=combatYieldDirection(state,u,ally,st,dt,p=>positionScore(state,u,target,p,st,enemies,encirclement,context)-2*Math.max(0,encirclementRisk(encirclement,p)-currentRisk));
    if(direction){u.localEscape=null;u.navProgress=null;measure(state,u,'navigation','combatYieldFrames');return direction;}
   }
  }else u.combatYield=null;
@@ -135,7 +136,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const points=engagementPoints(u,target,st,{dense:true});
   // Include an approach close to the target for melee against obstacles.
   points.push({x:target.x,y:target.y});
-  let chosen=null,best=-Infinity;
+  let chosen=null,best=-Infinity;const context=positionScoreContext(state,u,enemies);
   for(const p of points){
    if(p.x<20+r||p.x>700-r||p.y<20+r||p.y>500-r)continue;
    if(terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r+1,o)))continue;
@@ -146,7 +147,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const length=arena.terrain?.length?navigationCost(u,route,arena):route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
    // Distance is meaningful to avoid massive detours; a clear firing line
    // and tactical positioning still determine the final destination.
-   const score=positionScore(state,u,target,p,st,enemies,encirclement)-length*.008;
+   const score=positionScore(state,u,target,p,st,enemies,encirclement,context)-length*.008;
    if(score>best){best=score;chosen={targetId:target.id,targetPosition:{x:target.x,y:target.y},destination:p,path:route}}
   }
   if(chosen){nav=chosen;u.navigation=nav;u.navProgress={time:state.time,best:remaining(nav),failures:0}}
@@ -171,11 +172,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    // forward instruction. Different unit IDs break symmetric traffic jams.
    const options=[side,side+Math.PI,heading+sign*2.2,heading-sign*2.2];
    let bestEscape=null,bestEscapeScore=-Infinity;
+   const context=positionScoreContext(state,u,enemies),clearanceAt=clearanceContext(state,u);
    for(const a of options){
     const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,700-r),
              y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,500-r)};
     if(!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
-     const score=positionScore(state,u,target,p,st,enemies,encirclement)-actorClearance(state,u,p,.25)*.05-distance(p,target)*.012;
+     const score=positionScore(state,u,target,p,st,enemies,encirclement,context)-clearanceAt(p,.25)*.05-distance(p,target)*.012;
      if(score>bestEscapeScore){bestEscapeScore=score;bestEscape=p;}
     }
    }
@@ -188,7 +190,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    &&movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  };
  const steer=(goal,committed=false)=>{
-  const context=committed?null:positionScoreContext(state,u,enemies);
+  const context=committed?null:positionScoreContext(state,u,enemies),clearanceAt=clearanceContext(state,u);
   const angle=Math.atan2(goal.y-u.y,goal.x-u.x);
   const scale=routeAppraisalEnabled(state)?Math.min(1,distance(u,goal)/Math.max(.001,step)):1;
   const offsets=[0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2,1.57,-1.57,2.35,-2.35,Math.PI];
@@ -198,7 +200,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    if(!valid(dir))continue;
    const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
    const forward=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
-   const pressure=actorClearance(state,u,p,dt*.8);
+   const pressure=clearanceAt(p,dt*.8);
    // Keep forward movement dominant except when immediately colliding.
    const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,encirclement,context)*.02);
    if(score>best){best=score;selected={...dir,score}}
