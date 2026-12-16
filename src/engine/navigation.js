@@ -72,7 +72,18 @@ function terrainGraph(arena,r){
  ].filter(p=>inBounds(p,r)&&obstacles.every(o=>!rectHit(p.x,p.y,r+(tagged?0:1),o)));
  const nodes=tagged?corners.filter((p,i)=>corners.findIndex(q=>p.x===q.x&&p.y===q.y)===i):corners;
  const links=nodes.map((p,i)=>nodes.map((q,j)=>i!==j&&legal(p,q)));
- const graph={nodes,links,legal,cost,weighted,obstacles,tagged};
+ const edgeCosts=new Map();
+ const staticCost=(i,j,weight)=>{
+  let table=edgeCosts.get(weight);
+  if(!table){
+   if(edgeCosts.size>=4)edgeCosts.delete(edgeCosts.keys().next().value);
+   table=new Map();edgeCosts.set(weight,table);
+  }
+  const key=i*nodes.length+j;
+  if(!table.has(key))table.set(key,cost(nodes[i],nodes[j],weight));
+  return table.get(key);
+ };
+ const graph={nodes,links,legal,cost,staticCost,weighted,obstacles,tagged};
  if(entry.radii.size>=8)entry.radii.delete(entry.radii.keys().next().value);
  entry.radii.set(r,graph);
  return graph;
@@ -86,7 +97,7 @@ export function navigationPath(start,end,arena,r,options=0){
  if(!Number.isFinite(viaPenalty)||viaPenalty<0||!Number.isFinite(damageWeight)||damageWeight<0)throw new RangeError('Invalid navigation cost');
  if(!arena.terrain?.length&&arena.navigationMode!=='exact'&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
  const graph=terrainGraph(arena,r);
- const {nodes:corners,links,legal,cost,weighted,obstacles,tagged}=graph;
+ const {nodes:corners,links,legal,cost,staticCost,weighted,obstacles,tagged}=graph;
  if(tagged&&(!inBounds(start,r)||!inBounds(end,r)||
   obstacles.some(o=>rectHit(start.x,start.y,r,o)||rectHit(end.x,end.y,r,o))))return null;
  const direct=legal(start,end,true);
@@ -101,7 +112,8 @@ export function navigationPath(start,end,arena,r,options=0){
    if(seen[j])continue;
    const connected=at===0?legal(nodes[at],nodes[j],true):j===n-1?legal(nodes[at],end):links[at-1][j-1];
    if(!connected)continue;
-   const candidate=dist[at]+cost(nodes[at],nodes[j],damageWeight)+(at===0&&j!==n-1?viaPenalty:0);
+   const edge=at!==0&&j!==n-1?staticCost(at-1,j-1,damageWeight):cost(nodes[at],nodes[j],damageWeight);
+   const candidate=dist[at]+edge+(at===0&&j!==n-1?viaPenalty:0);
    if(candidate<dist[j]){dist[j]=candidate;prev[j]=at}
   }
  }

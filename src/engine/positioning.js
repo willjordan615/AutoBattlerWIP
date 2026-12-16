@@ -51,6 +51,7 @@ export function encirclementRisk(context,point){
   incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
  }
  let risk=0;
+ const finiteIncoming=incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.pressure));
  for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
   const a=incoming[i],b=incoming[j];
   if(a.owner===b.owner)continue;
@@ -59,7 +60,7 @@ export function encirclementRisk(context,point){
   const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
   risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
   // A saturated maximum cannot be improved by any other valid pair.
-  if(risk===1){i=incoming.length;break;}
+  if(risk===1&&finiteIncoming){i=incoming.length;break;}
  }
  if(!risk)return 0;
  // Close, visible allies partially mitigate exposure, never erase it.
@@ -119,7 +120,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   threat+=exposure*es.damage/25*aimed;
   approachingThreat+=(soon<now-3?Math.max(0,1-soon/Math.max(90,es.range+80))*.65:0)*es.damage/25;
   // The enemy-to-forecast terrain line is identical for every candidate.
-  if(!(now>Math.max(1,es.range)&&soon>Math.max(1,es.range))&&e.hp>0){
+  if(!(now>Math.max(1,es.range)&&soon>Math.max(1,es.range))&&!(e.hp<=0)){
    if(row.forecastVisible===undefined)row.forecastVisible=clearLine(e,future,state.arena);
    pressure+=encounterPressure(state,u,point,e,es,now,soon,future,row.forecastVisible);
   }

@@ -93,6 +93,7 @@ export function terrainRouteCost(a,b,regions,{damageWeight=2}={}){
  finite(damageWeight,'damageWeight');
  const length=Math.hypot(b.x-a.x,b.y-a.y);
  if(!length)return 0;
+ if(!regions.length)return length*1*(1+damageWeight*0/12)/Math.max(.01,1);
  const cuts=[0,1],overlaps=[];
  for(const region of regions){
   if(region.speedMultiplier===1&&!region.damagePerSecond)continue;
