@@ -6,6 +6,7 @@ import {opportunityTargetBonus,opportunitiesEnabled} from './opportunity-recogni
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
+import {workloadPolicy,shortlistTargets,quietApproach,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
 
@@ -133,13 +134,14 @@ export function observeEngagement(state,u,enemies){
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
 // Valid only during a single synchronous target selection. No cross-tick cache.
-function targetContext(state,u,geometry=createTargetGeometry(state)){
+function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
- return {allies,st:stats(u),geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings:new Map()};
+ const statsFor=intel?.statsFor||stats;
+ return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings:new Map()};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
- const d=distance(u,e),ratio=healthFraction(e),enemyStats=stats(e);
+ const d=distance(u,e),ratio=healthFraction(e),enemyStats=(context.statsFor||stats)(e);
  const isolated=geometry.nearestOther(e,e.owner,e.id,200)/200,nearAllies=geometry.nearestOther(e,u.owner,u.id,250);
  const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allyIds.has(e.focus)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allyFocus.has(e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
  // Standings are identical for a given owner throughout one selection.
@@ -179,10 +181,10 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  if(!diagnostic)return {total,baseTotal:baseTotal+situational,viabilityPenalty};
  return {opportunities:recognition.values,total,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
-function selectTarget(state,u,enemies,geometry){
+function selectTarget(state,u,enemies,geometry,stage,intel){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
  geometry?.refresh?.();
- const context=targetContext(state,u,geometry),{st}=context;
+ const context=targetContext(state,u,geometry,intel),{st}=context;
  const current=enemies.find(e=>e.id===u.focus);
  const committed=u.exposedEngagement;
  if(committed?.until>state.time){
@@ -199,7 +201,10 @@ function selectTarget(state,u,enemies,geometry){
  let best=null,score=-Infinity;
  const old=current?targetScoreDetails(state,u,current,enemies,context,false):null;
  const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
- for(const e of enemies){
+ // Taunts, utility retargets and exposed recovery always remain exhaustive.
+ const workload=['intent','action'].includes(stage)&&!exposedIdleUrgent(state,u)&&!(u.exposedEngagement?.until>state.time)&&!(u.tauntedUntil>state.time)?workloadPolicy(state,u):null;
+ const finalists=shortlistTargets(state,u,enemies,context,workload);
+ for(const e of finalists){
   const detail=e===current?old:targetScoreDetails(state,u,e,enemies,context,false);
   let value=detail.total;
   if(accessibleAlternative&&e===current)value-=.85;
@@ -227,9 +232,13 @@ function selectTarget(state,u,enemies,geometry){
 // Per-stage offsets distribute work; live eligibility and emergency reactions
 // remain on every engine tick. A utility retarget always fully evaluates.
 export function shouldRefreshTarget(state,u,enemies,stage,current){
- const policy=state.decisionCadence,interval=policy?.targetTicks;
+ const policy=state.decisionCadence;let interval=policy?.targetTicks;
  if(!Number.isInteger(interval)||interval<2||interval>30||policy.owners&&!policy.owners.includes(u.owner)||!['intent','action'].includes(stage))return true;
  if(!current||current.hp<=0||current.owner===u.owner||current.stasisUntil>state.time||u.tauntedUntil>state.time||u.exposedEngagement?.until>state.time||exposedIdleUrgent(state,u))return true;
+ const adaptive=workloadPolicy(state,u);
+ if(adaptive&&quietApproach(state,u,current,stats(u),enemies,0,adaptive)){
+  interval=Math.max(interval,adaptive.travelTargetTicks);workloadCount(state,'quietTargetChecks');
+ }
  const offset=stage==='action'?Math.floor(interval/2):0;
  if(((state.tick+u.id+offset)%interval+interval)%interval===0)return true;
  // Do not defer a legal attack merely to keep a stale inaccessible target.
@@ -239,11 +248,11 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
 }
 
 // Diagnostic wrapper preserves tie order and taunt.
-export function chooseTarget(state,u,enemies,stage='direct',geometry){
+export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
  const refresh=shouldRefreshTarget(state,u,enemies,stage,current);
- const selected=refresh?selectTarget(state,u,enemies,geometry):current;
+ const selected=refresh?selectTarget(state,u,enemies,geometry,stage,intel):current;
  if(state.decisionCadence?.targetTicks>1&&(!state.decisionCadence.owners||state.decisionCadence.owners.includes(u.owner))&&['intent','action'].includes(stage)){
   const counters=state.decisionCadenceCounts||={full:0,retained:0};
   counters[refresh?'full':'retained']++;

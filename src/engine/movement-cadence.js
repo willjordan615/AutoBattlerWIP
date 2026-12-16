@@ -1,6 +1,7 @@
 // Deterministic free-movement cadence. This does not skip route handling,
 // recovery, utilities, attack timing or physical validation.
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
+import {adaptiveMovementInterval,workloadPolicy,workloadCount} from './workload-policy.js?v=engine-360-r16';
 export function movementCadenceActive(state,u){
  const p=state.decisionCadence,n=p?.movementTicks;
  return Number.isInteger(n)&&n>=2&&n<=3&&(!p.owners||p.owners.includes(u.owner));
@@ -13,7 +14,9 @@ export function movementCadenceFrame({state,u,target,st,terrainBlocked,hasGoal,c
 export function retainedLocalDirection(args,frame){
  const {state,u,target,st,valid,exposed,recovering,frustration,step}=args;
  if(!movementCadenceActive(state,u))return null;
- const n=state.decisionCadence.movementTicks,old=u.localCadence;
+ const base=state.decisionCadence.movementTicks;
+ const n=workloadPolicy(state,u)?adaptiveMovementInterval(args,base):base,old=u.localCadence;
+ if(n>base)workloadCount(state,'quietMoveChecks');
  if(!old||((state.tick+u.id)%n+n)%n===0||old.lastTick!==state.tick-1||
   state.tick-old.frame.tick>=n||exposed||recovering||frustration>=.65||
   u.tauntedUntil>state.time||u.revisedMobilityAt===state.time)return null;

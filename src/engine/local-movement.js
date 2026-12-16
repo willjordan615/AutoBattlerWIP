@@ -3,6 +3,7 @@ import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
+import {workloadPolicy,adaptiveMovementInterval,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './movement-cadence.js?v=engine-360-r16';
 
 export function chooseLocalMovement(args){
@@ -16,7 +17,10 @@ export function chooseLocalMovement(args){
  // immediate overlaps and do not trigger expensive global replanning.
  const angle=Math.atan2(target.y-u.y,target.x-u.x);
  const candidates=[{x:0,y:0}];
- for(let i=0;i<16;i++){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
+ const policy=workloadPolicy(state,u),base=state.decisionCadence?.movementTicks||3;
+ const stride=policy?.coarse&&adaptiveMovementInterval(args,base)>base?2:1;
+ if(policy){workloadCount(state,'movementSweeps');workloadCount(state,'movementCandidates',1+16/stride);if(stride>1)workloadCount(state,'coarseSweeps');}
+ for(let i=0;i<16;i+=stride){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
  const holdValue=(recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
  const positionContext=positionScoreContext(state,u,enemies);
