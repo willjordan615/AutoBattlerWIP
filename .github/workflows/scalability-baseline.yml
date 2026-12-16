@@ -1,0 +1,43 @@
+name: Engine scalability baseline
+on:
+  push:
+    branches: ['performance/scalability-profile']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: engine-scalability-profile
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify benchmark fixtures
+        run: node --test tests/scalability-benchmark.test.js
+      - name: Population sweep
+        run: |
+          mkdir -p scalability-artifacts
+          set -o pipefail
+          for seed in 17 71; do
+            node scripts/scalability-benchmark.js --counts=12,24,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=20000 | tee "scalability-artifacts/full-$seed.jsonl"
+          done
+          node scripts/scalability-benchmark.js --counts=60,120,240 --seed=17 --policy=mixed --warmup=5 --ticks=30 --budget-ms=20000 | tee scalability-artifacts/mixed-17.jsonl
+      - name: CPU profiles
+        run: |
+          set -o pipefail
+          for count in 12 60 120; do
+            node --cpu-prof --cpu-prof-dir=scalability-artifacts --cpu-prof-name="full-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --warmup=3 --ticks=45 --budget-ms=15000 | tee "scalability-artifacts/profile-$count.jsonl"
+          done
+          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scalability-baseline
+          path: scalability-artifacts/
+          retention-days: 30
+          if-no-files-found: warn
