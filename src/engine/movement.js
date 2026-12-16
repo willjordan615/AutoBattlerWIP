@@ -4,7 +4,7 @@ import {radiusOf} from './config.js?v=engine-360-r16';
 import {movementLine,distance,rectHit,clamp,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {actorClearance,navigationPath,navigationCost,physicalLineClear,recoverClearance} from './navigation.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
-import {cooperativeEngagement,positionScore,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
+import {cooperativeEngagement,positionScore,positionScoreContext,holdingOpportunity,encirclementContext,encirclementRisk} from './positioning.js?v=engine-360-r16';
 import {coordinationStacks} from './stats.js?v=engine-360-r16';
 import {engagementPenalty,engagementAccess,exposedAt,exposedIdleUrgent} from './targeting.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
@@ -188,6 +188,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    &&movementLine(u,p,arena,0)&&terrainLayer(arena,'voluntary').every(o=>!rectHit(p.x,p.y,r,o));
  };
  const steer=(goal,committed=false)=>{
+  const context=committed?null:positionScoreContext(state,u,enemies);
   const angle=Math.atan2(goal.y-u.y,goal.x-u.x);
   const scale=routeAppraisalEnabled(state)?Math.min(1,distance(u,goal)/Math.max(.001,step)):1;
   const offsets=[0,.22,-.22,.45,-.45,.8,-.8,1.2,-1.2,1.57,-1.57,2.35,-2.35,Math.PI];
@@ -199,7 +200,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const forward=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
    const pressure=actorClearance(state,u,p,dt*.8);
    // Keep forward movement dominant except when immediately colliding.
-   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,encirclement)*.02);
+   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,encirclement,context)*.02);
    if(score>best){best=score;selected={...dir,score}}
   }
   return selected;

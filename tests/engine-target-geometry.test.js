@@ -26,3 +26,14 @@ test('nearest facts handle equal distances, duplicate IDs, singletons and exclud
  assert.equal(f.nearestOther(target,0,2,200),0);
  assert.equal(f.nearestOther(target,1,3,200),200);
 });
+
+test('axis pruning retains exact minima for distant, tied and nonfinite candidates',()=>{
+ const target={x:0,y:0},units=[{id:0,owner:0,hp:1,x:3,y:4},{id:1,owner:0,hp:1,x:5,y:0},{id:2,owner:0,hp:1,x:1e100,y:1e100},{id:3,owner:0,hp:1,x:0,y:0},{id:4,owner:0,hp:1,x:NaN,y:2}];
+ for(const group of [units.slice(0,4),units]){
+  const geometry=createTargetGeometry({units:group});
+  for(const a of group){
+   const expected=Math.min(...group.filter(b=>b.id!==a.id).map(b=>distance(b,target)));
+   assert.equal(geometry.nearestOther(target,0,a.id,200),expected);
+  }
+ }
+});

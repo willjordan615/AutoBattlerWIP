@@ -14,7 +14,15 @@ export function createTargetGeometry(state,shared=false){
   // per-target cache unless the whole stationary intent pass shares it.
   if(!shared){
    let nearest=Infinity,found=false;
-   for(const a of team(owner))if(a.id!==excludedId){found=true;nearest=Math.min(nearest,distance(a,target));}
+   for(const a of team(owner))if(a.id!==excludedId){
+    found=true;
+    // Euclidean distance cannot be less than either axis separation.
+    // Only discard finite candidates that cannot improve the current min;
+    // retain Math.hypot for every candidate that could win (including NaN).
+    const dx=Math.abs(a.x-target.x),dy=Math.abs(a.y-target.y);
+    if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>nearest||dy>nearest))continue;
+    nearest=Math.min(nearest,distance(a,target));
+   }
    return found?nearest:fallback;
   }
   let byOwner=cache.get(target);
