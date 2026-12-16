@@ -20,6 +20,7 @@ export function chooseLocalMovement(args){
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
  const holdValue=(recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
  const positionContext=positionScoreContext(state,u,enemies);
+ const targetDistance=distance(u,target),recoveryDistance=recovering?distance(u,u.terrainRecovery):0;
  const clearance=clearanceContext(state,u);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
@@ -29,7 +30,7 @@ export function chooseLocalMovement(args){
   if(frustration<.65||holdValue>0||u.attack||(!dir.x&&!dir.y))return 0;
   const look={x:clamp(u.x+dir.x*st.speed*.45,20+r,700-r),y:clamp(u.y+dir.y*st.speed*.45,20+r,500-r)};
   const q=movementLine(u,look,arena,r)||physicalLineClear(u,look,arena,r,true)?look:p;
-  const gain=(distance(u,target)-distance(q,target))/Math.max(1,st.speed*.45);
+  const gain=(targetDistance-distance(q,target))/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
   const safetyCost=Math.max(0,encirclementRisk(encirclement,q)-currentRisk)*Math.min(2,safety);
   const tacticalDelta=positionScore(state,u,target,q,st,enemies,encirclement,positionContext)-localScore;
@@ -41,7 +42,7 @@ export function chooseLocalMovement(args){
   if((dir.x||dir.y)&&!valid(dir))continue;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const pressure=clearance(p,dt*.8);
-  const progress=distance(u,target)-distance(p,target);
+  const progress=targetDistance-distance(p,target);
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.
   let projectedRisk=currentRisk;
@@ -53,7 +54,7 @@ export function chooseLocalMovement(args){
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*(currentRisk-projectedRisk)
-    +(recovering?.6*(distance(p,u.terrainRecovery)-distance(u,u.terrainRecovery)):0)
+    +(recovering?.6*(distance(p,u.terrainRecovery)-recoveryDistance):0)
     +viabilityLookahead(dir,p,localScore);
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8)best={...dir,score};

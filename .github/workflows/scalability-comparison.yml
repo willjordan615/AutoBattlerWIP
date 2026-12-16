@@ -1,16 +1,16 @@
-name: Scalability live geometry comparison
+name: Scalability batch 1 exact comparison
 on:
   push:
-    branches: ['refactor/scalability-live-geometry']
+    branches: ['refactor/scalability-exact-batch']
 permissions:
   contents: read
 concurrency:
-  group: scalability-live-geometry
+  group: scalability-exact-batch
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,19 +23,20 @@ jobs:
       - name: Matched original and candidate sweeps
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 09958975b7be544b1ffd58866fdc0c02db661ad7
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 3464716a942d5c7741d3f507e623dc5073091edd
           mkdir -p scalability-artifacts
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/geometry.txt
+          node scripts/verify-exact-batch.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/target-route.txt
           for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,24,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
           done
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,4);assert.equal(b.length,4);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,30);assert.equal(y.samplesCompleted,30);assert.equal(x.warmupCompleted,5);assert.equal(y.warmupCompleted,5);assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
-      - name: Reprofile after E2
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,5);assert.equal(b.length,5);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,30);assert.equal(y.samplesCompleted,30);assert.equal(x.warmupCompleted,5);assert.equal(y.warmupCompleted,5);assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
+      - name: Reprofile after batch 1
         run: |
           set -o pipefail
           for count in 60 120; do
-            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="E2-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
+            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="batch1-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
           done
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
