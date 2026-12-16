@@ -2,7 +2,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Experimental movement evaluator; retain original production evaluator until a policy is selected.
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
 import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
-import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk} from './positioning.js?v=engine-360-r16';
+import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,boundMovementScoreContexts} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
@@ -27,7 +27,11 @@ export function chooseWorkloadMovement(args){
  for(let i=0;i<16;i+=stride){const a=angle+i*Math.PI/8;candidates.push({x:Math.cos(a),y:Math.sin(a)})}
  const riskSensitivity=clamp(safety,0,1)*currentRisk;
  const holdValue=(recovering?0:holdingOpportunity(state,u,target,st,enemies))*(1-.9*riskSensitivity);
- const positionContext=positionScoreContext(state,u,enemies);
+ // Every candidate and legal lookahead lies inside this conservative square.
+ const travel=Math.max(Math.abs(step),Math.abs(st.speed*.85),Math.abs(st.speed*.45));
+ const shift=Math.max(Math.abs(clamp(u.x,20+r,arenaRight(arena)-r)-u.x),Math.abs(clamp(u.y,20+r,arenaBottom(arena)-r)-u.y));
+ const scoped=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),encirclement);
+ const positionContext=scoped.position,localEncirclement=scoped.encirclement;
  const targetDistance=distance(u,target),recoveryDistance=recovering?distance(u,u.terrainRecovery):0;
  const clearance=clearanceContext(state,u);
  const audit=state.decisionAudit;
@@ -40,8 +44,8 @@ export function chooseWorkloadMovement(args){
   const q=movementLine(u,look,arena,r)||physicalLineClear(u,look,arena,r,true)?look:p;
   const gain=(targetDistance-distance(q,target))/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
-  const safetyCost=Math.max(0,encirclementRisk(encirclement,q)-currentRisk)*Math.min(2,safety);
-  const tacticalDelta=positionScore(state,u,target,q,st,enemies,encirclement,positionContext)-localScore;
+  const safetyCost=Math.max(0,encirclementRisk(localEncirclement,q)-currentRisk)*Math.min(2,safety);
+  const tacticalDelta=positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext)-localScore;
   const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
@@ -58,9 +62,9 @@ export function chooseWorkloadMovement(args){
   let projectedRisk=currentRisk;
   if(encirclement&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
-   projectedRisk=encirclementRisk(encirclement,movementLine(u,look,arena,r)?look:p);
+   projectedRisk=encirclementRisk(localEncirclement,movementLine(u,look,arena,r)?look:p);
   }
-  const localScore=positionScore(state,u,target,p,st,enemies,encirclement,positionContext);
+  const localScore=positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*(currentRisk-projectedRisk)
