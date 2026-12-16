@@ -16,6 +16,8 @@ import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {deliberateManeuver,maneuverProfile} from './deliberate-maneuver.js?v=engine-360-r16';
 import {chooseLocalMovement} from './local-movement.js?v=engine-360-r16';
+import {chooseWorkloadMovement} from './workload-movement.js?v=engine-360-r16';
+import {workloadPolicy} from './workload-policy.js?v=engine-360-r16';
 export {deliberateManeuver} from './deliberate-maneuver.js?v=engine-360-r16';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
@@ -291,5 +293,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    return maneuver.direction;
   }
  }
- return chooseLocalMovement({state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed});
+ const args={state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed};
+ if(workloadPolicy(state,u))return chooseWorkloadMovement(args);
+ return chooseLocalMovement(args);
 }

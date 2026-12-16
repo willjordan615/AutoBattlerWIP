@@ -1,16 +1,16 @@
-name: Scalability batch 1 exact comparison
+name: Scalability batch 2 workload evaluation
 on:
   push:
-    branches: ['refactor/scalability-exact-batch']
+    branches: ['feature/scalability-intelligent-batch']
 permissions:
   contents: read
 concurrency:
-  group: scalability-exact-batch
+  group: scalability-intelligent-batch
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,31 +18,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Focused geometry tests
-        run: node --test tests/engine-target-geometry.test.js tests/engine-live-target-geometry.test.js tests/engine-spatial-grid.test.js tests/engine-movement-cadence.test.js
-      - name: Matched original and candidate sweeps
+      - name: Focused workload and cadence tests
+        run: node --test tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/scalability-benchmark.test.js
+      - name: Matched performance sweeps and unchanged-default verification
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 3464716a942d5c7741d3f507e623dc5073091edd
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 0aa727edcb910e944a113b0728d82edd84344de2
           mkdir -p scalability-artifacts
-          node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/geometry.txt
-          node scripts/verify-exact-batch.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/target-route.txt
           for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,24,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/original-$seed.jsonl"
+            for mode in default conservative balanced aggressive dense denseFast; do
+              node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/$mode-$seed.jsonl"
+            done
           done
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,5);assert.equal(b.length,5);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,30);assert.equal(y.samplesCompleted,30);assert.equal(x.warmupCompleted,5);assert.equal(y.warmupCompleted,5);assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
-      - name: Reprofile after batch 1
-        run: |
-          set -o pipefail
-          for count in 60 120; do
-            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="batch1-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
-          done
-          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=p=>fs.readFileSync("scalability-artifacts/"+p+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("original-"+seed),base=read("default-"+seed);assert.equal(old.length,4);assert.equal(base.length,4);for(let i=0;i<4;i++){assert.equal(old[i].fingerprint,base[i].fingerprint);assert.deepEqual(old[i].decisionCadenceCounts,base[i].decisionCadenceCounts);assert.deepEqual(old[i].movementCadenceCounts,base[i].movementCadenceCounts);}for(const mode of ["default","conservative","balanced","aggressive","dense","denseFast"]){const rows=read(mode+"-"+seed);assert.equal(rows.length,4);for(let i=0;i<4;i++){const x=base[i],y=rows[i];assert.equal(x.count,y.count);for(const r of [old[i],x,y]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}if(x.count===12&&["dense","denseFast"].includes(mode))assert.equal(x.fingerprint,y.fingerprint);console.log("WORKLOAD_MATCHED "+JSON.stringify({seed,mode,count:x.count,originalMs:old[i].meanMs,baseMs:x.meanMs,candidateMs:y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,speedup:x.meanMs/y.meanMs,counts:y.workloadCounts,exactDefault:old[i].fingerprint===base[i].fingerprint}));}}}' | tee scalability-artifacts/comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scalability-geometry-comparison
+          name: workload-performance
+          path: scalability-artifacts/
+          retention-days: 30
+          if-no-files-found: warn
+  competition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [12, 36, 60]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Matched competitive evaluation
+        run: |
+          set -o pipefail
+          mkdir -p scalability-artifacts
+          node scripts/workload-competition.js ${{ matrix.count }} | tee scalability-artifacts/competition.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workload-competition-${{ matrix.count }}
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn

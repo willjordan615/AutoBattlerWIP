@@ -10,6 +10,7 @@ import {inStasis,castSuppressed} from './cast-definitions.js?v=engine-360-r16';
 import {chooseTarget} from './targeting.js?v=engine-360-r16';
 import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
 import {createLiveTargetGeometry} from './live-target-geometry.js?v=engine-360-r16';
+import {createIntentIntel,workloadPolicy} from './workload-policy.js?v=engine-360-r16';
 import {distance,bound,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {recordCombatEvent,collectCombatCues} from './combat-log.js?v=combat-log-1';
@@ -38,10 +39,12 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.d
  // Full target selections refresh coordinates and membership before using them.
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
+ const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
  for(const unit of state.units){
   if(unit.hp<=0)continue;
-  const opponents=perceivedOpponents(state,unit);
-  const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry)):null;
+  const intel=workloadPolicy(state,unit)?intentIntel:null;
+  const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit);
+  const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry,intel)):null;
   unit.focus=target?.id??null;
   if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
   const prior=unit.moveDecision||{x:0,y:0};
