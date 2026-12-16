@@ -212,11 +212,31 @@ function selectTarget(state,u,enemies,geometry){
  return best;
 }
 
+// Experimental deliberation cadence, never enabled by production defaults.
+// Per-stage offsets distribute work; live eligibility and emergency reactions
+// remain on every engine tick. A utility retarget always fully evaluates.
+export function shouldRefreshTarget(state,u,enemies,stage,current){
+ const policy=state.decisionCadence,interval=policy?.targetTicks;
+ if(!Number.isInteger(interval)||interval<2||interval>30||policy.owners&&!policy.owners.includes(u.owner)||!['intent','action'].includes(stage))return true;
+ if(!current||current.hp<=0||current.owner===u.owner||current.stasisUntil>state.time||u.tauntedUntil>state.time||u.exposedEngagement?.until>state.time||exposedIdleUrgent(state,u))return true;
+ const offset=stage==='action'?Math.floor(interval/2):0;
+ if(((state.tick+u.id+offset)%interval+interval)%interval===0)return true;
+ // Do not defer a legal attack merely to keep a stale inaccessible target.
+ const st=stats(u);
+ if(!u.attack&&u.cd<=0&&!engagementAccess(state,u,current,st)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st)))return true;
+ return false;
+}
+
 // Diagnostic wrapper preserves tie order and taunt.
 export function chooseTarget(state,u,enemies,stage='direct',geometry){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
- const selected=selectTarget(state,u,enemies,geometry);
+ const refresh=shouldRefreshTarget(state,u,enemies,stage,current);
+ const selected=refresh?selectTarget(state,u,enemies,geometry):current;
+ if(state.decisionCadence?.targetTicks>1&&(!state.decisionCadence.owners||state.decisionCadence.owners.includes(u.owner))&&['intent','action'].includes(stage)){
+  const counters=state.decisionCadenceCounts||={full:0,retained:0};
+  counters[refresh?'full':'retained']++;
+ }
  if(stage==='action'&&selected&&opportunitiesEnabled(state,u,'target')&&state.moduleTelemetry&&state.time>=(u.opportunitySampleAt||0)){
   u.opportunitySampleAt=state.time+.3;
   const info=opportunityTargetBonus(state,u,selected,stats(u),enemies);
