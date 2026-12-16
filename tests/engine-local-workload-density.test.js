@@ -46,7 +46,7 @@ test('owner-scoped selection does not assign policy to simple archetypes',()=>{
 test('exploration never counts concealed enemies',()=>{
  const s=makeScalingState(36,17),u=s.units[0];s.exploration={awarenessDistance:80};u.x=100;u.y=100;
  s.arena={obstacles:[]};
- for(const a of s.units.slice(1)){a.x=250;a.y=100;}
+ for(const a of s.units.slice(1)){a.x=a.owner===u.owner?1000:250;a.y=100;}
  const result=localDensityCount(s,u,localDensitySnapshot(s));
  assert.equal(result.hostiles,0);
 });

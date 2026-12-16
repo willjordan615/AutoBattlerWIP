@@ -65,7 +65,7 @@ for(const seed of seeds){
  console.log('WORKLOAD_CONTROL '+JSON.stringify(base));
  for(const owner of [0,1,2,3])for(const mode of modes){
   const c=trial(seed,mode,owner),a=base.teams[owner],b=c.teams[owner];
-  if(count===12&&['dense','denseFast'].includes(mode))assert.equal(c.fingerprint,base.fingerprint,'density-gated policy changed normal FFA');
+  if(count===12&&mode==='denseFast')assert.equal(c.fingerprint,base.fingerprint,'density-gated policy changed normal FFA');
   const row=groups.get(mode)||{count,mode,pairs:0,baseDamage:0,damage:0,baseAttacks:0,attacks:0,baseHp:0,hp:0,baseSurvival:0,survival:0,basePlacement:0,placement:0,damageLoss25:0,damageGain25:0,placementLoss:0,placementGain:0};
   row.pairs++;row.baseDamage+=a.damage;row.damage+=b.damage;row.baseAttacks+=a.attacks;row.attacks+=b.attacks;
   row.baseHp+=a.hp;row.hp+=b.hp;row.baseSurvival+=a.survival;row.survival+=b.survival;

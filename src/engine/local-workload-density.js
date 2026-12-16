@@ -41,9 +41,9 @@ export function updateLocalWorkload(state){
  const config=state.workloadPolicy;
  if(config?.mode!=='local')return;
  const {interval,enter}=LOCAL_DENSITY;
- // Avoid any index work for ordinary FFA. Recheck all previously dense
- // actors immediately if the roster shrinks below the entry threshold;
- // they may still stay dense in the hysteresis band.
+ // Avoid index work when the global active count cannot satisfy the
+ // applicable local threshold. Previously dense actors use the lower exit
+ // threshold; normal actor staggering still applies.
  const activeCount=state.units.reduce((n,u)=>n+Number(active(state,u)),0);
  const due=state.units.filter(u=>active(state,u)&&selected(config,u)&&
   (!u.localWorkload||((state.tick+u.id)%interval+interval)%interval===0));
@@ -52,7 +52,7 @@ export function updateLocalWorkload(state){
  const counts=state.localWorkloadCounts||={samples:0,entered:0,exited:0,indexBuilds:0};
  for(const u of due){
   const previous=u.localWorkload?.mode??'balanced';
-  let result={nearby:0,hostiles:0};
+  let result={nearby:null,hostiles:null};
   if(activeCount-1>=(previous==='denseFast'?LOCAL_DENSITY.exit:enter)){
    if(!snapshot){snapshot=localDensitySnapshot(state);counts.indexBuilds++;}
    result=localDensityCount(state,u,snapshot);

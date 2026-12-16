@@ -1,16 +1,16 @@
-name: Balanced default adoption
+name: Local density workload evaluation
 on:
   push:
-    branches: ['feature/balanced-workload-default']
+    branches: ['feature/local-workload-density']
 permissions:
   contents: read
 concurrency:
-  group: balanced-workload-default
+  group: local-workload-density
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,26 +18,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Focused workload and cadence tests
-        run: node --test tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/engine-target-cadence.test.js tests/scalability-benchmark.test.js
-      - name: Verify selected default and legacy control against merged experiment
+      - name: Focused local selector and policy tests
+        run: node --test tests/engine-local-workload-density.test.js tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/scalability-benchmark.test.js
+      - name: Matched default and adaptive workloads
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" a31d772f3af2246e649dd3cb5348e3b07109c5ee
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 14e407fc21ddc35fbef4cea6d5d87cfeacc44bc5
           mkdir -p scalability-artifacts
           for seed in 17 71; do
-            for mode in default balanced; do
-              node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/old-$mode-$seed.jsonl"
-            done
-            for mode in default baseline; do
-              node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/new-$mode-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/old-$seed.jsonl"
+            for mode in default denseFast local; do
+              node scripts/scalability-benchmark.js --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/$mode-$seed.jsonl"
             done
           done
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=(p,seed)=>fs.readFileSync("scalability-artifacts/"+p+"-"+seed+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("old-default",seed),experiment=read("old-balanced",seed),control=read("new-baseline",seed),adopted=read("new-default",seed);for(const cases of [old,experiment,control,adopted])assert.deepEqual(cases.map(r=>r.count),[12,60,120,240]);for(let i=0;i<4;i++){const a=old[i],b=experiment[i],c=control[i],d=adopted[i];for(const r of [a,b,c,d]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}for(const [x,y] of [[a,c],[b,d]]){assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);assert.deepEqual(x.workloadCounts,y.workloadCounts);}console.log("BALANCED_ADOPTED "+JSON.stringify({seed,count:d.count,baselineMs:c.meanMs,defaultMs:d.meanMs,baselineP95:c.p95Ms,defaultP95:d.p95Ms,exactExperiment:true,exactControl:true}));}}' | tee scalability-artifacts/adoption.txt
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=(p,seed)=>fs.readFileSync("scalability-artifacts/"+p+"-"+seed+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("old",seed),base=read("default",seed),dense=read("denseFast",seed),local=read("local",seed);for(const cases of [old,base,dense,local])assert.deepEqual(cases.map(r=>r.count),[12,36,60,120,240]);for(let i=0;i<5;i++){const a=old[i],b=base[i],c=dense[i],d=local[i];for(const r of [a,b,c,d]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}assert.equal(a.fingerprint,b.fingerprint);assert.deepEqual(a.workloadCounts,b.workloadCounts);assert.deepEqual(a.decisionCadenceCounts,b.decisionCadenceCounts);assert.deepEqual(a.movementCadenceCounts,b.movementCadenceCounts);if(b.count<=36){assert.equal(b.fingerprint,d.fingerprint);assert.deepEqual(b.workloadCounts,d.workloadCounts);assert.equal(d.localWorkloadCounts.entered,0);assert.equal(d.localWorkloadCounts.indexBuilds,0);}console.log("LOCAL_MATCHED "+JSON.stringify({seed,count:b.count,balancedMs:b.meanMs,denseFastMs:c.meanMs,localMs:d.meanMs,balancedP95:b.p95Ms,denseFastP95:c.p95Ms,localP95:d.p95Ms,localCounts:d.localWorkloadCounts,exactDefault:true,localExactBalanced:b.fingerprint===d.fingerprint}));}}' | tee scalability-artifacts/comparison.txt
+      - name: Profile Batch 3 execution baseline
+        run: |
+          set -o pipefail
+          for count in 60 120; do
+            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="batch3-local-$count.cpuprofile" scripts/scalability-benchmark.js --counts="$count" --workload=local --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
+          done
+          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: balanced-adoption
+          name: local-density-performance
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn
@@ -53,7 +58,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Compare Balanced and Dense Fast against baseline
+      - name: Compare local, Balanced and Dense Fast against baseline
         run: |
           set -o pipefail
           mkdir -p scalability-artifacts
@@ -61,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: balanced-competition-${{ matrix.count }}
+          name: local-competition-${{ matrix.count }}
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn
