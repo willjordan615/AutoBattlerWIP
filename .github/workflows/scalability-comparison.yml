@@ -1,16 +1,16 @@
-name: Adopted 10 Hz cadence verification
+name: Scalability matched geometry comparison
 on:
   push:
-    branches: ['feature/scalability-10hz']
+    branches: ['refactor/scalability-bounded-geometry']
 permissions:
   contents: read
 concurrency:
-  group: cadence-adoption
+  group: scalability-bounded-geometry
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,24 +18,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Default and explicit control regression tests
-        run: node --test tests/engine-target-cadence.test.js tests/engine-movement-cadence.test.js tests/scalability-benchmark.test.js
-      - name: Match adopted policy against verified experiment and historical control
+      - name: Focused geometry tests
+        run: node --test tests/engine-target-geometry.test.js tests/engine-spatial-grid.test.js tests/engine-movement-cadence.test.js
+      - name: Matched original and candidate sweeps
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 92644fae9d4075cbde9d250f259e85045c328624
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" fb1b0f753978a41b922bc59c0cec8278e332e01a
           mkdir -p scalability-artifacts
+          node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/geometry.txt
           for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=3 --movement-ticks=3 | tee "scalability-artifacts/experiment-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/default-$seed.jsonl"
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=1 --movement-ticks=1 | tee "scalability-artifacts/old-control-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=1 --movement-ticks=1 | tee "scalability-artifacts/control-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
           done
-          node scripts/verify-cadence-adoption.js | tee scalability-artifacts/adoption.txt
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,4);assert.equal(b.length,4);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,30);assert.equal(y.samplesCompleted,30);assert.equal(x.warmupCompleted,5);assert.equal(y.warmupCompleted,5);assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cadence-adoption
+          name: scalability-geometry-comparison
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn
