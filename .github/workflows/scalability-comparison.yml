@@ -1,13 +1,16 @@
-name: Scalability matched comparison
+name: Target cadence experiment
 on:
   push:
-    branches: ['refactor/scalability-locality']
+    branches: ['refactor/scalability-target-cadence']
 permissions:
   contents: read
+concurrency:
+  group: target-cadence-experiment
+  cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,20 +18,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Matched original and candidate sweeps
+      - name: Validate experimental controls
+        run: node --test tests/engine-target-cadence.test.js tests/scalability-benchmark.test.js
+      - name: Reprofile merged engine
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 206b53fe3576d527a5e51ebd6c585ee006b80ba1
           mkdir -p scalability-artifacts
-          for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 0d8441d7954217d228ae5e17b46217bcc8828125
+          for count in 60 120; do
+            node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name="C1-$count.cpuprofile" "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts="$count" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/profile-$count.jsonl"
           done
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,4);assert.equal(b.length,4);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,y.samplesCompleted);assert.equal(x.warmupCompleted,y.warmupCompleted);assert.equal(x.fingerprint,y.fingerprint);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
+          node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
+      - name: Compare full and staggered target deliberation
+        run: |
+          set -o pipefail
+          for seed in 17 71; do
+            for cadence in 1 3 6; do
+              node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks="$cadence" | tee "scalability-artifacts/cadence-$seed-$cadence.jsonl"
+            done
+          done
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=(s,c)=>fs.readFileSync("scalability-artifacts/cadence-"+s+"-"+c+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const base=read(seed,1);assert.equal(base.length,3);for(const c of [3,6]){const a=read(seed,c);assert.equal(a.length,3);for(let i=0;i<3;i++){const x=base[i],y=a[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,y.samplesCompleted);assert.ok(y.decisionCadenceCounts.retained>0);console.log("CADENCE_COMPARE "+JSON.stringify({seed,count:x.count,targetTicks:c,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,counts:y.decisionCadenceCounts,fingerprintEqual:x.fingerprint===y.fingerprint}));}}}' | tee scalability-artifacts/comparison.txt
+      - name: Exploratory competitive behavior audit
+        run: |
+          set -o pipefail
+          node scripts/target-cadence-audit.js | tee scalability-artifacts/competitive-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scalability-comparison
+          name: target-cadence-experiment
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn
