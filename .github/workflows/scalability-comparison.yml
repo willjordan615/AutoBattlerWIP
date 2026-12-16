@@ -1,16 +1,16 @@
-name: Scalability batch 2 workload evaluation
+name: Balanced default adoption
 on:
   push:
-    branches: ['feature/scalability-intelligent-batch']
+    branches: ['feature/balanced-workload-default']
 permissions:
   contents: read
 concurrency:
-  group: scalability-intelligent-batch
+  group: balanced-workload-default
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,23 +19,25 @@ jobs:
         with:
           node-version: '22'
       - name: Focused workload and cadence tests
-        run: node --test tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/scalability-benchmark.test.js
-      - name: Matched performance sweeps and unchanged-default verification
+        run: node --test tests/engine-workload-policy.test.js tests/engine-movement-cadence.test.js tests/engine-target-cadence.test.js tests/scalability-benchmark.test.js
+      - name: Verify selected default and legacy control against merged experiment
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 0aa727edcb910e944a113b0728d82edd84344de2
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" a31d772f3af2246e649dd3cb5348e3b07109c5ee
           mkdir -p scalability-artifacts
           for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/original-$seed.jsonl"
-            for mode in default conservative balanced aggressive dense denseFast; do
-              node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/$mode-$seed.jsonl"
+            for mode in default balanced; do
+              node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/old-$mode-$seed.jsonl"
+            done
+            for mode in default baseline; do
+              node scripts/scalability-benchmark.js --counts=12,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --workload="$mode" | tee "scalability-artifacts/new-$mode-$seed.jsonl"
             done
           done
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=p=>fs.readFileSync("scalability-artifacts/"+p+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("original-"+seed),base=read("default-"+seed);assert.equal(old.length,4);assert.equal(base.length,4);for(let i=0;i<4;i++){assert.equal(old[i].fingerprint,base[i].fingerprint);assert.deepEqual(old[i].decisionCadenceCounts,base[i].decisionCadenceCounts);assert.deepEqual(old[i].movementCadenceCounts,base[i].movementCadenceCounts);}for(const mode of ["default","conservative","balanced","aggressive","dense","denseFast"]){const rows=read(mode+"-"+seed);assert.equal(rows.length,4);for(let i=0;i<4;i++){const x=base[i],y=rows[i];assert.equal(x.count,y.count);for(const r of [old[i],x,y]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}if(x.count===12&&["dense","denseFast"].includes(mode))assert.equal(x.fingerprint,y.fingerprint);console.log("WORKLOAD_MATCHED "+JSON.stringify({seed,mode,count:x.count,originalMs:old[i].meanMs,baseMs:x.meanMs,candidateMs:y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,speedup:x.meanMs/y.meanMs,counts:y.workloadCounts,exactDefault:old[i].fingerprint===base[i].fingerprint}));}}}' | tee scalability-artifacts/comparison.txt
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=(p,seed)=>fs.readFileSync("scalability-artifacts/"+p+"-"+seed+".jsonl","utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case");for(const seed of [17,71]){const old=read("old-default",seed),experiment=read("old-balanced",seed),control=read("new-baseline",seed),adopted=read("new-default",seed);for(const cases of [old,experiment,control,adopted])assert.deepEqual(cases.map(r=>r.count),[12,60,120,240]);for(let i=0;i<4;i++){const a=old[i],b=experiment[i],c=control[i],d=adopted[i];for(const r of [a,b,c,d]){assert.equal(r.termination,"complete");assert.equal(r.samplesCompleted,30);assert.equal(r.warmupCompleted,5);}for(const [x,y] of [[a,c],[b,d]]){assert.equal(x.fingerprint,y.fingerprint);assert.deepEqual(x.decisionCadenceCounts,y.decisionCadenceCounts);assert.deepEqual(x.movementCadenceCounts,y.movementCadenceCounts);assert.deepEqual(x.workloadCounts,y.workloadCounts);}console.log("BALANCED_ADOPTED "+JSON.stringify({seed,count:d.count,baselineMs:c.meanMs,defaultMs:d.meanMs,baselineP95:c.p95Ms,defaultP95:d.p95Ms,exactExperiment:true,exactControl:true}));}}' | tee scalability-artifacts/adoption.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: workload-performance
+          name: balanced-adoption
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn
@@ -45,13 +47,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        count: [12, 36, 60]
+        count: [36, 60]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Matched competitive evaluation
+      - name: Compare Balanced and Dense Fast against baseline
         run: |
           set -o pipefail
           mkdir -p scalability-artifacts
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: workload-competition-${{ matrix.count }}
+          name: balanced-competition-${{ matrix.count }}
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn

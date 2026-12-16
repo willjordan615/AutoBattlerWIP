@@ -41,11 +41,12 @@ export function runScalingCase({count,seed=17,policy='full',warmup=5,ticks=20,bu
  if(!Number.isInteger(targetTicks)||targetTicks<1||targetTicks>30)throw Error('invalid target cadence');
  const state=makeScalingState(count,seed,policy),samples=[],start=performance.now();
  if(![1,2,3].includes(movementTicks))throw Error('invalid movement cadence');
- // Exercise the actual engine default for the adopted policy; explicit 1/1
- // restores the historical full-frequency control for matched comparisons.
+ // Exercise the actual Balanced default unless explicitly selecting another
+ // workload. Explicit cadence intervals retain the historical controls.
  if(targetTicks!==3||movementTicks!==3)state.decisionCadence={targetTicks,movementTicks};
- if(!['default','conservative','balanced','aggressive','dense','denseFast'].includes(workload))throw Error('invalid workload policy');
- if(workload!=='default')state.workloadPolicy={mode:workload};
+ if(!['default','baseline','conservative','balanced','aggressive','dense','denseFast'].includes(workload))throw Error('invalid workload policy');
+ if(workload==='baseline')state.workloadPolicy=null;
+ else if(workload!=='default')state.workloadPolicy={mode:workload};
  let warmed=0,termination='complete';
  for(let i=0;i<warmup+ticks;i++){
   if(performance.now()-start>=budgetMs){termination='budget';break;}

@@ -24,10 +24,10 @@ test('combined cadence overrides are deterministic',()=>{
  assert.ok(a.movementCadenceCounts.full>0&&a.movementCadenceCounts.retained>0);
 });
 
-test('default engine cadence equals the verified explicit 10/10 policy',()=>{
+test('explicit null workload preserves the verified 10/10 policy',()=>{
  for(const seed of [17,71]){
   const a=makeScalingState(12,seed),b=makeScalingState(12,seed),control=makeScalingState(12,seed);
-  b.decisionCadence={targetTicks:3,movementTicks:3};
+  a.workloadPolicy=null;b.decisionCadence={targetTicks:3,movementTicks:3};
   control.decisionCadence={targetTicks:1,movementTicks:1};
   for(let i=0;i<60;i++){
    assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));

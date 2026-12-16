@@ -1,5 +1,6 @@
-// Opt-in workload experiments. Never derive a policy from device speed,
-// frame rate, or wall time. No change to the default 10/10 Hz engine.
+// Shared workload policies. Balanced is the selected default at tick entry;
+// other variants remain research controls. Never derive policy from device speed,
+// frame rate, or wall time.
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
