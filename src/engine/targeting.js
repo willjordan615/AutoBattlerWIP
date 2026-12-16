@@ -18,8 +18,11 @@ export function engagementPreference(state,u,e,st,d,bonus=.65){
 // V2 recognizes engagement likelihood, not potential damage severity.
 // Current sight is required. Short forecasts are discounted and cannot pass terrain.
 export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,forecastPoint){
- if(e.hp<=0||!clearLine(point,e,state.arena))return 0;
  const reach=Math.max(1,es.range);
+ // In score sweeps the live and projected distances are already known.
+ // Neither proximity term can contribute beyond reach.
+ if(nowDistance>reach&&soonDistance>reach)return 0;
+ if(e.hp<=0||!clearLine(point,e,state.arena))return 0;
  const proximity=d=>d<=reach?.6+.4*(1-d/reach):0;
  const now=proximity(nowDistance??distance(point,e));
  const intent=e.intent||{x:0,y:0};

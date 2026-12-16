@@ -22,12 +22,21 @@ export function encirclementContext(state,u,enemies){
  });
  return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
 }
+// One-unit conservative margin is supplied by callers. Nonfinite values
+// must reach the original arithmetic, rather than being silently culled.
+function outsideEnvelope(a,b,reach){
+ const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+ return Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>reach||dy>reach);
+}
 // Extra safety cost from simultaneous pressure on different sides. Count
 // only the strongest cross-team pair; duplicate fighters do not multiply it.
 export function encirclementRisk(context,point){
  if(!context)return 0;
  const incoming=[];
  for(const {e,reach,future} of context.threats){
+  // A conservative axis bound excludes threats outside both finite envelopes.
+  const bound=reach+95+1;
+  if(outsideEnvelope(point,e,bound)&&outsideEnvelope(point,future,bound))continue;
   const now=distance(point,e),soon=distance(point,future);
   let pressure=0,source=e;
   if(now<reach+20&&clearLine(point,e,context.arena))
@@ -37,7 +46,7 @@ export function encirclementRisk(context,point){
    if(predicted>pressure){pressure=predicted;source=future;}
   }
   if(pressure<=0)continue;
-  const d=distance(point,source);
+  const d=source===e?now:soon;
   if(d<1e-6)continue;
   incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
  }
@@ -45,6 +54,8 @@ export function encirclementRisk(context,point){
  for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
   const a=incoming[i],b=incoming[j];
   if(a.owner===b.owner)continue;
+  // Separation is at most one, so this pair cannot improve the maximum.
+  if(Math.min(a.pressure,b.pressure)<=risk)continue;
   const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
   risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
  }
@@ -68,20 +79,34 @@ export function positionScoreContext(state,u,enemies){
  const threatenedAllies=allies.filter(a=>enemies.some(e=>e.focus===a.id||distance(e,a)<65));
  const enemyForecast=enemies.map(e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
-  return {e,es,future:{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45},aimed:e.focus===u.id?1.25:1};
+  const envelope=Math.max(90,es.range+es.radius+35,es.range+80,es.range)+1;
+  return {e,es,envelope,future:{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45},aimed:e.focus===u.id?1.25:1};
  });
  const coordinators=allies.filter(a=>coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
- return {allies,threatenedAllies,enemyForecast,coordinator:coordinators[0]};
+ // Yielding uses a stationary forecast for this synchronous score sweep.
+ const mySafety=u.chassis.weights.safety||0,yieldingAllies=[];
+ for(const ally of allies){
+  const yielding=Math.max(0,mySafety-(ally.chassis.weights.safety||0));
+  if(!yielding)continue;
+  const ast=stats(ally),intent=ally.intent||{x:0,y:0};
+  yieldingAllies.push({ally,yielding,radius:ast.radius,now:distance(u,ally),nextAlly:{x:ally.x+intent.x*ast.speed*.35,y:ally.y+intent.y*ast.speed*.35}});
+ }
+ return {allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator:coordinators[0]};
 }
 export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies)){
- const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,coordinator}=context;
+ const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator}=context;
  const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
  // Maintain the original arithmetic order of every sum, sharing distance
  // results and eliminating transient per-position forecast arrays.
  let nearest=Infinity,threat=0,approachingThreat=0,pressure=0,isolated=true;
- for(const {e,es,future,aimed} of enemyForecast){
+ const safetyCap=Math.max(145,st.range*.95);
+ for(const {e,es,future,aimed,envelope} of enemyForecast){
+  // All terms for a distant enemy are exactly zero or saturated. Preserve
+  // global target eligibility; this only culls zero-contribution position terms.
+  const bound=Math.max(safetyCap+1,envelope);
+  if(Number.isFinite(es.damage)&&outsideEnvelope(point,e,bound)&&outsideEnvelope(point,future,bound))continue;
   const now=distance(point,e),soon=distance(point,future);
   const exposure=Math.max(0,1-Math.min(now,soon)/Math.max(1,es.range+es.radius+35));
   nearest=Math.min(nearest,now,soon);
@@ -121,15 +146,9 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   const excess=Math.max(0,distance(point,coordinator)-desired);
   score-=.65*coordinationStacks(coordinator)*Math.min(2,excess/100);
  }
- const mySafety=w.safety||0;
- for(const ally of allies){
-  const theirSafety=ally.chassis.weights.safety||0;
-  const yielding=Math.max(0,mySafety-theirSafety);
-  if(!yielding)continue;
-  const separation=distance(point,ally),now=distance(u,ally);
-  const buffer=st.radius+stats(ally).radius+26;
-  const allyIntent=ally.intent||{x:0,y:0};
-  const nextAlly={x:ally.x+allyIntent.x*stats(ally).speed*.35,y:ally.y+allyIntent.y*stats(ally).speed*.35};
+ for(const {ally,yielding,radius,now,nextAlly} of yieldingAllies){
+  const buffer=st.radius+radius+26;
+  const separation=distance(point,ally);
   const predicted=distance(point,nextAlly);
   score-=yielding*.85*Math.max(0,1-Math.min(separation,predicted)/buffer);
   if(now<buffer+18&&separation<now)score-=yielding*.22*(now-separation)/Math.max(1,st.speed*STEP);
