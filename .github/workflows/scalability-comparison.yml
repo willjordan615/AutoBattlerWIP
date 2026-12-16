@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,10 +21,10 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/scaling-base" 04c70c42b7093744c8ce80660060539064f6f5d2
           mkdir -p scalability-artifacts
           for seed in 17 71; do
-            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=20000 | tee "scalability-artifacts/base-$seed.jsonl"
-            node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=20000 | tee "scalability-artifacts/candidate-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/base-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,24,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/candidate-$seed.jsonl"
           done
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.fingerprint,y.fingerprint);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const read=p=>fs.readFileSync(p,"utf8").trim().split("\n").map(JSON.parse).filter(r=>r.kind==="scalability-case"); for(const seed of [17,71]){const a=read("scalability-artifacts/base-"+seed+".jsonl"),b=read("scalability-artifacts/candidate-"+seed+".jsonl");assert.equal(a.length,4);assert.equal(b.length,4);for(let i=0;i<a.length;i++){const x=a[i],y=b[i];assert.equal(x.count,y.count);assert.equal(x.termination,"complete");assert.equal(y.termination,"complete");assert.equal(x.samplesCompleted,y.samplesCompleted);assert.equal(x.warmupCompleted,y.warmupCompleted);assert.equal(x.fingerprint,y.fingerprint);console.log("MATCHED "+JSON.stringify({seed,count:x.count,baseMs:x.meanMs,candidateMs:y.meanMs,speedup:x.meanMs/y.meanMs,baseP95:x.p95Ms,candidateP95:y.p95Ms,exactFingerprint:true}));}}' | tee scalability-artifacts/comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

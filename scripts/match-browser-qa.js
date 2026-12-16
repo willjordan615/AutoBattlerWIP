@@ -445,7 +445,7 @@ try{
  await page.setViewportSize({width:390,height:580});
  const mobile=await page.context().newCDPSession(page);await mobile.send('Emulation.setCPUThrottlingRate',{rate:4});
  await page.evaluate(()=>{localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'saver',reducedMotion:false}));});
- await page.reload();await phase('mode');
+ await navigateToReadyMenu(page,page.url(),{reload:true,artifact:'qa-artifacts/menu-saver-readiness.png'});await phase('mode');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.renderedTick)>10,null,{timeout:20000});
  const saverSignature=await page.locator('#arena').getAttribute('data-pose-signature');
  const saverPixels=await page.locator('#arena').evaluate(el=>el.toDataURL());
@@ -453,7 +453,7 @@ try{
  await page.waitForFunction(p=>document.querySelector('#arena').toDataURL()!==p,saverPixels,{timeout:20000});
  await page.screenshot({path:'qa-artifacts/menu-saver-short-portrait.png'});
  await mobile.send('Emulation.setCPUThrottlingRate',{rate:1});
- await page.evaluate(()=>localStorage.removeItem('ab-performance-v1'));await page.reload();await phase('mode');
+ await page.evaluate(()=>localStorage.removeItem('ab-performance-v1'));await navigateToReadyMenu(page,page.url(),{reload:true,artifact:'qa-artifacts/menu-post-saver-readiness.png'});await phase('mode');
  await page.setViewportSize({width:390,height:844});
  const currentArena=await page.locator('#arena').elementHandle();
  await page.locator('#choices .mode-choice').first().click();
