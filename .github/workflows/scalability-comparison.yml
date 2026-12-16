@@ -1,41 +1,41 @@
-name: Target and movement cadence experiment
+name: Adopted 10 Hz cadence verification
 on:
   push:
-    branches: ['refactor/scalability-target-cadence']
+    branches: ['feature/scalability-10hz']
 permissions:
   contents: read
 concurrency:
-  group: target-cadence-experiment
+  group: cadence-adoption
   cancel-in-progress: true
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate experimental controls
+      - name: Default and explicit control regression tests
         run: node --test tests/engine-target-cadence.test.js tests/engine-movement-cadence.test.js tests/scalability-benchmark.test.js
-      - name: Compare full and staggered deliberation
+      - name: Match adopted policy against verified experiment and historical control
         run: |
           set -o pipefail
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 92644fae9d4075cbde9d250f259e85045c328624
           mkdir -p scalability-artifacts
           for seed in 17 71; do
-            for variant in 1-1 3-1 1-2 1-3 3-2 3-3; do
-              node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks="${variant%-*}" --movement-ticks="${variant#*-}" | tee "scalability-artifacts/cadence-$seed-$variant.jsonl"
-            done
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=3 --movement-ticks=3 | tee "scalability-artifacts/experiment-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/default-$seed.jsonl"
+            node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=1 --movement-ticks=1 | tee "scalability-artifacts/old-control-$seed.jsonl"
+            node scripts/scalability-benchmark.js --counts=12,60,120 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 --target-ticks=1 --movement-ticks=1 | tee "scalability-artifacts/control-$seed.jsonl"
           done
-          node scripts/compare-cadence.js | tee scalability-artifacts/comparison.txt
-      - name: Expanded paired competitive behavior audit
-        run: |
-          set -o pipefail
-          node scripts/target-cadence-audit.js | tee scalability-artifacts/competitive-audit.txt
+          node scripts/verify-cadence-adoption.js | tee scalability-artifacts/adoption.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: target-movement-cadence-experiment
+          name: cadence-adoption
           path: scalability-artifacts/
           retention-days: 30
           if-no-files-found: warn

@@ -212,7 +212,7 @@ function selectTarget(state,u,enemies,geometry){
  return best;
 }
 
-// Experimental deliberation cadence, never enabled by production defaults.
+// Deterministic target deliberation cadence. Default policy is set by tick.
 // Per-stage offsets distribute work; live eligibility and emergency reactions
 // remain on every engine tick. A utility retarget always fully evaluates.
 export function shouldRefreshTarget(state,u,enemies,stage,current){

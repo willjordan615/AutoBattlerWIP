@@ -438,30 +438,47 @@ try{
    const ticker=page.locator('#recognitionMenu > #achievementTicker');
    assert.equal(await ticker.count(),1,name+' ticker belongs to recognition panel');
    assert.equal(await ticker.evaluate(el=>el.nextElementSibling?.classList.contains('recognition-bar')),true,name+' ticker directly above props');
-   const original=await ticker.evaluate(el=>{const text=el.firstElementChild,was={active:el.dataset.active,static:el.dataset.static,text:text.textContent,duration:text.style.getPropertyValue('--ticker-duration'),travel:text.style.getPropertyValue('--ticker-travel')};el.dataset.active='false';return was;});
-   try{
-    const geometry=()=>page.evaluate(()=>['#achievementTicker','#recognitionMenu','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
-    const before=await geometry();
-    const sameGeometry=async message=>{const actual=await geometry();assert.equal(actual.length,before.length,message);for(let i=0;i<actual.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(actual[i][j]-before[i][j])<=.05,message+' geometry delta '+JSON.stringify({i,j,before:before[i][j],actual:actual[i][j]}));};
-    await ticker.evaluate(el=>{const text=el.firstElementChild;el.dataset.static='false';text.textContent='Test announcement with a long description that must not resize the menu or move the controls.';text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');el.dataset.active='true';});
-    await inViewport('#achievementTicker',name+' visible ticker');
-    await sameGeometry(name+' fixed lane leaves arena and all menu controls unchanged');
-    const motion=await ticker.evaluate(el=>{
-     const text=el.firstElementChild,animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
-     if(!animation)return null;
-     animation.pause();const start=el.getBoundingClientRect();
-     const position=t=>{animation.currentTime=t;return text.getBoundingClientRect();};
-     const a=position(0).left,b=position(6000).left,c=position(12000).right;
-     animation.play();
-     return {a,b,c,left:start.left,right:start.right};
-    });
-    assert.ok(motion&&motion.a>=motion.right-1&&motion.b<motion.a&&motion.c<=motion.left+1,name+' marquee travels completely right to left '+JSON.stringify(motion));
-    await ticker.evaluate(el=>{el.dataset.static='true';});
-    await sameGeometry(name+' stationary announcement leaves geometry unchanged');
-    await ticker.evaluate(el=>{el.dataset.active='false';});
-    await sameGeometry(name+' idle announcement leaves geometry unchanged');
-    await inViewport('#choices .mode-choice:last-child',name+' menu with fixed ticker');
-   }finally{await ticker.evaluate((el,was)=>{const text=el.firstElementChild;el.dataset.active=was.active;if(was.static===undefined)delete el.dataset.static;else el.dataset.static=was.static;text.textContent=was.text;text.style.setProperty('--ticker-duration',was.duration);text.style.setProperty('--ticker-travel',was.travel);},original);}
+   // Use one browser task: real feed timers can replace a synthetic message
+   // between separate Playwright calls, especially after clock fast-forward.
+   const probe=await ticker.evaluate(el=>{
+    const text=el.firstElementChild,children=[...text.childNodes];
+    const was={active:el.dataset.active,static:el.dataset.static,duration:text.style.getPropertyValue('--ticker-duration'),travel:text.style.getPropertyValue('--ticker-travel')};
+    const priorAnimation=text.getAnimations().find(a=>a.animationName==='achievement-pass'),priorTime=priorAnimation?.currentTime;
+    const geometry=()=>['#achievementTicker','#recognitionMenu','.recognition-bar','#choices','#decision','#menuArena','#arena'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});
+    try{
+     el.dataset.active='false';const before=geometry();
+     el.dataset.static='false';text.textContent='Test announcement with a long description that must not resize the menu or move the controls.';
+     text.style.setProperty('--ticker-duration','12000ms');text.style.setProperty('--ticker-travel',el.clientWidth+'px');el.dataset.active='true';
+     const moving=geometry(),start=el.getBoundingClientRect();
+     const animation=text.getAnimations().find(a=>a.animationName==='achievement-pass');
+     let motion=null;
+     if(animation){
+      animation.pause();
+      const position=t=>{animation.currentTime=t;return text.getBoundingClientRect();};
+      motion={a:position(0).left,b:position(6000).left,c:position(12000).right,left:start.left,right:start.right};
+     }
+     el.dataset.static='true';const stationary=geometry();
+     el.dataset.active='false';const idle=geometry();
+     const fits=r=>r[1]>=-1&&r[1]+r[3]<=innerHeight+1;
+     const menu=document.querySelector('#choices .mode-choice:last-child').getBoundingClientRect();
+     return {before,moving,stationary,idle,motion,visible:fits(moving[0]),menuFits:menu.top>=-1&&menu.bottom<=innerHeight+1,animationName:getComputedStyle(text).animationName};
+    }finally{
+     text.replaceChildren(...children);
+     if(was.static===undefined)delete el.dataset.static;else el.dataset.static=was.static;
+     if(was.active===undefined)delete el.dataset.active;else el.dataset.active=was.active;
+     text.style.setProperty('--ticker-duration',was.duration);text.style.setProperty('--ticker-travel',was.travel);
+     const restored=text.getAnimations().find(a=>a.animationName==='achievement-pass');
+     if(restored&&priorTime!=null)restored.currentTime=priorTime;
+    }
+   });
+   const sameGeometry=(actual,message)=>{assert.equal(actual.length,probe.before.length,message);for(let i=0;i<actual.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(actual[i][j]-probe.before[i][j])<=.05,message+' geometry delta '+JSON.stringify({i,j,before:probe.before[i][j],actual:actual[i][j]}));};
+   assert.ok(probe.visible,name+' visible ticker');
+   sameGeometry(probe.moving,name+' fixed lane leaves arena and all menu controls unchanged');
+   const motion=probe.motion;
+   assert.ok(motion&&motion.a>=motion.right-1&&motion.b<motion.a&&motion.c<=motion.left+1,name+' marquee travels completely right to left '+JSON.stringify(motion));
+   sameGeometry(probe.stationary,name+' stationary announcement leaves geometry unchanged');
+   sameGeometry(probe.idle,name+' idle announcement leaves geometry unchanged');
+   assert.ok(probe.menuFits,name+' menu with fixed ticker within viewport');
   const court=await living.boundingBox();assert.ok(court.height>100&&court.width>100,name+' useful fitted court');
   await page.screenshot({path:'qa-artifacts/menu-'+name+'.png'});}
  // Saver startup and Solo handoff are independent of the long menu/ticker

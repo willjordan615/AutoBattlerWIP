@@ -28,7 +28,9 @@ import {advanceProjectiles} from './projectiles.js?v=engine-360-r16';
 import {resolveTickImpacts} from './tick-impacts.js?v=engine-360-r16';
 export {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 
-export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
+// Default deliberation is independent of rendering and device speed. Explicit
+// per-state cadence controls remain available for matched research and replay.
+export function tick(state,dt=STEP){if(state.phase!=='fight')return null;state.decisionCadence??={targetTicks:3,movementTicks:3};state.time+=dt;state.tick++;state.visualEvents=[];advanceCastEffects(state);for(const u of state.units)if(u.baitObservation)settleOpportunityObservation(state,u);syncLivingAllies(state);const terrainOrigins=prepareTerrainStep(state);
  // Snapshot intentions for all units before sequential movement begins.
  // Only geometry is shared: focus and intent still update in original order.
  const intentGeometry=createTargetGeometry(state,true);

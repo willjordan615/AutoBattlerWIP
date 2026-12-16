@@ -12,7 +12,9 @@ function trial(seed,owner,targetTicks,movementTicks,modules){
   const key=u.type==='rogue'?'dodge':u.type==='ranged'?'piercing':'knockback';
   u.chassis.mods[key]=1;if(key==='dodge')u.chassis.passives.push(key);
  }
- if(targetTicks>1||movementTicks>1)state.decisionCadence={targetTicks,movementTicks,owners:[owner]};
+ // A scoped experiment leaves all other owners at full frequency, even
+ // after the production default changes.
+ state.decisionCadence={targetTicks,movementTicks,owners:[owner]};
  const initial=state.units.filter(u=>u.owner===owner).reduce((n,u)=>n+u.maxHp,0);
  const start=performance.now();let outcome=null,steps=0;
  while(steps<900&&outcome===null){outcome=tick(state,STEP);steps++;}

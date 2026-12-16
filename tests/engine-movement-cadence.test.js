@@ -17,9 +17,28 @@ test('movement retention requires a fresh, legal, context-matched nonzero direct
  recordLocalCadence(state,u,movementCadenceFrame(args),dir,true);
  state.tick+=2;assert.equal(retainedLocalDirection(args,movementCadenceFrame(args)),null);
 });
-test('combined cadence is deterministic; default is not implicitly changed',()=>{
+test('combined cadence overrides are deterministic',()=>{
  const a=makeScalingState(12,71),b=makeScalingState(12,71);
  a.decisionCadence={targetTicks:3,movementTicks:2};b.decisionCadence={targetTicks:3,movementTicks:2};
  for(let i=0;i<60;i++){assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));}
  assert.ok(a.movementCadenceCounts.full>0&&a.movementCadenceCounts.retained>0);
+});
+
+test('default engine cadence equals the verified explicit 10/10 policy',()=>{
+ for(const seed of [17,71]){
+  const a=makeScalingState(12,seed),b=makeScalingState(12,seed),control=makeScalingState(12,seed);
+  b.decisionCadence={targetTicks:3,movementTicks:3};
+  control.decisionCadence={targetTicks:1,movementTicks:1};
+  for(let i=0;i<60;i++){
+   assert.deepEqual(tick(a,STEP),tick(b,STEP));assert.equal(fingerprint(a),fingerprint(b));
+   tick(control,STEP);
+  }
+  assert.deepEqual(a.decisionCadence,{targetTicks:3,movementTicks:3});
+  assert.deepEqual(a.decisionCadenceCounts,b.decisionCadenceCounts);
+  assert.deepEqual(a.movementCadenceCounts,b.movementCadenceCounts);
+  assert.ok(a.decisionCadenceCounts.retained>0&&a.movementCadenceCounts.retained>0);
+  assert.equal(control.decisionCadenceCounts,undefined);
+  assert.equal(control.movementCadenceCounts,undefined);
+  assert.notEqual(fingerprint(a),fingerprint(control));
+ }
 });

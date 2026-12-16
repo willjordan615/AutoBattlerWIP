@@ -1,4 +1,4 @@
-// Experimental free-movement cadence. This does not skip route handling,
+// Deterministic free-movement cadence. This does not skip route handling,
 // recovery, utilities, attack timing or physical validation.
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 export function movementCadenceActive(state,u){
