@@ -29,6 +29,39 @@ function outsideEnvelope(a,b,reach){
  const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
  return Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>reach||dy>reach);
 }
+// For dense finite rows, visit the strongest upper bounds first. The
+// objective is a maximum, not a sum; the same cross-team products are used.
+// Preserve the original ordered scan for small or exceptional inputs.
+export function maxEncirclementPair(incoming){
+ if(incoming.length>=16&&incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.abs(a.x)<=1.000000000000001&&Math.abs(a.y)<=1.000000000000001&&Number.isFinite(a.pressure)&&a.pressure>=0&&a.pressure<=1)){
+  const ordered=incoming.slice().sort((a,b)=>b.pressure-a.pressure);
+  let risk=0;
+  for(let i=0;i<ordered.length&&ordered[i].pressure>risk;i++){
+   const a=ordered[i];
+   for(let j=i+1;j<ordered.length&&ordered[j].pressure>risk;j++){
+    const b=ordered[j];if(a.owner===b.owner)continue;
+    const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
+    risk=Math.max(risk,separation*b.pressure);
+    if(risk===1)return risk;
+   }
+  }
+  return risk;
+ }
+ let risk=0;
+ const finiteIncoming=incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.pressure));
+ for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
+  const a=incoming[i],b=incoming[j];
+  if(a.owner===b.owner)continue;
+  // Separation is at most one, so this pair cannot improve the maximum.
+  if(Math.min(a.pressure,b.pressure)<=risk)continue;
+  const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
+  risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
+  // A saturated maximum cannot be improved by any other valid pair.
+  if(risk===1&&finiteIncoming){i=incoming.length;break;}
+ }
+ return risk;
+}
+
 // Extra safety cost from simultaneous pressure on different sides. Count
 // only the strongest cross-team pair; duplicate fighters do not multiply it.
 export function encirclementRisk(context,point){
@@ -51,18 +84,7 @@ export function encirclementRisk(context,point){
   if(d<1e-6)continue;
   incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
  }
- let risk=0;
- const finiteIncoming=incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.pressure));
- for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
-  const a=incoming[i],b=incoming[j];
-  if(a.owner===b.owner)continue;
-  // Separation is at most one, so this pair cannot improve the maximum.
-  if(Math.min(a.pressure,b.pressure)<=risk)continue;
-  const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
-  risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
-  // A saturated maximum cannot be improved by any other valid pair.
-  if(risk===1&&finiteIncoming){i=incoming.length;break;}
- }
+ const risk=maxEncirclementPair(incoming);
  if(!risk)return 0;
  // Close, visible allies partially mitigate exposure, never erase it.
  let support=0;
@@ -100,6 +122,27 @@ export function positionScoreContext(state,u,enemies){
  }
  return {allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator:coordinators[0]};
 }
+// Candidate sweeps stay within a conservative square around the actor.
+// Remove only rows that cannot contribute at any point in that square.
+// The extra margin covers boundary rounding; unknown/nonfinite rows survive.
+export function boundMovementScoreContexts(u,st,radius,position,encirclement){
+ if(!Number.isFinite(radius)||radius<0||!Number.isFinite(u.x)||!Number.isFinite(u.y))return {position,encirclement};
+ const padding=radius+2,safetyCap=Math.max(145,st.range*.95);
+ if(position.enemyForecast.length>=24){
+  const enemyForecast=position.enemyForecast.filter(({e,es,future,envelope})=>{
+   const bound=Math.max(safetyCap+1,envelope)+padding;
+   return !Number.isFinite(es.damage)||!outsideEnvelope(u,e,bound)||!outsideEnvelope(u,future,bound);
+  });
+  if(enemyForecast.length!==position.enemyForecast.length)position={...position,enemyForecast};
+ }
+ if(encirclement?.threats.length>=24){
+  const threats=encirclement.threats.filter(({e,reach,future})=>!outsideEnvelope(u,e,reach+96+padding)||!outsideEnvelope(u,future,reach+96+padding));
+  const allies=encirclement.allies.filter(a=>!outsideEnvelope(u,a,111+padding));
+  if(threats.length!==encirclement.threats.length||allies.length!==encirclement.allies.length)encirclement={...encirclement,threats,allies};
+ }
+ return {position,encirclement};
+}
+
 export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies)){
  const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator}=context;
  const d=distance(point,target),old=distance(u,target),visible=attackLine(point,target,state.arena,st);
