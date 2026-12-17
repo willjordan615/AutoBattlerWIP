@@ -24,7 +24,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
  // One synchronous enemy pass, sharing distance and stat results between
  // proximity, readiness and expected damage. Preserve both output orders
  // and the original separate shot/melee accumulation order.
- const melee=[],close=[],focused=new Map(),ownRadius=radiusOf(u);
+ const melee=[],close=[],focused=enemies.length>=24?new Map():null,ownRadius=radiusOf(u);
  let meleeDamage=0,targetStats,targetDistance;
  for(const e of enemies){
   const es=stats(e),gap=distance(e,u);
@@ -37,7 +37,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
    ATTACK_TIMING[e.type].arc*Math.PI/360+.2){
    melee.push(e);meleeDamage+=Math.max(1,es.damage-st.defense);
   }
-  if(e.focus!=null){
+  if(focused){
    let rows=focused.get(e.focus);
    if(!rows){rows=[];focused.set(e.focus,rows);}
    rows.push({e,range:es.range});
@@ -55,6 +55,7 @@ export function tacticalAssessment(state,u,target,st,enemies){
  const finish=clear&&d<=st.range&&u.cd<=st.rate*.85&&
   target.hp>estimatedHit&&target.hp<=estimatedHit*attacksDuringBurst;
  const endangeredAllies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0&&
-  (focused.get(a.id)||[]).some(({e,range})=>distance(e,a)<=range+35));
+  (focused?(focused.get(a.id)||[]).some(({e,range})=>distance(e,a)<=range+35):
+  enemies.some(e=>e.focus===a.id&&distance(e,a)<=stats(e).range+35)));
  return {shots,melee,incoming,close,engaging,retreating,finish,endangeredAllies,now};
 }
