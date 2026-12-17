@@ -15,6 +15,10 @@ export function createOrderedProximity(points,{minimum=32,cellSize=96,minSpan=0}
  const all=points.map((_,i)=>i);
  return {
   update(i,point){grid.update(i,point);},
+  candidates(point,radius){
+   if(!safePoint(point)||!Number.isFinite(radius)||radius<0||radius>1e12)return all;
+   return grid.candidates(point,radius+1);
+  },
   indices(point,radius,result){
    if(!safePoint(point)||!Number.isFinite(radius)||radius<0||radius>1e12)return all;
    return result?grid.queryInto(point,radius+1,result):grid.query(point,radius+1);

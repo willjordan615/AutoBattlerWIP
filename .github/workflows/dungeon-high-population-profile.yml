@@ -1,7 +1,7 @@
 name: Dungeon high-population profile
 on:
   push:
-    branches: [qa/dungeon-real-time-ceiling]
+    branches: [feature/dungeon-simulation-final-pass]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,29 +16,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/dungeon-world.test.js tests/dungeon-worker-snapshot.test.js tests/dungeon-course.test.js tests/dungeon-incremental-perception.test.js
-      - name: Compare incremental perception against terrain-fast-path control
+      - run: node --test tests/dungeon-world.test.js tests/dungeon-worker-snapshot.test.js tests/dungeon-course.test.js tests/dungeon-incremental-perception.test.js tests/dungeon-final-pass.test.js
+      - name: Compare final simulation batch against merged production control
         run: |
           mkdir -p qa-artifacts/control qa-artifacts/candidate
-          git worktree add --detach /tmp/dungeon-control 447717da227d42a7a9b11dfd7f7d4eadfcfdf41f
+          git worktree add --detach /tmp/dungeon-control c737b45f93d177cba2b9496a01031072d64539e0
           cp scripts/profile-dungeon-course.js /tmp/dungeon-control/scripts/profile-dungeon-course.js
           for n in 1000 1250 1500; do
-            node /tmp/dungeon-control/scripts/profile-dungeon-course.js "$PWD/qa-artifacts/control" benchmark$n | tee -a qa-artifacts/control.log
-            node scripts/profile-dungeon-course.js qa-artifacts/candidate benchmark$n | tee -a qa-artifacts/candidate.log
+            DUNGEON_PROFILE=0 node /tmp/dungeon-control/scripts/profile-dungeon-course.js "$PWD/qa-artifacts/control" benchmark$n | tee -a qa-artifacts/control.log
+            DUNGEON_PROFILE=0 node scripts/profile-dungeon-course.js qa-artifacts/candidate benchmark$n | tee -a qa-artifacts/candidate.log
+            DUNGEON_PROFILE=0 node scripts/profile-dungeon-course.js qa-artifacts/candidate benchmark$n | tee -a qa-artifacts/candidate.log
+            DUNGEON_PROFILE=0 node /tmp/dungeon-control/scripts/profile-dungeon-course.js "$PWD/qa-artifacts/control" benchmark$n | tee -a qa-artifacts/control.log
           done
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
           const read=file=>fs.readFileSync(file,'utf8').split('\n').filter(l=>l.startsWith('DUNGEON_ENGINE ')).map(l=>JSON.parse(l.slice(15)));
           const a=read('qa-artifacts/control.log'),b=read('qa-artifacts/candidate.log');
-          assert.equal(a.length,3);assert.equal(b.length,3);
+          assert.equal(a.length,6);assert.equal(b.length,6);
           for(let i=0;i<a.length;i++){
             assert.equal(a[i].worldPreset,b[i].worldPreset);
             assert.equal(a[i].hash,b[i].hash);
-            console.log('DUNGEON_PERCEPTION_GAIN '+JSON.stringify({actors:a[i].actors,control:a[i],candidate:b[i],gain:b[i].tps/a[i].tps,parity:true}));
+            console.log('DUNGEON_FINAL_GAIN '+JSON.stringify({actors:a[i].actors,control:a[i],candidate:b[i],gain:b[i].tps/a[i].tps,parity:true}));
           }
           JS
-          node scripts/summarize-dungeon-profiles.js qa-artifacts/control
+          node scripts/profile-dungeon-course.js qa-artifacts/candidate benchmark1500
           node scripts/summarize-dungeon-profiles.js qa-artifacts/candidate
       - uses: actions/upload-artifact@v4
         if: always()

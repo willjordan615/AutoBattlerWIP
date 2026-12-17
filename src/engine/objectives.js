@@ -67,8 +67,12 @@ function riskAdjusted(state,u,p,skill,w){
 // engagement access, travel time, and team value. No module/stat mutations.
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
  const proposals=[],w=weights(u),skill=objectiveCompetence(u),refined=refinedObjectives(state),missing=clamp(1-u.hp/Math.max(1,u.maxHp),0,1);
- const access=enemies.some(e=>usable(state,u,e,st));
- const finishing=enemies.some(e=>usable(state,u,e,st)&&e.hp<=Math.max(1,st.damage-stats(e).defense)&&u.cd<=.15);
+ let access=false,finishing=false;
+ for(const e of enemies)if(usable(state,u,e,st)){
+  access=true;
+  if(u.cd<=.15&&e.hp<=Math.max(1,st.damage-stats(e).defense)){finishing=true;break;}
+  if(!(u.cd<=.15))break;
+ }
  if(target){
   const frustration=engagementPenalty(state,u,target,st);
   const hold=holdingOpportunity(state,u,target,st,enemies);
@@ -119,14 +123,14 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const hasTarget=!!target,previousTarget=previous?.contextTarget??null;
  const contextChanged=previousTarget!==(target?.id??null)||!!previous?.contextGoal!==!!goal||
   (goal&&previous?.contextGoal&&distance(goal,previous.contextGoal)>12);
+ const committed=!!locked(state,u);
+ if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
  const staleSupport=previous?.kind==='support'&&!state.units.some(a=>a.id===previous.allyId&&a.hp>0&&a.owner===u.owner);
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
- const committed=!!locked(state,u);
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
  const teamChoice=['ground-cast','rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
- if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
  if(previous&&!urgentGround&&!teamRefresh&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!['recuperate','observe'].includes(previous.kind)&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
  const memory=refinedObjectives(state)?updateObjectiveMemory(state,u,previous,objectiveCompetence(u)):{};

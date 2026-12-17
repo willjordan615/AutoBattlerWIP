@@ -67,7 +67,6 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  if(u.hp<=0||!enemies.length&&!allowUnopposed)return null;
  const arena=state.arena,layers=runtimeTerrainLayers(arena),r=radiusOf(u)+3;
  const missing=1-u.hp/Math.max(1,u.maxHp),speed=Math.max(1,st.speed);
- const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
  const regen=u.chassis.passives.includes('regen');
  const recovering=u.terrainGoal?.kind==='heal'||u.terrainGoal?.kind==='cover'||u.terrainGoal?.kind==='regroup';
  const current=pressure(state,u,enemies);
@@ -96,6 +95,7 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  }
  if(best||canFinish)return best;
  if(missing<(recovering?.25:.4))return null;
+ const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
  for(const o of layers?.interest||[]){
   if(o.blocksMovement||o.lethal||!o.healingPerSecond||o.damagePerSecond)continue;
   const p={x:o.x+o.w/2,y:o.y+o.h/2};
@@ -108,8 +108,7 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  // On ordinary arenas, cover can buy regeneration time or shift pressure
  // toward an allied fighter who is still able to engage. Never flee simply
  // because injured if nothing can be gained from doing so.
- const canShed=enemies.some(e=>e.focus===u.id&&state.units.some(a=>a!==u&&a.hp>0&&a.owner!==e.owner&&distance(e,a)<=stats(e).range+65&&clearLine(e,a,arena)));
- if((regen||allies.length||canShed)&&current>1){
+ if(current>1&&(regen||allies.length||enemies.some(e=>e.focus===u.id&&state.units.some(a=>a!==u&&a.hp>0&&a.owner!==e.owner&&distance(e,a)<=stats(e).range+65&&clearLine(e,a,arena))))){
   const cover=layers?.sight||arena.obstacles||[];
   const reliefValue=(p)=>{
    const relief=current-pressure(state,p,enemies);

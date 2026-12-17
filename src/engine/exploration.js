@@ -9,8 +9,34 @@ import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
 import {trackActionPositions,stopActionPositions} from './action-position-tracking.js?v=engine-360-r16';
 // Index only spread-out exploration populations; small or crowded encounters
 // keep the cheap exhaustive path. Intent shares a stationary view.
-export function createPerceptionIndex(state){
- return state.exploration?createOrderedProximity(state.units,{minimum:48,minSpan:720}):null;
+export function createPerceptionIndex(state,{phaseLocal=false}={}){
+ const index=state.exploration?createOrderedProximity(state.units,{minimum:48,minSpan:720}):null;
+ if(!index||!phaseLocal)return index;
+ // The engine's stationary intent and sequential action phases preserve
+ // ownership and awareness values. Membership rebuilds on summon. A small
+ // opposing team can be checked directly against the full one-hop report
+ // envelope, avoiding every local ally query when no hostile could be seen.
+ index.phaseLocal=true;
+ const groups=new Map(),fallback=state.exploration.awarenessDistance??200;
+ let maxRange=0;
+ for(const a of state.units){
+  const r=a.awarenessDistance??fallback;
+  if(!Number.isFinite(r)||r<0||r>1e12||!Number.isFinite(a.owner))return index;
+  maxRange=Math.max(maxRange,r);
+  let group=groups.get(a.owner);if(!group)groups.set(a.owner,group=[]);group.push(a);
+ }
+ if(groups.size>8)return index;
+ const rare=new Map();
+ for(const [owner,group] of groups)if(state.units.length-group.length<=32)rare.set(owner,state.units.filter(a=>a.owner!==owner));
+ if(rare.size){
+  index.possibleHostile=u=>{
+   const opponents=rare.get(u.owner);if(!opponents)return true;
+   const reach=terrainTeamworkEnabled(state)?150+maxRange+1:(u.awarenessDistance??fallback)+1;
+   for(const a of opponents)if(a.hp>0&&a.owner!==u.owner&&!(a.stasisUntil>state.time)&&Math.abs(a.x-u.x)<=reach&&Math.abs(a.y-u.y)<=reach)return true;
+   return false;
+  };
+ }
+ return index;
 }
 // Sequential actions may move any actor or summon/reorder units. Refresh
 // coordinates and ordinal identity before each perception query, updating
@@ -44,11 +70,13 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
  const verify=state.actionPerceptionMode==='verify';
  let index=initial,units=state.units,members=units.slice(),ordinals=new Map(members.map((a,i)=>[a,i]));
  let xs=members.map(a=>a.x),ys=members.map(a=>a.y),previous=null,unknown=false;
+ let owners=verify?members.map(a=>a.owner):null,awareness=verify?members.map(a=>a.awarenessDistance):null,defaultAwareness=state.exploration?.awarenessDistance;
  const dirty=new Set();
  function mark(actor){if(ordinals.has(actor))dirty.add(actor);else unknown=true;}
  function rebuild(){
   units=state.units;members=units.slice();ordinals=new Map(members.map((a,i)=>[a,i]));
-  xs=members.map(a=>a.x);ys=members.map(a=>a.y);index=createPerceptionIndex(state);
+  xs=members.map(a=>a.x);ys=members.map(a=>a.y);index=createPerceptionIndex(state,{phaseLocal:initial.phaseLocal});
+  if(verify){owners=members.map(a=>a.owner);awareness=members.map(a=>a.awarenessDistance);defaultAwareness=state.exploration?.awarenessDistance;}
   dirty.clear();unknown=false;
  }
  function update(a){
@@ -68,6 +96,7 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
     for(let i=0;i<members.length;i++){
      const a=state.units[i];
      if(a!==members[i]||a.x!==xs[i]||a.y!==ys[i])throw Error('Untracked action position or membership at tick '+state.tick+' ordinal '+i);
+     if(index.possibleHostile&&(a.owner!==owners[i]||a.awarenessDistance!==awareness[i]||state.exploration?.awarenessDistance!==defaultAwareness))throw Error('Untracked perception ownership or awareness at tick '+state.tick+' ordinal '+i);
     }
    }
    return index;
@@ -76,20 +105,27 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
  };
 }
 function indexedOpponents(state,u,index){
+ if(index.possibleHostile&&!index.possibleHostile(u))return [];
  const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
  const hostile=e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time);
- const report=(observer,r)=>{
-  for(const i of index.indices(observer,r)){
+ const candidates=(p,r)=>index.candidates?index.candidates(p,r):index.indices(p,r);
+ const report=(observer,r,via=false)=>{
+  let linked=!via;
+  for(const i of candidates(observer,r)){
    const e=units[i];
-   if(!seen.has(i)&&hostile(e)&&distance(observer,e)<=r&&clearLine(observer,e,state.arena))seen.add(i);
+   if(seen.has(i)||!hostile(e)||!(distance(observer,e)<=r))continue;
+   // An ally link matters only when there is a previously unseen hostile
+   // within its actual range. No line-of-sight result is cached.
+   if(!linked){if(!clearLine(observer,u,state.arena))return;linked=true;}
+   if(clearLine(observer,e,state.arena))seen.add(i);
   }
  };
  report(u,range);
  if(terrainTeamworkEnabled(state)){
-  for(const i of index.indices(u,150)){
+  for(const i of candidates(u,150)){
    const a=units[i];
-   if(a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150&&clearLine(a,u,state.arena))
-    report(a,a.awarenessDistance??state.exploration.awarenessDistance??200);
+   if(a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150)
+    report(a,a.awarenessDistance??state.exploration.awarenessDistance??200,true);
   }
  }
  return [...seen].sort((a,b)=>a-b).map(i=>units[i]);
@@ -100,7 +136,7 @@ export function perceivedOpponents(state,u,index=null){
  if(!state.exploration)return opponents;
  const range=u.awarenessDistance??state.exploration.awarenessDistance??200;
  const direct=opponents.filter(e=>distance(u,e)<=range&&clearLine(u,e,state.arena));
- if(!terrainTeamworkEnabled(state))return direct;
+ if(!terrainTeamworkEnabled(state)||direct.length===opponents.length)return direct;
  // Local allied reports only: a nearby visible teammate can call out an
  // opponent it actually sees. Never propagate reports through a chain.
  const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150&&clearLine(a,u,state.arena));

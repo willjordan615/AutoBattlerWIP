@@ -1,7 +1,7 @@
 name: Dungeon real-time ceiling
 on:
   push:
-    branches: [qa/dungeon-real-time-ceiling]
+    branches: [feature/dungeon-simulation-final-pass]
   workflow_dispatch:
 permissions:
   contents: read
