@@ -9,7 +9,7 @@ import {clearanceContext} from '../src/engine/navigation.js?v=engine-360-r16';
 import {encirclementContext,encirclementRisk,positionScoreContext,positionScore,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
 
 export const CANDIDATES=17,SCORE_STRIDE=3;
-export function scoreSweep(state,index,out,start=0,end=CANDIDATES){
+export function scoreSweep(state,index,out,start=0,end=CANDIDATES,coarse=false){
  const u=state.units[index],offset=index*CANDIDATES*SCORE_STRIDE;
  const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time));
  const target=enemies.find(e=>e.id===u.focus)??enemies[0];
@@ -21,7 +21,7 @@ export function scoreSweep(state,index,out,start=0,end=CANDIDATES){
  const raw=encirclementContext(state,u,enemies);
  const {position,encirclement}=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),raw);
  const clearance=clearanceContext(state,u),oldDistance=distance(u,target);
- for(let k=start;k<end;k++){
+ for(let k=start;k<end;k+=coarse&&k>0?2:1){
   const a=angle+(k-1)*Math.PI/8,dx=k?Math.cos(a):0,dy=k?Math.sin(a):0;
   const p={x:u.x+dx*step,y:u.y+dy*step};
   const risk=encirclementRisk(encirclement,p),d=distance(p,target);
