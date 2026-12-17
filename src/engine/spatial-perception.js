@@ -4,8 +4,13 @@ import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 
 const finitePoint=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
 const safePoint=p=>finitePoint(p)&&Math.abs(p.x)<1e12&&Math.abs(p.y)<1e12;
-export function createOrderedProximity(points,{minimum=32,cellSize=96}={}){
+export function createOrderedProximity(points,{minimum=32,cellSize=96,minSpan=0}={}){
  if(points.length<minimum||!points.every(safePoint))return null;
+ if(minSpan){
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+  if(Math.max(maxX-minX,maxY-minY)<minSpan)return null;
+ }
  const grid=createSpatialGrid(points,cellSize);
  const all=points.map((_,i)=>i);
  return {
