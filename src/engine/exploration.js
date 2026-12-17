@@ -6,10 +6,32 @@ import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {createOrderedProximity} from './spatial-perception.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
-// The intent phase may reuse one stationary index. Action calls construct
-// a fresh view after all preceding actors' sequential changes.
+// Index only spread-out exploration populations; small or crowded encounters
+// keep the cheap exhaustive path. Intent shares a stationary view.
 export function createPerceptionIndex(state){
- return state.exploration?createOrderedProximity(state.units,{minimum:48}):null;
+ return state.exploration?createOrderedProximity(state.units,{minimum:48,minSpan:720}):null;
+}
+// Sequential actions may move any actor or summon/reorder units. Refresh
+// coordinates and ordinal identity before each perception query, updating
+// only changed positions. Eligibility, ownership and sight are always live.
+// A membership change rebuilds the index; exceptional coordinates fall back.
+export function createLivePerceptionIndex(state,initial=createPerceptionIndex(state)){
+ if(!initial)return null;
+ let index=initial,members=state.units.slice(),xs=members.map(a=>a.x),ys=members.map(a=>a.y);
+ return {refresh(){
+  const units=state.units;
+  if(units.length!==members.length||units.some((a,i)=>a!==members[i])){
+   index=createPerceptionIndex(state);members=units.slice();xs=members.map(a=>a.x);ys=members.map(a=>a.y);
+   return index;
+  }
+  if(!index)return null;
+  for(let i=0;i<units.length;i++){
+   const a=units[i],x=a.x,y=a.y;
+   if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>=1e12||Math.abs(y)>=1e12){index=null;return null;}
+   if(x!==xs[i]||y!==ys[i]){index.update(i,a);xs[i]=x;ys[i]=y;}
+  }
+  return index;
+ }};
 }
 function indexedOpponents(state,u,index){
  const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
@@ -30,7 +52,7 @@ function indexedOpponents(state,u,index){
  }
  return [...seen].sort((a,b)=>a-b).map(i=>units[i]);
 }
-export function perceivedOpponents(state,u,index=createPerceptionIndex(state)){
+export function perceivedOpponents(state,u,index=null){
  if(state.exploration&&index)return indexedOpponents(state,u,index);
  const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time));
  if(!state.exploration)return opponents;
