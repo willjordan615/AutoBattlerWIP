@@ -18,6 +18,7 @@ import {nextRewardKills} from '../dungeon-progression.js';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
 import {STEP} from '../simulation.js?v=engine-360-r16';
+import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{}}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
@@ -71,7 +72,7 @@ function startWorker(room,seed,options){
  current.onmessage=({data:m})=>{
   if(worker!==current||disposed)return;if(m.kind==='error'){fail(m.message);return;}if(m.kind!=='snapshot')return;
   const fresh=!run||m.epoch!==workerEpoch;
-  if(fresh){workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
+  if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
   workerReceived=performance.now();workerStepP95=m.p95;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
   if(fresh||run.battle.tick-lastHud>=6||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}

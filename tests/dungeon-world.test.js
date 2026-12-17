@@ -42,3 +42,27 @@ test('world cameras cull only presentation at ordinary zoom',()=>{
  assert.equal(visibleActor({x:800,y:600},camera,canvas),true);
  assert.equal(visibleActor({x:100,y:100},{...camera,world:false},canvas),true);
 });
+
+import {runtimeTerrainLayers,terrainLayers} from '../src/engine/terrain.js?v=engine-360-r16';
+import {immutableDungeonArena} from '../src/dungeon-world.js';
+test('scaled terrain uses immutable cached layers; mutable controls remain live',()=>{
+ const {battle:{arena}}=createCourse(8127,{worldPreset:'benchmark325'});
+ assert.ok(Object.isFrozen(arena.terrain)&&arena.terrain.every(Object.isFrozen));
+ assert.ok(arena.terrain.every(o=>Object.isFrozen(o.tags)&&Object.isFrozen(o.properties)&&(!o.cycle||Object.isFrozen(o.cycle))));
+ const layers=runtimeTerrainLayers(arena);
+ assert.equal(runtimeTerrainLayers(arena),layers);
+ assert.deepEqual(layers,terrainLayers(arena));
+ const clone=structuredClone(arena);
+ const old=runtimeTerrainLayers(clone);clone.terrain[0].x+=1;
+ assert.notEqual(runtimeTerrainLayers(clone).regions[0].x,old.regions[0].x);
+ const restored=immutableDungeonArena(clone);
+ assert.equal(runtimeTerrainLayers(restored),runtimeTerrainLayers(restored));
+ assert.deepEqual(runtimeTerrainLayers(restored),terrainLayers(clone));
+});
+test('cached and mutable scaled terrain produce identical seeded course state',()=>{
+ const options={worldPreset:'benchmark325',utilities:true,loadout:'utility'};
+ const cached=createCourse(8127,options),control=createCourse(8127,options);
+ control.battle.arena=structuredClone(control.battle.arena);
+ const view=run=>JSON.stringify({tick:run.battle.tick,status:run.status,units:run.battle.units.map(u=>[u.id,u.x,u.y,u.hp,u.facing,u.focus,u.attack,u.intent,u.moveDecision,u.effects,u.mobilityCd,u.reactionCd]),progress:run.progress,events:run.battle.events,visual:run.battle.visualEvents,discovered:[...run.discovered],telemetry:run.battle.moduleTelemetry});
+ for(let i=0;i<180;i++){stepCourse(cached);stepCourse(control);assert.equal(view(cached),view(control),'tick '+i);}
+});
