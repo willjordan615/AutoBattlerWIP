@@ -32,20 +32,24 @@ export function chooseWorkloadMovement(args){
  const shift=Math.max(Math.abs(clamp(u.x,20+r,arenaRight(arena)-r)-u.x),Math.abs(clamp(u.y,20+r,arenaBottom(arena)-r)-u.y));
  const scoped=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),encirclement);
  const positionContext=scoped.position,localEncirclement=scoped.encirclement;
+ // Extra candidate bookkeeping pays off only for larger threat sets.
+ const shareFacts=enemies.length>=48;
  const targetDistance=distance(u,target),recoveryDistance=recovering?distance(u,u.terrainRecovery):0;
  const clearance=clearanceContext(state,u);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  // When progress has failed, compare a short legal destination rather than
  // rewarding only a one-tick movement. Safety remains in the tactical score.
- const viabilityLookahead=(dir,p,localScore)=>{
+ const viabilityLookahead=(dir,p,localScore,pDistance,pRisk)=>{
   if(frustration<.65||holdValue>0||u.attack||(!dir.x&&!dir.y))return 0;
   const look={x:clamp(u.x+dir.x*st.speed*.45,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.45,20+r,arenaBottom(arena)-r)};
   const q=movementLine(u,look,arena,r)||physicalLineClear(u,look,arena,r,true)?look:p;
-  const gain=(targetDistance-distance(q,target))/Math.max(1,st.speed*.45);
+  const qDistance=shareFacts&&q===p?pDistance:distance(q,target);
+  const gain=(targetDistance-qDistance)/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
-  const safetyCost=Math.max(0,encirclementRisk(localEncirclement,q)-currentRisk)*Math.min(2,safety);
-  const tacticalDelta=positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext)-localScore;
+  const qRisk=shareFacts&&q===p?pRisk:encirclementRisk(localEncirclement,q);
+  const safetyCost=Math.max(0,qRisk-currentRisk)*Math.min(2,safety);
+  const tacticalDelta=shareFacts?(q===p?localScore-localScore:positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext,qDistance,targetDistance,qRisk)-localScore):positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext)-localScore;
   const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
@@ -56,20 +60,22 @@ export function chooseWorkloadMovement(args){
   if((dir.x||dir.y)&&!valid(dir))return;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const pressure=clearance(p,dt*.8);
-  const progress=targetDistance-distance(p,target);
+  const pDistance=distance(p,target),progress=targetDistance-pDistance;
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.
-  let projectedRisk=currentRisk;
+  let projectedRisk=currentRisk,pRisk;
   if(encirclement&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
-   projectedRisk=encirclementRisk(localEncirclement,movementLine(u,look,arena,r)?look:p);
+   if(movementLine(u,look,arena,r))projectedRisk=encirclementRisk(localEncirclement,look);
+   else projectedRisk=pRisk=encirclementRisk(localEncirclement,p);
   }
-  const localScore=positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
+  if(shareFacts)pRisk??=encirclementRisk(localEncirclement,p);
+  const localScore=shareFacts?positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext,pDistance,targetDistance,pRisk):positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*(currentRisk-projectedRisk)
     +(recovering?.6*(distance(p,u.terrainRecovery)-recoveryDistance):0)
-    +viabilityLookahead(dir,p,localScore);
+    +viabilityLookahead(dir,p,localScore,pDistance,pRisk);
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
  };
