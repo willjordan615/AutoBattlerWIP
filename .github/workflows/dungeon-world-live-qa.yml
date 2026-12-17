@@ -15,43 +15,54 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
-      - name: Measure actual production dungeon
+      - name: Sweep continuous Dungeon Lab population ceiling
         run: |
           mkdir -p qa-artifacts
           node --input-type=module <<'JS'
           import {chromium} from 'playwright';
-          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
           const browser=await chromium.launch();
           const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
-          const errors=[];
+          const errors=[],rows=[];
           page.on('pageerror',e=>errors.push(e.message));
           await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
+          const cases=[['qa104',4,101],['qa150',5,147],['qa225',6,222],['qa325',7,322],['qa500',9,497],['qa750',11,747],['qa1000',13,997],['qaDense225',4,222],['qaDense325',4,322]];
+          const patch=(source,from,to)=>{if(!source.includes(from))throw Error('Expected source marker missing: '+from);return source.replace(from,to);};
+          await page.route(/\/src\/(?:dungeon-world\.js|dungeon-course\.js|browser\/dungeon-lab\.js)(?:\?.*)?$/,async route=>{
+            const response=await route.fetch();let source=await response.text();
+            const url=new URL(route.request().url()).pathname;
+            if(url.endsWith('/dungeon-world.js'))source=patch(source,' stress:Object.freeze({scale:4,residents:96})',' stress:Object.freeze({scale:4,residents:96}),'+cases.map(([name,scale,residents])=>name+':Object.freeze({scale:'+scale+',residents:'+residents+'})').join(','));
+            if(url.endsWith('/dungeon-course.js'))source=patch(source,'const i=u.id%100,p=', 'const i=globalThis.__qaFixIndex&&u.owner!==0?u.id-u.owner*100:u.id%100,p=');
+            if(url.endsWith('/browser/dungeon-lab.js'))source=patch(source,"paused=false;acc=0;lastStatus='';lastHud=-1;profile=", "globalThis.__qaProbe=()=>({tick:run.battle.tick,draws:drawCount,wall:performance.now(),status:run.status,total:run.battle.units.length,living:run.battle.units.filter(u=>u.hp>0).length,uniquePositions:new Set(run.battle.units.map(u=>u.x+','+u.y)).size,uniqueIds:new Set(run.battle.units.map(u=>u.id)).size,targetFps:profile.fps,metrics:document.querySelector('#scaleMetrics').textContent});paused=false;acc=0;lastStatus='';lastHud=-1;profile=");
+            await route.fulfill({response,body:source});
+          });
           try{
-            const url='https://quick-play-production-4fff294f.up.railway.app/dungeon-lab.html';
-            const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
-            assert.ok(response?.ok(),'Production page must respond successfully');
-            await page.locator('#worldPreset').waitFor({timeout:30000});
-            await page.waitForFunction(()=>document.querySelector('#field').dataset.armoryReady==='true',{},{timeout:30000});
-            await page.locator('#room').selectOption('-2');
-            for(const [preset,workload] of [['standard','balanced'],['expanded','balanced'],['large','balanced'],['stress','balanced'],['stress','local']]){
-              await page.locator('#worldPreset').selectOption(preset);
-              await page.locator('#workload').selectOption(workload);
-              await page.locator('#worldCamera').selectOption('overview');
-              await page.locator('#jump').click();
-              const snapshot=()=>page.evaluate(()=>({tick:Number(document.querySelector('#field').dataset.tick),draws:Number(document.querySelector('#field').dataset.sceneDraws),wall:performance.now(),status:document.querySelector('#status').textContent,metrics:document.querySelector('#scaleMetrics').textContent}));
-              await page.waitForTimeout(2000);
-              const first=await snapshot();
-              await page.waitForTimeout(8000);
-              const last=await snapshot(),seconds=(last.wall-first.wall)/1000;
-              console.log('DUNGEON_MEASURE '+JSON.stringify({preset,workload,seconds,tps:(last.tick-first.tick)/seconds,fps:(last.draws-first.draws)/seconds,first,last,errors:[...errors]}));
-              await page.screenshot({path:'qa-artifacts/'+preset+'-'+workload+'.png',timeout:30000});
-              assert.ok(last.tick>first.tick,'Simulation did not advance');
+            const response=await page.goto('https://quick-play-production-4fff294f.up.railway.app/dungeon-lab.html',{waitUntil:'domcontentloaded',timeout:45000});
+            if(!response?.ok())throw Error('Production page failed');
+            await page.waitForFunction(()=>document.querySelector('#field')?.dataset.armoryReady==='true'&&typeof globalThis.__qaProbe==='function',{},{timeout:45000});
+            await page.evaluate(cases=>{const select=document.querySelector('#worldPreset');for(const [name] of cases)select.add(new Option(name,name));document.querySelector('#room').value='-2';document.querySelector('#worldCamera').value='overview';},cases);
+            const start=async (preset,workload,fix)=>page.evaluate(({preset,workload,fix})=>{globalThis.__qaFixIndex=fix;document.querySelector('#worldPreset').value=preset;document.querySelector('#workload').value=workload;document.querySelector('#jump').click();return globalThis.__qaProbe();},{preset,workload,fix});
+            const snap=()=>page.evaluate(()=>globalThis.__qaProbe());
+            const bug=await start('qa104','balanced',false);
+            console.log('SPAWN_BOUNDARY '+JSON.stringify(bug));
+            for(const [preset,workload] of [['stress','balanced'],['qa104','balanced'],['qa150','balanced'],['qa225','balanced'],['qa325','balanced'],['qa500','balanced'],['qa750','balanced'],['qa1000','balanced'],['qaDense225','balanced'],['qaDense325','balanced'],['qaDense325','local']]){
+              try{
+                const errorStart=errors.length;
+                const initial=await start(preset,workload,true);
+                if(initial.total!==initial.uniquePositions||initial.total!==initial.uniqueIds)throw Error('Non-unique initial spawns: '+JSON.stringify(initial));
+                await page.waitForTimeout(2000);
+                const first=await snap();await page.waitForTimeout(8000);
+                const last=await snap(),seconds=(last.wall-first.wall)/1000;
+                const row={preset,workload,initial,first,last,seconds,tps:(last.tick-first.tick)/seconds,fps:(last.draws-first.draws)/seconds,errors:errors.slice(errorStart)};
+                rows.push(row);console.log('DUNGEON_SWEEP '+JSON.stringify(row));
+                fs.writeFileSync('qa-artifacts/results.json',JSON.stringify({bug,rows},null,2));
+                if(preset==='qa325'||preset==='qa500'||preset==='qa1000')await page.screenshot({path:'qa-artifacts/'+preset+'-'+workload+'.png',timeout:15000}).catch(()=>{});
+              }catch(e){const row={preset,workload,error:String(e),errors:[...errors]};rows.push(row);console.log('DUNGEON_SWEEP '+JSON.stringify(row));fs.writeFileSync('qa-artifacts/results.json',JSON.stringify({bug,rows},null,2));}
             }
-            assert.deepEqual(errors,[]);
           } finally {await browser.close();}
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dungeon-world-live
+          name: dungeon-world-breakpoint
           path: qa-artifacts
