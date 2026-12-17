@@ -1,7 +1,7 @@
 name: Dungeon simulation worker QA
 on:
   push:
-    branches: [feature/dungeon-transfer-snapshots]
+    branches: [feature/dungeon-terrain-cache]
   workflow_dispatch:
 permissions:
   contents: read
@@ -99,6 +99,8 @@ jobs:
             await cdp.send('Profiler.disable');assert.deepEqual(errors,[]);
           }finally{await browser.close();}
           JS
+      - name: Compare cached and uncached shared course engine on the same runner
+        run: node scripts/benchmark-dungeon-terrain.js
       - name: Profile the same shared course engine outside the browser
         run: node scripts/profile-dungeon-course.js qa-artifacts
       - name: Summarize sampled CPU profiles

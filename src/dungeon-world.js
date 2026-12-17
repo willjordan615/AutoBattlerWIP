@@ -15,6 +15,14 @@ export const DUNGEON_WORLD_PRESETS=Object.freeze({
  benchmark500:Object.freeze({scale:9,residents:497})
 });
 
+// The engine intentionally caches terrain layers only for immutable definitions.
+// Copy and freeze geometry, including nested terrain descriptors, at creation
+// and when receiving a new static layout across a structured-clone boundary.
+export function immutableDungeonArena(arena){
+ const rect=o=>Object.freeze({...o,...(o.tags?{tags:Object.freeze([...o.tags])}:{}),...(o.properties?{properties:Object.freeze({...o.properties})}:{}),...(o.cycle?{cycle:Object.freeze({...o.cycle})}:{})});
+ return Object.freeze({...arena,obstacles:Object.freeze((arena.obstacles||[]).map(rect)),terrain:Object.freeze((arena.terrain||[]).map(rect))});
+}
+
 export function scaleDungeonLayout(layout,preset='standard'){
  const config=DUNGEON_WORLD_PRESETS[preset];
  if(!config)throw new RangeError('Unknown dungeon world preset');
@@ -23,8 +31,8 @@ export function scaleDungeonLayout(layout,preset='standard'){
  const point=p=>({...p,x:p.x*scale,y:p.y*scale});
  const rect=o=>({...point(o),w:o.w*scale,h:o.h*scale});
  const width=720*scale,height=520*scale;
- const arena={...layout.arena,bounds:makeWorldBounds(width,height),
-  obstacles:layout.arena.obstacles.map(rect),terrain:(layout.arena.terrain||[]).map(rect)};
+ const arena=immutableDungeonArena({...layout.arena,bounds:makeWorldBounds(width,height),
+  obstacles:layout.arena.obstacles.map(rect),terrain:(layout.arena.terrain||[]).map(rect)});
  const starts=layout.starts.map(point),goals=layout.goals.map(point),enemies=layout.enemies.map(point);
  // Sample clear staging positions throughout the existing connected layout.
  // Keep the original residents, then spread new ones across the candidate grid.
