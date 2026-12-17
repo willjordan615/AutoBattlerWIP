@@ -17,7 +17,7 @@ jobs:
       - run: node --test tests/dungeon-world.test.js tests/dungeon-worker-snapshot.test.js tests/dungeon-course.test.js
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
-      - name: Matched worker transport and main-thread sweep
+      - name: Matched browser worker and main-thread sweep
         run: |
           mkdir -p qa-artifacts
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/dungeon-http.log 2>&1 &
@@ -38,10 +38,8 @@ jobs:
             const parity=await page.evaluate(async()=>{
               const {createCourse,stepCourse}=await import('/src/dungeon-course.js?v=course-1');
               const {dungeonSnapshot}=await import('/src/browser/dungeon-worker-snapshot.js');
-              const {decodeDungeonTransfer}=await import('/src/browser/dungeon-worker-transfer.js');
               const options={worldPreset:'benchmark150',workload:'balanced',utilities:true,loadout:'utility'};
               const run=createCourse(8127,options);
-              const results=[];for(const transport of ['clone','transfer']){
               const worker=new Worker('/src/browser/dungeon-simulation-worker.js',{type:'module'});
               const request=m=>new Promise((resolve,reject)=>{
                 const timer=setTimeout(()=>reject(Error('Worker diagnostic timeout')),30000);
@@ -50,33 +48,32 @@ jobs:
                 worker.postMessage(m);
               });
               try{
-                const first=await request({kind:'start',room:-2,seed:8127,options,transport,active:false});
-                const buffer=first.unitNumbers;worker.postMessage({kind:'ack',serial:first.serial,unitNumbers:buffer},buffer?[buffer]:[]);
-                const last=decodeDungeonTransfer(await request({kind:'step',ticks:180}));
-                const direct=createCourse(8127,options);for(let i=0;i<180;i++)stepCourse(direct);
-                const local=dungeonSnapshot(direct);
+                const first=await request({kind:'start',room:-2,seed:8127,options,active:false});
+                worker.postMessage({kind:'ack',serial:first.serial});
+                const last=await request({kind:'step',ticks:180});
+                for(let i=0;i<180;i++)stepCourse(run);
+                const local=dungeonSnapshot(run);
                 const view=s=>JSON.stringify({tick:s.battle.tick,units:s.battle.units.map(u=>[u.id,u.x,u.y,u.hp,u.facing,u.attack]),summary:s.meta.summary});
-                results.push({transport,equal:view(last)===view(local),tick:last.battle.tick,actors:last.battle.units.length});
-              }finally{worker.terminate();}}return results;
+                return {equal:view(last)===view(local),tick:last.battle.tick,actors:last.battle.units.length};
+              }finally{worker.terminate();}
             });
-            console.log('DUNGEON_PARITY '+JSON.stringify(parity));assert.ok(parity.every(p=>p.equal&&p.tick===180));
+            console.log('DUNGEON_PARITY '+JSON.stringify(parity));assert.ok(parity.equal&&parity.tick===180);
             await page.locator('#room').selectOption('-2');
             await page.locator('#worldCamera').selectOption('overview');
-            for(const [repeat,presets] of [[1,['stress','benchmark150','benchmark225','benchmark325','benchmark500']],[2,['benchmark500','benchmark325','benchmark225']]]){
-            for(const preset of presets){
-              for(const execution of (repeat===1?['main','worker','worker-transfer']:['worker-transfer','worker'])){
+            for(const preset of ['benchmark225','benchmark325','benchmark500']){
+              for(const execution of ['main','worker']){
                 await page.locator('#worldPreset').selectOption(preset);
                 await page.evaluate(execution=>{document.querySelector('#execution').value=execution;document.querySelector('#jump').click();},execution);
                 await page.waitForFunction(mode=>{const d=document.querySelector('#field').dataset;return d.execution===mode&&Number(d.tick)>0;},execution,{timeout:45000});
-                const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:Number(d.tick),workerTick:Number(d.workerTick||d.tick),draws:Number(d.sceneDraws),wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent,error:d.workerError||null,dropped:Number(d.workerDroppedEvents||0),sendP95:Number(d.workerSendP95||0),transferBytes:Number(d.workerTransferBytes||0),execution:d.execution};});
+                const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:Number(d.tick),workerTick:Number(d.workerTick||d.tick),draws:Number(d.sceneDraws),wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent,error:d.workerError||null,dropped:Number(d.workerDroppedEvents||0),execution:d.execution};});
                 await page.waitForTimeout(2000);const first=await snapshot();
                 await page.waitForTimeout(8000);const last=await snapshot(),seconds=(last.wall-first.wall)/1000;
-                const row={repeat,preset,execution,first,last,seconds,tps:(last.workerTick-first.workerTick)/seconds,fps:(last.draws-first.draws)/seconds};
+                const row={preset,execution,first,last,seconds,tps:(last.workerTick-first.workerTick)/seconds,fps:(last.draws-first.draws)/seconds};
                 rows.push(row);console.log('DUNGEON_WORKER_MEASURE '+JSON.stringify(row));fs.writeFileSync('qa-artifacts/results.json',JSON.stringify({parity,rows},null,2));
                 assert.equal(last.execution,execution);assert.equal(last.error,null);assert.ok(last.workerTick>first.workerTick);
                 if(preset==='benchmark225')await page.screenshot({path:'qa-artifacts/'+preset+'-'+execution+'.png'});
               }
-            }}
+            }
             // Pause must suspend worker advancement; restart replaces the worker.
             await page.locator('#pause').click();await page.waitForTimeout(500);
             const frozen=await page.locator('#field').getAttribute('data-worker-tick');
@@ -84,12 +81,30 @@ jobs:
             await page.locator('#pause').click();
             await page.waitForFunction(t=>Number(document.querySelector('#field').dataset.workerTick)>Number(t),frozen);
             await page.locator('#room').selectOption('-3');await page.locator('#worldPreset').selectOption('expanded');await page.locator('#jump').click();
-            await page.waitForFunction(()=>{const d=document.querySelector('#field').dataset;return d.execution.startsWith('worker')&&Number(d.workerTick)>2;});
+            await page.waitForFunction(()=>{const d=document.querySelector('#field').dataset;return d.execution==='worker'&&Number(d.workerTick)>2;});
             assert.deepEqual(errors,[]);
+            // CPU sampling of the actual shared renderer and presentation on the main thread.
+            const cdp=await page.context().newCDPSession(page);
+            await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:1000});
+            for(const preset of ['benchmark325','benchmark500'])for(const camera of ['overview','follow']){
+              await page.locator('#room').selectOption('-2');await page.locator('#worldPreset').selectOption(preset);await page.locator('#worldCamera').selectOption(camera);await page.locator('#jump').click();
+              await page.waitForFunction(()=>{const d=document.querySelector('#field').dataset;return d.execution==='worker'&&Number(d.workerTick)>2;});
+              await page.waitForTimeout(2000);
+              const snap=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:+d.workerTick,draws:+d.sceneDraws,wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent};});
+              const first=await snap();await cdp.send('Profiler.start');await page.waitForTimeout(8000);const {profile}=await cdp.send('Profiler.stop');const last=await snap(),seconds=(last.wall-first.wall)/1000;
+              const tag=preset+'-'+camera;fs.writeFileSync('qa-artifacts/browser-'+tag+'.cpuprofile',JSON.stringify(profile));
+              console.log('DUNGEON_CAMERA '+JSON.stringify({preset,camera,tps:(last.tick-first.tick)/seconds,fps:(last.draws-first.draws)/seconds,first,last}));
+              await page.screenshot({path:'qa-artifacts/browser-'+tag+'.png'});
+            }
+            await cdp.send('Profiler.disable');assert.deepEqual(errors,[]);
           }finally{await browser.close();}
           JS
+      - name: Profile the same shared course engine outside the browser
+        run: node scripts/profile-dungeon-course.js qa-artifacts
+      - name: Summarize sampled CPU profiles
+        run: node scripts/summarize-dungeon-profiles.js qa-artifacts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dungeon-transfer-comparison
+          name: dungeon-engine-and-presentation-profiles
           path: qa-artifacts
