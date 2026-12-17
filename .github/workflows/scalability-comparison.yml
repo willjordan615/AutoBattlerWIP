@@ -28,6 +28,7 @@ jobs:
           npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/position-parity.txt
           node scripts/spatial-perception-benchmark.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/perception.jsonl
+          node scripts/verify-spatial-exploration.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/exploration-parity.jsonl
           for seed in 17 71; do
             node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/old-$seed.jsonl"
             node scripts/scalability-benchmark.js --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/current-$seed.jsonl"
