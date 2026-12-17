@@ -64,6 +64,7 @@ $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 // Build the control in the shared mount so the embedded and standalone labs match.
 const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
+const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
 for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents'],['benchmark750','11× · 747 residents'],['benchmark1000','13× · 997 residents'],['benchmark1250','15× · 1247 residents'],['benchmark1500','16× · 1497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
 function startWorker(room,seed,options){
  const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
@@ -159,7 +160,7 @@ function draw(){
  const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(STEP*1000)):acc/STEP));
  const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
  const camera=worldCamera(b);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
- drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
+ drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:n=>{canvas.dataset.overviewDetail=n===null?'full':'tokens';canvas.dataset.overviewTokens=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
  sample(draws,performance.now()-drawStart);canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
 function frame(now){
@@ -173,6 +174,7 @@ function frame(now){
 $('room').addEventListener('change',()=>{$('worldPreset').disabled=Number($('room').value)>-2;execution.disabled=Number($('room').value)>-2||typeof Worker==='undefined';});
 execution.addEventListener('change',()=>reset(Number($('room').value)));
 $('worldCamera').addEventListener('change',draw);
+overviewLOD.addEventListener('change',draw);
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';draw();playback();});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));

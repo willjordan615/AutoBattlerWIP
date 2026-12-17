@@ -14,6 +14,7 @@ import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r16';
 import {teamFill} from '../mobility-visual.js?v=2026-12-13-recruit-catchup-614';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
 import {visibleActor} from './viewport-culling.js?v=2026-12-13-recruit-catchup-614';
+import {overviewTokenMode,drawOverviewTokens} from './arena-lod.js';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
@@ -33,13 +34,22 @@ export function drawArena(options){
  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:options.telemetryScene,active:options.telemetryActive,preset:presetForScale(options.profile.scale),fps:options.profile.fps||30,canvas:options.ctx.canvas,estimate:options.standees?.estimatedRasterBytes}):null;
  try{return drawArenaFrame(options);}finally{if(sample)performanceTelemetry.finish(sample);}
 }
-function drawArenaFrame({ctx,profile,standeeActive,standees,battle,COLORS,localSeat,inspected,settings,drawEffects=()=>{},drawMovementEffects=()=>{},drawGroundTerrain=()=>{},camera=null,celebration=null,entrance=null,summoning=false,appearance=()=>0,healthTrails=null,defeats=[],defeatTime=battle?.time||0,showLabels=true,localMarkerOnly=false,animatePieces=true,onPieceRendered=null,sceneSummon=null,unitSummons=null,presentationTime=null}){if(document.hidden)return;const localMarkers=[],entranceSummon=summoning&&entrance!==null&&entrance<600&&!settings.reducedMotion?sceneSummonPose(entrance/600,'in',{saver:(profile.qualityFps??profile.fps)<=20}):null,fullSummon=sceneSummon||entranceSummon,summon=fullSummon||(summoning&&battle&&!celebration?summonPose(entrance===null?battle.time:entrance/1000,{reducedMotion:settings.reducedMotion,saver:(profile.qualityFps??profile.fps)<=20}):null);const headroom=standeeActive?ARENA_HEADROOM:0;const zoom=camera?.zoom||1,s=profile.scale*zoom;// Clear the full backing store even if the cached terrain image is unavailable after GPU suspension.
+function drawArenaFrame({ctx,profile,standeeActive,standees,battle,COLORS,localSeat,inspected,settings,drawEffects=()=>{},drawMovementEffects=()=>{},drawGroundTerrain=()=>{},camera=null,celebration=null,entrance=null,summoning=false,appearance=()=>0,healthTrails=null,defeats=[],defeatTime=battle?.time||0,showLabels=true,localMarkerOnly=false,animatePieces=true,onPieceRendered=null,sceneSummon=null,unitSummons=null,presentationTime=null,overviewLOD='auto',overviewEffects=[],onOverviewRendered=null}){if(document.hidden)return;const localMarkers=[],entranceSummon=summoning&&entrance!==null&&entrance<600&&!settings.reducedMotion?sceneSummonPose(entrance/600,'in',{saver:(profile.qualityFps??profile.fps)<=20}):null,fullSummon=sceneSummon||entranceSummon,summon=fullSummon||(summoning&&battle&&!celebration?summonPose(entrance===null?battle.time:entrance/1000,{reducedMotion:settings.reducedMotion,saver:(profile.qualityFps??profile.fps)<=20}):null);const headroom=standeeActive?ARENA_HEADROOM:0;const zoom=camera?.zoom||1,s=profile.scale*zoom;// Clear the full backing store even if the cached terrain image is unavailable after GPU suspension.
 beginWorldFrame(ctx,profile.scale,headroom,camera);const width=arenaWidth(battle?.arena),height=arenaHeight(battle?.arena),expanded=width!==720||height!==520;const illustrated=!expanded&&standeeActive&&standees.terrain(ctx,battle?.arena,profile.grid,profile.scale);if(!illustrated){ctx.fillStyle='#19263a';ctx.fillRect(0,-headroom,width,height+headroom);ctx.strokeStyle='#31415a';ctx.lineWidth=1;if(profile.grid){ctx.beginPath();for(let x=20;x<width;x+=40){ctx.moveTo(x,20);ctx.lineTo(x,height-20)}for(let y=20;y<height;y+=40){ctx.moveTo(20,y);ctx.lineTo(width-20,y)}ctx.stroke()}ctx.strokeStyle='#71829a';ctx.lineWidth=5;ctx.strokeRect(20,20,width-40,height-40);for(const o of battle?.arena?.obstacles||[]){ctx.fillStyle='#52617a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#8b9bb2';ctx.strokeRect(o.x,o.y,o.w,o.h)}}if(illustrated){const quality=profile.qualityFps??profile.fps;standees.environment?.(ctx,battle?.arena,(presentationTime??battle?.time??0)+(celebration?.elapsed||0)/1000,{detail:profile.grid,animate:!!battle&&!settings.reducedMotion&&quality>20,high:quality>=60,units:battle?.units||[]});}for(const z of battle?.zones||[]){
  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(.18,(z.until-battle.time)*.08));
  ctx.fillStyle=z.slow?'#8cdceb':'#f5a85d';ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);ctx.fill();
  if(z.slow){ctx.globalAlpha=Math.max(0,Math.min(.55,(z.until-battle.time)*.65));ctx.strokeStyle='#a8e9f4';ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3;ctx.moveTo(z.x-Math.cos(a)*z.radius*.53,z.y-Math.sin(a)*z.radius*.53);ctx.lineTo(z.x+Math.cos(a)*z.radius*.53,z.y+Math.sin(a)*z.radius*.53);}ctx.stroke();}
  ctx.restore();
 }
+ // The distant world layer skips ALL pose, label, shadow and detailed VFX
+ // work. Ordinary arena/close-up paths are unchanged.
+ if(!celebration&&entrance===null&&!summoning&&!fullSummon&&!unitSummons?.size&&overviewTokenMode(camera,ctx.canvas,profile.scale,overviewLOD)){
+  drawGroundTerrain();
+  const count=drawOverviewTokens(ctx,battle,{camera,scale:profile.scale,headroom,colors:COLORS,localSeat,effects:settings.reducedMotion?[]:overviewEffects});
+  onOverviewRendered?.(count);
+  ctx.setTransform(profile.scale,0,0,profile.scale,0,headroom*profile.scale);return;
+ }
+ onOverviewRendered?.(null);
  drawCastGround(ctx,battle,!settings.reducedMotion&&(profile.qualityFps??profile.fps)>20);
  drawGroundTerrain();
  drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats,defeatTime,appearance,actorAlpha:fullSummon?.opacity??1,animateActors:animatePieces!==false});
