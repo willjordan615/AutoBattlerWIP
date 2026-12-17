@@ -19,7 +19,7 @@ export function dungeonSnapshot(run,{staticFields=false,events=run.battle.visual
   projectiles:(b.projectiles||[]).map(renderSource),zones:(b.zones||[]).map(renderSource),visualEvents:events,
   workloadPolicy:b.workloadPolicy,diagnostics:{units:{}}};
  if(staticFields)battle.arena={...b.arena};
- const meta=pick(run,['seed','status','course','benchmark','descent','depth','maxDepth','elapsed','kills','earned','loadout','worldPreset','workload']);
+ const meta=pick(run,['seed','status','course','benchmark','descent','depth','maxDepth','elapsed','kills','earned','loadout','worldPreset','workload','residentProfile']);
  meta.discovered=[...run.discovered];meta.summary=courseSummary(run);meta.rewards=run.rewards?.slice(-1)||[];
  if(staticFields)meta.layout={lanes:run.layout.lanes,bridges:run.layout.bridges,goals:run.layout.goals,checkpoints:Array(run.layout.checkpoints.length).fill(null)};
  return {battle,meta};

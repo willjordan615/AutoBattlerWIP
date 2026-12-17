@@ -18,3 +18,18 @@ for(const benchmark of ACTIVE_WORKLOADS)test(benchmark+' has 1500 unique actors'
  const run=createCourse(8127,{worldPreset:'benchmark1500',benchmark});
  assert.equal(run.battle.units.length,1500);assert.equal(new Set(run.battle.units.map(u=>u.id)).size,1500);
 });
+
+test('primary 3 vs 1497 uses ordinary full-capability fighters',()=>{
+ const run=createCourse(8127,{worldPreset:'benchmark1500',residentProfile:'full',utilities:true});
+ const residents=run.battle.units.filter(u=>u.owner===1);
+ assert.equal(residents.length,1497);assert.equal(run.battle.units.filter(u=>u.owner===0).length,3);
+ for(const u of residents){assert.equal(u.chassis.aiPolicy,undefined);assert.equal(u.bodyModOverride,undefined);assert.equal(u.squadSize,3);assert.equal(u.awarenessDistance,200);assert.ok(u.maxHp>20);assert.ok(u.chassis.modules.length>0);}
+ assert.equal(new Set(residents.map(u=>u.chassis)).size,1497);
+ assert.equal(dungeonSnapshot(run).meta.residentProfile,'full');
+});
+test('optional detailed diagnostics do not alter primary expedition results',()=>{
+ const options={worldPreset:'benchmark150',residentProfile:'full',utilities:true};
+ const a=createCourse(8127,options),b=createCourse(8127,{...options,diagnostics:false});
+ const view=r=>JSON.stringify(r.battle.units.map(u=>[u.id,u.x,u.y,u.hp,u.focus,u.attack,u.move,u.intent,u.effects,u.mobilityCd,u.reactionCd]));
+ for(let i=0;i<30;i++){stepCourse(a);stepCourse(b);assert.equal(view(a),view(b),'tick '+i);}
+});

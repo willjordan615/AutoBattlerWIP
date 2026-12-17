@@ -32,8 +32,11 @@ export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution,benchma
  main[data-dungeon-preview] #description,main[data-dungeon-preview] #telemetry{font-size:.75rem;color:var(--dp-muted);line-height:1.4}
  @media(orientation:landscape) and (max-height:550px){
  main[data-dungeon-preview]{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(210px,1fr);align-items:start;max-width:none}
+ main[data-dungeon-preview]{gap:4px;padding:4px}
+ main[data-dungeon-preview] button,main[data-dungeon-preview] select{min-height:30px;padding:4px 6px;font-size:.75rem}
+ main[data-dungeon-preview] #scaleMetrics{padding:4px 6px;font-size:.69rem;line-height:1.25}
  main[data-dungeon-preview] header{grid-column:1/-1}
- main[data-dungeon-preview] canvas{grid-column:1;grid-row:2/8;max-height:76dvh;justify-self:center}
+ main[data-dungeon-preview] canvas{grid-column:1;grid-row:2/8;max-height:68dvh;justify-self:center}
  main[data-dungeon-preview] #scaleMetrics,main[data-dungeon-preview] #status,main[data-dungeon-preview] .preview-zoom,main[data-dungeon-preview] .preview-actions,main[data-dungeon-preview] .preview-population,main[data-dungeon-preview] details,main[data-dungeon-preview] #rewards{grid-column:2}
  }`;
  main.prepend(style);

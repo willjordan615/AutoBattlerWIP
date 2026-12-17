@@ -53,7 +53,7 @@ export function activeBenchmarkMetrics(run){
  for(const u of units){
   attacks+=u.combatStats?.attacks||0;if(u.hp<=0)continue;living++;
   if(u.focus!=null)engaged++;if(u.attack||u.cast)attacking++;
-  if(u.moveDecision?.x||u.moveDecision?.y)moving++;
+  if(u.move?.x||u.move?.y||u.moveDecision?.x||u.moveDecision?.y)moving++;
   const goal=run.battle.exploration.goals[u.id];if(goal&&distance(u,goal)>3)traveling++;
  }
  return {actors:units.length,living,engaged,moving,attacking,attacks,traveling};
