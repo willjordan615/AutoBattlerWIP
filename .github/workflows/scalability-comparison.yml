@@ -1,11 +1,11 @@
 name: Scalability execution and world verification
 on:
   push:
-    branches: ['feature/scalability-batch7']
+    branches: ['feature/scalability-batch9']
 permissions:
   contents: read
 concurrency:
-  group: scalability-batch7
+  group: scalability-batch9
   cancel-in-progress: true
 jobs:
   execution:
@@ -23,11 +23,12 @@ jobs:
       - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" b0557b5ebd18b63ce2962c7c28210d3c8d976659
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 642308688687128a460df2e7899a6bfea4d35106
           mkdir -p scalability-artifacts
           npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/position-parity.txt
           node scripts/verify-shared-movement-facts.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/shared-facts.jsonl
+          node scripts/verify-allocation-parity.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/allocation-parity.jsonl
           node scripts/spatial-perception-benchmark.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/perception.jsonl
           node scripts/verify-spatial-exploration.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/exploration-parity.jsonl
           for seed in 17 71; do
@@ -41,8 +42,13 @@ jobs:
           set -o pipefail
           node "$RUNNER_TEMP/scaling-base/scripts/regional-scaling-benchmark.js" | tee scalability-artifacts/regional-base.jsonl
           node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
-          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch7-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
+          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch9-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
+      - name: Matched memory and GC diagnostics
+        run: |
+          set -o pipefail
+          node --expose-gc scripts/profile-scaling-memory.js "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" baseline | tee scalability-artifacts/memory-base.jsonl
+          node --expose-gc scripts/profile-scaling-memory.js scripts/scalability-benchmark.js candidate | tee scalability-artifacts/memory-current.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
