@@ -15,7 +15,7 @@ export const BROWSER_SUITES=Object.freeze({
 });
 const all=Object.keys(BROWSER_SUITES);
 const rules=[
- [/^(?:scalability-lab\.html|src\/browser\/(?:scale-worker|scalability-lab)|src\/engine\/(?:scaling-|scale-snapshot|regional-scale-session|world-bounds|local-workload-density))/,['scalability']],
+ [/^(?:scalability-lab\.html|src\/browser\/(?:scale-worker|parallel-scale-client|scalability-lab)|src\/engine\/(?:scaling-|scale-snapshot|regional-scale-session|regional-snapshot-merge|world-bounds|local-workload-density))/,['scalability']],
  [/^src\/game\/(?:boot|graphics-lifecycle)\.js$/,all],
  [/^src\/game\/scene-navigation\.js$/,['match','presentation','armory','arena','shared-render','resources','glossary','champions']],
  [/^src\/game\/(?:tutorial-flow|draft-controller|match-screen|match-lifecycle|quick-session)\.js$/,['match','presentation','arena','champions']],
