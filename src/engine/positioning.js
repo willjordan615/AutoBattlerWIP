@@ -105,7 +105,7 @@ export function encirclementRisk(context,point){
 export function positionScoreContext(state,u,enemies){
  const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  const focused=new Set(enemies.map(e=>e.focus));
- const proximity=allies.length>=8?createOrderedProximity(enemies,{minimum:48}):null;
+ const proximity=allies.length>=8&&allies.filter(a=>!focused.has(a.id)).length>=8?createOrderedProximity(enemies,{minimum:48}):null;
  const threatenedAllies=allies.filter(a=>focused.has(a.id)||(proximity?
   proximity.indices(a,66).some(i=>distance(enemies[i],a)<65):
   enemies.some(e=>!outsideEnvelope(e,a,66)&&distance(e,a)<65)));
