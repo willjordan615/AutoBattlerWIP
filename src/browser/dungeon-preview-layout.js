@@ -1,6 +1,6 @@
 // Public preview is a presentation of the same diagnostic controller.
 // Move existing nodes rather than replacing inputs or duplicating handlers.
-export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
+export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution,benchmarkLabel}){
  const $=id=>root.querySelector('#'+id),main=root.querySelector('main'),controls=main.querySelector('.controls');
  main.dataset.dungeonPreview='true';
  const style=document.createElement('style');
@@ -49,7 +49,7 @@ export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
  const actions=make('div','preview-actions'),restart=$('restart');restart.textContent='Restart';actions.append($('pause'),restart,stress);
  const population=make('div','preview-population'),world=$('worldPreset'),worldLabel=world.closest('label');
  for(const option of world.options){const match=option.value.match(/^benchmark(\d+)$/);if(match)option.textContent=Number(match[1]).toLocaleString('en-US')+' actors';}
- worldLabel.firstChild.textContent='Population ';$('jump').textContent='Start';population.append(worldLabel,$('jump'));
+ worldLabel.firstChild.textContent='Population ';$('jump').textContent='Start';population.append(worldLabel,$('jump'));if(benchmarkLabel){benchmarkLabel.style.gridColumn='1/-1';population.prepend(benchmarkLabel);}
  const party=make('details'),partyTitle=make('summary');partyTitle.textContent='Party & expedition';party.append(partyTitle,$('description'),$('party'),$('telemetry'));
  const advanced=make('details'),advancedTitle=make('summary');advancedTitle.textContent='Advanced settings';advanced.id='previewAdvanced';advanced.append(advancedTitle,controls);
  // Camera mode is still synchronized with the slider for existing diagnostics.

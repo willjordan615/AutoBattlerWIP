@@ -11,6 +11,8 @@ export const DUNGEON_WORLD_PRESETS=Object.freeze({
  stress:Object.freeze({scale:4,residents:96}),
  benchmark150:Object.freeze({scale:5,residents:147}),
  benchmark225:Object.freeze({scale:6,residents:222}),
+ benchmark300:Object.freeze({scale:7,residents:297}),
+ benchmark600:Object.freeze({scale:10,residents:597}),
  benchmark325:Object.freeze({scale:7,residents:322}),
  benchmark500:Object.freeze({scale:9,residents:497}),
  benchmark750:Object.freeze({scale:11,residents:747}),

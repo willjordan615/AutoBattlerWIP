@@ -5,6 +5,7 @@ import {expeditionSquad} from './dungeon-draft.js';
 import {scaleDungeonLayout} from './dungeon-world.js';
 import {dungeonDifficulty} from './dungeon-progression.js';
 import {dungeonMook} from './dungeon-lab.js';
+import {createActiveBenchmark,stepActiveBenchmark,activeBenchmarkMetrics} from './dungeon-active-benchmark.js';
 import {perceivedOpponents} from './engine/exploration.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>Object.freeze({x,y,w,h});
 const zone=(x,y,w,h,tags,properties={},cycle=null)=>Object.freeze({x,y,w,h,tags:Object.freeze(tags),properties:Object.freeze(properties),cycle:cycle&&Object.freeze(cycle)});
@@ -41,8 +42,9 @@ export const COURSE_ENEMIES=Object.freeze([
 ]);
 export const courseGoal=i=>({x:620,y:389+i*42});
 export const FIXED_LAYOUT={arena:COURSE_ARENA,bridges:COURSE_BRIDGES,enemies:COURSE_ENEMIES,checkpoints:COURSE_CHECKPOINTS,starts:[0,1,2].map(i=>({x:80,y:52+i*42})),goals:[0,1,2].map(courseGoal)};
-export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced'}={}){
+export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced',benchmark='resident'}={}){
  layout=scaleDungeonLayout(layout,worldPreset);
+ if(benchmark!=='resident')return createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout});
  const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):expeditionSquad(seed,loadout);
  const difficulty=dungeonDifficulty(layout.depth??1);
  const foes=layout.enemies.map(e=>{
@@ -72,6 +74,7 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
 }
 export function stepCourse(run){
+ if(run.benchmark)return stepActiveBenchmark(run);
  if(run.status!=='exploring')return run.status;
  const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null);
  const before=new Map(party.map(u=>[u.id,{x:u.x,y:u.y}]));
@@ -97,6 +100,7 @@ export function stepCourse(run){
 }
 import {tick as tickCourse} from './simulation.js?v=engine-360-r16';
 export function courseSummary(run){
+ if(run.benchmark){const m=activeBenchmarkMetrics(run);return {seconds:run.battle.time,alive:m.living,defeated:m.actors-m.living,totalEnemies:m.actors,discovered:m.actors,checkpoints:0,dashCrossings:0,wakePatches:0,benchmarkMetrics:m};}
  const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null),foes=b.units.filter(u=>u.owner!==0&&u.summonedBy==null);
  return {seconds:b.time,alive:party.filter(u=>u.hp>0).length,defeated:foes.filter(u=>u.hp<=0).length,
   totalEnemies:foes.length,discovered:run.discovered.size,checkpoints:Math.min(...party.filter(u=>u.hp>0).map(u=>run.progress[u.id].checkpoints.length),run.layout.checkpoints.length),
