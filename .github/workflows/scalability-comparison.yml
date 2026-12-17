@@ -1,11 +1,11 @@
 name: Scalability execution and world verification
 on:
   push:
-    branches: ['feature/local-workload-density']
+    branches: ['feature/scalability-batch6']
 permissions:
   contents: read
 concurrency:
-  group: local-workload-density
+  group: scalability-batch6
   cancel-in-progress: true
 jobs:
   execution:
@@ -19,13 +19,14 @@ jobs:
         with:
           node-version: '22'
       - name: Focused scale and world tests
-        run: node --test tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
+        run: node --test tests/engine-target-geometry.test.js tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
       - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 14e407fc21ddc35fbef4cea6d5d87cfeacc44bc5
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 2692378ffd376655fdff80af14285fcf676c8400
           mkdir -p scalability-artifacts
           npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
+          node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/position-parity.txt
           for seed in 17 71; do
             node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/old-$seed.jsonl"
             node scripts/scalability-benchmark.js --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/current-$seed.jsonl"
@@ -34,8 +35,9 @@ jobs:
       - name: Regional scaling and CPU profile
         run: |
           set -o pipefail
+          node "$RUNNER_TEMP/scaling-base/scripts/regional-scaling-benchmark.js" | tee scalability-artifacts/regional-base.jsonl
           node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
-          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch3-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
+          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch6-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
         if: always()

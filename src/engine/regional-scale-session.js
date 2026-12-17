@@ -27,7 +27,18 @@ export function createRegionalScaleSession({count,seed,policy,workload,layout}){
   const actors=new Float64Array(actorCount*ACTOR_STRIDE),shots=new Float64Array(shotCount*SHOT_STRIDE);
   let ai=0,si=0;
   const cells=regions.map(r=>{
-   const counts=packScaleRows(r.state,actors,ai,shots,si,{x:r.x,y:r.y,id:r.id*10000,owner:r.id*4});
+   const offsets={x:r.x,y:r.y,id:r.id*10000,owner:r.id*4};
+   let counts;
+   if(r.status==='active')counts=packScaleRows(r.state,actors,ai,shots,si,offsets);
+   else {
+    // Dormant and finished cells cannot advance. Retain private packed data;
+    // copy into each outgoing snapshot so transfer or caller mutation is safe.
+    if(!r.packed){
+     const a=new Float64Array(r.state.units.length*ACTOR_STRIDE),p=new Float64Array(r.state.projectiles.length*SHOT_STRIDE);
+     r.packed={actors:a,shots:p,counts:packScaleRows(r.state,a,0,p,0,offsets)};
+    }
+    actors.set(r.packed.actors,ai);shots.set(r.packed.shots,si);counts=r.packed.counts;
+   }
    ai+=r.state.units.length*ACTOR_STRIDE;si+=r.state.projectiles.length*SHOT_STRIDE;
    alive+=counts.alive;localDense+=counts.localDense;
    if(r.status==='active'){activeRegions++;activeActors+=counts.alive;}
@@ -39,7 +50,7 @@ export function createRegionalScaleSession({count,seed,policy,workload,layout}){
  function activate(id){
   if(!Number.isInteger(id)||!regions[id])throw RangeError('Invalid region');
   const r=regions[id];
-  if(r.status==='dormant')r.status='active';
+  if(r.status==='dormant'){r.packed=null;r.status='active';}
   return snapshot();
  }
  function advance(steps=1){
