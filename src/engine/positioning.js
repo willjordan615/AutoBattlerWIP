@@ -21,7 +21,7 @@ export function encirclementContext(state,u,enemies){
   const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,arenaRight(state.arena)-es.radius),
    y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,arenaBottom(state.arena)-es.radius)};
   const endpoint=movementLine(e,future,state.arena,es.radius)?future:e;
-  return {e,reach:es.range+es.radius+12,future:endpoint,stationary:endpoint.x===e.x&&endpoint.y===e.y};
+  return {e,reach:es.range+es.radius+12,future:endpoint,stationary:live.length>=48&&endpoint.x===e.x&&endpoint.y===e.y};
  });
  return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
 }
@@ -114,7 +114,7 @@ export function positionScoreContext(state,u,enemies){
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const envelope=Math.max(90,es.range+es.radius+35,es.range+80,es.range)+1;
   const future={x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
-  return {e,es,envelope,future,stationary:future.x===e.x&&future.y===e.y,aimed:e.focus===u.id?1.25:1,forecastVisible:undefined};
+  return {e,es,envelope,future,stationary:enemies.length>=48&&future.x===e.x&&future.y===e.y,aimed:e.focus===u.id?1.25:1,forecastVisible:undefined};
  });
  const coordinators=allies.filter(a=>coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
  // Yielding uses a stationary forecast for this synchronous score sweep.
