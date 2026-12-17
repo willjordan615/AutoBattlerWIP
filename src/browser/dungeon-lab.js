@@ -2,11 +2,11 @@ import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=
 import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
-import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier} from './arena-lod.js';
+import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
 import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-recruit-catchup-614';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-13-recruit-catchup-614';
 import {createHealthTrails} from './health-trail.js?v=2026-12-13-recruit-catchup-614';
 import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-recruit-catchup-614';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-recruit-catchup-614';
@@ -27,7 +27,7 @@ const color=TEAM_COLORS;
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1,rateSample=null,rateText='';
 let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0;
 const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
-const ticks=[],draws=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
+const ticks=[],draws=[],captures=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
 const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 let zoomProgress=1,zoomStamp=null;
 function worldCamera(b){
@@ -41,7 +41,7 @@ function worldCamera(b){
 }
 const settings=loadSettings(),governor=createResourceGovernor();let profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});const illustrated=settings.theme!=='classic',headroom=illustrated?ARENA_HEADROOM:0;
 const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=sharedGPU||createParticleGPU(),gate=createFrameGate();
-let visual=null,prior=null,effects=[],identity=null,stamp=-1;
+let visual=null,prior=null,effects=[],identity=null,stamp=-1,lightweight=false,tokenPrior=null,tokenCurrent=null;
 let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
 function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
@@ -49,17 +49,30 @@ function playback(){previous=0;acc=0;rateSample=null;rateText='';gate.reset();go
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
+function setTokenPresentation(value,b){
+ if(value===lightweight)return;
+ lightweight=value;prior=null;tokenPrior=null;tokenCurrent=null;
+ motion.reset();particles.clear();
+ if(value){visual=null;tokenCurrent=tokenMotionSnapshot(b);}
+ else{health.reset(b);visual=motion.decorate(b);}
+}
 function resetPresentation(){
  zoomProgress=Number(worldZoom.value)/100;zoomStamp=null;resetOverviewTier(canvas);
- identity=run.battle;stamp=identity.tick;motion.reset();health.reset(identity);defeats.reset();defeats.sync(identity);particles.clear();effects=[];prior=null;visual=motion.decorate(identity);standees.setAppearanceSeed(run.seed);gate.reset();
+ identity=run.battle;stamp=identity.tick;motion.reset();health.reset(identity);defeats.reset();defeats.sync(identity);particles.clear();effects=[];prior=null;tokenPrior=null;tokenCurrent=null;
+ lightweight=overviewTier(worldCamera(identity),canvas,profile.scale,overviewLOD.value)==='tokens';
+ if(lightweight){visual=null;tokenCurrent=tokenMotionSnapshot(identity);}else visual=motion.decorate(identity);
+ standees.setAppearanceSeed(run.seed);gate.reset();
 }
 function capturePresentation(){
  const b=run.battle;if(b!==identity||b.tick<stamp){resetPresentation();return;}
- if(b.tick===stamp)return;stamp=b.tick;prior=motionSnapshot(visual);visual=motion.decorate(b);health.sync(b);
+ if(b.tick===stamp)return;const started=performance.now();stamp=b.tick;
+ if(lightweight){tokenPrior=tokenCurrent;tokenCurrent=tokenMotionSnapshot(b);}
+ else{prior=motionSnapshot(visual);visual=motion.decorate(b);health.sync(b);}
  effects=effects.filter(e=>b.time-e.born<e.duration);effects.push(...defeats.sync(b));
  for(const e of b.visualEvents||[]){const cue=visualCue(e,b.time,{...profile,reducedMotion:settings.reducedMotion});if(cue)effects.push(cue);}
  effects=effects.slice(-profile.effectLimit);
- particles.sync(visual,profile,{battleIdentity:identity,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
+ if(!lightweight)particles.sync(visual,profile,{battleIdentity:identity,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
+ sample(captures,performance.now()-started);
 }
 for(const [i,r] of DUNGEON_ROOMS.entries())$('room').add(new Option(r.name,i));
 $('room').add(new Option('Connected chambers','-1'));
@@ -91,7 +104,7 @@ function startWorker(room,seed,options){
   if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
   workerReceived=performance.now();workerStepP95=m.p95;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
-  if(fresh||run.battle.tick-lastHud>=6||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
+  if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
   if(fresh||!running()){draw();playback();}
   current.postMessage({kind:'ack',serial:m.serial});
  };
@@ -102,7 +115,7 @@ function reset(room=-3,connected=false){
  if(preview&&execution.value==='main'&&/^benchmark(?:225|325|500|750|1000|1250|1500)$/.test($('worldPreset').value))$('worldPreset').value='benchmark150';
  const worldPreset=$('worldPreset').value,workload=$('workload').value;rateSample=null;rateText='';
  $('worldPreset').disabled=room!==-2&&room!==-3;
- stopWorker();delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=0;
+ stopWorker();delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=captures.length=0;
  const options={worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
  execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
  if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
@@ -118,7 +131,7 @@ function refresh(){
  const now=performance.now();
  if(!rateSample||b.tick<rateSample.tick)rateSample={now,tick:b.tick,draws:drawCount};
  else if(now-rateSample.now>=1000){const seconds=(now-rateSample.now)/1000;rateText=((b.tick-rateSample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rateSample.draws)/seconds).toFixed(1)+' FPS · ';rateSample={now,tick:b.tick,draws:drawCount};}
- const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=(preview?rateText:'')+arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
+ const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=(preview?rateText:'')+arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms'+(preview?' · Prep p95 '+p95(captures).toFixed(2)+' ms · Target '+profile.fps+' FPS · '+(worker?'Worker':'Main'):'');
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
@@ -161,10 +174,10 @@ function drawDiagnostics(b){
  if(run.course)for(const bridge of run.layout.bridges){const {x,y,w,h}=bridge;ctx.fillStyle='#ad9263';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#e4c68c';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=1;for(let i=x+5;i<x+w;i+=5){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+h);ctx.stroke();}}
  if(run.course){ctx.fillStyle='#a9ce9c';ctx.strokeStyle='#d0edbb';ctx.lineWidth=2;const goals=run.layout.goals;const minX=Math.min(...goals.map(g=>g.x))-20,minY=Math.min(...goals.map(g=>g.y))-20;ctx.strokeRect(minX,minY,Math.max(...goals.map(g=>g.x))-minX+20,Math.max(...goals.map(g=>g.y))-minY+20);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(run.descent?'DESCEND':'EXIT',goals[1].x,minY+8);for(const u of b.units.filter(u=>u.owner===0)){const g=goals[u.id];if(!g)continue;ctx.beginPath();ctx.arc(g.x,g.y,6,0,Math.PI*2);ctx.stroke();}}
 
- for(const u of b.units){if(u.hp<=0)continue;
+ if($('routes').checked)for(const u of b.units){if(u.hp<=0)continue;
   const assisted=u.assistedRoute?.steps;
   const path=assisted?.length?assisted.map(s=>s.point):u.terrainGoal?.path||u.navigation?.path;
-  if($('routes').checked&&path?.length){
+  if(path?.length){
    ctx.strokeStyle=color[u.owner];ctx.globalAlpha=.65;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(u.x,u.y);
    for(const p of path)ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   }
@@ -176,9 +189,12 @@ function draw(){
  if(disposed||!run||document.hidden)return;
  const drawStart=performance.now();drawCount++;canvas.dataset.sceneDraws=String(drawCount);
  fullFieldBacking(canvas,profile.scale,headroom);
- const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(STEP*1000)):acc/STEP));
- const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
- const camera=worldCamera(b);canvas.dataset.cameraZoom=String(camera?.zoom??1);canvas.dataset.cameraProgress=String(zoomProgress);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
+ const raw=run.battle,camera=worldCamera(raw),tier=overviewTier(camera,canvas,profile.scale,overviewLOD.value);
+ setTokenPresentation(tier==='tokens',raw);
+ const alpha=Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(STEP*1000)):acc/STEP);
+ const sampled=lightweight?tokenRenderBattle(tokenPrior,raw,alpha,run.course?run.discovered:null):liveRenderBattle(prior,visual||raw,alpha);
+ const b=run.course&&!lightweight?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
+ canvas.dataset.tokenPreparation=String(lightweight);canvas.dataset.captureP95=String(p95(captures));canvas.dataset.targetFps=String(profile.fps);canvas.dataset.cameraZoom=String(camera?.zoom??1);canvas.dataset.cameraProgress=String(zoomProgress);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
  drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:(n,tier)=>{canvas.dataset.overviewDetail=tier;canvas.dataset.overviewTokens=String(tier==='tokens'?(n??0):0);canvas.dataset.overviewReducedActors=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
  sample(draws,performance.now()-drawStart);canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
@@ -186,7 +202,7 @@ function frame(now){
  if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
  if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
- if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
+ if(run.battle.tick-lastHud>=(preview?15:6)||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
  if(!running()){playback();return;}schedule();
 }

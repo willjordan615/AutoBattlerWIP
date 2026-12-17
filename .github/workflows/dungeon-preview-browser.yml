@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/arena-overview-lod.test.js tests/game-controller.test.js
+      - run: node --test tests/arena-overview-lod.test.js tests/game-controller.test.js tests/dungeon-token-presentation.test.js
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium --with-deps
       - name: Solo preview and shared-canvas return
@@ -38,6 +38,8 @@ jobs:
             await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.locator('#bootSplash').waitFor({state:'hidden',timeout:60000});
+            if(await page.locator('#betaStatisticsNotice').isVisible())await page.locator('#betaStatisticsDecline').click();
+            if(await page.locator('#tutorialInvite').isVisible())await page.locator('#tutorialLater').click();
             await page.evaluate(()=>{window.originalArena=document.querySelector('#arena');});
             await page.locator('#choices [data-art=solo]').click();
             await page.locator('#dungeonPreview').waitFor({timeout:30000});
@@ -49,6 +51,8 @@ jobs:
             await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1000&&+d.workerTick>=10&&d.overviewDetail==='tokens';},{},{timeout:60000});
             await scene.locator('#stressDemo').click();
             await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1500&&+d.workerTick>=30&&d.overviewDetail==='tokens';},{},{timeout:60000});
+            const read=()=>field.evaluate(c=>({tick:+c.dataset.workerTick,draws:+c.dataset.sceneDraws,t:performance.now(),prep:+c.dataset.captureP95,step:+c.dataset.workerStepP95,mode:c.dataset.tokenPreparation,target:+c.dataset.targetFps,tier:c.dataset.overviewDetail}));
+            const before=await read();await page.waitForTimeout(5000);const after=await read();assert.equal(after.mode,'true');console.log('DUNGEON_PREVIEW_RATE '+JSON.stringify({tps:(after.tick-before.tick)*1000/(after.t-before.t),fps:(after.draws-before.draws)*1000/(after.t-before.t),...after}));
             await page.screenshot({path:'qa-artifacts/preview1500.png'});
             await scene.locator('#worldZoom').evaluate(el=>{el.value='100';el.dispatchEvent(new Event('input',{bubbles:true}));});
             await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return +d?.cameraProgress===1&&d?.overviewDetail==='full';},{},{timeout:30000});

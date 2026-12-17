@@ -40,3 +40,20 @@ export function replayRenderBattle(before,after,time){
  return {...before,time,units:(before.units||[]).map(u=>{const p=sample(u,units.get(u.id),u,t,false,span);return p===u?{...u,poseTime:time}:Object.assign(p,{poseTime:time});}),
   projectiles:(before.projectiles||[]).map(p=>sample(p,shots.get(p.id),p,t,true,span))};
 }
+
+// Distant token presentation uses only positions and discrete visible state.
+// Never run the full paperdoll interpolation or clone entire unit records.
+export function tokenMotionSnapshot(battle){
+ return {tick:battle.tick,units:new Map((battle.units||[]).map(u=>[u.id,{x:u.x,y:u.y,hp:u.hp}])),shots:positions(battle.projectiles,true)};
+}
+export function tokenRenderBattle(previous,battle,alpha=1,discovered=null){
+ const interpolate=previous&&battle.tick===previous.tick+1&&Number.isFinite(alpha)&&alpha<1,t=clamp(alpha);
+ const units=(battle.units||[]).map(u=>{
+  const from=interpolate?previous.units.get(u.id):null;
+  const can=from&&from.hp>0&&u.hp>0&&Math.hypot(u.x-from.x,u.y-from.y)<=24;
+  return {id:u.id,owner:u.owner,hp:u.hp,x:can?lerp(from.x,u.x,t):u.x,y:can?lerp(from.y,u.y,t):u.y,attack:u.attack,cast:u.cast,
+   actorOpacity:discovered?u.owner===1&&!discovered.has(u.id)?.45:1:u.actorOpacity??u.menuOpacity??1,
+   assistedRoute:u.assistedRoute,terrainGoal:u.terrainGoal,navigation:u.navigation};
+ });
+ return {...battle,units,projectiles:interpolate?(battle.projectiles||[]).map(p=>sample(previous.shots.get(p.id),p,p,t,true)):battle.projectiles};
+}
