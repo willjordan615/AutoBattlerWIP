@@ -10,8 +10,8 @@ import {STEP} from '../src/engine/config.js?v=engine-360-r16';
 export function validateHeadingPlan(row,args){
  const [mask,targetId,x,y,tx,ty,speed,risk,owner,targetOwner]=row;
  const {state,u,target,st,exposed,recovering,frustration,terrainBlocked,currentRisk}=args;
- if(!Number.isInteger(mask)||mask<=1||mask>=1<<17||!(mask&1))return 'missing';
- if(exposed||recovering||terrainBlocked||frustration>=.65||u.cast||u.tauntedUntil>state.time||u.disengageUntil>state.time||u.revisedMobilityAt===state.time)return 'urgent';
+ if(!Number.isInteger(mask)||mask<=1||mask>=(1<<17)||!(mask&1))return 'missing';
+ if(state.exploration||state.zones?.length||u.hp<=0||exposed||recovering||terrainBlocked||frustration>=.65||u.cast||u.tauntedUntil>state.time||u.disengageUntil>state.time||u.revisedMobilityAt===state.time)return 'urgent';
  if(target.id!==targetId||u.owner!==owner||target.owner!==targetOwner||target.hp<=0||target.stasisUntil>state.time||st.speed!==speed)return 'changed';
  if(Math.hypot(u.x-x,u.y-y)>2||Math.hypot(target.x-tx,target.y-ty)>8||!Number.isFinite(currentRisk)||Math.abs(currentRisk-risk)>.15)return 'drift';
  return null;
@@ -71,7 +71,7 @@ export async function createBatchedMovementPool(state,total=2){
    counters.frames++;counters.planned+=active;preparedTick=live.tick;
   },
   select(args){
-   if(args.state!==state||preparedTick!==state.tick)return null;
+   if(args.state!==state||preparedTick!==state.tick||state.arena!==arena||state.units.length!==count)return null;
    const index=indices.get(args.u);
    if(index===undefined)return null;
    const row=plans.subarray(index*PLAN_STRIDE,(index+1)*PLAN_STRIDE);
