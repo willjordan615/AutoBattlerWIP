@@ -28,10 +28,11 @@ async function compare(count,seed,total,shadow){
    function runNew(){const t=performance.now();pool.validate();tick(b,STEP);newMs=performance.now()-t;}
    if(i%2){runNew();runOld();}else{runOld();runNew();}
    check(a,b);
+   pool.validate();
    if(i>=warmup){serial.push(oldMs);parallel.push(newMs);}
   }
   assert.ok(pool.counters.usedCandidates>0,'No legal helper scores checked');
-  console.log((shadow?'LIVE_MOVEMENT_SHADOW ':'LIVE_MOVEMENT_MATCHED ')+JSON.stringify({count,seed,threads:total,startupMs,serial:timing(serial),parallel:timing(parallel),...pool.counters,exact:true}));
+  console.log((shadow?'LIVE_MOVEMENT_SHADOW ':'LIVE_MOVEMENT_MATCHED ')+JSON.stringify({count,seed,threads:total,startupMs,serial:timing(serial),parallel:timing(parallel),...pool.counters,totalSweeps:b.workloadCounts?.movementSweeps??0,totalCandidates:b.workloadCounts?.movementCandidates??0,exact:true}));
  }finally{await pool.close();}
 }
 console.log('LIVE_MOVEMENT_HOST '+JSON.stringify({availableParallelism:availableParallelism(),node:process.version}));
