@@ -1,10 +1,14 @@
+import {activePairFacts} from './pair-fact-experiment.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
 import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 
-export function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+export function distance(a,b){
+ if(activePairFacts){const known=activePairFacts.distance(a,b);if(known!==undefined)return known;}
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
 // Game-token rear sector: 70 degrees centered opposite facing.
 export function inRearSector(target,dx,dy){
  if(!Number.isFinite(target.facing)||Math.hypot(dx,dy)<1e-8)return false;
@@ -29,7 +33,10 @@ export function segmentRect(a,b,o,pad=0){
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
  return true;
 }
-export function clearLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad))}
+export function clearLine(a,b,arena=ARENAS[0],pad=0){
+ if(activePairFacts){const known=activePairFacts.clearLine(a,b,arena,pad);if(known!==undefined)return known;}
+ return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad));
+}
 
 // Separate voluntary travel, sight, and projectile collision; a low
 // barrier may be physically impassable without blocking attacks.
