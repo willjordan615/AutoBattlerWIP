@@ -12,4 +12,4 @@ export function hasPairFactExperiment(state){return providers.has(state);}
 export function preparePairFacts(state){
  activePairFacts=providers.get(state)?.prepare(state)??null;
 }
-export function finishPairFacts(){activePairFacts=null;}
+export function finishPairFacts(previous=null){activePairFacts=previous;}
