@@ -1,0 +1,68 @@
+name: Dungeon preview menu smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/game/match-screen.js'
+      - 'src/game/scene-navigation.js'
+      - 'src/browser/scene-host.js'
+      - 'src/browser/dungeon-lab.js'
+      - '.github/workflows/dungeon-preview-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/arena-overview-lod.test.js tests/game-controller.test.js
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - name: Solo preview and shared-canvas return
+        run: |
+          PORT=8765 node server/index.js > /tmp/dungeon-server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import {mkdirSync} from 'node:fs';
+          mkdirSync('qa-artifacts',{recursive:true});
+          const browser=await chromium.launch();
+          try{
+            const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
+            await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+            await page.locator('#bootSplash').waitFor({state:'hidden',timeout:60000});
+            await page.evaluate(()=>{window.originalArena=document.querySelector('#arena');});
+            await page.locator('#choices [data-art=solo]').click();
+            await page.locator('#dungeonPreview').waitFor({timeout:30000});
+            assert.equal(await page.locator('#choices .chassis-choice').count(),3);
+            await page.locator('#dungeonPreview').click();
+            const scene=page.locator('#sceneHost[data-scene=dungeon]');
+            const field=scene.locator('#arena');
+            await scene.waitFor({timeout:30000});
+            await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1000&&+d.workerTick>=10&&d.overviewDetail==='tokens';},{},{timeout:60000});
+            await scene.locator('#stressDemo').click();
+            await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1500&&+d.workerTick>=30&&d.overviewDetail==='tokens';},{},{timeout:60000});
+            await page.screenshot({path:'qa-artifacts/preview1500.png'});
+            await scene.locator('#worldZoom').evaluate(el=>{el.value='100';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return +d?.cameraProgress===1&&d?.overviewDetail==='full';},{},{timeout:30000});
+            await scene.locator('a[href="./"]').click();
+            await scene.waitFor({state:'detached'});
+            await page.locator('#dungeonPreview').waitFor({state:'visible'});
+            assert.equal(await page.evaluate(()=>document.querySelector('#arena')===window.originalArena),true);
+            assert.equal(await page.locator('#choices .chassis-choice').count(),3);
+            assert.deepEqual(errors,[]);
+            console.log('DUNGEON_PREVIEW_OK');
+          }finally{await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dungeon-preview
+          path: qa-artifacts

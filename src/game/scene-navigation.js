@@ -43,11 +43,13 @@ function closeArmory(resume=true){
  if(resume){game.menuDemo?.resume();game.syncWake();game.restartFrame();warmArmoryIdle();}
 }
 async function openSideScene(name){
- if(name==='dungeon'&&(typeof location==='undefined'||!new URLSearchParams(location.search).has('assetQA')))return;
+ const publicPreview=name==='dungeon'&&game.view==='start'&&game.mode==='solo';
+ const developer=name==='dungeon'&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('assetQA');
+ if(name==='dungeon'&&!publicPreview&&!developer)return;
  if(game.sceneHost?.pending)return;
- if(typeof DOMParser==='undefined'){window.location.href=name==='armory'?'./armory.html':'./dungeon-lab.html';return;}
- if(!game.sceneHost){const {createSceneHost}=await import('../browser/scene-host.js?v=2026-12-13-recruit-catchup-614');if(game.sceneHost?.pending)return;game.sceneHost=createSceneHost({canvas:game.canvas,standees:game.standees,particleGPU:game.particleGPU,reducedMotion:()=>game.settings.reducedMotion,onPlaybackChange:game.restartFrame,onEnter:()=>{game.menuDemo?.suspend();game.stopFrame();game.prewarmer.stop();game.warmKey='';game.ambient.update(false);game.wakeLock.update(false);},onExit:(name,error)=>{game.gameAssets.cleanup('warm','scene-exit:'+name);if(error)game.setConnectionNotice('Could not open '+name+'.');try{game.localOutfit=readArmoryProfile(localStorage);}catch{}game.syncArmory();game.applyGraphics(loadSettings());if(game.view!=='mode'){game.view='mode';game.render();}game.menuDemo?.resume();game.syncWake();game.draw();}});}
- if(game.view==='mode'||game.view==='options')game.sceneHost.open(name);
+ if(typeof DOMParser==='undefined'){window.location.href=name==='armory'?'./armory.html':publicPreview?'./dungeon-lab.html?preview=1':'./dungeon-lab.html';return;}
+ if(!game.sceneHost){const {createSceneHost}=await import('../browser/scene-host.js?v=2026-12-13-recruit-catchup-614');if(game.sceneHost?.pending)return;game.sceneHost=createSceneHost({canvas:game.canvas,standees:game.standees,particleGPU:game.particleGPU,reducedMotion:()=>game.settings.reducedMotion,canOpen:(name,preview)=>name!=='dungeon'||(preview?game.view==='start'&&game.mode==='solo':game.view==='options'||game.view==='mode'),onPlaybackChange:game.restartFrame,onEnter:()=>{game.menuDemo?.suspend();game.stopFrame();game.prewarmer.stop();game.warmKey='';game.ambient.update(false);game.wakeLock.update(false);},onExit:(name,error,preview)=>{game.gameAssets.cleanup('warm','scene-exit:'+name);if(error)game.setConnectionNotice('Could not open '+name+'.');try{game.localOutfit=readArmoryProfile(localStorage);}catch{}game.syncArmory();game.applyGraphics(loadSettings());const destination=preview?'start':'mode';if(game.view!==destination){game.view=destination;game.render();}if(destination==='mode')game.menuDemo?.resume();game.syncWake();game.draw();}});}
+ if(game.view==='mode'||game.view==='options'||publicPreview)game.sceneHost.open(name,{preview:publicPreview});
 }
 function currentMenuScene(){return game.armoryScene|| (game.championSceneActive?game.championScene:game.codexPlayer?.active?game.codexPlayer:game.menuDemo);}
 function handoffPose(progress,direction){return sceneSummonPose(progress,direction,{saver:game.profile.qualityFps<=20});}

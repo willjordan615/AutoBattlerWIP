@@ -12,6 +12,8 @@
 
 **Tiered presentation experiment:** on the real 1,000/1,500-actor overview, batched tokens reduced draw p95 from 119.2/159.5 ms to 6.5/11.0 ms; FPS from 9.96/7.43 to 29.64/27.27 on the same runner, with all living actors represented. Add nominal CSS-height tiers 12/24/48, hysteresis bands 1.5/2.5/4 px, bounded low-resolution raster reuse from the existing rig, and continuous logarithmic camera travel. The 1,500-actor browser sweep must cross each tier in both directions without renderer reset, actor loss or oscillation. Measure transition frame gaps rather than assuming smoothness. Full-resolution animation work and 60 FPS remain separate.
 
+**Public preview:** expose the existing shared-canvas Dungeon Lab from Solo's starting screen, with a 1,000-actor worker overview by default and an explicit 1,500-actor stress-test shortcut. Keep ordinary Solo chassis selection intact; no multiplayer/account requirement. Unsupported worker falls back to 150 actors, and the existing diagnostic scene remains available under assetQA. Live rates are observed, not claimed device-independent targets.
+
 ## Goals and constraints
 
 - One authoritative engine and continuous world-coordinate model for every mode. Dimensions, populations, terrain, faction relations, objectives and perception rules are configuration, not separate simulation implementations. A spatial cell is an indexing/scheduling detail, never a physical wall, owner boundary or independent gameplay clock. Preserve ordinary arena global-targeting semantics unless the mode explicitly configures local perception.

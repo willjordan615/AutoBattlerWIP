@@ -21,10 +21,10 @@ import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
-export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{}}={}){
+export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{},preview=false}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 const color=TEAM_COLORS;
-let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
+let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1,rateSample=null,rateText='';
 let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0;
 const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
 const ticks=[],draws=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
@@ -45,7 +45,7 @@ let visual=null,prior=null,effects=[],identity=null,stamp=-1;
 let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
 function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
-function playback(){previous=0;acc=0;gate.reset();governor.suspend();clock.cancel();worker?.postMessage({kind:'active',active:!disposed&&!paused&&!document.hidden&&(!run||running())});if(external)onPlaybackChange();else schedule();}
+function playback(){previous=0;acc=0;rateSample=null;rateText='';gate.reset();governor.suspend();clock.cancel();worker?.postMessage({kind:'active',active:!disposed&&!paused&&!document.hidden&&(!run||running())});if(external)onPlaybackChange();else schedule();}
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
@@ -71,9 +71,19 @@ const execution=document.createElement('select');execution.id='execution';execut
 const worldZoom=document.createElement('input');worldZoom.type='range';worldZoom.id='worldZoom';worldZoom.min='0';worldZoom.max='100';worldZoom.step='1';worldZoom.value=$('worldCamera').value==='overview'?'0':'100';worldZoom.setAttribute('aria-label','Continuous world zoom');const zoomLabel=document.createElement('label');zoomLabel.append('Zoom ',worldZoom);$('worldCamera').closest('label')?.after(zoomLabel);if(!worldZoom.isConnected)$('worldCamera').after(worldZoom);
 const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
 for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents'],['benchmark750','11× · 747 residents'],['benchmark1000','13× · 997 residents'],['benchmark1250','15× · 1247 residents'],['benchmark1500','16× · 1497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
+if(preview){
+ root.querySelector('h1').textContent='Dungeon Preview';
+ root.querySelector('a[href="./"]').textContent=external?'Back to Solo':'Back to Rabble Rumble';
+ root.querySelector('[data-standalone-only]')?.remove();
+ $('room').value='-2';$('worldPreset').value=typeof Worker==='undefined'?'benchmark150':'benchmark1000';$('worldCamera').value='overview';worldZoom.value='0';$('routes').checked=false;
+ execution.value=typeof Worker==='undefined'?'main':'worker';
+ const demo=document.createElement('button');demo.id='stressDemo';demo.type='button';demo.textContent='1,500-actor stress test';demo.disabled=typeof Worker==='undefined';
+ demo.onclick=()=>{$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';execution.value='worker';reset(-2);};
+ $('jump').after(demo);
+}
 function startWorker(room,seed,options){
  const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
- function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
+ function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';if(preview)$('worldPreset').value='benchmark150';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
  current.onerror=e=>fail(e.message||'Worker error');
  current.onmessage=({data:m})=>{
   if(worker!==current||disposed)return;if(m.kind==='error'){fail(m.message);return;}if(m.kind!=='snapshot')return;
@@ -89,12 +99,13 @@ function startWorker(room,seed,options){
 }
 function reset(room=-3,connected=false){
  const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
- const worldPreset=$('worldPreset').value,workload=$('workload').value;
+ if(preview&&execution.value==='main'&&/^benchmark(?:225|325|500|750|1000|1250|1500)$/.test($('worldPreset').value))$('worldPreset').value='benchmark150';
+ const worldPreset=$('worldPreset').value,workload=$('workload').value;rateSample=null;rateText='';
  $('worldPreset').disabled=room!==-2&&room!==-3;
  stopWorker();delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=0;
  const options={worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
  execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
- if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';canvas.dataset.workerError=String(error);}}
+ if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
  canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,{worldPreset,workload,utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
@@ -104,7 +115,10 @@ function refresh(){
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
  const records=Object.values(b.diagnostics?.units||{});
- const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
+ const now=performance.now();
+ if(!rateSample||b.tick<rateSample.tick)rateSample={now,tick:b.tick,draws:drawCount};
+ else if(now-rateSample.now>=1000){const seconds=(now-rateSample.now)/1000;rateText=((b.tick-rateSample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rateSample.draws)/seconds).toFixed(1)+' FPS · ';rateSample={now,tick:b.tick,draws:drawCount};}
+ const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=(preview?rateText:'')+arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
@@ -189,4 +203,4 @@ if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidd
 reset();
 return {frame,draw,resume(){previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
-if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();
+if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab({preview:new URLSearchParams(location.search).has('preview')});

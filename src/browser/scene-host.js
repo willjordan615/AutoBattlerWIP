@@ -1,12 +1,12 @@
 // Mount the existing scene templates inside the shell. Shadow roots scope
 // native control IDs and styles; scene controllers are the same standalone
 // controllers, never iframe documents or duplicate implementations.
-export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPlaybackChange=()=>{},reducedMotion=()=>false}){
+export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPlaybackChange=()=>{},reducedMotion=()=>false,canOpen=()=>true}){
  let current=null,sequence=0;
- async function open(name,{fromHistory=false}={}){
-  if(current||!['armory','dungeon'].includes(name)||name==='dungeon'&&!new URLSearchParams(location.search).has('assetQA'))return false;
+ async function open(name,{fromHistory=false,preview=false}={}){
+  if(current||!['armory','dungeon'].includes(name)||!canOpen(name,preview)||name==='dungeon'&&!preview&&!new URLSearchParams(location.search).has('assetQA'))return false;
   ++sequence;const focus=document.activeElement,main=document.querySelector('body > main');
-  const state={name,focus,main,controller:null,arena:null,element:null,parent:null,attributes:null};current=state;
+  const state={name,preview,focus,main,controller:null,arena:null,element:null,parent:null,attributes:null};current=state;
   try{
    const route=name==='armory'?'armory.html':'dungeon-lab.html';
    const response=await fetch('./'+route);if(!response.ok)throw Error('Scene unavailable');
@@ -14,7 +14,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    const content=parsed.querySelector('main');if(!content)throw Error('Scene template unavailable');
    const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-13-recruit-catchup-614'),import('./armory-arena.js?v=2026-12-13-recruit-catchup-614')]):[await import('./dungeon-lab.js?v=2026-12-13-recruit-catchup-614')];
    if(current!==state)return false;
-   const element=document.createElement('section');element.id='sceneHost';element.dataset.scene=name;element.setAttribute('aria-label',name==='armory'?'Armory':'Dungeon Lab');
+   const element=document.createElement('section');element.id='sceneHost';element.dataset.scene=name;element.setAttribute('aria-label',name==='armory'?'Armory':preview?'Dungeon Preview':'Dungeon Lab');
    Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'auto',background:'var(--scene-bg,#171c20)',overscrollBehavior:'contain',visibility:'hidden'});
    const root=element.attachShadow({mode:'open'});state.element=element;
    const stylesReady=[];for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);stylesReady.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
@@ -28,7 +28,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    if(name==='dungeon'){
     state.parent=canvas.parentElement;state.attributes=[...canvas.attributes].map(a=>[a.name,a.value]);
     root.querySelector('#field').replaceWith(canvas);canvas.setAttribute('aria-hidden','false');canvas.setAttribute('aria-label','Live dungeon combat and navigation routes');
-    state.controller=modules[0].mountDungeonLab({root,sharedCanvas:canvas,sharedStandees:standees,sharedGPU:particleGPU,external:true,onPlaybackChange});
+    state.controller=modules[0].mountDungeonLab({root,sharedCanvas:canvas,sharedStandees:standees,sharedGPU:particleGPU,external:true,onPlaybackChange,preview});
    }else{
     state.arena=modules[1].mountArmoryArena({root,onExit:close,initialArena:false});
     const controller=await modules[0].startArmory({root,sharedRenderer:standees.armoryRenderer,onExit:close,external:true,onPlaybackChange});
@@ -36,7 +36,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    }
    if(current!==state)return false;
    if(!reducedMotion())element.animate?.([{opacity:.65},{opacity:1}],{duration:220,easing:'ease-out'});
-   if(!fromHistory)history.pushState({gameScene:name},'', '#'+name);state.pushed=true;
+   if(!fromHistory)history.pushState({gameScene:name,gameScenePreview:preview},'', '#'+name);state.pushed=true;
    root.querySelector('a')?.focus({preventScroll:true});onPlaybackChange();return true;
   }catch(error){if(current===state){close(false,error);}return false;}
  }
@@ -45,11 +45,11 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
   state.controller?.dispose();state.arena?.dispose();
   if(state.parent){state.parent.prepend(canvas);for(const a of [...canvas.attributes])if(a.name!=='width'&&a.name!=='height')canvas.removeAttribute(a.name);for(const [k,v] of state.attributes)if(k!=='width'&&k!=='height')canvas.setAttribute(k,v);}
   state.element?.remove();
-  if(state.entered){state.main.inert=false;state.main.style.visibility='';onExit(state.name,error);}else if(error)onExit(state.name,error);
+  if(state.entered){state.main.inert=false;state.main.style.visibility='';onExit(state.name,error,state.preview);}else if(error)onExit(state.name,error,state.preview);
   if(state.pushed&&pop&&history.state?.gameScene)history.back();
   state.focus?.focus?.({preventScroll:true});onPlaybackChange();
  }
- globalThis.addEventListener('popstate',()=>{const name=history.state?.gameScene;if(current&&current.name!==name)close(false);if(name&&!current)open(name,{fromHistory:true});});
+ globalThis.addEventListener('popstate',()=>{const name=history.state?.gameScene;if(current&&current.name!==name)close(false);if(name&&!current)open(name,{fromHistory:true,preview:!!history.state?.gameScenePreview});});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){e.preventDefault();close();}});
  return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get targetFps(){return current?.controller?.targetFps||30;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
 }
