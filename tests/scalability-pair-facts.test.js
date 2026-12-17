@@ -23,10 +23,10 @@ test('parallel geometry equals original ordered queries and rejects moved endpoi
     for(const pad of [0,3])assert.equal(facts.clearLine(a,b,state.arena,pad),clearLine(a,b,state.arena,pad));
    }
    const [a,b]=state.units;
-   a.x+=1;
+   const oldX=a.x;a.x+=1;
    assert.equal(facts.distance(a,b),undefined);
    assert.equal(facts.clearLine(a,b,state.arena,0),undefined);
-   a.x-=1;
+   a.x=oldX;
    assert.equal(facts.distance(a,b),distance(a,b));
    assert.equal(facts.clearLine(a,b,state.arena,4),undefined);
    assert.equal(facts.clearLine(a,b,ARENAS[0],0),undefined);
