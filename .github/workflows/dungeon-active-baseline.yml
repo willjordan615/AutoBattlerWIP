@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [roaming, distributed, concentrated]
+        mode: [ffa-concentrated, ffa-distributed]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
