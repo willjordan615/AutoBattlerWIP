@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOrderedProximity,createEnvelopeQuery} from '../src/engine/spatial-perception.js?v=engine-360-r16';
-import {createPerceptionIndex,perceivedOpponents} from '../src/engine/exploration.js?v=engine-360-r16';
+import {createPerceptionIndex,createLivePerceptionIndex,perceivedOpponents} from '../src/engine/exploration.js?v=engine-360-r16';
 import {positionScoreContext,positionScore,encirclementContext,encirclementRisk,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
 import {makeScalingState} from '../src/engine/scaling-fixture.js?v=engine-360-r16';
 import {stats} from '../src/engine/stats.js?v=engine-360-r16';
@@ -27,10 +27,11 @@ test('indexed perception matches exhaustive direct and one-hop visibility after 
    if(i%7===0)u.awarenessDistance=320;
   }
   const index=createPerceptionIndex(state);assert.ok(index);
+  const live=createLivePerceptionIndex(state,index);assert.ok(live);
   for(const u of state.units)assert.deepEqual(perceivedOpponents(state,u,index),perceivedOpponents(state,u,null));
   const u=state.units[1],e=state.units.find(a=>a.owner!==u.owner&&a.hp>0);
   e.x=u.x+1;e.y=u.y;e.stasisUntil=0;
-  assert.deepEqual(perceivedOpponents(state,u),perceivedOpponents(state,u,null));
+  assert.deepEqual(perceivedOpponents(state,u,live.refresh()),perceivedOpponents(state,u,null));
   e.hp=0;assert.deepEqual(perceivedOpponents(state,u),perceivedOpponents(state,u,null));
  }
 });
@@ -39,9 +40,9 @@ test('ally reports are not transitive and FFA retains global opponent eligibilit
  Object.assign(units[0],{x:100,y:100});Object.assign(units[1],{x:240,y:100});
  Object.assign(units[2],{x:380,y:100});Object.assign(units[3],{x:490,y:100});
  const s={units,arena:{obstacles:[]},time:0,exploration:{awarenessDistance:120}};
- assert.deepEqual(perceivedOpponents(s,units[0]),[]);
- units[3].x=345;assert.deepEqual(perceivedOpponents(s,units[0]),[units[3]]);
- units[3].x=490;delete s.exploration;assert.deepEqual(perceivedOpponents(s,units[0]),[units[3]]);
+ assert.deepEqual(perceivedOpponents(s,units[0],createPerceptionIndex(s)),[]);
+ units[3].x=345;assert.deepEqual(perceivedOpponents(s,units[0],createPerceptionIndex(s)),[units[3]]);
+ units[3].x=490;delete s.exploration;assert.deepEqual(perceivedOpponents(s,units[0],createPerceptionIndex(s)),[units[3]]);
 });
 test('dual endpoint envelopes preserve ordered union, including forecast-only rows',()=>{
  const rows=Array.from({length:80},(_,i)=>({e:{x:i*200,y:0},future:{x:i*200+100,y:100},reach:40+i%4*10}));
@@ -63,5 +64,24 @@ test('indexed wide-world forecasts retain exact tactical scores',()=>{
  for(const p of [u,target,{x:650,y:600},{x:1400,y:900}]){
   assert.equal(encirclementRisk(scoped.encirclement,p),encirclementRisk(risk,p));
   assert.equal(positionScore(s,u,target,p,st,enemies,scoped.encirclement,scoped.position),positionScore(s,u,target,p,st,enemies,risk,position));
+ }
+});
+
+test('live spatial view handles arbitrary displacement, membership and eligibility mutations',()=>{
+ const state={units:Array.from({length:120},(_,i)=>({id:i,owner:i%4,hp:100,x:(i%12)*150,y:Math.floor(i/12)*150})),time:0,arena:{obstacles:[]},exploration:{awarenessDistance:180}};
+ const u=state.units[0],v=state.units[119],live=createLivePerceptionIndex(state);
+ assert.ok(live);const initial=live.refresh();assert.ok(initial);
+ const verify=()=>{const index=live.refresh();for(const a of state.units)assert.deepEqual(perceivedOpponents(state,a,index),perceivedOpponents(state,a,null));};
+ verify();
+ v.x=u.x+10;v.y=u.y+10;assert.equal(live.refresh(),initial);verify();
+ v.owner=u.owner;verify();v.owner=3;v.stasisUntil=2;verify();v.stasisUntil=0;v.hp=0;verify();
+ state.units.push({id:120,owner:3,hp:100,x:15,y:15});verify();
+ state.units.reverse();verify();state.units.splice(10,1);verify();
+ state.units[8].x=NaN;assert.equal(live.refresh(),null);verify();
+});
+test('crowded and small populations bypass indexing',()=>{
+ for(const n of [12,120]){
+  const state={units:Array.from({length:n},(_,i)=>({x:(i%12)*25,y:Math.floor(i/12)*25})),exploration:{}};
+  assert.equal(createPerceptionIndex(state),null);assert.equal(createLivePerceptionIndex(state),null);
  }
 });
