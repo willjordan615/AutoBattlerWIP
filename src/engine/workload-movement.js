@@ -6,6 +6,7 @@ import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,b
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
+import {movementScoreExperiment} from './movement-score-experiment.js?v=engine-360-r16';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
 export function chooseWorkloadMovement(args){
@@ -55,22 +56,29 @@ export function chooseWorkloadMovement(args){
  };
  let best={x:0,y:0,score:-Infinity},bestIndex=-1;
  const evaluated=dense?new Set():null;
- const evaluate=(dir,index)=>{
+ // Opt-in research provider: only the initial sweep is eligible. The host
+ // computes immutable facts; this loop retains validity, tie order and refinement.
+ const provider=shareFacts?movementScoreExperiment(state):null;
+ const work=provider?.({state,u,target,st,enemies,dt,r,step,currentRisk,candidates});
+ const evaluate=(dir,index,remote)=>{
   evaluated?.add(index);
   if((dir.x||dir.y)&&!valid(dir))return;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  const pressure=clearance(p,dt*.8);
+  const supplied=remote&&!work.shadow;
+  const pressure=supplied?remote[0]:clearance(p,dt*.8);
   const pDistance=distance(p,target),progress=targetDistance-pDistance;
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.
   let projectedRisk=currentRisk,pRisk;
-  if(encirclement&&(dir.x||dir.y)){
+  if(supplied){projectedRisk=remote[1];pRisk=remote[2];}
+  else if(encirclement&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
    if(movementLine(u,look,arena,r))projectedRisk=encirclementRisk(localEncirclement,look);
    else projectedRisk=pRisk=encirclementRisk(localEncirclement,p);
   }
   if(shareFacts)pRisk??=encirclementRisk(localEncirclement,p);
-  const localScore=shareFacts?positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext,pDistance,targetDistance,pRisk):positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
+  const localScore=supplied?remote[3]:shareFacts?positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext,pDistance,targetDistance,pRisk):positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
+  if(remote&&work.shadow&&![pressure,projectedRisk,pRisk,localScore].every((v,i)=>Object.is(v,remote[i])))throw Error('Live movement score mismatch at actor '+u.id+' candidate '+index);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*(currentRisk-projectedRisk)
@@ -79,7 +87,12 @@ export function chooseWorkloadMovement(args){
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
  };
- for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+ const split=work?.split??candidates.length;
+ for(let i=0;i<split;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+ if(work){
+  const results=work.finish();
+  for(let i=split;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride,results[i]);
+ }
  if(dense){
   // Hierarchical angular search: wide headings, neighboring half-angle,
   // then original 22.5-degree neighbors. Every sampled direction uses the
