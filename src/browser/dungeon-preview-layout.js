@@ -45,7 +45,8 @@ export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
  const go=value=>{zoom.value=String(value);zoom.dispatchEvent(new Event('input',{bubbles:true}));};
  overview.onclick=()=>go(0);follow.onclick=()=>go(100);
  zoomRow.append(overview,zoom,follow);oldZoom.remove();
- const actions=make('div','preview-actions');actions.append($('pause'),$('restart'),stress);$('restart').textContent='Restart';
+ // Set the label before reparenting: the detached action row is not queryable from root yet.
+ const actions=make('div','preview-actions'),restart=$('restart');restart.textContent='Restart';actions.append($('pause'),restart,stress);
  const population=make('div','preview-population'),world=$('worldPreset'),worldLabel=world.closest('label');
  for(const option of world.options){const match=option.value.match(/^benchmark(\d+)$/);if(match)option.textContent=Number(match[1]).toLocaleString('en-US')+' actors';}
  worldLabel.firstChild.textContent='Population ';$('jump').textContent='Start';population.append(worldLabel,$('jump'));
