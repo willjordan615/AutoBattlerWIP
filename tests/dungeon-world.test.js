@@ -7,12 +7,13 @@ import {visibleActor} from '../src/browser/viewport-culling.js';
 import {bound,STEP} from '../src/simulation.js';
 
 test('expanded existing circuit uses one continuous world and unique legal resident identities',()=>{
- for(const [worldPreset,scale,residents] of [['expanded',2,24],['large',3,60],['stress',4,96]]){
+ for(const [worldPreset,scale,residents] of [['expanded',2,24],['large',3,60],['stress',4,96],['benchmark150',5,147],['benchmark225',6,222],['benchmark325',7,322],['benchmark500',9,497]]){
   const run=createCourse(8127,{worldPreset,workload:'local'}),b=run.battle;
   assert.equal(arenaWidth(b.arena),720*scale);
   assert.equal(arenaHeight(b.arena),520*scale);
   assert.equal(b.units.length,residents+3);
   assert.equal(new Set(b.units.map(u=>u.id)).size,b.units.length);
+  assert.equal(new Set(b.units.map(u=>u.x+','+u.y)).size,b.units.length);
   assert.equal(b.workloadPolicy.mode,'local');
   for(const u of b.units){
    const old={x:u.x,y:u.y};

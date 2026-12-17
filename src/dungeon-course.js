@@ -56,7 +56,7 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
  b.arena=layout.arena;b.diagnostics={units:{}};b.moduleTelemetry={};
  b.exploration={partyOwner:0,awarenessDistance:200,goals:Object.fromEntries(squad.map((_,i)=>[i,layout.goals[i]]))};
  for(const u of b.units){
-  const i=u.id%100,p=u.owner===0?layout.starts[i]:layout.enemies[i];
+  const i=u.id-u.owner*100,p=u.owner===0?layout.starts[i]:layout.enemies[i];
   u.x=p.x;u.y=p.y;u.awarenessDistance=u.owner===0?200:110;
   if(u.owner!==0)u.bodyModOverride='withered';
   else if(previous){

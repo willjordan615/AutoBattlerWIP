@@ -23,6 +23,8 @@ export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 const color=TEAM_COLORS;
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1;
+let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0;
+const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
 const ticks=[],draws=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
 const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 function worldCamera(b){
@@ -39,7 +41,7 @@ let visual=null,prior=null,effects=[],identity=null,stamp=-1;
 let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
 function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
-function playback(){previous=0;acc=0;gate.reset();governor.suspend();clock.cancel();if(external)onPlaybackChange();else schedule();}
+function playback(){previous=0;acc=0;gate.reset();governor.suspend();clock.cancel();worker?.postMessage({kind:'active',active:!disposed&&!paused&&!document.hidden&&(!run||running())});if(external)onPlaybackChange();else schedule();}
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
@@ -52,18 +54,41 @@ function capturePresentation(){
  effects=effects.filter(e=>b.time-e.born<e.duration);effects.push(...defeats.sync(b));
  for(const e of b.visualEvents||[]){const cue=visualCue(e,b.time,{...profile,reducedMotion:settings.reducedMotion});if(cue)effects.push(cue);}
  effects=effects.slice(-profile.effectLimit);
- particles.sync(visual,profile,{battleIdentity:b,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
+ particles.sync(visual,profile,{battleIdentity:identity,standeeActive:illustrated,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20,appearance,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
 }
 for(const [i,r] of DUNGEON_ROOMS.entries())$('room').add(new Option(r.name,i));
 $('room').add(new Option('Connected chambers','-1'));
 $('room').add(new Option('Expedition circuit','-2'));
 $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
+// Build the control in the shared mount so the embedded and standalone labs match.
+const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
+for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
+function startWorker(room,seed,options){
+ const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
+ function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
+ current.onerror=e=>fail(e.message||'Worker error');
+ current.onmessage=({data:m})=>{
+  if(worker!==current||disposed)return;if(m.kind==='error'){fail(m.message);return;}if(m.kind!=='snapshot')return;
+  const fresh=!run||m.epoch!==workerEpoch;
+  if(fresh){workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
+  else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
+  workerReceived=performance.now();workerStepP95=m.p95;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
+  if(fresh||run.battle.tick-lastHud>=6||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
+  if(fresh||!running()){draw();playback();}
+  current.postMessage({kind:'ack',serial:m.serial});
+ };
+ current.postMessage({kind:'start',room,seed,options,active:!document.hidden});
+}
 function reset(room=-3,connected=false){
  const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
  const worldPreset=$('worldPreset').value,workload=$('workload').value;
  $('worldPreset').disabled=room!==-2&&room!==-3;
- ticks.length=draws.length=0;
+ stopWorker();delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=0;
+ const options={worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'};
+ execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
+ if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';canvas.dataset.workerError=String(error);}}
+ canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,{worldPreset,workload,utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
  const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
@@ -71,10 +96,10 @@ function refresh(){
  $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
- const records=Object.values(b.diagnostics.units);
- const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+p95(ticks).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
- $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
- if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
+ const records=Object.values(b.diagnostics?.units||{});
+ const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
+ $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
+ if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
@@ -130,7 +155,7 @@ function draw(){
  if(disposed||!run||document.hidden)return;
  const drawStart=performance.now();drawCount++;canvas.dataset.sceneDraws=String(drawCount);
  fullFieldBacking(canvas,profile.scale,headroom);
- const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,acc/STEP));
+ const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(STEP*1000)):acc/STEP));
  const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
  const camera=worldCamera(b);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
  drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
@@ -139,12 +164,13 @@ function draw(){
 function frame(now){
  if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
- if(!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
+ if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=6||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
  if(!running()){playback();return;}schedule();
 }
-$('room').addEventListener('change',()=>{$('worldPreset').disabled=Number($('room').value)>-2;});
+$('room').addEventListener('change',()=>{$('worldPreset').disabled=Number($('room').value)>-2;execution.disabled=Number($('room').value)>-2||typeof Worker==='undefined';});
+execution.addEventListener('change',()=>reset(Number($('room').value)));
 $('worldCamera').addEventListener('change',draw);
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';draw();playback();});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
@@ -152,6 +178,6 @@ $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();playback();},{signal:lifetime.signal});
 reset();
-return {frame,draw,resume(){previous=0;acc=0;gate.reset();},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
+return {frame,draw,resume(){previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab();

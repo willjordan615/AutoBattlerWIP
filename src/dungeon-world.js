@@ -8,7 +8,11 @@ export const DUNGEON_WORLD_PRESETS=Object.freeze({
  standard:Object.freeze({scale:1,residents:0}),
  expanded:Object.freeze({scale:2,residents:24}),
  large:Object.freeze({scale:3,residents:60}),
- stress:Object.freeze({scale:4,residents:96})
+ stress:Object.freeze({scale:4,residents:96}),
+ benchmark150:Object.freeze({scale:5,residents:147}),
+ benchmark225:Object.freeze({scale:6,residents:222}),
+ benchmark325:Object.freeze({scale:7,residents:322}),
+ benchmark500:Object.freeze({scale:9,residents:497})
 });
 
 export function scaleDungeonLayout(layout,preset='standard'){
