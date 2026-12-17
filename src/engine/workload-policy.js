@@ -46,7 +46,8 @@ export function shortlistTargets(state,u,enemies,context,policy){
  if(!policy||enemies.length<=policy.shortlist)return enemies;
  const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
  const rows=[],ownerBest=new Map();
- let nearest=null,wounded=null;
+ const order=(a,b)=>b.score-a.score||a.i-b.i;
+ let nearest=null,wounded=null,current=null;
  for(let i=0;i<enemies.length;i++){
   const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
   const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
@@ -64,24 +65,29 @@ export function shortlistTargets(state,u,enemies,context,policy){
   // A nonfinite rank is not safely comparable: fall back to exhaustive.
   if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
   const row={e,i,d,ratio,score};rows.push(row);
+  if(e.id===u.focus&&(!current||order(row,current)<0))current=row;
   const previous=ownerBest.get(e.owner);
   if(!previous||score>previous.score)ownerBest.set(e.owner,row);
   if(!nearest||d<nearest.d)nearest=row;
   if(!wounded||ratio<wounded.ratio)wounded=row;
  }
- const order=(a,b)=>b.score-a.score||a.i-b.i;
  rows.sort(order);
  const selected=new Set();
  const add=row=>{if(row&&selected.size<policy.shortlist)selected.add(row.e);};
- add(rows.find(r=>r.e.id===u.focus));
+ add(current);
  // Retain actual attack-access alternatives, even if cheap rank overlooks them.
  let accessible=0;
  for(const row of rows)if(row.d<=st.range&&attackLine(u,row.e,state.arena,st)){
   add(row);if(++accessible>=2)break;
  }
  add(rows[0]);add(nearest);add(wounded);
- for(const row of [...ownerBest.values()].sort(order).slice(0,2))add(row);
- for(const row of rows)add(row);
+ let firstOwner=null,secondOwner=null;
+ for(const row of ownerBest.values()){
+  if(!firstOwner||order(row,firstOwner)<0){secondOwner=firstOwner;firstOwner=row;}
+  else if(!secondOwner||order(row,secondOwner)<0)secondOwner=row;
+ }
+ add(firstOwner);add(secondOwner);
+ for(const row of rows){if(selected.size>=policy.shortlist)break;add(row);}
  const finalists=enemies.filter(e=>selected.has(e));
  workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',finalists.length);
  return finalists;
