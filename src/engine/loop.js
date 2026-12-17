@@ -44,7 +44,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
- const intentPerception=createPerceptionIndex(state);
+ const intentPerception=createPerceptionIndex(state,{phaseLocal:state.actionPerceptionMode!=='exhaustive'});
  for(const unit of state.units){
   if(unit.hp<=0)continue;
   const intel=workloadPolicy(state,unit)?intentIntel:null;
