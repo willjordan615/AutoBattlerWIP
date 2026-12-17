@@ -19,17 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact shared score inputs and candidate parity
-        run: node --test tests/scalability-movement-parallel.test.js
-      - name: Real worker-thread scoring and synchronization timing
+      - name: Shared score inputs, batched headings and live guards
+        run: node --test tests/scalability-movement-parallel.test.js tests/scalability-batched-movement.test.js
+      - name: Full tick baseline versus serial and threaded batched deliberation
         run: |
           set -o pipefail
           mkdir -p scalability-artifacts
-          node scripts/parallel-movement-benchmark.js | tee scalability-artifacts/parallel-movement.jsonl
-      - name: Live sequential movement co-scoring and exact tick parity
-        run: |
-          set -o pipefail
-          node scripts/live-movement-benchmark.js | tee scalability-artifacts/live-movement.jsonl
+          node scripts/batched-movement-benchmark.js | tee scalability-artifacts/batched-movement.jsonl
       - name: Unmodified default execution parity against merged engine
         run: |
           set -o pipefail
