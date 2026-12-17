@@ -7,6 +7,7 @@ on:
       - 'src/game/scene-navigation.js'
       - 'src/browser/scene-host.js'
       - 'src/browser/dungeon-lab.js'
+      - 'src/browser/dungeon-preview-layout.js'
       - '.github/workflows/dungeon-preview-browser.yml'
   workflow_dispatch:
 permissions:
@@ -49,6 +50,11 @@ jobs:
             const field=scene.locator('#arena');
             await scene.waitFor({timeout:30000});
             await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1000&&+d.workerTick>=10&&d.overviewDetail==='tokens';},{},{timeout:60000});
+            assert.equal(await scene.locator('#previewAdvanced').evaluate(e=>e.open),false);
+            assert.match(await scene.locator('#description').textContent(),/Expedition Circuit/);
+            for(const selector of ['#scaleMetrics','#worldZoom','#stressDemo']){
+              const bounds=await scene.locator(selector).boundingBox();assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=844,selector+' should fit the initial portrait viewport');
+            }
             await scene.locator('#stressDemo').click();
             await page.waitForFunction(()=>{const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;return d?.execution==='worker'&&+d.actorCount===1500&&+d.workerTick>=30&&d.overviewDetail==='tokens';},{},{timeout:60000});
             const read=()=>field.evaluate(c=>({tick:+c.dataset.workerTick,draws:+c.dataset.sceneDraws,t:performance.now(),prep:+c.dataset.captureP95,step:+c.dataset.workerStepP95,mode:c.dataset.tokenPreparation,target:+c.dataset.targetFps,tier:c.dataset.overviewDetail}));

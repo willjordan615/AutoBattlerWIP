@@ -2,6 +2,7 @@ import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=
 import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {arrangeDungeonPreview} from './dungeon-preview-layout.js';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
 import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
@@ -93,6 +94,7 @@ if(preview){
  const demo=document.createElement('button');demo.id='stressDemo';demo.type='button';demo.textContent='1,500-actor stress test';demo.disabled=typeof Worker==='undefined';
  demo.onclick=()=>{$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';execution.value='worker';reset(-2);};
  $('jump').after(demo);
+ arrangeDungeonPreview(root,{canvas,zoom:worldZoom,stress:demo,execution});
 }
 function startWorker(room,seed,options){
  const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
@@ -131,7 +133,8 @@ function refresh(){
  const now=performance.now();
  if(!rateSample||b.tick<rateSample.tick)rateSample={now,tick:b.tick,draws:drawCount};
  else if(now-rateSample.now>=1000){const seconds=(now-rateSample.now)/1000;rateText=((b.tick-rateSample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rateSample.draws)/seconds).toFixed(1)+' FPS · ';rateSample={now,tick:b.tick,draws:drawCount};}
- const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=(preview?rateText:'')+arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+(worker?workerStepP95:p95(ticks)).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms'+(preview?' · Prep p95 '+p95(captures).toFixed(2)+' ms · Target '+profile.fps+' FPS · '+(worker?'Worker':'Main'):'');
+ const live=b.units.filter(u=>u.hp>0).length,step=(worker?workerStepP95:p95(ticks)).toFixed(1),drawTime=p95(draws).toFixed(1),prep=p95(captures).toFixed(1);
+ $('scaleMetrics').textContent=preview?(rateText||'Measuring FPS / TPS… · ')+live+'/'+b.units.length+' living · '+(worker?'Worker':'Main')+' · '+(canvas.dataset.overviewDetail||'auto')+' · Step '+step+' ms · Draw '+drawTime+' ms · Prep '+prep+' ms · Target '+profile.fps+' FPS':arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+step+' ms · Draw p95 '+drawTime+' ms';
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
@@ -216,7 +219,7 @@ $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();playback();},{signal:lifetime.signal});
-reset();
+reset(Number($('room').value));
 return {frame,draw,resume(){previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab({preview:new URLSearchParams(location.search).has('preview')});
