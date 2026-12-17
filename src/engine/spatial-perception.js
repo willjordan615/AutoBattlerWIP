@@ -15,9 +15,9 @@ export function createOrderedProximity(points,{minimum=32,cellSize=96,minSpan=0}
  const all=points.map((_,i)=>i);
  return {
   update(i,point){grid.update(i,point);},
-  indices(point,radius){
+  indices(point,radius,result){
    if(!safePoint(point)||!Number.isFinite(radius)||radius<0||radius>1e12)return all;
-   return grid.query(point,radius+1);
+   return result?grid.queryInto(point,radius+1,result):grid.query(point,radius+1);
   }
  };
 }
@@ -40,9 +40,10 @@ export function createEnvelopeQuery(rows,reach,{minimum=48}={}){
  if(Math.max(maxX-minX,maxY-minY)<Math.max(288,maxReach*3))return null;
  const live=createOrderedProximity(rows.map(r=>r.e),{minimum:0});
  const future=createOrderedProximity(rows.map(r=>r.future),{minimum:0});
+ const liveIndices=[],futureIndices=[];
  return point=>{
   if(!safePoint(point))return rows;
-  const a=live.indices(point,maxReach),b=future.indices(point,maxReach),result=[];
+  const a=live.indices(point,maxReach,liveIndices),b=future.indices(point,maxReach,futureIndices),result=[];
   let i=0,j=0;
   while(i<a.length||j<b.length){
    const left=a[i]??Infinity,right=b[j]??Infinity,k=Math.min(left,right);

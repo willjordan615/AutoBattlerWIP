@@ -148,12 +148,14 @@ export function clearanceContext(state,u){
    view={points,grid,maxRadius,indices:[]};projections.set(seconds,view);
   }
   let pressure=0;
-  const add=i=>{const r=rows[i],p=view.points[i],bound=radius+r.radius+31;
+  const indices=view.grid&&Number.isFinite(radius)?view.grid.queryInto(point,radius+view.maxRadius+30,view.indices):null;
+  const count=indices?indices.length:rows.length;
+  for(let j=0;j<count;j++){
+   const i=indices?indices[j]:j,r=rows[i],p=view.points[i],bound=radius+r.radius+31;
    const dx=Math.abs(point.x-p.x),dy=Math.abs(point.y-p.y);
-   if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>bound||dy>bound))return;
-   const gap=distance(point,p)-radius-r.radius-5;if(gap<25)pressure+=Math.max(0,25-gap)*r.weight;};
-  if(view.grid&&Number.isFinite(radius))for(const i of view.grid.queryInto(point,radius+view.maxRadius+30,view.indices))add(i);
-  else for(let i=0;i<rows.length;i++)add(i);
+   if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>bound||dy>bound))continue;
+   const gap=distance(point,p)-radius-r.radius-5;if(gap<25)pressure+=Math.max(0,25-gap)*r.weight;
+  }
   return pressure;
  }
 }
