@@ -7,6 +7,7 @@ import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,encounterPressure} from './targeting.js?v=engine-360-r16';
 import {METRICS,STEP,radiusOf} from './config.js?v=engine-360-r16';
+import {createOrderedProximity,createEnvelopeQuery} from './spatial-perception.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
 
 // Forecast only for living opponents on distinct teams. Reuse the same
@@ -67,7 +68,7 @@ export function maxEncirclementPair(incoming){
 export function encirclementRisk(context,point){
  if(!context)return 0;
  const incoming=[];
- for(const {e,reach,future} of context.threats){
+ for(const {e,reach,future} of (context.threatQuery?.(point)??context.threats)){
   // A conservative axis bound excludes threats outside both finite envelopes.
   const bound=reach+95+1;
   if(outsideEnvelope(point,e,bound)&&outsideEnvelope(point,future,bound))continue;
@@ -104,7 +105,10 @@ export function encirclementRisk(context,point){
 export function positionScoreContext(state,u,enemies){
  const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  const focused=new Set(enemies.map(e=>e.focus));
- const threatenedAllies=allies.filter(a=>focused.has(a.id)||enemies.some(e=>!outsideEnvelope(e,a,66)&&distance(e,a)<65));
+ const proximity=allies.length>=8&&allies.filter(a=>!focused.has(a.id)).length>=8?createOrderedProximity(enemies,{minimum:48,minSpan:720}):null;
+ const threatenedAllies=allies.filter(a=>focused.has(a.id)||(proximity?
+  proximity.indices(a,66).some(i=>distance(enemies[i],a)<65):
+  enemies.some(e=>!outsideEnvelope(e,a,66)&&distance(e,a)<65)));
  const enemyForecast=enemies.map(e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const envelope=Math.max(90,es.range+es.radius+35,es.range+80,es.range)+1;
@@ -140,6 +144,16 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
   const allies=encirclement.allies.filter(a=>!outsideEnvelope(u,a,111+padding));
   if(threats.length!==encirclement.threats.length||allies.length!==encirclement.allies.length)encirclement={...encirclement,threats,allies};
  }
+ // Index only the retained synchronous sweep, and only in spread-out groups.
+ // Nonfinite damage rows must reach the original arithmetic.
+ if(position.enemyForecast.length>=48&&position.enemyForecast.every(row=>Number.isFinite(row.es.damage))){
+  const query=createEnvelopeQuery(position.enemyForecast,row=>Math.max(safetyCap+1,row.envelope));
+  if(query)position={...position,enemyQuery:query};
+ }
+ if(encirclement){
+  const query=createEnvelopeQuery(encirclement.threats,row=>row.reach+96);
+  if(query)encirclement={...encirclement,threatQuery:query};
+ }
  return {position,encirclement};
 }
 
@@ -152,7 +166,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  // results and eliminating transient per-position forecast arrays.
  let nearest=Infinity,threat=0,approachingThreat=0,pressure=0,isolated=true;
  const safetyCap=Math.max(145,st.range*.95);
- for(const row of enemyForecast){
+ for(const row of (context.enemyQuery?.(point)??enemyForecast)){
   const {e,es,future,aimed,envelope}=row;
   // All terms for a distant enemy are exactly zero or saturated. Preserve
   // global target eligibility; this only culls zero-contribution position terms.

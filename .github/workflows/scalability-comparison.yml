@@ -1,11 +1,11 @@
 name: Scalability execution and world verification
 on:
   push:
-    branches: ['feature/scalability-batch6']
+    branches: ['feature/scalability-batch8']
 permissions:
   contents: read
 concurrency:
-  group: scalability-batch6
+  group: scalability-batch8
   cancel-in-progress: true
 jobs:
   execution:
@@ -19,14 +19,16 @@ jobs:
         with:
           node-version: '22'
       - name: Focused scale and world tests
-        run: node --test tests/engine-target-geometry.test.js tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
+        run: node --test tests/engine-spatial-perception.test.js tests/engine-target-geometry.test.js tests/engine-local-workload-density.test.js tests/scalability-benchmark.test.js tests/engine-spatial-grid.test.js tests/scalability-world.test.js
       - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 2692378ffd376655fdff80af14285fcf676c8400
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" df77f0937052c8e8f3936de9c809d2cd78cbb706
           mkdir -p scalability-artifacts
           npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/position-parity.txt
+          node scripts/spatial-perception-benchmark.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/perception.jsonl
+          node scripts/verify-spatial-exploration.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/exploration-parity.jsonl
           for seed in 17 71; do
             node "$RUNNER_TEMP/scaling-base/scripts/scalability-benchmark.js" --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/old-$seed.jsonl"
             node scripts/scalability-benchmark.js --counts=12,36,60,120,240 --seed="$seed" --warmup=5 --ticks=30 --budget-ms=90000 | tee "scalability-artifacts/current-$seed.jsonl"
@@ -37,7 +39,7 @@ jobs:
           set -o pipefail
           node "$RUNNER_TEMP/scaling-base/scripts/regional-scaling-benchmark.js" | tee scalability-artifacts/regional-base.jsonl
           node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
-          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch6-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
+          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch8-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
       - uses: actions/upload-artifact@v4
         if: always()

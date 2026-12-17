@@ -4,8 +4,56 @@ import {terrainTeamworkEnabled} from './terrain-decisions.js?v=engine-360-r16';
 import {unifiedObjectives,selectObjective,adoptTerrainObjective} from './objectives.js?v=engine-360-r16';
 import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
+import {createOrderedProximity} from './spatial-perception.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
-export function perceivedOpponents(state,u){
+// Index only spread-out exploration populations; small or crowded encounters
+// keep the cheap exhaustive path. Intent shares a stationary view.
+export function createPerceptionIndex(state){
+ return state.exploration?createOrderedProximity(state.units,{minimum:48,minSpan:720}):null;
+}
+// Sequential actions may move any actor or summon/reorder units. Refresh
+// coordinates and ordinal identity before each perception query, updating
+// only changed positions. Eligibility, ownership and sight are always live.
+// A membership change rebuilds the index; exceptional coordinates fall back.
+export function createLivePerceptionIndex(state,initial=createPerceptionIndex(state)){
+ if(!initial)return null;
+ let index=initial,members=state.units.slice(),xs=members.map(a=>a.x),ys=members.map(a=>a.y);
+ return {refresh(){
+  const units=state.units;
+  if(units.length!==members.length||units.some((a,i)=>a!==members[i])){
+   index=createPerceptionIndex(state);members=units.slice();xs=members.map(a=>a.x);ys=members.map(a=>a.y);
+   return index;
+  }
+  if(!index)return null;
+  for(let i=0;i<units.length;i++){
+   const a=units[i],x=a.x,y=a.y;
+   if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>=1e12||Math.abs(y)>=1e12){index=null;return null;}
+   if(x!==xs[i]||y!==ys[i]){index.update(i,a);xs[i]=x;ys[i]=y;}
+  }
+  return index;
+ }};
+}
+function indexedOpponents(state,u,index){
+ const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
+ const hostile=e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time);
+ const report=(observer,r)=>{
+  for(const i of index.indices(observer,r)){
+   const e=units[i];
+   if(!seen.has(i)&&hostile(e)&&distance(observer,e)<=r&&clearLine(observer,e,state.arena))seen.add(i);
+  }
+ };
+ report(u,range);
+ if(terrainTeamworkEnabled(state)){
+  for(const i of index.indices(u,150)){
+   const a=units[i];
+   if(a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150&&clearLine(a,u,state.arena))
+    report(a,a.awarenessDistance??state.exploration.awarenessDistance??200);
+  }
+ }
+ return [...seen].sort((a,b)=>a-b).map(i=>units[i]);
+}
+export function perceivedOpponents(state,u,index=null){
+ if(state.exploration&&index)return indexedOpponents(state,u,index);
  const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time));
  if(!state.exploration)return opponents;
  const range=u.awarenessDistance??state.exploration.awarenessDistance??200;
