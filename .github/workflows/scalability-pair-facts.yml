@@ -1,0 +1,40 @@
+name: Parallel read-only geometry experiment
+on:
+  push:
+    branches: ['feature/scalability-batch10-3']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: scalability-pair-facts
+  cancel-in-progress: true
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact pair geometry and scope tests
+        run: node --test tests/scalability-pair-facts.test.js
+      - name: Matched full ticks and actual cache utilization
+        run: |
+          set -o pipefail
+          mkdir -p scalability-artifacts
+          node scripts/pair-fact-benchmark.js | tee scalability-artifacts/pair-facts.jsonl
+      - name: Default engine parity against merged engine
+        run: |
+          set -o pipefail
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 1f1a6c2379ad7b49507ae3f209b1016b0328eecc
+          npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pair-fact-results
+          path: scalability-artifacts/
+          retention-days: 30
+          if-no-files-found: warn
