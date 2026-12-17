@@ -6,7 +6,7 @@ import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,b
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
-import {movementScoreExperiment} from './movement-score-experiment.js?v=engine-360-r16';
+import {movementScoreExperiment,batchedMovementExperiment} from './movement-score-experiment.js?v=engine-360-r16';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
 export function chooseWorkloadMovement(args){
@@ -54,7 +54,7 @@ export function chooseWorkloadMovement(args){
   const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
- let best={x:0,y:0,score:-Infinity},bestIndex=-1;
+ let best={x:0,y:0,score:-Infinity},bestIndex=-1,holdScore=-Infinity;
  const evaluated=dense?new Set():null;
  // Opt-in research provider: only the initial sweep is eligible. The host
  // computes immutable facts; this loop retains validity, tie order and refinement.
@@ -85,14 +85,36 @@ export function chooseWorkloadMovement(args){
    +3.5*safety*(currentRisk-projectedRisk)
     +(recovering?.6*(distance(p,u.terrainRecovery)-recoveryDistance):0)
     +viabilityLookahead(dir,p,localScore,pDistance,pRisk);
+  if(index===-1)holdScore=score;
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
  };
- const split=work?.split??candidates.length;
- for(let i=0;i<split;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
- if(work){
-  const results=work.finish();
-  for(let i=split;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride,results[i]);
+ // The separate batch experiment proposes headings, not final scores.
+ // Preserve live scoring and original ordering; a likely hold or a failed
+ // shortlist triggers the original exhaustive sweep.
+ const proposal=!work&&stride===1&&!dense&&!refine?batchedMovementExperiment(state)?.select(args):null;
+ if(proposal){
+  let sampled=0;
+  for(let i=0;i<candidates.length;i++)if(proposal.mask&(1<<i)){
+   evaluate(candidates[i],i-1);sampled++;
+  }
+  const accepted=bestIndex>=0&&Number.isFinite(holdScore)&&best.score-holdScore>.04;
+  proposal.record(accepted,sampled,candidates.length);
+  if(accepted){
+   if(policy)workloadCount(state,'movementCandidates',sampled-candidates.length);
+  }else{
+   if(policy)workloadCount(state,'movementCandidates',sampled);
+   best={x:0,y:0,score:-Infinity};bestIndex=-1;holdScore=-Infinity;
+   if(trace)trace.length=0;
+   for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i-1);
+  }
+ }else{
+  const split=work?.split??candidates.length;
+  for(let i=0;i<split;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+  if(work){
+   const results=work.finish();
+   for(let i=split;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride,results[i]);
+  }
  }
  if(dense){
   // Hierarchical angular search: wide headings, neighboring half-angle,
