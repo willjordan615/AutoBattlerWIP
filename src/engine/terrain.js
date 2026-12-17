@@ -119,14 +119,16 @@ export function terrainRouteCost(a,b,regions,{damageWeight=2}={}){
 // diagnostic geometry remains immediately observable.
 const layerCache=new WeakMap();
 export function runtimeTerrainLayers(arena){
- if(!arena.terrain?.length)return null;
- if(!Object.isFrozen(arena.terrain)||!arena.terrain.every(Object.isFrozen))return terrainLayers(arena);
- let entry=layerCache.get(arena);
- if(!entry||entry.terrain!==arena.terrain||entry.obstacles!==arena.obstacles){
-  entry={terrain:arena.terrain,obstacles:arena.obstacles,layers:terrainLayers(arena)};
-  layerCache.set(arena,entry);
- }
- return entry.layers;
+ const terrain=arena.terrain,obstacles=arena.obstacles;
+ if(!terrain?.length)return null;
+ const entry=layerCache.get(arena);
+ // A previously validated frozen array cannot change its members, and
+ // frozen members cannot become mutable. Recheck only on replacement.
+ if(entry&&entry.terrain===terrain&&entry.obstacles===obstacles)return entry.layers;
+ if(!Object.isFrozen(terrain)||!terrain.every(Object.isFrozen))return terrainLayers(arena);
+ const layers=terrainLayers(arena);
+ layerCache.set(arena,{terrain,obstacles,layers});
+ return layers;
 }
 export function terrainLayer(arena,key){
  return runtimeTerrainLayers(arena)?.[key]||arena.obstacles||[];

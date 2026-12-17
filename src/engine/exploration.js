@@ -6,6 +6,7 @@ import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {createOrderedProximity} from './spatial-perception.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
+import {trackActionPositions,stopActionPositions} from './action-position-tracking.js?v=engine-360-r16';
 // Index only spread-out exploration populations; small or crowded encounters
 // keep the cheap exhaustive path. Intent shares a stationary view.
 export function createPerceptionIndex(state){
@@ -32,6 +33,47 @@ export function createLivePerceptionIndex(state,initial=createPerceptionIndex(st
   }
   return index;
  }};
+}
+// Within the action loop ordinary movement belongs to the acting unit.
+// Cross-actor displacement sites mark the affected actor explicitly. Summons
+// append to the array; a membership change rebuilds the stable ordinal index.
+// Keep the old exhaustive path available for parity and diagnostics.
+export function createActionPerceptionIndex(state,initial=createPerceptionIndex(state)){
+ if(!initial)return null;
+ if(state.actionPerceptionMode==='exhaustive')return createLivePerceptionIndex(state,initial);
+ const verify=state.actionPerceptionMode==='verify';
+ let index=initial,units=state.units,members=units.slice(),ordinals=new Map(members.map((a,i)=>[a,i]));
+ let xs=members.map(a=>a.x),ys=members.map(a=>a.y),previous=null,unknown=false;
+ const dirty=new Set();
+ function mark(actor){if(ordinals.has(actor))dirty.add(actor);else unknown=true;}
+ function rebuild(){
+  units=state.units;members=units.slice();ordinals=new Map(members.map((a,i)=>[a,i]));
+  xs=members.map(a=>a.x);ys=members.map(a=>a.y);index=createPerceptionIndex(state);
+  dirty.clear();unknown=false;
+ }
+ function update(a){
+  const i=ordinals.get(a);if(i===undefined){unknown=true;return;}
+  const x=a.x,y=a.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>=1e12||Math.abs(y)>=1e12){index=null;return;}
+  if(x!==xs[i]||y!==ys[i]){index?.update(i,a);xs[i]=x;ys[i]=y;}
+ }
+ trackActionPositions(state,mark);
+ return {
+  refresh(actor){
+   if(previous)mark(previous);
+   previous=actor;
+   if(unknown||units!==state.units||members.length!==state.units.length)rebuild();
+   else {for(const a of dirty)update(a);dirty.clear();}
+   if(verify&&index){
+    for(let i=0;i<members.length;i++){
+     const a=state.units[i];
+     if(a!==members[i]||a.x!==xs[i]||a.y!==ys[i])throw Error('Untracked action position or membership at tick '+state.tick+' ordinal '+i);
+    }
+   }
+   return index;
+  },
+  close(){stopActionPositions(state);}
+ };
 }
 function indexedOpponents(state,u,index){
  const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
