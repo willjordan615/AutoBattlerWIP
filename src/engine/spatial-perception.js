@@ -14,6 +14,7 @@ export function createOrderedProximity(points,{minimum=32,cellSize=96,minSpan=0}
  const grid=createSpatialGrid(points,cellSize);
  const all=points.map((_,i)=>i);
  return {
+  update(i,point){grid.update(i,point);},
   indices(point,radius){
    if(!safePoint(point)||!Number.isFinite(radius)||radius<0||radius>1e12)return all;
    return grid.query(point,radius+1);
