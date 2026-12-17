@@ -1,6 +1,6 @@
 // Fixed-step simulation orchestration; impact resolution and diagnostics remain ordered phases.
 import {recordTickDiagnostics} from './tick-diagnostics.js?v=engine-360-r16';
-import {perceivedOpponents,exploreWithoutTarget} from './exploration.js?v=engine-360-r16';
+import {perceivedOpponents,exploreWithoutTarget,createPerceptionIndex} from './exploration.js?v=engine-360-r16';
 import {recordMotion} from './motion-history.js?v=engine-360-r16';
 import {prepareTerrainStep,checkLethalTerrain,applyTerrainEffects} from './terrain-effects.js?v=engine-360-r16';
 import {STEP,CHASSIS,DURATION} from './config.js?v=engine-360-r16';
@@ -44,10 +44,11 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
+ const intentPerception=createPerceptionIndex(state);
  for(const unit of state.units){
   if(unit.hp<=0)continue;
   const intel=workloadPolicy(state,unit)?intentIntel:null;
-  const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit);
+  const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit,intentPerception);
   const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry,intel)):null;
   unit.focus=target?.id??null;
   if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
