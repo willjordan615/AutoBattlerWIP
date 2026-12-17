@@ -78,6 +78,7 @@ export function chooseWorkloadMovement(args){
   }
   if(shareFacts)pRisk??=encirclementRisk(localEncirclement,p);
   const localScore=supplied?remote[3]:shareFacts?positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext,pDistance,targetDistance,pRisk):positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
+  if(remote)work.record();
   if(remote&&work.shadow&&![pressure,projectedRisk,pRisk,localScore].every((v,i)=>Object.is(v,remote[i])))throw Error('Live movement score mismatch at actor '+u.id+' candidate '+index);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
