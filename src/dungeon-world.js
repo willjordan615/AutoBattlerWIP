@@ -12,7 +12,11 @@ export const DUNGEON_WORLD_PRESETS=Object.freeze({
  benchmark150:Object.freeze({scale:5,residents:147}),
  benchmark225:Object.freeze({scale:6,residents:222}),
  benchmark325:Object.freeze({scale:7,residents:322}),
- benchmark500:Object.freeze({scale:9,residents:497})
+ benchmark500:Object.freeze({scale:9,residents:497}),
+ benchmark750:Object.freeze({scale:11,residents:747}),
+ benchmark1000:Object.freeze({scale:13,residents:997}),
+ benchmark1250:Object.freeze({scale:15,residents:1247}),
+ benchmark1500:Object.freeze({scale:16,residents:1497})
 });
 
 // The engine intentionally caches terrain layers only for immutable definitions.

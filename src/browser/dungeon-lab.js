@@ -64,7 +64,7 @@ $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 // Build the control in the shared mount so the embedded and standalone labs match.
 const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
-for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
+for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents'],['benchmark750','11× · 747 residents'],['benchmark1000','13× · 997 residents'],['benchmark1250','15× · 1247 residents'],['benchmark1500','16× · 1497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
 function startWorker(room,seed,options){
  const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
  function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
@@ -74,7 +74,7 @@ function startWorker(room,seed,options){
   const fresh=!run||m.epoch!==workerEpoch;
   if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
-  workerReceived=performance.now();workerStepP95=m.p95;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
+  workerReceived=performance.now();workerStepP95=m.p95;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
   if(fresh||run.battle.tick-lastHud>=6||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
   if(fresh||!running()){draw();playback();}
   current.postMessage({kind:'ack',serial:m.serial});
