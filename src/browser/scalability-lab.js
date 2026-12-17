@@ -2,6 +2,7 @@
 // Compact tokens intentionally distinguish execution throughput from art cost.
 import {createScaleSession,ACTOR_STRIDE,SHOT_STRIDE} from '../engine/scaling-session.js?v=engine-360-r16';
 import {createScaleWorkerClient} from './scale-worker-client.js?v=engine-360-r16';
+import {createParallelScaleClient} from './parallel-scale-client.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const colors=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
@@ -49,7 +50,7 @@ function refresh(){
  $('activate').disabled=!region||region.status!=='dormant'||!!client?.busy;
  $('regionStatus').textContent=region?'Region '+(region.id+1)+' · '+region.status+' · '+region.tick+' ticks · '+region.alive+' living':'';
  $('status').textContent=frame.tick+' ticks · '+frame.time.toFixed(2)+' s · '+frame.alive+' living'+(frame.regions.length?' · '+frame.activeRegions+' active regions / '+frame.activeActors+' active fighters / '+frame.dormantActors+' dormant residents':'')+(frame.ended?' · Complete':'');
- $('metrics').textContent='Simulation '+mean(compute).toFixed(2)+' ms/tick (p95 '+p95(compute).toFixed(2)+') · Round trip '+mean(latency).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms · Frame p95 '+p95(frames).toFixed(2)+' ms · Dense Fast '+frame.localDense;
+ $('metrics').textContent=(mode.startsWith('parallel')?'Worker barrier + merge ':'Simulation ')+mean(compute).toFixed(2)+' ms/tick (p95 '+p95(compute).toFixed(2)+') · Round trip '+mean(latency).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms · Frame p95 '+p95(frames).toFixed(2)+' ms · Dense Fast '+frame.localDense;
 }
 function accept(data,elapsed){
  frame=data.snapshot;
@@ -63,8 +64,10 @@ function begin(){
  mode=$('execution').value;paused=false;$('pause').textContent='Pause';$('status').textContent='Initializing…';
  const options={count:Number($('population').value),seed:Number($('seed').value),policy:$('populationPolicy').value,workload:$('workload').value,layout:$('layout').value};
  if(options.count>240&&options.layout==='arena'){options.layout='frontier';$('layout').value='frontier';}
- if(mode==='worker'&&typeof Worker==='function'){
-  client=createScaleWorkerClient({onFrame:(data,elapsed)=>{if(current===generation)accept(data,elapsed);},onError:message=>{if(current===generation){paused=true;$('status').textContent=message+' — choose Main thread and restart.';$('pause').textContent='Paused';}}});
+ if(mode.startsWith('parallel')&&options.layout==='arena'){options.layout='distributed';$('layout').value='distributed';}
+ if((mode==='worker'||mode.startsWith('parallel'))&&typeof Worker==='function'){
+  const create=mode.startsWith('parallel')?createParallelScaleClient:createScaleWorkerClient;
+  client=create({workers:mode==='parallel4'?4:2,onFrame:(data,elapsed)=>{if(current===generation)accept(data,elapsed);},onError:message=>{if(current===generation){paused=true;$('status').textContent=message+' — choose Main thread and restart.';$('pause').textContent='Paused';}}});
   client.start(options);
  }else{
   mode='main';
