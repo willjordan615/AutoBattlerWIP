@@ -34,9 +34,12 @@ function outsideEnvelope(a,b,reach){
 // For dense finite rows, visit the strongest upper bounds first. The
 // objective is a maximum, not a sum; the same cross-team products are used.
 // Preserve the original ordered scan for small or exceptional inputs.
-export function maxEncirclementPair(incoming){
+export function maxEncirclementPair(incoming,sortScratch){
  if(incoming.length>=16&&incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.abs(a.x)<=1.000000000000001&&Math.abs(a.y)<=1.000000000000001&&Number.isFinite(a.pressure)&&a.pressure>=0&&a.pressure<=1)){
-  const ordered=incoming.slice().sort((a,b)=>b.pressure-a.pressure);
+  const ordered=sortScratch??[];
+  ordered.length=incoming.length;
+  for(let i=0;i<incoming.length;i++)ordered[i]=incoming[i];
+  ordered.sort((a,b)=>b.pressure-a.pressure);
   let risk=0;
   for(let i=0;i<ordered.length&&ordered[i].pressure>risk;i++){
    const a=ordered[i];
@@ -66,9 +69,18 @@ export function maxEncirclementPair(incoming){
 
 // Extra safety cost from simultaneous pressure on different sides. Count
 // only the strongest cross-team pair; duplicate fighters do not multiply it.
+// Scratch storage belongs to the short-lived context, never the simulation.
+// Separate contexts cannot overwrite each other's candidate rows.
+const encirclementScratch=new WeakMap();
 export function encirclementRisk(context,point){
  if(!context)return 0;
- const incoming=[];
+ let scratch;
+ if(context.threats.length>=48){
+  scratch=encirclementScratch.get(context);
+  if(!scratch){scratch={rows:[],pool:[],sorted:[]};encirclementScratch.set(context,scratch);}
+ }
+ const incoming=scratch?.rows??[];
+ incoming.length=0;
  for(const {e,reach,future,stationary} of (context.threatQuery?.(point)??context.threats)){
   // A conservative axis bound excludes threats outside both finite envelopes.
   const bound=reach+95+1;
@@ -84,9 +96,14 @@ export function encirclementRisk(context,point){
   if(pressure<=0)continue;
   const d=source===e?now:soon;
   if(d<1e-6)continue;
-  incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
+  if(scratch){
+   const i=incoming.length,row=scratch.pool[i]??(scratch.pool[i]={owner:0,x:0,y:0,pressure:0});
+   row.owner=e.owner;row.x=(source.x-point.x)/d;row.y=(source.y-point.y)/d;row.pressure=pressure;
+   incoming.push(row);
+  }else incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
  }
- const risk=maxEncirclementPair(incoming);
+ const risk=maxEncirclementPair(incoming,scratch?.sorted);
+ if(scratch)scratch.sorted.length=0;
  if(!risk)return 0;
  // Close, visible allies partially mitigate exposure, never erase it.
  let support=0;
@@ -206,7 +223,8 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
  features.threat=-pressure*.5;
  features.safety-=.12*approachingThreat;
  features.safety-=1.5*(knownRisk??encirclementRisk(encirclement,point));
- let score=METRICS.reduce((sum,k)=>sum+(w[k]||0)*(features[k]||0),0);
+ let score=0;
+ for(const k of METRICS)score+=(w[k]||0)*(features[k]||0);
  // More safety-conscious allies yield space to teammates who prefer taking risks.
  // The preference is relative: a bold ranged build may stand its ground.
  // A coordinator attracts teammates toward a formation radius without overriding terrain or evasion.
