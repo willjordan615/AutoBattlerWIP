@@ -62,6 +62,7 @@ $('room').value='-3';
 function reset(room=-3,connected=false){
  const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
  const worldPreset=$('worldPreset').value,workload=$('workload').value;
+ $('worldPreset').disabled=room!==-2&&room!==-3;
  ticks.length=draws.length=0;
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,{worldPreset,workload,utilities:$('utilities').checked}):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
@@ -71,7 +72,7 @@ function refresh(){
  const allies=b.units.filter(u=>u.owner===0);
  $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
  const records=Object.values(b.diagnostics.units);
- const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Tick p95 '+p95(ticks).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
+ const live=b.units.filter(u=>u.hp>0).length;$('scaleMetrics').textContent=arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+p95(ticks).toFixed(2)+' ms · Draw p95 '+p95(draws).toFixed(2)+' ms';
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+u.combatStats.attacks,0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
@@ -143,6 +144,7 @@ function frame(now){
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
  if(!running()){playback();return;}schedule();
 }
+$('room').addEventListener('change',()=>{$('worldPreset').disabled=Number($('room').value)>-2;});
 $('worldCamera').addEventListener('change',draw);
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';draw();playback();});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
