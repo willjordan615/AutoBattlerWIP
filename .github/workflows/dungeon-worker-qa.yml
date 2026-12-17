@@ -1,0 +1,92 @@
+name: Dungeon simulation worker QA
+on:
+  push:
+    branches: [feature/dungeon-simulation-worker]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/dungeon-world.test.js tests/dungeon-worker-snapshot.test.js tests/dungeon-course.test.js
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium --with-deps
+      - name: Matched browser worker and main-thread sweep
+        run: |
+          mkdir -p qa-artifacts
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/dungeon-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const browser=await chromium.launch();
+          const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+          const errors=[],rows=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
+          try{
+            await page.goto('http://127.0.0.1:8765/dungeon-lab.html',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.waitForFunction(()=>document.querySelector('#field')?.dataset.armoryReady==='true',{},{timeout:45000});
+            // Compare fixed-tick results from a real module worker against the
+            // same course running directly, including stable actor identities.
+            const parity=await page.evaluate(async()=>{
+              const {createCourse,stepCourse}=await import('/src/dungeon-course.js?v=course-1');
+              const {dungeonSnapshot}=await import('/src/browser/dungeon-worker-snapshot.js');
+              const options={worldPreset:'benchmark150',workload:'balanced',utilities:true};
+              const run=createCourse(8127,options);
+              const worker=new Worker('/src/browser/dungeon-simulation-worker.js',{type:'module'});
+              const request=m=>new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>reject(Error('Worker diagnostic timeout')),30000);
+                worker.onmessage=({data})=>{clearTimeout(timer);data.kind==='error'?reject(Error(data.message)):resolve(data);};
+                worker.onerror=e=>{clearTimeout(timer);reject(Error(e.message));};
+                worker.postMessage(m);
+              });
+              try{
+                const first=await request({kind:'start',room:-2,seed:8127,options,active:false});
+                worker.postMessage({kind:'ack',serial:first.serial});
+                const last=await request({kind:'step',ticks:60});
+                for(let i=0;i<60;i++)stepCourse(run);
+                const local=dungeonSnapshot(run);
+                const view=s=>JSON.stringify({tick:s.battle.tick,units:s.battle.units.map(u=>[u.id,u.x,u.y,u.hp,u.facing,u.attack]),summary:s.meta.summary});
+                return {equal:view(last)===view(local),tick:last.battle.tick,actors:last.battle.units.length};
+              }finally{worker.terminate();}
+            });
+            console.log('DUNGEON_PARITY '+JSON.stringify(parity));assert.ok(parity.equal);
+            await page.locator('#room').selectOption('-2');
+            await page.locator('#worldCamera').selectOption('overview');
+            for(const preset of ['stress','benchmark150','benchmark225','benchmark325','benchmark500']){
+              for(const execution of ['main','worker']){
+                await page.locator('#worldPreset').selectOption(preset);
+                await page.evaluate(execution=>{document.querySelector('#execution').value=execution;document.querySelector('#jump').click();},execution);
+                await page.waitForFunction(mode=>{const d=document.querySelector('#field').dataset;return d.execution===mode&&Number(d.tick)>0;},execution,{timeout:45000});
+                const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:Number(d.tick),workerTick:Number(d.workerTick||d.tick),draws:Number(d.sceneDraws),wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent,error:d.workerError||null,dropped:Number(d.workerDroppedEvents||0),execution:d.execution};});
+                await page.waitForTimeout(2000);const first=await snapshot();
+                await page.waitForTimeout(8000);const last=await snapshot(),seconds=(last.wall-first.wall)/1000;
+                const row={preset,execution,first,last,seconds,tps:(last.workerTick-first.workerTick)/seconds,fps:(last.draws-first.draws)/seconds};
+                rows.push(row);console.log('DUNGEON_WORKER_MEASURE '+JSON.stringify(row));fs.writeFileSync('qa-artifacts/results.json',JSON.stringify({parity,rows},null,2));
+                assert.equal(last.execution,execution);assert.equal(last.error,null);assert.ok(last.workerTick>first.workerTick);
+                if(preset==='benchmark225')await page.screenshot({path:'qa-artifacts/'+preset+'-'+execution+'.png'});
+              }
+            }
+            // Pause must suspend worker advancement; restart replaces the worker.
+            await page.locator('#pause').click();await page.waitForTimeout(500);
+            const frozen=await page.locator('#field').getAttribute('data-worker-tick');
+            await page.waitForTimeout(500);assert.equal(await page.locator('#field').getAttribute('data-worker-tick'),frozen);
+            await page.locator('#pause').click();
+            await page.waitForFunction(t=>Number(document.querySelector('#field').dataset.workerTick)>Number(t),frozen);
+            await page.locator('#room').selectOption('-3');await page.locator('#worldPreset').selectOption('expanded');await page.locator('#jump').click();
+            await page.waitForFunction(()=>{const d=document.querySelector('#field').dataset;return d.execution==='worker'&&Number(d.workerTick)>2;});
+            assert.deepEqual(errors,[]);
+          }finally{await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dungeon-worker-comparison
+          path: qa-artifacts
