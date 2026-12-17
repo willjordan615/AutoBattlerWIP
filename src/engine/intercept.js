@@ -1,3 +1,4 @@
+import {markActionPosition} from './action-position-tracking.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Reactive Intercept: physical collision, one triggering contact.
 import {radiusOf,UTILITY_MOVE_SCALE,ANCHOR_TRAVERSAL_STABILITY,MAX_TRAVERSAL_STABILITY} from './config.js?v=engine-360-r16';
@@ -32,7 +33,7 @@ function legal(state,u,p){
 }
 function activate(state,u,p,ally,source){
  const from={x:u.x,y:u.y};
- u.x=p.x;u.y=p.y;u.facing=Math.atan2(source.y-u.y,source.x-u.x);
+ u.x=p.x;u.y=p.y;markActionPosition(state,u);u.facing=Math.atan2(source.y-u.y,source.x-u.x);
  if(u.attack?.phase==='windup'){u.attack=null;u.cd=Math.max(u.cd,.18);measure(state,u,'intercept','cancelledWindups');}
  // The emergency supersedes an earlier same-tick traversal sample.
  delete u.followthroughStepStart;
@@ -133,7 +134,7 @@ export function interceptLandingPlan(state,u,p){
 function commitInterceptPush(state,u,plan){
  if(!plan?.enemy)return;
  const e=plan.enemy,from={x:e.x,y:e.y};
- e.x=plan.q.x;e.y=plan.q.y;
+ e.x=plan.q.x;e.y=plan.q.y;markActionPosition(state,e);
  e.navigation=null;e.navProgress=null;e.supportNavigation=null;
  measure(state,u,'intercept','pushActivations');
  measure(state,u,'intercept','pushDistance',plan.push);

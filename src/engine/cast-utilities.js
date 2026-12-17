@@ -1,3 +1,4 @@
+import {markActionPosition} from './action-position-tracking.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared deterministic cast-time utility actions. No new targeting policy.
 import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis,supportsModifier,abilityProc} from './cast-definitions.js?v=engine-360-r16';
@@ -36,7 +37,7 @@ function legalMove(state,u,p,ignore=null){
 }
 function morph(state,u,tier,duration){
  const ratio=u.hp/u.maxHp;u.spellMorphTier=tier;u.spellMorphUntil=state.time+duration;
- u.maxHp=stats(u).hp;u.hp=ratio*u.maxHp;bound(u,state.arena);resetNav(u);
+ u.maxHp=stats(u).hp;u.hp=ratio*u.maxHp;bound(u,state.arena);markActionPosition(state,u);resetNav(u);
 }
 // Withered survive for the round. Losing their caster frees them from team allegiance.
 export function releaseOrphanedWithered(state){
@@ -186,7 +187,7 @@ function patternedAttack(state,u,target,st,type,factor,attacks,angle=null){
  return true;
 }
 function pushTo(state,u,p,key,source){
- const before={x:u.x,y:u.y};u.x=p.x;u.y=p.y;resetNav(u);
+ const before={x:u.x,y:u.y};u.x=p.x;u.y=p.y;markActionPosition(state,u);resetNav(u);
  state.visualEvents.push({kind:'mobility',ability:key,sourceId:source.id,owner:u.owner,type:u.type,x:before.x,y:before.y,toX:u.x,toY:u.y});
 }
 // Hook uses the ordinary swept projectile lane, but resolves control rather than damage.

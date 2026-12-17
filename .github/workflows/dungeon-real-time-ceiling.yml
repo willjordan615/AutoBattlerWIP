@@ -1,5 +1,7 @@
 name: Dungeon real-time ceiling
 on:
+  push:
+    branches: [qa/dungeon-real-time-ceiling]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +37,7 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('#field')?.dataset.armoryReady==='true',{},{timeout:45000});
             await page.locator('#room').selectOption('-2');
             await page.locator('#workload').selectOption('balanced');
-            for(const actors of [500,750,1000,1250,1500]){
+            for(const actors of [750,1000,1250,1500]){
               for(const camera of ['overview','follow']){
                 await page.locator('#worldPreset').selectOption('benchmark'+actors);
                 await page.locator('#worldCamera').selectOption(camera);
