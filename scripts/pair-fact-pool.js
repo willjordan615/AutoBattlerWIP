@@ -13,7 +13,7 @@ export async function createPairFactPool(state,total=2,{audit=false,minimum=96}=
  const arena=state.arena,indices=new WeakMap(units.map((u,i)=>[u,i]));
  // Only cache sight for immutable, static obstacle geometry. Dynamic terrain,
  // arbitrary projectile padding and other arenas always use the original path.
- const obstacles=Object.isFrozen(arena)&&!arena.terrain?.length&&Object.isFrozen(arena.obstacles)&&arena.obstacles.every(Object.isFrozen)?arena.obstacles:[];
+ const obstacles=Object.isFrozen(arena)&&!arena.terrain?.length&&Array.isArray(arena.obstacles)&&Object.isFrozen(arena.obstacles)&&arena.obstacles.every(Object.isFrozen)?arena.obstacles:[];
  const pointsBuffer=new SharedArrayBuffer(n*3*8),points=new Float64Array(pointsBuffer);
  const distanceBuffer=new SharedArrayBuffer(n*n*8),distances=new Float64Array(distanceBuffer);
  const sightBuffer=new SharedArrayBuffer(n*n),sight=new Uint8Array(sightBuffer);
