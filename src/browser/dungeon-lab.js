@@ -2,6 +2,7 @@ import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=
 import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier} from './arena-lod.js';
 import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-recruit-catchup-614';
@@ -28,13 +29,15 @@ let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0;
 const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
 const ticks=[],draws=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
 const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
+let zoomProgress=1,zoomStamp=null;
 function worldCamera(b){
  const w=arenaWidth(b.arena),h=arenaHeight(b.arena);
  if(w===720&&h===520)return null;
- if($('worldCamera').value==='overview'){const zoom=Math.min(720/w,(520+headroom)/(h+headroom));return {zoom,left:-(720/zoom-w)/2,top:-( (520+headroom)/zoom-h)/2,world:true};}
+ const target=Number(worldZoom.value)/100,now=performance.now(),elapsed=zoomStamp===null?0:Math.min(100,now-zoomStamp);zoomStamp=now;
+ zoomProgress=settings.reducedMotion||paused||!running()?target:advanceZoomProgress(zoomProgress,target,elapsed);
  const living=b.units.filter(u=>u.owner===0&&u.hp>0&&u.summonedBy==null),party=living.length?living:b.units.filter(u=>u.owner===0);
  const x=party.reduce((n,u)=>n+u.x,0)/Math.max(1,party.length),y=party.reduce((n,u)=>n+u.y,0)/Math.max(1,party.length);
- return {zoom:1,left:Math.max(0,Math.min(w-720,x-360)),top:Math.max(-headroom,Math.min(h-520-headroom,y-260-headroom)),world:true};
+ return interpolatedWorldCamera({width:w,height:h,headroom,partyX:x,partyY:y,progress:zoomProgress});
 }
 const settings=loadSettings(),governor=createResourceGovernor();let profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});const illustrated=settings.theme!=='classic',headroom=illustrated?ARENA_HEADROOM:0;
 const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=sharedGPU||createParticleGPU(),gate=createFrameGate();
@@ -47,6 +50,7 @@ const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disp
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
 function resetPresentation(){
+ zoomProgress=Number(worldZoom.value)/100;zoomStamp=null;resetOverviewTier(canvas);
  identity=run.battle;stamp=identity.tick;motion.reset();health.reset(identity);defeats.reset();defeats.sync(identity);particles.clear();effects=[];prior=null;visual=motion.decorate(identity);standees.setAppearanceSeed(run.seed);gate.reset();
 }
 function capturePresentation(){
@@ -64,6 +68,7 @@ $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 // Build the control in the shared mount so the embedded and standalone labs match.
 const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
+const worldZoom=document.createElement('input');worldZoom.type='range';worldZoom.id='worldZoom';worldZoom.min='0';worldZoom.max='100';worldZoom.step='1';worldZoom.value=$('worldCamera').value==='overview'?'0':'100';worldZoom.setAttribute('aria-label','Continuous world zoom');const zoomLabel=document.createElement('label');zoomLabel.append('Zoom ',worldZoom);$('worldCamera').closest('label')?.after(zoomLabel);if(!worldZoom.isConnected)$('worldCamera').after(worldZoom);
 const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
 for(const [key,label] of [['benchmark150','5× · 147 residents'],['benchmark225','6× · 222 residents'],['benchmark325','7× · 322 residents'],['benchmark500','9× · 497 residents'],['benchmark750','11× · 747 residents'],['benchmark1000','13× · 997 residents'],['benchmark1250','15× · 1247 residents'],['benchmark1500','16× · 1497 residents']])if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
 function startWorker(room,seed,options){
@@ -159,8 +164,8 @@ function draw(){
  fullFieldBacking(canvas,profile.scale,headroom);
  const sampled=liveRenderBattle(prior,visual||run.battle,Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(STEP*1000)):acc/STEP));
  const b=run.course?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
- const camera=worldCamera(b);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
- drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:n=>{canvas.dataset.overviewDetail=n===null?'full':'tokens';canvas.dataset.overviewTokens=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
+ const camera=worldCamera(b);canvas.dataset.cameraZoom=String(camera?.zoom??1);canvas.dataset.cameraProgress=String(zoomProgress);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:color,appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
+ drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:(n,tier)=>{canvas.dataset.overviewDetail=tier;canvas.dataset.overviewTokens=String(tier==='tokens'?(n??0):0);canvas.dataset.overviewReducedActors=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
  sample(draws,performance.now()-drawStart);canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
 function frame(now){
@@ -173,7 +178,8 @@ function frame(now){
 }
 $('room').addEventListener('change',()=>{$('worldPreset').disabled=Number($('room').value)>-2;execution.disabled=Number($('room').value)>-2||typeof Worker==='undefined';});
 execution.addEventListener('change',()=>reset(Number($('room').value)));
-$('worldCamera').addEventListener('change',draw);
+$('worldCamera').addEventListener('change',()=>{worldZoom.value=$('worldCamera').value==='overview'?'0':'100';draw();});
+worldZoom.addEventListener('input',()=>{if(worldZoom.value==='0')$('worldCamera').value='overview';else if(worldZoom.value==='100')$('worldCamera').value='follow';if(!running()||settings.reducedMotion)draw();});
 overviewLOD.addEventListener('change',draw);
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';draw();playback();});
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));

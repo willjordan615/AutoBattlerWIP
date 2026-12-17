@@ -14,7 +14,7 @@ import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r16';
 import {teamFill} from '../mobility-visual.js?v=2026-12-13-recruit-catchup-614';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
 import {visibleActor} from './viewport-culling.js?v=2026-12-13-recruit-catchup-614';
-import {overviewTokenMode,drawOverviewTokens} from './arena-lod.js';
+import {overviewTier,drawOverviewTokens} from './arena-lod.js';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){
  // At the top edge, put the marker beside the health bar rather than clipping it.
@@ -43,13 +43,14 @@ beginWorldFrame(ctx,profile.scale,headroom,camera);const width=arenaWidth(battle
 }
  // The distant world layer skips ALL pose, label, shadow and detailed VFX
  // work. Ordinary arena/close-up paths are unchanged.
- if(!celebration&&entrance===null&&!summoning&&!fullSummon&&!unitSummons?.size&&overviewTokenMode(camera,ctx.canvas,profile.scale,overviewLOD)){
+ const tier=!celebration&&entrance===null&&!summoning&&!fullSummon&&!unitSummons?.size?overviewTier(camera,ctx.canvas,profile.scale,overviewLOD):'full';
+ if(tier!=='full'){
   drawGroundTerrain();
-  const count=drawOverviewTokens(ctx,battle,{camera,scale:profile.scale,headroom,colors:COLORS,localSeat,effects:settings.reducedMotion?[]:overviewEffects});
-  onOverviewRendered?.(count);
+  const count=drawOverviewTokens(ctx,battle,{camera,scale:profile.scale,headroom,colors:COLORS,localSeat,effects:settings.reducedMotion?[]:overviewEffects,tier:standeeActive?tier:'tokens',standees});
+  onOverviewRendered?.(count,standeeActive?tier:'tokens');
   ctx.setTransform(profile.scale,0,0,profile.scale,0,headroom*profile.scale);return;
  }
- onOverviewRendered?.(null);
+ onOverviewRendered?.(null,'full');
  drawCastGround(ctx,battle,!settings.reducedMotion&&(profile.qualityFps??profile.fps)>20);
  drawGroundTerrain();
  drawGroundLighting(ctx,battle,{profile,settings,standeeActive,celebration,defeats,defeatTime,appearance,actorAlpha:fullSummon?.opacity??1,animateActors:animatePieces!==false});
