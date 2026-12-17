@@ -13,7 +13,7 @@ export async function createLiveMovementScorePool(state,total=2,{shadow=false}={
  const jobBuffer=new SharedArrayBuffer((8+17*2)*8),job=new Float64Array(jobBuffer);
  const resultBuffer=new SharedArrayBuffer(17*4*8),results=new Float64Array(resultBuffer);
  const controlBuffer=new SharedArrayBuffer(total*2*4),control=new Int32Array(controlBuffer);
- const workers=[],counters={sweeps:0,eligibleCandidates:0,remoteCandidates:0,packMs:0,waitMs:0,fallbacks:0};
+ const workers=[],counters={sweeps:0,eligibleCandidates:0,remoteCandidates:0,usedCandidates:0,packMs:0,waitMs:0,fallbacks:0};
  let seq=0,busy=false,closed=false,remove=()=>{},failure=null;
  function waitFor(slot,expected,limit=10000){
   const deadline=performance.now()+limit;
@@ -46,7 +46,7 @@ export async function createLiveMovementScorePool(state,total=2,{shadow=false}={
   const split=Math.floor(candidates.length/total),generation=++seq;
   busy=true;counters.sweeps++;counters.eligibleCandidates+=candidates.length;counters.remoteCandidates+=candidates.length-split;
   Atomics.store(control,0,generation);Atomics.notify(control,0);
-  return {split,shadow,finish(){
+  return {split,shadow,record(){counters.usedCandidates++;},finish(){
    const start=performance.now();
    for(let i=1;i<total;i++)waitFor(i,generation);
    counters.waitMs+=performance.now()-start;
