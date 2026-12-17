@@ -1,11 +1,11 @@
 name: Scalability execution and world verification
 on:
   push:
-    branches: ['feature/scalability-batch9']
+    branches: ['feature/scalability-batch10']
 permissions:
   contents: read
 concurrency:
-  group: scalability-batch9
+  group: scalability-batch10
   cancel-in-progress: true
 jobs:
   execution:
@@ -23,7 +23,7 @@ jobs:
       - name: Exact ordinary engine parity and matched density timing
         run: |
           set -o pipefail
-          git worktree add --detach "$RUNNER_TEMP/scaling-base" 642308688687128a460df2e7899a6bfea4d35106
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 71be544a7917d885ae8da075bfe9a5035eec3e1d
           mkdir -p scalability-artifacts
           npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
           node scripts/verify-position-geometry.js "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/position-parity.txt
@@ -42,8 +42,12 @@ jobs:
           set -o pipefail
           node "$RUNNER_TEMP/scaling-base/scripts/regional-scaling-benchmark.js" | tee scalability-artifacts/regional-base.jsonl
           node scripts/regional-scaling-benchmark.js | tee scalability-artifacts/regional.jsonl
-          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch9-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
+          node --cpu-prof --cpu-prof-dir="$PWD/scalability-artifacts" --cpu-prof-name=batch10-120.cpuprofile scripts/scalability-benchmark.js --counts=120 --warmup=5 --ticks=30 --budget-ms=90000 | tee scalability-artifacts/profile.jsonl
           node scripts/summarize-scalability-profile.js scalability-artifacts | tee scalability-artifacts/hotspots.jsonl
+      - name: Parallel regional worker throughput and parity
+        run: |
+          set -o pipefail
+          node scripts/parallel-regional-benchmark.js | tee scalability-artifacts/parallel-regional.jsonl
       - name: Matched memory and GC diagnostics
         run: |
           set -o pipefail
