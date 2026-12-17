@@ -85,7 +85,7 @@ function reset(room=-3,connected=false){
  const worldPreset=$('worldPreset').value,workload=$('workload').value;
  $('worldPreset').disabled=room!==-2&&room!==-3;
  stopWorker();delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=0;
- const options={worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'};
+ const options={worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
  execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
  if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';canvas.dataset.workerError=String(error);}}
  canvas.dataset.execution='main';
