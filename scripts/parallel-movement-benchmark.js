@@ -13,7 +13,7 @@ import {scoreBatch,CANDIDATES,SCORE_STRIDE} from './movement-score-kernel.js';
 
 function createPool(frame,total,count){
  const output=new SharedArrayBuffer(count*CANDIDATES*SCORE_STRIDE*8),out=new Float64Array(output);
- const control=new SharedArrayBuffer(total*4),signals=new Int32Array(control);
+ const control=new SharedArrayBuffer((total+1)*4),signals=new Int32Array(control);
  const workers=[],ready=[];
  let pending=null,sequence=0,failure=null;
  function fail(error){
@@ -43,6 +43,7 @@ function createPool(frame,total,count){
    const seq=++sequence;
    const timer=setTimeout(()=>fail(Error('Movement barrier timeout')),30000);
    pending={sequence:seq,remaining:new Set(workers.map((_,i)=>i)),resolve,reject,timer};
+   Atomics.store(signals,total,seq);
    try{for(const w of workers)w.postMessage({kind,sequence:seq,...fields});}
    catch(error){fail(error);}
   });
