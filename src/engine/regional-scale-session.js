@@ -8,10 +8,12 @@ import {STEP,WIDTH,HEIGHT} from './config.js?v=engine-360-r16';
 import {ACTOR_STRIDE,SHOT_STRIDE,packScaleRows} from './scale-snapshot.js?v=engine-360-r16';
 
 const CELL_GAP=80,MAX_REGION_ACTORS=12;
-export function createRegionalScaleSession({count,seed,policy,workload,layout}){
+export function createRegionalScaleSession({count,seed,policy,workload,layout,shard}){
  if(!Number.isInteger(count)||count<12||count>1200)throw RangeError('Regional population must be 12–1200');
  const n=Math.ceil(count/MAX_REGION_ACTORS),cols=Math.ceil(Math.sqrt(n*HEIGHT/WIDTH)),rows=Math.ceil(n/cols);
- const regions=Array.from({length:n},(_,id)=>{
+ if(shard&&(!Number.isInteger(shard.total)||shard.total<1||shard.total>4||!Number.isInteger(shard.index)||shard.index<0||shard.index>=shard.total))throw RangeError('Invalid regional shard');
+ const ids=Array.from({length:n},(_,id)=>id).filter(id=>!shard||id%shard.total===shard.index);
+ const regions=ids.map(id=>{
   const size=Math.floor(count/n)+Number(id<count%n);
   const state=makeScalingState(size,(seed+Math.imul(id,104729))>>>0,policy);
   if(workload==='baseline')state.workloadPolicy=null;
@@ -43,13 +45,13 @@ export function createRegionalScaleSession({count,seed,policy,workload,layout}){
    alive+=counts.alive;localDense+=counts.localDense;
    if(r.status==='active'){activeRegions++;activeActors+=counts.alive;}
    if(r.status==='dormant')dormantActors+=counts.alive;
-   return {id:r.id,x:r.x,y:r.y,width:WIDTH,height:HEIGHT,status:r.status,tick:r.state.tick,alive:counts.alive};
+   return {id:r.id,x:r.x,y:r.y,width:WIDTH,height:HEIGHT,status:r.status,tick:r.state.tick,alive:counts.alive,...(shard?{actorRows:r.state.units.length,shotRows:r.state.projectiles.length}:{})};
   });
   return {tick:clock,time:clock*STEP,ended:activeRegions===0&&dormantActors===0,alive,activeActors,dormantActors,activeRegions,localDense,width,height,actors,shots,regions:cells};
  }
  function activate(id){
-  if(!Number.isInteger(id)||!regions[id])throw RangeError('Invalid region');
-  const r=regions[id];
+  const r=regions.find(r=>r.id===id);
+  if(!Number.isInteger(id)||!r)throw RangeError('Invalid region');
   if(r.status==='dormant'){r.packed=null;r.status='active';}
   return snapshot();
  }
