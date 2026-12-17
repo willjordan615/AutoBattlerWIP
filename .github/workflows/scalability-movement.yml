@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -24,6 +26,15 @@ jobs:
           set -o pipefail
           mkdir -p scalability-artifacts
           node scripts/parallel-movement-benchmark.js | tee scalability-artifacts/parallel-movement.jsonl
+      - name: Live sequential movement co-scoring and exact tick parity
+        run: |
+          set -o pipefail
+          node scripts/live-movement-benchmark.js | tee scalability-artifacts/live-movement.jsonl
+      - name: Unmodified default execution parity against merged engine
+        run: |
+          set -o pipefail
+          git worktree add --detach "$RUNNER_TEMP/scaling-base" 1f1a6c2379ad7b49507ae3f209b1016b0328eecc
+          npm run audit:parity -- "$RUNNER_TEMP/scaling-base" | tee scalability-artifacts/parity.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
