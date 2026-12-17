@@ -1,7 +1,5 @@
 name: Dungeon real-time ceiling
 on:
-  push:
-    branches: [qa/dungeon-real-time-ceiling]
   workflow_dispatch:
 permissions:
   contents: read

@@ -66,3 +66,19 @@ test('cached and mutable scaled terrain produce identical seeded course state',(
  const view=run=>JSON.stringify({tick:run.battle.tick,status:run.status,units:run.battle.units.map(u=>[u.id,u.x,u.y,u.hp,u.facing,u.focus,u.attack,u.intent,u.moveDecision,u.effects,u.mobilityCd,u.reactionCd]),progress:run.progress,events:run.battle.events,visual:run.battle.visualEvents,discovered:[...run.discovered],telemetry:run.battle.moduleTelemetry});
  for(let i=0;i<180;i++){stepCourse(cached);stepCourse(control);assert.equal(view(cached),view(control),'tick '+i);}
 });
+
+test('cached immutable terrain invalidates on array replacement and preserves mutable fallback',()=>{
+ const region=Object.freeze({x:0,y:0,w:40,h:40,tags:Object.freeze(['slow'])});
+ const arena={terrain:Object.freeze([region]),obstacles:Object.freeze([])};
+ const first=runtimeTerrainLayers(arena);
+ assert.equal(runtimeTerrainLayers(arena),first);
+ arena.obstacles=Object.freeze([Object.freeze({x:10,y:10,w:10,h:10})]);
+ const second=runtimeTerrainLayers(arena);assert.notEqual(second,first);
+ assert.equal(second.movement.length,1);
+ arena.terrain=[{...region}];arena.terrain[0].x=25;
+ assert.equal(runtimeTerrainLayers(arena).regions[0].x,25);
+ arena.terrain[0].x=50;assert.equal(runtimeTerrainLayers(arena).regions[0].x,50);
+ arena.terrain=Object.freeze([Object.freeze({...region,x:75})]);
+ assert.equal(runtimeTerrainLayers(arena).regions[0].x,75);
+ assert.equal(runtimeTerrainLayers(arena),runtimeTerrainLayers(arena));
+});
