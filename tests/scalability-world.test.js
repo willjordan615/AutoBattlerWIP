@@ -106,3 +106,53 @@ test('inactive regional snapshot cache is independent of caller writes and trans
  const check=a.snapshot();next.actors.fill(-1);
  assert.deepEqual(a.snapshot(),check);
 });
+
+import {mergeRegionalSnapshots} from '../src/engine/regional-snapshot-merge.js?v=engine-360-r16';
+import {createParallelScaleClient} from '../src/browser/parallel-scale-client.js?v=engine-360-r16';
+
+test('regional shards preserve global order and exact world snapshots',()=>{
+ for(const layout of ['distributed','frontier'])for(const total of [1,2,4]){
+  const options={count:120,seed:71,layout,workload:'local'};
+  const direct=createScaleSession(options);
+  const parts=Array.from({length:total},(_,index)=>createScaleSession({...options,shard:{index,total}}));
+  let clock=0;
+  const merge=()=>mergeRegionalSnapshots(parts.map(p=>p.snapshot()),clock);
+  assert.deepEqual(merge(),direct.snapshot());
+  for(const steps of [1,3,2]){
+   const a=direct.advance(steps);const b=parts.map(p=>p.advance(steps));
+   clock+=Math.max(...b.map(r=>r.completed));assert.deepEqual(merge(),a.snapshot);
+  }
+  if(layout==='frontier'){
+   direct.activate(5);parts[5%total].activate(5);
+   assert.deepEqual(merge(),direct.snapshot());
+  }
+  const saved=merge();const copy=merge();
+  saved.actors.fill(-1);assert.deepEqual(merge(),copy);
+ }
+});
+test('parallel coordinator publishes only complete barriers and rejects overlapping work',()=>{
+ const options={count:120,seed:17,layout:'frontier',workload:'local'};
+ const direct=createScaleSession(options),children=[],out=[],errors=[];
+ const client=createParallelScaleClient({workers:4,now:()=>0,onFrame:f=>out.push(f),onError:e=>errors.push(e),makeClient:({onFrame})=>{
+  let session=null;
+  const child={pending:null,disposed:false,
+   start(o){session=createScaleSession(o);this.pending={completed:0,snapshot:session.snapshot()};return true;},
+   advance(n){this.pending=session.advance(n);return true;},
+   activate(id){this.pending={completed:0,snapshot:session.activate(id)};return true;},
+   release(){const p=this.pending;this.pending=null;if(p)onFrame(p);},
+   dispose(){this.disposed=true;}
+  };children.push(child);return child;
+ }});
+ assert.ok(client.start(options));assert.equal(client.advance(1),false);
+ for(const c of children.slice(1))c.release();
+ assert.equal(out.length,0);children[0].release();
+ assert.deepEqual(out.at(-1).snapshot,direct.snapshot());
+ assert.ok(client.advance(3));assert.equal(client.activate(5),false);
+ for(const c of children.slice().reverse())c.release();
+ assert.deepEqual(out.at(-1).snapshot,direct.advance(3).snapshot);
+ assert.ok(client.activate(5));children[1].release();
+ assert.deepEqual(out.at(-1).snapshot,direct.activate(5));
+ assert.ok(client.advance(2));client.dispose();
+ for(const c of children)c.release();
+ assert.equal(out.length,3);assert.ok(children.every(c=>c.disposed));assert.deepEqual(errors,[]);
+});
