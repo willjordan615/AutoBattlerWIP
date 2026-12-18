@@ -1,11 +1,11 @@
-import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-18-combat-judgment-619';
-import {clamp} from './math.js?v=2026-12-18-combat-judgment-619';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-combat-judgment-619';
-import {blendPoses,segment} from './interpolation.js?v=2026-12-18-combat-judgment-619';
-import {gaitPose} from './clips/walk.js?v=2026-12-18-combat-judgment-619';
-import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-18-combat-judgment-619';
-import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-18-combat-judgment-619';
-import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-combat-judgment-619';
+import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-18-utility-efficiency-6110';
+import {clamp} from './math.js?v=2026-12-18-utility-efficiency-6110';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-utility-efficiency-6110';
+import {blendPoses,segment} from './interpolation.js?v=2026-12-18-utility-efficiency-6110';
+import {gaitPose} from './clips/walk.js?v=2026-12-18-utility-efficiency-6110';
+import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-18-utility-efficiency-6110';
+import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-18-utility-efficiency-6110';
+import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-utility-efficiency-6110';
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);

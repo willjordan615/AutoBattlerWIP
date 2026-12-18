@@ -98,11 +98,12 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  let nav=u.navigation;
  const hasGoal=routeBlocked||distance(u,target)>Math.min(st.range*.85,st.range-5);
  let teamSupport=recovering?null:unified?objective.support||null:cooperativeEngagement(state,u,st,enemies);
- const coordinators=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id);
- const leader=coordinators[0],myWeight=coordinationStacks(u);
- const hasAttackAccess=enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,arena,st));
+ // Only scan for formation when it can own movement.
+ const formation=!unified&&!teamSupport&&!nav&&!routeBlocked;
+ const leader=formation?state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&coordinationStacks(a)>0).sort((a,b)=>coordinationStacks(b)-coordinationStacks(a)||a.id-b.id)[0]:null;
+ const myWeight=coordinationStacks(u);
  // Formation is a fallback, never an override of productive engagement or terrain navigation.
- if(!unified&&leader&&!teamSupport&&!nav&&!routeBlocked&&!hasAttackAccess&&(coordinationStacks(leader)>myWeight||(coordinationStacks(leader)===myWeight&&leader.id<u.id))){
+ if(leader&&!enemies.some(e=>distance(u,e)<=st.range&&attackLine(u,e,arena,st))&&(coordinationStacks(leader)>myWeight||(coordinationStacks(leader)===myWeight&&leader.id<u.id))){
   const d=distance(u,leader),radius=radiusOf(u)+radiusOf(leader)+55;
   if(d>radius+45){
    const p={x:leader.x+(u.x-leader.x)*radius/d,y:leader.y+(u.y-leader.y)*radius/d};

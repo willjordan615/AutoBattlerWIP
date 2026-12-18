@@ -28,3 +28,31 @@ for(const [index,plan] of builds.entries())for(const seed of [123,601]){
  assert.ok(ended,'round did not complete');assert.equal(canonical(b),canonical(a));rounds++;
 }
 console.log('REFACTOR_PARITY '+JSON.stringify({rounds,ticks,exact:true}));
+
+// Mixed squads exercise multiple simultaneous reactions, allied support,
+// cast selection and legacy utility timing in a complete ordinary match.
+const draft=await Promise.all([import(pathToFileURL(resolve(baseline,'src/dungeon-draft.js')).href),import('../src/dungeon-draft.js')]);
+const packages=[['dodge','bulwark','haste'],['dash','flank','focus'],['intercept','aegis','anchor'],['backstep','repulsion','stasis'],['summon','rally','coordinated'],['hook','quake','exchange'],['echo','phantom','suppress'],['enlarge','hex','tether']];
+for(const [seed,mode,recognition] of [[8127,'balanced',null],[8128,'balanced',null],[8129,'legacy',false],[8130,'revised',true]]){
+ const states=[base,live].map((api,index)=>{
+  const {applyDraftCard,moduleCards}=draft[index];
+  const players=Array.from({length:4},(_,owner)=>({hp:100,name:'P'+owner,squad:Array.from({length:3},(_,i)=>{
+   const c=api.makeChassis(['bruiser','rogue','ranged'][i]);
+   for(const key of packages[(owner*3+i+seed)%packages.length])applyDraftCard([c],0,moduleCards.find(m=>m.key===key));
+   return c;
+  })}));
+  const b=api.spawn(players,api.ARENAS[seed%api.ARENAS.length],seed);b.moduleTelemetry={};
+  if(recognition!==null)b.opportunityRecognition=recognition;
+  b.mobilityTimingExperiment={key:'all',mode};if(mode!=='balanced')b.interceptRework=false;
+  return b;
+ });
+ let ended=false;
+ for(let i=0;i<901;i++){
+  const a=base.tick(states[0],base.STEP),b=live.tick(states[1],live.STEP);ticks++;
+  assert.deepEqual(a,b,'mixed outcome differs '+seed+'/'+i);
+  if(i%5===0||a!==null)assert.equal(canonical(states[0]),canonical(states[1]),'mixed state differs '+seed+'/'+i);
+  if(a!==null){ended=true;break;}
+ }
+ assert.ok(ended,'mixed round did not complete');rounds++;
+}
+console.log('EXTENDED_REFACTOR_PARITY '+JSON.stringify({rounds,ticks,exact:true}));

@@ -88,9 +88,9 @@ export function encirclementRisk(context,point){
   let pressure=0,source=e;
   if(now<reach+20&&clearLine(point,e,context.arena))
    pressure=clamp((reach+20-now)/45,0,1);
-  if(soon<now-3&&soon<reach+95&&clearLine(point,future,context.arena)){
+  if(soon<now-3&&soon<reach+95){
    const predicted=clamp(1-Math.max(0,soon-reach)/95,0,1);
-   if(predicted>pressure){
+   if(predicted>pressure&&clearLine(point,future,context.arena)){
     if(row.forecastRadius!==undefined&&row.forecastClear===undefined)row.forecastClear=movementLine(e,future,context.arena,row.forecastRadius);
     if(row.forecastClear!==false){pressure=predicted;source=future;}
    }

@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-combat-judgment-619';
-import {clamp,TAU} from './math.js?v=2026-12-18-combat-judgment-619';
+import {ARMORY} from '../armory-data.js?v=2026-12-18-utility-efficiency-6110';
+import {clamp,TAU} from './math.js?v=2026-12-18-utility-efficiency-6110';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.
 // Existing measured examples are the starting points; the spare bent arm
