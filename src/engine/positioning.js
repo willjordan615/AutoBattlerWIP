@@ -1,3 +1,4 @@
+import {actionEnemyCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
@@ -18,14 +19,17 @@ export {encirclementContext,encirclementRisk,maxEncirclementPair} from './encirc
 // Shared movement policy: the same ten editable weights score every position.
 // Chassis differ through stats and initial weights, never privileged AI branches.
 // Only reuse within a synchronous candidate sweep; subsequent actors may change live state.
-export function positionScoreContext(state,u,enemies){
+export function positionScoreContext(state,u,enemies,sweep=null){
  const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  const focused=new Set(allies.length?enemies.map(e=>e.focus):[]);
  const proximity=allies.length>=8&&allies.filter(a=>!focused.has(a.id)).length>=8?createOrderedProximity(enemies,{minimum:48,minSpan:720}):null;
  const threatenedAllies=allies.filter(a=>focused.has(a.id)||(proximity?
   proximity.indices(a,66).some(i=>distance(enemies[i],a)<65):
   enemies.some(e=>!outsideEnvelope(e,a,66)&&distance(e,a)<65)));
- const enemyForecast=enemies.map(e=>{
+ const padding=sweep?.radius+2,cap=sweep?Math.max(145,sweep.st.range*.95)+1:0;
+ const scoped=sweep&&Number.isFinite(padding)&&padding>=2?
+  actionEnemyCandidates(state,u,enemies,u,cap,padding,'position'):null;
+ const enemyForecast=(scoped??enemies).map(e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const envelope=Math.max(90,es.range+es.radius+35,es.range+80,es.range)+1;
   const future={x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
@@ -54,6 +58,11 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
    return !Number.isFinite(es.damage)||!outsideEnvelope(u,e,bound)||!outsideEnvelope(u,future,bound);
   });
   if(enemyForecast.length!==position.enemyForecast.length)position={...position,enemyForecast};
+ }
+ if(encirclement?.localThreats){
+  const threats=encirclement.localThreats(u,padding);
+  // Do not spread the lazy full-context getter into a bounded copy.
+  encirclement={arena:encirclement.arena,allHostile:encirclement.allHostile,allies:encirclement.allies,threats};
  }
  if(encirclement?.threats.length>=24){
   const threats=encirclement.threats.filter(({e,reach,future})=>!outsideEnvelope(u,e,reach+96+padding)||!outsideEnvelope(u,future,reach+96+padding));

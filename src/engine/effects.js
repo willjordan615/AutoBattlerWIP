@@ -1,3 +1,4 @@
+import {markActionPosition} from './action-position-tracking.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: effects. See AGENTS.md for ownership and test routes.
 import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
@@ -191,5 +192,5 @@ export function environmentalAttacks(state,dt){
 }
 
 export function applyAttackRally(state,u,proc=1){
- if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally)*proc;ally.rallySource=u.id;invalidateActionStats(ally);measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
+ if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally)*proc;ally.rallySource=u.id;invalidateActionStats(ally);markActionPosition(state,ally);measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
 }

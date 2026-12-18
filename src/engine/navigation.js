@@ -1,3 +1,4 @@
+import {actionClearanceCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
 import {segmentRect,rectHit,clamp,clearLine,distance} from './geometry.js?v=engine-360-r16';
@@ -138,7 +139,8 @@ export function clearanceContext(state,u,sweep=null){
  // the exhaustive live scorer, never a truncated list.
  const bounded=sweep&&Number.isFinite(sweep.radius)&&sweep.radius>=0&&Number.isFinite(sweep.seconds)&&sweep.seconds>=0&&Number.isFinite(u.x)&&Number.isFinite(u.y)&&Math.abs(u.x)<1e12&&Math.abs(u.y)<1e12&&Number.isFinite(radius);
  const ox=u.x,oy=u.y;
- for(const other of state.units){
+ const candidates=bounded?actionClearanceCandidates(state,u,u,radius+31+sweep.radius,sweep.seconds):null;
+ for(const other of candidates??state.units){
   if(other===u||other.hp<=0)continue;
   const intent=other.intent||{x:0,y:0},speed=speedOf(other),otherRadius=radiusOf(other);
   if(bounded){
@@ -174,7 +176,8 @@ export function clearanceContext(state,u,sweep=null){
 }
 export function actorClearance(state,u,point,seconds=0){
  let pressure=0;const radius=radiusOf(u);
- for(const other of state.units){
+ const candidates=actionClearanceCandidates(state,u,point,radius+31,seconds);
+ for(const other of candidates??state.units){
   if(other===u||other.hp<=0)continue;
   const intent=other.intent||{x:0,y:0},speed=speedOf(other);
   const dx=point.x-(other.x+intent.x*speed*seconds),dy=point.y-(other.y+intent.y*speed*seconds);

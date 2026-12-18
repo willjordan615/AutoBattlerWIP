@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createActionMovementIndex,actionClearanceCandidates} from '../src/engine/action-movement-index.js?v=engine-360-r16';
+import {markActionPosition,trackActionPositions} from '../src/engine/action-position-tracking.js?v=engine-360-r16';
+import {actorClearance,clearanceContext} from '../src/engine/navigation.js?v=engine-360-r16';
+import {positionScoreContext,positionScore,encirclementContext,encirclementRisk,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
+import {makeChassis,stats} from '../src/engine/stats.js?v=engine-360-r16';
+import {createCourse,stepCourse} from '../src/dungeon-course.js';
+
+function fixture(){
+ const types=['bruiser','rogue','ranged'];
+ return {arena:{width:3400,height:3000,obstacles:[{x:550,y:540,w:40,h:90}]},time:2,tick:1,actionMovementIndex:'verify',
+  units:Array.from({length:180},(_,id)=>{const type=types[id%3];return {id,owner:id%4,type,chassis:makeChassis(type),hp:100,maxHp:100,x:60+(id%15)*180,y:65+Math.floor(id/15)*180,intent:{x:(id%3-1)*.7,y:(id%5-2)*.3},stateTime:2,squadSize:3,focus:id%4+1};})};
+}
+function compare(state,frame,u){
+ const baseline=structuredClone(state),v=baseline.units.find(a=>a.id===u.id),st=stats(u),vs=stats(v);
+ const enemies=state.units.filter(a=>a.hp>0&&a.owner!==u.owner),other=baseline.units.filter(a=>a.hp>0&&a.owner!==v.owner);
+ frame.opponents(u,enemies);
+ const target=enemies[0],reference=other[0],radius=85;
+ const liveRisk=encirclementContext(state,u,enemies),fullRisk=encirclementContext(baseline,v,other);
+ for(const p of [u,{x:u.x+7,y:u.y-3},{x:2000,y:2000},{x:-40,y:100}])assert.equal(encirclementRisk(liveRisk,p),encirclementRisk(fullRisk,p));
+ const a=boundMovementScoreContexts(u,st,radius,positionScoreContext(state,u,enemies,{radius,st}),liveRisk);
+ const b=boundMovementScoreContexts(v,vs,radius,positionScoreContext(baseline,v,other),fullRisk);
+ const c=clearanceContext(state,u,{radius:85,seconds:.35}),d=clearanceContext(baseline,v,{radius:85,seconds:.35});
+ for(const dx of [-85,-20,0,20,85])for(const dy of [-85,0,85]){
+  const p={x:u.x+dx,y:u.y+dy};
+  assert.equal(encirclementRisk(a.encirclement,p),encirclementRisk(b.encirclement,p));
+  assert.equal(positionScore(state,u,target,p,st,enemies,a.encirclement,a.position),positionScore(baseline,v,reference,p,vs,other,b.encirclement,b.position));
+  for(const seconds of [0,.8/30,.35,1,-.1]){
+   assert.equal(actorClearance(state,u,p,seconds),actorClearance(baseline,v,p,seconds));
+   assert.equal(c(p,seconds),d(p,seconds));
+  }
+ }
+}
+test('action movement index keeps ordered bounds live through displacement, morphology, speed, death and summon',()=>{
+ const state=fixture(),frame=createActionMovementIndex(state);
+ assert.ok(frame);
+ try{
+  const [u,v]=state.units;frame.actor(u);compare(state,frame,u);
+  assert.ok(actionClearanceCandidates(state,u,u,60,.35).length<state.units.length);
+  u.x=1300;u.y=1400;u.intent={x:1,y:0};u.hasteUntil=4;
+  frame.actor(v);
+  const shifted=state.units[160];shifted.x=v.x+24;shifted.y=v.y+3;shifted.spellMorphTier=1;shifted.spellMorphUntil=4;shifted.chassis.mods.speed=20;shifted.intent={x:-1,y:0};markActionPosition(state,shifted);
+  state.units[12].hp=0;
+  compare(state,frame,v);
+  state.units.push({...structuredClone(state.units[3]),id:900,x:v.x-30,y:v.y+25});
+  compare(state,frame,v);
+ }finally{frame.close();}
+ assert.equal(actionClearanceCandidates(state,state.units[1],state.units[1],100,0),null);
+});
+test('cross-actor action position listeners are independently scoped',()=>{
+ const state={},seen=[],a={},b={};
+ const closeA=trackActionPositions(state,x=>seen.push(['a',x])),closeB=trackActionPositions(state,x=>seen.push(['b',x]));
+ markActionPosition(state,a);closeA();markActionPosition(state,b);closeB();markActionPosition(state,a);
+ assert.deepEqual(seen,[['a',a],['b',a],['b',b]]);
+});
+test('live full-function FFA state is identical with index enabled or exhaustive',()=>{
+ for(const benchmark of ['ffa-concentrated','ffa-distributed']){
+  const opts={worldPreset:'benchmark100',benchmark,utilities:true,workload:'balanced'};
+  const a=createCourse(8127,opts),b=createCourse(8127,opts);
+  a.battle.actionMovementIndex='verify';b.battle.actionMovementIndex=false;
+  const canonical=s=>createHash('sha256').update(JSON.stringify(s,(k,v)=>k==='actionMovementIndex'?undefined:v instanceof Map?[...v]:v instanceof Set?[...v]:v)).digest('hex');
+  for(let i=0;i<5;i++){
+   stepCourse(a);stepCourse(b);
+   assert.equal(canonical(a.battle),canonical(b.battle),benchmark+' tick '+i);
+  }
+ }
+});

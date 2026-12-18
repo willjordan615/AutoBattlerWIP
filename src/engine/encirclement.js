@@ -1,3 +1,4 @@
+import {actionEnemyCandidates,hasActionEnemyIndex} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp} from './geometry.js?v=engine-360-r16';
@@ -10,7 +11,7 @@ export function encirclementContext(state,u,enemies){
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  const allHostile=combatJudgmentEnabled(state,u);
  if(live.length<2||!allHostile&&!live.some(e=>e.owner!==live[0].owner&&!(Number.isNaN(e.owner)&&Number.isNaN(live[0].owner))))return null;
- const threats=live.map(e=>{
+ const makeThreat=e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,arenaRight(state.arena)-es.radius),
    y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,arenaBottom(state.arena)-es.radius)};
@@ -20,8 +21,24 @@ export function encirclementContext(state,u,enemies){
   const deferred=live.length>=48&&Number.isFinite(future.x)&&Number.isFinite(future.y)&&Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(es.radius);
   const endpoint=deferred||movementLine(e,future,state.arena,es.radius)?future:e;
   return {e,reach:es.range+es.radius+12,future:endpoint,stationary:live.length>=48&&endpoint.x===e.x&&endpoint.y===e.y,forecastRadius:deferred?es.radius:undefined,forecastClear:undefined};
- });
- return {arena:state.arena,threats,allHostile,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
+ };
+ const base={arena:state.arena,allHostile,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
+ if(!hasActionEnemyIndex(state,u,enemies)||live.length<48)return {...base,threats:live.map(makeThreat)};
+ // A point or bounded sweep need not construct forecasts for distant
+ // opponents. Retain the full ordered context for arbitrary callers, and
+ // share rows between a live-risk query and the subsequent candidate sweep.
+ const cache=new Map();let full,last;
+ const rows=actors=>actors.map(e=>{let row=cache.get(e);if(!row){row=makeThreat(e);cache.set(e,row);}return row;});
+ return {...base,get threats(){return full??=(cache.size?rows(live):live.map(makeThreat));},localThreats(point,padding=0){
+  if(full)return full;
+  // Nearby probes share a conservative cell envelope, never risk values.
+  if(last&&Math.max(Math.abs(last.x-point.x),Math.abs(last.y-point.y))+padding<=last.padding)return last.rows;
+  const margin=16,subset=actionEnemyCandidates(state,u,enemies,point,padding+margin,0,'risk');
+  if(!subset)return this.threats;
+  const result=rows(subset.filter(e=>e.hp>0&&e.owner!==u.owner));
+  last={x:point.x,y:point.y,padding:padding+margin,rows:result};
+  return result;
+ }};
 }
 // One-unit conservative margin is supplied by callers. Nonfinite values
 // must reach the original arithmetic, rather than being silently culled.
@@ -72,18 +89,21 @@ export function maxEncirclementPair(incoming,sortScratch,allHostile=false){
 const encirclementScratch=new WeakMap();
 export function encirclementRisk(context,point){
  if(!context)return 0;
+ const threats=context.localThreats?.(point)??context.threats;
  let scratch;
- if(context.threats.length>=48){
+ if(threats.length>=48){
   scratch=encirclementScratch.get(context);
   if(!scratch){scratch={rows:[],pool:[],sorted:[]};encirclementScratch.set(context,scratch);}
  }
  const incoming=scratch?.rows??[];
  incoming.length=0;
- for(const row of (context.threatQuery?.(point)??context.threats)){
+ for(const row of (context.threatQuery?.(point)??threats)){
   const {e,reach,future,stationary}=row;
   // A conservative axis bound excludes threats outside both finite envelopes.
   const bound=reach+95+1;
-  if(outsideEnvelope(point,e,bound)&&outsideEnvelope(point,future,bound))continue;
+  // Live and forecast pressure have distinct finite cutoffs. A genuinely
+  // stationary row can never pass the approaching-threat comparison.
+  if(outsideEnvelope(point,e,reach+21)&&((stationary&&e.x===future.x&&e.y===future.y)||outsideEnvelope(point,future,bound)))continue;
   const now=distance(point,e),soon=stationary&&e.x===future.x&&e.y===future.y?now:distance(point,future);
   let pressure=0,source=e;
   if(now<reach+20&&clearLine(point,e,context.arena))
