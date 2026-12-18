@@ -26,7 +26,7 @@ try{
   const backing=await field.evaluate(c=>[c.width,c.height]);assert.deepEqual(backing,theme==='standees'?[720,632]:[540,390]);
   const before=await field.evaluate(c=>c.toDataURL());await page.waitForFunction(before=>document.querySelector('#field').toDataURL()!==before,before);
   await page.screenshot({path:'qa-artifacts/dungeon-'+theme+'.png'});
-  await page.locator('#pause').click();const tick=await field.getAttribute('data-tick');await page.waitForTimeout(300);assert.equal(await field.getAttribute('data-tick'),tick);
+  await page.locator('#pause').click();await page.waitForTimeout(300);const tick=await field.getAttribute('data-tick');await page.waitForTimeout(300);assert.equal(await field.getAttribute('data-tick'),tick);
   await page.locator('#room').selectOption('3');await page.locator('#jump').click();await page.waitForFunction(()=>Number(document.querySelector('#field').dataset.tick)>5);
   await page.setViewportSize({width:844,height:390});await page.screenshot({path:'qa-artifacts/dungeon-gallery-'+theme+'.png'});
   await page.close();await traffic.close(fixture);

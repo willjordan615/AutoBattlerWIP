@@ -33,14 +33,17 @@ jobs:
           await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
           const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:+d.workerTick,drawTick:+d.tick,draws:+d.sceneDraws,actors:+d.actorCount,living:+d.livingCount,wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent,error:d.workerError||null,dropped:+d.workerDroppedEvents,stepP95:+d.workerStepP95,execution:d.execution,phase:d.phase,renderer:d.renderer};});
           try{
-            await page.goto('http://127.0.0.1:8765/dungeon-lab.html',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.goto('http://127.0.0.1:8765/dungeon-lab.html?diagnostics=1',{waitUntil:'domcontentloaded',timeout:45000});
             await page.waitForFunction(()=>document.querySelector('#field')?.dataset.armoryReady==='true',{},{timeout:45000});
             await page.locator('#room').selectOption('-2');
+            await page.locator('#activeBenchmark').selectOption('full');
+            await page.locator('#previewAdvanced > summary').click();
+            await page.locator('#labDetails > summary').click();
             await page.locator('#workload').selectOption('balanced');
             for(const actors of [750,1000,1250,1500]){
               for(const camera of ['overview','follow']){
                 await page.locator('#worldPreset').selectOption('benchmark'+actors);
-                await page.locator('#worldCamera').selectOption(camera);
+                await page.locator(camera==='overview'?'#cameraOverview':'#cameraFollow').click();
                 await page.evaluate(()=>{document.querySelector('#execution').value='worker';document.querySelector('#jump').click();});
                 await page.waitForFunction(n=>{const d=document.querySelector('#field').dataset;return d.execution==='worker'&&+d.actorCount===n&&+d.workerTick>=2;},actors,{timeout:60000});
                 await page.waitForTimeout(3000);const first=await snapshot(),windows=[];
