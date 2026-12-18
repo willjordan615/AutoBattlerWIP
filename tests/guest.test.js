@@ -37,7 +37,7 @@ test('HTTP guest identity remains separate and old profile-linked telemetry is r
   assert.equal((await fetch(url+'/api/quick/state',{headers:{Authorization:'Bearer '+token,Cookie:other}})).status,401);
   const v={id:'12345678-1234-1234-1234-123456789012',seq:1,seconds:1,soloSeconds:1,quickSeconds:0,starts:1,finishes:0,exits:0};
   assert.equal((await post('/api/playtest/guest',v,cookie)).status,410);assert.equal((await post('/api/playtest',v,cookie)).status,410);
-  const activity={schema:1,build:'2026-12-18-compiled-terrain-617',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
+  const activity={schema:1,build:'2026-12-18-dungeon-lab-618',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
   assert.equal((await post('/api/playtest/activity',activity,cookie)).status,200);const row=history.activityTelemetry.report()[0];assert.equal(row.starts,1);assert.equal(row.guest,undefined);assert.equal(row.id,undefined);assert.equal(row.name,undefined);
  }finally{await new Promise(r=>server.close(r));}
 });

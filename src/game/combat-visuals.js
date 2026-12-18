@@ -1,15 +1,15 @@
 // combat visuals for the persistent game controller.
-import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-compiled-terrain-617';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-compiled-terrain-617';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-compiled-terrain-617';
+import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-dungeon-lab-618';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-dungeon-lab-618';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-dungeon-lab-618';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-compiled-terrain-617';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-compiled-terrain-617';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-compiled-terrain-617';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-compiled-terrain-617';
-import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-compiled-terrain-617';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-compiled-terrain-617';
-import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-compiled-terrain-617';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-dungeon-lab-618';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-dungeon-lab-618';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-dungeon-lab-618';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-dungeon-lab-618';
+import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-dungeon-lab-618';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-dungeon-lab-618';
+import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-dungeon-lab-618';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){
  if(!game.battle)return;

@@ -1,6 +1,6 @@
 // Live ally-benefit cues. All rendering is cosmetic; never mutate combat state.
-import {bodyBounds} from './vfx-anchor.js?v=2026-12-18-compiled-terrain-617';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-18-compiled-terrain-617';
+import {bodyBounds} from './vfx-anchor.js?v=2026-12-18-dungeon-lab-618';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-18-dungeon-lab-618';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
 export function supportLinks(battle){
  const now=battle.time,units=(battle.units||[]).filter(u=>u.hp>0),links=[],seen=new Set();

@@ -31,7 +31,7 @@ jobs:
           page.on('pageerror',e=>errors.push(e.message));
           await page.addInitScript(()=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',theme:'standees',reducedMotion:false})));
           try{
-            await page.goto('http://127.0.0.1:8765/dungeon-lab.html',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.goto('http://127.0.0.1:8765/dungeon-lab.html?diagnostics=1',{waitUntil:'domcontentloaded',timeout:45000});
             await page.waitForFunction(()=>document.querySelector('#field')?.dataset.armoryReady==='true',{},{timeout:45000});
             // Compare fixed-tick results from a real module worker against the
             // same course running directly, including stable actor identities.
@@ -59,7 +59,10 @@ jobs:
             });
             console.log('DUNGEON_PARITY '+JSON.stringify(parity));assert.ok(parity.equal&&parity.tick===180);
             await page.locator('#room').selectOption('-2');
-            await page.locator('#worldCamera').selectOption('overview');
+            await page.locator('#activeBenchmark').selectOption('full');
+            await page.locator('#previewAdvanced > summary').click();
+            await page.locator('#labDetails > summary').click();
+            await page.locator('#cameraOverview').click();
             for(const preset of ['benchmark225','benchmark325','benchmark500']){
               for(const execution of ['main','worker']){
                 await page.locator('#worldPreset').selectOption(preset);
@@ -87,7 +90,7 @@ jobs:
             const cdp=await page.context().newCDPSession(page);
             await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:1000});
             for(const preset of ['benchmark325','benchmark500'])for(const camera of ['overview','follow']){
-              await page.locator('#room').selectOption('-2');await page.locator('#worldPreset').selectOption(preset);await page.locator('#worldCamera').selectOption(camera);await page.locator('#jump').click();
+              await page.locator('#room').selectOption('-2');await page.locator('#worldPreset').selectOption(preset);await page.locator(camera==='overview'?'#cameraOverview':'#cameraFollow').click();await page.locator('#jump').click();
               await page.waitForFunction(()=>{const d=document.querySelector('#field').dataset;return d.execution==='worker'&&Number(d.workerTick)>2;});
               await page.waitForTimeout(2000);
               const snap=()=>page.evaluate(()=>{const d=document.querySelector('#field').dataset;return {tick:+d.workerTick,draws:+d.sceneDraws,wall:performance.now(),metrics:document.querySelector('#scaleMetrics').textContent};});

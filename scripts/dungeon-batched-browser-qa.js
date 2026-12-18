@@ -108,7 +108,8 @@ try{
  }
  const ui=await traffic.start('dungeon-batched-ui');
  await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-performance-v1','yes');});
- await page.goto(ui.url+'/dungeon-lab.html');
+ await page.goto(ui.url+'/dungeon-lab.html?diagnostics=1');
+ await page.locator('#previewAdvanced > summary').click();
  await page.waitForSelector('#execution');
  await page.locator('#room').selectOption('-2');
  await page.locator('#worldPreset').selectOption('benchmark100');
@@ -130,7 +131,8 @@ try{
  await page.waitForFunction(t=>Number(document.querySelector('#field').dataset.workerTick)>Number(t),frozen,{timeout:30000});
  await page.screenshot({path:'qa-artifacts/batch-gpu-lab.png'});
  const adaptiveUi=await traffic.start('dungeon-adaptive-ui');
- await page.goto(adaptiveUi.url+'/dungeon-lab.html');
+ await page.goto(adaptiveUi.url+'/dungeon-lab.html?diagnostics=1');
+ await page.locator('#previewAdvanced > summary').click();
  await page.waitForSelector('#execution');
  await page.locator('#room').selectOption('-2');
  await page.locator('#worldPreset').selectOption('benchmark100');
@@ -142,7 +144,8 @@ try{
  const adaptiveReceipt=await adaptiveUpload;assert.equal(adaptiveReceipt.status(),200);
  assert.equal(adaptiveReceipt.request().postDataJSON().requested,'batch-adaptive-cpu');
  const compiledUi=await traffic.start('dungeon-compiled-ui');
- await page.goto(compiledUi.url+'/dungeon-lab.html');
+ await page.goto(compiledUi.url+'/dungeon-lab.html?diagnostics=1');
+ await page.locator('#previewAdvanced > summary').click();
  await page.waitForSelector('#execution');
  await page.locator('#room').selectOption('-2');
  await page.locator('#worldPreset').selectOption('benchmark100');
@@ -153,5 +156,26 @@ try{
  await page.locator('#jump').click();
  const compiledReceipt=await compiledUpload;assert.equal(compiledReceipt.status(),200);
  assert.equal(compiledReceipt.request().postDataJSON().requested,'batch-compiled-cpu');
+ const defaultUi=await traffic.start('dungeon-default-compiled-ui');
+ const normalRequests=[];const trackDefault=r=>normalRequests.push(new URL(r.url()).pathname);
+ page.on('request',trackDefault);
+ await page.goto(defaultUi.url+'/dungeon-lab.html');
+ await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='compiled-reference'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
+ page.off('request',trackDefault);
+ assert.ok(!normalRequests.some(p=>p.endsWith('/dungeon-target-planner.js')||p.endsWith('/gpu-target-batch.js')||p.endsWith('/gpu-movement-field.js')||p.endsWith('/dungeon-planning-pool.js')),'normal exact worker must not load retired experimental planners');
+ assert.equal(await page.locator('#field').getAttribute('data-actor-count'),'100');
+ assert.equal(await page.locator('#activeBenchmark').inputValue(),'ffa-distributed');
+ assert.deepEqual(await page.locator('#execution option').evaluateAll(rows=>rows.map(o=>o.value)),['compiled-reference','worker']);
+ assert.equal(await page.locator('#previewAdvanced').evaluate(e=>e.open),false);
+ for(const selector of ['#rateTps','#rateFps','#livePopulation','#worldZoom','#jump','#stressDemo']){const bounds=await page.locator(selector).boundingBox();assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=844,selector+' visible in portrait');}
+ await page.locator('#previewAdvanced > summary').click();
+ await page.locator('#execution').selectOption('worker');await page.locator('#jump').click();
+ await page.waitForFunction(()=>document.querySelector('#field').dataset.execution==='worker'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
+ await page.locator('#execution').selectOption('compiled-reference');
+ await page.locator('#room').selectOption('-3');await page.locator('#jump').click();
+ await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='compiled-reference'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
+ await page.locator('#previewAdvanced > summary').click();
+ await page.setViewportSize({width:844,height:390});
+ await page.screenshot({path:'qa-artifacts/dungeon-lab-compiled-landscape.png'});
  assert.deepEqual(errors,[]);traffic.verify();
 }finally{await browser?.close();await traffic.closeAll();}

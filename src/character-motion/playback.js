@@ -1,11 +1,11 @@
-import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-18-compiled-terrain-617';
-import {clamp} from './math.js?v=2026-12-18-compiled-terrain-617';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-compiled-terrain-617';
-import {blendPoses,segment} from './interpolation.js?v=2026-12-18-compiled-terrain-617';
-import {gaitPose} from './clips/walk.js?v=2026-12-18-compiled-terrain-617';
-import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-18-compiled-terrain-617';
-import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-18-compiled-terrain-617';
-import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-compiled-terrain-617';
+import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-18-dungeon-lab-618';
+import {clamp} from './math.js?v=2026-12-18-dungeon-lab-618';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-dungeon-lab-618';
+import {blendPoses,segment} from './interpolation.js?v=2026-12-18-dungeon-lab-618';
+import {gaitPose} from './clips/walk.js?v=2026-12-18-dungeon-lab-618';
+import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-18-dungeon-lab-618';
+import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-18-dungeon-lab-618';
+import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-dungeon-lab-618';
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);

@@ -1,6 +1,7 @@
 // Position-only facts, scoped to one target selection or the pre-movement
 // intent pass. Callers must discard the context before positions or HP change.
-import {distance} from './geometry.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
+import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 
 export function createTargetGeometry(state,shared=false){
  const teams=new Map(),cache=new Map();
@@ -52,4 +53,18 @@ export function createTargetGeometry(state,shared=false){
   return entry.firstSet&&entry.firstId!==excludedId?entry.first:entry.secondSet?entry.second:fallback;
  }
  return {team,nearestOther};
+}
+
+// Live engagement watch: zero-contribution enemies need no sight query.
+export function engagementWatchPressure(state,u,enemies){
+ return enemies.reduce((sum,e)=>{
+  const es=stats(e),reach=es.range+30;
+  // Outside this finite positive reach the exact contribution is zero.
+  // Keep nonfinite/exceptional rows on the original arithmetic path.
+  if(Number.isFinite(reach)&&reach>0&&Number.isFinite(u.x-e.x)&&Number.isFinite(u.y-e.y)&&
+   (Math.abs(u.x-e.x)>reach+1||Math.abs(u.y-e.y)>reach+1))return sum;
+  const gap=distance(u,e);
+  if(Number.isFinite(reach)&&reach>0&&gap>=reach)return sum;
+  return sum+(attackLine(e,u,state.arena,es)?Math.max(0,1-gap/reach):0);
+ },0);
 }

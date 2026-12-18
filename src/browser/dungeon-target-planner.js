@@ -4,16 +4,19 @@ import {packMovementFrame,cpuMovementBatch,FIELD_SAMPLES} from '../engine/batche
 import {createAdaptiveBatch} from '../engine/adaptive-batch-plan.js';
 import {createDungeonPlanningPool} from './dungeon-planning-pool.js';
 import {createGpuTargetBatch} from './gpu-target-batch.js';
+import {createExactDungeonPlanner} from './dungeon-exact-planner.js';
 import {attachCompiledTerrain} from '../engine/geometry.js?v=engine-360-r16';
 const deadline=(promise,ms)=>new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>reject(Error('WebGPU initialization/compute timed out')),ms);
  promise.then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
 });
 export function createDungeonTargetPlanner(mode,run){
- const compiledExact=mode==='compiled-reference',compiledAdaptive=mode==='batch-compiled-cpu',wantCompiled=compiledExact||compiledAdaptive;
+ mode??='compiled-reference';
+ if(mode==='compiled-reference')return createExactDungeonPlanner();
+ const compiledAdaptive=mode==='batch-compiled-cpu',wantCompiled=compiledAdaptive;
  const staggeredMode=mode==='batch-staggered-cpu',adaptiveMode=compiledAdaptive||staggeredMode||mode==='batch-adaptive-cpu'||mode==='batch-parallel-cpu',parallelMode=mode==='batch-parallel-cpu';
  const full=adaptiveMode||mode==='batch-full-cpu'||mode==='batch-full-gpu',wantGpu=mode==='batch-gpu'||mode==='batch-full-gpu';
- if(!compiledExact&&!full&&mode!=='batch-cpu'&&mode!=='batch-gpu')return null;
+ if(!full&&mode!=='batch-cpu'&&mode!=='batch-gpu')return null;
  let gpu=null,reason='',closed=false;
  const enabled=run.benchmark?.startsWith('ffa-')&&run.battle.workloadPolicy?.mode==='balanced';
  const metrics={requested:mode,backend:enabled?'pending':'reference',reason:enabled?'':'Requires Balanced FFA',prepMs:0,dispatchMs:0,rows:0,uses:0,fallbacks:0,fieldRows:0,fieldUses:0,fieldSweeps:0,fieldSamples:0,fieldFallbacks:0};
@@ -30,10 +33,6 @@ export function createDungeonTargetPlanner(mode,run){
    const start=performance.now();
    if(wantCompiled&&compiledArena!==state.arena){
     compiled?.detach();compiledArena=state.arena;compiled=attachCompiledTerrain(compiledArena);
-   }
-   if(compiledExact){
-    Object.assign(metrics,{backend:compiled?'compiled-reference':'reference',reason:compiled?'':'Compiled immutable terrain unavailable',prepMs:performance.now()-start});
-    return null;
    }
    if(staggeredMode&&!state.decisionCadence?.staggered)state.decisionCadence={targetTicks:5,movementTicks:5,staggered:true};
    if(initialization){await initialization;initialization=null;if(closed)return null;}

@@ -1,5 +1,5 @@
 // Presentation-only budgets. Fixed engine STEP and authoritative time are never changed.
-import {createPerformanceAdvisor} from '../performance-settings.js?v=2026-12-18-compiled-terrain-617';
+import {createPerformanceAdvisor} from '../performance-settings.js?v=2026-12-18-dungeon-lab-618';
 export const MIB=1048576;
 export const RESOURCE_BUDGETS=Object.freeze({
  frames:16*MIB,teams:10*MIB,skin:4*MIB,face:4*MIB,terrain:12*MIB,obstacles:8*MIB,vfx:8*MIB

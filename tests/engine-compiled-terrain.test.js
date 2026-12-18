@@ -47,3 +47,25 @@ for(const benchmark of ['ffa-distributed','ffa-concentrated'])for(const [referen
  }
  assert.deepEqual(await trace(compiled),await trace(reference));
 });
+
+test('compiled exact default preserves expedition intelligence outside FFA and across descent floors',async()=>{
+ const {createDescent,stepDescent,advanceDepth}=await import('../src/dungeon-descent.js?v=descent-1');
+ const scenarios=[
+  {make:()=>createCourse(8127,{worldPreset:'benchmark36',residentProfile:'full',utilities:true}),step:stepCourse},
+  {make:()=>createDescent(8127,{worldPreset:'standard',utilities:true}),step:stepDescent,advance:advanceDepth}
+ ];
+ async function trace({make,step,advance},mode){
+  const r=make(),p=createDungeonTargetPlanner(mode,r),out=[];
+  try{
+   for(let i=0;i<36;i++){
+    if(advance&&i===18){r.status='complete';assert.equal(advance(r),true);assert.equal(r.depth,2);}
+    const b=r.battle,plan=p?await p.prepare(b):null;
+    if(p)assert.equal(p.metrics.backend,'compiled-reference','exact backend must attach to every immutable floor');
+    try{step(r);}finally{p?.finish(b,plan);}
+    out.push(serialized(r.battle));
+   }
+  }finally{p?.dispose();}
+  return out;
+ }
+ for(const scenario of scenarios)assert.deepEqual(await trace(scenario,'compiled-reference'),await trace(scenario,'worker'));
+});

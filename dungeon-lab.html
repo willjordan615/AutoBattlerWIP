@@ -1,6 +1,122 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Lab</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dungeon Lab</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#171815;color:#e7dfcb}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:10px}main{width:min(100%,1000px);display:grid;gap:8px}header,.controls,#party,#rewards{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header a{color:#d1b886;margin-left:auto}h1{font-size:1.25rem;margin:0}p{margin:0;font-size:.85rem;color:#b8b09e}canvas{display:block;width:100%;height:auto;max-height:62dvh;object-fit:contain;background:#22251e;border:1px solid #786c50;border-radius:6px}button,select{font:inherit;color:inherit;background:#39382e;border:1px solid #827453;border-radius:5px;padding:8px;min-height:40px}button:disabled{opacity:.4}#status{font-weight:650;color:#e9cb91}#party span{flex:1;min-width:76px;background:#302e27;padding:6px;border-radius:4px;font-size:.78rem}#party meter{display:block;width:100%;height:10px}#rewards:empty{display:none}#telemetry{font-size:.75rem;color:#aaa895} @media(orientation:landscape) and (max-height:550px){body{padding:4px}main{grid-template-columns:minmax(0,1fr) minmax(200px,30%);align-items:start}header, #description{grid-column:1/-1}canvas{max-height:78dvh;grid-column:1;grid-row:3/9}#party,#rewards,.controls,#status,#telemetry{grid-column:2}button,select{min-height:32px;padding:4px}header h1{font-size:1rem}}
-</style></head>
-<body><main><header><h1>Dungeon Lab</h1><a href="./">Return to arena</a><a href="./scalability-lab.html" data-standalone-only>Scalability Lab</a></header><p id="description">Experimental autonomous expedition.</p><canvas id="field" width="720" height="520" aria-label="Live dungeon combat and navigation routes"></canvas><div id="status" role="status"></div><div id="party"></div><div class="controls"><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart expedition</button><select id="room" aria-label="Diagnostic room"></select><button id="jump" type="button">Start selected</button><label>Seed <input id="seed" type="number" value="8127" step="1" style="width:90px"></label><button id="newseed" type="button">New seed</button><label><input id="utilities" type="checkbox" checked> Starting modules</label><select id="loadout" aria-label="Procedural starting loadout"><option value="drafted">Seeded draft</option><option value="utility">Utility trial</option></select><label>World <select id="worldPreset" aria-label="Expedition world size"><option value="standard">Standard</option><option value="expanded">2× · 24 residents</option><option value="large">3× · 60 residents</option><option value="stress">4× · 96 residents</option></select></label><label>AI workload <select id="workload"><option value="balanced">Balanced</option><option value="local">Local density</option><option value="denseFast">Dense Fast</option></select></label><label>Camera <select id="worldCamera"><option value="follow">Follow party</option><option value="overview">Overview</option></select></label><label><input id="routes" type="checkbox" checked> Routes</label></div><div id="rewards"></div><p id="telemetry"></p><p id="scaleMetrics"></p></main><script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-18-compiled-terrain-617"></script></body></html>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#171c20;color:#e9dfc7}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#293136,#171c20 60%);padding:8px}
+.dungeon-shell{--lab-ink:#e9dfc7;--lab-muted:#b5b2a3;--lab-border:#716344;--lab-panel:#222c31;--lab-gold:#e3c78c;max-width:1060px;width:100%;margin:auto;display:grid;gap:9px;align-content:start;color:var(--lab-ink);font-family:system-ui,sans-serif;line-height:1.3}
+.dungeon-shell [hidden]{display:none!important}
+.dungeon-shell header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0}
+.dungeon-shell h1{font:700 1.28rem Georgia,serif;color:var(--lab-gold);margin:0}
+.dungeon-shell p{margin:0;font-size:.79rem;color:var(--lab-muted);overflow-wrap:anywhere}
+.dungeon-shell header a{color:var(--lab-gold);text-decoration:none;padding:9px 11px;border:1px solid var(--lab-border);border-radius:6px;font-size:.82rem;white-space:nowrap}
+.lab-stage,.lab-setup{min-width:0;align-self:start;display:grid;gap:7px}
+.lab-board{padding:5px;background:linear-gradient(155deg,#263137,#1b2429);border:1px solid var(--lab-border);border-radius:9px;display:grid;gap:5px;min-width:0}
+.lab-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:2px}
+.lab-stat{display:grid;text-align:center;gap:1px;min-width:0}
+.lab-stat+.lab-stat{border-left:1px solid #504e42}
+.lab-stat strong{font-size:1.27rem;font-variant-numeric:tabular-nums;line-height:1.15;font-weight:700;color:var(--lab-ink)}
+.lab-stat #livePopulation{font-size:clamp(.91rem,3.7vw,1.13rem);white-space:nowrap}
+.lab-stat span{font-size:.68rem;color:var(--lab-muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.dungeon-shell canvas{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#19263a;border:1px solid #4d4e41;border-radius:5px}
+.lab-camera{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px}
+.dungeon-shell input[type=range]{width:100%;min-width:0;accent-color:#d6b77a;touch-action:pan-y;margin:0}
+.dungeon-shell button,.dungeon-shell select,.dungeon-shell input[type=number]{font:inherit;font-size:.86rem;color:var(--lab-ink);background:linear-gradient(#38464b,#263239);border:1px solid var(--lab-border);border-radius:6px;min-height:42px;padding:8px 10px;max-width:100%}
+.dungeon-shell button{cursor:pointer;font-weight:600}
+.dungeon-shell button:active,.dungeon-shell button[aria-pressed=true]{background:#574831;border-color:#cdaf75}
+.dungeon-shell button:disabled,.dungeon-shell select:disabled{opacity:.45;cursor:default}
+.dungeon-shell button:focus-visible,.dungeon-shell select:focus-visible,.dungeon-shell summary:focus-visible,.dungeon-shell input:focus-visible,.dungeon-shell a:focus-visible{outline:2px solid #e4c887;outline-offset:2px}
+.lab-primary{background:linear-gradient(#b9a16b,#967744)!important;color:#151a1c!important;border-color:#e0c48c!important;font-weight:800!important}
+.lab-playback{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:0 1px}
+#status{font-size:.78rem;color:var(--lab-gold);font-weight:650;overflow-wrap:anywhere}
+#engineIndicator{font-size:.71rem;color:#b6c9b4;display:block;line-height:1.2;margin-top:3px}
+.lab-setup-card{background:var(--lab-panel);border:1px solid #474c45;border-radius:8px;padding:9px;display:grid;gap:8px}
+.lab-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lab-form label,.lab-advanced label{font-size:.75rem;color:var(--lab-muted);display:grid;gap:4px;min-width:0}
+.lab-form select,.lab-advanced select,.lab-advanced input[type=number]{width:100%;min-width:0}
+.lab-mode{grid-column:1/-1}
+.lab-start{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:1px}
+.lab-start button{min-width:0}
+#stressDemo{font-size:.76rem;color:var(--lab-gold)}
+.dungeon-shell details{background:#1e282d;border:1px solid #454c45;border-radius:7px;min-width:0}
+.dungeon-shell summary{color:var(--lab-gold);cursor:pointer;font-size:.84rem;font-weight:650;padding:11px 10px;min-height:42px}
+.lab-advanced{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 10px 10px}
+.lab-advanced .lab-wide{grid-column:1/-1}
+.lab-advanced .lab-check{display:flex;align-items:center;gap:7px;min-height:35px}
+.dungeon-shell input[type=checkbox]{accent-color:#c6ad75;width:17px;height:17px;flex-shrink:0}
+.lab-seed{display:flex;gap:5px;align-items:flex-end}
+.lab-seed input{flex:1;min-width:0}
+.lab-seed button{white-space:nowrap}
+.lab-log{display:grid;gap:8px;padding:0 10px 10px}
+#party,#rewards{display:flex;flex-wrap:wrap;gap:5px}#party span{flex:1;min-width:90px;padding:7px;background:#303a3e;border:1px solid #50534a;border-radius:5px;font-size:.76rem}
+#party meter{display:block;width:100%;height:10px}#party small{display:block;color:var(--lab-muted);line-height:1.3}
+#rewards:empty{display:none}
+#scaleMetrics{font-variant-numeric:tabular-nums}
+@media(min-width:860px),(orientation:landscape) and (min-width:640px){
+ .dungeon-shell{grid-template-columns:minmax(0,1.3fr) minmax(265px,.8fr);align-items:start}
+ .dungeon-shell canvas{max-height:67dvh}
+ .lab-stage{position:sticky;top:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body{padding:4px}.dungeon-shell{gap:5px}
+ .dungeon-shell canvas{max-height:49dvh}.lab-stat strong{font-size:1rem}.lab-stat span{font-size:.58rem}
+ .dungeon-shell button,.dungeon-shell select,.dungeon-shell input[type=number]{min-height:34px;padding:5px 7px;font-size:.75rem}
+ .lab-setup-card{padding:6px;gap:5px}.lab-form{gap:5px}.dungeon-shell summary{min-height:34px;padding:8px}
+}
+@media(max-width:350px){.lab-playback{grid-template-columns:minmax(0,1fr) auto auto}.dungeon-shell button,.dungeon-shell select{padding-inline:7px}.lab-stat strong{font-size:1.08rem}}
+</style>
+</head>
+<body>
+<main class="dungeon-shell">
+ <header><h1>Dungeon Lab</h1><a href="./">Back to arena</a></header>
+ <section class="lab-stage" aria-label="Live simulation">
+  <div class="lab-board">
+   <div class="lab-metrics" aria-label="Live performance">
+    <div class="lab-stat"><strong id="rateTps">—</strong><span>TPS</span></div>
+    <div class="lab-stat"><strong id="rateFps">—</strong><span>FPS</span></div>
+    <div class="lab-stat"><strong id="livePopulation">—</strong><span>Living</span></div>
+   </div>
+   <canvas id="field" width="720" height="520" aria-label="Live dungeon combat and navigation routes"></canvas>
+   <div class="lab-camera">
+    <button id="cameraOverview" type="button" aria-pressed="true">Overview</button>
+    <input id="worldZoom" type="range" min="0" max="100" step="1" value="0" aria-label="Continuous world zoom">
+    <button id="cameraFollow" type="button" aria-pressed="false">Follow</button>
+    <select id="worldCamera" aria-label="Camera mode" hidden><option value="overview">Overview</option><option value="follow">Follow party</option></select>
+   </div>
+  </div>
+  <div class="lab-playback"><div><div id="status" role="status">Starting…</div><span id="engineIndicator">Compiled CPU</span></div><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart</button></div>
+  <div id="rewards"></div>
+ </section>
+ <section class="lab-setup" aria-label="Simulation configuration">
+  <div class="lab-setup-card">
+   <div class="lab-form">
+    <label class="lab-mode">Mode<select id="room" aria-label="Dungeon mode"></select></label>
+    <label id="benchmarkLabel">Scenario<select id="activeBenchmark" aria-label="Benchmark workload"></select></label>
+    <label id="worldLabel">Population<select id="worldPreset" aria-label="Expedition world size"></select></label>
+   </div>
+   <div class="lab-start"><button class="lab-primary" id="jump" type="button">Start</button><button id="stressDemo" type="button">1,500-fighter FFA</button></div>
+  </div>
+  <details id="previewAdvanced">
+   <summary>Test settings</summary>
+   <div class="lab-advanced">
+    <label class="lab-wide" id="executionLabel">Engine<select id="execution" aria-label="Simulation execution"></select></label>
+    <label id="workloadLabel" hidden>AI workload<select id="workload"><option value="balanced">Balanced</option><option value="local">Local density</option><option value="denseFast">Dense Fast</option></select></label>
+    <label class="lab-wide">Seed<span class="lab-seed"><input id="seed" type="number" value="8127" step="1" aria-label="Simulation seed"><button id="newseed" type="button">New seed</button></span></label>
+    <label class="lab-check"><input id="utilities" type="checkbox" checked>Starting modules</label>
+    <label class="lab-check"><input id="routes" type="checkbox">Show routes</label>
+    <label id="loadoutLabel" hidden>Starting loadout<select id="loadout" aria-label="Procedural starting loadout"><option value="drafted">Seeded draft</option><option value="utility">Utility trial</option></select></label>
+    <label>Character detail<select id="overviewLOD" aria-label="Overview detail"><option value="auto">Automatic</option><option value="full">Full sprites</option></select></label>
+   </div>
+  </details>
+  <details id="labDetails">
+   <summary>Combat &amp; diagnostics</summary>
+   <div class="lab-log"><p id="description"></p><div id="party"></div><p id="telemetry"></p><p id="scaleMetrics" aria-label="Detailed performance and population"></p></div>
+  </details>
+ </section>
+</main>
+<script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-18-dungeon-lab-618"></script>
+</body>
+</html>

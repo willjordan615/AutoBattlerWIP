@@ -1,7 +1,7 @@
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-compiled-terrain-617';
-import {clamp} from '../math.js?v=2026-12-18-compiled-terrain-617';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-compiled-terrain-617';
-import {segment} from '../interpolation.js?v=2026-12-18-compiled-terrain-617';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-dungeon-lab-618';
+import {clamp} from '../math.js?v=2026-12-18-dungeon-lab-618';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-dungeon-lab-618';
+import {segment} from '../interpolation.js?v=2026-12-18-dungeon-lab-618';
 // Shared airborne high five: wind up, launch, touch palms at the apex,
 // then land before the presentation-only shuffle returns to the original spot.
 export function sampleHighFive(type,t){

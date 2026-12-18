@@ -5,7 +5,7 @@ import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {opportunityTargetBonus,opportunitiesEnabled} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {createTargetGeometry} from './target-geometry.js?v=engine-360-r16';
+import {createTargetGeometry,engagementWatchPressure} from './target-geometry.js?v=engine-360-r16';
 import {workloadPolicy,shortlistTargets,quietApproach,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
@@ -101,10 +101,7 @@ export function observeEngagement(state,u,enemies){
  const st=stats(u),d=distance(u,target),visible=attackLine(u,target,state.arena,st);
  const access=visible&&d<=st.range,route=routeLength(u,target);
  const goal=u.navigation?.targetId===target.id?u.navigation.destination:null;
- const pressure=enemies.reduce((sum,e)=>{
-  const es=stats(e),gap=distance(u,e);
-  return sum+(attackLine(e,u,state.arena,es)?Math.max(0,1-gap/(es.range+30)):0);
- },0);
+ const pressure=engagementWatchPressure(state,u,enemies);
  const attacks=u.combatStats?.attacks||0,damage=u.combatStats?.damage||0;
  const paused=!!u.attack||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time||
   u.ricochetStunUntil>state.time||u.tauntedUntil>state.time;

@@ -1,11 +1,60 @@
 // Shared standalone/embedded controls and planner telemetry.
-export function createDungeonLabControls($){
-const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));execution.add(new Option('Batched AI (CPU targets)','batch-cpu'));execution.add(new Option('Batched AI (GPU targets)','batch-gpu'));execution.add(new Option('Batched planning (CPU)','batch-full-cpu'));execution.add(new Option('Batched planning (GPU)','batch-full-gpu'));execution.add(new Option('Adaptive CPU planning','batch-adaptive-cpu'));execution.add(new Option('Parallel CPU planning','batch-parallel-cpu'));execution.add(new Option('Staggered CPU (6 Hz planning)','batch-staggered-cpu'));execution.add(new Option('Compiled CPU (exact AI)','compiled-reference'));execution.add(new Option('Adaptive + compiled CPU','batch-compiled-cpu'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
-const worldZoom=document.createElement('input');worldZoom.type='range';worldZoom.id='worldZoom';worldZoom.min='0';worldZoom.max='100';worldZoom.step='1';worldZoom.value=$('worldCamera').value==='overview'?'0':'100';worldZoom.setAttribute('aria-label','Continuous world zoom');const zoomLabel=document.createElement('label');zoomLabel.append('Zoom ',worldZoom);$('worldCamera').closest('label')?.after(zoomLabel);if(!worldZoom.isConnected)$('worldCamera').after(worldZoom);
-const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
-const benchmark=document.createElement('select');benchmark.id='activeBenchmark';benchmark.setAttribute('aria-label','Benchmark workload');for(const [value,label] of [['full','Expedition (full AI)'],['ffa-distributed','FFA · distributed'],['ffa-concentrated','FFA · concentrated'],['resident','Resident (legacy)'],['roaming','All navigating'],['distributed','Two teams · distributed'],['concentrated','Two teams · concentrated']])benchmark.add(new Option(label,value));const benchmarkLabel=document.createElement('label');benchmarkLabel.append('Workload ',benchmark);$('worldPreset').closest('label').after(benchmarkLabel);
-for(const [key,label] of [36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500].map(n=>['benchmark'+n,n.toLocaleString('en-US')+' actors']))if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
-return {execution,worldZoom,overviewLOD,benchmark,benchmarkLabel};
+import {DUNGEON_ROOMS} from '../dungeon-lab.js';
+export const DEFAULT_DUNGEON_ENGINE='compiled-reference';
+export const LAB_EXECUTION_OPTIONS=Object.freeze([
+ ['Compiled CPU (exact AI)',DEFAULT_DUNGEON_ENGINE],['JavaScript CPU (reference)','worker']
+]);
+const historicalEngines=[
+ ['Adaptive CPU planning','batch-adaptive-cpu'],['Adaptive + compiled CPU','batch-compiled-cpu'],
+ ['Batched AI (CPU targets)','batch-cpu'],['Batched AI (GPU targets)','batch-gpu'],
+ ['Batched planning (CPU)','batch-full-cpu'],['Batched planning (GPU)','batch-full-gpu'],
+ ['Parallel CPU planning','batch-parallel-cpu'],['Staggered CPU (6 Hz planning)','batch-staggered-cpu'],['Main thread','main']
+];
+const counts=[36,100,250,500,1000,1500],allCounts=[36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500];
+const expeditionSizes=[['Standard','standard'],['2× · 24 residents','expanded'],['3× · 60 residents','large'],['4× · 96 residents','stress']];
+const benchmarkOptions=[['Free-for-all · distributed','ffa-distributed'],['Free-for-all · concentrated','ffa-concentrated'],['Expedition (full AI)','full']];
+const oldScenarios=[['Resident (legacy)','resident'],['All navigating','roaming'],['Two teams · distributed','distributed'],['Two teams · concentrated','concentrated']];
+const options=(select,rows)=>select.replaceChildren(...rows.map(([label,value])=>new Option(label,String(value))));
+export function createDungeonLabControls($,{preview=false,diagnostics=false,workers=typeof Worker!=='undefined'}={}){
+ const execution=$('execution'),worldZoom=$('worldZoom'),overviewLOD=$('overviewLOD'),benchmark=$('activeBenchmark'),room=$('room'),world=$('worldPreset');
+ options(room,[['Sandbox / performance tests','-2'],['Procedural descent','-3'],...(diagnostics?[['Connected chambers','-1'],...DUNGEON_ROOMS.map((r,i)=>[r.name,i])]:[])]);
+ options(execution,[...LAB_EXECUTION_OPTIONS,...(diagnostics?historicalEngines:[])]);
+ options(benchmark,[...benchmarkOptions,...(diagnostics?oldScenarios:[])]);
+ room.value='-2';benchmark.value=preview?'full':'ffa-distributed';execution.value=DEFAULT_DUNGEON_ENGINE;
+ function mainFallback(){
+  if(!Array.from(execution.options).some(o=>o.value==='main'))execution.add(new Option('JavaScript (main thread fallback)','main'));
+  execution.value='main';
+ }
+ if(!workers)mainFallback();
+ $('workloadLabel').hidden=!diagnostics;
+ let populationMode='';
+ function sync(){
+  const isSandbox=room.value==='-2',isDescent=room.value==='-3',isFfa=isSandbox&&benchmark.value.startsWith('ffa-'),workerRoom=isSandbox||isDescent;
+  $('benchmarkLabel').hidden=!isSandbox;$('worldLabel').hidden=!workerRoom;$('loadoutLabel').hidden=!isDescent;
+  $('executionLabel').hidden=!workerRoom;execution.disabled=!workers||!workerRoom;
+  const nextMode=isFfa?'ffa':isSandbox?'sandbox':isDescent?'descent':'room';
+  if(populationMode!==nextMode){
+   const old=world.value,listed=(diagnostics?allCounts:counts).map(n=>[n.toLocaleString('en-US')+' actors','benchmark'+n]);
+   options(world,isFfa?listed:isSandbox?[...expeditionSizes,...listed]:isDescent?[...expeditionSizes,...(diagnostics?listed:[])]:expeditionSizes);
+   const valid=Array.from(world.options).some(o=>o.value===old);
+   world.value=nextMode==='descent'&&populationMode!=='descent'?'standard':valid?old:isSandbox?'benchmark100':'standard';
+   populationMode=nextMode;
+  }
+  $('worldLabel').firstChild.textContent=isDescent?'World size': 'Population';
+ }
+ function camera(value){
+  worldZoom.value=String(value);worldZoom.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ function syncCamera(){
+  $('cameraOverview').setAttribute('aria-pressed',String(worldZoom.value==='0'));
+  $('cameraFollow').setAttribute('aria-pressed',String(worldZoom.value==='100'));
+ }
+ $('cameraOverview').addEventListener('click',()=>camera(0));$('cameraFollow').addEventListener('click',()=>camera(100));
+ worldZoom.addEventListener('input',syncCamera);
+ room.addEventListener('change',sync);benchmark.addEventListener('change',sync);
+ $('stressDemo').disabled=!workers;
+ sync();syncCamera();
+ return {execution,worldZoom,overviewLOD,benchmark,sync,mainFallback,syncCamera};
 }
 export function updatePlannerDataset(canvas,metrics){
  if(!metrics){delete canvas.dataset.plannerBackend;delete canvas.dataset.plannerPrepMs;delete canvas.dataset.plannerUses;delete canvas.dataset.plannerFallbacks;delete canvas.dataset.plannerFieldUses;delete canvas.dataset.plannerFieldSamples;return;}
@@ -13,6 +62,7 @@ export function updatePlannerDataset(canvas,metrics){
 }
 export function plannerMetricsText(m){
  if(!m)return '';
+ if(m.backend==='compiled-reference'&&m.requested==='compiled-reference')return ' · Compiled CPU (exact)';
  const backend=({'webgpu':'GPU targets','batch-cpu':'CPU batch','webgpu-full':'GPU planning','batch-full-cpu':'CPU planning','batch-adaptive-cpu':'Adaptive CPU','batch-parallel-cpu':'Parallel CPU','batch-staggered-cpu':'Staggered CPU','compiled-reference':'Compiled CPU (exact)','batch-compiled-cpu':'Adaptive + compiled CPU',reference:'Reference AI',pending:'Starting batch'})[m.backend]||m.backend;
  return ' · '+backend+(m.adapter?' ('+m.adapter+')':'')+' · Plan '+m.prepMs.toFixed(1)+' ms · '+m.uses+' batch uses'+(m.fallbacks?' / '+m.fallbacks+' live fallbacks':'')+(m.fieldRows?' · '+(m.fieldSweeps||0)+' movement sweeps / '+m.fieldSamples+' field samples':'')+(m.targetRowsComputed!==undefined?' · '+m.targetRowsComputed+'/'+m.rows+' ranked · '+m.fieldCellsComputed+'/'+m.fieldRows+' computed cells'+(m.workers?' · '+m.workers+' planning workers':''):'')+(m.reason?' · '+m.reason.slice(0,140):'');
 }

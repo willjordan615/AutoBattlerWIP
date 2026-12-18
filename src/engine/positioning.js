@@ -161,8 +161,16 @@ export function holdingOpportunity(state,u,target,st,enemies){
  // Standing in melee range is useful; ranged fighters threatened at point
  // blank range must remain free to seek a safer firing position.
  const tooClose=u.type==='ranged'&&d<desired*.65;
- const incoming=enemies.some(e=>e.hp>0&&e!==target&&distance(u,e)<stats(e).range+radiusOf(u)+12);
- if(tooClose||incoming)return 0;
+ // No future approach can produce a hold beyond this threshold. Previously
+ // these actors still scanned every enemy before returning zero.
+ if(tooClose||!striking&&d>=st.range+targetRadius+110)return 0;
+ const ownRadius=radiusOf(u);
+ const incoming=enemies.some(e=>{
+  if(!(e.hp>0)||e===target)return false;
+  const reach=stats(e).range+ownRadius+12;
+  return !outsideEnvelope(u,e,reach+1)&&distance(u,e)<reach;
+ });
+ if(incoming)return 0;
  let approach=0;
  if(!striking&&d<st.range+targetRadius+110){
   const history=(target.motion||[]).filter(p=>p.time>=state.time-.65);
@@ -181,8 +189,11 @@ export function holdingOpportunity(state,u,target,st,enemies){
    approach=Math.min(1,(d-futureD)/Math.max(1,stats(target).speed*.5));
  }
  if(!striking&&!approach)return 0;
- const exposed=enemies.some(e=>e.hp>0&&e!==target&&
-  clearLine(e,u,state.arena)&&distance(e,u)<=stats(e).range+radiusOf(u));
+ const exposed=enemies.some(e=>{
+  if(!(e.hp>0)||e===target)return false;
+  const reach=stats(e).range+ownRadius;
+  return !outsideEnvelope(u,e,reach+1)&&distance(e,u)<=reach&&clearLine(e,u,state.arena);
+ });
  const exposedPenalty=exposed?.2:0;
  const inRangeBonus=striking?.23:0;
  const incomingBonus=approach*.5;

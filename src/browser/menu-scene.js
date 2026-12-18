@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-compiled-terrain-617';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-compiled-terrain-617';
-import {visualCue} from './visual-cues.js?v=2026-12-18-compiled-terrain-617';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-18-compiled-terrain-617';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-dungeon-lab-618';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-dungeon-lab-618';
+import {visualCue} from './visual-cues.js?v=2026-12-18-dungeon-lab-618';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-18-dungeon-lab-618';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-compiled-terrain-617';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-dungeon-lab-618';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-compiled-terrain-617';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-compiled-terrain-617';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-compiled-terrain-617';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-compiled-terrain-617';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-compiled-terrain-617';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-compiled-terrain-617';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-compiled-terrain-617';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-compiled-terrain-617';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-dungeon-lab-618';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-dungeon-lab-618';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-dungeon-lab-618';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-dungeon-lab-618';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-dungeon-lab-618';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-dungeon-lab-618';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-dungeon-lab-618';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-dungeon-lab-618';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-compiled-terrain-617';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-compiled-terrain-617';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-dungeon-lab-618';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-dungeon-lab-618';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

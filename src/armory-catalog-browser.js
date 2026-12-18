@@ -1,6 +1,6 @@
 // Equipment catalog filtering, pagination and persisted favorites.
-import {FACE_ITEMS} from './armory-face-data.js?v=2026-12-18-compiled-terrain-617';
-import {ARMORY} from './armory-data.js?v=2026-12-18-compiled-terrain-617';
+import {FACE_ITEMS} from './armory-face-data.js?v=2026-12-18-dungeon-lab-618';
+import {ARMORY} from './armory-data.js?v=2026-12-18-dungeon-lab-618';
 
 export function createArmoryCatalogBrowser({$,getSlot,selected,lifetime,onFailure}){
  const favoriteKey='autobattler.armory.favorites.v1';

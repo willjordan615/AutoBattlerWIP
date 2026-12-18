@@ -4,6 +4,10 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 
 ## Unified presentation architecture
 
+### Dungeon Lab
+
+- The standalone and embedded Dungeon Lab share the same static mobile-first arena, live TPS/FPS/population, camera, playback, scenario and population controls. Expose compiled exact CPU by default and the JavaScript worker reference in Test settings. The standalone starts at a 100-fighter distributed FFA; the public preview starts at 100 full-function expedition actors. Keep procedural descent and deliberate 1,500 stress access. Historical execution modes, stress populations and room test fixtures are diagnostic-only via `?diagnostics=1`; do not remove their engine/test contracts. Hide detailed party/combat readouts until opened and avoid building hidden DOM records every tick.
+
 ### Cross-platform product standard
 
 - Treat the entire application (menu, matchmaking, preparation, combat, results, Armory, options) as one commercial-quality fantasy mobile strategy game, not a website hosting a canvas. Use a coherent scene, game-native navigation, consistent control affordances, recognizable iconography, intentional typography and material hierarchy. Prefer contextual trays and overlays to document-like sections; preserve accessibility and native input semantics. No browser technology or diagnostic information should dominate the player-facing composition.
