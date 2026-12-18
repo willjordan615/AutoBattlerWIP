@@ -4,7 +4,7 @@ import {groundProtected,wakeSafe} from './terrain-mobility.js?v=engine-360-r16';
 import {abilityProc,hitProc,supportsModifier} from './cast-definitions.js?v=engine-360-r16';
 import {ATTACK_STAGES} from './module-registry.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
-import {resolveResistance,stats,defenseOf} from './stats.js?v=engine-360-r16';
+import {resolveResistance,stats,defenseOf,invalidateActionStats} from './stats.js?v=engine-360-r16';
 import {radiusOf,KNOCKBACK_PER_STACK,STEADFAST_PER_STACK} from './config.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
@@ -191,5 +191,5 @@ export function environmentalAttacks(state,dt){
 }
 
 export function applyAttackRally(state,u,proc=1){
- if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally)*proc;ally.rallySource=u.id;measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
+ if(u.chassis.mods.rally)for(const ally of state.units){if(ally!==u&&ally.hp>0&&ally.owner===u.owner&&distance(u,ally)<=110){ally.rallyUntil=state.time+1.2;ally.rallyStrength=Math.min(.3,.08*u.chassis.mods.rally)*proc;ally.rallySource=u.id;invalidateActionStats(ally);measure(state,u,'rally','allyApplications');if(state.opportunityCalibration==='refined'&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='rally')measure(state,ally,'opportunity','benefitRallyApplications');}}
 }

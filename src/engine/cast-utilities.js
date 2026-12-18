@@ -3,7 +3,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared deterministic cast-time utility actions. No new targeting policy.
 import {CAST_UTILITIES,CAST_KEYS,castCooldown,castSuppressed,inStasis,supportsModifier,abilityProc} from './cast-definitions.js?v=engine-360-r16';
 import {radiusOf,CHASSIS,morphologyTier} from './config.js?v=engine-360-r16';
-import {stats,makeChassis} from './stats.js?v=engine-360-r16';
+import {stats,makeChassis,invalidateActionStats} from './stats.js?v=engine-360-r16';
 import {recordCombatEvent} from './combat-log.js?v=combat-log-1';
 import {initializeUnit} from './round.js?v=engine-360-r16';
 import {distance,clearLine,attackLine,bound,rectHit} from './geometry.js?v=engine-360-r16';
@@ -36,7 +36,7 @@ function legalMove(state,u,p,ignore=null){
  return legalPoint(state,u,p,ignore)&&physicalLineClear(u,p,state.arena,radiusOf(u)+3,true);
 }
 function morph(state,u,tier,duration){
- const ratio=u.hp/u.maxHp;u.spellMorphTier=tier;u.spellMorphUntil=state.time+duration;
+ const ratio=u.hp/u.maxHp;u.spellMorphTier=tier;u.spellMorphUntil=state.time+duration;invalidateActionStats(u);
  u.maxHp=stats(u).hp;u.hp=ratio*u.maxHp;bound(u,state.arena);markActionPosition(state,u);resetNav(u);
 }
 // Withered survive for the round. Losing their caster frees them from team allegiance.

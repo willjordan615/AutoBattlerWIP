@@ -136,8 +136,9 @@ export function observeEngagement(state,u,enemies){
 // Valid only during a single synchronous target selection. No cross-tick cache.
 function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
- const statsFor=intel?.statsFor||stats,standings=new Map();
- const standingFor=e=>{if(!standings.has(e.owner))standings.set(e.owner,standingsFeatures(state,u,e));return standings.get(e.owner);};
+ const statsFor=intel?.statsFor||stats,standings=new Map(),w=u.chassis.weights;
+ const hasStandings=!!(w.matchElimination||w.roundElimination||w.underdog),neutral={matchElimination:0,roundElimination:0,underdog:0};
+ const standingFor=hasStandings?e=>{if(!standings.has(e.owner))standings.set(e.owner,standingsFeatures(state,u,e));return standings.get(e.owner);}:()=>neutral;
  return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings,standingFor};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){

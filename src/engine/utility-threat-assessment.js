@@ -53,6 +53,8 @@ function denseAssessment(state,u,target,st,enemies,shots,now){
  // proximity, readiness and expected damage. Preserve both output orders
  // and the original separate shot/melee accumulation order.
  const melee=[],close=[],focused=new Map(),ownRadius=radiusOf(u);
+ const allies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0);
+ const allyIds=new Set(allies.map(a=>a.id));
  let meleeDamage=0,targetStats,targetDistance;
  for(const e of enemies){
   const es=stats(e),gap=distance(e,u);
@@ -65,7 +67,7 @@ function denseAssessment(state,u,target,st,enemies,shots,now){
    ATTACK_TIMING[e.type].arc*Math.PI/360+.2){
    melee.push(e);meleeDamage+=Math.max(1,es.damage-st.defense);
   }
-  {
+  if(allyIds.has(e.focus)){
    let rows=focused.get(e.focus);
    if(!rows){rows=[];focused.set(e.focus,rows);}
    rows.push({e,range:es.range});
@@ -82,7 +84,7 @@ function denseAssessment(state,u,target,st,enemies,shots,now){
   Math.max(.2,st.rate/1.35))+1);
  const finish=clear&&d<=st.range&&u.cd<=st.rate*.85&&
   target.hp>estimatedHit&&target.hp<=estimatedHit*attacksDuringBurst;
- const endangeredAllies=state.units.filter(a=>a!==u&&a.owner===u.owner&&a.hp>0&&
+ const endangeredAllies=allies.filter(a=>
   (focused.get(a.id)||[]).some(({e,range})=>distance(e,a)<=range+35));
  return {shots,melee,incoming,close,engaging,retreating,finish,endangeredAllies,now};
 }

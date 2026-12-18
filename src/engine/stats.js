@@ -28,4 +28,25 @@ export function defenseOf(u,omit=null){const c=CHASSIS[u.type],m=u.chassis.mods;
 // Shared arithmetic for callers needing only projected movement speed.
 function speedValue(u,c,m,tier,coord){return (c.speed+m.speed*18)*(tier>0?.90:tier<0?1.15:1)*(u.hasteUntil>u.stateTime?1.4:1)*(u.rallyUntil>u.stateTime?1+(u.rallyStrength||0):1)*(u.effects?.slowUntil>u.stateTime?1-Math.min(.45,u.effects.slowStrength||0)*(1-resolveResistance(u)):1)*coord*(u.terrainSpeed??1);}
 export function speedOf(u){return speedValue(u,CHASSIS[u.type],u.chassis.mods,morphologyTier(u),1+.10*coordinationStacks(u));}
-export function stats(u){const c=CHASSIS[u.type],m=u.chassis.mods,mult=squadStatMultiplier(u.squadSize??1),tier=morphologyTier(u),coord=1+.10*coordinationStacks(u);return {hp:(c.hp*mult+m.hp*20)*(tier>0?1.30:tier<0?.85:1)*coord,damage:(c.damage*mult+m.damage*2)*(1+.10*tier)*coord,speed:speedValue(u,c,m,tier,coord),range:(c.range+m.range*8)*(1+(u.type==='ranged'?.06:.12)*tier)*coord,rate:c.rate/(tier>0?.90:tier<0?1.15:1)/(1+m.rate*.15)/(u.focusUntil>u.stateTime?1.35:1)/coord,defense:defenseOf(u),radius:radiusOf(u),projectiles:1+m.projectiles,piercing:m.piercing,area:m.area,knockback:m.knockback,taunt:m.taunt||0,dash:m.dash||0,dodge:m.dodge||0,backstep:m.backstep||0,flank:m.flank||0,disengage:m.disengage||0,intercept:m.intercept||0,followthrough:m.followthrough||0,delivery:c.delivery}}
+function computeStats(u){const c=CHASSIS[u.type],m=u.chassis.mods,mult=squadStatMultiplier(u.squadSize??1),tier=morphologyTier(u),coord=1+.10*coordinationStacks(u);return {hp:(c.hp*mult+m.hp*20)*(tier>0?1.30:tier<0?.85:1)*coord,damage:(c.damage*mult+m.damage*2)*(1+.10*tier)*coord,speed:speedValue(u,c,m,tier,coord),range:(c.range+m.range*8)*(1+(u.type==='ranged'?.06:.12)*tier)*coord,rate:c.rate/(tier>0?.90:tier<0?1.15:1)/(1+m.rate*.15)/(u.focusUntil>u.stateTime?1.35:1)/coord,defense:defenseOf(u),radius:radiusOf(u),projectiles:1+m.projectiles,piercing:m.piercing,area:m.area,knockback:m.knockback,taunt:m.taunt||0,dash:m.dash||0,dodge:m.dodge||0,backstep:m.backstep||0,flank:m.flank||0,disengage:m.disengage||0,intercept:m.intercept||0,followthrough:m.followthrough||0,delivery:c.delivery}}
+
+
+// Only the sequential action phase can share enemy stat rows. The acting
+// fighter always reads live values (including reactions and clock updates).
+// Cross-actor stat mutations (rally, spell morphology) invalidate explicitly.
+// Impacts, terrain ticks and public stat queries are outside this scope.
+let actionCache=null,actingUnit=null;
+export function beginActionStats(){
+ const previous=actionCache,previousActor=actingUnit;actionCache=new Map();actingUnit=null;
+ return {
+  actor(u){actingUnit=u;actionCache.delete(u);},
+  close(){actionCache=previous;actingUnit=previousActor;}
+ };
+}
+export function invalidateActionStats(u){actionCache?.delete(u);}
+export function stats(u){
+ if(!actionCache||u===actingUnit)return computeStats(u);
+ let row=actionCache.get(u);
+ if(!row){row=computeStats(u);actionCache.set(u,row);}
+ return row;
+}

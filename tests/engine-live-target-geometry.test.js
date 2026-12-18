@@ -34,3 +34,23 @@ test('nearest two cache handles ties, singletons and unrelated target movement',
  assert.equal(f.nearestOther(target,0,2,200),0);
  state.units[0].hp=0;f.refresh();assert.equal(f.nearestOther(target,0,2,200),200);
 });
+
+test('singleton fast path survives motion, eligibility, summons and return to singleton ownership',()=>{
+ const units=Array.from({length:100},(_,id)=>({id,owner:id,x:id*3,y:id*7,hp:10}));
+ const state={units},facts=createLiveTargetGeometry(state),target={x:0,y:0};
+ const check=()=>{
+  facts.refresh();
+  for(const u of units){
+   const team=units.filter(a=>a.hp>0&&a.owner===u.owner);
+   assert.deepEqual(facts.team(u.owner),team);
+   for(const excluded of [u,{id:-1}]){
+    const others=team.filter(a=>a.id!==excluded.id);
+    assert.equal(facts.nearestOther(target,u.owner,excluded.id,200),others.length?Math.min(...others.map(a=>distance(a,target))):200);
+   }
+  }
+ };
+ check();units[2].x+=500;units[1].id=800;check();
+ units[0].hp=0;check();units[0].hp=1;check();
+ units.push({id:1000,owner:3,x:0,y:0,hp:10});check();
+ units.at(-1).owner=1000;check();units.reverse();check();
+});

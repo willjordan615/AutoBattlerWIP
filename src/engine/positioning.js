@@ -4,116 +4,14 @@ import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
 import {terrainPositionValue} from './terrain-effects.js?v=engine-360-r16';
-import {distance,movementLine,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
+import {distance,clearLine,clamp,rectHit,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {healthFraction,encounterPressure} from './targeting.js?v=engine-360-r16';
 import {METRICS,STEP,radiusOf} from './config.js?v=engine-360-r16';
 import {createOrderedProximity,createEnvelopeQuery} from './spatial-perception.js?v=engine-360-r16';
 import {recentMovement} from './collision.js?v=engine-360-r16';
 
-// Forecast only for living opponents on distinct teams. Reuse the same
-// lightweight inputs across the candidate positions in one movement decision.
-export function encirclementContext(state,u,enemies){
- if(!(u.chassis.weights.safety>0))return null;
- const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
- if(new Set(live.map(e=>e.owner)).size<2)return null;
- const threats=live.map(e=>{
-  const es=stats(e),intent=e.intent||{x:0,y:0};
-  const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,arenaRight(state.arena)-es.radius),
-   y:clamp(e.y+intent.y*es.speed*.9,20+es.radius,arenaBottom(state.arena)-es.radius)};
-  const endpoint=movementLine(e,future,state.arena,es.radius)?future:e;
-  return {e,reach:es.range+es.radius+12,future:endpoint,stationary:live.length>=48&&endpoint.x===e.x&&endpoint.y===e.y};
- });
- return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
-}
-// One-unit conservative margin is supplied by callers. Nonfinite values
-// must reach the original arithmetic, rather than being silently culled.
-function outsideEnvelope(a,b,reach){
- const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
- return Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>reach||dy>reach);
-}
-// For dense finite rows, visit the strongest upper bounds first. The
-// objective is a maximum, not a sum; the same cross-team products are used.
-// Preserve the original ordered scan for small or exceptional inputs.
-export function maxEncirclementPair(incoming,sortScratch){
- if(incoming.length>=16&&incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.abs(a.x)<=1.000000000000001&&Math.abs(a.y)<=1.000000000000001&&Number.isFinite(a.pressure)&&a.pressure>=0&&a.pressure<=1)){
-  const ordered=sortScratch??[];
-  ordered.length=incoming.length;
-  for(let i=0;i<incoming.length;i++)ordered[i]=incoming[i];
-  ordered.sort((a,b)=>b.pressure-a.pressure);
-  let risk=0;
-  for(let i=0;i<ordered.length&&ordered[i].pressure>risk;i++){
-   const a=ordered[i];
-   for(let j=i+1;j<ordered.length&&ordered[j].pressure>risk;j++){
-    const b=ordered[j];if(a.owner===b.owner)continue;
-    const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
-    risk=Math.max(risk,separation*b.pressure);
-    if(risk===1)return risk;
-   }
-  }
-  return risk;
- }
- let risk=0;
- const finiteIncoming=incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.pressure));
- for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
-  const a=incoming[i],b=incoming[j];
-  if(a.owner===b.owner)continue;
-  // Separation is at most one, so this pair cannot improve the maximum.
-  if(Math.min(a.pressure,b.pressure)<=risk)continue;
-  const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
-  risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
-  // A saturated maximum cannot be improved by any other valid pair.
-  if(risk===1&&finiteIncoming){i=incoming.length;break;}
- }
- return risk;
-}
-
-// Extra safety cost from simultaneous pressure on different sides. Count
-// only the strongest cross-team pair; duplicate fighters do not multiply it.
-// Scratch storage belongs to the short-lived context, never the simulation.
-// Separate contexts cannot overwrite each other's candidate rows.
-const encirclementScratch=new WeakMap();
-export function encirclementRisk(context,point){
- if(!context)return 0;
- let scratch;
- if(context.threats.length>=48){
-  scratch=encirclementScratch.get(context);
-  if(!scratch){scratch={rows:[],pool:[],sorted:[]};encirclementScratch.set(context,scratch);}
- }
- const incoming=scratch?.rows??[];
- incoming.length=0;
- for(const {e,reach,future,stationary} of (context.threatQuery?.(point)??context.threats)){
-  // A conservative axis bound excludes threats outside both finite envelopes.
-  const bound=reach+95+1;
-  if(outsideEnvelope(point,e,bound)&&outsideEnvelope(point,future,bound))continue;
-  const now=distance(point,e),soon=stationary&&e.x===future.x&&e.y===future.y?now:distance(point,future);
-  let pressure=0,source=e;
-  if(now<reach+20&&clearLine(point,e,context.arena))
-   pressure=clamp((reach+20-now)/45,0,1);
-  if(soon<now-3&&soon<reach+95&&clearLine(point,future,context.arena)){
-   const predicted=clamp(1-Math.max(0,soon-reach)/95,0,1);
-   if(predicted>pressure){pressure=predicted;source=future;}
-  }
-  if(pressure<=0)continue;
-  const d=source===e?now:soon;
-  if(d<1e-6)continue;
-  if(scratch){
-   const i=incoming.length,row=scratch.pool[i]??(scratch.pool[i]={owner:0,x:0,y:0,pressure:0});
-   row.owner=e.owner;row.x=(source.x-point.x)/d;row.y=(source.y-point.y)/d;row.pressure=pressure;
-   incoming.push(row);
-  }else incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
- }
- const risk=maxEncirclementPair(incoming,scratch?.sorted);
- if(scratch)scratch.sorted.length=0;
- if(!risk)return 0;
- // Close, visible allies partially mitigate exposure, never erase it.
- let support=0;
- for(const ally of context.allies){
-  if(outsideEnvelope(point,ally,111))continue;
-  const d=distance(point,ally);
-  if(d<110&&clearLine(point,ally,context.arena))support+=clamp(1-d/110,0,1)*.2;
- }
- return risk*(1-Math.min(.35,support));
-}
+import {encirclementContext,encirclementRisk,outsideEnvelope} from './encirclement.js?v=engine-360-r16';
+export {encirclementContext,encirclementRisk,maxEncirclementPair} from './encirclement.js?v=engine-360-r16';
 
 // Utility movement is deterministic, shares the existing targeting weights, and
 // consumes its own cooldown. Terrain still blocks every movement technique.
@@ -122,7 +20,7 @@ export function encirclementRisk(context,point){
 // Only reuse within a synchronous candidate sweep; subsequent actors may change live state.
 export function positionScoreContext(state,u,enemies){
  const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
- const focused=new Set(enemies.map(e=>e.focus));
+ const focused=new Set(allies.length?enemies.map(e=>e.focus):[]);
  const proximity=allies.length>=8&&allies.filter(a=>!focused.has(a.id)).length>=8?createOrderedProximity(enemies,{minimum:48,minSpan:720}):null;
  const threatenedAllies=allies.filter(a=>focused.has(a.id)||(proximity?
   proximity.indices(a,66).some(i=>distance(enemies[i],a)<65):

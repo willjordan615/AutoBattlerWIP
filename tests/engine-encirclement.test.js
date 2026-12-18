@@ -43,3 +43,22 @@ test('ranged movement chooses a direction that lowers forecast exposure; zero Sa
  b.aiExperiment='threat-position';
  assert.equal(positionScore(b,u,a,point,st,enemies),before);
 });
+
+test('deferred forecast clearance matches eager endpoint geometry in dense mixed and singleton fights',async()=>{
+ const {movementLine}=await import('../src/engine/geometry.js?v=engine-360-r16');
+ const {b,u}=scene();
+ b.arena={obstacles:[{x:320,y:100,w:18,h:300},{x:460,y:40,w:20,h:220}]};
+ const enemies=Array.from({length:100},(_,i)=>({...b.units[1],id:i+10,owner:i+1,x:80+i%10*55,y:70+Math.floor(i/10)*41,intent:{x:Math.cos(i),y:Math.sin(i)}}));
+ b.units=[u,...enemies];u.owner=0;
+ for(const mixed of [false,true]){
+  if(mixed)enemies.forEach((e,i)=>{e.owner=1+i%3;});
+  const ctx=encirclementContext(b,u,enemies);
+  const eager={...ctx,threats:ctx.threats.map(row=>{
+   const endpoint=movementLine(row.e,row.future,b.arena,row.forecastRadius)?row.future:row.e;
+   return {...row,future:endpoint,stationary:endpoint.x===row.e.x&&endpoint.y===row.e.y,forecastRadius:undefined,forecastClear:undefined};
+  })};
+  for(let x=100;x<=650;x+=31)for(let y=100;y<=450;y+=47){
+   const point={x,y};assert.equal(encirclementRisk(ctx,point),encirclementRisk(eager,point));
+  }
+ }
+});
