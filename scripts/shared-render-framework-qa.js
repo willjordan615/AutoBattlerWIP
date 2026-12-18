@@ -42,7 +42,29 @@ try{
  const shell=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});shell.on('pageerror',e=>errors.push(e.message));
  await shell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset:'balanced',reducedMotion:true}));});
  const publicFixture=await traffic.start('public-menu');
- const publicShell=await browser.newPage({viewport:{width:390,height:844}});await publicShell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('ab-share-draft-stats-v1','no');});await navigateToReadyMenu(publicShell,publicFixture.url,{artifact:'qa-artifacts/public-menu-readiness.png'});await publicShell.locator('#choices [data-art=options]').click();assert.equal(await publicShell.getByRole('button',{name:/Dungeon Lab/}).count(),0,'developer tool absent from public Options');assert.equal(await publicShell.locator('#sceneHost').count(),0);await publicShell.close();await traffic.close(publicFixture);
+ const publicShell=await browser.newPage({viewport:{width:390,height:844}});publicShell.on('pageerror',e=>errors.push(e.message));await publicShell.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('ab-share-draft-stats-v1','no');});await navigateToReadyMenu(publicShell,publicFixture.url,{artifact:'qa-artifacts/public-menu-readiness.png'});await publicShell.locator('#choices [data-art=solo]').click();
+ await publicShell.locator('#dungeonPreview').click();
+ const publicDungeon=publicShell.locator('#sceneHost[data-scene=dungeon]'),publicArena=publicDungeon.locator('#arena');
+ await publicArena.waitFor({timeout:30000});
+ await publicDungeon.locator('#activeBenchmark').selectOption('ffa-distributed');
+ await publicDungeon.locator('#worldPreset').selectOption('benchmark36');
+ await publicDungeon.locator('#jump').click();
+ const waitFFA=(mode,n,tick)=>publicShell.waitForFunction(({mode,n,tick})=>{
+  const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;
+  return d?.benchmark===mode&&Number(d.ownerCount)===n&&Number(d.actorCount)===n&&Number(d.tick)>=tick&&d.renderer==='shared-arena'&&!d.workerError;
+ },{mode,n,tick},{timeout:90000});
+ await waitFFA('ffa-distributed',36,3);
+ assert.equal(await publicArena.getAttribute('data-execution'),'worker');
+ await publicDungeon.locator('#stressDemo').click();
+ await waitFFA('ffa-concentrated',1500,1);
+ assert.equal(await publicArena.getAttribute('data-execution'),'worker');
+ assert.equal(await publicArena.getAttribute('data-overview-detail'),'tokens');
+ assert.ok(Number(await publicArena.getAttribute('data-overview-tokens'))>=1490,'FFA overview renders the living population');
+ await publicShell.screenshot({path:'qa-artifacts/public-ffa-overview.png'});
+ await publicDungeon.locator('a[href="./"]').click();await publicDungeon.waitFor({state:'detached'});
+ await publicShell.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='start');
+ await publicShell.locator('#restart').click();await publicShell.waitForFunction(()=>document.querySelector('#layout').dataset.phase==='mode');
+ await publicShell.locator('#choices [data-art=options]').click();assert.equal(await publicShell.getByRole('button',{name:/Dungeon Lab/}).count(),0,'developer tool absent from public Options');assert.equal(await publicShell.locator('#sceneHost').count(),0);await publicShell.close();await traffic.close(publicFixture);
  const embedded=await traffic.start('embedded-armory-and-dungeon');
  await navigateToReadyMenu(shell,embedded.url+'/?assetQA=1',{artifact:'qa-artifacts/shared-menu-readiness.png'});
  // Simulate the reported Android failure: detached canvas backing pixels vanish,

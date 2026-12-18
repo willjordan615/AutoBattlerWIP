@@ -1,0 +1,52 @@
+name: Dungeon active baseline
+on:
+  push:
+    branches: [feature/dungeon-active-baseline]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/dungeon-active-benchmark.test.js tests/dungeon-worker-snapshot.test.js tests/dungeon-world.test.js
+  profile:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [ffa-concentrated, ffa-distributed]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/profile-active-dungeon.js qa-artifacts ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: active-baseline-${{ matrix.mode }}
+          path: qa-artifacts
+  primary:
+    if: github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/profile-primary-dungeon.js qa-artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: primary-expedition-baseline
+          path: qa-artifacts

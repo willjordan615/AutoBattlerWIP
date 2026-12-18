@@ -1,10 +1,11 @@
 // Continuous dungeon testbed. All opponents exist at tick zero; checkpoints
 // are observations, not scripted movement goals or encounter transitions.
-import {ARENAS,STEP,spawn,distance,bound} from './simulation.js?v=engine-360-r16';
+import {ARENAS,STEP,spawn,distance,bound,stats} from './simulation.js?v=engine-360-r16';
 import {expeditionSquad} from './dungeon-draft.js';
 import {scaleDungeonLayout} from './dungeon-world.js';
 import {dungeonDifficulty} from './dungeon-progression.js';
 import {dungeonMook} from './dungeon-lab.js';
+import {createActiveBenchmark,stepActiveBenchmark,activeBenchmarkMetrics} from './dungeon-active-benchmark.js';
 import {perceivedOpponents} from './engine/exploration.js?v=engine-360-r16';
 const wall=(x,y,w,h)=>Object.freeze({x,y,w,h});
 const zone=(x,y,w,h,tags,properties={},cycle=null)=>Object.freeze({x,y,w,h,tags:Object.freeze(tags),properties:Object.freeze(properties),cycle:cycle&&Object.freeze(cycle)});
@@ -41,11 +42,17 @@ export const COURSE_ENEMIES=Object.freeze([
 ]);
 export const courseGoal=i=>({x:620,y:389+i*42});
 export const FIXED_LAYOUT={arena:COURSE_ARENA,bridges:COURSE_BRIDGES,enemies:COURSE_ENEMIES,checkpoints:COURSE_CHECKPOINTS,starts:[0,1,2].map(i=>({x:80,y:52+i*42})),goals:[0,1,2].map(courseGoal)};
-export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced'}={}){
+export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced',benchmark='resident',residentProfile='legacy',diagnostics=true}={}){
  layout=scaleDungeonLayout(layout,worldPreset);
+ if(benchmark!=='resident')return createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout});
  const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):expeditionSquad(seed,loadout);
  const difficulty=dungeonDifficulty(layout.depth??1);
- const foes=layout.enemies.map(e=>{
+ const full=residentProfile==='full';
+ // Seed ordinary equipment using the same draft API as the party. Reuse a
+ // small set of independently cloned builds; never share mutable chassis.
+ const builds=full?Array.from({length:8},(_,i)=>expeditionSquad(seed+i*7919,utilities?'drafted':'bare')):null;
+ const foes=layout.enemies.map((e,i)=>{
+  if(full)return structuredClone(builds[Math.floor(i/3)%builds.length].find(c=>c.type===e.type));
   const c=dungeonMook(e.type,layout.enemies.length);
   c.mods.hp+=(difficulty.hp-10)/20;c.mods.damage+=(difficulty.damage-1)/2;c.mods.speed+=(difficulty.speed-24)/18;
   return c;
@@ -53,12 +60,12 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
  const players=[{name:'Adventurers',hp:100,squad},{name:'Guardians',hp:100,squad:foes}];
  const b=layout.worldPreset?spawn(players,layout.arena,seed,1,null,[layout.starts,layout.enemies]):spawn(players,ARENAS[0],seed,1);
  if(workload!=='balanced')b.workloadPolicy={mode:workload};
- b.arena=layout.arena;b.diagnostics={units:{}};b.moduleTelemetry={};
+ b.arena=layout.arena;if(diagnostics)b.diagnostics={units:{}};b.moduleTelemetry={};
  b.exploration={partyOwner:0,awarenessDistance:200,goals:Object.fromEntries(squad.map((_,i)=>[i,layout.goals[i]]))};
  for(const u of b.units){
   const i=u.id-u.owner*100,p=u.owner===0?layout.starts[i]:layout.enemies[i];
-  u.x=p.x;u.y=p.y;u.awarenessDistance=u.owner===0?200:110;
-  if(u.owner!==0)u.bodyModOverride='withered';
+  u.x=p.x;u.y=p.y;u.awarenessDistance=u.owner===0||full?200:110;
+  if(u.owner!==0){if(full){u.squadSize=3;u.hp=u.maxHp=stats(u).hp;}else u.bodyModOverride='withered';}
   else if(previous){
    const old=previous.battle.units.find(a=>a.id===u.id);
    u.hp=Math.min(u.maxHp,old.hp);u.cd=Math.max(0,old.cd||0);
@@ -67,11 +74,12 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   const old={x:u.x,y:u.y};bound(u,b.arena);
   if(distance(old,u)>1e-7)throw Error('Illegal course spawn');
  }
- return {course:true,status:'exploring',seed,utilities,loadout,worldPreset,workload,layout,battle:b,
+ return {course:true,status:'exploring',seed,utilities,loadout,worldPreset,workload,residentProfile,layout,battle:b,
   progress:Object.fromEntries(b.units.filter(u=>u.owner===0).map(u=>[u.id,{checkpoints:[],distance:0,combatSeconds:0,stalledSeconds:0}])),
   discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
 }
 export function stepCourse(run){
+ if(run.benchmark)return stepActiveBenchmark(run);
  if(run.status!=='exploring')return run.status;
  const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null);
  const before=new Map(party.map(u=>[u.id,{x:u.x,y:u.y}]));
@@ -97,6 +105,7 @@ export function stepCourse(run){
 }
 import {tick as tickCourse} from './simulation.js?v=engine-360-r16';
 export function courseSummary(run){
+ if(run.benchmark){const m=activeBenchmarkMetrics(run);return {seconds:run.battle.time,alive:m.living,defeated:m.actors-m.living,totalEnemies:m.actors,discovered:m.actors,checkpoints:0,dashCrossings:0,wakePatches:0,benchmarkMetrics:m};}
  const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null),foes=b.units.filter(u=>u.owner!==0&&u.summonedBy==null);
  return {seconds:b.time,alive:party.filter(u=>u.hp>0).length,defeated:foes.filter(u=>u.hp<=0).length,
   totalEnemies:foes.length,discovered:run.discovered.size,checkpoints:Math.min(...party.filter(u=>u.hp>0).map(u=>run.progress[u.id].checkpoints.length),run.layout.checkpoints.length),

@@ -1,6 +1,6 @@
 // Public preview is a presentation of the same diagnostic controller.
 // Move existing nodes rather than replacing inputs or duplicating handlers.
-export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
+export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution,benchmarkLabel}){
  const $=id=>root.querySelector('#'+id),main=root.querySelector('main'),controls=main.querySelector('.controls');
  main.dataset.dungeonPreview='true';
  const style=document.createElement('style');
@@ -32,8 +32,11 @@ export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
  main[data-dungeon-preview] #description,main[data-dungeon-preview] #telemetry{font-size:.75rem;color:var(--dp-muted);line-height:1.4}
  @media(orientation:landscape) and (max-height:550px){
  main[data-dungeon-preview]{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(210px,1fr);align-items:start;max-width:none}
+ main[data-dungeon-preview]{gap:4px;padding:4px}
+ main[data-dungeon-preview] button,main[data-dungeon-preview] select{min-height:30px;padding:4px 6px;font-size:.75rem}
+ main[data-dungeon-preview] #scaleMetrics{padding:4px 6px;font-size:.69rem;line-height:1.25}
  main[data-dungeon-preview] header{grid-column:1/-1}
- main[data-dungeon-preview] canvas{grid-column:1;grid-row:2/8;max-height:76dvh;justify-self:center}
+ main[data-dungeon-preview] canvas{grid-column:1;grid-row:2/8;max-height:68dvh;justify-self:center}
  main[data-dungeon-preview] #scaleMetrics,main[data-dungeon-preview] #status,main[data-dungeon-preview] .preview-zoom,main[data-dungeon-preview] .preview-actions,main[data-dungeon-preview] .preview-population,main[data-dungeon-preview] details,main[data-dungeon-preview] #rewards{grid-column:2}
  }`;
  main.prepend(style);
@@ -49,7 +52,7 @@ export function arrangeDungeonPreview(root,{canvas,zoom,stress,execution}){
  const actions=make('div','preview-actions'),restart=$('restart');restart.textContent='Restart';actions.append($('pause'),restart,stress);
  const population=make('div','preview-population'),world=$('worldPreset'),worldLabel=world.closest('label');
  for(const option of world.options){const match=option.value.match(/^benchmark(\d+)$/);if(match)option.textContent=Number(match[1]).toLocaleString('en-US')+' actors';}
- worldLabel.firstChild.textContent='Population ';$('jump').textContent='Start';population.append(worldLabel,$('jump'));
+ worldLabel.firstChild.textContent='Population ';$('jump').textContent='Start';population.append(worldLabel,$('jump'));if(benchmarkLabel){benchmarkLabel.style.gridColumn='1/-1';population.prepend(benchmarkLabel);}
  const party=make('details'),partyTitle=make('summary');partyTitle.textContent='Party & expedition';party.append(partyTitle,$('description'),$('party'),$('telemetry'));
  const advanced=make('details'),advancedTitle=make('summary');advancedTitle.textContent='Advanced settings';advanced.id='previewAdvanced';advanced.append(advancedTitle,controls);
  // Camera mode is still synchronized with the slider for existing diagnostics.

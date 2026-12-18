@@ -6,19 +6,20 @@ import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {dungeonSnapshot} from './dungeon-worker-snapshot.js';
 let run=null,active=false,timer=null,deadline=0,inFlight=false,epoch=0,lastBattle=null,staticFields=true,dirty=false;
-let events=[],samples=[],droppedEvents=0,serial=0;
+let events=[],samples=[],snapshotSamples=[],droppedEvents=0,serial=0;
+const percentile=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 const now=()=>performance.now(),interval=STEP*1000;
 function stop(){if(timer!==null)clearTimeout(timer);timer=null;}
 function publish(){
  if(!run||inFlight||!dirty)return;
- const snapshot=dungeonSnapshot(run,{staticFields,events});
- const sorted=samples.slice().sort((a,b)=>a-b);
- const p95=sorted.length?sorted[Math.ceil(sorted.length*.95)-1]:0;
+ const started=now(),snapshot=dungeonSnapshot(run,{staticFields,events});
+ const p95=percentile(samples);
  inFlight=true;dirty=false;events=[];staticFields=false;
- postMessage({kind:'snapshot',epoch,serial:++serial,p95,droppedEvents,...snapshot});
+ postMessage({kind:'snapshot',epoch,serial:++serial,p95,snapshotP95:percentile(snapshotSamples),droppedEvents,...snapshot});
+ snapshotSamples.push(now()-started);if(snapshotSamples.length>120)snapshotSamples.shift();
 }
 function observeBattle(){
- if(run.battle!==lastBattle){lastBattle=run.battle;epoch++;staticFields=true;events=[];samples=[];}
+ if(run.battle!==lastBattle){lastBattle=run.battle;epoch++;staticFields=true;events=[];samples=[];snapshotSamples=[];}
 }
 function tick(){
  const start=now();(run.descent?stepDescent:stepCourse)(run);observeBattle();

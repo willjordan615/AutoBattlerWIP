@@ -503,7 +503,7 @@ try{
  await page.locator('#choices .mode-choice').first().click();
  await phase('start');
  assert.equal(await living.count(),0,'arena leaves menu mount');assert.ok(await currentArena.evaluate(el=>el===document.querySelector('#arena')&&el.parentElement.id==='arenaSurface'),'same canvas restored to combat surface');assert.equal(await page.locator('#menuArenaControl').count(),0,'no menu playback button');
- for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');await page.screenshot({path:'qa-artifacts/chassis-'+name+'.png'});}
+ for(const [name,width,height] of [['small-portrait',360,640],['landscape',844,390],['desktop',1366,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(100);await inViewport('#restart',name+' chassis');await inViewport('#dungeonPreview',name+' dungeon preview');for(const id of ['bruiser','rogue','ranged'])await inViewport('#choices .chassis-choice[data-art='+id+']',name+' '+id);await page.screenshot({path:'qa-artifacts/chassis-'+name+'.png'});}
  await page.setViewportSize({width:390,height:844});
  await page.locator('#choices .chassis-choice').first().click();
  await phase('draft');
