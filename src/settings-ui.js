@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-utility-efficiency-6110';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-local-movement-6111';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

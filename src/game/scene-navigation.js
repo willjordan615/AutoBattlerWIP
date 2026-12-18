@@ -1,13 +1,13 @@
 // scene navigation for the persistent game controller.
-import {readArmoryProfile} from '../armory-outfit.js?v=2026-12-18-utility-efficiency-6110';
-import {loadSettings} from '../performance-settings.js?v=2026-12-18-utility-efficiency-6110';
-import {sceneSummonPose} from '../browser/summoning.js?v=2026-12-18-utility-efficiency-6110';
-import {createGlossaryPlayer} from '../browser/glossary-page.js?v=2026-12-18-utility-efficiency-6110';
+import {readArmoryProfile} from '../armory-outfit.js?v=2026-12-18-local-movement-6111';
+import {loadSettings} from '../performance-settings.js?v=2026-12-18-local-movement-6111';
+import {sceneSummonPose} from '../browser/summoning.js?v=2026-12-18-local-movement-6111';
+import {createGlossaryPlayer} from '../browser/glossary-page.js?v=2026-12-18-local-movement-6111';
 export function createGameSceneNavigation(game){
 function warmArmory(){
  if(typeof DOMParser==='undefined')return Promise.resolve(null);
  if(!game.armoryWarm){
-  const pending=import('../browser/armory-scene.js?v=2026-12-18-utility-efficiency-6110&armory=12')
+  const pending=import('../browser/armory-scene.js?v=2026-12-18-local-movement-6111&armory=12')
    .then(({prepareArmoryScene})=>prepareArmoryScene({canvas:game.canvas,decision:game.$('decision'),layout:game.$('layout'),sharedRenderer:game.standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:game.restartFrame,reducedMotion:()=>game.settings.reducedMotion}));
   game.armoryWarm=pending;pending.catch(()=>{if(game.armoryWarm===pending)game.armoryWarm=null;});
  }
@@ -48,7 +48,7 @@ async function openSideScene(name){
  if(name==='dungeon'&&!publicPreview&&!developer)return;
  if(game.sceneHost?.pending)return;
  if(typeof DOMParser==='undefined'){window.location.href=name==='armory'?'./armory.html':publicPreview?'./dungeon-lab.html?preview=1':'./dungeon-lab.html';return;}
- if(!game.sceneHost){const {createSceneHost}=await import('../browser/scene-host.js?v=2026-12-18-utility-efficiency-6110');if(game.sceneHost?.pending)return;game.sceneHost=createSceneHost({canvas:game.canvas,standees:game.standees,particleGPU:game.particleGPU,reducedMotion:()=>game.settings.reducedMotion,canOpen:(name,preview)=>name!=='dungeon'||(preview?game.view==='start'&&game.mode==='solo':game.view==='options'||game.view==='mode'),onPlaybackChange:game.restartFrame,onEnter:()=>{game.menuDemo?.suspend();game.stopFrame();game.prewarmer.stop();game.warmKey='';game.ambient.update(false);game.wakeLock.update(false);},onExit:(name,error,preview)=>{game.gameAssets.cleanup('warm','scene-exit:'+name);if(error)game.setConnectionNotice('Could not open '+name+'.');try{game.localOutfit=readArmoryProfile(localStorage);}catch{}game.syncArmory();game.applyGraphics(loadSettings());const destination=preview?'start':'mode';if(game.view!==destination){game.view=destination;game.render();}if(destination==='mode')game.menuDemo?.resume();game.syncWake();game.draw();}});}
+ if(!game.sceneHost){const {createSceneHost}=await import('../browser/scene-host.js?v=2026-12-18-local-movement-6111');if(game.sceneHost?.pending)return;game.sceneHost=createSceneHost({canvas:game.canvas,standees:game.standees,particleGPU:game.particleGPU,reducedMotion:()=>game.settings.reducedMotion,canOpen:(name,preview)=>name!=='dungeon'||(preview?game.view==='start'&&game.mode==='solo':game.view==='options'||game.view==='mode'),onPlaybackChange:game.restartFrame,onEnter:()=>{game.menuDemo?.suspend();game.stopFrame();game.prewarmer.stop();game.warmKey='';game.ambient.update(false);game.wakeLock.update(false);},onExit:(name,error,preview)=>{game.gameAssets.cleanup('warm','scene-exit:'+name);if(error)game.setConnectionNotice('Could not open '+name+'.');try{game.localOutfit=readArmoryProfile(localStorage);}catch{}game.syncArmory();game.applyGraphics(loadSettings());const destination=preview?'start':'mode';if(game.view!==destination){game.view=destination;game.render();}if(destination==='mode')game.menuDemo?.resume();game.syncWake();game.draw();}});}
  if(game.view==='mode'||game.view==='options'||publicPreview)game.sceneHost.open(name,{preview:publicPreview});
 }
 function currentMenuScene(){return game.armoryScene|| (game.championSceneActive?game.championScene:game.codexPlayer?.active?game.codexPlayer:game.menuDemo);}

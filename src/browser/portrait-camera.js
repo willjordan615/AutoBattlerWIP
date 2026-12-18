@@ -1,4 +1,4 @@
-import {resizeBacking} from './render-surface.js?v=2026-12-18-utility-efficiency-6110';
+import {resizeBacking} from './render-surface.js?v=2026-12-18-local-movement-6111';
 // Presentation-only portrait viewport. All coordinates remain in arena space.
 const W=720,H=520;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));

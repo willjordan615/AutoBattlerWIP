@@ -1,18 +1,18 @@
-import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-18-utility-efficiency-6110';
-import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-18-utility-efficiency-6110';
-import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-18-utility-efficiency-6110';
-import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-18-utility-efficiency-6110';
-import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-18-utility-efficiency-6110';
-import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-18-utility-efficiency-6110';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-18-utility-efficiency-6110';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-utility-efficiency-6110';
-import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-utility-efficiency-6110';
-import {ARMORY} from './armory-data.js?v=2026-12-18-utility-efficiency-6110';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-18-utility-efficiency-6110';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-18-utility-efficiency-6110';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './character-motion.js?v=2026-12-18-utility-efficiency-6110';
-import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-18-utility-efficiency-6110';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-18-utility-efficiency-6110';
+import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-18-local-movement-6111';
+import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-18-local-movement-6111';
+import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-18-local-movement-6111';
+import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-18-local-movement-6111';
+import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-18-local-movement-6111';
+import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-18-local-movement-6111';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-18-local-movement-6111';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-local-movement-6111';
+import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-local-movement-6111';
+import {ARMORY} from './armory-data.js?v=2026-12-18-local-movement-6111';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-18-local-movement-6111';
+import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-18-local-movement-6111';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './character-motion.js?v=2026-12-18-local-movement-6111';
+import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-18-local-movement-6111';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-18-local-movement-6111';
 export async function startArmory({root=document,sharedRenderer=null,onExit=()=>{location.href='./';},external=false,onPlaybackChange=()=>{},onDraw=()=>{}}={}){
  const $=id=>root.querySelector('#'+id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
@@ -126,5 +126,5 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  clips();gear();draw(false);
  return {frame:tick,draw:()=>render($('pose').value),get targetFps(){return previewFps;},get playing(){return playing;},dispose(){lifetime.abort();bodyRequest++;stop();}};
 }
-if(typeof document!=='undefined'&&document.querySelector('.armory-page')){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-18-utility-efficiency-6110').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
+if(typeof document!=='undefined'&&document.querySelector('.armory-page')){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-18-local-movement-6111').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});

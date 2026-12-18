@@ -33,8 +33,9 @@ export function chooseWorkloadMovement(args){
  const shift=Math.max(Math.abs(clamp(u.x,20+r,arenaRight(arena)-r)-u.x),Math.abs(clamp(u.y,20+r,arenaBottom(arena)-r)-u.y));
  // Emergency/recovery/blocked travel always receives the exact live scorer.
  const field=args.field??null;
+ const sweepRadius=Math.max(travel,shift);
  let scoped=null;
- const live=()=>scoped??=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),args.getEncirclement?args.getEncirclement():encirclement);
+ const live=()=>scoped??=boundMovementScoreContexts(u,st,sweepRadius,positionScoreContext(state,u,enemies,{radius:sweepRadius,st}),args.getEncirclement?args.getEncirclement():encirclement);
  if(!field)live();
  const facts=p=>field?.(p)??null;
  const riskAt=(p,f)=>f?.risk??encirclementRisk(live().encirclement,p);
@@ -82,8 +83,11 @@ export function chooseWorkloadMovement(args){
    if(movementLine(u,look,arena,r)){projectedField=facts(look);projectedRisk=riskAt(look,projectedField);}
    else projectedRisk=pRisk=riskAt(p,pField);
   }
+  // The live hold point was scored before the sweep; do not repeat its
+  // exact encirclement calculation when no field approximation is in use.
+  if(!field&&args.getLiveRisk&&!(dir.x||dir.y))pRisk=currentRisk;
   if(shareFacts||pField)pRisk??=riskAt(p,pField);
-  const localScore=shareFacts||pField?scoreAt(p,pDistance,targetDistance,pRisk,pField):scoreAt(p,undefined,undefined,undefined,null);
+  const localScore=shareFacts||pField?scoreAt(p,pDistance,targetDistance,pRisk,pField):scoreAt(p,undefined,undefined,pRisk,null);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
    +3.5*safety*((projectedField?planningRisk:referenceRisk())-projectedRisk)

@@ -6,7 +6,7 @@ import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {createOrderedProximity} from './spatial-perception.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
-import {trackActionPositions,stopActionPositions} from './action-position-tracking.js?v=engine-360-r16';
+import {trackActionPositions} from './action-position-tracking.js?v=engine-360-r16';
 // Index only spread-out exploration populations; small or crowded encounters
 // keep the cheap exhaustive path. Intent shares a stationary view.
 export function createPerceptionIndex(state,{phaseLocal=false}={}){
@@ -85,7 +85,7 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
   if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>=1e12||Math.abs(y)>=1e12){index=null;return;}
   if(x!==xs[i]||y!==ys[i]){index?.update(i,a);xs[i]=x;ys[i]=y;}
  }
- trackActionPositions(state,mark);
+ const untrack=trackActionPositions(state,mark);
  return {
   refresh(actor){
    if(previous)mark(previous);
@@ -101,7 +101,7 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
    }
    return index;
   },
-  close(){stopActionPositions(state);}
+  close(){untrack();}
  };
 }
 function indexedOpponents(state,u,index){

@@ -1,7 +1,7 @@
 import {previewCombatSpawn} from '../headless.js?v=engine-360-r16';
-import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-18-utility-efficiency-6110';
-import {sceneSummonPose} from './summoning.js?v=2026-12-18-utility-efficiency-6110';
-import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-18-utility-efficiency-6110';
+import {introFrame,INTRO_SWEEP_MS} from '../match-intro-timing.js?v=2026-12-18-local-movement-6111';
+import {sceneSummonPose} from './summoning.js?v=2026-12-18-local-movement-6111';
+import {sweepRectangle,cameraSweepDuration,followRectangle} from './portrait-camera.js?v=2026-12-18-local-movement-6111';
 // Compute a fixed compositor surface covering both endpoints. Only the clip
 // changes during the sweep; the backing store and layout stay allocated.
 export function openingViewportGeometry(from,target,progress,staticBoard=false){
