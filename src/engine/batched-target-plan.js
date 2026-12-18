@@ -49,27 +49,34 @@ export function rankCandidate(data,a,b,d){
   data[a+19]*opportunity+data[a+20]*pursuer+data[a+21]*ratio+(data[a+3]===b/STRIDE?52429:0);
 }
 
-export function cpuTargetBatch(frame){
- const {data,n}=frame,out=new Int32Array(n*OUTPUT_STRIDE);out.fill(-1);
- const scores=new Int32Array(CANDIDATES);
- for(let i=0;i<n;i++){
-  const a=i*STRIDE,r=i*OUTPUT_STRIDE;if(!data[a+2])continue;
-  scores.fill(-2147483647);
-  for(let j=0;j<n;j++){
-   const b=j*STRIDE;if(i===j||!data[b+2])continue;
-   const dx=data[b]-data[a],dy=data[b+1]-data[a+1],d2=dx*dx+dy*dy;
-   const score=rankCandidate(data,a,b,Math.floor(Math.sqrt(d2)));
-   if(score<=scores[CANDIDATES-1])continue;
-   let k=CANDIDATES-1;
-   while(k>0&&score>scores[k-1]){scores[k]=scores[k-1];out[r+k]=out[r+k-1];k--;}
-   scores[k]=score;out[r+k]=j;
-  }
+// All variants share the same integer row kernel, including tie ordering.
+export function writeTargetRow(frame,i,out,offset=i*OUTPUT_STRIDE,scores=new Int32Array(CANDIDATES)){
+ const {data,n}=frame,a=i*STRIDE;
+ out.fill(-1,offset,offset+OUTPUT_STRIDE);if(!data[a+2])return;
+ scores.fill(-2147483647);
+ for(let j=0;j<n;j++){
+  const b=j*STRIDE;if(i===j||!data[b+2])continue;
+  const dx=data[b]-data[a],dy=data[b+1]-data[a+1],d2=dx*dx+dy*dy;
+  const score=rankCandidate(data,a,b,Math.floor(Math.sqrt(d2)));
+  if(score<=scores[CANDIDATES-1])continue;
+  let k=CANDIDATES-1;
+  while(k>0&&score>scores[k-1]){scores[k]=scores[k-1];out[offset+k]=out[offset+k-1];k--;}
+  scores[k]=score;out[offset+k]=j;
  }
+}
+export function cpuTargetBatch(frame){
+ const out=new Int32Array(frame.n*OUTPUT_STRIDE),scores=new Int32Array(CANDIDATES);
+ for(let i=0;i<frame.n;i++)writeTargetRow(frame,i,out,i*OUTPUT_STRIDE,scores);
  return out;
 }
-export function installTargetBatch(state,frame,result,fieldResult=null){
+export function cpuTargetRows(frame,rows){
+ const out=new Int32Array(rows.length*OUTPUT_STRIDE),scores=new Int32Array(CANDIDATES);
+ for(let i=0;i<rows.length;i++)writeTargetRow(frame,rows[i],out,i*OUTPUT_STRIDE,scores);
+ return out;
+}
+export function installTargetBatch(state,frame,result,fieldResult=null,adaptive=null){
  if(frame.tick!==state.tick+1||result.length!==frame.n*OUTPUT_STRIDE)return null;
- const plan={...frame,result,fieldResult,uses:0,fallbacks:0,fieldUses:0,fieldSweeps:0,fieldFallbacks:0,fieldSamples:0,eligibleCount:frame.units.reduce((n,_,i)=>n+frame.data[i*STRIDE+2],0)};plans.set(state,plan);return plan;
+ const plan={...frame,result,fieldResult,adaptive,uses:0,fallbacks:0,fieldUses:0,fieldSweeps:0,fieldFallbacks:0,fieldSamples:0,eligibleCount:frame.units.reduce((n,_,i)=>n+frame.data[i*STRIDE+2],0)};plans.set(state,plan);return plan;
 }
 export function currentTargetBatch(state){return plans.get(state);}
 export function clearTargetBatch(state){plans.delete(state);}
@@ -96,6 +103,7 @@ export function batchedFinalists(state,u,enemies,context,policy,scoreFor){
   let at=accessible.length;while(at>0&&score>accessible[at-1].score)at--;
   if(at<2){accessible.splice(at,0,{e,score});if(accessible.length>2)accessible.pop();}
  }
+ p.adaptive?.ensureTarget(i);
  const row=p.result.subarray(i*OUTPUT_STRIDE,(i+1)*OUTPUT_STRIDE),chosen=new Set();
  const add=e=>{if(e&&legal.has(e)&&chosen.size<CANDIDATES)chosen.add(e);};
  const pick=k=>p.units[row[k]];

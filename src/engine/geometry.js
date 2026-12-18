@@ -17,6 +17,10 @@ export function bound(u,arena=ARENAS[0]){const r=radiusOf(u)+3;u.x=clamp(u.x,20+
 export function segmentRect(a,b,o,pad=0){
  if(o.shape==='circle')return segmentCircleHit(a,b,{x:o.x+o.w/2,y:o.y+o.h/2},Math.max(0,o.w/2+pad))!==null;
  const dx=b.x-a.x,dy=b.y-a.y;let lo=0,hi=1,t;
+ // Reject clearly disjoint bounding boxes before performing divisions.
+ // Retain the old clipping path at the epsilon boundary.
+ if(Math.max(a.x,b.x)<o.x-pad-1e-9||Math.min(a.x,b.x)>o.x+o.w+pad+1e-9||
+    Math.max(a.y,b.y)<o.y-pad-1e-9||Math.min(a.y,b.y)>o.y+o.h+pad+1e-9)return false;
  // Same four clipping operations, in the same order, without a temporary
  // nested array or iterator for every tested terrain segment.
  let q=a.x-(o.x-pad),p=-dx;

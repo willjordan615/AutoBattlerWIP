@@ -4,6 +4,7 @@ import {stats} from './stats.js?v=engine-360-r16';
 import {STEP} from './config.js?v=engine-360-r16';
 import {clearLine,movementLine} from './geometry.js?v=engine-360-r16';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 
 export const FIELD_ROW=18,FIELD_VALUES=5,FIELD_SAMPLES=34,FIELD_SCALE=1024,FIELD_RECT=4;
@@ -110,14 +111,50 @@ function sample(data,rects,a,x,y,near,bins,out,offset){
  }
  out[offset]=packFieldMeta(nearest,risk,nearId);out[offset+1]=threat;out[offset+2]=approach;out[offset+3]=pressure;out[offset+4]=crowd;
 }
-export function cpuMovementBatch(frame){
- const {data,rects,n}=frame,out=new Int32Array(n*FIELD_SAMPLES*FIELD_VALUES),bins=makeBins(),near=[];
- for(let i=0;i<n;i++){
-  const a=i*FIELD_ROW;near.length=0;
-  if(data[a+2])for(let j=0;j<n;j++)if(j!==i&&data[j*FIELD_ROW+15]&&fieldNearby(data,a,j*FIELD_ROW))near.push(j);
-  for(let k=0;k<FIELD_SAMPLES;k++){
-   const [x,y]=fieldPoint(data,a,k);sample(data,rects,a,x,y,near,bins,out,(i*FIELD_SAMPLES+k)*FIELD_VALUES);
+// Reuse scratch across rows. Every sample is bit-identical to the eager grid.
+export function createMovementRowKernel(frame,{spatial=true}={}){
+ const {data,rects,n}=frame,bins=makeBins(),near=[],indices=[];
+ // Conservative broad phase: each opponent may contribute at any of its
+ // four sampled positions. The largest possible per-row envelope bounds
+ // all four points; the original predicate and ordinal order are retained.
+ let grid=null,maxReach=0,maxRadius=0,maxSpacing=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ if(spatial&&n>=128){
+  for(let i=0;i<n;i++){const b=i*FIELD_ROW;
+   maxReach=Math.max(maxReach,data[b+5]+data[b+6]+108);maxRadius=Math.max(maxRadius,data[b+6]);maxSpacing=Math.max(maxSpacing,data[b+14]);
+   for(const k of [0,8,10,16]){minX=Math.min(minX,data[b+k]);maxX=Math.max(maxX,data[b+k]);minY=Math.min(minY,data[b+k+1]);maxY=Math.max(maxY,data[b+k+1]);}
+  }
+  const typical=2*maxSpacing+Math.max(145,maxReach,2*maxRadius+30);
+  // A dense hotspot is cheaper as a contiguous scan, not four grid hits.
+  if(Math.max(maxX-minX,maxY-minY)>typical*4){
+   const points=[];for(let i=0;i<n;i++)for(const k of [0,8,10,16])points.push({x:data[i*FIELD_ROW+k],y:data[i*FIELD_ROW+k+1]});
+   grid=createSpatialGrid(points,128);
   }
  }
+ let previous=-1;
+ return (i,k,out,offset)=>{
+  const a=i*FIELD_ROW;
+  if(i!==previous){
+   near.length=0;
+   if(data[a+2]){
+    const add=j=>{if(j!==i&&data[j*FIELD_ROW+15]&&fieldNearby(data,a,j*FIELD_ROW))near.push(j);};
+    if(grid){
+     const span=2*data[a+14]+Math.max(145,div(data[a+5]*95,100),maxReach,data[a+6]+maxRadius+30);
+     grid.queryInto({x:data[a],y:data[a+1]},span,indices);
+     let last=-1;for(const index of indices){const j=Math.floor(index/4);if(j!==last)add(j);last=j;}
+    }else for(let j=0;j<n;j++)add(j);
+   }
+   previous=i;
+  }
+  const [x,y]=fieldPoint(data,a,k);sample(data,rects,a,x,y,near,bins,out,offset);
+ };
+}
+export function cpuMovementRows(frame,rows,masks=null){
+ const out=new Int32Array(rows.length*FIELD_SAMPLES*FIELD_VALUES),write=createMovementRowKernel(frame);
+ for(let i=0;i<rows.length;i++)for(let k=0;k<FIELD_SAMPLES;k++)if(!masks||masks[i*FIELD_SAMPLES+k])write(rows[i],k,out,(i*FIELD_SAMPLES+k)*FIELD_VALUES);
+ return out;
+}
+export function cpuMovementBatch(frame){
+ const out=new Int32Array(frame.n*FIELD_SAMPLES*FIELD_VALUES),write=createMovementRowKernel(frame);
+ for(let i=0;i<frame.n;i++)for(let k=0;k<FIELD_SAMPLES;k++)write(i,k,out,(i*FIELD_SAMPLES+k)*FIELD_VALUES);
  return out;
 }

@@ -5,7 +5,7 @@ import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {adaptiveMovementInterval,workloadPolicy,workloadCount} from './workload-policy.js?v=engine-360-r16';
 export function movementCadenceActive(state,u){
  const p=state.decisionCadence,n=p?.movementTicks;
- return Number.isInteger(n)&&n>=2&&n<=3&&(!p.owners||p.owners.includes(u.owner));
+ return Number.isInteger(n)&&n>=2&&n<=(p.staggered===true?5:3)&&(!p.owners||p.owners.includes(u.owner));
 }
 export function movementCadenceFrame({state,u,target,st,terrainBlocked,hasGoal,currentRisk}){
  return {tick:state.tick,targetId:target.id,phase:u.attack?.phase??null,

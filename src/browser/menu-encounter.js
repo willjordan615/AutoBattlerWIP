@@ -1,9 +1,9 @@
 // Isolated survival encounter: no match object, authoritative RNG, draft or scoring.
 import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf,ATTACK_TIMING,attackTimeScale,attackWindup} from '../simulation.js?v=engine-360-r16';
 
-import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=2026-12-18-gpu-benchmark-615';
+import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=2026-12-18-adaptive-planning-616';
 
-import {createMenuTerrain} from './menu-terrain.js?v=2026-12-18-gpu-benchmark-615';
+import {createMenuTerrain} from './menu-terrain.js?v=2026-12-18-adaptive-planning-616';
 
 const KEY='ab-menu-squad-v1';
 const TYPES=Object.keys(CHASSIS);

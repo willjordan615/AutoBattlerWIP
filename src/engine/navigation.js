@@ -10,6 +10,7 @@ import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 // a corner to the stable terrain graph. Ordinary graph edges remain conservative.
 export function physicalLineClear(a,b,arena,r,voluntary=false){
  for(const o of terrainLayer(arena,voluntary?'voluntary':'movement')){
+  if(o.shape!=='circle'&&(Math.max(a.x,b.x)<o.x-r-1e-9||Math.min(a.x,b.x)>o.x+o.w+r+1e-9||Math.max(a.y,b.y)<o.y-r-1e-9||Math.min(a.y,b.y)>o.y+o.h+r+1e-9))continue;
   if(segmentRect(a,b,o))return false;
   if(rectHit(a.x,a.y,r,o)||rectHit(b.x,b.y,r,o))return false;
   const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;
@@ -164,11 +165,10 @@ export function actorClearance(state,u,point,seconds=0){
  for(const other of state.units){
   if(other===u||other.hp<=0)continue;
   const intent=other.intent||{x:0,y:0},speed=speedOf(other);
-  const projected={x:other.x+intent.x*speed*seconds,y:other.y+intent.y*speed*seconds};
+  const dx=point.x-(other.x+intent.x*speed*seconds),dy=point.y-(other.y+intent.y*speed*seconds);
   const otherRadius=radiusOf(other),limit=radius+otherRadius+31;
-  const dx=Math.abs(point.x-projected.x),dy=Math.abs(point.y-projected.y);
-  if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>limit||dy>limit))continue;
-  const gap=distance(point,projected)-radius-otherRadius-5;
+  if(Number.isFinite(dx)&&Number.isFinite(dy)&&(Math.abs(dx)>limit||Math.abs(dy)>limit))continue;
+  const gap=Math.hypot(dx,dy)-radius-otherRadius-5;
   if(gap<25)pressure+=Math.max(0,25-gap)*(other.owner===u.owner?1.3:1);
  }
  return pressure;

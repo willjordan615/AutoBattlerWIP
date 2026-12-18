@@ -57,10 +57,14 @@ function denseAssessment(state,u,target,st,enemies,shots,now){
  const allyIds=new Set(allies.map(a=>a.id));
  let meleeDamage=0,targetStats,targetDistance;
  for(const e of enemies){
-  const es=stats(e),gap=distance(e,u);
+  const es=stats(e),closeLimit=Math.max(75,es.range+30),meleeLimit=es.range+ownRadius+8;
+  // Both proximity tests are strict. A disjoint axis excludes both
+  // without a hypotenuse; the actual target always receives exact distance.
+  const reach=Math.max(closeLimit,meleeLimit),dx=Math.abs(e.x-u.x),dy=Math.abs(e.y-u.y);
+  const gap=e!==target&&(dx>=reach||dy>=reach)?Infinity:distance(e,u);
   if(e===target){targetStats=es;targetDistance=gap;}
-  if(gap<Math.max(75,es.range+30))close.push(e);
-  if(e.type!=='ranged'&&gap<es.range+ownRadius+8&&
+  if(gap<closeLimit)close.push(e);
+  if(e.type!=='ranged'&&gap<meleeLimit&&
    e.attack?.phase==='windup'&&e.attack.locked&&clearLine(e,u,state.arena)&&
    Math.abs(Math.atan2(Math.sin(Math.atan2(u.y-e.y,u.x-e.x)-e.attack.direction),
      Math.cos(Math.atan2(u.y-e.y,u.x-e.x)-e.attack.direction)))<

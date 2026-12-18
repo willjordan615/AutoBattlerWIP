@@ -1,6 +1,6 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-gpu-benchmark-615';
-import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-18-gpu-benchmark-615';
-import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-18-gpu-benchmark-615';
+import {ARMORY} from '../armory-data.js?v=2026-12-18-adaptive-planning-616';
+import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-18-adaptive-planning-616';
+import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-18-adaptive-planning-616';
 // Blend continuous tracks while selecting real drawings at the midpoint.
 // Register each drawing's grip direction around its shoulder; this avoids
 // treating the numerical rotations of unlike arm drawings as equivalent.

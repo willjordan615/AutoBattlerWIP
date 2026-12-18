@@ -52,10 +52,10 @@ try{
  for(const benchmark of ['ffa-concentrated','ffa-distributed'])for(const n of [36,100,1500]){
   const scenario=await traffic.start('dungeon-batched-'+benchmark+'-'+n);
   await page.goto(scenario.url+'/build.json');
-  const data=await page.evaluate(async({benchmark,n})=>{
+  const measure=modes=>page.evaluate(async({benchmark,n,modes})=>{
    const opts={worldPreset:'benchmark'+n,benchmark,workload:'balanced',utilities:true};
    const out=[];
-   for(const mode of ['worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu']){
+   for(const mode of modes){
     const worker=new Worker('/src/browser/dungeon-simulation-worker.js',{type:'module'});
     const request=m=>new Promise((resolve,reject)=>{
      const timeout=setTimeout(()=>reject(Error('Worker diagnostic timed out: '+mode)),180000);
@@ -74,9 +74,20 @@ try{
      out.push({mode,n,benchmark,ticks,elapsed,tps:ticks*1000/elapsed,stepP95:last.p95,snapshotP95:last.snapshotP95,planner:last.planner,actualTicks:last.battle.tick,state,activity:last.meta.summary.benchmarkMetrics});
     }finally{worker.terminate();}
    }
-   const equal=out[1].state===out[2].state,fullEqual=out[3].state===out[4].state;for(const row of out)delete row.state;
-   return {rows:out,equal,fullEqual};
-  },{benchmark,n});
+   for(const row of out){row.stateHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(row.state))),v=>v.toString(16).padStart(2,'0')).join('');delete row.state;}
+   return out;
+  },{benchmark,n,modes});
+  const original=await measure(['worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu']);
+  const second=await traffic.start('dungeon-adaptive-'+benchmark+'-'+n);
+  await page.goto(second.url+'/build.json');
+  const adaptive=await measure(n===1500?['batch-adaptive-cpu','batch-parallel-cpu']:['batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu']);
+  const data={rows:[...original,...adaptive],equal:original[1].stateHash===original[2].stateHash,fullEqual:original[3].stateHash===original[4].stateHash};
+  assert.ok(adaptive.slice(0,2).every(row=>row.stateHash===original[3].stateHash),'Adaptive or parallel CPU changed exact combat trace');
+  assert.equal(adaptive[0].planner.backend,'batch-adaptive-cpu');
+  assert.ok(['batch-adaptive-cpu','batch-parallel-cpu'].includes(adaptive[1].planner.backend));
+  if(n===100){assert.equal(adaptive[1].planner.backend,'batch-parallel-cpu');assert.ok(adaptive[1].planner.workerTargetRows+adaptive[1].planner.workerFieldCells>0);}
+  assert.ok(adaptive[0].planner.fieldCellsComputed<adaptive[0].planner.fieldRows,'No lazy cells saved');
+  if(adaptive[2])assert.equal(adaptive[2].planner.backend,'batch-staggered-cpu');
   rows.push(data);console.log('BATCH_ENGINE '+JSON.stringify(data));await writeFile('qa-artifacts/engine.json',JSON.stringify(rows,null,2));
   assert.ok(data.equal&&data.fullEqual,'CPU batch and GPU batch combat differ');
   for(const row of data.rows){assert.equal(row.actualTicks,row.ticks+1);assert.equal(row.activity.actors,n);}
@@ -108,5 +119,17 @@ try{
  await page.locator('#pause').click();
  await page.waitForFunction(t=>Number(document.querySelector('#field').dataset.workerTick)>Number(t),frozen,{timeout:30000});
  await page.screenshot({path:'qa-artifacts/batch-gpu-lab.png'});
+ const adaptiveUi=await traffic.start('dungeon-adaptive-ui');
+ await page.goto(adaptiveUi.url+'/dungeon-lab.html');
+ await page.waitForSelector('#execution');
+ await page.locator('#room').selectOption('-2');
+ await page.locator('#worldPreset').selectOption('benchmark100');
+ await page.locator('#activeBenchmark').selectOption('ffa-distributed');
+ await page.locator('#workload').selectOption('balanced');
+ await page.locator('#execution').selectOption('batch-adaptive-cpu');
+ const adaptiveUpload=page.waitForResponse(r=>r.url().endsWith('/api/playtest/dungeon-benchmark')&&r.request().postDataJSON()?.backend==='batch-adaptive-cpu',{timeout:90000});
+ await page.locator('#jump').click();
+ const adaptiveReceipt=await adaptiveUpload;assert.equal(adaptiveReceipt.status(),200);
+ assert.equal(adaptiveReceipt.request().postDataJSON().requested,'batch-adaptive-cpu');
  assert.deepEqual(errors,[]);traffic.verify();
 }finally{await browser?.close();await traffic.closeAll();}
