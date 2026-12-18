@@ -1,10 +1,10 @@
 // Presentation state for the shared opening and preparation board. Match authority stays in game.js.
-import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,openingSurfaceCamera,preparationBoardCamera} from './match-intro.js?v=2026-12-18-dungeon-lab-618';
-import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from '../match-intro-timing.js?v=2026-12-18-dungeon-lab-618';
-import {portraitBacking} from './portrait-camera.js?v=2026-12-18-dungeon-lab-618';
-import {resizeBacking} from './render-surface.js?v=2026-12-18-dungeon-lab-618';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-dungeon-lab-618';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-dungeon-lab-618';
+import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,openingSurfaceCamera,preparationBoardCamera} from './match-intro.js?v=2026-12-18-combat-judgment-619';
+import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from '../match-intro-timing.js?v=2026-12-18-combat-judgment-619';
+import {portraitBacking} from './portrait-camera.js?v=2026-12-18-combat-judgment-619';
+import {resizeBacking} from './render-surface.js?v=2026-12-18-combat-judgment-619';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-combat-judgment-619';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-combat-judgment-619';
 export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimatedServerTime,syncPortraitCamera,currentDraftScout,appearanceFor}){
  let introNames=[],introViewport=null;
  function startIntroViewport(){

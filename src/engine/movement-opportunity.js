@@ -4,9 +4,11 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,clearLine,attackLine,clamp,rectHit} from './geometry.js?v=engine-360-r16';
+import {combatJudgmentEnabled} from './combat-judgment.js?v=engine-360-r16';
+import {perceivedOpponents} from './exploration.js?v=engine-360-r16';
+const knownOpponents=(state,u)=>combatJudgmentEnabled(state,u)?perceivedOpponents(state,u):state.units.filter(e=>e.hp>0&&e.owner!==u.owner);
 
-export function movementOpportunity(state,u,target,st,point,travel,{bonus=false}={}){
- const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);
+export function movementOpportunity(state,u,target,st,point,travel,{bonus=false,enemies=knownOpponents(state,u)}={}){
  const horizon=Math.min(.75,Math.max(.2,travel));
  const pressure=p=>enemies.reduce((sum,e)=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
@@ -33,8 +35,8 @@ export function conditionalDisengage(state,u,target,st){
  const r=radiusOf(u)+3,rate=st.speed*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
  const duration=Math.min(.5,Math.max(0,u.cd-.08));
  if(duration<.16)return 0;
- const enemies=state.units.filter(e=>e.hp>0&&e.owner!==u.owner);
- const nearest=enemies.sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id)[0];
+ const enemies=knownOpponents(state,u);
+ const nearest=enemies.slice().sort((a,b)=>distance(u,a)-distance(u,b)||a.id-b.id)[0];
  if(!nearest)return 0;
  const away=Math.atan2(u.y-nearest.y,u.x-nearest.x);
  let best=null;
@@ -45,7 +47,7 @@ export function conditionalDisengage(state,u,target,st){
    if(point.x<20+r||point.x>arenaRight(state.arena)-r||point.y<20+r||point.y>arenaBottom(state.arena)-r||
     !clearLine(u,point,state.arena,r)||state.arena.obstacles.some(o=>rectHit(point.x,point.y,r,o)))continue;
    if(state.units.some(v=>v!==u&&v.hp>0&&distance(point,v)<r+radiusOf(v)))continue;
-   const value=movementOpportunity(state,u,target,st,point,time);
+   const value=movementOpportunity(state,u,target,st,point,time,{enemies});
    if(value.before-value.after<.045||value.lostTime>.15||value.benefit<.12)continue;
    if(!best||value.benefit>best.benefit)best={...value,time,dir};
   }
