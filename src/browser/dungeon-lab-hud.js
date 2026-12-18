@@ -1,0 +1,26 @@
+// Dungeon Lab status, scale and combat readouts; no simulation ownership.
+import {expeditionRooms} from '../dungeon-lab.js';
+import {courseSummary} from '../dungeon-course.js?v=course-1';
+import {nextRewardKills} from '../dungeon-progression.js';
+import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
+import {plannerMetricsText} from './dungeon-lab-controls.js';
+export function renderDungeonHud({$,run,canvas,preview,worker,workerStepP95,workerSnapshotP95,workerPlanner,profile,ticks,draws,captures,p95,drawCount,rate}){
+ const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
+ $('description').textContent=run.residentProfile==='full'?'Expedition · three adventurers and ordinary equipped resident fighters':run.benchmark?'Active baseline: '+run.benchmark+' · standard tactical AI'+(run.benchmark.startsWith('ffa-')?' · independent fighters; shared display colors':' · 300 fixed ticks'):room.name+' — '+room.description;
+ $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
+ const allies=b.units.filter(u=>u.owner===0).slice(0,run.benchmark?3:undefined);
+ $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
+ const records=Object.values(b.diagnostics?.units||{});
+ const now=performance.now();
+ if(!rate.sample||b.tick<rate.sample.tick)rate.sample={now,tick:b.tick,draws:drawCount};
+ else if(now-rate.sample.now>=1000){const seconds=(now-rate.sample.now)/1000;rate.text=((b.tick-rate.sample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rate.sample.draws)/seconds).toFixed(1)+' FPS · ';rate.sample={now,tick:b.tick,draws:drawCount};}
+ const live=b.units.filter(u=>u.hp>0).length;canvas.dataset.actorCount=String(b.units.length);canvas.dataset.livingCount=String(live);const step=(worker?workerStepP95:p95(ticks)).toFixed(1),drawTime=p95(draws).toFixed(1),prep=p95(captures).toFixed(1);
+ $('scaleMetrics').textContent=preview?(rate.text||'Measuring FPS / TPS… · ')+live+'/'+b.units.length+' living · '+(worker?'Worker':'Main')+' · '+(canvas.dataset.overviewDetail||'auto')+' · Step '+step+' ms · Draw '+drawTime+' ms · Prep '+prep+' ms'+(worker?' · Snapshot '+workerSnapshotP95.toFixed(1)+' ms':'')+' · Target '+profile.fps+' FPS':arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+step+' ms · Draw p95 '+drawTime+' ms';
+ $('scaleMetrics').textContent+=plannerMetricsText(workerPlanner);
+ $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
+ if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
+ if(run.residentProfile==='full'){const engaged=b.units.reduce((n,u)=>n+Number(u.hp>0&&u.focus!=null),0);$('scaleMetrics').textContent+=' · '+engaged+' engaged';}
+ if(run.benchmark){const m=(worker?run.summary:courseSummary(run)).benchmarkMetrics;const activity=run.benchmark==='roaming'?m.traveling+' navigating':m.engaged+' engaged';$('scaleMetrics').textContent+=' · '+activity+' · '+m.moving+' moving · '+m.attacking+' attacking';$('telemetry').textContent='Total attacks: '+m.attacks;}
+ if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
+ return allies;
+}

@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {openFeedback} from './feedback.js';
 import {openAgentPlayers} from './agent-players.js';
 import {openActivityTelemetry} from './activity-telemetry.js';
+import {openDungeonBenchmarkTelemetry} from './dungeon-benchmark-telemetry.js';
 import {openPerformanceTelemetry} from './performance-telemetry.js';
 import {openDraftInsights} from './draft-insights.js';
 import {openCombatTelemetry} from './combat-telemetry.js';
@@ -38,7 +39,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
  const arenaHosting=openArenaHosting(db);
  const recognition=openRecognition(db,{now,championHonors:championsDay.accountHonors,latestChampionPlacement:championsDay.latestContestPlacement});
  const combatTelemetry=openCombatTelemetry(db,{now});
- const draftInsights=openDraftInsights(db,{now}),performanceTelemetry=openPerformanceTelemetry(db,{now}),activityTelemetry=openActivityTelemetry(db,{now});
+ const draftInsights=openDraftInsights(db,{now}),performanceTelemetry=openPerformanceTelemetry(db,{now}),dungeonBenchmarkTelemetry=openDungeonBenchmarkTelemetry(db,{now}),activityTelemetry=openActivityTelemetry(db,{now});
  db.exec('PRAGMA user_version=3');
  const get=db.prepare('SELECT opted_at,matches,wins,rounds FROM guest_history_profiles WHERE guest_id=?');
  const list=db.prepare('SELECT completed_at,placement,rounds,round_wins,damage,prevented FROM guest_match_history WHERE guest_id=? ORDER BY completed_at DESC,match_id DESC LIMIT 100');
@@ -61,5 +62,5 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,dungeonBenchmarkTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }

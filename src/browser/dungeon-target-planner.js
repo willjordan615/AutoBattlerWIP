@@ -26,14 +26,14 @@ export function createDungeonTargetPlanner(mode,run){
    const frame=packTargetFrame(state);
    if(full&&frame)frame.movement=packMovementFrame(state,frame);
    Object.assign(metrics,{rows:frame?.n||0,uses:0,fallbacks:0,fieldRows:frame?.movement?frame.n*FIELD_SAMPLES:0,fieldUses:0,fieldSweeps:0,fieldSamples:0,fieldFallbacks:0,dispatchMs:0});
-   if(!frame){Object.assign(metrics,{backend:'reference',reason:'Snapshot not eligible for FFA batch',prepMs:performance.now()-start});return null;}
+   if(!frame){delete metrics.adapter;delete metrics.adapterKind;Object.assign(metrics,{backend:'reference',reason:'Snapshot not eligible for FFA batch',prepMs:performance.now()-start});return null;}
    let result,fieldResult=null;const dispatch=performance.now();
    if(gpu){
-    try{const output=await deadline(gpu.compute(frame),full?15000:5000);result=output.targets??output;fieldResult=output.field??null;metrics.backend=fieldResult?'webgpu-full':'webgpu';metrics.adapter=gpu.adapter;}
+    try{const output=await deadline(gpu.compute(frame),full?15000:5000);result=output.targets??output;fieldResult=output.field??null;metrics.backend=fieldResult?'webgpu-full':'webgpu';metrics.adapter=gpu.adapter;metrics.adapterKind=gpu.adapterKind;}
     catch(error){reason=String(error.message||error);gpu.dispose();gpu=null;}
    }
    if(closed)return null;
-   if(!result){result=cpuTargetBatch(frame);if(frame.movement)fieldResult=cpuMovementBatch(frame.movement);metrics.backend=fieldResult?'batch-full-cpu':'batch-cpu';delete metrics.adapter;}
+   if(!result){result=cpuTargetBatch(frame);if(frame.movement)fieldResult=cpuMovementBatch(frame.movement);metrics.backend=fieldResult?'batch-full-cpu':'batch-cpu';delete metrics.adapter;delete metrics.adapterKind;}
    Object.assign(metrics,{reason:full&&!frame.movement?(reason?reason+'; ':'')+'Movement geometry unsupported; target batch only':reason,dispatchMs:performance.now()-dispatch,prepMs:performance.now()-start});
    return installTargetBatch(state,frame,result,fieldResult);
   },

@@ -7,7 +7,7 @@ import {createBrowserQaTraffic} from './browser-qa-traffic.js';
 const traffic=createBrowserQaTraffic();let browser;
 await mkdir('qa-artifacts',{recursive:true});
 try{
- const fixture=await traffic.start('dungeon-batched');
+ const fixture=await traffic.start('dungeon-batched-kernel');
  browser=await chromium.launch({channel:'chromium',headless:true,args:['--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-dawn-features=allow_unsafe_apis']});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -50,6 +50,8 @@ try{
  assert.ok(kernel.rows.every(r=>r.mismatch===-1&&(r.targetMismatch===undefined||r.targetMismatch===-1)&&(r.fieldMismatch===undefined||r.fieldMismatch===-1)),'CPU/GPU kernel mismatch');
  const rows=[];
  for(const benchmark of ['ffa-concentrated','ffa-distributed'])for(const n of [36,100,1500]){
+  const scenario=await traffic.start('dungeon-batched-'+benchmark+'-'+n);
+  await page.goto(scenario.url+'/build.json');
   const data=await page.evaluate(async({benchmark,n})=>{
    const opts={worldPreset:'benchmark'+n,benchmark,workload:'balanced',utilities:true};
    const out=[];
@@ -83,17 +85,23 @@ try{
   assert.equal(data.rows[3].planner.backend,'batch-full-cpu');assert.equal(data.rows[4].planner.backend,'webgpu-full');
   assert.ok(data.rows[3].planner.fieldSweeps>0&&data.rows[4].planner.fieldSweeps>0);
  }
- await page.goto(fixture.url+'/dungeon-lab.html');
+ const ui=await traffic.start('dungeon-batched-ui');
+ await page.addInitScript(()=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-performance-v1','yes');});
+ await page.goto(ui.url+'/dungeon-lab.html');
  await page.waitForSelector('#execution');
  await page.locator('#room').selectOption('-2');
  await page.locator('#worldPreset').selectOption('benchmark100');
  await page.locator('#activeBenchmark').selectOption('ffa-distributed');
  await page.locator('#workload').selectOption('balanced');
  await page.locator('#execution').selectOption('batch-full-gpu');
+ const uploaded=page.waitForResponse(r=>r.url().endsWith('/api/playtest/dungeon-benchmark')&&r.request().postDataJSON()?.backend==='webgpu-full',{timeout:90000});
  await page.locator('#jump').click();
  const field=page.locator('#field');
  await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='webgpu-full'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
  assert.equal(await field.getAttribute('data-execution'),'batch-full-gpu');
+ const receipt=await uploaded;assert.equal(receipt.status(),200);const measured=receipt.request().postDataJSON();
+ assert.equal(measured.actors,100);assert.equal(measured.requested,'batch-full-gpu');assert.ok(measured.frames>0&&measured.ms>=5000);
+ console.log('BATCH_TELEMETRY '+JSON.stringify({accepted:true,actors:measured.actors,backend:measured.backend}));
  await page.locator('#pause').click();
  await page.waitForTimeout(1000);const frozen=await field.getAttribute('data-worker-tick');
  await page.waitForTimeout(1000);assert.equal(await field.getAttribute('data-worker-tick'),frozen);

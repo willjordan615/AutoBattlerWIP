@@ -99,7 +99,7 @@ export async function createGpuTargetBatch(gpu=globalThis.navigator?.gpu,{moveme
   const storage=(size,usage)=>device.createBuffer({size,usage:GPUBufferUsage.STORAGE|usage});
   const binding=(pipeline,resources)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))});
   const dispatch=(encoder,pipeline,bind,n)=>{const pass=encoder.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(n);pass.end();};
-  return {adapter:adapter.info?.isFallbackAdapter?'software/fallback':adapter.info?.architecture||'WebGPU',dispose,
+  return {adapterKind:adapter.info?.isFallbackAdapter===true?'fallback':adapter.info?.isFallbackAdapter===false?'non-fallback':'unknown',adapter:adapter.info?.isFallbackAdapter?'software/fallback':adapter.info?.architecture||'WebGPU',dispose,
    async compute(frame){
     if(lost||disposed)throw Error('WebGPU device lost or closed');
     if(frame.n>MAX_ACTORS||frame.n<=0||frame.data.length!==frame.n*STRIDE)throw Error('Invalid batch dimensions');
