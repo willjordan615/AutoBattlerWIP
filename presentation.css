@@ -589,6 +589,16 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=start] #restart{width:100%}
 }
 @media (orientation:landscape) and (min-width:500px) and (max-height:600px){
+ /* Solo adds a fourth action. Use one row in short landscape so the Back
+    button and all chassis remain visible, instead of a second tall card row. */
+ #layout[data-phase=start]>#decision{padding:8px}
+ #layout[data-phase=start] #choices:has(>#dungeonPreview){grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #layout[data-phase=start] #choices>.chassis-choice{min-height:84px;padding:6px;justify-content:flex-start}
+ #layout[data-phase=start] #choices>.chassis-choice::before{width:42px;height:48px}
+ #layout[data-phase=start] #choices>.chassis-choice>span{font-size:11px;line-height:1.2}
+ #layout[data-phase=start] #dungeonPreview{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;min-height:84px;padding:6px;white-space:normal;overflow-wrap:anywhere}
+ #layout[data-phase=start] #dungeonPreview>span{font-size:11px;line-height:1.2}
+ #layout[data-phase=start] #restart{min-height:36px;margin-top:5px}
  #layout[data-phase=mode] #decision{max-width:720px;padding:8px;margin:0 auto}
  #layout[data-phase=mode] #decision::before{display:none}
  #layout[data-phase=mode] #phaseTitle{font-size:24px}

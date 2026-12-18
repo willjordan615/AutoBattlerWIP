@@ -37,7 +37,8 @@ test('optional detailed diagnostics do not alter primary expedition results',()=
 for(const benchmark of FFA_WORKLOADS)test(benchmark+' has 1500 independent equipped standard fighters',()=>{
  const run=createCourse(8127,{worldPreset:'benchmark1500',benchmark,utilities:true});
  const b=run.battle;assert.equal(b.units.length,1500);assert.equal(b.players.length,1500);assert.equal(new Set(b.units.map(u=>u.owner)).size,1500);assert.equal(new Set(b.units.map(u=>u.id)).size,1500);assert.equal(new Set(b.units.map(u=>u.chassis)).size,1500);assert.equal(b.exploration,undefined);
- for(const u of b.units){assert.equal(u.chassis.aiPolicy,undefined);assert.equal(u.squadSize,1);assert.ok(u.chassis.modules.length>0);assert.ok(u.hp>0);}
+ for(const u of b.units){assert.equal(u.chassis.aiPolicy,undefined);assert.equal(u.squadSize,1);assert.ok(u.chassis.modules.length>0);assert.ok(u.hp>0);assert.equal(u.appearanceOwner,u.owner===0?0:1+(u.owner-1)%3);}
+ const snap=dungeonSnapshot(run,{staticFields:true});assert.equal(new Set(snap.battle.units.map(u=>u.owner)).size,1500);assert.equal(new Set(snap.battle.units.map(u=>u.appearanceOwner)).size,4);
 });
 for(const benchmark of FFA_WORKLOADS)test(benchmark+' runs ordinary FFA targeting and deterministic shared ticks',()=>{
  const options={worldPreset:'benchmark36',benchmark,utilities:true};const a=createCourse(8127,options),b=createCourse(8127,options);

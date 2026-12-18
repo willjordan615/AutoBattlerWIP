@@ -17,7 +17,10 @@ for(const benchmark of mode?[mode]:ALL_ACTIVE_WORKLOADS)for(const count of FFA_W
   profile=(await profiler.post('Profiler.stop')).profile;
  }finally{profiler.disconnect();}
  const sorted=[...samples].sort((a,b)=>a-b),total=samples.reduce((a,b)=>a+b,0);
- const row={benchmark,count,seed:8127,runtime:process.version,ticks:samples.length,complete:samples.length===30,tps:total>0?samples.length*1000/total:null,p95:sorted[Math.ceil(sorted.length*.95)-1]??null,coverage};
+ const functions=new Map(profile.nodes.map(n=>[n.id,n.callFrame.functionName+' '+n.callFrame.url.split('/').at(-1)]));
+ const counts=new Map();for(const id of profile.samples||[]){const name=functions.get(id);counts.set(name,(counts.get(name)||0)+1);}
+ const hot=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,15);
+ const row={benchmark,count,seed:8127,runtime:process.version,ticks:samples.length,requestedTicks:30,complete:samples.length===30,termination:run.status!=='exploring'?'battle-ended':samples.length===30?'sample-complete':'wall-budget',tps:total>0?samples.length*1000/total:null,p95:sorted[Math.ceil(sorted.length*.95)-1]??null,hot,coverage};
  const tag=benchmark+'-'+count;writeFileSync(out+'/'+tag+'.json',JSON.stringify(row,null,2));writeFileSync(out+'/'+tag+'.cpuprofile',JSON.stringify(profile));
  console.log('ACTIVE_BASELINE '+JSON.stringify({...row,coverage:[coverage[0],coverage.at(-1)]}));
 }

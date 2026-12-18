@@ -38,7 +38,12 @@ export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workloa
   const builds=Array.from({length:8},(_,i)=>expeditionSquad(seed+i*7919,utilities?'drafted':'bare'));
   const players=points.map((p,i)=>({name:'Fighter '+i,hp:100,squad:[structuredClone(builds[Math.floor(i/3)%builds.length].find(c=>c.type===p.type))]}));
   const b=spawn(players,layout.arena,seed,1,null,points.map(p=>[p]));
-  for(const [i,u] of b.units.entries())u.id=i;
+  for(const [i,u] of b.units.entries()){
+   u.id=i;
+   // Cosmetic seat only. Keep a bounded shared renderer palette/outfit cache
+   // without confusing independent combat owners with appearance slots.
+   u.appearanceOwner=i===0?0:1+(i-1)%3;
+  }
   b.workloadPolicy={mode:workload||'balanced'};
   return {course:true,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]};
  }
