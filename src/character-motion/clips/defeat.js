@@ -1,11 +1,11 @@
-import {topple} from './defeat/topple.js?v=2026-12-18-gpu-benchmark-615';
-import {sideways} from './defeat/sideways.js?v=2026-12-18-gpu-benchmark-615';
-import {kneel} from './defeat/kneel.js?v=2026-12-18-gpu-benchmark-615';
-import {sit} from './defeat/sit.js?v=2026-12-18-gpu-benchmark-615';
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-gpu-benchmark-615';
-import {clamp} from '../math.js?v=2026-12-18-gpu-benchmark-615';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-gpu-benchmark-615';
-import {segment} from '../interpolation.js?v=2026-12-18-gpu-benchmark-615';
+import {topple} from './defeat/topple.js?v=2026-12-18-adaptive-planning-616';
+import {sideways} from './defeat/sideways.js?v=2026-12-18-adaptive-planning-616';
+import {kneel} from './defeat/kneel.js?v=2026-12-18-adaptive-planning-616';
+import {sit} from './defeat/sit.js?v=2026-12-18-adaptive-planning-616';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-adaptive-planning-616';
+import {clamp} from '../math.js?v=2026-12-18-adaptive-planning-616';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-adaptive-planning-616';
+import {segment} from '../interpolation.js?v=2026-12-18-adaptive-planning-616';
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);

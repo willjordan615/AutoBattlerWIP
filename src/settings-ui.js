@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-gpu-benchmark-615';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-adaptive-planning-616';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

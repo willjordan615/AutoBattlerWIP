@@ -1,11 +1,11 @@
 // Closed aggregate schema. No IDs, hardware strings, seeds or free-form fields.
-export const BENCHMARK_BUILD='2026-12-18-gpu-benchmark-615';
+export const BENCHMARK_BUILD='2026-12-18-adaptive-planning-616';
 export const BENCHMARK_REVISION=1;
 export const BENCHMARK_COHORTS=Object.freeze({
  layout:['ffa-concentrated','ffa-distributed'],
  actors:[36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500],
- requested:['main','worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu'],
- backend:['reference-main','reference-worker','pending','batch-cpu','batch-full-cpu','webgpu','webgpu-full'],
+ requested:['main','worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu','batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu'],
+ backend:['reference-main','reference-worker','pending','batch-cpu','batch-full-cpu','webgpu','webgpu-full','batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu'],
  adapter:['none','unknown','fallback','non-fallback'],
  targetFps:[20,30,60],detail:['tokens','silhouette','cached','full'],utilities:[true,false]
 });

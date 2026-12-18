@@ -27,6 +27,7 @@ export function movementFieldSampler(state,u,st,enemies,target){
   const x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(side-1,x0+1),y1=Math.min(side-1,y0+1),fx=x-x0,fy=y-y0,base=small?0:9;
   const at=(ix,iy)=>offset+(base+iy*side+ix)*FIELD_VALUES;
   const k0=at(x0,y0),k1=at(x1,y0),k2=at(x0,y1),k3=at(x1,y1);
+  p.adaptive?.ensureField(i,[base+y0*side+x0,base+y0*side+x1,base+y1*side+x0,base+y1*side+x1]);
   const blend=(v0,v1,v2,v3)=>(v0*(1-fx)+v1*fx)*(1-fy)+(v2*(1-fx)+v3*fx)*fy;
   const interp=k=>blend(out[k0+k],out[k1+k],out[k2+k],out[k3+k]);
   const m0=out[k0],m1=out[k1],m2=out[k2],m3=out[k3];

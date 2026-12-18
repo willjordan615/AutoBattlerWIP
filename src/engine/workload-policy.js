@@ -32,9 +32,19 @@ export function workloadCount(state,key,n=1){
 // Exploration perception is never replaced with an omniscient enemy list.
 export function createIntentIntel(state){
  const opponents=new Map(),statRows=new Map();
+ // Eligibility cannot change during intent; each singleton consumes its
+ // ordered snapshot minus itself. Avoid a second full scan and retaining
+ // N almost-identical arrays for the all-hostile case.
+ const eligible=state.units.filter(e=>e.hp>0&&!(e.stasisUntil>state.time));
+ const byOwner=new Map();for(let i=0;i<eligible.length;i++){
+  const owner=eligible[i].owner,prior=byOwner.get(owner);byOwner.set(owner,prior===undefined?i:-1);
+ }
  return {
   opponents(u){
-   if(!opponents.has(u.owner))opponents.set(u.owner,state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)));
+   const ordinal=byOwner.get(u.owner);
+   if(ordinal===undefined)return eligible;
+   if(ordinal>=0){const row=eligible.slice();row.splice(ordinal,1);return row;}
+   if(!opponents.has(u.owner))opponents.set(u.owner,eligible.filter(e=>e.owner!==u.owner));
    return opponents.get(u.owner);
   },
   statsFor(u){if(!statRows.has(u))statRows.set(u,stats(u));return statRows.get(u);}
@@ -117,12 +127,13 @@ export function quietApproach(state,u,target,st,enemies,risk,policy){
    !attackLine(u,target,state.arena,st))return false;
  const radius=radiusOf(u);
  for(const a of state.units)if(a!==u&&a.hp>0){
-  const d=distance(u,a);
-  if(d<radius+radiusOf(a)+18)return false;
+  const limit=radius+radiusOf(a)+18;
+  if(Math.abs(u.x-a.x)<limit&&Math.abs(u.y-a.y)<limit&&distance(u,a)<limit)return false;
  }
  for(const e of enemies){
   const es=stats(e);
-  if(distance(u,e)<=es.range+35)return false;
+  const limit=es.range+35;
+  if(Math.abs(u.x-e.x)<=limit&&Math.abs(u.y-e.y)<=limit&&distance(u,e)<=limit)return false;
  }
  return true;
 }
