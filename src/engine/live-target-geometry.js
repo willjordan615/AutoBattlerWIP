@@ -7,16 +7,28 @@ import {distance} from './geometry.js?v=engine-360-r16';
 export function createLiveTargetGeometry(state){
  let teams=new Map();
  const rows=new Map(),empty={members:[],unique:true};
+ let singletonRoster=null;
  function refresh(){
+  // A singleton has no second teammate and its position is read live.
+  // A stable singleton roster needs no position snapshots or group rebuilds.
+  if(singletonRoster?.length===state.units.length&&singletonRoster.every((r,i)=>{
+   const a=state.units[i];return a===r.actor&&a.owner===r.owner&&(a.hp>0)===r.alive;
+  }))return;
   const next=new Map();
   for(const a of state.units)if(a.hp>0){
    let group=next.get(a.owner);
    if(!group){group=[];next.set(a.owner,group);}
    group.push(a);
   }
+  if([...next.values()].every(members=>members.length===1)){
+   singletonRoster=state.units.map(actor=>({actor,owner:actor.owner,alive:actor.hp>0}));
+   for(const [owner,members] of next)next.set(owner,{members,unique:true});
+   teams=next;return;
+  }
+  singletonRoster=null;
   for(const [owner,members] of next){
    const old=teams.get(owner);
-   if(old&&old.members.length===members.length&&members.every((a,i)=>a===old.members[i]&&a.id===old.ids[i]&&a.x===old.xs[i]&&a.y===old.ys[i])){
+   if(old?.ids&&old.members.length===members.length&&members.every((a,i)=>a===old.members[i]&&a.id===old.ids[i]&&a.x===old.xs[i]&&a.y===old.ys[i])){
     next.set(owner,old);continue;
    }
    const ids=members.map(a=>a.id);
@@ -33,7 +45,7 @@ export function createLiveTargetGeometry(state){
  }
  function nearestOther(target,owner,excludedId,fallback){
   const g=group(owner);
-  if(!g.unique)return direct(g.members,target,excludedId,fallback);
+  if(g.members.length<=1||!g.unique)return direct(g.members,target,excludedId,fallback);
   let row=rows.get(target);
   if(!row||row.x!==target.x||row.y!==target.y){
    row={x:target.x,y:target.y,owners:new Map()};rows.set(target,row);

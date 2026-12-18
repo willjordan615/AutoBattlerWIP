@@ -45,8 +45,15 @@ export function createIntentIntel(state){
 export function shortlistTargets(state,u,enemies,context,policy){
  if(!policy||enemies.length<=policy.shortlist)return enemies;
  const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
- const rows=[],ownerBest=new Map();
+ const bestRows=[],accessibleRows=[];
  const order=(a,b)=>b.score-a.score||a.i-b.i;
+ // The eventual fill can only need the top K rows. Keep the two highest
+ // distinct-owner rows and two highest legal-access rows independently.
+ function insert(rows,row,limit){
+  let i=rows.length;while(i>0&&order(row,rows[i-1])<0)i--;
+  if(i<limit){rows.splice(i,0,row);if(rows.length>limit)rows.pop();}
+ }
+ let firstOwner=null,secondOwner=null;
  let nearest=null,wounded=null,current=null;
  for(let i=0;i<enemies.length;i++){
   const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
@@ -64,30 +71,33 @@ export function shortlistTargets(state,u,enemies,context,policy){
    +(w.challenger||0)*ratio+(u.focus===e.id?.2:0);
   // A nonfinite rank is not safely comparable: fall back to exhaustive.
   if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
-  const row={e,i,d,ratio,score};rows.push(row);
-  if(e.id===u.focus&&(!current||order(row,current)<0))current=row;
-  const previous=ownerBest.get(e.owner);
-  if(!previous||score>previous.score)ownerBest.set(e.owner,row);
-  if(!nearest||d<nearest.d)nearest=row;
-  if(!wounded||ratio<wounded.ratio)wounded=row;
+  // Avoid allocating rank rows for candidates that cannot improve any slot.
+  const better=(other)=>!other||score>other.score; // original ordinal wins ties
+  const rank=better(bestRows[policy.shortlist-1]);
+  const accessRank=d<=st.range&&better(accessibleRows[1]);
+  const ownerRank=e.owner===firstOwner?.e.owner?better(firstOwner):better(secondOwner);
+  const isCurrent=e.id===u.focus&&better(current),isNearest=!nearest||d<nearest.d,isWounded=!wounded||ratio<wounded.ratio;
+  if(!rank&&!accessRank&&!ownerRank&&!isCurrent&&!isNearest&&!isWounded)continue;
+  const row={e,i,d,ratio,score};
+  if(isCurrent)current=row;
+  if(isNearest)nearest=row;
+  if(isWounded)wounded=row;
+  if(rank)insert(bestRows,row,policy.shortlist);
+  if(accessRank&&attackLine(u,e,state.arena,st))insert(accessibleRows,row,2);
+  if(ownerRank){
+   if(e.owner===firstOwner?.e.owner)firstOwner=row;
+   else if(better(firstOwner)){secondOwner=firstOwner;firstOwner=row;}
+   else secondOwner=row;
+  }
  }
- rows.sort(order);
  const selected=new Set();
  const add=row=>{if(row&&selected.size<policy.shortlist)selected.add(row.e);};
  add(current);
  // Retain actual attack-access alternatives, even if cheap rank overlooks them.
- let accessible=0;
- for(const row of rows)if(row.d<=st.range&&attackLine(u,row.e,state.arena,st)){
-  add(row);if(++accessible>=2)break;
- }
- add(rows[0]);add(nearest);add(wounded);
- let firstOwner=null,secondOwner=null;
- for(const row of ownerBest.values()){
-  if(!firstOwner||order(row,firstOwner)<0){secondOwner=firstOwner;firstOwner=row;}
-  else if(!secondOwner||order(row,secondOwner)<0)secondOwner=row;
- }
+ for(const row of accessibleRows)add(row);
+ add(bestRows[0]);add(nearest);add(wounded);
  add(firstOwner);add(secondOwner);
- for(const row of rows){if(selected.size>=policy.shortlist)break;add(row);}
+ for(const row of bestRows){if(selected.size>=policy.shortlist)break;add(row);}
  const finalists=enemies.filter(e=>selected.has(e));
  workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',finalists.length);
  return finalists;

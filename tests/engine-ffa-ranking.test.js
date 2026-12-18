@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeScalingState} from '../scripts/scalability-benchmark.js';
+import {stats} from '../src/engine/stats.js?v=engine-360-r16';
+import {distance,attackLine} from '../src/engine/geometry.js?v=engine-360-r16';
+import {shortlistTargets} from '../src/engine/workload-policy.js?v=engine-360-r16';
+
+// Reference: the pre-S1 full sort, including stable ties and per-owner winners.
+function sortedOracle(state,u,enemies,context,policy){
+ if(!policy||enemies.length<=policy.shortlist)return enemies;
+ const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
+ const rows=[],ownerBest=new Map();
+ const order=(a,b)=>b.score-a.score||a.i-b.i;
+ let nearest=null,wounded=null,current=null;
+ for(let i=0;i<enemies.length;i++){
+  const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
+  const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
+  const efficiency=Math.max(0,Math.min(1,Math.max(1,st.damage-es.defense)/Math.max(1,st.damage)));
+  const standing=context.standingFor(e);
+  const score=(w.matchElimination||0)*standing.matchElimination+(w.roundElimination||0)*standing.roundElimination+(w.underdog||0)*standing.underdog+(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
+   +(w.threat||0)*(es.damage/30+(e.focus===u.id?.5:0))
+   +(w.distance||0)*(1-d/500)+(w.safety||0)*d/500
+   +(w.protection||0)*Number(allyIds.has(e.focus))
+   +(w.preferredRange||0)*(1-Math.abs(d-st.range)/500)
+   +(w.independent||0)*Number(allies.length>0&&!allyFocus.has(e.id))
+   +(w.opportunist||0)*Math.max(0,Math.min(1,(e.cd||0)/Math.max(.1,es.rate)))
+   +(w.pursuer||0)*(e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)))
+   +(w.challenger||0)*ratio+(u.focus===e.id?.2:0);
+  // A nonfinite rank is not safely comparable: fall back to exhaustive.
+  if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
+  const row={e,i,d,ratio,score};rows.push(row);
+  if(e.id===u.focus&&(!current||order(row,current)<0))current=row;
+  const previous=ownerBest.get(e.owner);
+  if(!previous||score>previous.score)ownerBest.set(e.owner,row);
+  if(!nearest||d<nearest.d)nearest=row;
+  if(!wounded||ratio<wounded.ratio)wounded=row;
+ }
+ rows.sort(order);
+ const selected=new Set();
+ const add=row=>{if(row&&selected.size<policy.shortlist)selected.add(row.e);};
+ add(current);
+ // Retain actual attack-access alternatives, even if cheap rank overlooks them.
+ let accessible=0;
+ for(const row of rows)if(row.d<=st.range&&attackLine(u,row.e,state.arena,st)){
+  add(row);if(++accessible>=2)break;
+ }
+ add(rows[0]);add(nearest);add(wounded);
+ let firstOwner=null,secondOwner=null;
+ for(const row of ownerBest.values()){
+  if(!firstOwner||order(row,firstOwner)<0){secondOwner=firstOwner;firstOwner=row;}
+  else if(!secondOwner||order(row,secondOwner)<0)secondOwner=row;
+ }
+ add(firstOwner);add(secondOwner);
+ for(const row of rows){if(selected.size>=policy.shortlist)break;add(row);}
+ const finalists=enemies.filter(e=>selected.has(e));
+ return finalists;
+}
+
+test('bounded shortlist exactly matches sorted oracle in singleton and mixed teams',()=>{
+ for(const seed of [17,71,8127])for(const count of [36,100,240]){
+  const state=makeScalingState(count,seed),u=state.units[0];
+  state.arena={obstacles:[{x:130,y:150,w:30,h:110}]};
+  for(const singleton of [true,false]){
+   for(const [i,e] of state.units.entries()){
+    e.owner=singleton?i:i%7;e.x=95+i%11*12;e.y=100+i%13*14;e.hp=e.maxHp*(i%4?1:.5);e.focus=i%5;e.cd=i%3*.1;
+   }
+   const enemies=state.units.filter(e=>e.owner!==u.owner);
+   const allies=state.units.filter(e=>e!==u&&e.owner===u.owner);
+   for(const current of [null,enemies.at(-1).id,enemies[3].id]){
+    u.focus=current;
+    const context={st:stats(u),allies,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),statsFor:stats,standingFor:()=>({matchElimination:0,roundElimination:0,underdog:0})};
+    for(const shortlist of [6,8,10,12]){
+     assert.deepEqual(shortlistTargets(state,u,enemies,context,{shortlist}),sortedOracle(state,u,enemies,context,{shortlist}));
+    }
+   }
+   // Identical scores/distances, with distinct owners and duplicate IDs.
+   for(const e of enemies){e.x=110;e.y=100;e.id=9;e.hp=e.maxHp;e.cd=0;e.focus=null;e.intent={x:0,y:0};}
+   const context={st:stats(u),allies,allyIds:new Set(),allyFocus:new Set(),statsFor:stats,standingFor:()=>({matchElimination:0,roundElimination:0,underdog:0})};
+   assert.deepEqual(shortlistTargets(state,u,enemies,context,{shortlist:8}),sortedOracle(state,u,enemies,context,{shortlist:8}));
+  }
+ }
+});
+
+
+test('action-phase cache preserves live actor stats and cross-actor rally invalidation',async()=>{
+ const {beginActionStats}=await import('../src/engine/stats.js?v=engine-360-r16');
+ const {applyAttackRally}=await import('../src/engine/effects.js?v=engine-360-r16');
+ const state=makeScalingState(12,17),[a,b]=state.units;
+ a.owner=b.owner=0;a.x=b.x=100;a.y=b.y=100;a.chassis.mods.rally=2;
+ state.time=1;b.stateTime=1;
+ const ctx=beginActionStats();
+ try{
+  ctx.actor(a);const old=stats(b);
+  assert.equal(stats(b),old);
+  applyAttackRally(state,a);
+  assert.ok(stats(b).speed>old.speed);
+  ctx.actor(b);b.stateTime=5;
+  assert.equal(stats(b).speed,old.speed);
+ }finally{ctx.close();}
+ assert.notEqual(stats(b),stats(b));
+});
+test('dense action stat scope preserves full state across FFA and team ticks',async()=>{
+ const {createCourse,stepCourse}=await import('../src/dungeon-course.js');
+ for(const [benchmark,count] of [['ffa-concentrated',100],['ffa-distributed',100],['distributed',150]]){
+  const options={worldPreset:'benchmark'+count,benchmark,utilities:true};
+  const a=createCourse(71,options),b=createCourse(71,options);b.battle.actionStatCache=false;
+  const snapshot=r=>JSON.stringify(r.battle,(key,value)=>key==='actionStatCache'?undefined:value);
+  for(let i=0;i<30;i++){stepCourse(a);stepCourse(b);assert.equal(snapshot(a),snapshot(b),benchmark+' tick '+i);}
+ }
+});
+test('cross-actor cast morphology invalidates previously cached stats',async()=>{
+ const {beginActionStats}=await import('../src/engine/stats.js?v=engine-360-r16');
+ const {advanceCast}=await import('../src/engine/cast-utilities.js?v=engine-360-r16');
+ const state=makeScalingState(12,17),u=state.units[0],target=state.units.find(v=>v.owner!==u.owner);
+ state.arena={obstacles:[]};state.time=1;state.visualEvents=[];
+ Object.assign(u,{x:100,y:100,stateTime:1,cast:{key:'hex',targetId:target.id,until:1}});
+ Object.assign(target,{x:125,y:100,stateTime:1});u.chassis.mods.hex=1;
+ const ctx=beginActionStats();
+ try{
+  ctx.actor(u);const old=stats(target);
+  assert.ok(advanceCast(state,u,[]));
+  assert.equal(target.spellMorphTier,-1);
+  assert.ok(stats(target).damage<old.damage);
+  assert.equal(target.maxHp,stats(target).hp);
+ }finally{ctx.close();}
+});
