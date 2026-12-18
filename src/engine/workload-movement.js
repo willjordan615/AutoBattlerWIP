@@ -45,8 +45,9 @@ export function chooseWorkloadMovement(args){
  // Extra candidate bookkeeping pays off only for larger threat sets.
  const shareFacts=enemies.length>=48;
  const targetDistance=distance(u,target),recoveryDistance=recovering?distance(u,u.terrainRecovery):0;
- let liveClearance=null;const clearance=(p,t)=>(liveClearance??=clearanceContext(state,u))(p,t);
- if(!field)liveClearance=clearanceContext(state,u);
+ const clearanceSweep={radius:Math.max(travel,shift)+2,seconds:Math.max(dt*.8,.35)};
+ let liveClearance=null;const clearance=(p,t)=>(liveClearance??=clearanceContext(state,u,clearanceSweep))(p,t);
+ if(!field)liveClearance=clearanceContext(state,u,clearanceSweep);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  // When progress has failed, compare a short legal destination rather than

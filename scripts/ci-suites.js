@@ -16,7 +16,7 @@ export const BROWSER_SUITES=Object.freeze({
 });
 const all=Object.keys(BROWSER_SUITES);
 const rules=[
- [/^(?:src\/engine\/(?:compiled-terrain|terrain-kernel-bytes|adaptive-batch-plan|batched-(?:target-plan|movement-field|movement-sample))|src\/browser\/(?:gpu-target-batch|gpu-movement-field|dungeon-target-planner|dungeon-planning-pool|dungeon-planning-worker|dungeon-simulation-worker|dungeon-lab-controls|dungeon-benchmark-telemetry|dungeon-lab-hud))/,['dungeon-batched']],
+ [/^(?:src\/engine\/(?:compiled-terrain|terrain-kernel-bytes|adaptive-batch-plan|batched-(?:target-plan|movement-field|movement-sample))|src\/browser\/(?:gpu-target-batch|gpu-movement-field|dungeon-target-planner|dungeon-exact-planner|dungeon-planning-pool|dungeon-planning-worker|dungeon-simulation-worker|dungeon-lab-controls|dungeon-benchmark-telemetry|dungeon-lab-hud))/,['dungeon-batched']],
  [/^(?:scalability-lab\.html|src\/browser\/(?:scale-worker|parallel-scale-client|scalability-lab)|src\/engine\/(?:scaling-|scale-snapshot|regional-scale-session|regional-snapshot-merge|world-bounds|local-workload-density))/,['scalability']],
  [/^src\/game\/(?:boot|graphics-lifecycle)\.js$/,all],
  [/^src\/game\/scene-navigation\.js$/,['match','presentation','armory','arena','shared-render','resources','glossary','champions']],

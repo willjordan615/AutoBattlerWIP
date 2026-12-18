@@ -39,3 +39,14 @@ test('indexed collisions deterministic in dense overlapping clusters',()=>{
  resolveCollision(a);resolveCollision(b);
  assert.deepEqual(a,b);assert.ok(a.diagnostics.collisions>0);
 });
+test('bounded synchronous clearance retains exact original contributions and falls back outside sweep',()=>{
+ const state=fixture(150);
+ for(const [i,u] of state.units.entries()){u.x*=4;u.y*=4;if(i%7===0)u.chassis.mods.speed=10;if(i%9===0)u.chassis.mods.growth=1;}
+ for(const u of state.units.slice(0,12)){
+  const context=clearanceContext(state,u,{radius:85,seconds:.35});
+  for(const seconds of [0,.8/30,.35,.36,1,-.1])for(const dx of [-86,-85,-25,0,25,85,86])for(const dy of [-85,0,85]){
+   const point={x:u.x+dx,y:u.y+dy};
+   assert.equal(context(point,seconds),actorClearance(state,u,point,seconds));
+  }
+ }
+});

@@ -157,8 +157,12 @@ try{
  const compiledReceipt=await compiledUpload;assert.equal(compiledReceipt.status(),200);
  assert.equal(compiledReceipt.request().postDataJSON().requested,'batch-compiled-cpu');
  const defaultUi=await traffic.start('dungeon-default-compiled-ui');
+ const normalRequests=[];const trackDefault=r=>normalRequests.push(new URL(r.url()).pathname);
+ page.on('request',trackDefault);
  await page.goto(defaultUi.url+'/dungeon-lab.html');
  await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='compiled-reference'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
+ page.off('request',trackDefault);
+ assert.ok(!normalRequests.some(p=>p.endsWith('/dungeon-target-planner.js')||p.endsWith('/gpu-target-batch.js')||p.endsWith('/gpu-movement-field.js')||p.endsWith('/dungeon-planning-pool.js')),'normal exact worker must not load retired experimental planners');
  assert.equal(await page.locator('#field').getAttribute('data-actor-count'),'100');
  assert.equal(await page.locator('#activeBenchmark').inputValue(),'ffa-distributed');
  assert.deepEqual(await page.locator('#execution option').evaluateAll(rows=>rows.map(o=>o.value)),['compiled-reference','worker']);

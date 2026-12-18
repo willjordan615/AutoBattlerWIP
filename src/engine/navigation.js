@@ -131,17 +131,29 @@ export function navigationCost(start,path,arena,options={}){
 }
 // Scoped to one synchronous movement candidate sweep. Positions, intents
 // and stats are live again at the next actor decision.
-export function clearanceContext(state,u){
+export function clearanceContext(state,u,sweep=null){
  const radius=radiusOf(u),rows=[];
+ // A caller's finite candidate/time envelope lets us reject zero-pressure
+ // rows before allocation or grid construction. A query outside it uses
+ // the exhaustive live scorer, never a truncated list.
+ const bounded=sweep&&Number.isFinite(sweep.radius)&&sweep.radius>=0&&Number.isFinite(sweep.seconds)&&sweep.seconds>=0&&Number.isFinite(u.x)&&Number.isFinite(u.y)&&Math.abs(u.x)<1e12&&Math.abs(u.y)<1e12&&Number.isFinite(radius);
+ const ox=u.x,oy=u.y;
  for(const other of state.units){
   if(other===u||other.hp<=0)continue;
-  const intent=other.intent||{x:0,y:0};
-  rows.push({other,intent,speed:speedOf(other),radius:radiusOf(other),weight:other.owner===u.owner?1.3:1});
+  const intent=other.intent||{x:0,y:0},speed=speedOf(other),otherRadius=radiusOf(other);
+  if(bounded){
+   const reach=radius+otherRadius+31+sweep.radius,dx=other.x-ox,dy=other.y-oy;
+   const fx=other.x+intent.x*speed*sweep.seconds-ox,fy=other.y+intent.y*speed*sweep.seconds-oy;
+   if(Number.isFinite(reach)&&Number.isFinite(dx)&&Number.isFinite(dy)&&Number.isFinite(fx)&&Number.isFinite(fy)&&Math.max(Math.abs(dx),Math.abs(dy),Math.abs(fx),Math.abs(fy))<1e12&&
+    (Math.min(dx,fx)>reach||Math.max(dx,fx)<-reach||Math.min(dy,fy)>reach||Math.max(dy,fy)<-reach))continue;
+  }
+  rows.push({other,intent,speed,radius:otherRadius,weight:other.owner===u.owner?1.3:1});
  }
  const maxRadius=rows.reduce((max,r)=>Math.max(max,r.radius),0);
  const projections=new Map();
  return pointPressure;
  function pointPressure(point,seconds=0){
+  if(bounded&&(!(seconds>=0&&seconds<=sweep.seconds)||!(Math.abs(point.x-ox)<=sweep.radius&&Math.abs(point.y-oy)<=sweep.radius)))return actorClearance(state,u,point,seconds);
   let view=projections.get(seconds);
   if(!view){
    const points=rows.map(({other,intent,speed})=>({x:other.x+intent.x*speed*seconds,y:other.y+intent.y*speed*seconds}));

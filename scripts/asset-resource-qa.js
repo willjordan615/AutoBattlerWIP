@@ -20,7 +20,10 @@ try{
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
   await context.addInitScript(preset=>{localStorage.setItem('ab-beta-statistics-notice-v1','yes');localStorage.setItem('autobattler-share-playtest-v2','no');localStorage.setItem('autobattler-share-performance-v1','no');localStorage.setItem('ab-share-draft-stats-v1','no');localStorage.setItem('ab-tutorial-invited-v1','yes');localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme:'standees',soundEnabled:false,musicEnabled:false}));},preset);
   for(const [route,ready] of [['armory.html','#play:enabled'],['dungeon-lab.html','#field[data-renderer=shared-arena]']]){
-   const cold=await context.newPage(),start=Date.now();await cold.goto(url+'/'+route);await cold.locator(ready).waitFor({state:'attached',timeout:20000});result.cold.push({route,entryMs:Date.now()-start});await cold.close();
+   const coldFixture=await traffic.start('resource-cold-'+preset+'-'+route);
+   const cold=await context.newPage(),start=Date.now();
+   await cold.goto(coldFixture.url+'/'+route);await cold.locator(ready).waitFor({state:'attached',timeout:20000});
+   result.cold.push({route,entryMs:Date.now()-start});await cold.close();await traffic.close(coldFixture);
   }
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const cdp=await context.newCDPSession(page);await cdp.send('Performance.enable');
@@ -54,7 +57,7 @@ try{
    const lab=page.locator('#sceneHost[data-scene=dungeon]');await lab.locator('#arena[data-renderer=shared-arena]').waitFor({timeout:30000});row.dungeonMs=Date.now()-start;
    assert.equal(await page.evaluate(()=>document.querySelector('#sceneHost').shadowRoot.querySelector('#arena')===window.originalArena),true);
    assert.equal(await page.evaluate(()=>window.gameAssetQA.cleanup('pressure').skipped),true);
-   await lab.locator('#pause').click();const idle=await page.evaluate(()=>window.originalArena.dataset.sceneDraws);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>window.originalArena.dataset.sceneDraws),idle,'paused lab performs no continuous drawing');await lab.locator('#pause').click();
+   await lab.locator('#pause').click();await page.waitForTimeout(350);const idle=await page.evaluate(()=>window.originalArena.dataset.sceneDraws);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>window.originalArena.dataset.sceneDraws),idle,'paused lab performs no continuous drawing');await lab.locator('#pause').click();
    const before=await cdpMetrics(cdp);row.dungeonFrame=await sample(page,1000);const after=await cdpMetrics(cdp);row.dungeonCpuSeconds={task:after.TaskDuration-before.TaskDuration,script:after.ScriptDuration-before.ScriptDuration};
    await lab.locator('a').click();await lab.waitFor({state:'detached'});await page.waitForFunction(()=>location.hash===''&&document.querySelector('#layout').dataset.phase==='mode');
    assert.equal(await page.evaluate(()=>document.querySelector('#arena')===window.originalArena),true);

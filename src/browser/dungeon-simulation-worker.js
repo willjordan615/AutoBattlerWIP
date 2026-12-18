@@ -4,13 +4,29 @@
 import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {createDungeonTargetPlanner} from './dungeon-target-planner.js';
+import {createExactDungeonPlanner} from './dungeon-exact-planner.js';
 import {dungeonSnapshot} from './dungeon-worker-snapshot.js';
 let run=null,active=false,timer=null,deadline=0,inFlight=false,epoch=0,lastBattle=null,staticFields=true,dirty=false;
 let planner=null,generation=0,busyGeneration=-1;
 let events=[],samples=[],snapshotSamples=[],droppedEvents=0,serial=0;
 const percentile=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 const now=()=>performance.now(),interval=STEP*1000;
+// Historical experiments load only when explicitly selected. A late import
+// cannot attach to a replaced or disposed simulation generation.
+function createPlanner(mode,course){
+ if(mode==null||mode==='compiled-reference')return createExactDungeonPlanner();
+ if(mode==='worker'||mode==='main')return null;
+ let loaded=null,closed=false;
+ const pending=import('./dungeon-target-planner.js').then(({createDungeonTargetPlanner})=>closed?null:(loaded=createDungeonTargetPlanner(mode,course)));
+ // Attach a rejection handler immediately; prepare propagates the failure.
+ pending.catch(()=>{});
+ return {
+  get metrics(){return loaded?.metrics??{requested:mode,backend:'pending',reason:'',prepMs:0,uses:0,fallbacks:0};},
+  async prepare(state){const p=await pending;return closed?null:p?.prepare(state);},
+  finish(state,plan){loaded?.finish(state,plan);},
+  dispose(){closed=true;loaded?.dispose();loaded=null;}
+ };
+}
 function stop(){if(timer!==null)clearTimeout(timer);timer=null;}
 function publish(){
  if(!run||inFlight||!dirty)return;
@@ -53,7 +69,7 @@ self.onmessage=async ({data:m})=>{
  try{
   if(m.kind==='start'){
    stop();generation++;planner?.dispose();run=m.room===-3?createDescent(m.seed,m.options):createCourse(m.seed,m.options);
-   planner=createDungeonTargetPlanner(m.options?.planner,run);lastBattle=null;inFlight=false;serial=0;droppedEvents=0;observeBattle();dirty=true;publish();setActive(m.active);
+   planner=createPlanner(m.options?.planner,run);lastBattle=null;inFlight=false;serial=0;droppedEvents=0;observeBattle();dirty=true;publish();setActive(m.active);
   }else if(m.kind==='ack'&&m.serial===serial){inFlight=false;publish();}
   else if(m.kind==='active')setActive(m.active);
   else if(m.kind==='step'&&!active&&run?.status==='exploring'&&busyGeneration!==generation){
