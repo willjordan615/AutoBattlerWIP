@@ -1,6 +1,6 @@
 // boot for the persistent game controller.
 import {loadArenaSkin,currentArenaSkin} from '../browser/arena-skin.js?v=arena-skin-stage-4';
-import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-local-movement-6111';
+import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-target-efficiency-6112';
 export function createGameBoot(game){
 function startBoot(){
 // Await the same renderer-owned promises that populate the first menu scene.

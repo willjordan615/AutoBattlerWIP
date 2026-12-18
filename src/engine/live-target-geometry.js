@@ -7,8 +7,9 @@ import {distance} from './geometry.js?v=engine-360-r16';
 export function createLiveTargetGeometry(state){
  let teams=new Map();
  const rows=new Map(),empty={members:[],unique:true};
- let singletonRoster=null;
+ let singletonRoster=null,stationary=false,intentReady=false;
  function refresh(){
+  if(stationary){if(intentReady)return;intentReady=true;}
   // A singleton has no second teammate and its position is read live.
   // A stable singleton roster needs no position snapshots or group rebuilds.
   if(singletonRoster?.length===state.units.length&&singletonRoster.every((r,i)=>{
@@ -67,5 +68,5 @@ export function createLiveTargetGeometry(state){
   if(entry.invalid)return direct(g.members,target,excludedId,fallback);
   return entry.firstSet&&entry.firstId!==excludedId?entry.first:entry.secondSet?entry.second:fallback;
  }
- return {refresh,team,nearestOther};
+ return {refresh,team,nearestOther,beginIntent(){stationary=true;intentReady=false;},endIntent(){stationary=false;}};
 }

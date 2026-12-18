@@ -1,4 +1,5 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
+import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {opportunismValue} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
@@ -8,7 +9,8 @@ import {stats} from './stats.js?v=engine-360-r16';
 import {createTargetGeometry,engagementWatchPressure} from './target-geometry.js?v=engine-360-r16';
 import {workloadPolicy,shortlistTargets,quietApproach,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
-import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
+import {standingsFeatures,createStandingEvaluator} from './target-standings.js?v=engine-360-r16';
+export {standingsFeatures} from './target-standings.js?v=engine-360-r16';
 import {attackOpportunityTarget,committedAttackTarget,recordReadySelection} from './combat-judgment.js?v=engine-360-r16';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
@@ -41,32 +43,15 @@ export function productiveOpportunity(state,u,e,st,d,enemyStats){
  const efficiency=clamp(Math.max(1,st.damage-enemyStats.defense)/Math.max(1,st.damage),0,1);
  return access*(.75+.25*efficiency);
 }
-// Opt-in and bounded; neutral when there is only one opposing team.
-export function standingsFeatures(state,u,e){
- const result={matchElimination:0,roundElimination:0,underdog:0};
- const players=state.players,w=u.chassis.weights;
- if(!players||!(w.matchElimination||w.roundElimination||w.underdog))return result;
- const active=players.filter(p=>p.hp>0).length;
- const owners=[...new Set(state.units.filter(a=>a.hp>0).map(a=>a.owner))];
- const opponents=owners.filter(i=>i!==u.owner&&players[i]?.hp>0);
- if(active<3||opponents.length<2||!opponents.includes(e.owner))return result;
- if(w.matchElimination)result.matchElimination=placementRisk(players[e.owner],state.round||1,owners.length,active);
- if(w.roundElimination)result.roundElimination=(1-teamPercent(state,e.owner));
- if(w.underdog){
-  const hps=opponents.map(i=>players[i].hp);
-  result.underdog=(players[e.owner].hp-Math.min(...hps))/Math.max(20,Math.max(...hps)-Math.min(...hps));
- }
- return result;
-}
 // A local playability invariant: an exposed fighter with no usable selected
 // engagement must not idle indefinitely. Actual positions, not move commands,
 // determine the stall. Attacks and engine-imposed movement locks are exempt.
 export const EXPOSURE_RESPONSE=.25;
 export function engagementAccess(state,u,e,st=stats(u)){
- return !!e&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st)&&!terrainRecoveryActive(state,u,e);
+ return !!e&&!(Math.abs(u.x-e.x)>st.range+1||Math.abs(u.y-e.y)>st.range+1)&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st)&&!terrainRecoveryActive(state,u,e);
 }
 export function exposedAt(state,u,p,enemies){
- return enemies.some(e=>{const es=stats(e);return distance(p,e)<=es.range&&attackLine(e,p,state.arena,es);});
+ return localTargetEnemies(state,u,enemies,0,'threat',p).some(e=>{const es=stats(e);return !(Math.abs(p.x-e.x)>es.range+1||Math.abs(p.y-e.y)>es.range+1)&&distance(p,e)<=es.range&&attackLine(e,p,state.arena,es);});
 }
 export function observeExposedIdle(state,u,enemies){
  const t=enemies.find(e=>e.id===u.focus),st=stats(u);
@@ -126,7 +111,7 @@ export function observeEngagement(state,u,enemies){
  if(useful){if(entry){const next=Math.max(0,value-dt*1.5);if(next>0)memory[target.id]={value:next,updated:state.time};else delete memory[target.id];}return;}
  watch.stall=(old.stall||0)+dt;
  if(watch.stall<.75)return;
- const alternate=enemies.some(e=>e!==target&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st));
+ const alternate=localTargetEnemies(state,u,enemies,st.range).some(e=>e!==target&&distance(u,e)<=st.range&&attackLine(u,e,state.arena,st));
  const blocked=nearBodyBlocker(state,u,target)||!visible;
  const rate=alternate?1.5+(blocked?.65:0):.55+(blocked?.35:0);
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
@@ -134,10 +119,10 @@ export function observeEngagement(state,u,enemies){
 // Synchronous selection context; no cross-tick cache.
 function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
- const statsFor=intel?.statsFor||stats,standings=new Map(),w=u.chassis.weights;
- const hasStandings=!!(w.matchElimination||w.roundElimination||w.underdog),neutral={matchElimination:0,roundElimination:0,underdog:0};
- const standingFor=hasStandings?e=>{if(!standings.has(e.owner))standings.set(e.owner,standingsFeatures(state,u,e));return standings.get(e.owner);}:()=>neutral;
- return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standings,standingFor};
+ const statsFor=intel?.statsFor||stats,w=u.chassis.weights;
+ const neutralStandings=!(w.matchElimination||w.roundElimination||w.underdog);
+ const standingFor=createStandingEvaluator(state,u);
+ return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standingFor,standingEvaluator:standingFor,neutralStandings};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;
@@ -146,7 +131,7 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  const features={kill:1-ratio,damage:productiveOpportunity(state,u,e,st,d,enemyStats),threat:enemyStats.damage/30+(e.focus===u.id?.5:0),distance:1-d/500,allyProximity:1-nearAllies/500,safety:d/500,protection:allyIds.has(e.focus)?1:0,ability:u.cd<=0?1:0,isolation:clamp(isolated,0,1),preferredRange:1-Math.abs(d-st.range)/500,coordinated:0,independent:allies.length&&!allyFocus.has(e.id)?1:0,opportunist:clamp((e.cd||0)/Math.max(.1,enemyStats.rate),0,1),pursuer:e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)),challenger:ratio};
  // Standings are identical for a given owner throughout one selection.
  const cache=context.standings;
- let standing=cache?.get(e.owner);
+ let standing=context.standingEvaluator?.(e)??cache?.get(e.owner);
  if(!standing){standing=standingsFeatures(state,u,e);cache?.set(e.owner,standing);}
  Object.assign(features,standing);
  const contributions=diagnostic?{}:null;let weighted=0;
@@ -193,14 +178,14 @@ function selectTarget(state,u,enemies,geometry,stage,intel){
  }
  if(exposedIdleUrgent(state,u)&&!u.attack&&exposedAt(state,u,u,enemies)&&!engagementAccess(state,u,current,st)){
   let alternate=null,value=-Infinity;
-  for(const e of enemies)if(engagementAccess(state,u,e,st)){
+  for(const e of localTargetEnemies(state,u,enemies,st.range))if(engagementAccess(state,u,e,st)){
    const score=targetScoreDetails(state,u,e,enemies,context,false).total;if(score>value){alternate=e;value=score;}
   }
   if(alternate)return alternate;
  }
  let best=null,score=-Infinity;
  const old=current?targetScoreDetails(state,u,current,enemies,context,false):null;
- const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st));
+ const accessibleAlternative=current&&!clearLine(u,current,state.arena)&&localTargetEnemies(state,u,enemies,st.range).some(e=>e!==current&&engagementAccess(state,u,e,st));
  // Taunts, utility retargets and exposed recovery always remain exhaustive.
  const workload=['intent','action'].includes(stage)&&!exposedIdleUrgent(state,u)&&!(u.exposedEngagement?.until>state.time)&&!(u.tauntedUntil>state.time)?workloadPolicy(state,u):null;
  const finalists=shortlistTargets(state,u,enemies,context,workload);
@@ -250,7 +235,7 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
  if(((state.tick+u.id+offset)%interval+interval)%interval===0)return true;
  // Do not defer a legal attack merely to keep a stale inaccessible target.
  const st=stats(u);
- if(!u.attack&&u.cd<=0&&!engagementAccess(state,u,current,st)&&enemies.some(e=>e!==current&&engagementAccess(state,u,e,st)))return true;
+ if(!u.attack&&u.cd<=0&&!engagementAccess(state,u,current,st)&&localTargetEnemies(state,u,enemies,st.range).some(e=>e!==current&&engagementAccess(state,u,e,st)))return true;
  return false;
 }
 

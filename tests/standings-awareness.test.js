@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createMatch,assign,skipDraft,draftPool,catalog,sampleOffer} from '../src/headless.js';
 import {spawn,placementRisk} from '../src/engine/round.js';
 import {standingsFeatures,targetScoreDetails} from '../src/engine/targeting.js';
+import {createStandingEvaluator} from '../src/engine/target-standings.js';
 import {draftContext,standingsDraftParts} from '../src/draft-policy.js';
 
 function fixture(){
@@ -64,4 +65,19 @@ test('voluntary skips preserve offers and squads, advance once, and can complete
  while(m.phase==='draft')skipDraft(m,m.draft.order[m.draft.turn]);
  assert.equal(m.phase,'combat');assert.deepEqual(m.players,players);assert.deepEqual(m.draft.pool,pool);
  assert.equal(m.draft.picks.length,4);assert.ok(m.draft.picks.every(p=>p.skipped&&p.uid===null));
+});
+
+
+test('selection standings evaluator matches exhaustive owner scores with dead units and summons',()=>{
+ const {s,u,low,high,mid}=fixture();
+ for(const [i,a] of [low,high,mid].entries()){
+  s.units.push({...structuredClone(a),id:100+i,hp:i?0:a.hp*.33});
+  s.units.push({...structuredClone(a),id:200+i,hp:a.hp*.7,summonedBy:a.id});
+ }
+ s.players[2].hp=0; high.hp=0;
+ for(const keys of [[1,0,0],[0,1,0],[0,0,1],[1,1,1]]){
+  [u.chassis.weights.matchElimination,u.chassis.weights.roundElimination,u.chassis.weights.underdog]=keys;
+  const evaluate=createStandingEvaluator(s,u);
+  for(const a of s.units)assert.deepEqual(evaluate(a),standingsFeatures(s,u,a));
+ }
 });

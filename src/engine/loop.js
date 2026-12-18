@@ -46,17 +46,20 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
  const intentPerception=createPerceptionIndex(state,{phaseLocal:state.actionPerceptionMode!=='exhaustive'});
- for(const unit of state.units){
+ const intentTargets=state.targetNeighborhood!==false?createActionMovementIndex(state):null;
+ liveGeometry?.beginIntent();
+ try{for(const unit of state.units){
   if(unit.hp<=0)continue;
   const intel=workloadPolicy(state,unit)?intentIntel:null;
   const opponents=intel&&!state.exploration?intel.opponents(unit):perceivedOpponents(state,unit,intentPerception);
+  intentTargets?.actor(unit);intentTargets?.opponents(unit,opponents);
   const target=opponents.length?(isShambler(unit)?shamblerTarget(state,unit,opponents):chooseTarget(state,unit,opponents,'intent',intentGeometry,intel)):null;
   unit.focus=target?.id??null;
   if(inStasis(state,unit)||unit.cast||unit.ricochetStunUntil>state.time){unit.intent={x:0,y:0};continue;}
   const prior=unit.moveDecision||{x:0,y:0};
   const norm=Math.hypot(prior.x,prior.y);
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
- }
+ }}finally{intentTargets?.close();liveGeometry?.endIntent();}
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
 const actionPerception=createActionPerceptionIndex(state,intentPerception);
 const actionMovement=createActionMovementIndex(state);

@@ -1,10 +1,10 @@
-import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-local-movement-6111';
-import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-local-movement-6111';
-import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-local-movement-6111';
-import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-local-movement-6111';
-import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-local-movement-6111';
-import {segment} from './interpolation.js?v=2026-12-18-local-movement-6111';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-local-movement-6111';
+import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-target-efficiency-6112';
+import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-target-efficiency-6112';
+import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-target-efficiency-6112';
+import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-target-efficiency-6112';
+import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-target-efficiency-6112';
+import {segment} from './interpolation.js?v=2026-12-18-target-efficiency-6112';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-target-efficiency-6112';
 // Cosmetic paired attacks: only a real attack beginning after the corresponding
 // movement event can select one. A release never advances the simulation clock.
 export const ARMORY_MOVEMENT_ATTACKS=Object.freeze(['dash','flank','backstep']);

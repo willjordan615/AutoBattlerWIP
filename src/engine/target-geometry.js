@@ -1,5 +1,6 @@
 // Position-only facts, scoped to one target selection or the pre-movement
 // intent pass. Callers must discard the context before positions or HP change.
+import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 
@@ -57,7 +58,7 @@ export function createTargetGeometry(state,shared=false){
 
 // Live engagement watch: zero-contribution enemies need no sight query.
 export function engagementWatchPressure(state,u,enemies){
- return enemies.reduce((sum,e)=>{
+ return localTargetEnemies(state,u,enemies,30,'threat').reduce((sum,e)=>{
   const es=stats(e),reach=es.range+30;
   // Outside this finite positive reach the exact contribution is zero.
   // Keep nonfinite/exceptional rows on the original arithmetic path.

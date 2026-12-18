@@ -1,4 +1,4 @@
-import {resizeBacking} from './render-surface.js?v=2026-12-18-local-movement-6111';
+import {resizeBacking} from './render-surface.js?v=2026-12-18-target-efficiency-6112';
 // Static, presentation-only staging of the confirmed local roster.
 // Not a prediction of combat positions; no simulation RNG or mutable match state.
 import {ARENAS} from '../simulation.js?v=engine-360-r16';

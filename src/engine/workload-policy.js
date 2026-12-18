@@ -1,6 +1,7 @@
 // Shared workload policies. Balanced is the selected default at tick entry;
 // other variants remain research controls. Never derive policy from device speed,
 // frame rate, or wall time.
+import {localTargetEnemies,nearbyTargetBodies} from './target-neighborhood.js?v=engine-360-r16';
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {batchedFinalists} from './batched-target-plan.js';
@@ -50,28 +51,43 @@ export function createIntentIntel(state){
   statsFor(u){if(!statRows.has(u))statRows.set(u,stats(u));return statRows.get(u);}
  };
 }
-function cheapRank(state,u,e,context,d,ratio,es){
+// Capture only observer-invariant terms; candidate focus, HP, cooldown and
+// intent remain live. The common neutral, solo policy avoids zero-weight
+// work, but exceptional nonfinite inputs reach the original arithmetic.
+function createCheapRank(state,u,context){
  const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
-  const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
-  const efficiency=Math.max(0,Math.min(1,Math.max(1,st.damage-es.defense)/Math.max(1,st.damage)));
+ const range=st.range,damage=st.damage,den=Math.max(1,damage),falloff=Math.max(35,range*.5);
+ const wm=w.matchElimination||0,wr=w.roundElimination||0,wu=w.underdog||0,wk=w.kill||0,wd=w.damage||0,wt=w.threat||0,wx=w.distance||0,ws=w.safety||0,wp=w.protection||0,wf=w.preferredRange||0,wi=w.independent||0,wo=w.opportunist||0,wy=w.pursuer||0,wc=w.challenger||0;
+ const simple=context.neutralStandings===true&&!allies.length&&!allyIds.size&&!wm&&!wr&&!wu&&!wi&&!wo&&!wy&&!wc&&Number.isFinite(wp);
+ const standard=(e,d,ratio,es,access,efficiency)=>{
   const standing=context.standingFor(e);
-  return (w.matchElimination||0)*standing.matchElimination+(w.roundElimination||0)*standing.roundElimination+(w.underdog||0)*standing.underdog+(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
-   +(w.threat||0)*(es.damage/30+(e.focus===u.id?.5:0))
-   +(w.distance||0)*(1-d/500)+(w.safety||0)*d/500
-   +(w.protection||0)*Number(allyIds.has(e.focus))
-   +(w.preferredRange||0)*(1-Math.abs(d-st.range)/500)
-   +(w.independent||0)*Number(allies.length>0&&!allyFocus.has(e.id))
-   +(w.opportunist||0)*Math.max(0,Math.min(1,(e.cd||0)/Math.max(.1,es.rate)))
-   +(w.pursuer||0)*(e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)))
-   +(w.challenger||0)*ratio+(u.focus===e.id?.2:0);
+  return wm*standing.matchElimination+wr*standing.roundElimination+wu*standing.underdog+wk*(1-ratio)+wd*access*(.75+.25*efficiency)
+   +wt*(es.damage/30+(e.focus===u.id?.5:0))+wx*(1-d/500)+ws*d/500
+   +wp*Number(allyIds.has(e.focus))+wf*(1-Math.abs(d-range)/500)
+   +wi*Number(allies.length>0&&!allyFocus.has(e.id))+wo*Math.max(0,Math.min(1,(e.cd||0)/Math.max(.1,es.rate)))
+   +wy*(e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)))
+   +wc*ratio+(u.focus===e.id?.2:0);
+ };
+ return (e,d,ratio,es)=>{
+  const access=d<=range?.40:.40*.20/.65*Math.max(0,1-(d-range)/falloff);
+  const efficiency=Math.max(0,Math.min(1,Math.max(1,damage-es.defense)/den));
+  // Omitted zero-weight features must be finite, including the dot product
+  // and cooldown division. For arbitrary custom inputs keep the full scorer.
+  if(simple&&d<=1e12&&Number.isFinite(ratio)&&Number.isFinite(es.rate)&&Number.isFinite(e.cd||0)&&
+   Math.abs(e.intent?.x||0)<=1e12&&Math.abs(e.intent?.y||0)<=1e12){
+   return 0+wk*(1-ratio)+wd*access*(.75+.25*efficiency)+wt*(es.damage/30+(e.focus===u.id?.5:0))
+    +wx*(1-d/500)+ws*d/500+wf*(1-Math.abs(d-range)/500)+(u.focus===e.id?.2:0);
+  }
+  return standard(e,d,ratio,es,access,efficiency);
+ };
 }
 // Cheap first-stage ranking is approximate, not a mathematical upper bound.
 // Preserve global perception, current target, nearest, wounded, owner variety,
 // and actual available attacks; all finalists use the original full scorer.
 export function shortlistTargets(state,u,enemies,context,policy){
  if(!policy||enemies.length<=policy.shortlist)return enemies;
- const {st}=context;
- const planned=batchedFinalists(state,u,enemies,context,policy,(e,d)=>cheapRank(state,u,e,context,d,Math.max(0,Math.min(1,e.hp/e.maxHp)),context.statsFor(e)));
+ const {st}=context,rankOf=createCheapRank(state,u,context);
+ const planned=batchedFinalists(state,u,enemies,context,policy,(e,d)=>rankOf(e,d,Math.max(0,Math.min(1,e.hp/e.maxHp)),context.statsFor(e)));
  if(planned){workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',planned.length);return planned;}
  const bestRows=[],accessibleRows=[];
  const order=(a,b)=>b.score-a.score||a.i-b.i;
@@ -85,15 +101,16 @@ export function shortlistTargets(state,u,enemies,context,policy){
  let nearest=null,wounded=null,current=null;
  for(let i=0;i<enemies.length;i++){
   const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  const score=cheapRank(state,u,e,context,d,ratio,es);
+  const score=rankOf(e,d,ratio,es);
   // A nonfinite rank is not safely comparable: fall back to exhaustive.
   if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
   // Avoid allocating rank rows for candidates that cannot improve any slot.
-  const better=(other)=>!other||score>other.score; // original ordinal wins ties
-  const rank=better(bestRows[policy.shortlist-1]);
-  const accessRank=d<=st.range&&better(accessibleRows[1]);
-  const ownerRank=e.owner===firstOwner?.e.owner?better(firstOwner):better(secondOwner);
-  const isCurrent=e.id===u.focus&&better(current),isNearest=!nearest||d<nearest.d,isWounded=!wounded||ratio<wounded.ratio;
+  // Strict comparisons preserve the earlier ordinal on every tie.
+  const fill=bestRows[policy.shortlist-1],accessSlot=accessibleRows[1],ownerSlot=e.owner===firstOwner?.e.owner?firstOwner:secondOwner;
+  const rank=!fill||score>fill.score;
+  const accessRank=d<=st.range&&(!accessSlot||score>accessSlot.score);
+  const ownerRank=!ownerSlot||score>ownerSlot.score;
+  const isCurrent=e.id===u.focus&&(!current||score>current.score),isNearest=!nearest||d<nearest.d,isWounded=!wounded||ratio<wounded.ratio;
   if(!rank&&!accessRank&&!ownerRank&&!isCurrent&&!isNearest&&!isWounded)continue;
   const row={e,i,d,ratio,score};
   if(isCurrent)current=row;
@@ -103,7 +120,7 @@ export function shortlistTargets(state,u,enemies,context,policy){
   if(accessRank&&attackLine(u,e,state.arena,st))insert(accessibleRows,row,2);
   if(ownerRank){
    if(e.owner===firstOwner?.e.owner)firstOwner=row;
-   else if(better(firstOwner)){secondOwner=firstOwner;firstOwner=row;}
+   else if(!firstOwner||score>firstOwner.score){secondOwner=firstOwner;firstOwner=row;}
    else secondOwner=row;
   }
  }
@@ -126,11 +143,11 @@ export function quietApproach(state,u,target,st,enemies,risk,policy){
    u.revisedMobilityAt===state.time||risk>policy.risk||distance(u,target)<=st.range+30||
    !attackLine(u,target,state.arena,st))return false;
  const radius=radiusOf(u);
- for(const a of state.units)if(a!==u&&a.hp>0){
+ for(const a of nearbyTargetBodies(state,u,radius+18))if(a!==u&&a.hp>0){
   const limit=radius+radiusOf(a)+18;
   if(Math.abs(u.x-a.x)<limit&&Math.abs(u.y-a.y)<limit&&distance(u,a)<limit)return false;
  }
- for(const e of enemies){
+ for(const e of localTargetEnemies(state,u,enemies,35,'threat')){
   const es=stats(e);
   const limit=es.range+35;
   if(Math.abs(u.x-e.x)<=limit&&Math.abs(u.y-e.y)<=limit&&distance(u,e)<=limit)return false;

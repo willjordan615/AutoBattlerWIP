@@ -9,9 +9,11 @@ export function meleeAttackTargets(state,u,angle,st,actors=state.units){
  const lanes=Array.from({length:laneCount},(_,i)=>angle+(i===0?0:(i%2?1:-1)*Math.ceil(i/2)*laneSpacing));
  const candidates=[];
  for(const enemy of actors){
-  if(enemy.owner===u.owner||enemy.hp<=0||enemy.stasisUntil>state.time||!clearLine(u,enemy,state.arena))continue;
-  const d=distance(u,enemy),reach=st.range+st.area*9+radiusOf(enemy);
-  if(d>reach||d<1e-7)continue;
+  if(enemy.owner===u.owner||enemy.hp<=0||enemy.stasisUntil>state.time)continue;
+  const reach=st.range+st.area*9+radiusOf(enemy);
+  if(Math.abs(u.x-enemy.x)>reach+1||Math.abs(u.y-enemy.y)>reach+1)continue;
+  const d=distance(u,enemy);
+  if(d>reach||d<1e-7||!clearLine(u,enemy,state.arena))continue;
   const bearing=Math.atan2(enemy.y-u.y,enemy.x-u.x);
   const within=lanes.some(lane=>Math.abs(Math.atan2(Math.sin(bearing-lane),Math.cos(bearing-lane)))<=
    wide/2+Math.asin(Math.min(.98,radiusOf(enemy)/Math.max(1,d))));

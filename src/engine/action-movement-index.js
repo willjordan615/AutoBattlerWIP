@@ -1,4 +1,4 @@
-// Action-phase broad phase for exact local movement evaluations. Only cell
+// Phase-scoped broad phase for exact local movement and target reach. Only cell
 // membership and conservative maximum reaches are shared across actors.
 // Scores, visibility, eligibility and the original ordinal order remain live.
 import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
@@ -22,7 +22,7 @@ export function createActionMovementIndex(state){
  }
  const verify=state.actionMovementIndex==='verify';
  let units,members,ordinals,grid,xs,ys,current=null,enemies=null,enemySet=null,unknown=false,valid=true;
- let maxRadius,maxTravel,maxPosition,maxRisk,maxForecast,span;
+ let maxRadius,maxTravel,maxPosition,maxRisk,maxForecast,maxRange,span;
  const dirty=new Set(),indices=[];
  function facts(a,check=false){
   const st=stats(a),radius=radiusOf(a),speed=speedOf(a),intent=a.intent||{x:0,y:0};
@@ -32,22 +32,22 @@ export function createActionMovementIndex(state){
   const fx=clamp(a.x+intent.x*st.speed*.9,20+st.radius,arenaRight(state.arena)-st.radius);
   const fy=clamp(a.y+intent.y*st.speed*.9,20+st.radius,arenaBottom(state.arena)-st.radius);
   const forecast=Math.max(Math.abs(fx-a.x),Math.abs(fy-a.y));
-  const finite=safePoint(a)&&[radius,travel,position,risk,forecast,st.damage].every(safe);
+  const finite=safePoint(a)&&radius>=0&&st.range>=0&&[radius,travel,position,risk,forecast,st.damage,st.range].every(safe);
   if(check){
-   if(!finite||radius>maxRadius||travel>maxTravel||position>maxPosition||risk>maxRisk||forecast>maxForecast)
+   if(!finite||radius>maxRadius||travel>maxTravel||position>maxPosition||risk>maxRisk||forecast>maxForecast||st.range>maxRange)
     throw Error('Untracked movement-index bounds at tick '+state.tick+' actor '+a.id);
    return;
   }
   if(!finite)valid=false;
   else {
    maxRadius=Math.max(maxRadius,radius);maxTravel=Math.max(maxTravel,travel);
-   maxPosition=Math.max(maxPosition,position);maxRisk=Math.max(maxRisk,risk);maxForecast=Math.max(maxForecast,forecast);
+   maxPosition=Math.max(maxPosition,position);maxRisk=Math.max(maxRisk,risk);maxForecast=Math.max(maxForecast,forecast);maxRange=Math.max(maxRange,st.range);
   }
  }
  function rebuild(){
   units=state.units;members=units.slice();ordinals=new Map(members.map((a,i)=>[a,i]));
   xs=members.map(a=>a.x);ys=members.map(a=>a.y);
-  valid=true;maxRadius=maxTravel=maxPosition=maxRisk=maxForecast=0;
+  valid=true;maxRadius=maxTravel=maxPosition=maxRisk=maxForecast=maxRange=0;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
   for(const a of members){facts(a);x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);y0=Math.min(y0,a.y);y1=Math.max(y1,a.y);}
   span=Math.max(x1-x0,y1-y0);
@@ -75,6 +75,7 @@ export function createActionMovementIndex(state){
   if(!valid||!grid)return null;
   let reach=kind==='clearance'?span+maxRadius+maxTravel*seconds:
    kind==='position'?Math.max(span,maxPosition)+maxTravel*.45+seconds:
+   kind==='local'?span:kind==='threat'?span+maxRange:kind==='contact'?span+maxRadius:
    maxRisk+maxForecast+span;
   // Covers conservative axis rounding and grid boundaries. All callers still
   // perform their original exact geometry, distances and summation.
@@ -96,7 +97,8 @@ export function createActionMovementIndex(state){
    return u===current&&list===enemies&&list.length>=48&&(verify||span>=Math.max(720,3*(maxRisk+maxForecast)));
   },
   enemyCandidates(u,list,point,span,seconds,kind){
-   if(!frame.hasEnemies(u,list))return null;
+   const local=kind==='local'||kind==='threat'||kind==='contact';
+   if(local?u!==current||list!==enemies||list.length<48:!frame.hasEnemies(u,list))return null;
    const rows=candidates(u,point,span,seconds,kind);
    if(!rows||rows.length>=list.length*.82)return null;
    enemySet??=new Set(list);

@@ -1,4 +1,4 @@
-import {key} from '../math.js?v=2026-12-18-local-movement-6111';
+import {key} from '../math.js?v=2026-12-18-target-efficiency-6112';
 export const actionPoses=Object.freeze([
   key('idle',0,0,0,{weaponAngle:2.38}),
   key('step',-.20,.10,.035,{upperX:3,upperY:1,headAngle:-.035,clothAngle:-.08,nearLegLift:12,nearLegAngle:-.23,nearLegX:5,farLegX:-3,legs:5,nearShape:'step',farShape:'step',weaponAngle:2.1}),

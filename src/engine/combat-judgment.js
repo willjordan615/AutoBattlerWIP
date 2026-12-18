@@ -1,6 +1,7 @@
 // Live, bounded intervention when ordinary preference ranking would waste an
 // attack window. Drafted preferences still select the pursuit target; taunt,
 // casts, movement locks and actual attack/collision resolution remain sovereign.
+import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {distance,attackLine,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {radiusOf,PROJECTILE_RADIUS,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
@@ -38,7 +39,7 @@ function threatValue(state,u,e,es,d,defense){
 }
 function contactCandidates(state,u,st,enemies){
  const radius=st.range+Math.max(st.area*9,st.area*3+PROJECTILE_RADIUS);
- return enemies.filter(e=>{
+ return localTargetEnemies(state,u,enemies,radius,'contact').filter(e=>{
   const bound=radius+radiusOf(e)+1;
   return live(state,u,e)&&Math.abs(e.x-u.x)<=bound&&Math.abs(e.y-u.y)<=bound;
  });
@@ -69,7 +70,7 @@ export function attackOpportunityTarget(state,u,selected,enemies,stage){
   if(i<n){rows.splice(i,0,row);if(rows.length>n)rows.pop();}
  };
  let selectedFinish=false;
- for(const e of enemies){
+ for(const e of localTargetEnemies(state,u,enemies,st.range)){
   if(access&&e.hp>st.damage||!currentAttackAccess(state,u,e,st))continue;
   const es=stats(e),d=distance(u,e),finish=credibleFinish(state,u,e,st,es);
   if(access&&!finish)continue;
@@ -117,5 +118,5 @@ export function recordReadySelection(state,u,selected,enemies,counts){
  if(u.attack||u.cast||u.cd>0||u.tauntedUntil>state.time||u.disengageUntil>state.time||u.followthroughCommit?.until>state.time)return;
  const st=stats(u);
  if(currentAttackAccess(state,u,selected,st))counts.readySelectedAccess=(counts.readySelectedAccess||0)+1;
- else if(enemies.some(e=>currentAttackAccess(state,u,e,st)))counts.readyAlternateOnly=(counts.readyAlternateOnly||0)+1;
+ else if(localTargetEnemies(state,u,enemies,st.range).some(e=>currentAttackAccess(state,u,e,st)))counts.readyAlternateOnly=(counts.readyAlternateOnly||0)+1;
 }
