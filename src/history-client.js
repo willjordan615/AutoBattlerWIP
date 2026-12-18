@@ -1,6 +1,6 @@
 import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
-import {loadGuest} from './guest-client.js?v=2026-12-18-adaptive-planning-616';
-import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-18-adaptive-planning-616';
+import {loadGuest} from './guest-client.js?v=2026-12-18-compiled-terrain-617';
+import {soloHistory,soloHistoryEnabled,setSoloHistory,loadSolo,clearSolo} from './solo-storage.js?v=2026-12-18-compiled-terrain-617';
 async function request(enabled){
  await loadGuest();
  const res=await fetch('./api/history',{method:enabled===undefined?'GET':'POST',...(enabled===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})}),cache:'no-store',signal:AbortSignal.timeout(10000)});

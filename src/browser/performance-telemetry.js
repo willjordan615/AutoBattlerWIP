@@ -1,7 +1,7 @@
 // Optional anonymous beta performance telemetry. No identifiers, cookies,
  // raw traces, device specs, battery status or browser memory fingerprinting.
-import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-adaptive-planning-616';
-const BUILD='2026-12-18-adaptive-planning-616';
+import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-compiled-terrain-617';
+const BUILD='2026-12-18-compiled-terrain-617';
 const SCENES=['menu','solo','quick','tutorial','codex','armory','dungeon'];
 const PRESETS=['saver','balanced','high','legacy'];
 export function performancePreference(){return telemetryPreference('performance');}
