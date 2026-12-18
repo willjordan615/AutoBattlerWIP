@@ -68,5 +68,5 @@ test('decomposed game controller files route to their affected browser suites',(
 });
 
 test('client GPU planner selects its focused browser compute parity gate',()=>{
- for(const file of ['src/browser/gpu-target-batch.js','src/browser/dungeon-target-planner.js','src/browser/dungeon-simulation-worker.js','src/engine/batched-target-plan.js'])assert.ok(selectBrowser([file]).browser.includes('dungeon-batched'));
+ for(const file of ['src/browser/gpu-target-batch.js','src/browser/gpu-movement-field.js','src/engine/batched-movement-field.js','src/browser/dungeon-target-planner.js','src/browser/dungeon-simulation-worker.js','src/engine/batched-target-plan.js'])assert.ok(selectBrowser([file]).browser.includes('dungeon-batched'));
 });

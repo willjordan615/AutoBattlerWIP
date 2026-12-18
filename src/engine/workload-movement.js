@@ -6,6 +6,7 @@ import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,b
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
+import {batchedPositionContext} from './batched-movement-sample.js';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
 export function chooseWorkloadMovement(args){
@@ -30,12 +31,22 @@ export function chooseWorkloadMovement(args){
  // Every candidate and legal lookahead lies inside this conservative square.
  const travel=Math.max(Math.abs(step),Math.abs(st.speed*.85),Math.abs(st.speed*.45));
  const shift=Math.max(Math.abs(clamp(u.x,20+r,arenaRight(arena)-r)-u.x),Math.abs(clamp(u.y,20+r,arenaBottom(arena)-r)-u.y));
- const scoped=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),encirclement);
- const positionContext=scoped.position,localEncirclement=scoped.encirclement;
+ // Emergency/recovery/blocked travel always receives the exact live scorer.
+ const field=args.field??null;
+ let scoped=null;
+ const live=()=>scoped??=boundMovementScoreContexts(u,st,Math.max(travel,shift),positionScoreContext(state,u,enemies),args.getEncirclement?args.getEncirclement():encirclement);
+ if(!field)live();
+ const facts=p=>field?.(p)??null;
+ const riskAt=(p,f)=>f?.risk??encirclementRisk(live().encirclement,p);
+ const scoreAt=(p,d,old,risk,f)=>f?positionScore(state,u,target,p,st,enemies,null,batchedPositionContext,d,old,risk,f):
+  positionScore(state,u,target,p,st,enemies,live().encirclement,live().position,d,old,risk);
+ const planningRisk=currentRisk;
+ const referenceRisk=()=>field&&args.getLiveRisk?args.getLiveRisk():currentRisk;
  // Extra candidate bookkeeping pays off only for larger threat sets.
  const shareFacts=enemies.length>=48;
  const targetDistance=distance(u,target),recoveryDistance=recovering?distance(u,u.terrainRecovery):0;
- const clearance=clearanceContext(state,u);
+ let liveClearance=null;const clearance=(p,t)=>(liveClearance??=clearanceContext(state,u))(p,t);
+ if(!field)liveClearance=clearanceContext(state,u);
  const audit=state.decisionAudit;
  const trace=audit&&state.tick%(audit.interval||15)===0?[]:null;
  // When progress has failed, compare a short legal destination rather than
@@ -47,9 +58,9 @@ export function chooseWorkloadMovement(args){
   const qDistance=shareFacts&&q===p?pDistance:distance(q,target);
   const gain=(targetDistance-qDistance)/Math.max(1,st.speed*.45);
   const sight=attackLine(q,target,arena,st)&&terrainBlocked?.6:0;
-  const qRisk=shareFacts&&q===p?pRisk:encirclementRisk(localEncirclement,q);
-  const safetyCost=Math.max(0,qRisk-currentRisk)*Math.min(2,safety);
-  const tacticalDelta=shareFacts?(q===p?localScore-localScore:positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext,qDistance,targetDistance,qRisk)-localScore):positionScore(state,u,target,q,st,enemies,localEncirclement,positionContext)-localScore;
+  const qField=facts(q),qRisk=shareFacts&&q===p?pRisk:riskAt(q,qField);
+  const safetyCost=Math.max(0,qRisk-(qField?planningRisk:referenceRisk()))*Math.min(2,safety);
+  const tacticalDelta=shareFacts?(q===p?localScore-localScore:scoreAt(q,qDistance,targetDistance,qRisk,qField)-localScore):scoreAt(q,undefined,undefined,undefined,qField)-localScore;
   const traffic=clearance(q,.35)*.008;
   return Math.min(1.1,frustration*.35)*(gain+sight-safetyCost-traffic+Math.min(.6,Math.max(-1.5,tacticalDelta*.4)));
  };
@@ -59,21 +70,22 @@ export function chooseWorkloadMovement(args){
   evaluated?.add(index);
   if((dir.x||dir.y)&&!valid(dir))return;
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
-  const pressure=clearance(p,dt*.8);
+  const pField=facts(p);
+  const pressure=pField?.crowd??clearance(p,dt*.8);
   const pDistance=distance(p,target),progress=targetDistance-pDistance;
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.
-  let projectedRisk=currentRisk,pRisk;
-  if(encirclement&&(dir.x||dir.y)){
+  let projectedRisk=pField?planningRisk:referenceRisk(),pRisk,projectedField=pField;
+  if((encirclement||field&&safety>0)&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
-   if(movementLine(u,look,arena,r))projectedRisk=encirclementRisk(localEncirclement,look);
-   else projectedRisk=pRisk=encirclementRisk(localEncirclement,p);
+   if(movementLine(u,look,arena,r)){projectedField=facts(look);projectedRisk=riskAt(look,projectedField);}
+   else projectedRisk=pRisk=riskAt(p,pField);
   }
-  if(shareFacts)pRisk??=encirclementRisk(localEncirclement,p);
-  const localScore=shareFacts?positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext,pDistance,targetDistance,pRisk):positionScore(state,u,target,p,st,enemies,localEncirclement,positionContext);
+  if(shareFacts||pField)pRisk??=riskAt(p,pField);
+  const localScore=shareFacts||pField?scoreAt(p,pDistance,targetDistance,pRisk,pField):scoreAt(p,undefined,undefined,undefined,null);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)
-   +3.5*safety*(currentRisk-projectedRisk)
+   +3.5*safety*((projectedField?planningRisk:referenceRisk())-projectedRisk)
     +(recovering?.6*(distance(p,u.terrainRecovery)-recoveryDistance):0)
     +viabilityLookahead(dir,p,localScore,pDistance,pRisk);
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});

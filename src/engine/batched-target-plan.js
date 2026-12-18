@@ -67,10 +67,11 @@ export function cpuTargetBatch(frame){
  }
  return out;
 }
-export function installTargetBatch(state,frame,result){
+export function installTargetBatch(state,frame,result,fieldResult=null){
  if(frame.tick!==state.tick+1||result.length!==frame.n*OUTPUT_STRIDE)return null;
- const plan={...frame,result,uses:0,fallbacks:0};plans.set(state,plan);return plan;
+ const plan={...frame,result,fieldResult,uses:0,fallbacks:0,fieldUses:0,fieldSweeps:0,fieldFallbacks:0,fieldSamples:0,eligibleCount:frame.units.reduce((n,_,i)=>n+frame.data[i*STRIDE+2],0)};plans.set(state,plan);return plan;
 }
+export function currentTargetBatch(state){return plans.get(state);}
 export function clearTargetBatch(state){plans.delete(state);}
 
 // Keep real attack alternatives, current target, nearest and wounded live. Missing/new roster

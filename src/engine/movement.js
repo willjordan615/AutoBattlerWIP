@@ -18,6 +18,8 @@ import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {deliberateManeuver,maneuverProfile} from './deliberate-maneuver.js?v=engine-360-r16';
 import {chooseLocalMovement} from './local-movement.js?v=engine-360-r16';
 import {chooseWorkloadMovement} from './workload-movement.js?v=engine-360-r16';
+import {currentTargetBatch} from './batched-target-plan.js';
+import {movementFieldSampler} from './batched-movement-sample.js';
 import {workloadPolicy} from './workload-policy.js?v=engine-360-r16';
 export {deliberateManeuver} from './deliberate-maneuver.js?v=engine-360-r16';
 
@@ -27,7 +29,13 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;
  const clearance=recoverClearance(state,u,step);
  if(clearance&&!u.attack){u.navigation=null;u.assistedRoute=null;return clearance;}
- const encirclement=encirclementContext(state,u,enemies),currentRisk=encirclementRisk(encirclement,u),safety=u.chassis.weights.safety||0;
+ const experimental=!!currentTargetBatch(state)?.fieldResult,safety=u.chassis.weights.safety||0;
+ let encirclement,liveRisk,initialized=false;
+ const getEncirclement=()=>{if(!initialized){encirclement=encirclementContext(state,u,enemies);initialized=true;}return encirclement;};
+ const getLiveRisk=()=>liveRisk??=encirclementRisk(getEncirclement(),u);
+ // Baseline retains its original context construction and arithmetic timing.
+ // The full batch may avoid constructing it unless a live route/reaction needs it.
+ if(!experimental)getLiveRisk();
  // Recovery and environmental goals use the same movement tick as combat.
  const unified=unifiedObjectives(state);
  const objective=unified?selectObjective(state,u,target,st,enemies,state.exploration?.goals?.[u.id]):null;
@@ -68,7 +76,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const ally=cooperativeYield(state,u,waypoint,{kind:'combat',enemies});
   if(ally){
    const context=positionScoreContext(state,u,enemies);
-   const direction=combatYieldDirection(state,u,ally,st,dt,p=>positionScore(state,u,target,p,st,enemies,encirclement,context)-2*Math.max(0,encirclementRisk(encirclement,p)-currentRisk));
+   const direction=combatYieldDirection(state,u,ally,st,dt,p=>positionScore(state,u,target,p,st,enemies,getEncirclement(),context)-2*Math.max(0,encirclementRisk(getEncirclement(),p)-getLiveRisk()));
    if(direction){u.localEscape=null;u.navProgress=null;measure(state,u,'navigation','combatYieldFrames');return direction;}
   }
  }else u.combatYield=null;
@@ -77,7 +85,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  const exposed=!u.attack&&!engagementAccess(state,u,target,st)&&exposedAt(state,u,u,enemies);
  if(!exposed)u.exposedPosition=null;
  if(exposed&&(exposedIdleUrgent(state,u)||u.exposedPosition?.until>state.time)){
-  const dir=resolveExposedPosition(state,u,target,st,enemies,dt,encirclement);
+  const dir=resolveExposedPosition(state,u,target,st,enemies,dt,getEncirclement());
   if(dir){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return dir;}
  }
  if(u.localEscape&&u.localEscape.targetId!==undefined&&u.localEscape.targetId!==target.id)u.localEscape=null;
@@ -102,7 +110,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   }
  }
  // Do not choose a fresh support goal that exposes the fighter more than its current position.
- if(teamSupport&&safety*encirclementRisk(encirclement,teamSupport.point)>safety*currentRisk+.35)teamSupport=null;
+ if(teamSupport&&safety*encirclementRisk(getEncirclement(),teamSupport.point)>safety*getLiveRisk()+.35)teamSupport=null;
  // A direct attack position needs no terrain route. Tactical movement is free to
  // choose a preferred range, provided no terrain detour is being completed.
  if(nav&&!recovering&&!terrainBlocked&&distance(u,target)<=st.range){u.navigation=null;u.navProgress=null;nav=null;u.navNextPlanTime=state.time+.35}
@@ -150,7 +158,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const length=arena.terrain?.length?navigationCost(u,route,arena):route.reduce((sum,node,i)=>sum+distance(i?route[i-1]:u,node),0);
    // Distance is meaningful to avoid massive detours; a clear firing line
    // and tactical positioning still determine the final destination.
-   const score=positionScore(state,u,target,p,st,enemies,encirclement,context)-length*.008;
+   const score=positionScore(state,u,target,p,st,enemies,getEncirclement(),context)-length*.008;
    if(score>best){best=score;chosen={targetId:target.id,targetPosition:{x:target.x,y:target.y},destination:p,path:route}}
   }
   if(chosen){nav=chosen;u.navigation=nav;u.navProgress={time:state.time,best:remaining(nav),failures:0}}
@@ -180,7 +188,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
     const p={x:clamp(u.x+Math.cos(a)*Math.max(35,st.radius*3),20+r,arenaRight(arena)-r),
              y:clamp(u.y+Math.sin(a)*Math.max(35,st.radius*3),20+r,arenaBottom(arena)-r)};
     if(!terrainLayer(arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o))&&navigationPath(u,p,arena,r)?.length===1){
-     const score=positionScore(state,u,target,p,st,enemies,encirclement,context)-clearanceAt(p,.25)*.05-distance(p,target)*.012;
+     const score=positionScore(state,u,target,p,st,enemies,getEncirclement(),context)-clearanceAt(p,.25)*.05-distance(p,target)*.012;
      if(score>bestEscapeScore){bestEscapeScore=score;bestEscape=p;}
     }
    }
@@ -205,7 +213,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const forward=(distance(u,goal)-distance(p,goal))/Math.max(step,.001);
    const pressure=clearanceAt(p,dt*.8);
    // Keep forward movement dominant except when immediately colliding.
-   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,encirclement,context)*.02);
+   const score=forward*3-pressure*.07+(committed?0:positionScore(state,u,target,p,st,enemies,getEncirclement(),context)*.02);
    if(score>best){best=score;selected={...dir,score}}
   }
   return selected;
@@ -228,7 +236,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    const waypoint=route.path.find(p=>distance(u,p)>Math.max(7,step*1.5));
    u.supportingAlly=support.allyId;u.supportMode=support.mode;
    if(!waypoint||distance(u,goal)<Math.max(18,st.radius+10)){
-    if(exposed){const dir=resolveExposedPosition(state,u,target,st,enemies,dt,encirclement);if(dir){u.supportingAlly=null;u.supportMode=null;u.supportNavigation=null;return dir;}}
+    if(exposed){const dir=resolveExposedPosition(state,u,target,st,enemies,dt,getEncirclement());if(dir){u.supportingAlly=null;u.supportMode=null;u.supportNavigation=null;return dir;}}
     u.holdingPosition=true;u.navigation=null;u.navProgress=null;
     return {x:0,y:0};
    }
@@ -282,7 +290,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   const tempo=localProfile.tempo;
   if(u.attack&&!(tempo&&phase==='recovery')||u.tauntedUntil>state.time||u.disengageUntil>state.time||exposedIdleUrgent(state,u))u.tacticalManeuver=null;
   else if(!u.tacticalManeuver||state.time>=u.tacticalManeuver.until||u.tacticalManeuver.targetId!==target.id||tempo&&u.tacticalManeuver.phase!==phase){
-   const result=deliberateManeuver(state,u,target,st,enemies,encirclement);
+   const result=deliberateManeuver(state,u,target,st,enemies,experimental?getEncirclement:getEncirclement());
    u.tacticalManeuver={result,targetId:target.id,phase,until:state.time+(result?.mode==='retreat'?.20:.12)};
   }
   const maneuver=u.tacticalManeuver?.result;
@@ -294,7 +302,10 @@ export function chooseMovement(state,u,target,st,enemies,dt){
    return maneuver.direction;
   }
  }
- const args={state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed};
- if(workloadPolicy(state,u))return chooseWorkloadMovement(args);
+ const policy=workloadPolicy(state,u);
+ const field=experimental&&policy&&!exposed&&!recovering&&!terrainBlocked&&frustration<.65&&u.revisedMobilityAt!==state.time&&!state.decisionAudit?movementFieldSampler(state,u,st,enemies,target):null;
+ const currentRisk=field?.(u,true)?.risk??getLiveRisk();
+ const args={state,u,target,st,enemies,dt,arena,r,step,valid,encirclement:field?null:getEncirclement(),getEncirclement,getLiveRisk,field,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed};
+ if(policy)return chooseWorkloadMovement(args);
  return chooseLocalMovement(args);
 }

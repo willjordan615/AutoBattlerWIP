@@ -1,6 +1,8 @@
 // WebGPU compute only: a workgroup per fighter, 32 lanes scan all opponents,
 // then reduce to eight ranked IDs. No NxN readback.
 // Keep this integer contract synchronized with engine/batched-target-plan.js.
+import {MOVEMENT_SHADER} from './gpu-movement-field.js';
+import {FIELD_ROW,FIELD_VALUES,FIELD_SAMPLES} from '../engine/batched-movement-field.js';
 import {STRIDE,OUTPUT_STRIDE,MAX_ACTORS} from '../engine/batched-target-plan.js';
 
 export const TARGET_SHADER=`
@@ -77,40 +79,65 @@ fn main(@builtin(workgroup_id) group:vec3<u32>,@builtin(local_invocation_index) 
 }
 `;
 
-export async function createGpuTargetBatch(gpu=globalThis.navigator?.gpu){
+async function compile(device,code){
+ const module=device.createShaderModule({code});
+ const info=await module.getCompilationInfo();
+ if(info.messages.some(m=>m.type==='error'))throw Error(info.messages.filter(m=>m.type==='error').map(m=>m.message).join('; '));
+ return device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+}
+export async function createGpuTargetBatch(gpu=globalThis.navigator?.gpu,{movement=false}={}){
  if(!gpu)throw Error('WebGPU unavailable');
  const adapter=await gpu.requestAdapter({powerPreference:'high-performance'});
  if(!adapter)throw Error('No WebGPU adapter');
  const device=await adapter.requestDevice();
  let buffers=null,lost=false,disposed=false;
  device.lost.then(()=>{lost=true;});
- const destroyBuffers=()=>{if(buffers)for(const key of ['input','output','readback'])buffers[key].destroy();buffers=null;};
+ const destroyBuffers=()=>{if(buffers)for(const key of ['input','output','fieldInput','terrain','fieldOutput','readback'])buffers[key]?.destroy();buffers=null;};
  const dispose=()=>{disposed=true;destroyBuffers();device.destroy();};
  try{
-  const module=device.createShaderModule({code:TARGET_SHADER});
-  const info=await module.getCompilationInfo();
-  if(info.messages.some(m=>m.type==='error'))throw Error(info.messages.filter(m=>m.type==='error').map(m=>m.message).join('; '));
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+  const pipeline=await compile(device,TARGET_SHADER),fieldPipeline=movement?await compile(device,MOVEMENT_SHADER):null;
+  const storage=(size,usage)=>device.createBuffer({size,usage:GPUBufferUsage.STORAGE|usage});
+  const binding=(pipeline,resources)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))});
+  const dispatch=(encoder,pipeline,bind,n)=>{const pass=encoder.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(n);pass.end();};
   return {adapter:adapter.info?.isFallbackAdapter?'software/fallback':adapter.info?.architecture||'WebGPU',dispose,
    async compute(frame){
     if(lost||disposed)throw Error('WebGPU device lost or closed');
     if(frame.n>MAX_ACTORS||frame.n<=0||frame.data.length!==frame.n*STRIDE)throw Error('Invalid batch dimensions');
-    if(buffers?.n!==frame.n){
+    const field=fieldPipeline?frame.movement:null;
+    if(field&&(field.n!==frame.n||field.data.length!==frame.n*FIELD_ROW||field.rects.length%4!==0||field.rects.length>512))throw Error('Invalid movement field dimensions');
+    const terrainSize=field?(field.rects.length+1)*4:0;
+    if(buffers?.n!==frame.n||buffers?.terrainSize!==terrainSize){
      destroyBuffers();
-     const input=device.createBuffer({size:frame.data.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
-     const size=frame.n*OUTPUT_STRIDE*4,output=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
-     const readback=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-     buffers={n:frame.n,input,output,readback,size,bind:device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:input}},{binding:1,resource:{buffer:output}}]})};
+     const input=storage(frame.data.byteLength,GPUBufferUsage.COPY_DST),size=frame.n*OUTPUT_STRIDE*4,output=storage(size,GPUBufferUsage.COPY_SRC);
+     const fieldSize=field?frame.n*FIELD_SAMPLES*FIELD_VALUES*4:0;
+     const readback=device.createBuffer({size:size+fieldSize,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+     buffers={n:frame.n,terrainSize,input,output,readback,size,fieldSize,bind:binding(pipeline,[input,output])};
+     if(field){
+      const fieldInput=storage(field.data.byteLength,GPUBufferUsage.COPY_DST),terrain=storage(terrainSize,GPUBufferUsage.COPY_DST),fieldOutput=storage(fieldSize,GPUBufferUsage.COPY_SRC);
+      Object.assign(buffers,{fieldInput,terrain,fieldOutput,fieldBind:binding(fieldPipeline,[fieldInput,terrain,fieldOutput])});
+     }
     }
-    const {input,output,readback,size,bind}=buffers;
+    const {input,output,readback,size,bind,fieldSize}=buffers;
     device.pushErrorScope('validation');
     let result,error;
     try{
      device.queue.writeBuffer(input,0,frame.data);
-     const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();
-     pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(frame.n);pass.end();
-     encoder.copyBufferToBuffer(output,0,readback,0,size);device.queue.submit([encoder.finish()]);
-     await readback.mapAsync(GPUMapMode.READ);try{result=new Int32Array(readback.getMappedRange().slice(0));}finally{readback.unmap();}
+     const encoder=device.createCommandEncoder();
+     dispatch(encoder,pipeline,bind,frame.n);
+     encoder.copyBufferToBuffer(output,0,readback,0,size);
+     if(field){
+      const packedTerrain=new Int32Array(field.rects.length+1);packedTerrain[0]=field.rects.length/4;packedTerrain.set(field.rects,1);
+      device.queue.writeBuffer(buffers.fieldInput,0,field.data);device.queue.writeBuffer(buffers.terrain,0,packedTerrain);
+      dispatch(encoder,fieldPipeline,buffers.fieldBind,frame.n);
+      encoder.copyBufferToBuffer(buffers.fieldOutput,0,readback,size,fieldSize);
+     }
+     // One submission, one transfer/map for both kernels.
+     device.queue.submit([encoder.finish()]);
+     await readback.mapAsync(GPUMapMode.READ);
+     try{
+      const bytes=readback.getMappedRange().slice(0),targets=new Int32Array(bytes,0,size/4);
+      result=field?{targets,field:new Int32Array(bytes,size,fieldSize/4)}:targets;
+     }finally{readback.unmap();}
     }catch(e){error=e;}
     const validation=await device.popErrorScope();
     if(error||validation||lost)throw Error(error?.message||validation?.message||'WebGPU device lost');

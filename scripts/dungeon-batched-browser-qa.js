@@ -15,8 +15,9 @@ try{
  const kernel=await page.evaluate(async()=>{
   const {createCourse}=await import('/src/dungeon-course.js');
   const {packTargetFrame,cpuTargetBatch,STRIDE}=await import('/src/engine/batched-target-plan.js');
+  const {packMovementFrame,cpuMovementBatch,FIELD_ROW}=await import('/src/engine/batched-movement-field.js');
   const {createGpuTargetBatch}=await import('/src/browser/gpu-target-batch.js');
-  const gpu=await createGpuTargetBatch(),rows=[];
+  const gpu=await createGpuTargetBatch(undefined,{movement:true}),rows=[];
   try{
    for(const benchmark of ['ffa-concentrated','ffa-distributed'])for(const n of [36,100,1500]){
     const run=createCourse(8127,{worldPreset:'benchmark'+n,benchmark,utilities:true});
@@ -26,12 +27,19 @@ try{
     const before=performance.now(),actual=await gpu.compute(frame),gpuMs=performance.now()-before;
     const mismatch=actual.findIndex((v,i)=>v!==cpu[i]);
     rows.push({benchmark,n,cpuMs,gpuMs,mismatch,expected:cpu[mismatch],actual:actual[mismatch]});
+    frame.movement=packMovementFrame(run.battle,frame);if(!frame.movement)throw Error('Movement geometry ineligible');
+    const fieldStart=performance.now(),expectedField=cpuMovementBatch(frame.movement),fieldCpuMs=performance.now()-fieldStart;
+    const combinedStart=performance.now(),combined=await gpu.compute(frame),combinedGpuMs=performance.now()-combinedStart;
+    rows.push({benchmark,n,full:true,fieldCpuMs,combinedGpuMs,mismatch:combined.field.findIndex((v,i)=>v!==expectedField[i]),targetMismatch:combined.targets.findIndex((v,i)=>v!==cpu[i])});
     if(n===36){
      frame.data[STRIDE+2]=0;frame.data[2*STRIDE+2]=0;
      frame.data[3*STRIDE]=16000;frame.data[3*STRIDE+1]=16000;frame.data[4*STRIDE+3]=3;
      frame.data[3*STRIDE+13]=-2048;frame.data[4*STRIDE+20]=256;frame.data[3*STRIDE+10]=-512;
-     const expected=cpuTargetBatch(frame),edge=await gpu.compute(frame);
-     rows.push({benchmark,n,edge:true,mismatch:edge.findIndex((v,i)=>v!==expected[i])});
+     frame.movement.data[FIELD_ROW+2]=0;frame.movement.data[2*FIELD_ROW+15]=0;frame.movement.data[2*FIELD_ROW+2]=0;
+     // Exercise moving forecasts, stasis crowd pressure, and rectangle LOS.
+     frame.movement.data[3*FIELD_ROW+8]+=30;frame.movement.data[3*FIELD_ROW+10]+=48;
+     const expected=cpuTargetBatch(frame),edgeField=cpuMovementBatch(frame.movement),edge=await gpu.compute(frame);
+     rows.push({benchmark,n,edge:true,mismatch:edge.targets.findIndex((v,i)=>v!==expected[i]),fieldMismatch:edge.field.findIndex((v,i)=>v!==edgeField[i])});
     }
    }
    return {adapter:gpu.adapter,rows};
@@ -39,13 +47,13 @@ try{
  });
  console.log('BATCH_KERNEL '+JSON.stringify(kernel));
  await writeFile('qa-artifacts/kernel.json',JSON.stringify(kernel,null,2));
- assert.ok(kernel.rows.every(r=>r.mismatch===-1),'CPU/GPU candidate mismatch');
+ assert.ok(kernel.rows.every(r=>r.mismatch===-1&&(r.targetMismatch===undefined||r.targetMismatch===-1)&&(r.fieldMismatch===undefined||r.fieldMismatch===-1)),'CPU/GPU kernel mismatch');
  const rows=[];
  for(const benchmark of ['ffa-concentrated','ffa-distributed'])for(const n of [36,100,1500]){
   const data=await page.evaluate(async({benchmark,n})=>{
    const opts={worldPreset:'benchmark'+n,benchmark,workload:'balanced',utilities:true};
    const out=[];
-   for(const mode of ['worker','batch-cpu','batch-gpu']){
+   for(const mode of ['worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu']){
     const worker=new Worker('/src/browser/dungeon-simulation-worker.js',{type:'module'});
     const request=m=>new Promise((resolve,reject)=>{
      const timeout=setTimeout(()=>reject(Error('Worker diagnostic timed out: '+mode)),180000);
@@ -64,14 +72,16 @@ try{
      out.push({mode,n,benchmark,ticks,elapsed,tps:ticks*1000/elapsed,stepP95:last.p95,snapshotP95:last.snapshotP95,planner:last.planner,actualTicks:last.battle.tick,state,activity:last.meta.summary.benchmarkMetrics});
     }finally{worker.terminate();}
    }
-   const equal=out[1].state===out[2].state;for(const row of out)delete row.state;
-   return {rows:out,equal};
+   const equal=out[1].state===out[2].state,fullEqual=out[3].state===out[4].state;for(const row of out)delete row.state;
+   return {rows:out,equal,fullEqual};
   },{benchmark,n});
   rows.push(data);console.log('BATCH_ENGINE '+JSON.stringify(data));await writeFile('qa-artifacts/engine.json',JSON.stringify(rows,null,2));
-  assert.ok(data.equal,'CPU batch and GPU batch combat differ');
+  assert.ok(data.equal&&data.fullEqual,'CPU batch and GPU batch combat differ');
   for(const row of data.rows){assert.equal(row.actualTicks,row.ticks+1);assert.equal(row.activity.actors,n);}
   assert.equal(data.rows[1].planner.backend,'batch-cpu');assert.equal(data.rows[2].planner.backend,'webgpu');
   assert.ok(data.rows[1].planner.uses>0&&data.rows[2].planner.uses>0);
+  assert.equal(data.rows[3].planner.backend,'batch-full-cpu');assert.equal(data.rows[4].planner.backend,'webgpu-full');
+  assert.ok(data.rows[3].planner.fieldSweeps>0&&data.rows[4].planner.fieldSweeps>0);
  }
  await page.goto(fixture.url+'/dungeon-lab.html');
  await page.waitForSelector('#execution');
@@ -79,11 +89,11 @@ try{
  await page.locator('#worldPreset').selectOption('benchmark100');
  await page.locator('#activeBenchmark').selectOption('ffa-distributed');
  await page.locator('#workload').selectOption('balanced');
- await page.locator('#execution').selectOption('batch-gpu');
+ await page.locator('#execution').selectOption('batch-full-gpu');
  await page.locator('#jump').click();
  const field=page.locator('#field');
- await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='webgpu'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
- assert.equal(await field.getAttribute('data-execution'),'batch-gpu');
+ await page.waitForFunction(()=>document.querySelector('#field').dataset.plannerBackend==='webgpu-full'&&Number(document.querySelector('#field').dataset.workerTick)>2,null,{timeout:60000});
+ assert.equal(await field.getAttribute('data-execution'),'batch-full-gpu');
  await page.locator('#pause').click();
  await page.waitForTimeout(1000);const frozen=await field.getAttribute('data-worker-tick');
  await page.waitForTimeout(1000);assert.equal(await field.getAttribute('data-worker-tick'),frozen);

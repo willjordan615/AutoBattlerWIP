@@ -36,7 +36,8 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
   return sum+Math.max(exposure(f.e,gap),exposure(f.p,future)*.8)*readiness*
    clamp(Math.max(1,f.st.damage-st.defense)/Math.max(1,u.hp)*4,.15,2);
  },0);
- const pressure=pressureAt(u),risk=encirclementRisk(encirclement,u);
+ const context=typeof encirclement==='function'?encirclement():encirclement;
+ const pressure=pressureAt(u),risk=encirclementRisk(context,u);
  const targetForecast=foes.find(f=>f.e===target);
  const forecastGap=targetForecast?distance(u,targetForecast.p):d;
  const approaching=!access&&d<=st.range+Math.max(25,es.speed*horizon)&&
@@ -66,7 +67,7 @@ export function deliberateManeuver(state,u,target,st,enemies,encirclement=encirc
   const a=base+i*Math.PI/6,dir={x:Math.cos(a),y:Math.sin(a)};
   const p={x:u.x+dir.x*length,y:u.y+dir.y*length};
   if(p.x<20+r||p.x>arenaRight(state.arena)-r||p.y<20+r||p.y>arenaBottom(state.arena)-r||!physicalLineClear(u,p,arena,r,true))continue;
-  const threat=pressureAt(p),nextRisk=encirclementRisk(encirclement,p);
+  const threat=pressureAt(p),nextRisk=encirclementRisk(context,p);
   const relief=pressure-threat+1.2*(risk-nextRisk);
   if(relief<(profile.tempo?.38:.25)||nextRisk>risk+.08)continue;
   const gap=distance(p,targetForecast?.p||target);
