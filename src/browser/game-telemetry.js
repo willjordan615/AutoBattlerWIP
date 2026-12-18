@@ -1,7 +1,7 @@
 // Own consent controls, anonymous analytics and first-use notice; no match mutations.
-import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-18-combat-judgment-619';
-import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-combat-judgment-619';
-import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-18-combat-judgment-619';
+import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-18-utility-efficiency-6110';
+import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-utility-efficiency-6110';
+import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-18-utility-efficiency-6110';
 export function createGameTelemetry({$,getActivity,getOnline,scenePending,isArmoryBusy,discoverQuick,syncWake}){
  const analytics=createPlayAnalytics();
  const draftStatsPreference=()=>telemetryPreference('draft');

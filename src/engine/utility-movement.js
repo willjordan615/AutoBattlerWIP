@@ -7,7 +7,7 @@ import {stats} from './stats.js?v=engine-360-r16';
 import {utilityRechargeSeconds} from './tactical-appraisal.js?v=engine-360-r16';
 import {opportunitiesEnabled,conservativeOpportunities} from './opportunity-recognition.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
-import {positionScore} from './positioning.js?v=engine-360-r16';
+import {positionScore,positionScoreContext,encirclementContext} from './positioning.js?v=engine-360-r16';
 import {timingMode,evaluateUtilityWindow,timingCooldown,legalBalancedLanding} from './utility-timing.js?v=engine-360-r16';
 import {revisedMode,flankDestinations,dashEscapeDestinations,resetUtilityRoute} from './utility-revisions.js?v=engine-360-r16';
 
@@ -23,7 +23,14 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
  if(!['dash','backstep','flank','intercept'].some(k=>st[k]&&ready(k)&&timingMode(state,u,k)!=='off'))return false;
  const recognition=opportunitiesEnabled(state,u,'mobility'),beforeAttack=recognition&&context.opportunityBeforeAttack;
  if(beforeAttack&&(!st.flank||!ready('flank')||timingMode(state,u,'flank')!=='balanced'||target.hp<=Math.max(1,st.damage-stats(target).defense)))return false;
- const base=positionScore(state,u,target,u,st,enemies);
+ // All offers are scored before any displacement. Build the static forecast
+ // once, and defer the baseline until a real candidate needs it.
+ let encirclement,position,base;
+ const scoreAt=(aimed,p)=>{
+  if(!position){encirclement=encirclementContext(state,u,enemies);position=positionScoreContext(state,u,enemies);}
+  return positionScore(state,u,aimed,p,st,enemies,encirclement,position);
+ };
+ const baseline=()=>base??=scoreAt(target,u);
  const d=distance(u,target),dx=(target.x-u.x)/Math.max(1,d),dy=(target.y-u.y)/Math.max(1,d);
  const proposals=[];
  const offer=(key,point,dist,cooldown,options={})=>{
@@ -37,25 +44,28 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
   if(!(state.arena.terrain?.length?terrainUtilityClear(state,u,p,key):movementLine(u,p,state.arena,radiusOf(u)+3))||mode==='balanced'&&!legalBalancedLanding(state,u,p,key))return;
   if(recognition&&groundDanger(state,u,p,.8)>Math.max(1,groundDanger(state,u,u,.8)*.5,u.hp*.06))return;
   const aimed=options.aimTarget||target;
-  const score=positionScore(state,u,aimed,p,st,enemies)+terrainTransitBenefit(state,u,p,key);
+  const score=scoreAt(aimed,p)+terrainTransitBenefit(state,u,p,key);
   if(mode!=='legacy'&&(!(key==='dash'&&revisedMode(mode))||recognition&&!conservativeOpportunities(state)&&mode==='balanced'||options.route||mode==='balanced'&&routeAppraisalEnabled(state)&&needsEngagementRoute(state,u,target,st))){
-   const result=evaluateUtilityWindow(state,u,aimed,st,enemies,key,p,{mode,positionGain:score-base,ally:options.ally,aggressor:options.aggressor});
+   const result=evaluateUtilityWindow(state,u,aimed,st,enemies,key,p,{mode,positionGain:score-baseline(),ally:options.ally,aggressor:options.aggressor});
    if(!result.accepted)return;
-   proposals.push({key,p,score:base+Math.max(.02,result.priority),cooldown,options,timing:result});
+   proposals.push({key,p,score:baseline()+Math.max(.02,result.priority),cooldown,options,timing:result});
   }else proposals.push({key,p,score,cooldown,options});
  };
- const nearest=enemies.reduce((n,e)=>Math.min(n,distance(u,e)),Infinity);
- const threatened=nearest<Math.max(65,st.range*.65);
- const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
- // Intercept the aggressor, not the ally being defended.
- // Prefer an enemy explicitly focused on an ally; nearby threats are a fallback.
- const attackers=enemies.flatMap(e=>allies.map(a=>({
-  enemy:e,ally:a,explicit:e.focus===a.id,proximity:distance(e,a)
- })).filter(pair=>pair.explicit||pair.proximity<65))
- .sort((a,b)=>Number(b.explicit)-Number(a.explicit)||a.proximity-b.proximity||distance(u,a.enemy)-distance(u,b.enemy)||a.enemy.id-b.enemy.id);
- const candidates=attackers.filter(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
+ // Intercept is the only consumer of the enemy-by-ally candidate set.
  const interceptMode=timingMode(state,u,'intercept');
- if(!reactiveIntercept(state,u)&&st.intercept&&ready('intercept')&&context.endangeredAllies.length)for(const intercept of (interceptMode==='balanced'?candidates.filter(p=>p.explicit).slice(0,4):candidates.slice(0,1)))offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
+ const canIntercept=!reactiveIntercept(state,u)&&st.intercept&&ready('intercept')&&interceptMode!=='off'&&context.endangeredAllies.length;
+ let candidates=[];
+ if(canIntercept){
+  const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
+  // Intercept the aggressor, not the ally being defended. Preserve ranking and
+  // the fallback to a nearby aggressor for the historical utility policies.
+  candidates=enemies.flatMap(e=>allies.map(a=>({
+   enemy:e,ally:a,explicit:e.focus===a.id,proximity:distance(e,a)
+  })).filter(pair=>pair.explicit||pair.proximity<65))
+  .sort((a,b)=>Number(b.explicit)-Number(a.explicit)||a.proximity-b.proximity||distance(u,a.enemy)-distance(u,b.enemy)||a.enemy.id-b.enemy.id)
+  .filter(pair=>distance(u,pair.enemy)>st.range*.6&&distance(u,pair.enemy)<260);
+  for(const intercept of (interceptMode==='balanced'?candidates.filter(p=>p.explicit).slice(0,4):candidates.slice(0,1)))offer('intercept',intercept.enemy,burst*(.8+.2*strength('intercept')),5,{urgent:true,allyId:intercept.ally.id,ally:intercept.ally,aggressor:intercept.enemy});
+ }
  // Dodge is an emergency reaction, handled before routine utility movement.
  if(!revisedMode(timingMode(state,u,'backstep'))&&(context.close.length>0||context.melee.length>0)&&d<Math.max(85,st.range*.8))offer('backstep',{x:u.x-dx*110,y:u.y-dy*110},burst*(.75+.2*strength('backstep')),4.5);
  if(context.engaging&&d<st.range+190)offer('dash',{x:target.x-dx*Math.max(10,st.range*.7),y:target.y-dy*Math.max(10,st.range*.7)},burst*(1+.35*strength('dash')),5);
@@ -78,7 +88,7 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
     }
    }
   }
-  if(!reactiveIntercept(state,u)&&st.intercept&&ready('intercept')&&interceptMode==='balanced'&&context.endangeredAllies.length){
+  if(canIntercept&&interceptMode==='balanced'){
    for(const pair of candidates.filter(p=>p.explicit).slice(0,2))
     for(const p of routeBurstPoints(state,u,pair.enemy,st,burst).slice(0,6))
      offer('intercept',p,burst,5,{route:true,urgent:true,allyId:pair.ally.id,ally:pair.ally,aggressor:pair.enemy});
@@ -96,18 +106,19 @@ export function utilityMove(state,u,target,st,dt,enemies,context){
    const benefit=terrainTransitBenefit(state,u,p,'dash');
    if(benefit<=.1)continue;
    if(groundDanger(state,u)<=0&&distance(p,goal)>=distance(u,goal))continue;
-   proposals.push({key:'dash',p,score:base+benefit,cooldown:5,options:{revision:true,terrain:true}});
+   proposals.push({key:'dash',p,score:baseline()+benefit,cooldown:5,options:{revision:true,terrain:true}});
   }
  }
  const dashMode=timingMode(state,u,'dash'),flankMode=timingMode(state,u,'flank');
- if(st.dash&&ready('dash')&&revisedMode(dashMode))for(const v of dashEscapeDestinations(state,u,target,st,enemies,dashMode))proposals.push({key:'dash',p:v.p,score:base+v.score,cooldown:5,options:{revision:true,escape:true}});
- if(st.flank&&ready('flank')&&revisedMode(flankMode))for(const v of flankDestinations(state,u,target,st,enemies,flankMode))proposals.push({key:'flank',p:v.p,score:base+v.score,cooldown:4,options:{revision:true,bonusTargetId:v.targetId}});
+ if(st.dash&&ready('dash')&&revisedMode(dashMode))for(const v of dashEscapeDestinations(state,u,target,st,enemies,dashMode))proposals.push({key:'dash',p:v.p,score:baseline()+v.score,cooldown:5,options:{revision:true,escape:true}});
+ if(st.flank&&ready('flank')&&revisedMode(flankMode))for(const v of flankDestinations(state,u,target,st,enemies,flankMode))proposals.push({key:'flank',p:v.p,score:baseline()+v.score,cooldown:4,options:{revision:true,bonusTargetId:v.targetId}});
  // Abilities are optional tools. Their projected position must beat staying
  // and ordinary walking; high Safety/Protection/etc. determines their use.
+ if(!proposals.length)return false;
  const normal=u.moveDecision||{x:0,y:0};
  const walk={x:u.x+normal.x*st.speed*dt,y:u.y+normal.y*st.speed*dt};
- const threshold=Math.max(base,positionScore(state,u,target,walk,st,enemies))+.015;
- const eligible=beforeAttack?proposals.filter(p=>p.key==='flank'&&p.options.bonusTargetId!=null&&p.score>base+.08):proposals;
+ const threshold=Math.max(baseline(),scoreAt(target,walk))+.015;
+ const eligible=beforeAttack?proposals.filter(p=>p.key==='flank'&&p.options.bonusTargetId!=null&&p.score>baseline()+.08):proposals;
  const best=eligible.sort((a,b)=>b.score-a.score)[0];
  if(!best||(!best.timing&&!best.options.urgent&&best.score<=threshold))return false;
  const ox=u.x,oy=u.y;u.x=best.p.x;u.y=best.p.y;bound(u,state.arena);recordTerrainTransit(state,u,{x:ox,y:oy},best.key);
