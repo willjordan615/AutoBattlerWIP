@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-target-efficiency-6112';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-target-efficiency-6112';
-import {visualCue} from './visual-cues.js?v=2026-12-18-target-efficiency-6112';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-18-target-efficiency-6112';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-rank-pruning-6113';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-rank-pruning-6113';
+import {visualCue} from './visual-cues.js?v=2026-12-18-rank-pruning-6113';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-18-rank-pruning-6113';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-target-efficiency-6112';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-rank-pruning-6113';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-target-efficiency-6112';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-target-efficiency-6112';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-target-efficiency-6112';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-target-efficiency-6112';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-target-efficiency-6112';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-target-efficiency-6112';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-target-efficiency-6112';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-target-efficiency-6112';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-rank-pruning-6113';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-rank-pruning-6113';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-rank-pruning-6113';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-rank-pruning-6113';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-rank-pruning-6113';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-rank-pruning-6113';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-rank-pruning-6113';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-rank-pruning-6113';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-target-efficiency-6112';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-target-efficiency-6112';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-rank-pruning-6113';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-rank-pruning-6113';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

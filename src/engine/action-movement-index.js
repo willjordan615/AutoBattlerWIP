@@ -11,6 +11,7 @@ import {trackActionPositions} from './action-position-tracking.js?v=engine-360-r
 const activeIndices=new WeakMap();
 const safe=n=>Number.isFinite(n)&&Math.abs(n)<1e12;
 const safePoint=p=>safe(p?.x)&&safe(p?.y);
+const rankNumber=n=>Number.isFinite(n)&&Math.abs(n)<=1e7;
 
 export function createActionMovementIndex(state){
  if(state.units.length<100||state.actionMovementIndex===false)return null;
@@ -21,8 +22,9 @@ export function createActionMovementIndex(state){
   if(Math.max(x1-x0,y1-y0)<720)return null;
  }
  const verify=state.actionMovementIndex==='verify';
- let units,members,ordinals,grid,xs,ys,current=null,enemies=null,enemySet=null,unknown=false,valid=true;
- let maxRadius,maxTravel,maxPosition,maxRisk,maxForecast,maxRange,span;
+ const trackRank=state.targetRankPruning!==false&&(state.units.length>=192||state.targetRankPruning==='verify');
+ let units,members,ordinals,grid,xs,ys,current=null,enemies=null,enemySet=null,allOtherRoster=null,unknown=false,valid=true;
+ let maxRadius,maxTravel,maxPosition,maxRisk,maxForecast,maxRange,span,maxDamage,maxIntent,rankSafe;
  const dirty=new Set(),indices=[];
  function facts(a,check=false){
   const st=stats(a),radius=radiusOf(a),speed=speedOf(a),intent=a.intent||{x:0,y:0};
@@ -33,10 +35,20 @@ export function createActionMovementIndex(state){
   const fy=clamp(a.y+intent.y*st.speed*.9,20+st.radius,arenaBottom(state.arena)-st.radius);
   const forecast=Math.max(Math.abs(fx-a.x),Math.abs(fy-a.y));
   const finite=safePoint(a)&&radius>=0&&st.range>=0&&[radius,travel,position,risk,forecast,st.damage,st.range].every(safe);
+  // A tighter numerical domain supports a provable far-rank upper bound.
+  // Keep it independent of movement validity; unusual rank inputs disable
+  // only the ranking shortcut, never ordinary clearance or scoring.
+  const ix=intent.x||0,iy=intent.y||0;
+  const rankFinite=trackRank&&rankNumber(a.x)&&rankNumber(a.y)&&rankNumber(st.damage)&&rankNumber(st.defense)&&rankNumber(st.rate)&&rankNumber(a.cd||0)&&rankNumber(ix)&&rankNumber(iy)&&Number.isFinite(Math.max(0,Math.min(1,a.hp/a.maxHp)));
   if(check){
+   if(trackRank&&rankSafe&&(!rankFinite||st.damage>maxDamage||Math.abs(ix)+Math.abs(iy)>maxIntent))throw Error('Untracked rank bounds at tick '+state.tick+' actor '+a.id);
    if(!finite||radius>maxRadius||travel>maxTravel||position>maxPosition||risk>maxRisk||forecast>maxForecast||st.range>maxRange)
     throw Error('Untracked movement-index bounds at tick '+state.tick+' actor '+a.id);
    return;
+  }
+  if(trackRank){
+   if(!rankFinite)rankSafe=false;
+   else {maxDamage=Math.max(maxDamage,st.damage);maxIntent=Math.max(maxIntent,Math.abs(ix)+Math.abs(iy));}
   }
   if(!finite)valid=false;
   else {
@@ -47,7 +59,7 @@ export function createActionMovementIndex(state){
  function rebuild(){
   units=state.units;members=units.slice();ordinals=new Map(members.map((a,i)=>[a,i]));
   xs=members.map(a=>a.x);ys=members.map(a=>a.y);
-  valid=true;maxRadius=maxTravel=maxPosition=maxRisk=maxForecast=maxRange=0;
+  valid=rankSafe=true;maxRadius=maxTravel=maxPosition=maxRisk=maxForecast=maxRange=maxDamage=0;maxIntent=1;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
   for(const a of members){facts(a);x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);y0=Math.min(y0,a.y);y1=Math.max(y1,a.y);}
   span=Math.max(x1-x0,y1-y0);
@@ -88,9 +100,19 @@ export function createActionMovementIndex(state){
  rebuild();
  const untrack=trackActionPositions(state,mark);
  const frame={
-  actor(u){if(current)mark(current);current=u;enemies=enemySet=null;},
-  opponents(u,list){if(u===current){enemies=list;enemySet=null;}},
+  actor(u){if(current)mark(current);current=u;enemies=enemySet=allOtherRoster=null;},
+  opponents(u,list,canonical=false){if(u===current){
+   enemies=list;enemySet=null;
+   // The engine's canonical unrestricted list excludes the current fighter.
+   // Length N-1 proves every other member is present, so no N-entry Set is
+   // needed for a local query. Arbitrary/perceived lists still use exact membership.
+   allOtherRoster=canonical&&list.length===state.units.length-1?state.units:null;
+  }},
   candidates,
+  rankBounds(u,list){
+   if(!trackRank||u!==current||list!==enemies||list.length<48)return null;
+   refresh();return valid&&rankSafe?{maxDamage,maxIntent}:null;
+  },
   hasEnemies(u,list){
    // A grid only pays for forecast contexts when the scene is substantially
    // wider than the largest possible forecast envelope.
@@ -101,6 +123,7 @@ export function createActionMovementIndex(state){
    if(local?u!==current||list!==enemies||list.length<48:!frame.hasEnemies(u,list))return null;
    const rows=candidates(u,point,span,seconds,kind);
    if(!rows||rows.length>=list.length*.82)return null;
+   if(allOtherRoster===state.units&&list.length===state.units.length-1)return rows.filter(e=>e!==u);
    enemySet??=new Set(list);
    return rows.filter(e=>enemySet.has(e));
   },
@@ -117,4 +140,8 @@ export function actionEnemyCandidates(state,u,enemies,point,span,padding,kind){
 }
 export function hasActionEnemyIndex(state,u,enemies){
  return activeIndices.get(state)?.hasEnemies(u,enemies)??false;
+}
+
+export function actionRankBounds(state,u,enemies){
+ return activeIndices.get(state)?.rankBounds(u,enemies)??null;
 }

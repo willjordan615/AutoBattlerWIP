@@ -1,6 +1,7 @@
 // Shared workload policies. Balanced is the selected default at tick entry;
 // other variants remain research controls. Never derive policy from device speed,
 // frame rate, or wall time.
+import {createRankCutoff,seedRankCutoff} from './target-rank-bounds.js?v=engine-360-r16';
 import {localTargetEnemies,nearbyTargetBodies} from './target-neighborhood.js?v=engine-360-r16';
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -41,6 +42,7 @@ export function createIntentIntel(state){
   const owner=eligible[i].owner,prior=byOwner.get(owner);byOwner.set(owner,prior===undefined?i:-1);
  }
  return {
+  phaseRankInputs:true,
   opponents(u){
    const ordinal=byOwner.get(u.owner);
    if(ordinal===undefined)return eligible;
@@ -89,6 +91,11 @@ export function shortlistTargets(state,u,enemies,context,policy){
  const {st}=context,rankOf=createCheapRank(state,u,context);
  const planned=batchedFinalists(state,u,enemies,context,policy,(e,d)=>rankOf(e,d,Math.max(0,Math.min(1,e.hp/e.maxHp)),context.statsFor(e)));
  if(planned){workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',planned.length);return planned;}
+ const rankCutoff=createRankCutoff(state,u,enemies,context),verifyPruning=state.targetRankPruning==='verify';
+ const seed=rankCutoff?seedRankCutoff(state,u,enemies,context,policy,rankOf):null;
+ if(seed?.invalid)return enemies;
+ let cutoffThreshold=seed?.threshold??-Infinity,cutoffNearest=seed?.nearest??Infinity;
+ let cutoffSquared=seed?rankCutoff(cutoffThreshold,cutoffNearest):Infinity;
  const bestRows=[],accessibleRows=[];
  const order=(a,b)=>b.score-a.score||a.i-b.i;
  // The eventual fill can only need the top K rows. Keep the two highest
@@ -100,8 +107,19 @@ export function shortlistTargets(state,u,enemies,context,policy){
  let firstOwner=null,secondOwner=null;
  let nearest=null,wounded=null,current=null;
  for(let i=0;i<enemies.length;i++){
-  const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  const score=rankOf(e,d,ratio,es);
+  const e=enemies[i],ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
+  if(cutoffSquared!==Infinity&&wounded&&e.id!==u.focus&&ratio>=wounded.ratio){
+   const dx=e.x-u.x,dy=e.y-u.y;
+   if(dx*dx+dy*dy>cutoffSquared){
+    if(verifyPruning){
+     const d=distance(u,e),score=rankOf(e,d,ratio,context.statsFor(e));
+     if(!Number.isFinite(score)||d<=cutoffNearest||d<=st.range||score>=cutoffThreshold)
+      throw Error('Unsafe rank cutoff at tick '+state.tick+' candidate '+e.id);
+    }
+    continue;
+   }
+  }
+  const d=distance(u,e),es=context.statsFor(e),score=rankOf(e,d,ratio,es);
   // A nonfinite rank is not safely comparable: fall back to exhaustive.
   if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
   // Avoid allocating rank rows for candidates that cannot improve any slot.
@@ -122,6 +140,11 @@ export function shortlistTargets(state,u,enemies,context,policy){
    if(e.owner===firstOwner?.e.owner)firstOwner=row;
    else if(!firstOwner||score>firstOwner.score){secondOwner=firstOwner;firstOwner=row;}
    else secondOwner=row;
+  }
+  if(rankCutoff&&nearest){
+   const threshold=secondOwner&&bestRows.length===policy.shortlist?Math.max(cutoffThreshold,Math.min(bestRows[policy.shortlist-1].score,secondOwner.score)):cutoffThreshold;
+   const bound=Math.min(cutoffNearest,nearest.d);
+   if(threshold!==cutoffThreshold||bound!==cutoffNearest){cutoffThreshold=threshold;cutoffNearest=bound;cutoffSquared=rankCutoff(threshold,bound);}
   }
  }
  const selected=new Set();

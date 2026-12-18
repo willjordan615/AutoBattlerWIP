@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-target-efficiency-6112';
-import {clamp,TAU} from './math.js?v=2026-12-18-target-efficiency-6112';
+import {ARMORY} from '../armory-data.js?v=2026-12-18-rank-pruning-6113';
+import {clamp,TAU} from './math.js?v=2026-12-18-rank-pruning-6113';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.
 // Existing measured examples are the starting points; the spare bent arm

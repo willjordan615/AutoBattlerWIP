@@ -1,10 +1,10 @@
-import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-18-target-efficiency-6112';
-import {openingViewportGeometry} from './match-intro.js?v=2026-12-18-target-efficiency-6112';
-import {sweepRectangle} from './portrait-camera.js?v=2026-12-18-target-efficiency-6112';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-target-efficiency-6112';
-import {resizeBacking} from './render-surface.js?v=2026-12-18-target-efficiency-6112';
-import {ARMORY_SCENE_STYLES} from './armory-scene-styles.js?v=2026-12-18-target-efficiency-6112';
-import {mountArmorySceneControls} from './armory-scene-controls.js?v=2026-12-18-target-efficiency-6112';
+import {drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-18-rank-pruning-6113';
+import {openingViewportGeometry} from './match-intro.js?v=2026-12-18-rank-pruning-6113';
+import {sweepRectangle} from './portrait-camera.js?v=2026-12-18-rank-pruning-6113';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-rank-pruning-6113';
+import {resizeBacking} from './render-surface.js?v=2026-12-18-rank-pruning-6113';
+import {ARMORY_SCENE_STYLES} from './armory-scene-styles.js?v=2026-12-18-rank-pruning-6113';
+import {mountArmorySceneControls} from './armory-scene-controls.js?v=2026-12-18-rank-pruning-6113';
 const SWEEP_MS=450, FIT_SWEEP_MS=320;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -15,7 +15,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-18-target-efficiency-6112&armory=12'),import('./armory-arena.js?v=2026-12-18-target-efficiency-6112&armory=10')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-18-rank-pruning-6113&armory=12'),import('./armory-arena.js?v=2026-12-18-rank-pruning-6113&armory=10')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];

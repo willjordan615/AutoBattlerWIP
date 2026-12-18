@@ -1,7 +1,7 @@
 // developer diagnostics for the persistent game controller.
-import {rgbaBytes} from '../browser/asset-lifecycle.js?v=2026-12-18-target-efficiency-6112';
-import {vfxCacheStats,trimVfxCaches} from '../browser/vfx-sprite-cache.js?v=2026-12-18-target-efficiency-6112';
-import {backingStats} from '../browser/render-surface.js?v=2026-12-18-target-efficiency-6112';
+import {rgbaBytes} from '../browser/asset-lifecycle.js?v=2026-12-18-rank-pruning-6113';
+import {vfxCacheStats,trimVfxCaches} from '../browser/vfx-sprite-cache.js?v=2026-12-18-rank-pruning-6113';
+import {backingStats} from '../browser/render-surface.js?v=2026-12-18-rank-pruning-6113';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {assign,skipDraft} from '../headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from '../draft-ai.js?v=engine-360-r16';

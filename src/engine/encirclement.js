@@ -52,10 +52,27 @@ export function outsideEnvelope(a,b,reach){
 export function maxEncirclementPair(incoming,sortScratch,allHostile=false){
  if(incoming.length>=16&&incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.abs(a.x)<=1.000000000000001&&Math.abs(a.y)<=1.000000000000001&&Number.isFinite(a.pressure)&&a.pressure>=0&&a.pressure<=1)){
   const ordered=sortScratch??[];
-  ordered.length=incoming.length;
-  for(let i=0;i<incoming.length;i++)ordered[i]=incoming[i];
-  ordered.sort((a,b)=>b.pressure-a.pressure);
   let risk=0;
+  if(incoming.length>=32){
+   // One exact strongest-row sweep establishes a lower bound before sorting.
+   // All pairs containing the anchor have been evaluated. Rows at or below
+   // the current maximum cannot improve it, even at perfect separation.
+   let anchorIndex=0;for(let i=1;i<incoming.length;i++)if(incoming[i].pressure>incoming[anchorIndex].pressure)anchorIndex=i;
+   const anchor=incoming[anchorIndex];
+   for(let i=0;i<incoming.length;i++){
+    const b=incoming[i];
+    if(i===anchorIndex||b.pressure<=risk||!allHostile&&anchor.owner===b.owner)continue;
+    const separation=clamp((.25-anchor.x*b.x-anchor.y*b.y)/1.25,0,1);
+    risk=Math.max(risk,separation*b.pressure);if(risk===1)return risk;
+   }
+   ordered.length=0;
+   for(let i=0;i<incoming.length;i++)if(i!==anchorIndex&&incoming[i].pressure>risk)ordered.push(incoming[i]);
+   if(ordered.length<2)return risk;
+  }else{
+   ordered.length=incoming.length;
+   for(let i=0;i<incoming.length;i++)ordered[i]=incoming[i];
+  }
+  ordered.sort((a,b)=>b.pressure-a.pressure);
   for(let i=0;i<ordered.length&&ordered[i].pressure>risk;i++){
    const a=ordered[i];
    for(let j=i+1;j<ordered.length&&ordered[j].pressure>risk;j++){
