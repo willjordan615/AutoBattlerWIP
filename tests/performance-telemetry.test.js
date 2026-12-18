@@ -5,7 +5,7 @@ import {createPerformanceTelemetry} from '../src/browser/performance-telemetry.j
 import {openPerformanceTelemetry,validPerformanceReport} from '../server/performance-telemetry.js';
 import {createApp} from '../server/index.js';
 import {openHistory} from '../server/history.js';
-const build='2026-12-18-dungeon-lab-618',DAY=86400000;
+const build='2026-12-18-combat-judgment-619',DAY=86400000;
 const report=()=>({schema:1,build,scene:'solo',preset:'balanced',fps:30,frames:60,work:[60,0,0,0,0,0,0],gaps:[0,59,0,0,0,0],backingChanges:0,peakRasterMiB:16});
 test('no sampling or sends without consent; discard pending samples on revoke',()=>{
  let t=0,shown=true;const sent=[],canvas={width:720,height:632};

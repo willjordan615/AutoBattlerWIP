@@ -21,6 +21,8 @@ import {chooseWorkloadMovement} from './workload-movement.js?v=engine-360-r16';
 import {currentTargetBatch} from './batched-target-plan.js';
 import {movementFieldSampler} from './batched-movement-sample.js';
 import {workloadPolicy} from './workload-policy.js?v=engine-360-r16';
+import {combatJudgmentEnabled} from './combat-judgment.js?v=engine-360-r16';
+import {containedAttackDirection} from './containment.js?v=engine-360-r16';
 export {deliberateManeuver} from './deliberate-maneuver.js?v=engine-360-r16';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
@@ -33,10 +35,8 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  let encirclement,liveRisk,initialized=false;
  const getEncirclement=()=>{if(!initialized){encirclement=encirclementContext(state,u,enemies);initialized=true;}return encirclement;};
  const getLiveRisk=()=>liveRisk??=encirclementRisk(getEncirclement(),u);
- // Baseline retains its original context construction and arithmetic timing.
- // The full batch may avoid constructing it unless a live route/reaction needs it.
- if(!experimental)getLiveRisk();
- // Recovery and environmental goals use the same movement tick as combat.
+ // Legacy control preserves eager context timing.
+ if(!experimental&&!combatJudgmentEnabled(state,u))getLiveRisk();
  const unified=unifiedObjectives(state);
  const objective=unified?selectObjective(state,u,target,st,enemies,state.exploration?.goals?.[u.id]):null;
  if(unified){
@@ -48,6 +48,7 @@ export function chooseMovement(state,u,target,st,enemies,dt){
  }
  const terrainDirection=terrainGoalDirection(state,u,target,st,enemies,dt,{selected:unified});
  if(terrainDirection){u.navigation=null;u.navProgress=null;u.localEscape=null;u.supportNavigation=null;return terrainDirection;}
+ const contained=containedAttackDirection(state,u,target,st,enemies);if(contained)return contained;
  if((!unified||objective.kind==='engage')&&!u.attack&&distance(u,target)>st.range+8&&!(u.tauntedUntil>state.time)){
   const d=distance(u,target),gap=Math.max(st.range*.75,r+radiusOf(target)+3);
   const goal={x:target.x+(u.x-target.x)/d*gap,y:target.y+(u.y-target.y)/d*gap};
@@ -70,7 +71,6 @@ export function chooseMovement(state,u,target,st,enemies,dt){
   }
  }
  // Recover allied traffic jams only when no useful hold or attack is available.
- // Preserve existing module/recovery decisions and tactical safety weights.
  if((!unified||objective.kind==='engage')&&!u.attack&&holdingOpportunity(state,u,target,st,enemies)===0){
   const waypoint=u.navigation?.path?.[0]||u.localEscape?.point||target;
   const ally=cooperativeYield(state,u,waypoint,{kind:'combat',enemies});

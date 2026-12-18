@@ -9,11 +9,13 @@ function scene(){
  Object.assign(z,{x:475,y:260,intent:{x:-1,y:0},focus:u.id});
  return {b,u,a,z,enemies:[a,z]};
 }
-test('cross-team convergence raises risk; safe lateral space reduces it',()=>{
+test('hostile convergence raises risk regardless of faction; safe lateral space reduces it',()=>{
  const {b,u,a,z,enemies}=scene(),ctx=encirclementContext(b,u,enemies);
  const risk=encirclementRisk(ctx,u);
  assert.ok(risk>.7);assert.ok(encirclementRisk(ctx,{x:360,y:325})<risk*.55);
  z.owner=a.owner;
+ assert.equal(encirclementRisk(encirclementContext(b,u,enemies),u),risk);
+ b.combatJudgment=false;
  assert.equal(encirclementRisk(encirclementContext(b,u,enemies),u),0);
 });
 test('distant stationary, same-side and terrain-occluded pieces are not treated as encirclement',()=>{

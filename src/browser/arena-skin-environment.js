@@ -1,5 +1,5 @@
-import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-18-dungeon-lab-618';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-18-dungeon-lab-618';
+import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-18-combat-judgment-619';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-18-combat-judgment-619';
 // Bounded, shared cosmetic sprite cache. No new particle simulation or per-frame gradients.
 const cache=createVfxSpriteCache(16);
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(',');

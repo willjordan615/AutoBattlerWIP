@@ -9,6 +9,7 @@ import {createTargetGeometry,engagementWatchPressure} from './target-geometry.js
 import {workloadPolicy,shortlistTargets,quietApproach,workloadCount} from './workload-policy.js?v=engine-360-r16';
 import {METRICS} from './config.js?v=engine-360-r16';
 import {placementRisk,teamPercent} from './round.js?v=engine-360-r16';
+import {attackOpportunityTarget,committedAttackTarget,recordReadySelection} from './combat-judgment.js?v=engine-360-r16';
 
 export function healthFraction(u){return clamp(u.hp/u.maxHp,0,1)}
 export function engagementPreference(state,u,e,st,d,bonus=.65){
@@ -130,7 +131,7 @@ export function observeEngagement(state,u,enemies){
  const rate=alternate?1.5+(blocked?.65:0):.55+(blocked?.35:0);
  memory[target.id]={value:Math.min(2.4,value+dt*rate),updated:state.time};
 }
-// Valid only during a single synchronous target selection. No cross-tick cache.
+// Synchronous selection context; no cross-tick cache.
 function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const allies=geometry.team(u.owner).filter(a=>a.id!==u.id);
  const statsFor=intel?.statsFor||stats,standings=new Map(),w=u.chassis.weights;
@@ -253,12 +254,13 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
  return false;
 }
 
-// Diagnostic wrapper preserves tie order and taunt.
 export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=enemies.find(e=>e.id===u.focus);
- const refresh=shouldRefreshTarget(state,u,enemies,stage,current);
- const selected=refresh?selectTarget(state,u,enemies,geometry,stage,intel):current;
+ const committed=committedAttackTarget(state,u,enemies,stage,current);
+ const refresh=!committed&&shouldRefreshTarget(state,u,enemies,stage,current);
+ const ranked=committed||(refresh?selectTarget(state,u,enemies,geometry,stage,intel):current);
+ const selected=attackOpportunityTarget(state,u,ranked,enemies,stage);
  const workload=workloadPolicy(state,u);
  if(refresh&&workload&&['intent','action'].includes(stage)){
   const frames=u.workloadTargetFrames||={};
@@ -296,6 +298,7 @@ export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
   if(row.intentTarget!==id)c.intentActionDisagreements=(c.intentActionDisagreements||0)+1;
   if(row.lastActionTarget!=null&&id!==row.lastActionTarget)c.actionSwitches=(c.actionSwitches||0)+1;
   row.lastActionTarget=id;
+  recordReadySelection(state,u,selected,enemies,c);
  }
  if(state.tick%(audit.interval||15)===0&&row.targets.length<(audit.limit||128)){
   const ranked=enemies.map(e=>({id:e.id,...targetScoreDetails(state,u,e,enemies)})).sort((a,b)=>b.total-a.total);
@@ -304,7 +307,7 @@ export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
   const forced=u.tauntedUntil>state.time&&selected?.id===u.tauntedBy;
   row.targets.push({tick:state.tick,stage,focus:u.focus,chosen,alternative,
    rawBest:ranked[0]?.id??null,forced:!!forced,
-   reason:forced?'taunt':recovery?'engagement-viability':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
+   reason:forced?'taunt':committed?'attack-commit':ranked!==selected?'combat-window':recovery?'engagement-viability':chosen?.id!==ranked[0]?.id?'hysteresis':'score',
    margin:chosen&&alternative?chosen.total-alternative.total:null});
  }
  return selected;

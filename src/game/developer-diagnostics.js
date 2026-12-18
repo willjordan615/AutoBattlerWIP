@@ -1,7 +1,7 @@
 // developer diagnostics for the persistent game controller.
-import {rgbaBytes} from '../browser/asset-lifecycle.js?v=2026-12-18-dungeon-lab-618';
-import {vfxCacheStats,trimVfxCaches} from '../browser/vfx-sprite-cache.js?v=2026-12-18-dungeon-lab-618';
-import {backingStats} from '../browser/render-surface.js?v=2026-12-18-dungeon-lab-618';
+import {rgbaBytes} from '../browser/asset-lifecycle.js?v=2026-12-18-combat-judgment-619';
+import {vfxCacheStats,trimVfxCaches} from '../browser/vfx-sprite-cache.js?v=2026-12-18-combat-judgment-619';
+import {backingStats} from '../browser/render-surface.js?v=2026-12-18-combat-judgment-619';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {assign,skipDraft} from '../headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from '../draft-ai.js?v=engine-360-r16';

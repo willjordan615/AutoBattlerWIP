@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-18-dungeon-lab-618';
-import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-18-dungeon-lab-618';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-18-dungeon-lab-618';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-dungeon-lab-618';
-import {ARMORY} from './armory-data.js?v=2026-12-18-dungeon-lab-618';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-18-dungeon-lab-618';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-18-combat-judgment-619';
+import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-18-combat-judgment-619';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-18-combat-judgment-619';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-combat-judgment-619';
+import {ARMORY} from './armory-data.js?v=2026-12-18-combat-judgment-619';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-18-combat-judgment-619';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

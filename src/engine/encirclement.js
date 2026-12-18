@@ -1,13 +1,15 @@
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp} from './geometry.js?v=engine-360-r16';
+import {combatJudgmentEnabled} from './combat-judgment.js?v=engine-360-r16';
 
-// Forecast only for living opponents on distinct teams. Reuse the same
+// Forecast living hostile opponents, irrespective of their faction. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
  if(!(u.chassis.weights.safety>0))return null;
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
- if(!live.length||!live.some(e=>e.owner!==live[0].owner&&!(Number.isNaN(e.owner)&&Number.isNaN(live[0].owner))))return null;
+ const allHostile=combatJudgmentEnabled(state,u);
+ if(live.length<2||!allHostile&&!live.some(e=>e.owner!==live[0].owner&&!(Number.isNaN(e.owner)&&Number.isNaN(live[0].owner))))return null;
  const threats=live.map(e=>{
   const es=stats(e),intent=e.intent||{x:0,y:0};
   const future={x:clamp(e.x+intent.x*es.speed*.9,20+es.radius,arenaRight(state.arena)-es.radius),
@@ -19,7 +21,7 @@ export function encirclementContext(state,u,enemies){
   const endpoint=deferred||movementLine(e,future,state.arena,es.radius)?future:e;
   return {e,reach:es.range+es.radius+12,future:endpoint,stationary:live.length>=48&&endpoint.x===e.x&&endpoint.y===e.y,forecastRadius:deferred?es.radius:undefined,forecastClear:undefined};
  });
- return {arena:state.arena,threats,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
+ return {arena:state.arena,threats,allHostile,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
 }
 // One-unit conservative margin is supplied by callers. Nonfinite values
 // must reach the original arithmetic, rather than being silently culled.
@@ -28,9 +30,9 @@ export function outsideEnvelope(a,b,reach){
  return Number.isFinite(dx)&&Number.isFinite(dy)&&(dx>reach||dy>reach);
 }
 // For dense finite rows, visit the strongest upper bounds first. The
-// objective is a maximum, not a sum; the same cross-team products are used.
+// objective is a maximum, not a sum; the same pair products are used.
 // Preserve the original ordered scan for small or exceptional inputs.
-export function maxEncirclementPair(incoming,sortScratch){
+export function maxEncirclementPair(incoming,sortScratch,allHostile=false){
  if(incoming.length>=16&&incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Math.abs(a.x)<=1.000000000000001&&Math.abs(a.y)<=1.000000000000001&&Number.isFinite(a.pressure)&&a.pressure>=0&&a.pressure<=1)){
   const ordered=sortScratch??[];
   ordered.length=incoming.length;
@@ -40,7 +42,7 @@ export function maxEncirclementPair(incoming,sortScratch){
   for(let i=0;i<ordered.length&&ordered[i].pressure>risk;i++){
    const a=ordered[i];
    for(let j=i+1;j<ordered.length&&ordered[j].pressure>risk;j++){
-    const b=ordered[j];if(a.owner===b.owner)continue;
+    const b=ordered[j];if(!allHostile&&a.owner===b.owner)continue;
     const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
     risk=Math.max(risk,separation*b.pressure);
     if(risk===1)return risk;
@@ -52,7 +54,7 @@ export function maxEncirclementPair(incoming,sortScratch){
  const finiteIncoming=incoming.every(a=>Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.pressure));
  for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++){
   const a=incoming[i],b=incoming[j];
-  if(a.owner===b.owner)continue;
+  if(!allHostile&&a.owner===b.owner)continue;
   // Separation is at most one, so this pair cannot improve the maximum.
   if(Math.min(a.pressure,b.pressure)<=risk)continue;
   const separation=clamp((.25-a.x*b.x-a.y*b.y)/1.25,0,1);
@@ -64,7 +66,7 @@ export function maxEncirclementPair(incoming,sortScratch){
 }
 
 // Extra safety cost from simultaneous pressure on different sides. Count
-// only the strongest cross-team pair; duplicate fighters do not multiply it.
+// only the strongest hostile pair; duplicate fighters do not multiply it.
 // Scratch storage belongs to the short-lived context, never the simulation.
 // Separate contexts cannot overwrite each other's candidate rows.
 const encirclementScratch=new WeakMap();
@@ -102,7 +104,7 @@ export function encirclementRisk(context,point){
    incoming.push(row);
   }else incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
  }
- const risk=maxEncirclementPair(incoming,scratch?.sorted);
+ const risk=maxEncirclementPair(incoming,scratch?.sorted,context.allHostile);
  if(scratch)scratch.sorted.length=0;
  if(!risk)return 0;
  // Close, visible allies partially mitigate exposure, never erase it.

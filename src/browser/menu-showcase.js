@@ -1,6 +1,6 @@
 // Menu-only animation showcase. Never alters a real match or chooses un-equipped clips.
-import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-18-dungeon-lab-618';
-import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-18-dungeon-lab-618';
+import {EMOTE_GROUPS,EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-18-combat-judgment-619';
+import {pairGroupCelebrations,highFiveStage} from './victory-replay.js?v=2026-12-18-combat-judgment-619';
 import {STEP,radiusOf} from '../simulation.js?v=engine-360-r16';
 const ORDER=['victory','group','victory','taunt','victory','idle','victory','entrance'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

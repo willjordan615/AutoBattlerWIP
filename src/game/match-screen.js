@@ -1,9 +1,9 @@
 // match screen for the persistent game controller.
-import {performanceTelemetry} from '../browser/performance-telemetry.js?v=2026-12-18-dungeon-lab-618';
+import {performanceTelemetry} from '../browser/performance-telemetry.js?v=2026-12-18-combat-judgment-619';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-dungeon-lab-618';
-import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=2026-12-18-dungeon-lab-618';
-import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-dungeon-lab-618';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-combat-judgment-619';
+import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=2026-12-18-combat-judgment-619';
+import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-combat-judgment-619';
 export function createGameMatchScreen(game){
 function button(text,detail,fn){const b=document.createElement('button');b.className='choice';const title=document.createElement('strong');title.textContent=text;const desc=document.createElement('span');desc.textContent=detail;b.append(title,desc);b.onclick=fn;return b}
 function render(){

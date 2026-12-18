@@ -47,9 +47,9 @@ export function createMenuTerrain(battle){
  }
  return {update,tap,selection,get pending(){return pending;},get next(){return next;},get count(){return patches.length;}};
 }
-import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-18-dungeon-lab-618';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-18-dungeon-lab-618';
-import {BUDGETS} from './vfx-particles.js?v=2026-12-18-dungeon-lab-618';
+import {drawMenuSpikes} from './menu-spike-art.js?v=2026-12-18-combat-judgment-619';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-18-combat-judgment-619';
+import {BUDGETS} from './vfx-particles.js?v=2026-12-18-combat-judgment-619';
 // Soft circular decals match the actual ground-effect radius.
 const STYLES=Object.freeze({
  periodic:{rgb:'146,110,102',alpha:.045},
