@@ -1,7 +1,7 @@
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-13-recruit-catchup-614';
-import {clamp} from '../math.js?v=2026-12-13-recruit-catchup-614';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-13-recruit-catchup-614';
-import {segment} from '../interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-gpu-benchmark-615';
+import {clamp} from '../math.js?v=2026-12-18-gpu-benchmark-615';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-gpu-benchmark-615';
+import {segment} from '../interpolation.js?v=2026-12-18-gpu-benchmark-615';
 // Shared airborne high five: wind up, launch, touch palms at the apex,
 // then land before the presentation-only shuffle returns to the original spot.
 export function sampleHighFive(type,t){

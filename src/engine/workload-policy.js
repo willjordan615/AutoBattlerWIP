@@ -3,6 +3,7 @@
 // frame rate, or wall time.
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
+import {batchedFinalists} from './batched-target-plan.js';
 import {radiusOf} from './config.js?v=engine-360-r16';
 
 const presets=Object.freeze({
@@ -39,12 +40,29 @@ export function createIntentIntel(state){
   statsFor(u){if(!statRows.has(u))statRows.set(u,stats(u));return statRows.get(u);}
  };
 }
+function cheapRank(state,u,e,context,d,ratio,es){
+ const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
+  const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
+  const efficiency=Math.max(0,Math.min(1,Math.max(1,st.damage-es.defense)/Math.max(1,st.damage)));
+  const standing=context.standingFor(e);
+  return (w.matchElimination||0)*standing.matchElimination+(w.roundElimination||0)*standing.roundElimination+(w.underdog||0)*standing.underdog+(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
+   +(w.threat||0)*(es.damage/30+(e.focus===u.id?.5:0))
+   +(w.distance||0)*(1-d/500)+(w.safety||0)*d/500
+   +(w.protection||0)*Number(allyIds.has(e.focus))
+   +(w.preferredRange||0)*(1-Math.abs(d-st.range)/500)
+   +(w.independent||0)*Number(allies.length>0&&!allyFocus.has(e.id))
+   +(w.opportunist||0)*Math.max(0,Math.min(1,(e.cd||0)/Math.max(.1,es.rate)))
+   +(w.pursuer||0)*(e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)))
+   +(w.challenger||0)*ratio+(u.focus===e.id?.2:0);
+}
 // Cheap first-stage ranking is approximate, not a mathematical upper bound.
 // Preserve global perception, current target, nearest, wounded, owner variety,
 // and actual available attacks; all finalists use the original full scorer.
 export function shortlistTargets(state,u,enemies,context,policy){
  if(!policy||enemies.length<=policy.shortlist)return enemies;
- const {st,allies,allyIds,allyFocus}=context,w=u.chassis.weights;
+ const {st}=context;
+ const planned=batchedFinalists(state,u,enemies,context,policy,(e,d)=>cheapRank(state,u,e,context,d,Math.max(0,Math.min(1,e.hp/e.maxHp)),context.statsFor(e)));
+ if(planned){workloadCount(state,'shortlists');workloadCount(state,'candidatesSeen',enemies.length);workloadCount(state,'finalists',planned.length);return planned;}
  const bestRows=[],accessibleRows=[];
  const order=(a,b)=>b.score-a.score||a.i-b.i;
  // The eventual fill can only need the top K rows. Keep the two highest
@@ -57,18 +75,7 @@ export function shortlistTargets(state,u,enemies,context,policy){
  let nearest=null,wounded=null,current=null;
  for(let i=0;i<enemies.length;i++){
   const e=enemies[i],d=distance(u,e),es=context.statsFor(e),ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  const access=d<=st.range?.40:.40*.20/.65*Math.max(0,1-(d-st.range)/Math.max(35,st.range*.5));
-  const efficiency=Math.max(0,Math.min(1,Math.max(1,st.damage-es.defense)/Math.max(1,st.damage)));
-  const standing=context.standingFor(e);
-  const score=(w.matchElimination||0)*standing.matchElimination+(w.roundElimination||0)*standing.roundElimination+(w.underdog||0)*standing.underdog+(w.kill||0)*(1-ratio)+(w.damage||0)*access*(.75+.25*efficiency)
-   +(w.threat||0)*(es.damage/30+(e.focus===u.id?.5:0))
-   +(w.distance||0)*(1-d/500)+(w.safety||0)*d/500
-   +(w.protection||0)*Number(allyIds.has(e.focus))
-   +(w.preferredRange||0)*(1-Math.abs(d-st.range)/500)
-   +(w.independent||0)*Number(allies.length>0&&!allyFocus.has(e.id))
-   +(w.opportunist||0)*Math.max(0,Math.min(1,(e.cd||0)/Math.max(.1,es.rate)))
-   +(w.pursuer||0)*(e.disengageUntil>state.time?1:Math.max(0,((e.intent?.x||0)*(e.x-u.x)+(e.intent?.y||0)*(e.y-u.y))/Math.max(1,d)))
-   +(w.challenger||0)*ratio+(u.focus===e.id?.2:0);
+  const score=cheapRank(state,u,e,context,d,ratio,es);
   // A nonfinite rank is not safely comparable: fall back to exhaustive.
   if(!Number.isFinite(score)||!Number.isFinite(d)||!Number.isFinite(ratio))return enemies;
   // Avoid allocating rank rows for candidates that cannot improve any slot.

@@ -1,6 +1,6 @@
-import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-13-recruit-catchup-614';
-import {TAU} from '../math.js?v=2026-12-13-recruit-catchup-614';
-import {segment,blendPoses} from '../interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-gpu-benchmark-615';
+import {TAU} from '../math.js?v=2026-12-18-gpu-benchmark-615';
+import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-gpu-benchmark-615';
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.

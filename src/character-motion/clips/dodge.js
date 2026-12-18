@@ -1,6 +1,6 @@
-import {TAU,smooth,clamp} from '../math.js?v=2026-12-13-recruit-catchup-614';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-13-recruit-catchup-614';
-import {segment} from '../interpolation.js?v=2026-12-13-recruit-catchup-614';
+import {TAU,smooth,clamp} from '../math.js?v=2026-12-18-gpu-benchmark-615';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-gpu-benchmark-615';
+import {segment} from '../interpolation.js?v=2026-12-18-gpu-benchmark-615';
 // Authored dodge movement silhouettes.
 export const poses=[{legs:1,bodyAngle:.04,upperX:0,upperY:13,nearLegLift:18,farLegLift:18,nearLegX:5,farLegX:-5,nearLegAngle:-.28,farLegAngle:.28,headAngle:-.10,clothAngle:.18,near:.25,far:-.25},{legs:4,bodyAngle:-.08,upperX:0,upperY:10,clothAngle:-.10,headAngle:.04}];
 export function sampleDodge(ready,burst,land,end,t){

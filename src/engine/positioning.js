@@ -73,16 +73,16 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
  return {position,encirclement};
 }
 
-export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies),knownDistance,knownOriginDistance,knownRisk){
+export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies),knownDistance,knownOriginDistance,knownRisk,knownField){
  const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator}=context;
  const d=knownDistance??distance(point,target),old=knownOriginDistance??distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
  // Maintain the original arithmetic order of every sum, sharing distance
  // results and eliminating transient per-position forecast arrays.
- let nearest=Infinity,threat=0,approachingThreat=0,pressure=0,isolated=true;
+ let nearest=knownField?.nearest??Infinity,threat=knownField?.threat??0,approachingThreat=knownField?.approachingThreat??0,pressure=knownField?.pressure??0,isolated=knownField?.isolated??true;
  const safetyCap=Math.max(145,st.range*.95);
- for(const row of (context.enemyQuery?.(point)??enemyForecast)){
+ if(!knownField)for(const row of (context.enemyQuery?.(point)??enemyForecast)){
   const {e,es,future,aimed,envelope,stationary}=row;
   // All terms for a distant enemy are exactly zero or saturated. Preserve
   // global target eligibility; this only culls zero-contribution position terms.

@@ -1,6 +1,6 @@
-import {moduleChip} from './module-glyphs.js?v=2026-12-13-recruit-catchup-614';
+import {moduleChip} from './module-glyphs.js?v=2026-12-18-gpu-benchmark-615';
 import {CHASSIS,stats} from '../simulation.js?v=engine-360-r16';
-import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-13-recruit-catchup-614';
+import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-gpu-benchmark-615';
 
 export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
  if(root.hidden||!battle)return;

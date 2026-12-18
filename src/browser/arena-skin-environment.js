@@ -1,5 +1,5 @@
-import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-13-recruit-catchup-614';
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-13-recruit-catchup-614';
+import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-18-gpu-benchmark-615';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-18-gpu-benchmark-615';
 // Bounded, shared cosmetic sprite cache. No new particle simulation or per-frame gradients.
 const cache=createVfxSpriteCache(16);
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(',');

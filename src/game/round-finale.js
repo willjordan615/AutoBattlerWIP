@@ -1,11 +1,11 @@
 // round finale for the persistent game controller.
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-13-recruit-catchup-614';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-13-recruit-catchup-614';
-import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-13-recruit-catchup-614';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-gpu-benchmark-615';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-gpu-benchmark-615';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-gpu-benchmark-615';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-gpu-benchmark-615';
+import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-18-gpu-benchmark-615';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-gpu-benchmark-615';
 export function createGameRoundFinale(game){
 function cancelFinale(){cancelAnimationFrame(game.finaleFrame);game.finaleFrame=0;game.finale=null;}
 function finishFinale(){

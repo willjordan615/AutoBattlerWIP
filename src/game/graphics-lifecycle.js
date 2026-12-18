@@ -1,19 +1,19 @@
 // graphics lifecycle for the persistent game controller.
-import {sceneFps} from '../browser/resource-governor.js?v=2026-12-13-recruit-catchup-614';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-13-recruit-catchup-614';
+import {sceneFps} from '../browser/resource-governor.js?v=2026-12-18-gpu-benchmark-615';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-gpu-benchmark-615';
 import {reloadEquippedArena,setArenaSkin} from '../browser/arena-skin.js?v=arena-skin-stage-4';
-import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
+import {readArmoryProfile,showArmoryOutfits,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-18-gpu-benchmark-615';
 import {ARENAS} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,renderProfile} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
-import {ambientEligible} from '../browser/ambient-idle.js?v=2026-12-13-recruit-catchup-614';
-import {shouldKeepAwake} from '../wake-lock.js?v=2026-12-13-recruit-catchup-614';
-import {draftWarmPieces} from '../browser/graphics-prewarm.js?v=2026-12-13-recruit-catchup-614';
-import {buffWarmTasks} from '../browser/vfx-buff-glyphs.js?v=2026-12-13-recruit-catchup-614';
-import {weaponWarmTasks} from '../browser/weapon-glow.js?v=2026-12-13-recruit-catchup-614';
-import {particleWarmTasks} from '../browser/vfx-particles.js?v=2026-12-13-recruit-catchup-614';
-import {summonWarmTasks} from '../browser/summoning.js?v=2026-12-13-recruit-catchup-614';
-import {courtyardWarmTasks} from '../browser/courtyard-ambient.js?v=2026-12-13-recruit-catchup-614';
-import {groundWarmTasks} from '../browser/ground-lighting.js?v=2026-12-13-recruit-catchup-614';
+import {ARENA_HEADROOM,renderProfile} from '../performance-settings.js?v=2026-12-18-gpu-benchmark-615';
+import {ambientEligible} from '../browser/ambient-idle.js?v=2026-12-18-gpu-benchmark-615';
+import {shouldKeepAwake} from '../wake-lock.js?v=2026-12-18-gpu-benchmark-615';
+import {draftWarmPieces} from '../browser/graphics-prewarm.js?v=2026-12-18-gpu-benchmark-615';
+import {buffWarmTasks} from '../browser/vfx-buff-glyphs.js?v=2026-12-18-gpu-benchmark-615';
+import {weaponWarmTasks} from '../browser/weapon-glow.js?v=2026-12-18-gpu-benchmark-615';
+import {particleWarmTasks} from '../browser/vfx-particles.js?v=2026-12-18-gpu-benchmark-615';
+import {summonWarmTasks} from '../browser/summoning.js?v=2026-12-18-gpu-benchmark-615';
+import {courtyardWarmTasks} from '../browser/courtyard-ambient.js?v=2026-12-18-gpu-benchmark-615';
+import {groundWarmTasks} from '../browser/ground-lighting.js?v=2026-12-18-gpu-benchmark-615';
 // Canvas 2D source images survive suspension, but derived GPU-backed canvases
 // can lose their pixels while their JS cache entries remain valid.
 export function createArenaRecovery(game,{now=()=>Date.now(),minSuspensionMs=10000}={}){

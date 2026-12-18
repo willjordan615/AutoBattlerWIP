@@ -169,6 +169,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     if(!existing&&!accounts.ensureDevice(profile,{renew:true}))throw new QuickError(503,'Profile capacity reached');
     presence.touch(profile.id);res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});
    }
+   if(path==='/api/playtest/dungeon-benchmark'&&req.method==='POST'){
+    const status=history.dungeonBenchmarkTelemetry.record(await body(req));return json(res,status,{ok:status===200});
+   }
    if(path==='/api/playtest/performance'&&req.method==='POST'){
     const status=history.performanceTelemetry.record(await body(req));return json(res,status,{ok:status===200});
    }
@@ -193,7 +196,12 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
   const signature=JSON.stringify([rows,activity]);
   if((rows.length||activity.length)&&signature!==lastPerformanceReview){lastPerformanceReview=signature;console.info(JSON.stringify({type:'beta_performance_daily',rows,activity}));}
  }catch{console.error('Performance retention cleanup failed');}},6*3600000);maintenance.unref();
- server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);history.close();});
+ let lastBenchmarkReview='';
+ const benchmarkReview=setInterval(()=>{try{
+  const rows=history.dungeonBenchmarkTelemetry.report(1).sort((a,b)=>b.seconds-a.seconds).slice(0,30),signature=JSON.stringify(rows);
+  if(rows.length&&signature!==lastBenchmarkReview){lastBenchmarkReview=signature;console.info(JSON.stringify({type:'dungeon_benchmark_daily',rows}));}
+ }catch{console.error('Dungeon benchmark review failed');}},60000);benchmarkReview.unref();
+ server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);clearInterval(benchmarkReview);history.close();});
  server.requestTimeout=10000;server.headersTimeout=10000;server.keepAliveTimeout=5000;server.maxRequestsPerSocket=1000;
  return server;
 }

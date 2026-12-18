@@ -1,35 +1,38 @@
-import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-13-recruit-catchup-614';
-import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-13-recruit-catchup-614';
-import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-13-recruit-catchup-614';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-13-recruit-catchup-614';
+import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-18-gpu-benchmark-615';
+import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-gpu-benchmark-615';
+import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-18-gpu-benchmark-615';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-18-gpu-benchmark-615';
 import {arrangeDungeonPreview} from './dungeon-preview-layout.js';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
-import {drawArena} from './arena-renderer.js?v=2026-12-13-recruit-catchup-614';
-import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-13-recruit-catchup-614';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-13-recruit-catchup-614';
-import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-13-recruit-catchup-614';
-import {createHealthTrails} from './health-trail.js?v=2026-12-13-recruit-catchup-614';
-import {createDefeatTracker} from './defeat-visual.js?v=2026-12-13-recruit-catchup-614';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-13-recruit-catchup-614';
-import {createParticleGPU} from './vfx-webgl.js?v=2026-12-13-recruit-catchup-614';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-13-recruit-catchup-614';
-import {visualCue} from './visual-cues.js?v=2026-12-13-recruit-catchup-614';
-import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS,expeditionRooms} from '../dungeon-lab.js';
-import {createCourse,stepCourse,courseSummary} from '../dungeon-course.js?v=course-1';
-import {nextRewardKills} from '../dungeon-progression.js';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-gpu-benchmark-615';
+import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-18-gpu-benchmark-615';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-gpu-benchmark-615';
+import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-18-gpu-benchmark-615';
+import {createHealthTrails} from './health-trail.js?v=2026-12-18-gpu-benchmark-615';
+import {createDefeatTracker} from './defeat-visual.js?v=2026-12-18-gpu-benchmark-615';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-gpu-benchmark-615';
+import {createParticleGPU} from './vfx-webgl.js?v=2026-12-18-gpu-benchmark-615';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-gpu-benchmark-615';
+import {visualCue} from './visual-cues.js?v=2026-12-18-gpu-benchmark-615';
+import {createExpedition,startRoom,stepExpedition,advanceRoom,DUNGEON_ROOMS,LAB_REWARDS} from '../dungeon-lab.js';
+import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
+import {createDungeonLabControls,updatePlannerDataset} from './dungeon-lab-controls.js';
+import {renderDungeonHud} from './dungeon-lab-hud.js';
+import {createDungeonBenchmarkTelemetry} from './dungeon-benchmark-telemetry.js';
 export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{},preview=false}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 // FFA has independent simulation owners, but a bounded presentation palette.
 const ffaColors=Array.from({length:1500},(_,i)=>TEAM_COLORS[i===0?0:1+(i-1)%3]);
 const colorForRun=()=>run?.benchmark?.startsWith('ffa-')?ffaColors:TEAM_COLORS;
-let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1,rateSample=null,rateText='';
-let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0,workerSnapshotP95=0;
-const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
+let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1,rate={sample:null,text:''};
+const benchmarkTelemetry=createDungeonBenchmarkTelemetry();let benchmarkCohort=null;
+let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0,workerSnapshotP95=0,workerPlanner=null;
+const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;workerPlanner=null;updatePlannerDataset(canvas,null);};
 const ticks=[],draws=[],captures=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
 const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 let zoomProgress=1,zoomStamp=null;
@@ -48,7 +51,7 @@ let visual=null,prior=null,effects=[],identity=null,stamp=-1,lightweight=false,t
 let disposed=false,drawCount=0;const lifetime=new AbortController(),clock=createSceneClock();
 const running=()=>!disposed&&!paused&&!!run&&['fighting','traveling','exploring'].includes(run.status);
 function schedule(){if(!external)clock.schedule(frame,{active:running(),visible:!document.hidden,fps:profile.fps,sleep:true});}
-function playback(){previous=0;acc=0;rateSample=null;rateText='';gate.reset();governor.suspend();clock.cancel();worker?.postMessage({kind:'active',active:!disposed&&!paused&&!document.hidden&&(!run||running())});if(external)onPlaybackChange();else schedule();}
+function playback(){previous=0;acc=0;rate.sample=null;rate.text='';benchmarkTelemetry.reset();gate.reset();governor.suspend();clock.cancel();worker?.postMessage({kind:'active',active:!disposed&&!paused&&!document.hidden&&(!run||running())});if(external)onPlaybackChange();else schedule();}
 const standees=sharedStandees||createStandeeRenderer({onReady:()=>{if(run&&!disposed)draw();}});
 standees.setArmoryOutfits([readArmoryProfile(globalThis.localStorage)||defaultArmoryProfile(),null,null,null],0);standees.setArmoryEnabled(illustrated);
 const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
@@ -83,11 +86,7 @@ $('room').add(new Option('Expedition circuit','-2'));
 $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 // Build the control in the shared mount so the embedded and standalone labs match.
-const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
-const worldZoom=document.createElement('input');worldZoom.type='range';worldZoom.id='worldZoom';worldZoom.min='0';worldZoom.max='100';worldZoom.step='1';worldZoom.value=$('worldCamera').value==='overview'?'0':'100';worldZoom.setAttribute('aria-label','Continuous world zoom');const zoomLabel=document.createElement('label');zoomLabel.append('Zoom ',worldZoom);$('worldCamera').closest('label')?.after(zoomLabel);if(!worldZoom.isConnected)$('worldCamera').after(worldZoom);
-const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
-const benchmark=document.createElement('select');benchmark.id='activeBenchmark';benchmark.setAttribute('aria-label','Benchmark workload');for(const [value,label] of [['full','Expedition (full AI)'],['ffa-distributed','FFA · distributed'],['ffa-concentrated','FFA · concentrated'],['resident','Resident (legacy)'],['roaming','All navigating'],['distributed','Two teams · distributed'],['concentrated','Two teams · concentrated']])benchmark.add(new Option(label,value));const benchmarkLabel=document.createElement('label');benchmarkLabel.append('Workload ',benchmark);$('worldPreset').closest('label').after(benchmarkLabel);
-for(const [key,label] of [36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500].map(n=>['benchmark'+n,n.toLocaleString('en-US')+' actors']))if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
+const {execution,worldZoom,overviewLOD,benchmark,benchmarkLabel}=createDungeonLabControls($);
 if(preview){
  root.querySelector('h1').textContent='Dungeon Preview';
  root.querySelector('a[href="./"]').textContent=external?'Back to Solo':'Back to Rabble Rumble';
@@ -95,54 +94,40 @@ if(preview){
  $('room').value='-2';$('worldPreset').value=typeof Worker==='undefined'?'benchmark150':'benchmark1000';$('worldCamera').value='overview';worldZoom.value='0';$('routes').checked=false;
  execution.value=typeof Worker==='undefined'?'main':'worker';
  const demo=document.createElement('button');demo.id='stressDemo';demo.type='button';demo.textContent='1,500-fighter FFA stress test';demo.disabled=typeof Worker==='undefined';
- demo.onclick=()=>{benchmark.value='ffa-concentrated';$('utilities').checked=true;$('workload').value='balanced';$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';execution.value='worker';reset(-2);};
+ demo.onclick=()=>{benchmark.value='ffa-concentrated';$('utilities').checked=true;$('workload').value='balanced';$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';if(execution.value==='main')execution.value='worker';reset(-2);};
  $('jump').after(demo);
  arrangeDungeonPreview(root,{canvas,zoom:worldZoom,stress:demo,execution,benchmarkLabel});
 }
 function startWorker(room,seed,options){
- const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
- function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';if(preview)$('worldPreset').value='benchmark150';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
+ const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution=execution.value;canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
+ function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';if(preview)$('worldPreset').value='benchmark150';reset(room,false,options.planner);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
  current.onerror=e=>fail(e.message||'Worker error');
  current.onmessage=({data:m})=>{
   if(worker!==current||disposed)return;if(m.kind==='error'){fail(m.message);return;}if(m.kind!=='snapshot')return;
   const fresh=!run||m.epoch!==workerEpoch;
   if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
-  workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
+  workerPlanner=m.planner;updatePlannerDataset(canvas,workerPlanner);workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
   if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
-  if(fresh||!running()){draw();playback();}
+  if(fresh||!running()){draw();if(!fresh)observeBenchmark(performance.now());playback();}
   current.postMessage({kind:'ack',serial:m.serial});
  };
  current.postMessage({kind:'start',room,seed,options,active:!document.hidden});
 }
-function reset(room=-3,connected=false){
+function reset(room=-3,connected=false,requested=null){
  const rawSeed=Number($('seed').value);const seed=Number.isSafeInteger(rawSeed)?rawSeed:8127;
  if(preview&&execution.value==='main'&&/^benchmark(?:225|250|300|325|500|600|750|1000|1250|1500)$/.test($('worldPreset').value))$('worldPreset').value='benchmark150';
- const worldPreset=$('worldPreset').value,workload=$('workload').value;rateSample=null;rateText='';
+ const worldPreset=$('worldPreset').value,workload=$('workload').value;rate.sample=null;rate.text='';benchmarkTelemetry.reset();
  $('worldPreset').disabled=room!==-2&&room!==-3;benchmark.disabled=room!==-2;
  stopWorker();delete canvas.dataset.benchmark;delete canvas.dataset.ownerCount;delete canvas.dataset.actorCount;delete canvas.dataset.livingCount;delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=captures.length=0;
- const options={worldPreset,workload,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:!(preview&&room===-2&&benchmark.value==='full'),utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
+ const options={worldPreset,workload,planner:execution.value,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:!(preview&&room===-2&&benchmark.value==='full'),utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
+ benchmarkCohort=options.benchmark.startsWith('ffa-')&&workload==='balanced'?{layout:options.benchmark,actors:Number(worldPreset.replace('benchmark','')),requested:requested||options.planner,utilities:options.utilities}:null;
  execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
- if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
+ if(execution.value!=='main'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room,false,options.planner);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
  canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,options):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
- const b=run.battle,room=run.course?{name:run.descent?'Depth '+run.depth+' / '+run.maxDepth+' · Seed '+run.seed:'Expedition Circuit',description:run.descent?run.layout.lanes+' connected halls · Find the exit to descend. HP, builds and cooldowns carry forward.':'Explore connected halls, encounter resident enemies, reach the exit. No room resets.'}:expeditionRooms(run)[run.room];
- $('description').textContent=run.residentProfile==='full'?'Expedition · three adventurers and ordinary equipped resident fighters':run.benchmark?'Active baseline: '+run.benchmark+' · standard tactical AI'+(run.benchmark.startsWith('ffa-')?' · independent fighters; shared display colors':' · 300 fixed ticks'):room.name+' — '+room.description;
- $('status').textContent=({exploring:'Exploring / engaging',fighting:'Encounter in progress',traveling:'Traveling through the corridor',reward:'Room cleared — choose a reward',complete:'Expedition complete',failed:'Encounter failed or timed out'})[run.status]+' · '+(run.status==='traveling'?run.travelSeconds:b.time).toFixed(1)+'s';
- const allies=b.units.filter(u=>u.owner===0).slice(0,run.benchmark?3:undefined);
- $('party').replaceChildren(...allies.map(u=>{const card=document.createElement('span'),meter=document.createElement('meter');card.textContent=u.type+' '+Math.ceil(u.hp)+'/'+Math.ceil(u.maxHp);meter.max=u.maxHp;meter.value=u.hp;card.append(meter);const inventory=document.createElement('small');inventory.style.display='block';inventory.textContent=u.chassis.modules.map(m=>m.name.replace(/^(Utility|Attack|Tactics|Morphology): /,'')).join(' · ')||'No modules';card.append(inventory);return card}));
- const records=Object.values(b.diagnostics?.units||{});
- const now=performance.now();
- if(!rateSample||b.tick<rateSample.tick)rateSample={now,tick:b.tick,draws:drawCount};
- else if(now-rateSample.now>=1000){const seconds=(now-rateSample.now)/1000;rateText=((b.tick-rateSample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rateSample.draws)/seconds).toFixed(1)+' FPS · ';rateSample={now,tick:b.tick,draws:drawCount};}
- const live=b.units.filter(u=>u.hp>0).length;canvas.dataset.actorCount=String(b.units.length);canvas.dataset.livingCount=String(live);const step=(worker?workerStepP95:p95(ticks)).toFixed(1),drawTime=p95(draws).toFixed(1),prep=p95(captures).toFixed(1);
- $('scaleMetrics').textContent=preview?(rateText||'Measuring FPS / TPS… · ')+live+'/'+b.units.length+' living · '+(worker?'Worker':'Main')+' · '+(canvas.dataset.overviewDetail||'auto')+' · Step '+step+' ms · Draw '+drawTime+' ms · Prep '+prep+' ms'+(worker?' · Snapshot '+workerSnapshotP95.toFixed(1)+' ms':'')+' · Target '+profile.fps+' FPS':arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+step+' ms · Draw p95 '+drawTime+' ms';
- $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
- if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
- if(run.residentProfile==='full'){const engaged=b.units.reduce((n,u)=>n+Number(u.hp>0&&u.focus!=null),0);$('scaleMetrics').textContent+=' · '+engaged+' engaged';}
- if(run.benchmark){const m=(worker?run.summary:courseSummary(run)).benchmarkMetrics;const activity=run.benchmark==='roaming'?m.traveling+' navigating':m.engaged+' engaged';$('scaleMetrics').textContent+=' · '+activity+' · '+m.moving+' moving · '+m.attacking+' attacking';$('telemetry').textContent='Total attacks: '+m.attacks;}
- if(run.descent){const last=run.rewards.at(-1);$('telemetry').textContent+=' · '+run.loadout+' loadout · Kills '+run.kills+' · Modules '+run.earned+' · Next at '+nextRewardKills(run.earned)+(last?' · Latest '+last.type+': '+last.name:'');}
+ const allies=renderDungeonHud({$,run,canvas,preview,worker,workerStepP95,workerSnapshotP95,workerPlanner,profile,ticks,draws,captures,p95,drawCount,rate});
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
   if(run.status==='reward')for(const u of allies.filter(u=>u.hp>0))for(const reward of LAB_REWARDS){
@@ -206,13 +191,22 @@ function draw(){
  drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:(n,tier)=>{canvas.dataset.overviewDetail=tier;canvas.dataset.overviewTokens=String(tier==='tokens'?(n??0):0);canvas.dataset.overviewReducedActors=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
  sample(draws,performance.now()-drawStart);canvas.dataset.renderer='shared-arena';canvas.dataset.tick=String(run.battle.tick);canvas.dataset.illustrated=String(illustrated);canvas.dataset.armoryReady=String(standees.armoryReady());canvas.dataset.phase=run.status;
 }
+function observeBenchmark(now){
+ if(!benchmarkCohort)return;
+ benchmarkTelemetry.observe(now,()=>{
+  if(!run?.battle)return null;
+  const backend=worker?(workerPlanner?.backend==='reference'?'reference-worker':workerPlanner?.backend||'reference-worker'):'reference-main';
+  const cohort={...benchmarkCohort,backend,adapter:backend.startsWith('webgpu')?workerPlanner?.adapterKind||'unknown':'none',targetFps:profile.fps,detail:canvas.dataset.overviewDetail||'full'};
+  return {cohort,frames:drawCount,ticks:run.battle.tick,living:run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0),timing:{step:worker?(workerStepP95||null):(ticks.length?p95(ticks):null),draw:draws.length?p95(draws):null,snapshot:worker?(workerSnapshotP95||null):null,plan:workerPlanner?.prepMs??null,dispatch:workerPlanner?.dispatchMs??null}};
+ });
+}
 function frame(now){
  if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
  if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=(preview?15:6)||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
- if(!running()){playback();return;}schedule();
+ observeBenchmark(performance.now());if(!running()){playback();return;}schedule();
 }
 $('room').addEventListener('change',()=>{benchmark.disabled=Number($('room').value)!==-2;$('worldPreset').disabled=Number($('room').value)>-2;execution.disabled=Number($('room').value)>-2||typeof Worker==='undefined';});
 execution.addEventListener('change',()=>reset(Number($('room').value)));
@@ -223,8 +217,9 @@ $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=p
 $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
+document.addEventListener('visibilitychange',()=>benchmarkTelemetry.reset(),{signal:lifetime.signal});
 if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();playback();},{signal:lifetime.signal});
 reset(Number($('room').value));
-return {frame,draw,resume(){previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
+return {frame,draw,resume(){benchmarkTelemetry.reset();previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){benchmarkTelemetry.reset();disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab({preview:new URLSearchParams(location.search).has('preview')});
