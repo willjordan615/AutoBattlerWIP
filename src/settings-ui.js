@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-13-recruit-catchup-614';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-gpu-benchmark-615';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

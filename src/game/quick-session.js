@@ -1,9 +1,9 @@
 // quick session for the persistent game controller.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {QuickClient} from '../quick-client.js?v=arena-hosting-1';
-import {loadGuest} from '../guest-client.js?v=2026-12-13-recruit-catchup-614';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-13-recruit-catchup-614';
-import {paintOnlineClock} from '../browser/match-hud.js?v=2026-12-13-recruit-catchup-614';
+import {loadGuest} from '../guest-client.js?v=2026-12-18-gpu-benchmark-615';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-gpu-benchmark-615';
+import {paintOnlineClock} from '../browser/match-hud.js?v=2026-12-18-gpu-benchmark-615';
 export function createGameQuickSession(game){
 async function discoverQuick(){if(globalThis.rabbleBoot?.pending||game.$('betaStatisticsNotice').open||game.sceneHost?.pending||game.armoryBusy()||game.championSceneActive||game.liveStandingsOpen()||game.discovering||game.online||game.view!=='mode')return;game.discovering=true;try{const p=await loadGuest();game.$('guestName').textContent=p.name;if(game.online||game.view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!game.online&&game.view==='mode'&&!game.sceneHost?.pending&&!game.armoryBusy()&&!game.championSceneActive&&!game.liveStandingsOpen())connectQuick(null,token);else game.offerTutorial();}catch{if(!game.online){game.$('guestName').textContent='Local guest';game.offerTutorial();}}finally{game.discovering=false;}}
 function installNetworkRecovery(){

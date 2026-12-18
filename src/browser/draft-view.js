@@ -1,5 +1,5 @@
 // Shared draft cards, selection controls and squad overview.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-13-recruit-catchup-614';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-18-gpu-benchmark-615';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip} from '../headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';

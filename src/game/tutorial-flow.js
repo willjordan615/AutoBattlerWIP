@@ -1,5 +1,5 @@
 // tutorial flow for the persistent game controller.
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-13-recruit-catchup-614';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-gpu-benchmark-615';
 export function createGameTutorialFlow(game){
 function showTutorialBriefing(){
  if(game.mode!=='tutorial'||game.view!=='draft'||!game.match)return;

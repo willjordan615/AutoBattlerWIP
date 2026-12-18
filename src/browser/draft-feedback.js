@@ -1,5 +1,5 @@
 // Local confirmation text, sound and card-transfer animation; independent of pick authority.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-13-recruit-catchup-614';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-18-gpu-benchmark-615';
 export function createDraftFeedback({$,audio,getReducedMotion,doc=document}){
  let draftFeedbackTimer=null;
  function clearDraftFeedback(){clearTimeout(draftFeedbackTimer);draftFeedbackTimer=null;const el=$('draftFeedback');el.hidden=true;el.textContent='';}
