@@ -11,10 +11,12 @@ export const BROWSER_SUITES=Object.freeze({
  glossary:'glossary-browser-qa.js',
  champions:'champions-browser-qa.js',
  cast:'cast-utility-browser-qa.js',
- scalability:'scalability-browser-qa.js'
+ scalability:'scalability-browser-qa.js',
+ 'dungeon-batched':'dungeon-batched-browser-qa.js'
 });
 const all=Object.keys(BROWSER_SUITES);
 const rules=[
+ [/^(?:src\/engine\/batched-target-plan|src\/browser\/(?:gpu-target-batch|dungeon-target-planner|dungeon-simulation-worker|dungeon-lab-controls))/,['dungeon-batched']],
  [/^(?:scalability-lab\.html|src\/browser\/(?:scale-worker|parallel-scale-client|scalability-lab)|src\/engine\/(?:scaling-|scale-snapshot|regional-scale-session|regional-snapshot-merge|world-bounds|local-workload-density))/,['scalability']],
  [/^src\/game\/(?:boot|graphics-lifecycle)\.js$/,all],
  [/^src\/game\/scene-navigation\.js$/,['match','presentation','armory','arena','shared-render','resources','glossary','champions']],
@@ -63,7 +65,7 @@ export function selectBrowser(changed){
 export function groupBrowser(suites){
  if(!suites.length)return [];
  if(suites.length<=3)return [{id:1,suites:[...suites]}];
- const weights={arena:5,match:5,glossary:4,armory:3,resources:3,champions:3,presentation:2,'shared-render':2,cast:2,scalability:2};
+ const weights={arena:5,match:5,glossary:4,armory:3,resources:3,champions:3,presentation:2,'shared-render':2,cast:2,scalability:2,'dungeon-batched':4};
  const groups=[{id:1,suites:[],weight:0},{id:2,suites:[],weight:0}];
  for(const suite of [...suites].sort((a,b)=>weights[b]-weights[a])){
   const g=groups[0].weight<=groups[1].weight?groups[0]:groups[1];g.suites.push(suite);g.weight+=weights[suite];

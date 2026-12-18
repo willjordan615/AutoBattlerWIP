@@ -66,3 +66,7 @@ test('decomposed game controller files route to their affected browser suites',(
  assert.deepEqual(selectBrowser(['src/game/boot.js']).browser,Object.keys(BROWSER_SUITES));
  assert.deepEqual(selectBrowser(['src/game.js']).browser,Object.keys(BROWSER_SUITES));
 });
+
+test('client GPU planner selects its focused browser compute parity gate',()=>{
+ for(const file of ['src/browser/gpu-target-batch.js','src/browser/dungeon-target-planner.js','src/browser/dungeon-simulation-worker.js','src/engine/batched-target-plan.js'])assert.ok(selectBrowser([file]).browser.includes('dungeon-batched'));
+});

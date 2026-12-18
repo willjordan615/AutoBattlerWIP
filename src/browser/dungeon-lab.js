@@ -22,14 +22,15 @@ import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
+import {createDungeonLabControls,updatePlannerDataset,plannerMetricsText} from './dungeon-lab-controls.js';
 export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{},preview=false}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 // FFA has independent simulation owners, but a bounded presentation palette.
 const ffaColors=Array.from({length:1500},(_,i)=>TEAM_COLORS[i===0?0:1+(i-1)%3]);
 const colorForRun=()=>run?.benchmark?.startsWith('ffa-')?ffaColors:TEAM_COLORS;
 let run,paused=false,previous=0,acc=0,lastStatus='',lastHud=-1,rateSample=null,rateText='';
-let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0,workerSnapshotP95=0;
-const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;};
+let worker=null,workerEpoch=-1,workerReceived=0,workerStepP95=0,workerSnapshotP95=0,workerPlanner=null;
+const stopWorker=()=>{worker?.terminate();worker=null;workerEpoch=-1;workerPlanner=null;updatePlannerDataset(canvas,null);};
 const ticks=[],draws=[],captures=[];const sample=(rows,value)=>{rows.push(value);if(rows.length>120)rows.shift();};
 const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 let zoomProgress=1,zoomStamp=null;
@@ -83,11 +84,7 @@ $('room').add(new Option('Expedition circuit','-2'));
 $('room').add(new Option('Procedural descent','-3'));
 $('room').value='-3';
 // Build the control in the shared mount so the embedded and standalone labs match.
-const execution=document.createElement('select');execution.id='execution';execution.setAttribute('aria-label','Simulation execution');execution.add(new Option('Main thread','main'));execution.add(new Option('Simulation worker','worker'));const executionLabel=document.createElement('label');executionLabel.append('Execution ',execution);$('workload').closest('label')?.after(executionLabel);if(!execution.isConnected)$('workload').after(executionLabel);
-const worldZoom=document.createElement('input');worldZoom.type='range';worldZoom.id='worldZoom';worldZoom.min='0';worldZoom.max='100';worldZoom.step='1';worldZoom.value=$('worldCamera').value==='overview'?'0':'100';worldZoom.setAttribute('aria-label','Continuous world zoom');const zoomLabel=document.createElement('label');zoomLabel.append('Zoom ',worldZoom);$('worldCamera').closest('label')?.after(zoomLabel);if(!worldZoom.isConnected)$('worldCamera').after(worldZoom);
-const overviewLOD=document.createElement('select');overviewLOD.id='overviewLOD';overviewLOD.setAttribute('aria-label','Overview detail');overviewLOD.add(new Option('Automatic detail','auto'));overviewLOD.add(new Option('Full sprites (benchmark)','full'));const lodLabel=document.createElement('label');lodLabel.append('Overview detail ',overviewLOD);$('worldCamera').closest('label')?.after(lodLabel);if(!overviewLOD.isConnected)$('worldCamera').after(overviewLOD);
-const benchmark=document.createElement('select');benchmark.id='activeBenchmark';benchmark.setAttribute('aria-label','Benchmark workload');for(const [value,label] of [['full','Expedition (full AI)'],['ffa-distributed','FFA · distributed'],['ffa-concentrated','FFA · concentrated'],['resident','Resident (legacy)'],['roaming','All navigating'],['distributed','Two teams · distributed'],['concentrated','Two teams · concentrated']])benchmark.add(new Option(label,value));const benchmarkLabel=document.createElement('label');benchmarkLabel.append('Workload ',benchmark);$('worldPreset').closest('label').after(benchmarkLabel);
-for(const [key,label] of [36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500].map(n=>['benchmark'+n,n.toLocaleString('en-US')+' actors']))if(!Array.from($('worldPreset').options).some(o=>o.value===key))$('worldPreset').add(new Option(label,key));
+const {execution,worldZoom,overviewLOD,benchmark,benchmarkLabel}=createDungeonLabControls($);
 if(preview){
  root.querySelector('h1').textContent='Dungeon Preview';
  root.querySelector('a[href="./"]').textContent=external?'Back to Solo':'Back to Rabble Rumble';
@@ -95,12 +92,12 @@ if(preview){
  $('room').value='-2';$('worldPreset').value=typeof Worker==='undefined'?'benchmark150':'benchmark1000';$('worldCamera').value='overview';worldZoom.value='0';$('routes').checked=false;
  execution.value=typeof Worker==='undefined'?'main':'worker';
  const demo=document.createElement('button');demo.id='stressDemo';demo.type='button';demo.textContent='1,500-fighter FFA stress test';demo.disabled=typeof Worker==='undefined';
- demo.onclick=()=>{benchmark.value='ffa-concentrated';$('utilities').checked=true;$('workload').value='balanced';$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';execution.value='worker';reset(-2);};
+ demo.onclick=()=>{benchmark.value='ffa-concentrated';$('utilities').checked=true;$('workload').value='balanced';$('room').value='-2';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';overviewLOD.value='auto';if(execution.value==='main')execution.value='worker';reset(-2);};
  $('jump').after(demo);
  arrangeDungeonPreview(root,{canvas,zoom:worldZoom,stress:demo,execution,benchmarkLabel});
 }
 function startWorker(room,seed,options){
- const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution='worker';canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
+ const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution=execution.value;canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
  function fail(message){if(worker!==current||disposed)return;stopWorker();execution.value='main';if(preview)$('worldPreset').value='benchmark150';reset(room);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
  current.onerror=e=>fail(e.message||'Worker error');
  current.onmessage=({data:m})=>{
@@ -108,7 +105,7 @@ function startWorker(room,seed,options){
   const fresh=!run||m.epoch!==workerEpoch;
   if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
-  workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
+  workerPlanner=m.planner;updatePlannerDataset(canvas,workerPlanner);workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
   if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
   if(fresh||!running()){draw();playback();}
   current.postMessage({kind:'ack',serial:m.serial});
@@ -121,9 +118,9 @@ function reset(room=-3,connected=false){
  const worldPreset=$('worldPreset').value,workload=$('workload').value;rateSample=null;rateText='';
  $('worldPreset').disabled=room!==-2&&room!==-3;benchmark.disabled=room!==-2;
  stopWorker();delete canvas.dataset.benchmark;delete canvas.dataset.ownerCount;delete canvas.dataset.actorCount;delete canvas.dataset.livingCount;delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=captures.length=0;
- const options={worldPreset,workload,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:!(preview&&room===-2&&benchmark.value==='full'),utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
+ const options={worldPreset,workload,planner:execution.value,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:!(preview&&room===-2&&benchmark.value==='full'),utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
  execution.disabled=room!==-2&&room!==-3||typeof Worker==='undefined';
- if(execution.value==='worker'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
+ if(execution.value!=='main'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();execution.value='main';if(preview&&worldPreset!=='benchmark150'){$('worldPreset').value='benchmark150';reset(room);canvas.dataset.workerError=String(error);return;}canvas.dataset.workerError=String(error);}}
  canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,options):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
@@ -138,6 +135,7 @@ function refresh(){
  else if(now-rateSample.now>=1000){const seconds=(now-rateSample.now)/1000;rateText=((b.tick-rateSample.tick)/seconds).toFixed(1)+' TPS · '+((drawCount-rateSample.draws)/seconds).toFixed(1)+' FPS · ';rateSample={now,tick:b.tick,draws:drawCount};}
  const live=b.units.filter(u=>u.hp>0).length;canvas.dataset.actorCount=String(b.units.length);canvas.dataset.livingCount=String(live);const step=(worker?workerStepP95:p95(ticks)).toFixed(1),drawTime=p95(draws).toFixed(1),prep=p95(captures).toFixed(1);
  $('scaleMetrics').textContent=preview?(rateText||'Measuring FPS / TPS… · ')+live+'/'+b.units.length+' living · '+(worker?'Worker':'Main')+' · '+(canvas.dataset.overviewDetail||'auto')+' · Step '+step+' ms · Draw '+drawTime+' ms · Prep '+prep+' ms'+(worker?' · Snapshot '+workerSnapshotP95.toFixed(1)+' ms':'')+' · Target '+profile.fps+' FPS':arenaWidth(b.arena)+' × '+arenaHeight(b.arena)+' world · '+live+'/'+b.units.length+' living (all simulated) · '+(b.workloadPolicy?.mode||'balanced')+' · Step p95 '+step+' ms · Draw p95 '+drawTime+' ms';
+ $('scaleMetrics').textContent+=plannerMetricsText(workerPlanner);
  $('telemetry').textContent='Attacks: '+b.units.reduce((n,u)=>n+(u.combatStats?.attacks||0),0)+' · Replans: '+records.reduce((n,u)=>n+u.replans,0)+' · Stuck events: '+records.reduce((n,u)=>n+u.stuck,0);
  if(run.course){const s=worker?run.summary:courseSummary(run);$('telemetry').textContent='Discovered '+s.discovered+'/'+s.totalEnemies+' · Cleared '+s.defeated+'/'+s.totalEnemies+' · Checkpoints '+s.checkpoints+'/'+run.layout.checkpoints.length+' · Dash crossings '+s.dashCrossings+' · Wake '+s.wakePatches+(run.descent?' · Total '+(run.elapsed+s.seconds).toFixed(1)+'s':'');}
  if(run.residentProfile==='full'){const engaged=b.units.reduce((n,u)=>n+Number(u.hp>0&&u.focus!=null),0);$('scaleMetrics').textContent+=' · '+engaged+' engaged';}
