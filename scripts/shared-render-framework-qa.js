@@ -14,10 +14,13 @@ try{
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(({preset,theme})=>localStorage.setItem('ab-performance-v1',JSON.stringify({preset,theme,reducedMotion:false})),{preset,theme});
-  await page.goto(url+'/dungeon-lab.html');
+  await page.goto(url+'/dungeon-lab.html?diagnostics=1');
   await page.waitForFunction(()=>Number(document.querySelector('#field').dataset.tick)>15,null,{timeout:20000});
   const field=page.locator('#field');
   assert.equal(await field.getAttribute('data-renderer'),'shared-arena');
+  assert.equal(await field.getAttribute('data-execution'),'compiled-reference');
+  assert.equal(await field.getAttribute('data-planner-backend'),'compiled-reference');
+  for(const selector of ['#rateTps','#rateFps','#livePopulation','#jump','#worldZoom','#stressDemo']){const bounds=await page.locator(selector).boundingBox();assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=844,selector+' fits portrait');}
   assert.equal(await field.getAttribute('data-illustrated'),String(theme==='standees'));
   if(theme==='standees')await page.waitForFunction(()=>document.querySelector('#field').dataset.armoryReady==='true',null,{timeout:20000});
   const backing=await field.evaluate(c=>[c.width,c.height]);assert.deepEqual(backing,theme==='standees'?[720,632]:[540,390]);
@@ -46,18 +49,20 @@ try{
  await publicShell.locator('#dungeonPreview').click();
  const publicDungeon=publicShell.locator('#sceneHost[data-scene=dungeon]'),publicArena=publicDungeon.locator('#arena');
  await publicArena.waitFor({timeout:30000});
+ assert.deepEqual(await publicDungeon.locator('#execution option').evaluateAll(rows=>rows.map(o=>o.value)),['compiled-reference','worker']);
+ assert.equal(await publicDungeon.locator('#previewAdvanced').evaluate(e=>e.open),false);
  await publicDungeon.locator('#activeBenchmark').selectOption('ffa-distributed');
  await publicDungeon.locator('#worldPreset').selectOption('benchmark36');
  await publicDungeon.locator('#jump').click();
  const waitFFA=(mode,n,tick)=>publicShell.waitForFunction(({mode,n,tick})=>{
   const d=document.querySelector('#sceneHost')?.shadowRoot?.querySelector('#arena')?.dataset;
-  return d?.benchmark===mode&&Number(d.ownerCount)===n&&Number(d.actorCount)===n&&Number(d.tick)>=tick&&d.renderer==='shared-arena'&&!d.workerError;
+  return d?.benchmark===mode&&Number(d.ownerCount)===n&&Number(d.actorCount)===n&&Number(d.tick)>=tick&&d.renderer==='shared-arena'&&d.plannerBackend==='compiled-reference'&&!d.workerError;
  },{mode,n,tick},{timeout:90000});
  await waitFFA('ffa-distributed',36,3);
- assert.equal(await publicArena.getAttribute('data-execution'),'worker');
+ assert.equal(await publicArena.getAttribute('data-execution'),'compiled-reference');
  await publicDungeon.locator('#stressDemo').click();
  await waitFFA('ffa-concentrated',1500,1);
- assert.equal(await publicArena.getAttribute('data-execution'),'worker');
+ assert.equal(await publicArena.getAttribute('data-execution'),'compiled-reference');
  assert.equal(await publicArena.getAttribute('data-overview-detail'),'tokens');
  assert.ok(Number(await publicArena.getAttribute('data-overview-tokens'))>=1490,'FFA overview renders the living population');
  await publicShell.screenshot({path:'qa-artifacts/public-ffa-overview.png'});

@@ -22,16 +22,18 @@ test('actual worker fixed steps, CPU/GPU-unavailable parity and reset',async()=>
  });
  const options={worldPreset:'benchmark36',benchmark:'ffa-distributed',workload:'balanced',utilities:true};
  try{
-  for(const mode of ['worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu']){
+  for(const mode of ['worker',undefined,'compiled-reference','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu']){
    const start=await request({kind:'start',room:-2,seed:8127,options:{...options,planner:mode},active:false});
    worker.postMessage({kind:'ack',serial:start.serial});
    const result=await request({kind:'step',ticks:6});
    assert.equal(result.battle.tick,6);
-   if(mode!=='worker'){assert.equal(result.planner.backend,mode.startsWith('batch-full')?'batch-full-cpu':'batch-cpu');assert.ok(result.planner.uses>0);if(mode.startsWith('batch-full'))assert.ok(result.planner.fieldUses>0);}
-   if(mode.endsWith('gpu'))assert.match(result.planner.reason,/WebGPU unavailable/);
+   const batch=mode?.startsWith('batch-');
+   if(mode===undefined||mode==='compiled-reference')assert.equal(result.planner.backend,'compiled-reference');
+   if(batch){assert.equal(result.planner.backend,mode.startsWith('batch-full')?'batch-full-cpu':'batch-cpu');assert.ok(result.planner.uses>0);if(mode.startsWith('batch-full'))assert.ok(result.planner.fieldUses>0);}
+   if(mode?.endsWith('gpu'))assert.match(result.planner.reason,/WebGPU unavailable/);
    const run=createCourse(8127,options);
    for(let i=0;i<6;i++){
-    if(mode!=='worker'){const f=packTargetFrame(run.battle);if(mode.startsWith('batch-full'))f.movement=packMovementFrame(run.battle,f);installTargetBatch(run.battle,f,cpuTargetBatch(f),f.movement?cpuMovementBatch(f.movement):null);}
+    if(batch){const f=packTargetFrame(run.battle);if(mode.startsWith('batch-full'))f.movement=packMovementFrame(run.battle,f);installTargetBatch(run.battle,f,cpuTargetBatch(f),f.movement?cpuMovementBatch(f.movement):null);}
     stepCourse(run);clearTargetBatch(run.battle);
    }
    assert.equal(view(result),view(dungeonSnapshot(run)));

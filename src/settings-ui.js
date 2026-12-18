@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-compiled-terrain-617';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-dungeon-lab-618';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

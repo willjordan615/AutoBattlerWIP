@@ -1,10 +1,10 @@
-import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-compiled-terrain-617';
-import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-compiled-terrain-617';
-import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-compiled-terrain-617';
-import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-compiled-terrain-617';
-import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-compiled-terrain-617';
-import {segment} from './interpolation.js?v=2026-12-18-compiled-terrain-617';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-compiled-terrain-617';
+import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-dungeon-lab-618';
+import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-dungeon-lab-618';
+import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-dungeon-lab-618';
+import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-dungeon-lab-618';
+import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-dungeon-lab-618';
+import {segment} from './interpolation.js?v=2026-12-18-dungeon-lab-618';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-dungeon-lab-618';
 // Cosmetic paired attacks: only a real attack beginning after the corresponding
 // movement event can select one. A release never advances the simulation clock.
 export const ARMORY_MOVEMENT_ATTACKS=Object.freeze(['dash','flank','backstep']);

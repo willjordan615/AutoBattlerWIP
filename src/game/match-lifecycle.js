@@ -1,14 +1,14 @@
 // match lifecycle for the persistent game controller.
-import {defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-18-compiled-terrain-617';
+import {defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-18-dungeon-lab-618';
 import {CHASSIS,rng} from '../simulation.js?v=engine-360-r16';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from '../headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from '../draft-ai.js?v=engine-360-r16';
-import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from '../tutorial.js?v=2026-12-18-compiled-terrain-617';
-import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from '../solo-storage.js?v=2026-12-18-compiled-terrain-617';
-import {renderProfile} from '../performance-settings.js?v=2026-12-18-compiled-terrain-617';
-import {renderRoundResults} from '../browser/results-view.js?v=2026-12-18-compiled-terrain-617';
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-compiled-terrain-617';
-import {saveMenuSquad} from '../browser/menu-encounter.js?v=2026-12-18-compiled-terrain-617';
+import {TUTORIAL_SEED,TUTORIAL_ROUNDS,prepareTutorialRound,tutorialBotPick,tutorialLesson,tutorialResult} from '../tutorial.js?v=2026-12-18-dungeon-lab-618';
+import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from '../solo-storage.js?v=2026-12-18-dungeon-lab-618';
+import {renderProfile} from '../performance-settings.js?v=2026-12-18-dungeon-lab-618';
+import {renderRoundResults} from '../browser/results-view.js?v=2026-12-18-dungeon-lab-618';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-dungeon-lab-618';
+import {saveMenuSquad} from '../browser/menu-encounter.js?v=2026-12-18-dungeon-lab-618';
 export function createGameMatchLifecycle(game){
 function checkpoint(){if(!game.online&&game.mode==='solo'&&game.match&&['draft','combat'].includes(game.match.phase))saveSolo(game.match,game.initialTypes,game.draftArchive);}
 function resumeSolo(){const saved=loadSolo();if(!saved||game.view!=='mode')return;game.mode='solo';game.match=saved.match;game.initialTypes=saved.initialTypes;game.draftArchive=saved.draftArchive;game.view='draft';game.chosen=null;try{processBots();game.render();}catch{clearSolo();reset();game.$('historyStatus').textContent='Saved match could not be restored.';}}

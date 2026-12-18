@@ -10,12 +10,13 @@ const deadline=(promise,ms)=>new Promise((resolve,reject)=>{
  promise.then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
 });
 export function createDungeonTargetPlanner(mode,run){
+ mode??='compiled-reference';
  const compiledExact=mode==='compiled-reference',compiledAdaptive=mode==='batch-compiled-cpu',wantCompiled=compiledExact||compiledAdaptive;
  const staggeredMode=mode==='batch-staggered-cpu',adaptiveMode=compiledAdaptive||staggeredMode||mode==='batch-adaptive-cpu'||mode==='batch-parallel-cpu',parallelMode=mode==='batch-parallel-cpu';
  const full=adaptiveMode||mode==='batch-full-cpu'||mode==='batch-full-gpu',wantGpu=mode==='batch-gpu'||mode==='batch-full-gpu';
  if(!compiledExact&&!full&&mode!=='batch-cpu'&&mode!=='batch-gpu')return null;
  let gpu=null,reason='',closed=false;
- const enabled=run.benchmark?.startsWith('ffa-')&&run.battle.workloadPolicy?.mode==='balanced';
+ const enabled=compiledExact||run.benchmark?.startsWith('ffa-')&&run.battle.workloadPolicy?.mode==='balanced';
  const metrics={requested:mode,backend:enabled?'pending':'reference',reason:enabled?'':'Requires Balanced FFA',prepMs:0,dispatchMs:0,rows:0,uses:0,fallbacks:0,fieldRows:0,fieldUses:0,fieldSweeps:0,fieldSamples:0,fieldFallbacks:0};
  let initialization=null,prior=null,compiled=null,compiledArena=null;
  const pool=enabled&&parallelMode&&typeof Worker!=='undefined'?createDungeonPlanningPool():null;
