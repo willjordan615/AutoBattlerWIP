@@ -1,15 +1,15 @@
 // combat visuals for the persistent game controller.
-import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-local-movement-6111';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-local-movement-6111';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-local-movement-6111';
+import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-target-efficiency-6112';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-target-efficiency-6112';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-target-efficiency-6112';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-local-movement-6111';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-local-movement-6111';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-local-movement-6111';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-local-movement-6111';
-import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-local-movement-6111';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-local-movement-6111';
-import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-local-movement-6111';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-target-efficiency-6112';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-target-efficiency-6112';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-target-efficiency-6112';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-target-efficiency-6112';
+import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-target-efficiency-6112';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-target-efficiency-6112';
+import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-target-efficiency-6112';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){
  if(!game.battle)return;

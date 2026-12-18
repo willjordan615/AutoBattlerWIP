@@ -1,9 +1,9 @@
 // fighter interaction for the persistent game controller.
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,arenaPoint} from '../performance-settings.js?v=2026-12-18-local-movement-6111';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-local-movement-6111';
-import {renderInspectorView,renderPortraitFighters} from '../browser/fighter-inspector.js?v=2026-12-18-local-movement-6111';
-import {draftTableau,draftScenePoint} from '../browser/draft-scene.js?v=2026-12-18-local-movement-6111';
+import {ARENA_HEADROOM,arenaPoint} from '../performance-settings.js?v=2026-12-18-target-efficiency-6112';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-target-efficiency-6112';
+import {renderInspectorView,renderPortraitFighters} from '../browser/fighter-inspector.js?v=2026-12-18-target-efficiency-6112';
+import {draftTableau,draftScenePoint} from '../browser/draft-scene.js?v=2026-12-18-target-efficiency-6112';
 export function createGameFighterInteraction(game){
 function selectFighter(owner,slot){if(game.view==='fight')game.portraitCamera.select(owner,slot);game.$('fighterInfo').open=true;game.inspected={owner,slot};for(const row of game.$('squad').children){if(row.dataset.squadSlot!==undefined)row.setAttribute('aria-pressed',String(owner===game.localSeat&&Number(row.dataset.squadSlot)===slot));}renderInspector();game.draw()}
 function clearFighter(){game.inspected=null;game.$('fighterInfo').open=false;for(const row of game.$('squad').children){if(row.dataset.squadSlot!==undefined)row.setAttribute('aria-pressed','false');}renderInspector();game.draw();}

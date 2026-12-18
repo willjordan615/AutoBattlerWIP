@@ -124,3 +124,19 @@ test('cross-actor cast morphology invalidates previously cached stats',async()=>
   assert.equal(target.maxHp,stats(target).hp);
  }finally{ctx.close();}
 });
+
+
+test('neutral solo fast ranking preserves sorted oracle including degenerate numeric inputs',()=>{
+ const state=makeScalingState(240,8127),u=state.units[0];
+ const enemies=state.units.slice(1);state.arena={obstacles:[{x:90,y:90,w:40,h:80}]};
+ const context={st:stats(u),allies:[],allyIds:new Set(),allyFocus:new Set(),statsFor:stats,standingFor:()=>({matchElimination:0,roundElimination:0,underdog:0}),neutralStandings:true};
+ for(const [i,e] of enemies.entries()){e.owner=i+1;e.x=25+i%20*35;e.y=35+i%17*45;e.hp=e.maxHp*(i%4?.7:1);e.intent={x:(i%3-1)*.5,y:(i%5-2)*.2};e.cd=i%3*.2;e.focus=i%3===0?u.id:null;}
+ for(const focus of [null,enemies[12].id,enemies.at(-1).id]){
+  u.focus=focus;
+  for(const shortlist of [6,8,12])assert.deepEqual(shortlistTargets(state,u,enemies,context,{shortlist}),sortedOracle(state,u,enemies,context,{shortlist}));
+ }
+ // With zero pursuer weight, an invalid dot product still triggers the same
+ // exhaustive fallback as the original 0 * NaN expression.
+ enemies[19].intent={x:Infinity,y:0};enemies[19].x=u.x;
+ assert.equal(shortlistTargets(state,u,enemies,context,{shortlist:8}),enemies);
+});

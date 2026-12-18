@@ -1,6 +1,6 @@
 // Equipment catalog filtering, pagination and persisted favorites.
-import {FACE_ITEMS} from './armory-face-data.js?v=2026-12-18-local-movement-6111';
-import {ARMORY} from './armory-data.js?v=2026-12-18-local-movement-6111';
+import {FACE_ITEMS} from './armory-face-data.js?v=2026-12-18-target-efficiency-6112';
+import {ARMORY} from './armory-data.js?v=2026-12-18-target-efficiency-6112';
 
 export function createArmoryCatalogBrowser({$,getSlot,selected,lifetime,onFailure}){
  const favoriteKey='autobattler.armory.favorites.v1';
