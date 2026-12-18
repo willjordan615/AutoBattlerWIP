@@ -1,10 +1,10 @@
 // Read-only desktop fighter inspection and diagnostics.
 import {activityText} from '../round-ledger.js?v=round-ledger-1';
-import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-18-adaptive-planning-616';
+import {moduleChip,moduleKind} from './module-glyphs.js?v=2026-12-18-compiled-terrain-617';
 import {CHASSIS,stats,METRICS,positionScore,targetScoreDetails,morphologyTier} from '../simulation.js?v=engine-360-r16';
-import {fighterInspectionStats} from './fighter-inspection-stats.js?v=2026-12-18-adaptive-planning-616';
-export {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-adaptive-planning-616';
-export {refreshPortraitDashboard,renderPortraitFighters} from './portrait-fighters.js?v=2026-12-18-adaptive-planning-616';
+import {fighterInspectionStats} from './fighter-inspection-stats.js?v=2026-12-18-compiled-terrain-617';
+export {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-compiled-terrain-617';
+export {refreshPortraitDashboard,renderPortraitFighters} from './portrait-fighters.js?v=2026-12-18-compiled-terrain-617';
 
 const LABELS={kill:'Kill Opportunity',damage:'Damage Opportunity',threat:'Threat',distance:'Target Distance',allyProximity:'Ally Proximity',safety:'Safety',protection:'Protection',ability:'Ability Readiness',isolation:'Isolation',preferredRange:'Preferred Range',coordinated:'Coordinated',independent:'Independent',opportunist:'Opportunist',pursuer:'Pursuer',challenger:'Challenger',matchElimination:'Match Elimination',roundElimination:'Round Elimination',underdog:'Underdog'};
 const UTILITY_COOLDOWNS={dash:5,dodge:5,backstep:4.5,flank:4,intercept:5};

@@ -1,5 +1,5 @@
 // Codex category/search navigation and bounded, animated medallion ring.
-import {moduleMask} from './module-glyphs.js?v=2026-12-18-adaptive-planning-616';
+import {moduleMask} from './module-glyphs.js?v=2026-12-18-compiled-terrain-617';
 export function createGlossaryCarousel({$,entries,GROUPS,settings,getSelected,select}){
 let category='all',matching=[],swipeStart=null,ignoreClickUntil=0;
 const ring=$('entries'),ringNodes=new Map(),RING_SLOTS=7,RING_MS=320;

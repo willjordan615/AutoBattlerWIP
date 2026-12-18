@@ -81,7 +81,17 @@ try{
   const second=await traffic.start('dungeon-adaptive-'+benchmark+'-'+n);
   await page.goto(second.url+'/build.json');
   const adaptive=await measure(n===1500?['batch-adaptive-cpu','batch-parallel-cpu']:['batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu']);
-  const data={rows:[...original,...adaptive],equal:original[1].stateHash===original[2].stateHash,fullEqual:original[3].stateHash===original[4].stateHash};
+  let compiled=[];
+  if(n!==1500){
+   const third=await traffic.start('dungeon-compiled-'+benchmark+'-'+n);
+   await page.goto(third.url+'/build.json');
+   compiled=await measure(['compiled-reference','batch-compiled-cpu']);
+   assert.equal(compiled[0].planner.backend,'compiled-reference');
+   assert.equal(compiled[1].planner.backend,'batch-compiled-cpu');
+   assert.equal(compiled[0].stateHash,original[0].stateHash,'Compiled geometry changed reference AI');
+   assert.equal(compiled[1].stateHash,adaptive[0].stateHash,'Compiled geometry changed adaptive AI');
+  }
+  const data={rows:[...original,...adaptive,...compiled],equal:original[1].stateHash===original[2].stateHash,fullEqual:original[3].stateHash===original[4].stateHash};
   assert.ok(adaptive.slice(0,2).every(row=>row.stateHash===original[3].stateHash),'Adaptive or parallel CPU changed exact combat trace');
   assert.equal(adaptive[0].planner.backend,'batch-adaptive-cpu');
   assert.ok(['batch-adaptive-cpu','batch-parallel-cpu'].includes(adaptive[1].planner.backend));
@@ -131,5 +141,17 @@ try{
  await page.locator('#jump').click();
  const adaptiveReceipt=await adaptiveUpload;assert.equal(adaptiveReceipt.status(),200);
  assert.equal(adaptiveReceipt.request().postDataJSON().requested,'batch-adaptive-cpu');
+ const compiledUi=await traffic.start('dungeon-compiled-ui');
+ await page.goto(compiledUi.url+'/dungeon-lab.html');
+ await page.waitForSelector('#execution');
+ await page.locator('#room').selectOption('-2');
+ await page.locator('#worldPreset').selectOption('benchmark100');
+ await page.locator('#activeBenchmark').selectOption('ffa-distributed');
+ await page.locator('#workload').selectOption('balanced');
+ await page.locator('#execution').selectOption('batch-compiled-cpu');
+ const compiledUpload=page.waitForResponse(r=>r.url().endsWith('/api/playtest/dungeon-benchmark')&&r.request().postDataJSON()?.backend==='batch-compiled-cpu',{timeout:90000});
+ await page.locator('#jump').click();
+ const compiledReceipt=await compiledUpload;assert.equal(compiledReceipt.status(),200);
+ assert.equal(compiledReceipt.request().postDataJSON().requested,'batch-compiled-cpu');
  assert.deepEqual(errors,[]);traffic.verify();
 }finally{await browser?.close();await traffic.closeAll();}

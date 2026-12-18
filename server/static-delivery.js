@@ -18,6 +18,9 @@ export async function serveStatic(req,res,path){
  const compressed=compressible&&data.length>=1024&&acceptsGzip;
  const etag='"'+createHash('sha256').update(data).digest('hex')+(compressed?'-gzip':'')+'"';
  const staticHeaders={...headers,'Cache-Control':'no-cache','Content-Type':MIME[ext],ETag:etag};
+ // Only the self-hosted diagnostic simulation worker can compile Wasm.
+ // This does not enable JavaScript eval or relax document/API CSP.
+ if(p==='/src/browser/dungeon-simulation-worker.js')staticHeaders['Content-Security-Policy']=headers['Content-Security-Policy'].replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval'");
  if(compressible)staticHeaders.Vary='Accept-Encoding';
  if(compressed)staticHeaders['Content-Encoding']='gzip';
  if(String(req.headers['if-none-match']||'').split(',').some(tag=>tag.trim().replace(/^W\//,'')===etag||tag.trim()==='*')){res.writeHead(304,staticHeaders);return res.end();}

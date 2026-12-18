@@ -1,19 +1,19 @@
-import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=2026-12-18-adaptive-planning-616';
-import {beginWorldFrame} from './render-surface.js?v=2026-12-18-adaptive-planning-616';
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-adaptive-planning-616';
-import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-18-adaptive-planning-616';
-import {drawCastGround} from './vfx-cast-utilities.js?v=2026-12-18-adaptive-planning-616';
-import {animationFields} from './animation-motion.js?v=2026-12-18-adaptive-planning-616';
+import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=2026-12-18-compiled-terrain-617';
+import {beginWorldFrame} from './render-surface.js?v=2026-12-18-compiled-terrain-617';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-compiled-terrain-617';
+import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-18-compiled-terrain-617';
+import {drawCastGround} from './vfx-cast-utilities.js?v=2026-12-18-compiled-terrain-617';
+import {animationFields} from './animation-motion.js?v=2026-12-18-compiled-terrain-617';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-18-adaptive-planning-616';
-import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-18-adaptive-planning-616';
-import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-18-adaptive-planning-616';
-import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-18-adaptive-planning-616';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-adaptive-planning-616';
+import {drawGroundLighting} from './ground-lighting.js?v=2026-12-18-compiled-terrain-617';
+import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-18-compiled-terrain-617';
+import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-18-compiled-terrain-617';
+import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-18-compiled-terrain-617';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-compiled-terrain-617';
 import {radiusOf,morphologyTier} from '../simulation.js?v=engine-360-r16';
-import {teamFill} from '../mobility-visual.js?v=2026-12-18-adaptive-planning-616';
+import {teamFill} from '../mobility-visual.js?v=2026-12-18-compiled-terrain-617';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
-import {visibleActor} from './viewport-culling.js?v=2026-12-18-adaptive-planning-616';
+import {visibleActor} from './viewport-culling.js?v=2026-12-18-compiled-terrain-617';
 import {overviewTier,drawOverviewTokens} from './arena-lod.js';
 // Fixed arena-space size: approximately 8 x 6 CSS pixels on a 360px-wide arena.
 function drawLocalMarker(ctx,{x,barY,color,halfWidth},headroom=0){

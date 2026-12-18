@@ -1,6 +1,6 @@
-import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-adaptive-planning-616';
-import {TAU} from '../math.js?v=2026-12-18-adaptive-planning-616';
-import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-adaptive-planning-616';
+import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-compiled-terrain-617';
+import {TAU} from '../math.js?v=2026-12-18-compiled-terrain-617';
+import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-compiled-terrain-617';
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.

@@ -3,6 +3,24 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {createCompiledTerrain} from './compiled-terrain.js?v=engine-360-r16';
+
+// Explicit per-arena diagnostic opt-in; the production engine remains the oracle.
+let compiledTerrains=null,compiledCount=0;
+export function attachCompiledTerrain(arena){
+ const backend=createCompiledTerrain(arena);
+ if(!backend)return null;
+ compiledTerrains??=new WeakMap();
+ if(!compiledTerrains.has(arena))compiledCount++;
+ compiledTerrains.set(arena,backend);
+ clearLine=compiledClearLine;movementLine=compiledMovementLine;projectileLine=compiledProjectileLine;
+ return {packedBytes:backend.packedBytes,detach(){
+  if(compiledTerrains?.get(arena)!==backend)return;
+  compiledTerrains.delete(arena);if(!--compiledCount){
+   compiledTerrains=null;clearLine=referenceClearLine;movementLine=referenceMovementLine;projectileLine=referenceProjectileLine;
+  }
+ }};
+}
 
 export function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 // Game-token rear sector: 70 degrees centered opposite facing.
@@ -33,16 +51,21 @@ export function segmentRect(a,b,o,pad=0){
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
  return true;
 }
-export function clearLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad))}
-
+// The unselected production path keeps its original implementation. Switch
+// only when an explicitly attached immutable arena exists in this worker.
+function referenceClearLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad))}
+function referenceMovementLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'voluntary').some(o=>segmentRect(a,b,o,pad));}
+function referenceProjectileLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'projectiles').some(o=>segmentRect(a,b,o,pad));}
+function compiledLine(a,b,arena,key,pad){
+ const result=compiledTerrains?.get(arena)?.line(a,b,key,pad);
+ return result??!terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));
+}
+function compiledClearLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'sight',pad);}
+function compiledMovementLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'voluntary',pad);}
+function compiledProjectileLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'projectiles',pad);}
 // Separate voluntary travel, sight, and projectile collision; a low
 // barrier may be physically impassable without blocking attacks.
-export function movementLine(a,b,arena=ARENAS[0],pad=0){
- return !terrainLayer(arena,'voluntary').some(o=>segmentRect(a,b,o,pad));
-}
-export function projectileLine(a,b,arena=ARENAS[0],pad=0){
- return !terrainLayer(arena,'projectiles').some(o=>segmentRect(a,b,o,pad));
-}
+export let clearLine=referenceClearLine,movementLine=referenceMovementLine,projectileLine=referenceProjectileLine;
 // Clearance agrees with the actual game projectile collision radius.
 export function attackLine(a,b,arena,st,extra=0){
  const pad=st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area||0)*3+extra:0;
