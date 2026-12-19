@@ -1,15 +1,15 @@
 // combat visuals for the persistent game controller.
-import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-ground-commitment-6117';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-ground-commitment-6117';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-ground-commitment-6117';
+import {visualCue} from '../browser/visual-cues.js?v=2026-12-19-round-preparation-6118';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-19-round-preparation-6118';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-19-round-preparation-6118';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-ground-commitment-6117';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-ground-commitment-6117';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-ground-commitment-6117';
-import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-ground-commitment-6117';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-ground-commitment-6117';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-19-round-preparation-6118';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-19-round-preparation-6118';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-19-round-preparation-6118';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-19-round-preparation-6118';
+import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-19-round-preparation-6118';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-19-round-preparation-6118';
+import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-19-round-preparation-6118';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){
  if(!game.battle)return;

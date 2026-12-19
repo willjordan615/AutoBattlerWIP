@@ -102,7 +102,25 @@ export function createMatchMenu({$,activeMatchView,getOnline,getMode,openProfile
  return {open:openMatchMenu,invalidate:()=>{matchMenuRequest++;}};
 }
 
-export function paintOnlineClock({$,online,onlineState,view,onlineObserved,queueChassis,connectionMessage,estimatedServerTime,queueStats,now=()=>performance.now()}){
+// Use the same server clock as entrance and replay. No independent timer or animation.
+export function roundCountdownText(state,view,serverTime,combatTick=0){
+ if(!state||!Number.isFinite(serverTime))return '';
+ const preparing=state.phase==='preparing'&&view==='draft';
+ const entering=state.phase==='combat'&&view==='fight'&&combatTick===0;
+ const at=preparing?state.deadline:entering?state.startedAt:null;
+ if(!Number.isFinite(at))return '';
+ const seconds=Math.ceil((at-serverTime)/1000);
+ return seconds>0?String(seconds):preparing?'Preparing combat…':'';
+}
+export function paintRoundCountdown(element,state,view,serverTime,combatTick=0){
+ if(!element)return;
+ const label=roundCountdownText(state,view,serverTime,combatTick);
+ if(element.textContent!==label)element.textContent=label;
+ if(element.hidden!==!label)element.hidden=!label;
+ const waiting=String(label==='Preparing combat…');if(element.dataset.waiting!==waiting)element.dataset.waiting=waiting;
+}
+export function paintOnlineClock({$,online,onlineState,view,onlineObserved,queueChassis,connectionMessage,estimatedServerTime,queueStats,combatTick=0,now=()=>performance.now()}){
+ paintRoundCountdown($('roundCountdown'),online?onlineState:null,view,online&&onlineState?estimatedServerTime():0,combatTick);
  if(!online||!onlineState)return;
  if(view==='queue'&&onlineState.status==='queued'){
   const seconds=Math.max(0,Math.ceil((onlineState.queueDeadline-estimatedServerTime())/1000));

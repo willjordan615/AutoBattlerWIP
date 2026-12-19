@@ -43,6 +43,7 @@
             "enum": [
               "intro",
               "draft",
+              "preparing",
               "combat",
               "results",
               "finished"

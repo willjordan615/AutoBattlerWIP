@@ -1,4 +1,4 @@
-import {resizeBacking} from './render-surface.js?v=2026-12-18-ground-commitment-6117';
+import {resizeBacking} from './render-surface.js?v=2026-12-19-round-preparation-6118';
 // Presentation-only portrait viewport. All coordinates remain in arena space.
 const W=720,H=520;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));

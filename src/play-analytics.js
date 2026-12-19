@@ -1,6 +1,6 @@
 // Anonymous deltas, not per-profile or per-session histories.
-import {telemetryPreference} from './telemetry-preferences.js?v=2026-12-18-ground-commitment-6117';
-const BUILD='2026-12-18-ground-commitment-6117';
+import {telemetryPreference} from './telemetry-preferences.js?v=2026-12-19-round-preparation-6118';
+const BUILD='2026-12-19-round-preparation-6118';
 export const analyticsPreference=()=>telemetryPreference('playtime');
 export function createPlayAnalytics({now=()=>performance.now(),visible=()=>!document.hidden,send=data=>fetch('./api/playtest/activity',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true})}={}){
  let enabled=false,last=now(),active=false,shown=visible(),mode=null,matchActive=false,soloSeconds=0,quickSeconds=0,starts=0,finishes=0,exits=0;

@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-ground-commitment-6117';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-ground-commitment-6117';
-import {visualCue} from './visual-cues.js?v=2026-12-18-ground-commitment-6117';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-18-ground-commitment-6117';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-19-round-preparation-6118';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-19-round-preparation-6118';
+import {visualCue} from './visual-cues.js?v=2026-12-19-round-preparation-6118';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-19-round-preparation-6118';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-ground-commitment-6117';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-19-round-preparation-6118';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-ground-commitment-6117';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-ground-commitment-6117';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-ground-commitment-6117';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-ground-commitment-6117';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-ground-commitment-6117';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-ground-commitment-6117';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-19-round-preparation-6118';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-19-round-preparation-6118';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-19-round-preparation-6118';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-19-round-preparation-6118';
+import {drawArena} from './arena-renderer.js?v=2026-12-19-round-preparation-6118';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-19-round-preparation-6118';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-19-round-preparation-6118';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-19-round-preparation-6118';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-ground-commitment-6117';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-ground-commitment-6117';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-19-round-preparation-6118';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-19-round-preparation-6118';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

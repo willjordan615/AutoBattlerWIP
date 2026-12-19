@@ -1,6 +1,6 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-ground-commitment-6117';
-import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-18-ground-commitment-6117';
-import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-18-ground-commitment-6117';
+import {ARMORY} from '../armory-data.js?v=2026-12-19-round-preparation-6118';
+import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-19-round-preparation-6118';
+import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-19-round-preparation-6118';
 // Blend continuous tracks while selecting real drawings at the midpoint.
 // Register each drawing's grip direction around its shoulder; this avoids
 // treating the numerical rotations of unlike arm drawings as equivalent.

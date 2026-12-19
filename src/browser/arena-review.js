@@ -1,10 +1,10 @@
 import {ARENAS,makeChassis,spawn,tick,STEP} from '../simulation.js?v=engine-360-r16';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-ground-commitment-6117';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-ground-commitment-6117';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-ground-commitment-6117';
-import {renderProfile} from '../performance-settings.js?v=2026-12-18-ground-commitment-6117';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-19-round-preparation-6118';
+import {drawArena} from './arena-renderer.js?v=2026-12-19-round-preparation-6118';
+import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=2026-12-19-round-preparation-6118';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-19-round-preparation-6118';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-19-round-preparation-6118';
+import {renderProfile} from '../performance-settings.js?v=2026-12-19-round-preparation-6118';
 import {loadArenaSkin,setArenaSkin,mountArenaSkinControls,arenaSkinStatus} from './arena-skin.js?v=arena-skin-stage-4';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d'),COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 const standees=createStandeeRenderer();standees.setArmoryEnabled(true);standees.setAppearanceSeed(19);const particles=createParticles();

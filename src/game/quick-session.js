@@ -1,9 +1,9 @@
 // quick session for the persistent game controller.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {QuickClient} from '../quick-client.js?v=arena-hosting-1';
-import {loadGuest} from '../guest-client.js?v=2026-12-18-ground-commitment-6117';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-ground-commitment-6117';
-import {paintOnlineClock} from '../browser/match-hud.js?v=2026-12-18-ground-commitment-6117';
+import {loadGuest} from '../guest-client.js?v=2026-12-19-round-preparation-6118';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-19-round-preparation-6118';
+import {paintOnlineClock} from '../browser/match-hud.js?v=2026-12-19-round-preparation-6118';
 export function createGameQuickSession(game){
 async function discoverQuick(){if(globalThis.rabbleBoot?.pending||game.$('betaStatisticsNotice').open||game.sceneHost?.pending||game.armoryBusy()||game.championSceneActive||game.liveStandingsOpen()||game.discovering||game.online||game.view!=='mode')return;game.discovering=true;try{const p=await loadGuest();game.$('guestName').textContent=p.name;if(game.online||game.view!=='mode')return;const token=await new QuickClient().lookup();if(token&&!game.online&&game.view==='mode'&&!game.sceneHost?.pending&&!game.armoryBusy()&&!game.championSceneActive&&!game.liveStandingsOpen())connectQuick(null,token);else game.offerTutorial();}catch{if(!game.online){game.$('guestName').textContent='Local guest';game.offerTutorial();}}finally{game.discovering=false;}}
 function installNetworkRecovery(){
@@ -14,7 +14,7 @@ if(typeof window!=='undefined'){if(game.resumeToken&&game.view==='mode'){connect
 }
 function estimatedServerTime(){return (game.onlineState?.serverNow||0)+Math.max(0,performance.now()-game.onlineObserved);}
 function queueStats(type){const c=CHASSIS[type]||CHASSIS.bruiser;return c.desc+' · HP '+c.hp+' · Damage '+c.damage;}
-function updateOnlineClock(){paintOnlineClock({$:game.$,online:game.online,onlineState:game.onlineState,view:game.view,onlineObserved:game.onlineObserved,queueChassis:game.queueChassis,connectionMessage:game.connectionMessage,estimatedServerTime,queueStats});}
+function updateOnlineClock(){paintOnlineClock({$:game.$,online:game.online,onlineState:game.onlineState,view:game.view,onlineObserved:game.onlineObserved,queueChassis:game.queueChassis,connectionMessage:game.connectionMessage,estimatedServerTime,queueStats,combatTick:game.battle?.tick??0});}
 function leaveQueue(message=''){
  if(game.online)game.online.stop();game.online=null;game.onlineState=null;clearInterval(game.onlineClock);game.onlineClock=null;game.connectionHud.invalidate();game.mode='solo';game.view='mode';game.connectionMessage=message;game.setConnectionNotice(message);game.render();game.syncArmory();game.menuDemo?.refresh();if(typeof window!=='undefined')game.checkServerHealth();
 }
@@ -29,7 +29,7 @@ function connectQuick(type,resume=null){
   game.setHudConnection('online',client.lastLatencyMs);
   const previous=game.onlineState,hadError=!!game.connectionMessage;game.onlineState=s;game.syncArmory();game.onlineObserved=performance.now();game.connectionMessage='';game.setConnectionNotice('');
   if(s.status==='queued'){if(Object.hasOwn(CHASSIS,s.type))game.queueChassis=s.type;if(game.view!=='queue'){game.view='queue';game.render();}updateOnlineClock();return;}
-  if(!s.match){if(hadError&&game.view==='draft')game.$('phaseInfo').textContent=s.turn===game.localSeat?'Your turn · choose one upgrade.':'Waiting for '+(game.match.players[s.turn]?.name||'other players')+'.';updateOnlineClock();return;}
+  if(!s.match){if(hadError&&game.view==='draft'&&s.phase==='draft')game.$('phaseInfo').textContent=s.turn===game.localSeat?'Your turn · choose one upgrade.':'Waiting for '+(game.match.players[s.turn]?.name||'other players')+'.';updateOnlineClock();return;}
   game.localSeat=s.seat;game.initialTypes=s.types;const oldView=game.view;game.match=s.match;
   if(s.phase==='intro')game.opening.names=game.match.players.map(p=>p.name);
   game.match.players[game.localSeat].name='You';
@@ -37,6 +37,12 @@ function connectQuick(type,resume=null){
    if(oldView!=='intro'){game.startIntroViewport();game.cancelFinale();game.stopFrame();game.battle=null;game.chosen=null;game.view='intro';game.render();game.syncPortraitCamera(null,false,true);game.showHostBanner(s.arenaHost);game.drawOpeningArena();game.restartFrame();}
   }else if(s.phase==='draft'){
    game.clearHostBanner(oldView==='intro'||oldView==='draft');game.cancelFinale();game.stopFrame();game.battle=null;game.view='draft';if(previous?.revision!==s.revision){game.draftAssignment=s.turn===game.localSeat?s.draftIntent||null:null;game.chosen=game.draftAssignment?.uid||null;}game.render();
+  }else if(s.phase==='preparing'){
+   game.clearHostBanner(oldView==='intro'||oldView==='draft');game.cancelFinale();game.stopFrame();game.battle=null;game.view='draft';
+   game.chosen=null;game.draftAssignment=null;game.pendingDraft=null;game.clearDraftFeedback();
+   if(game.opening.viewport)game.opening.viewport.scoutSeat=game.localSeat;
+   for(const id of ['draftInfoDialog','draftRestartDialog'])if(game.$(id).open)game.$(id).close();
+   game.render();
   }else if(s.phase==='combat'){
    const openingCamera=oldView==='draft'?game.opening.viewport?.camera:null;
    game.clearHostBanner();

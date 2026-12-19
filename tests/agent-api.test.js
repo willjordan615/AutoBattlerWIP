@@ -112,3 +112,21 @@ test('cookie-authenticated humans and bearer-authenticated agents play one autho
  assert.equal((await ok('/api/agent/v1/history',undefined,agent)).totals.matches,1);
  assert.equal(q.activeAgentCount(),0);
 });
+
+test('agent sees locked preparation without choices or early results and can reconnect',async t=>{
+ let deliver;
+ const q=createQuickPlay({roundPool:{submit(_snapshot,done){deliver=done;return ()=>{};},close(){}}});
+ const server=createApp({service:q,agentPlayEnabled:true,agentRegistrationOpen:true});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const base='http://127.0.0.1:'+server.address().port+'/api/agent/v1/';
+ const call=async(path,value,token)=>{const response=await fetch(base+path,{method:value===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(value===undefined?{}:{'Content-Type':'application/json'})},body:value===undefined?undefined:JSON.stringify(value)});return {status:response.status,state:await response.json()};};
+ const {state:agent}=await call('register',{name:'PrepTester'});
+ await call('join',{type:'bruiser'},agent.token);
+ let {state}=await call('ready',{ready:true},agent.token);
+ assert.equal(state.phase,'draft');
+ ({state}=await call('pick',{revision:state.revision,skip:true},agent.token));
+ assert.equal(typeof deliver,'function');assert.equal(state.phase,'preparing');assert.equal(state.turn,null);assert.deepEqual(state.choices,[]);assert.equal(state.lastRound,null);assert.equal(state.seed,undefined);
+ const resumed=(await call('state',undefined,agent.token)).state;
+ assert.equal(resumed.phase,'preparing');assert.equal(resumed.deadline,state.deadline);assert.deepEqual(resumed.choices,[]);
+ assert.equal((await call('pick',{revision:resumed.revision,skip:true},agent.token)).status,409);
+});
