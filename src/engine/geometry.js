@@ -34,28 +34,60 @@ export function rectHit(x,y,r,o){return Math.hypot(x-clamp(x,o.x,o.x+o.w),y-clam
 export function bound(u,arena=ARENAS[0]){const r=radiusOf(u)+3;u.x=clamp(u.x,20+r,arenaRight(arena)-r);u.y=clamp(u.y,20+r,arenaBottom(arena)-r);for(const o of terrainLayer(arena,'movement')){if(!rectHit(u.x,u.y,r,o))continue;const cx=clamp(u.x,o.x,o.x+o.w),cy=clamp(u.y,o.y,o.y+o.h);let dx=u.x-cx,dy=u.y-cy,d=Math.hypot(dx,dy);if(d<.0001){const sides=[{v:Math.abs(u.x-o.x),x:o.x-r,y:u.y},{v:Math.abs(u.x-(o.x+o.w)),x:o.x+o.w+r,y:u.y},{v:Math.abs(u.y-o.y),x:u.x,y:o.y-r},{v:Math.abs(u.y-(o.y+o.h)),x:u.x,y:o.y+o.h+r}].sort((a,b)=>a.v-b.v);u.x=sides[0].x;u.y=sides[0].y}else{u.x=cx+dx/d*(r+.01);u.y=cy+dy/d*(r+.01)}u.x=clamp(u.x,20+r,arenaRight(arena)-r);u.y=clamp(u.y,20+r,arenaBottom(arena)-r)}}
 export function segmentRect(a,b,o,pad=0){
  if(o.shape==='circle')return segmentCircleHit(a,b,{x:o.x+o.w/2,y:o.y+o.h/2},Math.max(0,o.w/2+pad))!==null;
- const dx=b.x-a.x,dy=b.y-a.y;let lo=0,hi=1,t;
+ const dx=b.x-a.x,dy=b.y-a.y;
  // Reject clearly disjoint bounding boxes before performing divisions.
  // Retain the old clipping path at the epsilon boundary.
  if(Math.max(a.x,b.x)<o.x-pad-1e-9||Math.min(a.x,b.x)>o.x+o.w+pad+1e-9||
     Math.max(a.y,b.y)<o.y-pad-1e-9||Math.min(a.y,b.y)>o.y+o.h+pad+1e-9)return false;
+ return clipRect(a.x,a.y,dx,dy,o.x-pad,o.x+o.w+pad,o.y-pad,o.y+o.h+pad);
+}
+function clipRect(x,y,dx,dy,left,right,top,bottom){
+ let lo=0,hi=1,t;
  // Same four clipping operations, in the same order, without a temporary
  // nested array or iterator for every tested terrain segment.
- let q=a.x-(o.x-pad),p=-dx;
+ let q=x-left,p=-dx;
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
- q=o.x+o.w+pad-a.x;p=dx;
+ q=right-x;p=dx;
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
- q=a.y-(o.y-pad);p=-dy;
+ q=y-top;p=-dy;
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
- q=o.y+o.h+pad-a.y;p=dy;
+ q=bottom-y;p=dy;
  if(Math.abs(p)<1e-9){if(q<0)return false;}else{t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}
  return true;
 }
-// The unselected production path keeps its original implementation. Switch
-// only when an explicitly attached immutable arena exists in this worker.
-function referenceClearLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad))}
-function referenceMovementLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'voluntary').some(o=>segmentRect(a,b,o,pad));}
-function referenceProjectileLine(a,b,arena=ARENAS[0],pad=0){return !terrainLayer(arena,'projectiles').some(o=>segmentRect(a,b,o,pad));}
+// Reuse rectangle bounds only for immutable, plain terrain. Mutable maps
+// and circles retain the live per-shape test. A weak key follows arena lifetime.
+const boundsByArena=new WeakMap();
+function packBounds(arena,key){
+ const shapes=terrainLayer(arena,key),bounds=[];
+ for(const o of shapes){
+  if(o.shape==='circle'||![o.x,o.y,o.w,o.h].every(Number.isFinite))return null;
+  bounds.push(o.x,o.x+o.w,o.y,o.y+o.h);
+ }
+ return new Float64Array(bounds);
+}
+function arenaBounds(arena){
+ if(!Object.isFrozen(arena)||![arena.obstacles,arena.terrain].every(rows=>!rows||
+  Object.isFrozen(rows)&&rows.every(Object.isFrozen)))return null;
+ const layers={sight:packBounds(arena,'sight'),voluntary:packBounds(arena,'voluntary'),projectiles:packBounds(arena,'projectiles')};
+ boundsByArena.set(arena,layers);
+ return layers;
+}
+function referenceLine(a,b,arena,key,pad){
+ const rows=(boundsByArena.get(arena)??arenaBounds(arena))?.[key];
+ if(!rows||!Number.isFinite(pad))return !terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));
+ const x=a.x,y=a.y,bx=b.x,by=b.y;
+ const left=Math.min(x,bx),right=Math.max(x,bx),top=Math.min(y,by),bottom=Math.max(y,by);
+ for(let i=0;i<rows.length;i+=4){
+  if(right<rows[i]-pad-1e-9||left>rows[i+1]+pad+1e-9||
+     bottom<rows[i+2]-pad-1e-9||top>rows[i+3]+pad+1e-9)continue;
+  if(clipRect(x,y,bx-x,by-y,rows[i]-pad,rows[i+1]+pad,rows[i+2]-pad,rows[i+3]+pad))return false;
+ }
+ return true;
+}
+function referenceClearLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'sight',pad);}
+function referenceMovementLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'voluntary',pad);}
+function referenceProjectileLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'projectiles',pad);}
 function compiledLine(a,b,arena,key,pad){
  const result=compiledTerrains?.get(arena)?.line(a,b,key,pad);
  return result??!terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));

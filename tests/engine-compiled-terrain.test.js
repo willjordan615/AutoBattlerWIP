@@ -11,6 +11,7 @@ const arena=Object.freeze({
  terrain:freezeRows([{x:5,y:5,w:8,h:16,tags:['lethal']},{x:26,y:19,w:18,h:8,tags:['obscure']}])
 });
 const layers=['sight','voluntary','projectiles'];
+const reference={sight:clearLine,voluntary:movementLine,projectiles:projectileLine};
 const point=(x,y)=>({x,y});
 const oracle=(a,b,key,pad)=>!terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));
 test('compiled binary64 terrain clipping matches the existing JS oracle across layers and adversarial boundaries',()=>{
@@ -18,11 +19,19 @@ test('compiled binary64 terrain clipping matches the existing JS oracle across l
  let seed=12334;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  for(let i=0;i<20000;i++){
   const a=point(next()*180-50,next()*180-50),b=i%11?point(next()*180-50,next()*180-50):a,pad=next()*25-3;
-  for(const key of layers)assert.equal(kernel.line(a,b,key,pad),oracle(a,b,key,pad),key+' random '+i);
+  for(const key of layers){
+   const expected=oracle(a,b,key,pad);
+   assert.equal(reference[key](a,b,arena,pad),expected,key+' JS bounds');
+   assert.equal(kernel.line(a,b,key,pad),expected,key+' random '+i);
+  }
  }
  for(const epsilon of [-1e-8,-1e-9,-1e-10,0,1e-10,1e-9,1e-8])for(const pad of [0,1.25,10,-1]){
   for(const [a,b] of [[point(35-pad+epsilon,-50),point(35-pad+epsilon,100)],[point(0,18-pad+epsilon),point(100,18-pad+epsilon)],[point(35-pad+epsilon,18-pad+epsilon),point(35-pad+epsilon,18-pad+epsilon)],[point(35-pad+epsilon,18),point(35+epsilon,18+1e-10)]]){
-   for(const key of layers)assert.equal(kernel.line(a,b,key,pad),oracle(a,b,key,pad),key+' epsilon '+epsilon);
+   for(const key of layers){
+    const expected=oracle(a,b,key,pad);
+    assert.equal(reference[key](a,b,arena,pad),expected,key+' JS bounds');
+    assert.equal(kernel.line(a,b,key,pad),expected,key+' epsilon '+epsilon);
+   }
   }
  }
  assert.equal(kernel.line(point(NaN,0),point(0,0),'sight'),null);

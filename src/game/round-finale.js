@@ -1,11 +1,11 @@
 // round finale for the persistent game controller.
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-movement-efficiency-6114';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-movement-efficiency-6114';
-import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-18-movement-efficiency-6114';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-movement-efficiency-6114';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-pressure-geometry-6115';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-pressure-geometry-6115';
+import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-18-pressure-geometry-6115';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-pressure-geometry-6115';
 export function createGameRoundFinale(game){
 function cancelFinale(){cancelAnimationFrame(game.finaleFrame);game.finaleFrame=0;game.finale=null;}
 function finishFinale(){

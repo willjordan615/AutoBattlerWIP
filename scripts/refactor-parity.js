@@ -56,3 +56,13 @@ for(const [seed,mode,recognition] of [[8127,'balanced',null],[8128,'balanced',nu
  assert.ok(ended,'mixed round did not complete');rounds++;
 }
 console.log('EXTENDED_REFACTOR_PARITY '+JSON.stringify({rounds,ticks,exact:true}));
+
+// Opt in on scalability refactors only. Reuse the exact PR base worktree
+// and runner. Timing is evidence, while full-state divergence fails CI.
+if(process.env.GITHUB_HEAD_REF?.startsWith('refactor/scalability-')){
+ const {execFileSync}=await import('node:child_process');
+ const compare=(script,...args)=>execFileSync(process.execPath,['scripts/'+script+'.js',baseline,...args],{stdio:'inherit'});
+ compare('utility-efficiency-audit','--counts=36,100','--warmup=5','--ticks=30');
+ compare('compare-exact-sweep','--counts=100','--ticks=40','--repeats=2');
+ compare('compare-exact-sweep','--counts=1500','--ticks=2','--repeats=1');
+}

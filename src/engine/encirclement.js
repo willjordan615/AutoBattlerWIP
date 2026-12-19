@@ -121,14 +121,14 @@ export function encirclementRisk(context,point){
  if(!context)return 0;
  const threats=context.localThreats?.(point)??context.threats;
  let scratch;
- if(threats.length>=48){
+ if(threats.length>=24){
   scratch=encirclementScratch.get(context);
   if(!scratch){scratch={rows:[],pool:[],sorted:[],proofRows:null,proof:false};encirclementScratch.set(context,scratch);}
  }
  const incoming=scratch?.rows??[];
  incoming.length=0;
  let lower=0,seeded=false,proof=false;
- if(scratch&&threats.length>=128&&context.riskPruning&&boundedPoint(point)){
+ if(scratch&&context.riskPruning&&boundedPoint(point)){
   if(scratch.proofRows!==threats){
    scratch.proofRows=threats;
    scratch.proof=threats.every(r=>boundedNumber(r.reach)&&r.reach>=0&&boundedPoint(r.e)&&boundedPoint(r.future));
@@ -150,11 +150,13 @@ export function encirclementRisk(context,point){
   if(!proof&&outsideEnvelope(point,e,reach+21)&&((stationary&&e.x===future.x&&e.y===future.y)||outsideEnvelope(point,future,bound)))continue;
   const now=distance(point,e),soon=stationary&&e.x===future.x&&e.y===future.y?now:distance(point,future);
   let pressure=0,source=e;
-  if(now<reach+20&&clearLine(point,e,context.arena))
-   pressure=clamp((reach+20-now)/45,0,1);
+  if(now<reach+20){
+   const live=clamp((reach+20-now)/45,0,1);
+   if((!proof||live>lower)&&clearLine(point,e,context.arena))pressure=live;
+  }
   if(soon<now-3&&soon<reach+95){
    const predicted=clamp(1-Math.max(0,soon-reach)/95,0,1);
-   if(predicted>pressure&&clearLine(point,future,context.arena)){
+   if(predicted>pressure&&(!proof||predicted>lower)&&clearLine(point,future,context.arena)){
     if(row.forecastRadius!==undefined&&row.forecastClear===undefined)row.forecastClear=movementLine(e,future,context.arena,row.forecastRadius);
     if(row.forecastClear!==false){pressure=predicted;source=future;}
    }
@@ -169,7 +171,7 @@ export function encirclementRisk(context,point){
   }else incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
   // Use a small exact prefix (original order) to tighten subsequent row
   // bounds; retain the prefix itself so no winner or tie is displaced.
-  if(proof&&!seeded&&incoming.length>=12){
+  if(proof&&!seeded&&incoming.length>=6){
    lower=maxEncirclementPair(incoming,scratch.sorted,context.allHostile);seeded=true;
   }
  }

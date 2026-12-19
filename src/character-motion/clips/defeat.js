@@ -1,11 +1,11 @@
-import {topple} from './defeat/topple.js?v=2026-12-18-movement-efficiency-6114';
-import {sideways} from './defeat/sideways.js?v=2026-12-18-movement-efficiency-6114';
-import {kneel} from './defeat/kneel.js?v=2026-12-18-movement-efficiency-6114';
-import {sit} from './defeat/sit.js?v=2026-12-18-movement-efficiency-6114';
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-movement-efficiency-6114';
-import {clamp} from '../math.js?v=2026-12-18-movement-efficiency-6114';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-movement-efficiency-6114';
-import {segment} from '../interpolation.js?v=2026-12-18-movement-efficiency-6114';
+import {topple} from './defeat/topple.js?v=2026-12-18-pressure-geometry-6115';
+import {sideways} from './defeat/sideways.js?v=2026-12-18-pressure-geometry-6115';
+import {kneel} from './defeat/kneel.js?v=2026-12-18-pressure-geometry-6115';
+import {sit} from './defeat/sit.js?v=2026-12-18-pressure-geometry-6115';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-18-pressure-geometry-6115';
+import {clamp} from '../math.js?v=2026-12-18-pressure-geometry-6115';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-18-pressure-geometry-6115';
+import {segment} from '../interpolation.js?v=2026-12-18-pressure-geometry-6115';
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);

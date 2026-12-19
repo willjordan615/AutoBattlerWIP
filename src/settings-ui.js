@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-movement-efficiency-6114';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-pressure-geometry-6115';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

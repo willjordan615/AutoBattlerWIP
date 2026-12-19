@@ -1,6 +1,6 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-movement-efficiency-6114';
-import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-18-movement-efficiency-6114';
-import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-18-movement-efficiency-6114';
+import {ARMORY} from '../armory-data.js?v=2026-12-18-pressure-geometry-6115';
+import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-18-pressure-geometry-6115';
+import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-18-pressure-geometry-6115';
 // Blend continuous tracks while selecting real drawings at the midpoint.
 // Register each drawing's grip direction around its shoulder; this avoids
 // treating the numerical rotations of unlike arm drawings as equivalent.
