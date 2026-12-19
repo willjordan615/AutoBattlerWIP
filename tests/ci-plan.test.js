@@ -70,3 +70,15 @@ test('decomposed game controller files route to their affected browser suites',(
 test('client GPU planner selects its focused browser compute parity gate',()=>{
  for(const file of ['src/browser/gpu-target-batch.js','src/browser/gpu-movement-field.js','src/engine/batched-movement-field.js','src/browser/dungeon-target-planner.js','src/browser/dungeon-simulation-worker.js','src/engine/batched-target-plan.js','src/engine/compiled-terrain.js','src/engine/terrain-kernel-bytes.js'])assert.ok(selectBrowser([file]).browser.includes('dungeon-batched'));
 });
+
+test('automatic CI disables browser runners without dropping affected or fallback Node checks',()=>{
+ const automatic=changed=>selectPlan({files,graph,changed,browserEnabled:false});
+ const selected=automatic(['src/browser/match-hud.js']);
+ assert.deepEqual(selected.tests,plan(['src/browser/match-hud.js']).tests);
+ assert.deepEqual(selected.browser,[]);
+ assert.equal(automatic(['src/new-feature.js']).tests.length,files.filter(x=>x.endsWith('.test.js')).length);
+ assert.deepEqual(automatic(['src/new-feature.js']).browser,[]);
+ assert.deepEqual(selectPlan({files,graph,changed:[],full:true,browserEnabled:false}).browser,[]);
+ assert.deepEqual(selectPlan({files,graph,changed:[],full:true}).browser,Object.keys(BROWSER_SUITES));
+ assert.deepEqual(selectBrowser(['server/static-asset-cache.js']),{browser:Object.keys(BROWSER_SUITES),unclassified:[]});
+});

@@ -51,7 +51,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             node scripts/ci-plan.js --full
           else
-            node scripts/ci-plan.js
+            node scripts/ci-plan.js --no-browser
           fi
       - name: Structural checks
         if: steps.reuse.outputs.reused != 'true'
