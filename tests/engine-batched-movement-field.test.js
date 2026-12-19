@@ -37,6 +37,18 @@ test('integer sight matches shared rectangle clipping on integer geometry',()=>{
   assert.equal(fieldClear(rect,a.x,a.y,b.x,b.y),!segmentRect(a,b,o));
  }
 });
+test('packed pincer risk requires Combat Sense and leaves ordinary pressure intact',()=>{
+ const b=create().battle,u=b.units[0],f=packTargetFrame(b);f.movement=packMovementFrame(b,f);
+ const out=cpuMovementBatch(f.movement);
+ for(let i=0;i<out.length;i+=FIELD_VALUES)out[i]=(out[i]&~(2047<<10))|(256<<10);
+ installTargetBatch(b,f,cpuTargetBatch(f),out);b.tick++;
+ const sample=()=>movementFieldSampler(b,u,stats(u),b.units.slice(1),b.units[1])(u);
+ u.chassis.tactics={skirmish:1};
+ const normal=sample();assert.equal(normal.risk,0);
+ u.chassis.tactics.combatsense=1;
+ const aware=sample();assert.ok(aware.risk>0);
+ assert.deepEqual({...aware,risk:0},normal);clearTargetBatch(b);
+});
 test('sample rejects changed eligibility, roster, actor displacement and out-of-field positions',()=>{
  const b=create().battle,u=b.units[0],f=packTargetFrame(b);f.movement=packMovementFrame(b,f);
  const p=installTargetBatch(b,f,cpuTargetBatch(f),cpuMovementBatch(f.movement));b.tick++;

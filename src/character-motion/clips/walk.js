@@ -1,6 +1,6 @@
-import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-pressure-geometry-6115';
-import {TAU} from '../math.js?v=2026-12-18-pressure-geometry-6115';
-import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-pressure-geometry-6115';
+import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-combat-sense-6116';
+import {TAU} from '../math.js?v=2026-12-18-combat-sense-6116';
+import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-combat-sense-6116';
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.

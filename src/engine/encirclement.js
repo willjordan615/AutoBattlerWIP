@@ -4,10 +4,16 @@ import {stats} from './stats.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp} from './geometry.js?v=engine-360-r16';
 import {combatJudgmentEnabled} from './combat-judgment.js?v=engine-360-r16';
 
+// Only the predictive pair score belongs to Combat Sense. Base safety,
+// single-enemy pressure and committed-attack containment stay universal.
+export function predictsEncirclement(u){
+ return u.chassis.weights.safety>0&&u.chassis.tactics?.combatsense>0;
+}
+
 // Forecast living hostile opponents, irrespective of their faction. Reuse the same
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
- if(!(u.chassis.weights.safety>0))return null;
+ if(!predictsEncirclement(u))return null;
  const allOther=actionAllOther(state,u,enemies);
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  const allHostile=combatJudgmentEnabled(state,u);

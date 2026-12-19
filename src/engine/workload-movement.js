@@ -1,3 +1,4 @@
+import {predictsEncirclement} from './encirclement.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Experimental movement evaluator; retain original production evaluator until a policy is selected.
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
@@ -78,7 +79,7 @@ export function chooseWorkloadMovement(args){
   // Local steps are only a few pixels. Compare a short legal lookahead as
   // well so a meaningful safety improvement is not drowned out by progress.
   let projectedRisk=pField?planningRisk:referenceRisk(),pRisk,projectedField=pField;
-  if((encirclement||field&&safety>0)&&(dir.x||dir.y)){
+  if((encirclement||field&&predictsEncirclement(u))&&(dir.x||dir.y)){
    const look={x:clamp(u.x+dir.x*st.speed*.85,20+r,arenaRight(arena)-r),y:clamp(u.y+dir.y*st.speed*.85,20+r,arenaBottom(arena)-r)};
    if(movementLine(u,look,arena,r)){projectedField=facts(look);projectedRisk=riskAt(look,projectedField);}
    else projectedRisk=pRisk=riskAt(p,pField);

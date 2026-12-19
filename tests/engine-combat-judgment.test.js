@@ -65,6 +65,9 @@ test('body-enclosed attacker holds the productive windup but free escape invalid
  assert.equal(holdContainedAttack(b,u,target,st,es),true);
  assert.deepEqual(chooseMovement(b,u,target,st,es,STEP),{x:0,y:0});
  for(const e of es)e.owner=1;
+ assert.equal(encirclementContext(b,u,es),null);
+ assert.equal(holdContainedAttack(b,u,target,st,es),true);
+ u.chassis.tactics={combatsense:1};
  assert.ok(encirclementRisk(encirclementContext(b,u,es),u)>.7);
  assert.equal(holdContainedAttack(b,u,target,st,es),true);
  // All enemies to one side with an actual clear route out.
