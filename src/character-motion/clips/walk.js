@@ -1,6 +1,6 @@
-import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-rank-pruning-6113';
-import {TAU} from '../math.js?v=2026-12-18-rank-pruning-6113';
-import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-rank-pruning-6113';
+import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-18-movement-efficiency-6114';
+import {TAU} from '../math.js?v=2026-12-18-movement-efficiency-6114';
+import {segment,blendPoses} from '../interpolation.js?v=2026-12-18-movement-efficiency-6114';
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.

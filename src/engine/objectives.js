@@ -1,4 +1,5 @@
 // High-level objective arbitration, preserving policy and recovery interfaces.
+import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {distance,attackLine,clamp} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {chooseTerrainGoal} from './terrain-tactics.js?v=engine-360-r16';
@@ -68,7 +69,7 @@ function riskAdjusted(state,u,p,skill,w){
 export function objectiveProposals(state,u,target,st,enemies,goal=null){
  const proposals=[],w=weights(u),skill=objectiveCompetence(u),refined=refinedObjectives(state),missing=clamp(1-u.hp/Math.max(1,u.maxHp),0,1);
  let access=false,finishing=false;
- for(const e of enemies)if(usable(state,u,e,st)){
+ for(const e of localTargetEnemies(state,u,enemies,st.range))if(usable(state,u,e,st)){
   access=true;
   if(u.cd<=.15&&e.hp<=Math.max(1,st.damage-stats(e).defense)){finishing=true;break;}
   if(!(u.cd<=.15))break;
@@ -130,7 +131,7 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
  const teamChoice=['ground-cast','rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
- const readyAttack=hasTarget&&u.cd<=.15&&enemies.some(e=>usable(state,u,e,st));
+ const readyAttack=hasTarget&&u.cd<=.15&&localTargetEnemies(state,u,enemies,st.range).some(e=>usable(state,u,e,st));
  if(previous&&!urgentGround&&!teamRefresh&&previous.until>state.time&&!contextChanged&&!staleSupport&&safe&&committed===!!previous.locked&&!['recuperate','observe'].includes(previous.kind)&&!(readyAttack&&previous.kind!=='engage'&&previous.kind!=='escape'))return previous;
  const proposals=objectiveProposals(state,u,target,st,enemies,goal);
  const memory=refinedObjectives(state)?updateObjectiveMemory(state,u,previous,objectiveCompetence(u)):{};

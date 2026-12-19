@@ -1,11 +1,11 @@
-import {EMOTE_NAMES} from '../armory-emotes.js?v=2026-12-18-rank-pruning-6113';
-import {key,clamp,TAU} from './math.js?v=2026-12-18-rank-pruning-6113';
-import {types,role,ARMORY_ACTION_POSES,ARMORY_ATTACK_VARIANTS,readyPoseKey} from './action-poses.js?v=2026-12-18-rank-pruning-6113';
-import {ARMORY_MOBILITY_LABELS,mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-rank-pruning-6113';
-import {ARMORY_MOVEMENT_ATTACKS,movementAttackKeys,movementAttackPose} from './movement-attacks.js?v=2026-12-18-rank-pruning-6113';
-import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-rank-pruning-6113';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-rank-pruning-6113';
-import {armoryMotionPose} from './playback.js?v=2026-12-18-rank-pruning-6113';
+import {EMOTE_NAMES} from '../armory-emotes.js?v=2026-12-18-movement-efficiency-6114';
+import {key,clamp,TAU} from './math.js?v=2026-12-18-movement-efficiency-6114';
+import {types,role,ARMORY_ACTION_POSES,ARMORY_ATTACK_VARIANTS,readyPoseKey} from './action-poses.js?v=2026-12-18-movement-efficiency-6114';
+import {ARMORY_MOBILITY_LABELS,mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-movement-efficiency-6114';
+import {ARMORY_MOVEMENT_ATTACKS,movementAttackKeys,movementAttackPose} from './movement-attacks.js?v=2026-12-18-movement-efficiency-6114';
+import {sampleArmoryEmote} from './emotes.js?v=2026-12-18-movement-efficiency-6114';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-movement-efficiency-6114';
+import {armoryMotionPose} from './playback.js?v=2026-12-18-movement-efficiency-6114';
 export const ARMORY_CLIPS=Object.freeze(Object.fromEntries([
  ['idle',[key('idle')]],['walk',ARMORY_ACTION_POSES.bruiser.slice(0,4)],
  ...types.flatMap(type=>[

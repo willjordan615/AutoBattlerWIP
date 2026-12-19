@@ -1,4 +1,5 @@
-import {actionEnemyCandidates} from './action-movement-index.js?v=engine-360-r16';
+import {actionEnemyCandidates,actionAllOther} from './action-movement-index.js?v=engine-360-r16';
+import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: positioning. See AGENTS.md for ownership and test routes.
 import {stats,coordinationStacks} from './stats.js?v=engine-360-r16';
@@ -20,7 +21,7 @@ export {encirclementContext,encirclementRisk,maxEncirclementPair} from './encirc
 // Chassis differ through stats and initial weights, never privileged AI branches.
 // Only reuse within a synchronous candidate sweep; subsequent actors may change live state.
 export function positionScoreContext(state,u,enemies,sweep=null){
- const allies=state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
+ const allies=actionAllOther(state,u,enemies)?[]:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a!==u);
  const focused=new Set(allies.length?enemies.map(e=>e.focus):[]);
  const proximity=allies.length>=8&&allies.filter(a=>!focused.has(a.id)).length>=8?createOrderedProximity(enemies,{minimum:48,minSpan:720}):null;
  const threatenedAllies=allies.filter(a=>focused.has(a.id)||(proximity?
@@ -62,7 +63,7 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
  if(encirclement?.localThreats){
   const threats=encirclement.localThreats(u,padding);
   // Do not spread the lazy full-context getter into a bounded copy.
-  encirclement={arena:encirclement.arena,allHostile:encirclement.allHostile,allies:encirclement.allies,threats};
+  encirclement={arena:encirclement.arena,allHostile:encirclement.allHostile,riskPruning:encirclement.riskPruning,allies:encirclement.allies,threats};
  }
  if(encirclement?.threats.length>=24){
   const threats=encirclement.threats.filter(({e,reach,future})=>!outsideEnvelope(u,e,reach+96+padding)||!outsideEnvelope(u,future,reach+96+padding));
@@ -104,7 +105,7 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   approachingThreat+=(soon<now-3?Math.max(0,1-soon/Math.max(90,es.range+80))*.65:0)*es.damage/25;
   // The enemy-to-forecast terrain line is identical for every candidate.
   if(!(now>Math.max(1,es.range)&&soon>Math.max(1,es.range))&&!(e.hp<=0)){
-   if(row.forecastVisible===undefined)row.forecastVisible=clearLine(e,future,state.arena);
+   if(!(soon>Math.max(1,es.range))&&row.forecastVisible===undefined)row.forecastVisible=clearLine(e,future,state.arena);
    pressure+=encounterPressure(state,u,point,e,es,now,soon,future,row.forecastVisible);
   }
   if(e!==target&&!(now>90))isolated=false;
@@ -174,9 +175,15 @@ export function holdingOpportunity(state,u,target,st,enemies){
  // these actors still scanned every enemy before returning zero.
  if(tooClose||!striking&&d>=st.range+targetRadius+110)return 0;
  const ownRadius=radiusOf(u);
- const incoming=enemies.some(e=>{
+ // Any exposure within basic reach is also inside the larger incoming
+ // envelope. If the larger check is false, the second scan is redundant
+ // for finite ordinary reaches. Preserve unusual numeric fallback.
+ const nearby=localTargetEnemies(state,u,enemies,ownRadius+12,'threat');
+ let exposureProven=true;
+ const incoming=nearby.some(e=>{
   if(!(e.hp>0)||e===target)return false;
   const reach=stats(e).range+ownRadius+12;
+  if(!Number.isFinite(reach)||Math.abs(reach)>1e7)exposureProven=false;
   return !outsideEnvelope(u,e,reach+1)&&distance(u,e)<reach;
  });
  if(incoming)return 0;
@@ -198,7 +205,7 @@ export function holdingOpportunity(state,u,target,st,enemies){
    approach=Math.min(1,(d-futureD)/Math.max(1,stats(target).speed*.5));
  }
  if(!striking&&!approach)return 0;
- const exposed=enemies.some(e=>{
+ const exposed=!exposureProven&&nearby.some(e=>{
   if(!(e.hp>0)||e===target)return false;
   const reach=stats(e).range+ownRadius;
   return !outsideEnvelope(u,e,reach+1)&&distance(e,u)<=reach&&clearLine(e,u,state.arena);
@@ -220,7 +227,7 @@ export function holdingOpportunity(state,u,target,st,enemies){
 // In particular, a distant team with reciprocal target focus must still pursue
 // normally instead of treating everyone else as already engaged.
 export function cooperativeEngagement(state,u,st,enemies){
- const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
+ const allies=actionAllOther(state,u,enemies)?[]:state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner);
  if(!allies.length||u.attack||u.followthroughCommit?.until>state.time||
     u.disengageUntil>state.time)return null;
  // No coordination override for a fighter already able to attack something.

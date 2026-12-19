@@ -1,6 +1,6 @@
 // viewport layout for the persistent game controller.
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-rank-pruning-6113';
-import {drawDraftHistory,drawStandings} from '../browser/standings-view.js?v=2026-12-18-rank-pruning-6113';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-movement-efficiency-6114';
+import {drawDraftHistory,drawStandings} from '../browser/standings-view.js?v=2026-12-18-movement-efficiency-6114';
 export function createGameViewportLayout(game){
 function alignNewDraft(){
  const key=game.view==='draft'&&game.match?String(game.match.seed)+':'+game.match.round:null;
