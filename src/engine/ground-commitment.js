@@ -12,7 +12,9 @@ import {usable} from './objective-policy.js?v=engine-360-r16';
 // attack access just to trade one patch for another. Count overlapping
 // patches through expiry; static ground and different spells stay independent.
 export function tradeThroughPatch(state,u,target,st){
- if(!usable(state,u,target,st))return false;
+ // A ready attack can be lost to retreat. During cooldown use the time
+ // to move toward a safe firing position, retaining that choice en route.
+ if(u.cd>0||!usable(state,u,target,st))return false;
  let damage=0,renewable=false;
  for(const z of state.zones||[]){
   if(z.slow||z.owner===u.owner||z.until<=state.time||distance(u,z)>=z.radius+radiusOf(u))continue;
