@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {predictsEncirclement} from './encirclement.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Experimental movement evaluator; retain original production evaluator until a policy is selected.
@@ -11,6 +12,11 @@ import {batchedPositionContext} from './batched-movement-sample.js';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
 export function chooseWorkloadMovement(args){
+ const p=activeTickProfile;if(!p)return chooseWorkloadMovementCore(args);
+ p.count('workloadMovementCalls');const start=p.now();
+ try{return chooseWorkloadMovementCore(args);}finally{p.add('workloadMovement',start);}
+}
+function chooseWorkloadMovementCore(args){
  const {state,u,target,st,enemies,dt,arena,r,step,valid,encirclement,currentRisk,safety,frustration,recovering,terrainBlocked,hasGoal,exposed}=args;
  const cadenceFrame=movementCadenceActive(state,u)?movementCadenceFrame(args):null;
  if(cadenceFrame){

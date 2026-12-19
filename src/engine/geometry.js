@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
 import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
@@ -22,7 +23,7 @@ export function attachCompiledTerrain(arena){
  }};
 }
 
-export function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+export function distance(a,b){activeTickProfile?.count('distanceCalls');return Math.hypot(a.x-b.x,a.y-b.y)}
 // Game-token rear sector: 70 degrees centered opposite facing.
 export function inRearSector(target,dx,dy){
  if(!Number.isFinite(target.facing)||Math.hypot(dx,dy)<1e-8)return false;

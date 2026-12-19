@@ -22,6 +22,8 @@ import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 import {createDungeonLabControls,updatePlannerDataset} from './dungeon-lab-controls.js';
 import {renderDungeonHud} from './dungeon-lab-hud.js';
+import {createPhaseProfiler} from '../engine/phase-profiler.js?v=engine-360-r16';
+import {createDungeonPhasePanel} from './dungeon-phase-panel.js?v=phase-profiler-1';
 import {createDungeonBenchmarkTelemetry} from './dungeon-benchmark-telemetry.js';
 export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{},preview=false}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
@@ -80,11 +82,14 @@ function capturePresentation(){
  sample(captures,performance.now()-started);
 }
 const query=new URLSearchParams(location.search),diagnostics=query.has('diagnostics')||query.has('assetQA');
+const phaseMode=query.get('phaseProfile')==='1'?'detail':query.get('phaseProfile')==='baseline'?'baseline':null;
+const phasePanel=phaseMode?createDungeonPhasePanel($('labDetails'),phaseMode):null;
+let phaseProfiler=null,lastProfileTick=-30;
 const {execution,worldZoom,overviewLOD,benchmark,sync,mainFallback,syncCamera}=createDungeonLabControls($,{preview,diagnostics});
 if(preview){root.querySelector('h1').textContent='Dungeon Preview';root.querySelector('a[href="./"]').textContent=external?'Back to Solo':'Back to arena';}
 $('stressDemo').onclick=()=>{$('room').value='-2';benchmark.value='ffa-concentrated';sync();$('utilities').checked=true;$('workload').value='balanced';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';syncCamera();overviewLOD.value='auto';if(execution.value==='main')execution.value='compiled-reference';reset(-2);};
 function startWorker(room,seed,options){
- const current=new Worker(new URL('./dungeon-simulation-worker.js',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution=execution.value;canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
+ const current=new Worker(new URL('./dungeon-simulation-worker.js?v=phase-profiler-1',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution=execution.value;canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
  function fail(message){if(worker!==current||disposed)return;stopWorker();mainFallback();limitFallbackPopulation();reset(room,false,options.planner);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
  current.onerror=e=>fail(e.message||'Worker error');
  current.onmessage=({data:m})=>{
@@ -93,6 +98,7 @@ function startWorker(room,seed,options){
   if(fresh){m.battle.arena=immutableDungeonArena(m.battle.arena);workerEpoch=m.epoch;run={...m.meta,battle:m.battle,discovered:new Set(m.meta.discovered)};resetPresentation();}
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
   workerPlanner=m.planner;updatePlannerDataset(canvas,workerPlanner);workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
+  if(m.phaseProfile)phasePanel?.update(m.phaseProfile,workerPlanner?.backend||'reference-worker');
   if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
   if(fresh||!running()){draw();if(!fresh)observeBenchmark(performance.now());playback();}
   current.postMessage({kind:'ack',serial:m.serial});
@@ -106,11 +112,15 @@ function reset(room=-2,connected=false,requested=null){
  const worldPreset=$('worldPreset').value,workload=$('workload').value;rate.sample=null;rate.text='';benchmarkTelemetry.reset();$('rateTps').textContent=$('rateFps').textContent=$('livePopulation').textContent='—';$('engineIndicator').textContent='Starting…';
  stopWorker();delete canvas.dataset.benchmark;delete canvas.dataset.ownerCount;delete canvas.dataset.actorCount;delete canvas.dataset.livingCount;delete canvas.dataset.workerError;delete canvas.dataset.workerTick;delete canvas.dataset.workerDroppedEvents;delete canvas.dataset.workerStepP95;ticks.length=draws.length=captures.length=0;
  const options={worldPreset,workload,planner:execution.value,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:diagnostics||room!==-2,utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
- benchmarkCohort=options.benchmark.startsWith('ffa-')&&workload==='balanced'?{layout:options.benchmark,actors:Number(worldPreset.replace('benchmark','')),requested:requested||options.planner,utilities:options.utilities}:null;
+ if(phaseMode&&options.benchmark.startsWith('ffa-'))options.phaseProfile=phaseMode;
+ phaseProfiler=options.phaseProfile&&execution.value==='main'?createPhaseProfiler({detailed:phaseMode==='detail'}):null;lastProfileTick=-30;
+ phasePanel?.reset(options.phaseProfile?{seed,scenario:options.benchmark,population:worldPreset,workload,utilities:options.utilities,requested:options.planner}:null);
+ benchmarkCohort=!options.phaseProfile&&options.benchmark.startsWith('ffa-')&&workload==='balanced'?{layout:options.benchmark,actors:Number(worldPreset.replace('benchmark','')),requested:requested||options.planner,utilities:options.utilities}:null;
  if(execution.value!=='main'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();mainFallback();limitFallbackPopulation();reset(room,false,options.planner);canvas.dataset.workerError=String(error);return;}}
  canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,options):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
 function refresh(){
+ if(phaseProfiler&&(phaseProfiler.ticks-lastProfileTick>=30||phaseProfiler.full&&lastProfileTick!==phaseProfiler.ticks||!running())){phasePanel.update(phaseProfiler.summary(),'reference-main');lastProfileTick=phaseProfiler.ticks;}
  const allies=renderDungeonHud({$,run,canvas,preview,worker,workerStepP95,workerSnapshotP95,workerPlanner,profile,ticks,draws,captures,p95,drawCount,rate});
  if(lastStatus!==run.status){
   lastStatus=run.status;$('rewards').replaceChildren();
@@ -187,7 +197,7 @@ function observeBenchmark(now){
 function frame(now){
  if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
- if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();(run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
+ if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=STEP&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();if(phaseProfiler)stepCourse(run,phaseProfiler);else (run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=STEP}}
  if(run.battle.tick-lastHud>=(preview?15:6)||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
  observeBenchmark(performance.now());if(!running()){playback();return;}schedule();

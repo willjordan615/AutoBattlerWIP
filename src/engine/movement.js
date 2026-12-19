@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Movement orchestration; local scoring, deliberate maneuvers and exposed recovery have independent owners.
 import {routeAppraisalEnabled,engagementPoints} from './engagement-route.js?v=engine-360-r16';
@@ -26,6 +27,11 @@ import {containedAttackDirection} from './containment.js?v=engine-360-r16';
 export {deliberateManeuver} from './deliberate-maneuver.js?v=engine-360-r16';
 
 export function chooseMovement(state,u,target,st,enemies,dt){
+ const p=activeTickProfile;if(!p)return chooseMovementCore(state,u,target,st,enemies,dt);
+ p.count('movementCalls');const start=p.now();
+ try{return chooseMovementCore(state,u,target,st,enemies,dt);}finally{p.add('movement',start);}
+}
+function chooseMovementCore(state,u,target,st,enemies,dt){
  u.previouslyHolding=!!u.holdingPosition;u.holdingPosition=false;
  u.supportingAlly=null;u.supportMode=null;
  const arena=state.arena,step=st.speed*dt,r=radiusOf(u)+3;

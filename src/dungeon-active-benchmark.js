@@ -1,3 +1,4 @@
+import {profileTick} from './engine/phase-profiler.js?v=engine-360-r16';
 // Scenario setup only: all decisions, movement and combat use the shared tick.
 import {makeChassis,spawn,stats,tick,distance} from './simulation.js?v=engine-360-r16';
 import {physicalLineClear} from './engine/navigation.js?v=engine-360-r16';
@@ -60,9 +61,9 @@ export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workloa
  b.workloadPolicy={mode:workload||'balanced'};
  return {course:true,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]};
 }
-export function stepActiveBenchmark(run){
+export function stepActiveBenchmark(run,profiler=null){
  if(run.status!=='exploring')return run.status;
- const terminal=tick(run.battle);
+ const terminal=profiler?profileTick(profiler,tick,run.battle):tick(run.battle);
  if(run.battle.tick>=BENCHMARK_TICKS||!run.battle.units.some(u=>u.hp>0)||FFA_WORKLOADS.includes(run.benchmark)&&terminal!==null)run.status='complete';
  return run.status;
 }

@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
 import {localTargetEnemies,perceivedEnemyById} from './target-neighborhood.js?v=engine-360-r16';
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
@@ -170,6 +171,7 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
  return {opportunities:recognition.values,total,baseTotal:baseTotal+situational,viabilityPenalty,features,contributions,situational};
 }
 function selectTarget(state,u,enemies,geometry,stage,intel){
+ activeTickProfile?.count('targetEvaluations');
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
  geometry?.refresh?.();
  const context=targetContext(state,u,geometry,intel),{st}=context;
@@ -243,6 +245,11 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
 }
 
 export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
+ const p=activeTickProfile;if(!p)return chooseTargetCore(state,u,enemies,stage,geometry,intel);
+ p.count('targetCalls');const start=p.now();
+ try{return chooseTargetCore(state,u,enemies,stage,geometry,intel);}finally{p.add('target',start);}
+}
+function chooseTargetCore(state,u,enemies,stage,geometry,intel){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
  const current=perceivedEnemyById(state,u,enemies,u.focus);
  const committed=committedAttackTarget(state,u,enemies,stage,current);

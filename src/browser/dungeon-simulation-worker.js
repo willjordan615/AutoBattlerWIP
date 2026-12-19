@@ -3,11 +3,12 @@
 // visual events and publish the latest state rather than building a queue.
 import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
+import {createPhaseProfiler} from '../engine/phase-profiler.js?v=engine-360-r16';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {createExactDungeonPlanner} from './dungeon-exact-planner.js';
 import {dungeonSnapshot} from './dungeon-worker-snapshot.js';
 let run=null,active=false,timer=null,deadline=0,inFlight=false,epoch=0,lastBattle=null,staticFields=true,dirty=false;
-let planner=null,generation=0,busyGeneration=-1;
+let planner=null,generation=0,busyGeneration=-1,phaseProfiler=null,lastProfileReportTick=-30;
 let events=[],samples=[],snapshotSamples=[],droppedEvents=0,serial=0;
 const percentile=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
 const now=()=>performance.now(),interval=STEP*1000;
@@ -33,7 +34,9 @@ function publish(){
  const started=now(),snapshot=dungeonSnapshot(run,{staticFields,events});
  const p95=percentile(samples);
  inFlight=true;dirty=false;events=[];staticFields=false;
- postMessage({kind:'snapshot',epoch,serial:++serial,p95,snapshotP95:percentile(snapshotSamples),droppedEvents,planner:planner?.metrics??null,...snapshot});
+ const message={kind:'snapshot',epoch,serial:++serial,p95,snapshotP95:percentile(snapshotSamples),droppedEvents,planner:planner?.metrics??null,...snapshot};
+ if(phaseProfiler&&(phaseProfiler.ticks-lastProfileReportTick>=30||phaseProfiler.full&&lastProfileReportTick!==phaseProfiler.ticks||run.status!=='exploring')){message.phaseProfile=phaseProfiler.summary();lastProfileReportTick=phaseProfiler.ticks;}
+ postMessage(message);
  snapshotSamples.push(now()-started);if(snapshotSamples.length>120)snapshotSamples.shift();
 }
 function observeBattle(){
@@ -45,7 +48,7 @@ async function tick(session,manual=false){
  try{
   if(currentPlanner)plan=await currentPlanner.prepare(battle);
   if(session!==generation||(!active&&!manual))return false;
-  (run.descent?stepDescent:stepCourse)(run);observeBattle();
+  if(phaseProfiler)stepCourse(run,phaseProfiler);else (run.descent?stepDescent:stepCourse)(run);observeBattle();
   samples.push(now()-start);if(samples.length>120)samples.shift();
   events.push(...(run.battle.visualEvents||[]));
   if(events.length>256){droppedEvents+=events.length-256;events=events.slice(-256);}
@@ -69,6 +72,7 @@ self.onmessage=async ({data:m})=>{
  try{
   if(m.kind==='start'){
    stop();generation++;planner?.dispose();run=m.room===-3?createDescent(m.seed,m.options):createCourse(m.seed,m.options);
+   phaseProfiler=run.benchmark?.startsWith('ffa-')&&['detail','baseline'].includes(m.options?.phaseProfile)?createPhaseProfiler({detailed:m.options.phaseProfile==='detail'}):null;lastProfileReportTick=-30;
    planner=createPlanner(m.options?.planner,run);lastBattle=null;inFlight=false;serial=0;droppedEvents=0;observeBattle();dirty=true;publish();setActive(m.active);
   }else if(m.kind==='ack'&&m.serial===serial){inFlight=false;publish();}
   else if(m.kind==='active')setActive(m.active);
