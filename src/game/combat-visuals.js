@@ -1,15 +1,15 @@
 // combat visuals for the persistent game controller.
-import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-movement-efficiency-6114';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-movement-efficiency-6114';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-movement-efficiency-6114';
+import {visualCue} from '../browser/visual-cues.js?v=2026-12-18-pressure-geometry-6115';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-18-pressure-geometry-6115';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-18-pressure-geometry-6115';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-movement-efficiency-6114';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-movement-efficiency-6114';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-movement-efficiency-6114';
-import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-movement-efficiency-6114';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-movement-efficiency-6114';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-pressure-geometry-6115';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-18-pressure-geometry-6115';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-18-pressure-geometry-6115';
+import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-18-pressure-geometry-6115';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-18-pressure-geometry-6115';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){
  if(!game.battle)return;

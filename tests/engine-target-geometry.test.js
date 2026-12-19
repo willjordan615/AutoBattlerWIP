@@ -88,8 +88,8 @@ test('local movement sweep culls only zero-contribution rows, preserving exact s
 });
 
 test('prefix risk bounds preserve exact pressure across dense moving and obstructed probes',()=>{
- for(const seed of [17,81,159]){
-  const state=makeScalingState(240,seed),u=state.units[0];u.x=280;u.y=230;
+ for(const [seed,count] of [[17,25],[81,36],[159,100],[17,240],[81,240],[159,240]]){
+  const state=makeScalingState(count,seed),u=state.units[0];u.x=280;u.y=230;
   const enemies=state.units.filter(e=>e.owner!==u.owner);
   for(const [i,e] of enemies.entries()){
    const a=i*2.39996323+seed;

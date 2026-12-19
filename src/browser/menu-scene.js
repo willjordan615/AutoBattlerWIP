@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-movement-efficiency-6114';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-movement-efficiency-6114';
-import {visualCue} from './visual-cues.js?v=2026-12-18-movement-efficiency-6114';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-18-movement-efficiency-6114';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-18-pressure-geometry-6115';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-18-pressure-geometry-6115';
+import {visualCue} from './visual-cues.js?v=2026-12-18-pressure-geometry-6115';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-18-pressure-geometry-6115';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-movement-efficiency-6114';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-18-pressure-geometry-6115';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-movement-efficiency-6114';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-movement-efficiency-6114';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-movement-efficiency-6114';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-movement-efficiency-6114';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-movement-efficiency-6114';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-movement-efficiency-6114';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-movement-efficiency-6114';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-18-pressure-geometry-6115';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-18-pressure-geometry-6115';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-18-pressure-geometry-6115';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-18-pressure-geometry-6115';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-18-pressure-geometry-6115';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-18-pressure-geometry-6115';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-18-pressure-geometry-6115';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-movement-efficiency-6114';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-movement-efficiency-6114';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-18-pressure-geometry-6115';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-18-pressure-geometry-6115';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

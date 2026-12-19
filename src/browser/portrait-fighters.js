@@ -1,6 +1,6 @@
-import {moduleChip} from './module-glyphs.js?v=2026-12-18-movement-efficiency-6114';
+import {moduleChip} from './module-glyphs.js?v=2026-12-18-pressure-geometry-6115';
 import {CHASSIS,stats} from '../simulation.js?v=engine-360-r16';
-import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-movement-efficiency-6114';
+import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-pressure-geometry-6115';
 
 export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
  if(root.hidden||!battle)return;

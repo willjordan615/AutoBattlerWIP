@@ -1,9 +1,9 @@
 // frame loop for the persistent game controller.
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-movement-efficiency-6114';
-import {refreshInspectorLive,refreshPortraitDashboard,refreshCombatEvents} from '../browser/fighter-inspector.js?v=2026-12-18-movement-efficiency-6114';
-import {motionSnapshot} from '../browser/render-interpolation.js?v=2026-12-18-movement-efficiency-6114';
-import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-movement-efficiency-6114';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-pressure-geometry-6115';
+import {refreshInspectorLive,refreshPortraitDashboard,refreshCombatEvents} from '../browser/fighter-inspector.js?v=2026-12-18-pressure-geometry-6115';
+import {motionSnapshot} from '../browser/render-interpolation.js?v=2026-12-18-pressure-geometry-6115';
+import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-18-pressure-geometry-6115';
 export function createGameFrameLoop(game){
 function entranceElapsed(){if(game.view!=='fight'||!game.battle||game.battle.tick!==0)return null;const remaining=(game.online?game.onlineState?.startedAt-game.estimatedServerTime():game.localCombatStart-performance.now());return remaining>0?Math.max(0,ENTRANCE_MS-remaining):null;}
 function step(){if(game.view!=='fight'||game.replayDone||game.finale)return;game.previousMotion=motionSnapshot(game.visualBattle||game.battle);const result=tick(game.battle,STEP);game.visualBattle=game.animationMotion.decorate(game.battle);game.healthTrails.sync(game.battle);game.collectEffects(result!==null);if(!game.settings.reducedMotion||result!==null)game.finishBuffer.capture(game.visualBattle,game.settings.reducedMotion?game.effects.filter(e=>e.kind==='defeat'):game.effects,game.settings.reducedMotion?[]:game.particles.active,result!==null,game.healthTrails.poses);for(const event of game.battle.events.splice(0)){game.log(event);game.recentCombatEvents.unshift(game.battle.time.toFixed(1)+'s · '+event);if(game.recentCombatEvents.length>24)game.recentCombatEvents.pop();}if(result!==null){game.$('timer').textContent=game.battle.time.toFixed(1)+'s';}if(result!==null){if(game.online)game.replayDone=true;else game.endCombat();}else if(game.battle.tick%6===0){if(game.combatTrays.eventsOpen)refreshCombatEvents(game.$('combatEventFeed'),game.combatLogUI.live(game.battle,game.recentCombatEvents));if(game.combatTrays.combatOpen){refreshPortraitDashboard({root:game.$('portraitFighters'),match:game.match,inspected:game.inspected,battle:game.battle,events:game.recentCombatEvents});if(game.inspected&&game.$('fighterInfo').open)refreshInspectorLive({root:game.$('inspector'),match:game.match,inspected:game.inspected,battle:game.battle});}}}
