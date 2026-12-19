@@ -2,7 +2,7 @@
 // a safe landing in lethal terrain, or ordinary attack invulnerability.
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,rectHit,movementLine} from './geometry.js?v=engine-360-r16';
-import {terrainLayer,runtimeTerrainLayers,terrainAt,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
+import {terrainLayer,runtimeTerrainLayers,terrainContains,terrainActive,terrainInterval} from './terrain.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 export const TERRAIN_MOBILITY=Object.freeze({
  dash:Object.freeze({transit:true,groundProtection:.13}),
@@ -42,15 +42,31 @@ export function wakeSafe(state,u,p=u,time=state.time){
  if(u.chassis?.passives?.includes('wake'))return true;
  return (state.zones||[]).some(z=>z.slow&&z.owner===u.owner&&z.until>time&&distance(p,z)<=z.radius);
 }
+// Exact boundary test after cheap axis rejection. Used for live and
+// future queries so radius, ownership and patch expiry agree.
+export function patchDamage(z,owner,p,r,time){
+ if(z.slow||z.owner===owner||!(z.until>time))return 0;
+ const reach=z.radius+r;
+ if(Math.abs(p.x-z.x)>reach||Math.abs(p.y-z.y)>reach)return 0;
+ return distance(p,z)<reach?z.dps:0;
+}
 export function groundDanger(state,u,p=u,horizon=.5){
- const safe=wakeSafe(state,u,p);
- const terrain=terrainAt(state.arena,p,state.time);
- const future=terrainAt(state.arena,p,state.time+horizon);
- const zones=new Set([...terrain,...future]);
- // Use a single region's damage only once (mutable maps may re-resolve it).
- const seen=new Set();let result=0;
- for(const o of zones){const k=[o.x,o.y,o.w,o.h,o.damagePerSecond,o.lethal].join(',');if(seen.has(k))continue;seen.add(k);result+=o.lethal?u.hp+1:safe?0:o.damagePerSecond*horizon;}
- for(const z of state.zones||[])if(!safe&&!z.slow&&z.owner!==u.owner&&z.until>state.time&&distance(p,z)<z.radius+radiusOf(u))result+=z.dps*horizon;
+ const safe=wakeSafe(state,u,p),regions=runtimeTerrainLayers(state.arena)?.regions;
+ let seen,result=0;
+ // Preserve active-first ordering and the original region deduplication.
+ if(regions)for(let pass=0;pass<2;pass++)for(const o of regions){
+  if(!(o.lethal||o.damagePerSecond)||!terrainContains(p,o))continue;
+  const now=terrainActive(o,state.time);
+  if(pass===0?!now:now||!terrainActive(o,state.time+horizon))continue;
+  const k=[o.x,o.y,o.w,o.h,o.damagePerSecond,o.lethal].join(',');
+  if(seen?.has(k))continue;
+  (seen??=new Set()).add(k);
+  result+=o.lethal?u.hp+1:safe?0:o.damagePerSecond*horizon;
+ }
+ if(!safe&&state.zones?.length){
+  const r=radiusOf(u);
+  for(const z of state.zones)result+=patchDamage(z,u.owner,p,r,state.time)*horizon;
+ }
  return result;
 }
 export function terrainTransitBenefit(state,u,p,key){

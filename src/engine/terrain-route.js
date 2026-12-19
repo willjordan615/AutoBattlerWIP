@@ -7,7 +7,7 @@ import {distance,bound,attackLine} from './geometry.js?v=engine-360-r16';
 import {stats,resolveResistance} from './stats.js?v=engine-360-r16';
 import {runtimeTerrainLayers,terrainActive,terrainInterval,terrainContains} from './terrain.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
-import {wakeSafe,recordTerrainTransit,unimpededTerrainSpeed,groundDanger} from './terrain-mobility.js?v=engine-360-r16';
+import {patchDamage,wakeSafe,recordTerrainTransit,unimpededTerrainSpeed,groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {legalBalancedLanding,timingMode,timingCooldown} from './utility-timing.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 const copy=p=>({x:p.x,y:p.y});
@@ -16,9 +16,20 @@ const legal=(arena,p,r)=>p.x>=20+r&&p.x<=arenaRight(arena)-r&&p.y>=20+r&&p.y<=ar
 const dashRange=u=>unimpededTerrainSpeed(u,stats(u).speed)*.4*UTILITY_MOVE_SCALE*1.35;
 export function forecastWalk(state,u,path,from=u,start=state.time){
  const layers=runtimeTerrainLayers(state.arena),speed=Math.max(1,unimpededTerrainSpeed(u,stats(u).speed));
+ const radius=radiusOf(u);
  let seconds=0,damage=0,protectedSeconds=0,a=from;
  for(const b of path){
   const d=distance(a,b),n=Math.max(1,Math.ceil(d/8));
+  // Cull only patches whose footprint misses the whole segment.
+  let patches=state.zones;
+  if(n>=3&&patches?.length>=4){
+   const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
+   patches=patches.filter(z=>{
+    const r=z.radius+radius+1;
+    return !z.slow&&z.owner!==u.owner&&z.until>start+seconds&&
+     z.x>=left-r&&z.x<=right+r&&z.y>=top-r&&z.y<=bottom+r;
+   });
+  }
   for(let i=0;i<n;i++){
    const f=(i+.5)/n,p={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
    const zones=(layers?.regions||[]).filter(o=>inside(p,o));
@@ -29,7 +40,9 @@ export function forecastWalk(state,u,path,from=u,start=state.time){
    const dt=d/n/speed/Math.max(.01,scale),time=start+seconds+dt*.5;
    const active=zones.filter(o=>terrainActive(o,time));
    if(active.some(o=>o.lethal))return {seconds:Infinity,damage:Infinity,protectedSeconds};
-   const ground=active.reduce((sum,o)=>sum+o.damagePerSecond,0)+(state.zones||[]).reduce((sum,z)=>sum+(!z.slow&&z.owner!==u.owner&&z.until>time&&distance(p,z)<z.radius+radiusOf(u)?z.dps:0),0);
+   let dynamic=0;
+   if(patches)for(const z of patches)dynamic+=patchDamage(z,u.owner,p,radius,time);
+   const ground=active.reduce((sum,o)=>sum+o.damagePerSecond,0)+dynamic;
    if(ground>0&&wakeSafe(state,u,p,start+seconds+dt))protectedSeconds+=dt;
    else damage+=ground*dt;
    seconds+=dt;

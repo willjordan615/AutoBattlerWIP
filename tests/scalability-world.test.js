@@ -12,7 +12,7 @@ import {makeChassis,stats} from '../src/engine/stats.js?v=engine-360-r16';
 import {spawn} from '../src/engine/round.js?v=engine-360-r16';
 import {STEP,radiusOf} from '../src/engine/config.js?v=engine-360-r16';
 import {tick} from '../src/engine/loop.js?v=engine-360-r16';
-import {visibleActor} from '../src/browser/viewport-culling.js?v=2026-12-18-combat-sense-6116';
+import {visibleActor} from '../src/browser/viewport-culling.js?v=2026-12-18-ground-commitment-6117';
 
 test('worker protocol produces exactly the same snapshots as direct simulation',()=>{
  const options={count:12,seed:71,layout:'arena',workload:'default'};
