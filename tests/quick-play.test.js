@@ -347,3 +347,37 @@ test('public combat seed is independent of private draft draws across matches',(
  assert.equal(Object.hasOwn(s.match,'random'),false);
  assert.deepEqual(a.get(x[1].token).match,s.match);
 });
+
+test('HTTP state polling is independently bounded by the authenticated seat',()=>{
+ const {q,advance}=setup(),a=join4(q);
+ const read=id=>q.get(id,undefined,undefined,true);
+ assert.equal(q.hasPollSession(a[0].token),true);
+ assert.equal(q.hasPollSession('unknown'),false);
+ for(let i=0;i<12;i++)assert.equal(read(a[0].token).phase,'draft');
+ assert.throws(()=>read(a[0].token),e=>e.status===429);
+ assert.equal(read(a[1].token).phase,'draft');
+ assert.throws(()=>q.get(a[1].token,undefined,'wrong-profile',true),e=>e.status===401);
+ advance(334);
+ assert.equal(read(a[0].token).phase,'draft');
+ assert.throws(()=>read(a[0].token),e=>e.status===429);
+});
+
+test('one HTTP service admits and returns state for sixteen concurrent four-human matches',async()=>{
+ const {q}=setup(),server=createApp({service:q,trustRailwayIngress:true});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+ const seats=[];
+ try{
+  for(let i=0;i<64;i++){
+   const headers={'Content-Type':'application/json','x-real-ip':'192.0.2.'+(i+1)};
+   const profile=await fetch(url+'/api/guest',{method:'POST',headers,body:'{}'});assert.equal(profile.status,200);
+   const cookie=profile.headers.get('set-cookie').split(';')[0];
+   headers.Cookie=cookie;
+   const joined=await fetch(url+'/api/quick/join',{method:'POST',headers,body:JSON.stringify({type:'bruiser'})});
+   assert.equal(joined.status,200);const state=await joined.json();
+   seats.push({...headers,Authorization:'Bearer '+state.token});
+  }
+  assert.equal(q.counts().matches,16);assert.equal(q.counts().sessions,64);
+  const responses=await Promise.all(seats.map(headers=>fetch(url+'/api/quick/state',{headers})));
+  for(const response of responses){assert.equal(response.status,200);assert.equal((await response.json()).phase,'draft');}
+ }finally{await new Promise(r=>server.close(r));}
+});

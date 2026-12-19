@@ -42,7 +42,8 @@ Manual work queue, one coherent PR per batch; selective tests and QA. Keep the s
 5. Server concurrency: measure event-loop delay; evaluate bounded whole-round workers, not intra-encounter parallelism.
 6. Launcher: unify module identities, profile cold boot, cache static delivery safely.
 7. Remaining engine allocation/data layout: only measured bottlenecks.
-Batch 1 candidate: focused local Node suites 59/59 passed (Quick Play, guests, accounts, traffic guard, agents, Champions and arena hosting); server-only changes keep browser build and import identifiers unchanged. CI, Railway, live ingress and broader capacity are not yet verified. Next: selective CI, then Batch 2.
+Batch 1 merged: [PR 141](https://github.com/willjordan615/AutoBattlerWIP/pull/141), main 4675e60, [selective CI](https://github.com/willjordan615/AutoBattlerWIP/actions/runs/50501735068) passed; Railway deployment SUCCESS. Local 59/59.
+Batch 2 candidate: separate valid-seat and unknown state polling budgets, authenticated token bucket, and bounded read-pump coalescing. Local 62/62 focused tests (48 core and 14 agent/Champions/hosting) including a synthetic 64-client / 7,680-poll minute and 16 concurrent HTTP draft matches with 64 authenticated seats. Railway public HTTP domain present; no public TCP proxy; only repo-owned Quick Play and dispatcher in production environment; ingress trust variable absent and must be enabled after verified release. Combat concurrency and real-device/network throughput remain unverified. Client polling cadence retained pending launcher release; next Batch 3 mobile phase profiler.
 
 ### Current checkpoint (2026-12-18)
 

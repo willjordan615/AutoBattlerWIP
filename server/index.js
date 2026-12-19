@@ -89,7 +89,9 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
   try{
    if(typeof req.url!=='string'||req.url.length>2048)return json(res,414,{error:'Request URL too long'});
    const url=new URL(req.url,'http://localhost'),path=url.pathname;
-   const admission=traffic.admit(req,path);
+   const auth=req.headers.authorization;
+   const knownPoll=path==='/api/quick/state'&&req.method==='GET'&&typeof auth==='string'&&auth.startsWith('Bearer ')&&service.hasPollSession?.(auth.slice(7))===true;
+   const admission=traffic.admit(req,path,knownPoll);
    if(admission.robots){res.writeHead(200,{...headers,'Content-Type':'text/plain; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:ROBOTS);}
    if(admission.status!==200){if(admission.status===429)res.setHeader('Retry-After','60');return json(res,admission.status,{error:'Request rejected'});}
    if(path.startsWith('/api/')||path==='/feedback-admin/reports'||path==='/feedback-admin/agents'||path==='/feedback-admin/combat'){

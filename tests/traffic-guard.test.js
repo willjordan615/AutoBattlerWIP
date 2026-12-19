@@ -69,3 +69,19 @@ test('new guest admission is bounded per source and independent of ordinary requ
  assert.equal(guard.admitNewGuest('192.0.2.3'),false);
  time=86400000;assert.equal(guard.admitNewGuest('192.0.2.1'),true);
 });
+
+test('64 normal Quick Play polling clients do not drain ordinary API or write budgets',()=>{
+ const guard=createTrafficGuard({now:()=>0,trustRailway:true});
+ const state='/api/quick/state';
+ const clients=Array.from({length:64},(_,i)=>req('127.0.0.1',{'x-real-ip':'192.0.2.'+(i+1)}));
+ for(let poll=0;poll<120;poll++)for(const client of clients)
+  assert.equal(guard.admit(client,state,true).status,200);
+ for(const client of clients){
+  assert.equal(guard.admit(client,'/api/account').status,200);
+  assert.equal(guard.admit({...client,method:'POST'},'/api/quick/pick').status,200);
+ }
+ for(let i=0;i<60;i++)assert.equal(guard.admit(clients[0],state,false).status,200);
+ assert.equal(guard.admit(clients[0],state,false).status,429);
+ assert.equal(guard.admit(clients[0],state,true).status,200);
+ assert.equal(guard.admit(clients[0],'/api/account').status,200);
+});
