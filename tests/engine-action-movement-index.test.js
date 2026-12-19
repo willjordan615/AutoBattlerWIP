@@ -14,6 +14,7 @@ function fixture(){
   units:Array.from({length:180},(_,id)=>{const type=types[id%3];return {id,owner:id%4,type,chassis:makeChassis(type),hp:100,maxHp:100,x:60+(id%15)*180,y:65+Math.floor(id/15)*180,intent:{x:(id%3-1)*.7,y:(id%5-2)*.3},stateTime:2,squadSize:3,focus:id%4+1};})};
 }
 function compare(state,frame,u){
+ u.chassis.tactics={combatsense:1};
  const baseline=structuredClone(state),v=baseline.units.find(a=>a.id===u.id),st=stats(u),vs=stats(v);
  const enemies=state.units.filter(a=>a.hp>0&&a.owner!==u.owner),other=baseline.units.filter(a=>a.hp>0&&a.owner!==v.owner);
  frame.opponents(u,enemies);

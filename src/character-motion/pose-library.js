@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-18-pressure-geometry-6115';
-import {clamp,TAU} from './math.js?v=2026-12-18-pressure-geometry-6115';
+import {ARMORY} from '../armory-data.js?v=2026-12-18-combat-sense-6116';
+import {clamp,TAU} from './math.js?v=2026-12-18-combat-sense-6116';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.
 // Existing measured examples are the starting points; the spare bent arm

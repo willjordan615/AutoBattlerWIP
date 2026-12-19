@@ -1,6 +1,6 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-18-pressure-geometry-6115';
-import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './character-motion.js?v=2026-12-18-pressure-geometry-6115';
+import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-18-combat-sense-6116';
+import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './character-motion.js?v=2026-12-18-combat-sense-6116';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.

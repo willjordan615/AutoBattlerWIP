@@ -79,3 +79,21 @@ test('all additional tactics appear in live offers and use real draft assignment
   assert.ok(cardDetail(offer));assert.ok(moduleGlyph(key));
  }
 });
+
+test('only a drafted Combat Sense unlocks pincer prediction, once per fighter',async()=>{
+ const {encirclementContext,encirclementRisk}=await import('../src/simulation.js');
+ for(const type of ['bruiser','rogue','ranged']){
+  const p={hp:100,squad:[makeChassis(type)]};
+  const risk=()=>{
+   const b=spawn([p,...[1,2].map(()=>({hp:100,squad:[makeChassis('bruiser')]}))],ARENAS[0],41);
+   const [u,a,z]=b.units;
+   Object.assign(u,{x:360,y:260});Object.assign(a,{x:310,y:260});Object.assign(z,{x:410,y:260});
+   assert.ok(u.chassis.weights.safety>0);
+   return encirclementRisk(encirclementContext(b,u,[a,z]),u);
+  };
+  assert.equal(risk(),0);
+  equip(p,'skirmish');assert.equal(risk(),0);
+  equip(p,'combatsense');const once=risk();assert.ok(once>0);
+  equip(p,'combatsense');assert.equal(risk(),once);
+ }
+});

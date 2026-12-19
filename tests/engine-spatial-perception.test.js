@@ -56,6 +56,7 @@ test('dual endpoint envelopes preserve ordered union, including forecast-only ro
 });
 test('indexed wide-world forecasts retain exact tactical scores',()=>{
  const s=makeScalingState(120,71),u=s.units[0],st=stats(u);
+ u.chassis.tactics={combatsense:1};
  for(const [i,e] of s.units.entries()){e.x=100+(i%15)*200;e.y=100+Math.floor(i/15)*180;e.intent={x:0,y:0};}
  const enemies=s.units.filter(e=>e.owner!==u.owner),target=enemies[0];
  const position=positionScoreContext(s,u,enemies),risk=encirclementContext(s,u,enemies);

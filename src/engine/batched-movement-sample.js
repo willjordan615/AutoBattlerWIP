@@ -1,5 +1,6 @@
 // Read a bounded frozen field only during ordinary singleton FFA movement.
 // Exact live navigation/attack checks and all exceptional paths are separate.
+import {predictsEncirclement} from './encirclement.js?v=engine-360-r16';
 import {currentTargetBatch} from './batched-target-plan.js';
 import {FIELD_ROW,FIELD_SAMPLES,FIELD_VALUES,FIELD_SCALE} from './batched-movement-field.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -17,6 +18,7 @@ export function movementFieldSampler(state,u,st,enemies,target){
   const j=p.ordinals.get(e.id);if(j===undefined||p.units[j]!==e||!data[j*FIELD_ROW+2]||e.owner===u.owner||e.hp<=0||e.stasisUntil>state.time)return fail();
  }
  const targetOrdinal=p.ordinals.get(target.id),out=p.fieldResult,offset=i*FIELD_SAMPLES*FIELD_VALUES;
+ const predict=predictsEncirclement(u);
  let used=false,swept=false;
  return (point,origin=false)=>{
   let x=point.x-data[a],y=point.y-data[a+1];
@@ -33,7 +35,7 @@ export function movementFieldSampler(state,u,st,enemies,target){
   const m0=out[k0],m1=out[k1],m2=out[k2],m3=out[k3];
   const one=(out[at(Math.round(x),Math.round(y))]>>>21)-1;
   const value={nearest:blend(m0&1023,m1&1023,m2&1023,m3&1023),threat:interp(1)/FIELD_SCALE,approachingThreat:interp(2)/FIELD_SCALE,
-   pressure:interp(3)/FIELD_SCALE,risk:u.chassis.weights.safety>0?blend((m0>>>10)&2047,(m1>>>10)&2047,(m2>>>10)&2047,(m3>>>10)&2047)/FIELD_SCALE:0,
+   pressure:interp(3)/FIELD_SCALE,risk:predict?blend((m0>>>10)&2047,(m1>>>10)&2047,(m2>>>10)&2047,(m3>>>10)&2047)/FIELD_SCALE:0,
    isolated:one===0||one===targetOrdinal+1,crowd:interp(4)};
   if(value.risk>1||value.threat<0||value.approachingThreat<0||value.pressure<0||value.crowd<0)return fail();
   if(!used){p.fieldUses++;used=true;}if(!origin&&!swept){p.fieldSweeps++;swept=true;}p.fieldSamples++;return value;

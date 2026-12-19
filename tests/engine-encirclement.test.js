@@ -4,6 +4,7 @@ import {ARENAS,STEP,makeChassis,spawn,stats,encirclementContext,encirclementRisk
 function scene(){
  const b=spawn(['ranged','bruiser','bruiser'].map(type=>({hp:100,squad:[makeChassis(type)]})),ARENAS[0],41);
  const [u,a,z]=b.units;
+ u.chassis.tactics={combatsense:1};
  Object.assign(u,{x:360,y:260});
  Object.assign(a,{x:245,y:260,intent:{x:1,y:0},focus:u.id});
  Object.assign(z,{x:475,y:260,intent:{x:-1,y:0},focus:u.id});

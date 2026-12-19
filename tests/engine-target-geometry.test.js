@@ -75,6 +75,7 @@ test('local movement sweep culls only zero-contribution rows, preserving exact s
    e.x=i%3===0?130+i:510+i;e.y=i%3===0?130+i:390;
    e.intent={x:Math.sin(i),y:Math.cos(i)};
   }
+  u.chassis.tactics={combatsense:1};
   const target=enemies[0],p=positionScoreContext(state,u,enemies),e=encirclementContext(state,u,enemies);
   const scoped=boundMovementScoreContexts(u,st,32,p,e);
   assert.ok(scoped.position.enemyForecast.length<p.enemyForecast.length);
@@ -97,6 +98,7 @@ test('prefix risk bounds preserve exact pressure across dense moving and obstruc
    e.intent={x:Math.cos(a+1.7),y:Math.sin(a+1.7)};
   }
   for(const allHostile of [false,true]){
+   u.chassis.tactics={combatsense:1};
    const fast=encirclementContext(state,u,enemies),slow={...encirclementContext(state,u,enemies),riskPruning:false};
    fast.allHostile=slow.allHostile=allHostile;
    for(let i=0;i<30;i++){
@@ -113,6 +115,7 @@ test('risk pruning falls back for a nonfinite source and retains boundary probes
  for(const [i,e] of enemies.entries()){
   const a=i*2.39996323;e.x=u.x+Math.cos(a)*(40+i%90);e.y=u.y+Math.sin(a)*(40+i%90);
  }
+ u.chassis.tactics={combatsense:1};
  const fast=encirclementContext(state,u,enemies),slow={...encirclementContext(state,u,enemies),riskPruning:false};
  for(const p of [u,{x:220,y:200},{x:390,y:250},{x:NaN,y:250}])assert.equal(encirclementRisk(fast,p),encirclementRisk(slow,p));
  const invalid={...fast,threats:fast.threats.map((r,i)=>i===50?{...r,future:{x:NaN,y:250}}:r)};
