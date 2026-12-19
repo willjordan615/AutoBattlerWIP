@@ -1,7 +1,7 @@
 // Short, bounded Canvas cues for actual resolved module activations. No engine mutation.
-import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-12-18-target-efficiency-6112';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-18-target-efficiency-6112';
-import {drawCastCue} from './vfx-cast-utilities.js?v=2026-12-18-target-efficiency-6112';
+import {eventBody,bodyPoint} from './vfx-anchor.js?v=2026-12-18-rank-pruning-6113';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-18-rank-pruning-6113';
+import {drawCastCue} from './vfx-cast-utilities.js?v=2026-12-18-rank-pruning-6113';
 const TAU=Math.PI*2;
 export function drawModuleCue(ctx,e,t,battle,standee,animate,reducedMotion,cosmetics=()=>null){
  const units=battle.units||[],at=(x,y,id)=>eventBody(units,x,y,battle.time,standee,true,{id});

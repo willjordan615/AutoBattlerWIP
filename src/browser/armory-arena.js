@@ -2,10 +2,10 @@
 import {ARENAS} from '../simulation.js?v=engine-360-r16';
 import {makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
 import {createArenaSkinSystem,readEquippedArena,saveEquippedArena} from './arena-skin.js?v=arena-skin-stage-4';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-18-target-efficiency-6112';
-import {drawArena} from './arena-renderer.js?v=2026-12-18-target-efficiency-6112';
-import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-18-target-efficiency-6112';
-import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-target-efficiency-6112';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-18-rank-pruning-6113';
+import {drawArena} from './arena-renderer.js?v=2026-12-18-rank-pruning-6113';
+import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-18-rank-pruning-6113';
+import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-rank-pruning-6113';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
 export function mountArmoryArena({root=document,onExit=()=>{location.href='./';},initialArena=location.hash==='#arenas',onDraw=()=>{},external=false}={}){
  const $=id=>root.querySelector('#'+id),panel=$('armoryArenaPanel');

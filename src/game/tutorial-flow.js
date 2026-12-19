@@ -1,5 +1,5 @@
 // tutorial flow for the persistent game controller.
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-target-efficiency-6112';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-rank-pruning-6113';
 export function createGameTutorialFlow(game){
 function showTutorialBriefing(){
  if(game.mode!=='tutorial'||game.view!=='draft'||!game.match)return;

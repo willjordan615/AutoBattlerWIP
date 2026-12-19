@@ -42,10 +42,10 @@ import {maxEncirclementPair,boundMovementScoreContexts,encirclementContext,encir
 import {makeScalingState} from '../src/engine/scaling-fixture.js?v=engine-360-r16';
 import {stats} from '../src/engine/stats.js?v=engine-360-r16';
 
-function exhaustivePairs(rows){
+function exhaustivePairs(rows,allHostile=false){
  let risk=0;
  for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
-  const a=rows[i],b=rows[j];if(a.owner===b.owner)continue;
+  const a=rows[i],b=rows[j];if(!allHostile&&a.owner===b.owner)continue;
   const separation=Math.max(0,Math.min(1,(.25-a.x*b.x-a.y*b.y)/1.25));
   risk=Math.max(risk,separation*Math.min(a.pressure,b.pressure));
  }
@@ -59,9 +59,12 @@ test('pressure-ordered maximum is exact for sparse, dense, tied and single-owner
   });
   assert.equal(maxEncirclementPair(rows),exhaustivePairs(rows));
   assert.equal(maxEncirclementPair(rows.slice().reverse()),exhaustivePairs(rows.slice().reverse()));
+  assert.equal(maxEncirclementPair(rows,[],true),exhaustivePairs(rows,true));
  }
  const rows=Array.from({length:20},(_,i)=>({owner:i%2,x:0,y:1,pressure:.4}));
  rows[5].x=NaN;assert.equal(maxEncirclementPair(rows),NaN);
+ const duplicate={owner:0,x:0,y:0,pressure:.9},repeated=Array(48).fill(duplicate);
+ assert.equal(maxEncirclementPair(repeated,[],true),exhaustivePairs(repeated,true));
 });
 test('local movement sweep culls only zero-contribution rows, preserving exact scores',()=>{
  for(const seed of [17,71]){

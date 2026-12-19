@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createActionMovementIndex,actionClearanceCandidates} from '../src/engine/action-movement-index.js?v=engine-360-r16';
+import {createActionMovementIndex,actionClearanceCandidates,actionEnemyCandidates} from '../src/engine/action-movement-index.js?v=engine-360-r16';
 import {markActionPosition,trackActionPositions} from '../src/engine/action-position-tracking.js?v=engine-360-r16';
 import {actorClearance,clearanceContext} from '../src/engine/navigation.js?v=engine-360-r16';
 import {positionScoreContext,positionScore,encirclementContext,encirclementRisk,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
@@ -66,4 +66,17 @@ test('live full-function FFA state is identical with index enabled or exhaustive
    assert.equal(canonical(a.battle),canonical(b.battle),benchmark+' tick '+i);
   }
  }
+});
+
+
+test('canonical all-other registration retains exact membership even after roster growth',()=>{
+ const state=fixture();for(let i=0;i<state.units.length;i++)state.units[i].owner=i;
+ const [u,...enemies]=state.units,frame=createActionMovementIndex(state);frame.actor(u);
+ try{
+  frame.opponents(u,enemies,true);
+  const fast=actionEnemyCandidates(state,u,enemies,u,200,0,'local');assert.ok(fast.length>0);
+  frame.opponents(u,enemies,false);assert.deepEqual(actionEnemyCandidates(state,u,enemies,u,200,0,'local'),fast);
+  frame.opponents(u,enemies,true);const summon={...structuredClone(enemies[0]),id:9999,owner:9999,x:u.x+10,y:u.y+10};state.units.push(summon);
+  const grown=actionEnemyCandidates(state,u,enemies,u,200,0,'local');assert.deepEqual(grown,fast);assert.ok(!grown.includes(summon));
+ }finally{frame.close();}
 });

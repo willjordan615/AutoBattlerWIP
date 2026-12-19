@@ -122,7 +122,7 @@ function targetContext(state,u,geometry=createTargetGeometry(state),intel){
  const statsFor=intel?.statsFor||stats,w=u.chassis.weights;
  const neutralStandings=!(w.matchElimination||w.roundElimination||w.underdog);
  const standingFor=createStandingEvaluator(state,u);
- return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standingFor,standingEvaluator:standingFor,neutralStandings};
+ return {allies,st:statsFor(u),statsFor,geometry,allyIds:new Set(allies.map(a=>a.id)),allyFocus:new Set(allies.map(a=>a.focus)),standingFor,standingEvaluator:standingFor,neutralStandings,phaseRankInputs:!intel||intel.phaseRankInputs===true};
 }
 export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(state,u),diagnostic=true){
  const w=u.chassis.weights,{allies,st,geometry,allyIds,allyFocus}=context;

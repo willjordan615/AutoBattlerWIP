@@ -1,6 +1,6 @@
-import {moduleChip} from './module-glyphs.js?v=2026-12-18-target-efficiency-6112';
+import {moduleChip} from './module-glyphs.js?v=2026-12-18-rank-pruning-6113';
 import {CHASSIS,stats} from '../simulation.js?v=engine-360-r16';
-import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-target-efficiency-6112';
+import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-18-rank-pruning-6113';
 
 export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
  if(root.hidden||!battle)return;

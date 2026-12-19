@@ -4,6 +4,9 @@ import {makeScalingState} from '../scripts/scalability-benchmark.js';
 import {stats} from '../src/engine/stats.js?v=engine-360-r16';
 import {distance,attackLine} from '../src/engine/geometry.js?v=engine-360-r16';
 import {shortlistTargets} from '../src/engine/workload-policy.js?v=engine-360-r16';
+import {createActionMovementIndex} from '../src/engine/action-movement-index.js?v=engine-360-r16';
+import {markActionPosition} from '../src/engine/action-position-tracking.js?v=engine-360-r16';
+import {createRankCutoff} from '../src/engine/target-rank-bounds.js?v=engine-360-r16';
 
 // Reference: the pre-S1 full sort, including stable ties and per-owner winners.
 function sortedOracle(state,u,enemies,context,policy){
@@ -139,4 +142,57 @@ test('neutral solo fast ranking preserves sorted oracle including degenerate num
  // exhaustive fallback as the original 0 * NaN expression.
  enemies[19].intent={x:Infinity,y:0};enemies[19].x=u.x;
  assert.equal(shortlistTargets(state,u,enemies,context,{shortlist:8}),enemies);
+});
+
+
+test('proved far rank cutoff protects every shortlist slot and avoids actual rank calls',()=>{
+ const state=makeScalingState(240,8127),u=state.units[0],enemies=state.units.slice(1);
+ state.actionMovementIndex='verify';state.arena={width:12000,height:8000,obstacles:[]};u.x=100;u.y=100;
+ for(let i=0;i<enemies.length;i++){
+  const e=enemies[i];e.owner=(i%7)+1;e.x=i<24?140+i%5*32:3000+i%21*210;e.y=i<24?90+i%4*26:2200+i%17*160;
+  e.hp=e.maxHp*(i%5?.7:1);e.intent={x:(i%3-1)*.6,y:(i%5-2)*.2};e.cd=i%3*.2;e.focus=i%3===0?u.id:null;
+ }
+ // A far current favorite and a far wounded actor are pinned globally.
+ u.focus=enemies.at(-1).id;enemies.at(-2).hp=enemies.at(-2).maxHp*.1;
+ let calls=0;
+ const context={st:stats(u),allies:[],allyIds:new Set(),allyFocus:new Set(),statsFor:e=>{calls++;return stats(e);},standingFor:()=>({matchElimination:0,roundElimination:0,underdog:0}),neutralStandings:true,phaseRankInputs:true};
+ const policy={shortlist:8},frame=createActionMovementIndex(state);assert.ok(frame);frame.actor(u);frame.opponents(u,enemies);
+ try{
+  assert.ok(createRankCutoff(state,u,enemies,context));
+  const expected=sortedOracle(state,u,enemies,context,policy);calls=0;
+  assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),expected);assert.ok(calls<enemies.length*.45,`only ${calls} full rank calls expected`);
+  state.targetRankPruning='verify';assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),expected);
+  // Nonzero unusual weights and varied teammate owners remain exact.
+  Object.assign(u.chassis.weights,{challenger:.6,opportunist:.5,pursuer:1.3});
+  assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),sortedOracle(state,u,enemies,context,policy));
+  // Move and buff a previously irrelevant actor, with phase-local invalidation.
+  const shifted=enemies[90];shifted.x=u.x+20;shifted.y=u.y;shifted.chassis.mods.damage+=30;markActionPosition(state,shifted);
+  assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),sortedOracle(state,u,enemies,context,policy));
+  // A divergent far preference and invalid rank operands must use the full path.
+  const old=u.chassis.weights.safety;u.chassis.weights.safety=31;
+  assert.equal(createRankCutoff(state,u,enemies,context),null);u.chassis.weights.safety=old;
+  shifted.intent={x:Infinity,y:0};markActionPosition(state,shifted);
+  assert.equal(createRankCutoff(state,u,enemies,context),null);
+ }finally{frame.close();}
+});
+
+
+test('nearby exact seeds accelerate proof even when the useful actors occur last in ordinal order',()=>{
+ const state=makeScalingState(240,17),u=state.units[0];state.actionMovementIndex='verify';state.arena={width:12000,height:8000,obstacles:[]};
+ const base=state.units.slice(1);for(let i=0;i<360;i++)state.units.push({...structuredClone(base[i%base.length]),id:3000+i});
+ const enemies=state.units.slice(1);u.x=100;u.y=100;
+ for(let i=0;i<enemies.length;i++){
+  const e=enemies[i];e.owner=i+1;e.x=i<enemies.length-30?3600+i%23*130:135+i%6*23;e.y=i<enemies.length-30?2300+i%21*110:85+i%5*18;
+  e.hp=e.maxHp*.8;e.intent={x:0,y:0};e.cd=0;e.focus=null;
+ }
+ enemies[0].hp=enemies[0].maxHp*.1;u.focus=enemies[1].id;
+ let calls=0;const context={st:stats(u),allies:[],allyIds:new Set(),allyFocus:new Set(),statsFor:e=>{calls++;return stats(e);},standingFor:()=>({matchElimination:0,roundElimination:0,underdog:0}),neutralStandings:true,phaseRankInputs:true};
+ const frame=createActionMovementIndex(state);frame.actor(u);frame.opponents(u,enemies,true);const policy={shortlist:8};
+ try{
+  const expected=sortedOracle(state,u,enemies,context,policy);
+  state.targetRankSeeding=false;calls=0;assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),expected);const before=calls;
+  delete state.targetRankSeeding;calls=0;assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),expected);
+  assert.ok(calls<before*.8,`seeded ${calls} ranks vs ${before} unseeded`);
+  state.targetRankPruning='verify';assert.deepEqual(shortlistTargets(state,u,enemies,context,policy),expected);
+ }finally{frame.close();}
 });

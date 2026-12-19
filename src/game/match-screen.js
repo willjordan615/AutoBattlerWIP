@@ -1,9 +1,9 @@
 // match screen for the persistent game controller.
-import {performanceTelemetry} from '../browser/performance-telemetry.js?v=2026-12-18-target-efficiency-6112';
+import {performanceTelemetry} from '../browser/performance-telemetry.js?v=2026-12-18-rank-pruning-6113';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-target-efficiency-6112';
-import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=2026-12-18-target-efficiency-6112';
-import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-target-efficiency-6112';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-18-rank-pruning-6113';
+import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=2026-12-18-rank-pruning-6113';
+import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-18-rank-pruning-6113';
 export function createGameMatchScreen(game){
 function button(text,detail,fn){const b=document.createElement('button');b.className='choice';const title=document.createElement('strong');title.textContent=text;const desc=document.createElement('span');desc.textContent=detail;b.append(title,desc);b.onclick=fn;return b}
 function render(){
