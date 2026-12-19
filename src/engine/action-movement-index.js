@@ -23,7 +23,7 @@ export function createActionMovementIndex(state){
  }
  const verify=state.actionMovementIndex==='verify';
  const trackRank=state.targetRankPruning!==false&&(state.units.length>=192||state.targetRankPruning==='verify');
- let units,members,ordinals,grid,xs,ys,current=null,enemies=null,enemySet=null,allOtherRoster=null,unknown=false,valid=true;
+ let units,members,ordinals,byId,grid,xs,ys,current=null,enemies=null,enemySet=null,allOtherRoster=null,unknown=false,valid=true;
  let maxRadius,maxTravel,maxPosition,maxRisk,maxForecast,maxRange,span,maxDamage,maxIntent,rankSafe;
  const dirty=new Set(),indices=[];
  function facts(a,check=false){
@@ -59,6 +59,7 @@ export function createActionMovementIndex(state){
  function rebuild(){
   units=state.units;members=units.slice();ordinals=new Map(members.map((a,i)=>[a,i]));
   xs=members.map(a=>a.x);ys=members.map(a=>a.y);
+  byId=new Map();for(const a of members){if(byId.has(a.id)){byId=null;break;}byId.set(a.id,a);}
   valid=rankSafe=true;maxRadius=maxTravel=maxPosition=maxRisk=maxForecast=maxRange=maxDamage=0;maxIntent=1;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
   for(const a of members){facts(a);x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);y0=Math.min(y0,a.y);y1=Math.max(y1,a.y);}
@@ -109,6 +110,11 @@ export function createActionMovementIndex(state){
    allOtherRoster=canonical&&list.length===state.units.length-1?state.units:null;
   }},
   candidates,
+  allOther(u,list){return u===current&&list===enemies&&allOtherRoster===state.units&&units===state.units&&!unknown&&members.length===state.units.length&&list.length===members.length-1;},
+  enemyById(u,list,id){
+   if(!byId||!frame.allOther(u,list)||Number.isNaN(id))return undefined;
+   const e=byId.get(id);return e&&e!==u?e:null;
+  },
   rankBounds(u,list){
    if(!trackRank||u!==current||list!==enemies||list.length<48)return null;
    refresh();return valid&&rankSafe?{maxDamage,maxIntent}:null;
@@ -123,7 +129,7 @@ export function createActionMovementIndex(state){
    if(local?u!==current||list!==enemies||list.length<48:!frame.hasEnemies(u,list))return null;
    const rows=candidates(u,point,span,seconds,kind);
    if(!rows||rows.length>=list.length*.82)return null;
-   if(allOtherRoster===state.units&&list.length===state.units.length-1)return rows.filter(e=>e!==u);
+   if(frame.allOther(u,list))return rows.filter(e=>e!==u);
    enemySet??=new Set(list);
    return rows.filter(e=>enemySet.has(e));
   },
@@ -145,3 +151,8 @@ export function hasActionEnemyIndex(state,u,enemies){
 export function actionRankBounds(state,u,enemies){
  return activeIndices.get(state)?.rankBounds(u,enemies)??null;
 }
+
+// Only the registered, canonical all-other roster proves membership by ID.
+// undefined means no proof; null means definitely absent.
+export function actionEnemyById(state,u,enemies,id){return activeIndices.get(state)?.enemyById(u,enemies,id);}
+export function actionAllOther(state,u,enemies){return activeIndices.get(state)?.allOther(u,enemies)??false;}

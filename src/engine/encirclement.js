@@ -1,4 +1,4 @@
-import {actionEnemyCandidates,hasActionEnemyIndex} from './action-movement-index.js?v=engine-360-r16';
+import {actionEnemyCandidates,hasActionEnemyIndex,actionAllOther} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
 import {distance,movementLine,clearLine,clamp} from './geometry.js?v=engine-360-r16';
@@ -8,6 +8,7 @@ import {combatJudgmentEnabled} from './combat-judgment.js?v=engine-360-r16';
 // lightweight inputs across the candidate positions in one movement decision.
 export function encirclementContext(state,u,enemies){
  if(!(u.chassis.weights.safety>0))return null;
+ const allOther=actionAllOther(state,u,enemies);
  const live=enemies.filter(e=>e.hp>0&&e.owner!==u.owner);
  const allHostile=combatJudgmentEnabled(state,u);
  if(live.length<2||!allHostile&&!live.some(e=>e.owner!==live[0].owner&&!(Number.isNaN(e.owner)&&Number.isNaN(live[0].owner))))return null;
@@ -22,7 +23,7 @@ export function encirclementContext(state,u,enemies){
   const endpoint=deferred||movementLine(e,future,state.arena,es.radius)?future:e;
   return {e,reach:es.range+es.radius+12,future:endpoint,stationary:live.length>=48&&endpoint.x===e.x&&endpoint.y===e.y,forecastRadius:deferred?es.radius:undefined,forecastClear:undefined};
  };
- const base={arena:state.arena,allHostile,allies:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
+ const base={arena:state.arena,allHostile,riskPruning:state.encirclementPruning!==false,allies:allOther?[]:state.units.filter(a=>a.hp>0&&a.owner===u.owner&&a.id!==u.id)};
  if(!hasActionEnemyIndex(state,u,enemies)||live.length<48)return {...base,threats:live.map(makeThreat)};
  // A point or bounded sweep need not construct forecasts for distant
  // opponents. Retain the full ordered context for arbitrary callers, and
@@ -104,23 +105,49 @@ export function maxEncirclementPair(incoming,sortScratch,allHostile=false){
 // Scratch storage belongs to the short-lived context, never the simulation.
 // Separate contexts cannot overwrite each other's candidate rows.
 const encirclementScratch=new WeakMap();
+const boundedNumber=n=>Number.isFinite(n)&&Math.abs(n)<=1e7;
+const boundedPoint=p=>boundedNumber(p.x)&&boundedNumber(p.y);
+// An achieved exact pair score is a lower bound on the final maximum. A
+// row for which both live and approaching pressure cannot exceed it cannot
+// improve any pair, even with perfect angular separation. The outward unit
+// margin covers roundoff; unbounded/exceptional rows use the original scan.
+function riskCutoffSquared(reach,lower,forecast){
+ const r=Math.max(0,reach+(forecast?95*(1-lower):20-45*lower))+1;
+ return r*r;
+}
+function squaredDistance(a,b){const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy;}
+
 export function encirclementRisk(context,point){
  if(!context)return 0;
  const threats=context.localThreats?.(point)??context.threats;
  let scratch;
  if(threats.length>=48){
   scratch=encirclementScratch.get(context);
-  if(!scratch){scratch={rows:[],pool:[],sorted:[]};encirclementScratch.set(context,scratch);}
+  if(!scratch){scratch={rows:[],pool:[],sorted:[],proofRows:null,proof:false};encirclementScratch.set(context,scratch);}
  }
  const incoming=scratch?.rows??[];
  incoming.length=0;
+ let lower=0,seeded=false,proof=false;
+ if(scratch&&threats.length>=128&&context.riskPruning&&boundedPoint(point)){
+  if(scratch.proofRows!==threats){
+   scratch.proofRows=threats;
+   scratch.proof=threats.every(r=>boundedNumber(r.reach)&&r.reach>=0&&boundedPoint(r.e)&&boundedPoint(r.future));
+  }
+  proof=scratch.proof;
+ }
  for(const row of (context.threatQuery?.(point)??threats)){
   const {e,reach,future,stationary}=row;
+  if(proof){
+   // The squared bound subsumes the ordinary axis rejection in the finite
+   // domain. Use one broad-phase test rather than both for surviving rows.
+   if(squaredDistance(point,e)>riskCutoffSquared(reach,lower,false)&&
+    ((stationary&&e.x===future.x&&e.y===future.y)||squaredDistance(point,future)>riskCutoffSquared(reach,lower,true)))continue;
+  }
   // A conservative axis bound excludes threats outside both finite envelopes.
   const bound=reach+95+1;
   // Live and forecast pressure have distinct finite cutoffs. A genuinely
   // stationary row can never pass the approaching-threat comparison.
-  if(outsideEnvelope(point,e,reach+21)&&((stationary&&e.x===future.x&&e.y===future.y)||outsideEnvelope(point,future,bound)))continue;
+  if(!proof&&outsideEnvelope(point,e,reach+21)&&((stationary&&e.x===future.x&&e.y===future.y)||outsideEnvelope(point,future,bound)))continue;
   const now=distance(point,e),soon=stationary&&e.x===future.x&&e.y===future.y?now:distance(point,future);
   let pressure=0,source=e;
   if(now<reach+20&&clearLine(point,e,context.arena))
@@ -132,7 +159,7 @@ export function encirclementRisk(context,point){
     if(row.forecastClear!==false){pressure=predicted;source=future;}
    }
   }
-  if(pressure<=0)continue;
+  if(pressure<=0||proof&&pressure<=lower)continue;
   const d=source===e?now:soon;
   if(d<1e-6)continue;
   if(scratch){
@@ -140,6 +167,11 @@ export function encirclementRisk(context,point){
    row.owner=e.owner;row.x=(source.x-point.x)/d;row.y=(source.y-point.y)/d;row.pressure=pressure;
    incoming.push(row);
   }else incoming.push({owner:e.owner,x:(source.x-point.x)/d,y:(source.y-point.y)/d,pressure});
+  // Use a small exact prefix (original order) to tighten subsequent row
+  // bounds; retain the prefix itself so no winner or tie is displaced.
+  if(proof&&!seeded&&incoming.length>=12){
+   lower=maxEncirclementPair(incoming,scratch.sorted,context.allHostile);seeded=true;
+  }
  }
  const risk=maxEncirclementPair(incoming,scratch?.sorted,context.allHostile);
  if(scratch)scratch.sorted.length=0;

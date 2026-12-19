@@ -3,12 +3,13 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // no new effects, invented knowledge, or forced rival activations.
 import {staticAttackContacts} from './attack-geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
-import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED} from './config.js?v=engine-360-r16';
+import {radiusOf,ATTACK_TIMING,attackTimeScale,PROJECTILE_SPEED,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 import {distance,clamp,attackLine,clearLine,inRearSector} from './geometry.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 import {physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {objectiveCompetence,RECHARGE_UTILITIES} from './tactical-appraisal.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
+import {localTargetEnemies,perceivedEnemyById} from './target-neighborhood.js?v=engine-360-r16';
 // Production: refined target and reaction recognition plus conservative mobility.
 // Explicit diagnostic opt-in retains the original full policy for comparison.
 export const opportunitiesEnabled=(s,u,group=null)=>{
@@ -25,21 +26,22 @@ const knows=(s,u,e)=>!s.exploration||distance(u,e)<=(u.awarenessDistance??s.expl
 const rechargeAt=(e,k)=>Math.max(e.mobilityCd?.[k]||0,e.reactionCd?.[k]||0);
 const ready=(s,e,k)=>e.chassis.mods[k]>0&&rechargeAt(e,k)<=s.time;
 const recharging=(s,e,k)=>e.chassis.mods[k]>0&&rechargeAt(e,k)>s.time+.35;
-function contactTime(s,u,p,e,st){
- const gap=Math.max(0,distance(p,e)-st.range);
- return Math.max(Math.max(0,u.cd||0),gap/Math.max(1,st.speed))+ATTACK_TIMING[u.type].windup*attackTimeScale(u)+(st.delivery==='projectile'?distance(p,e)/(PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0))):0);
+function contactTime(s,u,p,e,st,d=distance(p,e)){
+ const gap=Math.max(0,d-st.range);
+ return Math.max(Math.max(0,u.cd||0),gap/Math.max(1,st.speed))+ATTACK_TIMING[u.type].windup*attackTimeScale(u)+(st.delivery==='projectile'?d/(PROJECTILE_SPEED*(1+.25*(u.chassis.mods.velocity||0))):0);
 }
 // Estimate incremental value of the actual equipped effects at the expected
 // contact time. A distant or occluded target does not receive speculative credit.
-export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
+export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e],facts=null){
  const values={};
- if(!opportunitiesEnabled(s,u,'target')||!knows(s,u,e)||e.hp<=0||!attackLine(p,e,s.arena,st))return values;
- const time=contactTime(s,u,p,e,st),gap=Math.max(0,distance(p,e)-st.range);
+ if(!opportunitiesEnabled(s,u,'target')||!knows(s,u,e)||e.hp<=0||!(facts?.visible??attackLine(p,e,s.arena,st)))return values;
+ const d=facts?.d??distance(p,e),time=contactTime(s,u,p,e,st,d),gap=Math.max(0,d-st.range),reachable=e.hp>0&&d<=st.range;
  if(time>1.8||gap>st.speed*.65)return values;
  const m=u.chassis.mods,es=stats(e),raw=Math.max(1,st.damage-es.defense);
  const discount=1/(1+gap/Math.max(1,st.speed)*2),at=s.time+time;
  const add=(k,v)=>{if(v>0)values[k]=v*discount;};
- const other=enemies.find(a=>a.id===e.focus&&a.hp>0&&a.owner!==e.owner&&a.owner!==u.owner&&knows(s,u,a));
+ const qualifies=a=>a.hp>0&&a.owner!==e.owner&&a.owner!==u.owner&&knows(s,u,a);
+ const other=perceivedEnemyById(s,u,enemies,e.focus,qualifies);
  if(other&&distance(e,other)<=es.range+12&&attackLine(e,other,s.arena,es)&&(e.attack?.phase==='windup'||other.focus===e.id)){
   add('distracted',.30+.22*(1-e.hp/e.maxHp));
  }
@@ -51,32 +53,40 @@ export function targetOpportunities(s,u,e,st=stats(u),p=u,enemies=[e]){
  if(mark?.owner===u.owner&&mark.sourceId!==u.id&&mark.until>at)add('expose',Math.min(.55,2*mark.stacks/raw*.8));
  if(m.resonance&&e.lastAllyHit?.owner===u.owner&&e.lastAllyHit.sourceId!==u.id&&e.lastAllyHit.time+1.5>at)add('resonance',Math.min(.45,Math.min(4,m.resonance)*1.5/raw*.75));
  if(e.effects?.sunderUntil>at)add('sunder',Math.min(.25,Math.min(es.defense,e.effects.sunder||0)/raw*.6));
- if(access(s,p,e,st)&&(st.projectiles>1||st.piercing>0||st.area>0)){
-  const known=enemies.filter(a=>knows(s,u,a));
+ if(reachable&&(st.projectiles>1||st.piercing>0||st.area>0)){
+  const radius=st.range+(st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area)*3:st.area*9);
+  const known=localTargetEnemies(s,u,enemies,radius,'contact',p).filter(a=>knows(s,u,a));
   const hits=staticAttackContacts(s,u,p,e,st,known);
   if(hits.length>1)add('multiContact',Math.min(.6,(hits.length-1)*.23));
  }
- if(m.chain&&enemies.some(a=>a!==e&&a.hp>0&&knows(s,u,a)&&distance(a,e)<=95&&clearLine(e,a,s.arena)))add('chain',Math.min(.45,.12*m.chain));
+ if(m.chain&&localTargetEnemies(s,u,enemies,95,'local',e).some(a=>a!==e&&a.hp>0&&knows(s,u,a)&&distance(a,e)<=95&&clearLine(e,a,s.arena)))add('chain',Math.min(.45,.12*m.chain));
  if(m.burning&&e.hp>raw&&!(e.effects?.burn?.until>at+.7))add('burning',Math.min(.2,.05*m.burning));
- if(inRearSector(e,p.x-e.x,p.y-e.y)&&access(s,p,e,st))add('rear',.10);
+ if(inRearSector(e,p.x-e.x,p.y-e.y)&&reachable)add('rear',.10);
  if(u.retaliationReady>at)add('retaliation',Math.min(.22,3/raw*.6));
  if(m.siphon&&u.hp<u.maxHp*.85)add('siphon',Math.min(.25,raw/Math.max(1,u.maxHp-u.hp)*m.siphon*.18));
  return values;
 }
-export function opportunityTargetBonus(s,u,e,st,enemies){
- const values=targetOpportunities(s,u,e,st,u,enemies);
+export function opportunityTargetBonus(s,u,e,st,enemies,needValues=true){
+ const refined=refinedOpportunities(s),d=distance(u,e);
+ // The refined scorer gives unreachable targets exactly zero recognition
+ // bonus. Preserve full diagnostic values, but avoid computing discarded ones.
+ if(!needValues&&refined&&!(e.hp>0&&d<=st.range))return {bonus:0,values:{}};
+ const visible=attackLine(u,e,s.arena,st);
+ if(!needValues&&refined&&!visible)return {bonus:0,values:{}};
+ const reachable=e.hp>0&&d<=st.range&&visible;
+ const values=targetOpportunities(s,u,e,st,u,enemies,{d,visible});
  const skill=objectiveCompetence(u),t=u.chassis.tactics||{};
  const factor=.8+skill.opportunity+.12*Math.min(3,t.opportunist||0)+skill.cooperation*.35;
  // Recovery, finish and defensive openings overlap existing target weights.
  // Use independent marginal categories, not a sum of correlated cues.
  const sum=conservativeOpportunities(s)?Math.max(values.distracted||0,values.defensiveWindow||0,values.recoveryWindow||0,values.finish||0)+Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0,values.retaliation||0,values.siphon||0)+Math.max(values.multiContact||0,values.chain||0,values.burning||0):Object.values(values).reduce((n,v)=>n+v,0);
  // A shielding buff is temporary; do not override a finishing blow.
- const shield=active(s,e,'shield')&&e.shield>0&&e.shieldUntil>s.time+contactTime(s,u,u,e,st)&&e.hp>st.damage&&Object.keys(values).length?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
- if(refinedOpportunities(s)){
+ const shield=active(s,e,'shield')&&e.shield>0&&e.shieldUntil>s.time+contactTime(s,u,u,e,st,d)&&e.hp>st.damage&&Object.keys(values).length?Math.min(.22,e.shield/Math.max(1,st.damage)*.15):0;
+ if(refined){
   // Only target-dependent marginal value; existing weights already reward
   // finishing, recovery, and attack access. A cooldown window must survive contact.
-  if(!access(s,u,e,st))return {bonus:0,values};
-  const at=s.time+contactTime(s,u,u,e,st);
+  if(!reachable)return {bonus:0,values};
+  const at=s.time+contactTime(s,u,u,e,st,d);
   const opening=Math.max(values.distracted||0,(rechargeAt(e,'dodge')>at+.12||rechargeAt(e,'backstep')>at+.12)?values.defensiveWindow||0:0);
   const synergy=Math.max(values.precision||0,values.expose||0,values.resonance||0,values.sunder||0,values.rear||0);
   const area=Math.max(values.multiContact||0,values.chain||0,(u.effectActivations?.burning?.until||0)<=at?values.burning||0:0);
@@ -84,7 +94,6 @@ export function opportunityTargetBonus(s,u,e,st,enemies){
  }
  if(conservativeOpportunities(s)){
   // Do not trade immediate legal attack access for a speculative opening.
-  const reachable=access(s,u,e,st);
   const otherReachable=enemies.some(a=>a!==e&&access(s,u,a,st));
   if(!reachable&&otherReachable)return {bonus:0,values};
   const scale=reachable?1:.35;

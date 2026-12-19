@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createActionMovementIndex,actionClearanceCandidates,actionEnemyCandidates} from '../src/engine/action-movement-index.js?v=engine-360-r16';
+import {createActionMovementIndex,actionClearanceCandidates,actionEnemyCandidates,actionEnemyById} from '../src/engine/action-movement-index.js?v=engine-360-r16';
 import {markActionPosition,trackActionPositions} from '../src/engine/action-position-tracking.js?v=engine-360-r16';
 import {actorClearance,clearanceContext} from '../src/engine/navigation.js?v=engine-360-r16';
 import {positionScoreContext,positionScore,encirclementContext,encirclementRisk,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
@@ -78,5 +78,36 @@ test('canonical all-other registration retains exact membership even after roste
   frame.opponents(u,enemies,false);assert.deepEqual(actionEnemyCandidates(state,u,enemies,u,200,0,'local'),fast);
   frame.opponents(u,enemies,true);const summon={...structuredClone(enemies[0]),id:9999,owner:9999,x:u.x+10,y:u.y+10};state.units.push(summon);
   const grown=actionEnemyCandidates(state,u,enemies,u,200,0,'local');assert.deepEqual(grown,fast);assert.ok(!grown.includes(summon));
+ }finally{frame.close();}
+});
+
+test('canonical enemy ID lookup is exact and rejects duplicate or noncanonical membership',()=>{
+ const state=fixture();state.targetRankPruning='verify';state.units.forEach((a,i)=>a.owner=i);
+ const [u,...enemies]=state.units,frame=createActionMovementIndex(state);frame.actor(u);
+ try{
+  frame.opponents(u,enemies,true);
+  assert.equal(actionEnemyById(state,u,enemies,enemies[80].id),enemies[80]);
+  assert.equal(actionEnemyById(state,u,enemies,u.id),null);
+  assert.equal(actionEnemyById(state,u,enemies,9999),null);
+  assert.equal(actionEnemyById(state,u,enemies.slice(),enemies[80].id),undefined);
+  frame.opponents(u,enemies,false);assert.equal(actionEnemyById(state,u,enemies,enemies[80].id),undefined);
+ }finally{frame.close();}
+ state.units[1].id=state.units[2].id;const dup=createActionMovementIndex(state);dup.actor(u);dup.opponents(u,enemies,true);
+ try{assert.equal(actionEnemyById(state,u,enemies,enemies[1].id),undefined);}finally{dup.close();}
+});
+
+import {deliberateManeuver} from '../src/engine/deliberate-maneuver.js?v=engine-360-r16';
+test('maneuver forecast broad phase retains exact control decisions including target outside the neighborhood',()=>{
+ const state=fixture();state.arena.bounds={right:3380,bottom:2980};state.targetRankPruning='verify';state.units.forEach((a,i)=>a.owner=i);
+ const [u,target,...rest]=state.units;u.x=400;u.y=400;u.cd=1.1;u.chassis.tacticsProfile={hold:true,retreat:true};
+ Object.assign(target,{x:450,y:400,cd:1.1,intent:{x:-1,y:0}});
+ rest.forEach((e,i)=>{if(i<12)Object.assign(e,{x:450+(i%4)*10,y:370+(i%5)*13,intent:{x:-.8,y:0}});else Object.assign(e,{x:1000+(i%10)*70,y:1000+Math.floor(i/10)*60});});
+ const frame=createActionMovementIndex(state),enemies=state.units.slice(1);frame.actor(u);frame.opponents(u,enemies,true);
+ try{
+  assert.ok(actionEnemyCandidates(state,u,enemies,u,50,0,'risk')?.length<enemies.length);
+  for(const e of [target,enemies[3],enemies.at(-1)]){
+   state.maneuverNeighborhood=true;const got=deliberateManeuver(state,u,e,stats(u),enemies);
+   state.maneuverNeighborhood=false;assert.deepEqual(got,deliberateManeuver(state,u,e,stats(u),enemies));
+  }
  }finally{frame.close();}
 });

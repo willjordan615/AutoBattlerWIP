@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-18-rank-pruning-6113';
-import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-18-rank-pruning-6113';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-18-rank-pruning-6113';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-rank-pruning-6113';
-import {ARMORY} from './armory-data.js?v=2026-12-18-rank-pruning-6113';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-18-rank-pruning-6113';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-18-movement-efficiency-6114';
+import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-18-movement-efficiency-6114';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-18-movement-efficiency-6114';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-18-movement-efficiency-6114';
+import {ARMORY} from './armory-data.js?v=2026-12-18-movement-efficiency-6114';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-18-movement-efficiency-6114';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});

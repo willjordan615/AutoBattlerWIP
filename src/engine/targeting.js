@@ -1,5 +1,5 @@
 // Engine subsystem: targeting. See AGENTS.md for ownership and test routes.
-import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
+import {localTargetEnemies,perceivedEnemyById} from './target-neighborhood.js?v=engine-360-r16';
 import {clamp,distance,clearLine,attackLine,nearBodyBlocker,terrainRecoveryActive} from './geometry.js?v=engine-360-r16';
 import {opportunismValue} from './tactical-profiles.js?v=engine-360-r16';
 import {terrainDisplacementValue} from './terrain-tactics.js?v=engine-360-r16';
@@ -30,6 +30,9 @@ export function encounterPressure(state,u,point,e,es,nowDistance,soonDistance,fo
  if(e.hp<=0||!clearLine(point,e,state.arena))return 0;
  const proximity=d=>d<=reach?.6+.4*(1-d/reach):0;
  const now=proximity(nowDistance??distance(point,e));
+ // At an explicitly supplied out-of-reach forecast, the forecast term is
+ // exactly zero regardless of its terrain visibility. Maintain arithmetic.
+ if(soonDistance>reach)return (.75*now+.25*0)*(e.focus===u.id?1:.75);
  const intent=e.intent||{x:0,y:0};
  const future=forecastPoint??{x:e.x+intent.x*es.speed*.45,y:e.y+intent.y*es.speed*.45};
  const valid=(forecastVisible??clearLine(e,future,state.arena))&&clearLine(point,future,state.arena);
@@ -54,7 +57,7 @@ export function exposedAt(state,u,p,enemies){
  return localTargetEnemies(state,u,enemies,0,'threat',p).some(e=>{const es=stats(e);return !(Math.abs(p.x-e.x)>es.range+1||Math.abs(p.y-e.y)>es.range+1)&&distance(p,e)<=es.range&&attackLine(e,p,state.arena,es);});
 }
 export function observeExposedIdle(state,u,enemies){
- const t=enemies.find(e=>e.id===u.focus),st=stats(u);
+ const t=perceivedEnemyById(state,u,enemies,u.focus),st=stats(u);
  if(!t||u.attack||u.ricochetStunUntil>state.time||u.disengageUntil>state.time||
   u.followthroughCommit?.until>state.time||engagementAccess(state,u,t,st)||!exposedAt(state,u,u,enemies)){
   u.exposedIdleWatch=null;return;
@@ -80,7 +83,7 @@ function routeLength(u,target){
 // A useful detour, a closing target, safe waiting and completed attacks do
 // not build frustration. Moving sideways alone is not evidence of progress.
 export function observeEngagement(state,u,enemies){
- const target=enemies.find(e=>e.id===u.focus);
+ const target=perceivedEnemyById(state,u,enemies,u.focus);
  if(!target){u.engagementWatch=null;return;}
  const old=u.engagementWatch;
  if(old?.id===target.id&&state.time-old.time<.4-1e-8)return;
@@ -160,7 +163,7 @@ export function targetScoreDetails(state,u,e,enemies=[e],context=targetContext(s
   }
  }
  situational+=terrainDisplacementValue(state,u,u,e,st)+opportunismValue(state,u,e);
- const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies):{bonus:0,values:{}};
+ const recognition=opportunitiesEnabled(state,u,'target')?opportunityTargetBonus(state,u,e,st,enemies,diagnostic):{bonus:0,values:{}};
  situational+=recognition.bonus;
  const total=baseTotal-viabilityPenalty+situational;
  if(!diagnostic)return {total,baseTotal:baseTotal+situational,viabilityPenalty};
@@ -170,7 +173,7 @@ function selectTarget(state,u,enemies,geometry,stage,intel){
  if(u.tauntedUntil>state.time){const forced=enemies.find(e=>e.id===u.tauntedBy);if(forced)return forced}
  geometry?.refresh?.();
  const context=targetContext(state,u,geometry,intel),{st}=context;
- const current=enemies.find(e=>e.id===u.focus);
+ const current=perceivedEnemyById(state,u,enemies,u.focus);
  const committed=u.exposedEngagement;
  if(committed?.until>state.time){
   const e=enemies.find(e=>e.id===committed.id);
@@ -241,7 +244,7 @@ export function shouldRefreshTarget(state,u,enemies,stage,current){
 
 export function chooseTarget(state,u,enemies,stage='direct',geometry,intel){
  if(stage==='intent'){observeExposedIdle(state,u,enemies);observeEngagement(state,u,enemies);}
- const current=enemies.find(e=>e.id===u.focus);
+ const current=perceivedEnemyById(state,u,enemies,u.focus);
  const committed=committedAttackTarget(state,u,enemies,stage,current);
  const refresh=!committed&&shouldRefreshTarget(state,u,enemies,stage,current);
  const ranked=committed||(refresh?selectTarget(state,u,enemies,geometry,stage,intel):current);

@@ -1,14 +1,14 @@
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-rank-pruning-6113';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-18-movement-efficiency-6114';
 // Cosmetic effects consume engine events without affecting the simulation.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-18-rank-pruning-6113';
-import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-18-rank-pruning-6113';
-import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-18-rank-pruning-6113';
-import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-18-rank-pruning-6113';
-import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-18-rank-pruning-6113';
-import {drawCastCue,drawCastStates,drawHookLines} from './vfx-cast-utilities.js?v=2026-12-18-rank-pruning-6113';
-import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-18-rank-pruning-6113';
-import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-18-rank-pruning-6113';
+import {isUtilityAfterimage,drawUtilityAfterimage,drawFadingTrail,drawMovementAccent} from '../mobility-visual.js?v=2026-12-18-movement-efficiency-6114';
+import {projectileStyle,resolvePalette,effectPalette,softStroke} from './vfx-particles.js?v=2026-12-18-movement-efficiency-6114';
+import {drawWeaponGlow} from './weapon-glow.js?v=2026-12-18-movement-efficiency-6114';
+import {drawSupportLink,drawSupportAuras} from './vfx-support-links.js?v=2026-12-18-movement-efficiency-6114';
+import {eventBody,projectilePoint,weaponPoint,bodyBounds} from './vfx-anchor.js?v=2026-12-18-movement-efficiency-6114';
+import {drawCastCue,drawCastStates,drawHookLines} from './vfx-cast-utilities.js?v=2026-12-18-movement-efficiency-6114';
+import {drawModuleCue} from './vfx-module-cues.js?v=2026-12-18-movement-efficiency-6114';
+import {drawStatuses,drawDisengageTrails} from './vfx-status.js?v=2026-12-18-movement-efficiency-6114';
 // A soft, angular arc distinguishes an actual Chain hit from other transfers.
 export function drawChainArc(ctx,a,b,t,pal){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<.1)return;
@@ -50,7 +50,7 @@ export function drawMovementEffects({battle,ctx,effects,standeeActive,standees,C
  drawDisengageTrails(ctx,battle,cosmetics,standeeActive,animate);
  drawSupportAuras(ctx,battle,animate,cosmetics);
 }
-import {healingLabel} from './healing-readouts.js?v=2026-12-18-rank-pruning-6113';
+import {healingLabel} from './healing-readouts.js?v=2026-12-18-movement-efficiency-6114';
 export function drawCombatEffects({battle,ctx,effects,standeeActive,standees,COLORS,appearance=()=>0,cosmetics=()=>null,reducedMotion=false,animate=!reducedMotion}){
  if(!battle)return effects;
  const now=battle.time,units=battle.units||[];

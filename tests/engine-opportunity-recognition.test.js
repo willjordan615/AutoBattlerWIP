@@ -174,3 +174,33 @@ test('refined positioning cannot interrupt a committed attack',()=>{
  Object.assign(u,{x:300,y:260});Object.assign(a,{x:72,y:260});
  assert.deepEqual(opportunityProposals(b,u,e,stats(u),enemies),[]);
 });
+
+test('non-diagnostic refined unreachable score skips only discarded opportunity cues',()=>{
+ const {b,u,e,enemies}=fixture({rivalModules:['dodge']});
+ b.opportunityCalibration='refined';e.x=u.x+stats(u).range+10;e.reactionCd.dodge=3;
+ const detail=opportunityTargetBonus(b,u,e,stats(u),enemies);
+ assert.equal(detail.bonus,0);assert.ok(detail.values.defensiveWindow>0);
+ assert.deepEqual(opportunityTargetBonus(b,u,e,stats(u),enemies,false),{bonus:0,values:{}});
+ e.x=u.x+stats(u).range-2;
+ assert.deepEqual(opportunityTargetBonus(b,u,e,stats(u),enemies,false),opportunityTargetBonus(b,u,e,stats(u),enemies));
+});
+
+import {createActionMovementIndex} from '../src/engine/action-movement-index.js?v=engine-360-r16';
+test('indexed opportunity contact, chain and distracted-rival values match exhaustive perceived rows',()=>{
+ for(const type of ['ranged','rogue']){
+  const {b,u,e,other,enemies}=fixture({type,modules:['piercing','chain']});
+  b.arena.bounds={right:3380,bottom:2980};b.actionMovementIndex='verify';
+  const st=stats(u);Object.assign(e,{x:u.x+st.range*.4,y:u.y,focus:other.id});
+  Object.assign(other,{x:u.x+st.range*.75,y:u.y,focus:e.id});
+  for(let i=0;i<140;i++){
+   const a={...structuredClone(other),id:1000+i,owner:1000+i,x:1000+(i%10)*120,y:1000+Math.floor(i/10)*100};
+   b.units.push(a);enemies.push(a);
+  }
+  const frame=createActionMovementIndex(b);frame.actor(u);frame.opponents(u,enemies,true);
+  try{
+   const fast=targetOpportunities(b,u,e,st,u,enemies);b.targetNeighborhood=false;
+   assert.deepEqual(fast,targetOpportunities(b,u,e,st,u,enemies));
+   assert.ok(fast.chain>0&&fast.multiContact>0&&fast.distracted>0,JSON.stringify(fast));
+  }finally{frame.close();}
+ }
+});

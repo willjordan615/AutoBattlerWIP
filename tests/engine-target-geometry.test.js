@@ -86,3 +86,35 @@ test('local movement sweep culls only zero-contribution rows, preserving exact s
   assert.equal(boundMovementScoreContexts(u,st,NaN,p,e).position,p);
  }
 });
+
+test('prefix risk bounds preserve exact pressure across dense moving and obstructed probes',()=>{
+ for(const seed of [17,81,159]){
+  const state=makeScalingState(240,seed),u=state.units[0];u.x=280;u.y=230;
+  const enemies=state.units.filter(e=>e.owner!==u.owner);
+  for(const [i,e] of enemies.entries()){
+   const a=i*2.39996323+seed;
+   e.x=u.x+Math.cos(a)*(25+(i*17)%210);e.y=u.y+Math.sin(a)*(25+(i*17)%210);
+   e.intent={x:Math.cos(a+1.7),y:Math.sin(a+1.7)};
+  }
+  for(const allHostile of [false,true]){
+   const fast=encirclementContext(state,u,enemies),slow={...encirclementContext(state,u,enemies),riskPruning:false};
+   fast.allHostile=slow.allHostile=allHostile;
+   for(let i=0;i<30;i++){
+    const p={x:u.x+Math.cos(i)*i*2,y:u.y+Math.sin(i)*i*2};
+    assert.equal(encirclementRisk(fast,p),encirclementRisk(slow,p),'seed '+seed+' point '+i);
+   }
+  }
+ }
+});
+
+test('risk pruning falls back for a nonfinite source and retains boundary probes',()=>{
+ const state=makeScalingState(240,71),u=state.units[0],enemies=state.units.filter(e=>e.owner!==u.owner);
+ u.x=250;u.y=250;
+ for(const [i,e] of enemies.entries()){
+  const a=i*2.39996323;e.x=u.x+Math.cos(a)*(40+i%90);e.y=u.y+Math.sin(a)*(40+i%90);
+ }
+ const fast=encirclementContext(state,u,enemies),slow={...encirclementContext(state,u,enemies),riskPruning:false};
+ for(const p of [u,{x:220,y:200},{x:390,y:250},{x:NaN,y:250}])assert.equal(encirclementRisk(fast,p),encirclementRisk(slow,p));
+ const invalid={...fast,threats:fast.threats.map((r,i)=>i===50?{...r,future:{x:NaN,y:250}}:r)};
+ assert.equal(encirclementRisk(invalid,u),encirclementRisk({...invalid,riskPruning:false},u));
+});

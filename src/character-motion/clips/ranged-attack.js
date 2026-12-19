@@ -1,4 +1,4 @@
-import {key} from '../math.js?v=2026-12-18-rank-pruning-6113';
+import {key} from '../math.js?v=2026-12-18-movement-efficiency-6114';
 export const actionPoses=Object.freeze([
   key('idle',0,-.35,0,{nearHand:2,weaponAngle:-1.15}),
   key('step',-.08,-.40,.03,{upperX:2,upperY:0,headAngle:-.025,clothAngle:-.08,nearLegLift:11,nearLegAngle:-.20,nearLegX:4,farLegX:-3,legs:5,nearShape:'step',nearHand:4,farShape:'guard',weaponAngle:-1.12}),
