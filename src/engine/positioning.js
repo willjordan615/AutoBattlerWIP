@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {actionEnemyCandidates,actionAllOther} from './action-movement-index.js?v=engine-360-r16';
 import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
@@ -84,6 +85,7 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
 }
 
 export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies),knownDistance,knownOriginDistance,knownRisk,knownField){
+ activeTickProfile?.count('positionScores');
  const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator}=context;
  const d=knownDistance??distance(point,target),old=knownOriginDistance??distance(u,target),visible=attackLine(point,target,state.arena,st);
  // Anticipate where enemies are headed, rather than only where they stand.

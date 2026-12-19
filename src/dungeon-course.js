@@ -78,8 +78,8 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   progress:Object.fromEntries(b.units.filter(u=>u.owner===0).map(u=>[u.id,{checkpoints:[],distance:0,combatSeconds:0,stalledSeconds:0}])),
   discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
 }
-export function stepCourse(run){
- if(run.benchmark)return stepActiveBenchmark(run);
+export function stepCourse(run,profiler=null){
+ if(run.benchmark)return stepActiveBenchmark(run,profiler);
  if(run.status!=='exploring')return run.status;
  const b=run.battle,party=b.units.filter(u=>u.owner===0&&u.summonedBy==null);
  const before=new Map(party.map(u=>[u.id,{x:u.x,y:u.y}]));

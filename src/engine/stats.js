@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 // Engine subsystem: stats. See AGENTS.md for ownership and test routes.
 import {CHASSIS,METRICS,BASE_WEIGHTS,morphologyTier,radiusOf} from './config.js?v=engine-360-r16';
 
@@ -45,6 +46,11 @@ export function beginActionStats(){
 }
 export function invalidateActionStats(u){actionCache?.delete(u);}
 export function stats(u){
+ const p=activeTickProfile;if(!p)return readStats(u);
+ p.count('statsCalls');const start=p.now();
+ try{return readStats(u);}finally{p.add('stats',start);}
+}
+function readStats(u){
  if(!actionCache||u===actingUnit)return computeStats(u);
  let row=actionCache.get(u);
  if(!row){row=computeStats(u);actionCache.set(u,row);}

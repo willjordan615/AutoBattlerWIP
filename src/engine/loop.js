@@ -1,3 +1,4 @@
+import {activeTickProfile} from './phase-profiler.js?v=engine-360-r16';
 import {createActionMovementIndex} from './action-movement-index.js?v=engine-360-r16';
 // Fixed-step simulation orchestration; impact resolution and diagnostics remain ordered phases.
 import {recordTickDiagnostics} from './tick-diagnostics.js?v=engine-360-r16';
@@ -42,6 +43,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
  // Dense fights share live nearest-team rows across both deliberation stages.
  // Full target selections refresh coordinates and membership before using them.
  updateLocalWorkload(state);
+ activeTickProfile?.mark('setup');
  const liveGeometry=state.units.length>=24?createLiveTargetGeometry(state):null;
  const intentGeometry=liveGeometry||createTargetGeometry(state,true);
  const intentIntel=state.workloadPolicy?createIntentIntel(state):null;
@@ -60,6 +62,7 @@ export function tick(state,dt=STEP){if(state.phase!=='fight')return null;if(stat
   const norm=Math.hypot(prior.x,prior.y);
   unit.intent=norm>1e-8?{x:prior.x/norm,y:prior.y/norm}:unit.holdingPosition?{x:0,y:0}:target?{x:(target.x-unit.x)/Math.max(1,distance(unit,target)),y:(target.y-unit.y)/Math.max(1,distance(unit,target))}:{x:0,y:0};
  }}finally{intentTargets?.close();liveGeometry?.endIntent();}
+ activeTickProfile?.mark('intent');
 for(const u of state.units){if(u.hp<=0)continue;if(u.chassis.passives.includes('inspiration'))for(const ally of state.units){if(ally===u||ally.hp<=0||ally.owner!==u.owner||castSuppressed(state,ally)||distance(u,ally)>220)continue;for(const cds of [ally.mobilityCd,ally.reactionCd])for(const key of Object.keys(cds||{}))if(cds[key]>state.time){const before=cds[key];cds[key]=Math.max(state.time,cds[key]-dt*.35);measure(state,u,'inspiration','cooldownSecondsSaved',before-cds[key]);if(refinedOpportunities(state)&&ally.objectivePlan?.kind==='benefit-position'&&ally.objectivePlan.allyId===u.id&&ally.objectivePlan.benefit==='inspiration')measure(state,ally,'opportunity','benefitCooldownSecondsSaved',before-cds[key]);}}}
 const actionPerception=createActionPerceptionIndex(state,intentPerception);
 const actionMovement=createActionMovementIndex(state);
@@ -152,6 +155,7 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
   u.move=direction;
  }
  if(u.attack){if(state.diagnostics&&u.attack.phase==='windup'&&u.attack.elapsed+dt>=attackWindup(u))state.diagnostics.units[u.id].shots++;advanceAttack(state,u,t,activeStats,dt,attacks)}}}finally{actionStats?.close();actionMovement?.close();actionPerception?.close?.();}
+ activeTickProfile?.mark('actions');
  resolveCollision(state);
  checkLethalTerrain(state,terrainOrigins);
  for(const u of state.units){
@@ -173,12 +177,14 @@ const attacks=[],wasAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.
   recordMotion(state,u);
  }
  recordTickDiagnostics(state,attacks);
+ activeTickProfile?.mark('collision');
  castAftermath(state,dt,attacks);
  const projectilesBefore=state.projectiles||[];
  advanceProjectiles(state,dt,attacks,resolveHookContact);
  resolveTickImpacts(state,dt,attacks,projectilesBefore);
  applyTerrainEffects(state,dt,terrainOrigins);
  releaseOrphanedWithered(state);
+ activeTickProfile?.mark('impacts');
  if(terrainOrigins)syncLivingAllies(state);
  for(const u of state.units)if(u.hp===0&&!u.reported){u.reported=true;if(u.combatStats)u.combatStats.deathAt=state.time;if(state.combatLog)recordCombatEvent(state,'death',null,u.id);state.events.push((state.players[u.owner]?.name||'Neutral Withered')+' '+CHASSIS[u.type].name+' defeated');}
  const nowAlive=new Set(state.units.filter(u=>u.hp>0&&state.players[u.owner]).map(u=>u.owner));for(const owner of wasAlive)if(!nowAlive.has(owner)){state.eliminations.push({owner,tick:state.tick});state.events.push(state.players[owner].name+' team eliminated');if(state.combatLog)recordCombatEvent(state,'teamOut',null,null,null,null,{seat:owner})}

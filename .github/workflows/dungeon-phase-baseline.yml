@@ -1,0 +1,40 @@
+name: Dungeon phase baseline
+on:
+  pull_request:
+    paths:
+      - 'src/engine/phase-profiler.js'
+      - 'scripts/profile-dungeon-phases.js'
+      - '.github/workflows/dungeon-phase-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Paired 36/100 FFA measurements
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p qa-artifacts
+          if [ -n "$BASE_SHA" ]; then
+            base="$RUNNER_TEMP/phase-profile-base"
+            git worktree add --detach "$base" "$BASE_SHA"
+            trap 'git worktree remove --force "$base"' EXIT
+            node scripts/profile-dungeon-phases.js --base="$base" | tee qa-artifacts/phase-profile.txt
+          else
+            node scripts/profile-dungeon-phases.js | tee qa-artifacts/phase-profile.txt
+          fi
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dungeon-phase-baseline
+          path: qa-artifacts/phase-profile.txt
