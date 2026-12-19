@@ -43,7 +43,8 @@ test('a safe exit persists past the refresh interval until arrival or new damage
 });
 test('a renewable patch permits a productive attack, without ignoring overlapping lethal damage or Quake',()=>{
  const {b,u,e,plan,patch,st}=setup(244);
- patch();assert.ok(tradeThroughPatch(b,u,e,st));assert.equal(plan().kind,'engage');
+ patch();u.cd=.6;assert.equal(tradeThroughPatch(b,u,e,st),false);
+ u.cd=0;assert.ok(tradeThroughPatch(b,u,e,st));assert.equal(plan().kind,'engage');
  e.focus=null;assert.equal(tradeThroughPatch(b,u,e,st),false);e.focus=u.id;
  e.cd=4;assert.equal(tradeThroughPatch(b,u,e,st),false);e.cd=.3;
  patch();u.hp=9;assert.equal(tradeThroughPatch(b,u,e,st),false);
