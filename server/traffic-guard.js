@@ -11,11 +11,12 @@ export function clientAddress(req,trustRailway=false){
 }
 export const ROBOTS='User-agent: *\nDisallow: /\n';
 export function createTrafficGuard({now=Date.now,trustRailway=false,blockCrawlers=true,maxClients=4096}={}){
- const limits={asset:[900,9000],api:[450,3600],write:[120,1200],feedback:[8,120],register:[3,30],admin:[60,300],stream:[20,240],agent:[180,900],unknown:[30,300]};
+ // Reserve a separate, bounded budget for existing opaque Quick Play seats.
+ const limits={asset:[900,9000],api:[450,3600],quickPoll:[1800,16000],quickProbe:[60,900],write:[120,1200],feedback:[8,120],register:[3,30],admin:[60,300],stream:[20,240],agent:[180,900],unknown:[30,300]};
  const global=new Map(),clients=new Map(),streams=new Map();
  let window=-1,guestDay=-1;
  const guestCreations=new Map();
- function admit(req,path){
+ function admit(req,path,knownPoll=false){
   if(path!=='/robots.txt'&&blockCrawlers&&CRAWLER.test(String(req.headers['user-agent']||'')))return {status:403};
   const len=req.headers['content-length'];
   if(len!==undefined&&(!/^\d+$/.test(len)||!Number.isSafeInteger(Number(len))||Number(len)>2048))return {status:413};
@@ -31,6 +32,7 @@ export function createTrafficGuard({now=Date.now,trustRailway=false,blockCrawler
    path.startsWith('/api/admin/')||path.startsWith('/feedback-admin')?'admin':
    path==='/api/recognition/queue'?'stream':
    path.startsWith('/api/agent/v1/')?'agent':
+   path==='/api/quick/state'&&req.method==='GET'?(knownPoll?'quickPoll':'quickProbe'):
    path.startsWith('/api/')?(req.method==='POST'?'write':'api'):
    req.method==='POST'?'unknown':'asset';
   let counters=clients.get(ip);
