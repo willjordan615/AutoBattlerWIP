@@ -7,9 +7,9 @@ import {BROWSER_SUITES,isRuntime,selectBrowser,groupBrowser} from './ci-suites.j
 const root=new URL('../',import.meta.url);
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}).trimEnd();
 const split=s=>s.split('\0').filter(Boolean);
-export function selectPlan({files,changed,graph,full=false}){
+export function selectPlan({files,changed,graph,full=false,browserEnabled=true}){
  const tests=files.filter(p=>/^tests\/.*\.test\.js$/.test(p)).sort();
- if(full)return {tests,browser:Object.keys(BROWSER_SUITES),unclassified:[],reason:'manual or unknown baseline'};
+ if(full)return {tests,browser:browserEnabled?Object.keys(BROWSER_SUITES):[],unclassified:[],reason:'manual or unknown baseline'};
  const affected=affectedFiles(changed,graph);
  const selected=tests.filter(p=>affected.has(p));
  // Source fixtures with computed paths have no literal dependency. For assets
@@ -19,7 +19,7 @@ export function selectPlan({files,changed,graph,full=false}){
  const orphan=runtime.filter(p=>{const consumers=affectedFiles([p],graph);return !tests.some(t=>consumers.has(t));});
  const fallback=unclassified.length||orphan.some(p=>!p.startsWith('assets/'));
  const selectedTests=fallback?tests:selected;
- return {tests:selectedTests,browser,unclassified,orphan,reason:fallback?'unmapped runtime fallback':'changed files and reverse dependencies'};
+ return {tests:selectedTests,browser:browserEnabled?browser:[],unclassified,orphan,reason:fallback?'unmapped runtime fallback':'changed files and reverse dependencies'};
 }
 function main(){
  const full=process.argv.includes('--full'),base=process.env.CI_BASE||'';
@@ -43,7 +43,7 @@ function main(){
   });
   for(const [p,targets] of previous){if(!current.has(p))current.set(p,new Set());for(const target of targets)current.get(p).add(target);}
  }
- const plan=selectPlan({files,changed,graph:current,full:unknown});
+ const plan=selectPlan({files,changed,graph:current,full:unknown,browserEnabled:!process.argv.includes('--no-browser')});
  // Changes to selection logic itself exercise its regression tests; they
  // don't automatically burn every browser runner when game code is identical.
  if(changed.some(p=>/^scripts\/ci-|^\.github\/workflows\/tests\.yml$/.test(p))&&files.includes('tests/ci-plan.test.js')&&!plan.tests.includes('tests/ci-plan.test.js'))plan.tests.push('tests/ci-plan.test.js');
