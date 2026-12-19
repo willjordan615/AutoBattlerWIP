@@ -8,7 +8,7 @@ import {createGuests} from '../server/guest.js';
 import {createQuickPlay,RULES} from '../server/quick-play.js';
 import {legal,canEquip} from '../src/headless.js';
 import {createApp} from '../server/index.js';
-import {makeChassis} from '../src/simulation.js';
+import {makeChassis,rng} from '../src/simulation.js';
 const key='test-key-not-for-production-0000000000000';
 function match(){
  const c=makeChassis('rogue');c.mods.area=2;c.mods.phantom=1;c.passives.push('phantom');c.modules.push({kind:'utility',name:'Utility: Phantom',passiveSlot:1});
@@ -55,7 +55,7 @@ test('a real completed Quick Play match qualifies exactly its winning human and 
  try{
   const issuer=createGuests({key}),profiles=Array.from({length:4},()=>issuer.issue().profile);
   for(const p of profiles)h.accounts.ensureDevice(p);
-  const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9},onFinished:e=>h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit)});
+  const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,makeDraftRandom:()=>rng(12345),makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9},onFinished:e=>h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit)});
   const seats=['rogue','ranged','bruiser','rogue'].map((type,i)=>q.join(type,profiles[i]));
   const read=()=>q.get(seats[0].token,undefined,profiles[0].id);
   let s=read();

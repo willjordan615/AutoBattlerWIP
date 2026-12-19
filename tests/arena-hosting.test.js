@@ -1,3 +1,4 @@
+import {rng} from '../src/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -24,7 +25,7 @@ test('private persistent counters survive reopening and cascade with account del
  try{let store=openArenaHosting(db);store.completed(['a','a','b','missing']);store.completed(['a']);store=openArenaHosting(db);assert.equal(store.misses('a'),2);assert.equal(store.misses('b'),1);assert.equal(store.misses('missing'),0);store.hosted('a');assert.equal(store.misses('a'),0);db.exec("DELETE FROM accounts WHERE id='b'");assert.equal(store.misses('b'),0);}finally{db.close();}
 });
 test('Quick Play snapshots one host and equipment across viewers and reconnects; host reset only at creation',()=>{
- let n=0;const store=memoryArenaHosting();store.completed(['a']);store.completed(['a']);const q=createQuickPlay({makeSeed:()=>42,makeToken:()=>String(++n),drawHost:()=>0,arenaHosting:store});
+ let n=0;const store=memoryArenaHosting();store.completed(['a']);store.completed(['a']);const q=createQuickPlay({makeSeed:()=>42,makeDraftRandom:()=>rng(42),makeToken:()=>String(++n),drawHost:()=>0,arenaHosting:store});
  assert.throws(()=>q.join('rogue',{id:'x',name:'X'},null,false,{skin:'fake'}),/Invalid arena/);
  const a=q.join('rogue',{id:'a',name:'A'},null,false,{skin:'infernal-foundry'}),b=q.join('ranged',{id:'b',name:'B'},null,false,{skin:'glassmire'}),c=q.join('bruiser',{id:'c',name:'C'}),d=q.join('rogue',{id:'d',name:'D'});
  const states=[a,b,c,d].map((x,i)=>q.get(x.token,undefined,ids[i]));
@@ -35,7 +36,7 @@ test('Quick Play snapshots one host and equipment across viewers and reconnects;
 });
 
 test('opening phase shows host before draft and gives the first human the full clock',()=>{
- let now=1000,n=0;const q=createQuickPlay({now:()=>now,makeSeed:()=>42,makeToken:()=>String(++n),drawHost:()=>0,openingMs:2400});
+ let now=1000,n=0;const q=createQuickPlay({now:()=>now,makeSeed:()=>42,makeDraftRandom:()=>rng(42),makeToken:()=>String(++n),drawHost:()=>0,openingMs:2400});
  const a=q.join('rogue',{id:'intro-player',name:'Host'},null,false,{skin:'infernal-foundry'});
  const start=q.ready(a.token,{ready:true},'intro-player');
  assert.equal(start.phase,'intro');assert.equal(start.turn,null);assert.equal(start.clocks[0],20000);

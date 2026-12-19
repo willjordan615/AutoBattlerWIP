@@ -59,3 +59,13 @@ test('static request admission remains bounded independently of API budgets and 
  assert.equal(b.admit(client,'/src/character-motion.js').status,200);
  time=60000;assert.equal(a.admit(client,'/src/character-motion.js').status,200);
 });
+
+test('new guest admission is bounded per source and independent of ordinary requests',()=>{
+ let time=0;const guard=createTrafficGuard({now:()=>time,maxClients:2});
+ for(let i=0;i<24;i++)assert.equal(guard.admitNewGuest('192.0.2.1'),true);
+ assert.equal(guard.admitNewGuest('192.0.2.1'),false);
+ assert.equal(guard.admit(req('192.0.2.1'),'/api/quick/state').status,200);
+ assert.equal(guard.admitNewGuest('192.0.2.2'),true);
+ assert.equal(guard.admitNewGuest('192.0.2.3'),false);
+ time=86400000;assert.equal(guard.admitNewGuest('192.0.2.1'),true);
+});

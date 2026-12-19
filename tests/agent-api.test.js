@@ -1,3 +1,4 @@
+import {rng} from '../src/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../server/index.js';
@@ -43,7 +44,7 @@ test('agent registration and play are disabled by default',async t=>{
 
 test('a complete agent match uses real server drafting and combat, records history and can recover its seat',async t=>{
  let time=1000000;const h=openHistory(':memory:',{now:()=>time});
- const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,onFinished:e=>{h.championsDay.activity(e.guestId);h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);h.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);}});
+ const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,makeDraftRandom:()=>rng(12345),onFinished:e=>{h.championsDay.activity(e.guestId);h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);h.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);}});
  const server=createApp({history:h,service:q,agentPlayEnabled:true,agentRegistrationOpen:true});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const base='http://127.0.0.1:'+server.address().port+'/api/agent/v1/';
@@ -64,7 +65,7 @@ test('a complete agent match uses real server drafting and combat, records histo
 
 test('cookie-authenticated humans and bearer-authenticated agents play one authoritative match',async t=>{
  let time=1000000;const h=openHistory(':memory:',{now:()=>time});
- const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,onFinished:e=>{h.championsDay.activity(e.guestId);h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);h.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);}});
+ const q=createQuickPlay({now:()=>time,makeSeed:()=>12345,makeDraftRandom:()=>rng(12345),onFinished:e=>{h.championsDay.activity(e.guestId);h.champions.record(e.guestId,e.matchId,e.match,e.seat,e.outfit);h.record(e.guestId,e.matchId,e.match,e.seat,e.joinedAt);}});
  const invite='i'.repeat(40),admin='d'.repeat(40);
  const server=createApp({history:h,service:q,agentPlayEnabled:true,agentRegistrationOpen:false,agentRegistrationToken:invite,feedbackAdminToken:admin});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));

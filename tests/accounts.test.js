@@ -112,3 +112,39 @@ test('unused device profiles expire but recoverable accounts remain',()=>{
   assert.equal(h.accounts.signIn(upgraded.code).account.id,b.id);
  }finally{h.close();}
 });
+
+test('new device admission budget persists across restart, never blocks existing profiles or upgrades',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ab-admission-')),path=join(dir,'test.sqlite');let now=1000;
+ const opts={now:()=>now,dailyDeviceAdmissions:2};
+ let h=openHistory(path,opts);const guests=createGuests({key,now:()=>now});
+ const [a,b,c]=Array.from({length:3},()=>guests.issue().profile);
+ try{
+  assert.equal(h.accounts.ensureDevice(a).id,a.id);
+  assert.equal(h.accounts.ensureDevice(b).id,b.id);
+  assert.equal(h.accounts.ensureDevice(c),null);
+  assert.equal(h.accounts.ensureDevice(a,{renew:true}).id,a.id);
+  const upgraded=h.accounts.create(b);assert.equal(upgraded.account.id,b.id);
+  assert.equal(h.accounts.deleteAccount(b.id,upgraded.code),true);
+  assert.equal(h.accounts.ensureDevice(c),null);
+  h.close();h=openHistory(path,opts);
+  assert.equal(h.accounts.ensureDevice(c),null);
+  assert.equal(h.accounts.ensureDevice(a,{renew:true}).id,a.id);
+  now+=86400000;
+  assert.equal(h.accounts.ensureDevice(c).id,c.id);
+ }finally{h.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('HTTP admission denies only new devices, not an existing credential',async()=>{
+ const history=openHistory(':memory:',{dailyDeviceAdmissions:1}),guests=createGuests({key}),server=createApp({history,guests});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port;
+ const post=(data,cookie)=>fetch(url+'/api/guest',{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});
+ try{
+  assert.equal((await post({extra:true})).status,400);
+  const first=await post({});assert.equal(first.status,200);const cookie=raw(first.headers.get('set-cookie')),profile=await first.json();
+  const denied=await post({});assert.equal(denied.status,503);assert.equal(denied.headers.get('set-cookie'),null);
+  const renewal=await post({},cookie);assert.equal(renewal.status,200);assert.deepEqual(await renewal.json(),profile);
+  assert.equal((await fetch(url+'/%E0%A4%A')).status,400);
+  assert.equal((await fetch(url+'/server/accounts.js')).status,404);
+ }finally{await new Promise(r=>server.close(r));}
+});

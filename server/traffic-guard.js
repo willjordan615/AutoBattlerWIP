@@ -13,7 +13,8 @@ export const ROBOTS='User-agent: *\nDisallow: /\n';
 export function createTrafficGuard({now=Date.now,trustRailway=false,blockCrawlers=true,maxClients=4096}={}){
  const limits={asset:[900,9000],api:[450,3600],write:[120,1200],feedback:[8,120],register:[3,30],admin:[60,300],stream:[20,240],agent:[180,900],unknown:[30,300]};
  const global=new Map(),clients=new Map(),streams=new Map();
- let window=-1;
+ let window=-1,guestDay=-1;
+ const guestCreations=new Map();
  function admit(req,path){
   if(path!=='/robots.txt'&&blockCrawlers&&CRAWLER.test(String(req.headers['user-agent']||'')))return {status:403};
   const len=req.headers['content-length'];
@@ -39,10 +40,18 @@ export function createTrafficGuard({now=Date.now,trustRailway=false,blockCrawler
   counters.set(category,local+1);global.set(category,total+1);
   return {status:200,ip,robots:path==='/robots.txt'};
  }
+ // Volatile, bounded per-source admission for *new* guest profiles only.
+ function admitNewGuest(ip){
+  const day=Math.floor(now()/86400000);
+  if(day!==guestDay){guestDay=day;guestCreations.clear();}
+  const count=guestCreations.get(ip)||0;
+  if(count>=24||(!count&&guestCreations.size>=maxClients))return false;
+  guestCreations.set(ip,count+1);return true;
+ }
  function openStream(ip){
   const count=streams.get(ip)||0;if(count>=4)return null;
   streams.set(ip,count+1);let closed=false;
   return ()=>{if(closed)return;closed=true;const n=streams.get(ip)||1;if(n<=1)streams.delete(ip);else streams.set(ip,n-1);};
  }
- return {admit,openStream};
+ return {admit,admitNewGuest,openStream};
 }
