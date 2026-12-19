@@ -135,7 +135,8 @@ export function rankRound(match,battle){
 // Read-only prediction of the exact seeded formation used by beginCombat. No match RNG is consumed.
 export function previewCombatSpawn(match){return spawn(match.players,ARENAS[(match.round-1)%ARENAS.length],match.seed+match.round*991,match.round,match.lastSpawnSlots);}
 export function beginCombat(match,{roundLedger=false,combatLog=false}={}){if(match.phase!=='combat')throw Error('Complete the draft first');const battle=previewCombatSpawn(match);if(roundLedger){battle.roundLedger=true;battle.moduleTelemetry=Object.create(null);}if(combatLog)startCombatLog(battle);match.lastSpawnSlots=battle.spawnSlots.slice();return battle}
-export function completeCombat(match,battle){if(match.phase!=='combat')throw Error('Combat already resolved');const ranking=rankRound(match,battle);const before=match.players.map(p=>p.hp);resolvePlayerHP(match.players,ranking,match.round);match.lastRanking=ranking;const result={round:match.round,ranking,damage:before.map((hp,i)=>hp-match.players[i].hp),remaining:match.players.map(p=>p.hp),time:battle.time,eliminations:battle.eliminations,
+// Ranking (including tie-break duels) and reporting can run on a combat snapshot.
+export function prepareCombatResult(match,battle){if(match.phase!=='combat')throw Error('Combat already resolved');const ranking=rankRound(match,battle);const before=match.players.map(p=>p.hp),players=match.players.map(({hp,streak})=>({hp,streak}));resolvePlayerHP(players,ranking,match.round);return {round:match.round,ranking,damage:before.map((hp,i)=>hp-players[i].hp),remaining:players.map(p=>p.hp),time:battle.time,eliminations:battle.eliminations,
  ...(battle.moduleTelemetry&&!battle.roundLedger?{moduleTelemetry:battle.moduleTelemetry}:{}),
  combatReport:battle.units.map(u=>({id:u.id,owner:u.owner,type:u.type,
   damage:Math.round((u.combatStats?.damage||0)*10)/10,
@@ -151,6 +152,9 @@ export function completeCombat(match,battle){if(match.phase!=='combat')throw Err
   followthrough:u.combatStats?.followthrough||0,
   followthroughDistance:Math.round((u.combatStats?.followthroughDistance||0)*100)/100,
   interceptions:u.combatStats?.interceptions||0,
-  ...fighterLedger(battle,u),survived:u.hp>0}))};match.history.push(result);if(match.players.filter(p=>p.hp>0).length<=1)match.phase='finished';else{match.round++;draftPool(match)}return result}
+  ...fighterLedger(battle,u),survived:u.hp>0}))}}
+ // Only the authoritative match owner advances HP/history and draws the next draft.
+export function applyCombatResult(match,result){if(match.phase!=='combat'||result.round!==match.round)throw Error('Combat already resolved');resolvePlayerHP(match.players,result.ranking,match.round);match.lastRanking=result.ranking;match.history.push(result);if(match.players.filter(p=>p.hp>0).length<=1)match.phase='finished';else{match.round++;draftPool(match)}return result}
+export function completeCombat(match,battle){return applyCombatResult(match,prepareCombatResult(match,battle))}
 export function fight(match){const battle=beginCombat(match);for(let t=0;t<900;t++)if(tick(battle,STEP)!==null)break;return completeCombat(match,battle)}
 export function simulate(seed=12345,maxRounds=250){const match=createMatch(undefined,seed);draftPool(match);while(match.phase!=='finished'&&match.round<=maxRounds){autoDraft(match);fight(match)}return match}

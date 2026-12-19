@@ -103,6 +103,19 @@ No case achieved >=3% improvement in both median and tail; no runtime code retai
 
 **Public preview:** expose the existing shared-canvas Dungeon Lab from Solo's starting screen, with a 1,000-actor worker overview by default and an explicit 1,500-actor stress-test shortcut. Keep ordinary Solo chassis selection intact; no multiplayer/account requirement. Unsupported worker falls back to 150 actors, and the existing diagnostic scene remains available under assetQA. Live rates are observed, not claimed device-independent targets.
 
+
+**Batch 5 — shared round preparation (staged, not enabled by default).** Batch 4a merged as PR 144. Existing Quick Play already pre-simulates a round synchronously on the HTTP thread; ranking can also run tie-break duels at playback completion. The new opt-in service gives all matches one bounded FIFO of whole-round jobs. It takes only the locked combat seed, round, players and previous formation, retains private draft RNG and authoritative HP/history on the main server, and publishes no current result or log before playback completes. One worker by default, explicit 1–4 workers, 16 in-flight/queued jobs, 30s job deadline including queue wait, one retry, cancellation on abandonment and bounded failure without awards. No per-match worker, third-party service, admission increase or change to combat intelligence.
+
+A 3s minimum from final draft lock to shared playback start includes the existing 1.5s entrance; late jobs wait for readiness and preserve the entrance. Staged API phase `preparing` has no active draft turn, no new result, and a shared deadline; the browser and agent clients must handle this phase before enabling it in production. `createApp({roundPool})` supports test/staging injection only; production entrypoint still uses the synchronous path. Next: browser countdown/preparing state, reconnect and agent protocol coverage, then Railway-level concurrent load verification and activation. Keep current 16-match cap until measured capacity supports an increase.
+
+Opt-in burst check: `node scripts/benchmark-quick-rounds.js 16 1` (also 16/2, 32/1, 64/1; matches, workers). Fixed-seed 12 initial fighters per match, all draft locks simultaneous, cold worker startup included. Local Node 24 x64 observations, not Railway capacity or typical staggered arrival:
+| Matches/seats | Workers | Preparation p50 / p95 ms | Within 3s | Main-loop p95 / max ms |
+|---|---:|---:|---:|---:|
+| 16/64 | 1 | 4591 / 8131 | 4/16 | 10.2 / 12.8 |
+| 16/64 | 2 | 3185 / 5188 | 7/16 | 10.2 / 12.4 |
+
+These are synthetic bursts of full squads with minimally drafted builds; later utility-heavy rounds, Champions jobs, HTTP/SQLite activity and deployment CPU quotas still need tests. Local selective tests: Quick Play, agent API, traffic guard and new worker suite, 51 passing across runs. Four original-vs-split headless full-squad seeds matched exactly for result, match state, combat log and next RNG value; real worker and coordinator tests verify parity and the playback/expiry barriers.
+
 ## Goals and constraints
 
 - One authoritative engine and continuous world-coordinate model for every mode. Dimensions, populations, terrain, faction relations, objectives and perception rules are configuration, not separate simulation implementations. A spatial cell is an indexing/scheduling detail, never a physical wall, owner boundary or independent gameplay clock. Preserve ordinary arena global-targeting semantics unless the mode explicitly configures local perception.
