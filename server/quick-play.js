@@ -17,9 +17,11 @@ const fail=(status,message)=>{throw new QuickError(status,message);};
 const copy=x=>structuredClone(x);
 const token=()=>randomBytes(32).toString('hex');
 const seed=()=>randomBytes(4).readUInt32LE();
+// Never derive future draft draws from the public deterministic combat seed.
+const secureDraftRandom=()=>()=>randomInt(0x100000000)/0x100000000;
 const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.players),lastRanking:[...m.lastRanking],lastSpawnSlots:m.lastSpawnSlots?.slice()||null,draft:copy(m.draft),history:copy(m.history)});
 
-export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
+export function createQuickPlay({now=Date.now,makeSeed=seed,makeDraftRandom=secureDraftRandom,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
  const sessions=new Map(),games=new Map(),queue=[],combatLogs=createCombatLogArchive({now});
  let queueDeadline=null,support=null;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
@@ -109,6 +111,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeToken=token,rule
   const id=makeToken(),s=makeSeed()>>>0,random=rng(s),types=group.map(p=>p.type);
   while(types.length<4)types.push(Object.keys(CHASSIS)[Math.floor(random()*3)]);
   const m=createMatch(types,s),humans=Array.from({length:4},(_,i)=>group[i]||null);
+  m.random=makeDraftRandom();
   m.players.forEach((p,i)=>{p.name=humans[i]?(humans[i].guestName||'Player '+(i+1)):'Bot '+(i+1);});
   const arenaHost=pickArenaHost(humans,m.players,arenaHosting,drawHost);
   const host=humans[arenaHost.seat];if(host?.guestId)try{arenaHosting.hosted(host.guestId);}catch{console.error('Arena hosting reset failed');}

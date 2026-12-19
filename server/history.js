@@ -12,7 +12,7 @@ import {openChampionsDay} from './champions-day.js';
 import {openChampions} from './champions.js';
 import {openAccounts} from './accounts.js';
 import {summarizeMatch} from '../src/match-summary.js';
-export function openHistory(path=':memory:',{now=Date.now}={}){
+export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}={}){
  const db=new DatabaseSync(path);
  const version=db.prepare('PRAGMA user_version').get().user_version;
  if(version>3){db.close();throw Error('Unsupported history schema version');}
@@ -32,7 +32,7 @@ export function openHistory(path=':memory:',{now=Date.now}={}){
  CREATE INDEX IF NOT EXISTS guest_history_recent ON guest_match_history(guest_id,completed_at DESC,match_id DESC);
 `);
  const feedback=openFeedback(db,{now});
- const accounts=openAccounts(db,{now});
+ const accounts=openAccounts(db,{now,dailyDeviceAdmissions});
  const champions=openChampions(db,{now});
  const championsDay=openChampionsDay(db,{now});
  const agents=openAgentPlayers(db,{now});

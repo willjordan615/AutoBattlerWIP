@@ -5,7 +5,9 @@ const CODE=/^ab1_[A-Za-z0-9_-]{43}$/;
 const TOKEN=/^[a-f0-9]{64}$/;
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const cookieValue=header=>header?.split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
-export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIRONMENT_ID}={}){
+export const DEFAULT_DAILY_DEVICE_ADMISSIONS=240;
+export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIRONMENT_ID,dailyDeviceAdmissions=DEFAULT_DAILY_DEVICE_ADMISSIONS}={}){
+ if(!Number.isSafeInteger(dailyDeviceAdmissions)||dailyDeviceAdmissions<1||dailyDeviceAdmissions>MAX_DEVICES)throw RangeError('Invalid device admission budget');
  db.exec(`CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, recovery_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
  );
@@ -14,6 +16,7 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
   last_seen INTEGER NOT NULL
  );
  CREATE INDEX IF NOT EXISTS device_profiles_seen ON device_profiles(last_seen);
+ CREATE TABLE IF NOT EXISTS device_admissions (day INTEGER PRIMARY KEY, creations INTEGER NOT NULL CHECK(creations>=0));
  CREATE TABLE IF NOT EXISTS account_sessions (
   token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL
@@ -41,6 +44,9 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
  const remove=db.prepare('DELETE FROM accounts WHERE id=?');
  const count=db.prepare('SELECT count(*) AS n FROM accounts WHERE NOT EXISTS(SELECT 1 FROM device_profiles WHERE account_id=accounts.id)');
  const countDevices=db.prepare('SELECT count(*) AS n FROM device_profiles');
+ const admissionCount=db.prepare('SELECT creations FROM device_admissions WHERE day=?');
+ const admissionCharge=db.prepare('INSERT INTO device_admissions VALUES(?,1) ON CONFLICT(day) DO UPDATE SET creations=creations+1');
+ const pruneAdmissions=db.prepare('DELETE FROM device_admissions WHERE day<?');
  const device=db.prepare('SELECT last_seen FROM device_profiles WHERE account_id=?');
  const addDevice=db.prepare('INSERT INTO device_profiles VALUES(?,?)');
  const touchDevice=db.prepare('UPDATE device_profiles SET last_seen=? WHERE account_id=?');
@@ -68,10 +74,15 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
    return {id:guest.id,name:existing.name};
   }
   return transaction(()=>{
+   // Count only newly persisted profiles; renewals and account upgrades are free.
+   // Persist aggregate admission counts across process restarts, without IPs or IDs.
+   const day=Math.floor(t/86400000);
+   if((admissionCount.get(day)?.creations??0)>=dailyDeviceAdmissions)return null;
    for(const row of staleDevices.all(t-DEVICE_TTL)){deleteHistory.run(row.account_id);remove.run(row.account_id);}
    if(countDevices.get().n>=MAX_DEVICES)return null;
    insertAccount.run(guest.id,guest.name,digest(randomBytes(32).toString('hex')),t);
    addDevice.run(guest.id,t);
+   pruneAdmissions.run(day);admissionCharge.run(day);
    return {id:guest.id,name:guest.name};
   });
  }

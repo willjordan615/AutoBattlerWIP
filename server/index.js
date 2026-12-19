@@ -159,12 +159,16 @@ export function createApp({history=openHistory(),service=createQuickPlay({openin
     }return json(res,405,{error:'Method not allowed'});
    }
    if(path==='/api/guest'&&req.method==='POST'){
-    budget('guest');
     if(req.headers['sec-fetch-site']==='cross-site')throw new QuickError(403,'Cross-site request rejected');
-    await body(req);
+    if(Object.keys(await body(req)).length)throw new QuickError(400,'Expected an empty guest request');
     const account=accountFor(req);if(account){presence.touch(account.id);return json(res,200,{name:account.name,account:true});}
     const previous=guests.read(req.headers.cookie);
     const existing=accounts.ensureDevice(previous,{renew:true});
+    if(!existing){
+     budget('guest');
+     // Without verified proxy trust the address may represent every visitor.
+     if((trustRailwayIngress||!process.env.RAILWAY_ENVIRONMENT_ID)&&!traffic.admitNewGuest(admission.ip))throw new QuickError(429,'New guest admission is temporarily busy');
+    }
     const {profile,cookie}=guests.issue(existing?previous:null);
     if(!existing&&!accounts.ensureDevice(profile,{renew:true}))throw new QuickError(503,'Profile capacity reached');
     presence.touch(profile.id);res.setHeader('Set-Cookie',cookie);return json(res,200,{name:existing?.name||profile.name});

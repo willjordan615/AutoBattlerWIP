@@ -4,9 +4,9 @@ import {memoryArenaHosting} from '../server/arena-hosting.js';
 import {createQuickPlay,RULES} from '../server/quick-play.js';
 import {createApp} from '../server/index.js';
 import {legal,canEquip,beginCombat,rankRound} from '../src/headless.js';
-import {STEP,tick} from '../src/simulation.js';
+import {STEP,tick,rng} from '../src/simulation.js';
 import {QuickClient} from '../src/quick-client.js';
-function setup(overrides={},options={}){let t=1000,n=0;const q=createQuickPlay({now:()=>t,makeSeed:()=>12345,makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9,...overrides},...options});return {q,advance:ms=>{t+=ms;q.pump();},now:()=>t};}
+function setup(overrides={},options={}){let t=1000,n=0;const q=createQuickPlay({now:()=>t,makeSeed:()=>12345,makeDraftRandom:()=>rng(12345),makeToken:()=>String(++n),rules:{...RULES,queueLeaseMs:1e9,abandonedMs:1e9,...overrides},...options});return {q,advance:ms=>{t+=ms;q.pump();},now:()=>t};}
 const join4=q=>Array.from({length:4},(_,i)=>q.join(['bruiser','rogue','ranged','bruiser'][i]));
 const pick=(q,token,s=q.get(token))=>q.pick(token,{uid:s.match.draft.pool[0].uid,slot:0,passiveSlot:0,revision:s.revision});
 test('first queue deadline does not reset; deadline fills remaining seats with bots',()=>{
@@ -336,4 +336,14 @@ test('queued chassis changes preserve FIFO and deadline, survive recovery, and l
  q.ready(a.token,{ready:true});const s=q.ready(b.token,{ready:true});
  assert.equal(s.types[0],'rogue');assert.equal(s.types[1],'ranged');
  assert.equal(q.ready(a.token,{ready:false,type:'bruiser'}).types[0],'rogue');
+});
+
+test('public combat seed is independent of private draft draws across matches',()=>{
+ const a=setup({}, {makeDraftRandom:()=>()=>.1}).q;
+ const b=setup({}, {makeDraftRandom:()=>()=>.9}).q;
+ const x=join4(a),y=join4(b),s=a.get(x[0].token),t=b.get(y[0].token);
+ assert.equal(s.match.seed,t.match.seed);
+ assert.notDeepEqual(s.match.draft.originalPool,t.match.draft.originalPool);
+ assert.equal(Object.hasOwn(s.match,'random'),false);
+ assert.deepEqual(a.get(x[1].token).match,s.match);
 });
