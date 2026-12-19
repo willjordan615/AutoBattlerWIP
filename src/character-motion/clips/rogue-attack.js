@@ -1,4 +1,4 @@
-import {key} from '../math.js?v=2026-12-19-round-preparation-6118';
+import {key} from '../math.js?v=2026-12-19-coordinated-vfx-6119';
 export const actionPoses=Object.freeze([
   key('step',-.12,-.04,.035,{upperX:4,upperY:3,headAngle:-.025,clothAngle:-.07,legs:5,weaponAngle:-.28}),
   key('wide',-.14,.12,.04,{upperX:1,upperY:-5,headAngle:-.045,clothAngle:.08,nearLegLift:14,nearLegAngle:-.24,nearLegX:7,farLegX:-4,legs:6,nearShape:'bent',farShape:'step',weaponAngle:-.32}),

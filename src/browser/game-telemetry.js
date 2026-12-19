@@ -1,7 +1,7 @@
 // Own consent controls, anonymous analytics and first-use notice; no match mutations.
-import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-19-round-preparation-6118';
-import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-19-round-preparation-6118';
-import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-19-round-preparation-6118';
+import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-19-coordinated-vfx-6119';
+import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-19-coordinated-vfx-6119';
+import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-19-coordinated-vfx-6119';
 export function createGameTelemetry({$,getActivity,getOnline,scenePending,isArmoryBusy,discoverQuick,syncWake}){
  const analytics=createPlayAnalytics();
  const draftStatsPreference=()=>telemetryPreference('draft');

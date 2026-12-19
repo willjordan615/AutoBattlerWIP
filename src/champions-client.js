@@ -1,6 +1,6 @@
 import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
 // Server-authoritative stable, staged in the existing arena viewport.
-import {moduleChip,applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-19-round-preparation-6118';
+import {moduleChip,applyModuleGlyph} from './browser/module-glyphs.js?v=2026-12-19-coordinated-vfx-6119';
 import {catalog} from './headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from './module-info.js?v=engine-360-r16';
 import {CHASSIS} from './simulation.js?v=engine-360-r16';

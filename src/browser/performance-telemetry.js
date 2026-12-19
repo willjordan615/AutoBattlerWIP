@@ -1,7 +1,7 @@
 // Optional anonymous beta performance telemetry. No identifiers, cookies,
  // raw traces, device specs, battery status or browser memory fingerprinting.
-import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-19-round-preparation-6118';
-const BUILD='2026-12-19-round-preparation-6118';
+import {telemetryPreference,setTelemetryPreference,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-19-coordinated-vfx-6119';
+const BUILD='2026-12-19-coordinated-vfx-6119';
 const SCENES=['menu','solo','quick','tutorial','codex','armory','dungeon'];
 const PRESETS=['saver','balanced','high','legacy'];
 export function performancePreference(){return telemetryPreference('performance');}

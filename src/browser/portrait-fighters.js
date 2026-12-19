@@ -1,6 +1,6 @@
-import {moduleChip} from './module-glyphs.js?v=2026-12-19-round-preparation-6118';
+import {moduleChip} from './module-glyphs.js?v=2026-12-19-coordinated-vfx-6119';
 import {CHASSIS,stats} from '../simulation.js?v=engine-360-r16';
-import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-19-round-preparation-6118';
+import {fighterInspectionStats,refreshInspectorLive,refreshCombatEvents,draftedModuleEntries} from './fighter-inspection-stats.js?v=2026-12-19-coordinated-vfx-6119';
 
 export function refreshPortraitDashboard({root,match,inspected,battle,events=[]}){
  if(root.hidden||!battle)return;

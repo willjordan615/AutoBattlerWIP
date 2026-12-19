@@ -1,11 +1,11 @@
-import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-19-round-preparation-6118';
-import {clamp} from './math.js?v=2026-12-19-round-preparation-6118';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-19-round-preparation-6118';
-import {blendPoses,segment} from './interpolation.js?v=2026-12-19-round-preparation-6118';
-import {gaitPose} from './clips/walk.js?v=2026-12-19-round-preparation-6118';
-import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-19-round-preparation-6118';
-import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-19-round-preparation-6118';
-import {sampleArmoryEmote} from './emotes.js?v=2026-12-19-round-preparation-6118';
+import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-19-coordinated-vfx-6119';
+import {clamp} from './math.js?v=2026-12-19-coordinated-vfx-6119';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-19-coordinated-vfx-6119';
+import {blendPoses,segment} from './interpolation.js?v=2026-12-19-coordinated-vfx-6119';
+import {gaitPose} from './clips/walk.js?v=2026-12-19-coordinated-vfx-6119';
+import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-19-coordinated-vfx-6119';
+import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-19-coordinated-vfx-6119';
+import {sampleArmoryEmote} from './emotes.js?v=2026-12-19-coordinated-vfx-6119';
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);
