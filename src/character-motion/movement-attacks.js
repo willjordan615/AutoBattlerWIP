@@ -1,10 +1,10 @@
-import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-combat-sense-6116';
-import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-combat-sense-6116';
-import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-combat-sense-6116';
-import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-combat-sense-6116';
-import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-combat-sense-6116';
-import {segment} from './interpolation.js?v=2026-12-18-combat-sense-6116';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-combat-sense-6116';
+import {dashAttack} from './clips/dash-attack.js?v=2026-12-18-ground-commitment-6117';
+import {flankAttack} from './clips/flank-attack.js?v=2026-12-18-ground-commitment-6117';
+import {backstepAttack} from './clips/backstep-attack.js?v=2026-12-18-ground-commitment-6117';
+import {readyPoseKey,ARMORY_ACTION_POSES} from './action-poses.js?v=2026-12-18-ground-commitment-6117';
+import {mobilityKeys,sampleArmoryMobility} from './mobility.js?v=2026-12-18-ground-commitment-6117';
+import {segment} from './interpolation.js?v=2026-12-18-ground-commitment-6117';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-18-ground-commitment-6117';
 // Cosmetic paired attacks: only a real attack beginning after the corresponding
 // movement event can select one. A release never advances the simulation clock.
 export const ARMORY_MOVEMENT_ATTACKS=Object.freeze(['dash','flank','backstep']);

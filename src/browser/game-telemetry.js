@@ -1,7 +1,7 @@
 // Own consent controls, anonymous analytics and first-use notice; no match mutations.
-import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-18-combat-sense-6116';
-import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-combat-sense-6116';
-import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-18-combat-sense-6116';
+import {performanceTelemetry,performancePreference,setPerformancePreference} from './performance-telemetry.js?v=2026-12-18-ground-commitment-6117';
+import {telemetryPreference,setTelemetryPreference,telemetryNoticeSeen,completeTelemetryNotice,isTelemetryKey} from '../telemetry-preferences.js?v=2026-12-18-ground-commitment-6117';
+import {analyticsPreference,createPlayAnalytics} from '../play-analytics.js?v=2026-12-18-ground-commitment-6117';
 export function createGameTelemetry({$,getActivity,getOnline,scenePending,isArmoryBusy,discoverQuick,syncWake}){
  const analytics=createPlayAnalytics();
  const draftStatsPreference=()=>telemetryPreference('draft');

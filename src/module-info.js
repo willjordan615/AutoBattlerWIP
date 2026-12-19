@@ -2,12 +2,12 @@ import {ATTACK_STAGES} from './engine/module-registry.js?v=engine-360-r16';
 import {CAST_UTILITIES,castCooldown,ABILITY_PROFILES,compatibleModifiers} from './engine/cast-definitions.js?v=engine-360-r16';
 
 // Player-facing catalog copy. Keep the original key order and dynamic cast entries.
-import {details as attackDetails,summaries as attackSummaries} from './module-info/attack-copy.js?v=2026-12-18-combat-sense-6116';
-import {details as targetingDetails,summaries as targetingSummaries} from './module-info/targeting-copy.js?v=2026-12-18-combat-sense-6116';
-import {details as utilityDetails,summaries as utilitySummaries} from './module-info/utility-copy.js?v=2026-12-18-combat-sense-6116';
-import {details as passiveDetails,summaries as passiveSummaries} from './module-info/passive-copy.js?v=2026-12-18-combat-sense-6116';
-import {details as recruitmentDetails,summaries as recruitmentSummaries} from './module-info/recruitment-copy.js?v=2026-12-18-combat-sense-6116';
-import {details as morphologyDetails,summaries as morphologySummaries} from './module-info/morphology-copy.js?v=2026-12-18-combat-sense-6116';
+import {details as attackDetails,summaries as attackSummaries} from './module-info/attack-copy.js?v=2026-12-18-ground-commitment-6117';
+import {details as targetingDetails,summaries as targetingSummaries} from './module-info/targeting-copy.js?v=2026-12-18-ground-commitment-6117';
+import {details as utilityDetails,summaries as utilitySummaries} from './module-info/utility-copy.js?v=2026-12-18-ground-commitment-6117';
+import {details as passiveDetails,summaries as passiveSummaries} from './module-info/passive-copy.js?v=2026-12-18-ground-commitment-6117';
+import {details as recruitmentDetails,summaries as recruitmentSummaries} from './module-info/recruitment-copy.js?v=2026-12-18-ground-commitment-6117';
+import {details as morphologyDetails,summaries as morphologySummaries} from './module-info/morphology-copy.js?v=2026-12-18-ground-commitment-6117';
 const keyOrder=["morphology:growth","morphology:shrink","attack:velocity","attack:rally","attack:resonance","attack:fortify","attack:siphon","attack:steadfast","attack:patience","attack:resolve","attack:ricochet","passive:aegis","passive:inspiration","passive:anchor","passive:wake","passive:repulsion","utility:coordinated","target:opportunist","target:recuperation","target:pursuer","target:challenger","target:underdog","unit:bruiser","unit:rogue","unit:ranged","utility:dash","utility:dodge","utility:backstep","utility:flank","utility:intercept","attack:projectiles","attack:piercing","attack:area","attack:knockback","attack:taunt","attack:range","attack:sunder","attack:precision","attack:expose","attack:disruption","attack:momentum","attack:chain","attack:burning","attack:hazardous","attack:restless","attack:followthrough","attack:disengage","target:sentinel","target:opener","target:persistence","target:pathfinder","target:adaptability","target:vanguard","target:coordinator","target:skirmish","target:combatsense","target:executioner","target:guardian","target:skirmisher","target:coward","target:duelist","target:hunter","target:aggressor","passive:regen","passive:bulwark","passive:haste","passive:focus","passive:retaliation"];
 const details={...attackDetails,...targetingDetails,...utilityDetails,...passiveDetails,...recruitmentDetails,...morphologyDetails};
 const summaries={...attackSummaries,...targetingSummaries,...utilitySummaries,...passiveSummaries,...recruitmentSummaries,...morphologySummaries};

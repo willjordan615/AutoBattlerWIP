@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-combat-sense-6116';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-18-ground-commitment-6117';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

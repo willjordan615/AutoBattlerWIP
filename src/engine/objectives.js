@@ -1,4 +1,5 @@
 // High-level objective arbitration, preserving policy and recovery interfaces.
+import {keepGroundRoute,tradeThroughPatch} from './ground-commitment.js?v=engine-360-r16';
 import {localTargetEnemies} from './target-neighborhood.js?v=engine-360-r16';
 import {distance,attackLine,clamp} from './geometry.js?v=engine-360-r16';
 import {stats} from './stats.js?v=engine-360-r16';
@@ -105,7 +106,7 @@ export function objectiveProposals(state,u,target,st,enemies,goal=null){
  }
  const cast=groundCastProposal(state,u,st,enemies);
  if(cast)proposals.push(cast);
- const hazard=hazardPosition(state,u,target,st,enemies);
+ const hazard=hazardPosition(state,u,target,st,enemies,goal);
  if(hazard)proposals.push(hazard);
  const teamwork=wakeTeamProposal(state,u,st,enemies,goal||target);
  if(teamwork)proposals.push(teamwork);
@@ -125,10 +126,20 @@ export function selectObjective(state,u,target,st,enemies,goal=null){
  const contextChanged=previousTarget!==(target?.id??null)||!!previous?.contextGoal!==!!goal||
   (goal&&previous?.contextGoal&&distance(goal,previous.contextGoal)>12);
  const committed=!!locked(state,u);
- if(previous?.evaluatedAt===state.time&&!contextChanged&&committed===!!previous.locked)return previous;
+ if((previous?.evaluatedAt===state.time||previous?.crossingCheckedAt===state.time)&&!contextChanged&&committed===!!previous.locked)return previous;
+ const ground=terrainTeamworkEnabled(state)&&!committed;
+ const harm=ground&&(hasTarget||goal)?groundDanger(state,u,u,1):0;
+ const leaving=previous?.kind==='hazard-position'||previous?.kind==='escape';
+ const trading=harm>=1&&tradeThroughPatch(state,u,target,st);
+ if(ground&&previous&&!previous.locked&&!contextChanged&&!trading&&
+    (leaving||harm>=1)&&keepGroundRoute(state,u,previous,target,st,harm)){
+  // Target selection and movement can request the same decision this tick.
+  previous.crossingCheckedAt=state.time;
+  return previous;
+ }
  const staleSupport=previous?.kind==='support'&&!state.units.some(a=>a.id===previous.allyId&&a.hp>0&&a.owner===u.owner);
  const safe=previous?.point&&!['travel','support'].includes(previous.kind)?!terrainAt(state.arena,previous.point,state.time+.5).some(z=>z.lethal||z.damagePerSecond):true;
- const urgentGround=terrainTeamworkEnabled(state)&&hasTarget&&!committed&&groundDanger(state,u,u,1)>=1&&previous?.kind!=='hazard-position'&&previous?.kind!=='escape';
+ const urgentGround=ground&&(leaving||harm>=1&&!trading);
  const teamChoice=['ground-cast','rejoin','wake-wait','wake-follow','hazard-position','hazard-hold','rally-wait','utility-bait','benefit-position'].includes(previous?.kind);
  const teamRefresh=teamChoice&&(state.time-previous.evaluatedAt>=.12||groundDanger(state,u,previous.point||u,1)>=1&&previous.kind!=='wake-follow');
  const readyAttack=hasTarget&&u.cd<=.15&&localTargetEnemies(state,u,enemies,st.range).some(e=>usable(state,u,e,st));

@@ -1,3 +1,4 @@
+import {tradeThroughPatch} from './ground-commitment.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared environmental objective candidates. Assess actual ground exposure,
 // attack access and allied capability, not just distance to a destination.
@@ -14,12 +15,19 @@ const dangerousMap=s=>s.arena.terrain?.some(o=>o.tags?.includes('damage')||o.pro
 const access=(s,u,p,e,st)=>e&&e.hp>0&&distance(p,e)<=st.range&&attackLine(p,e,s.arena,st);
 const legal=(s,u,p)=>{const r=radiusOf(u)+3;return p.x>=20+r&&p.x<=arenaRight(s.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(s.arena)-r&&physicalLineClear(p,p,s.arena,r,true);};
 const inReach=(s,u,enemies)=>enemies.some(e=>access(s,u,u,e,stats(u)));
-export function hazardPosition(state,u,target,st,enemies){
- if(!terrainTeamworkEnabled(state)||!target||!dangerousMap(state))return null;
- const current=groundDanger(state,u,u,1),targetHarm=groundDanger(state,u,target,1);
+export function hazardPosition(state,u,target,st,enemies,goal=null){
+ if(!terrainTeamworkEnabled(state)||(!target&&!goal)||!dangerousMap(state))return null;
+ const current=groundDanger(state,u,u,1),targetHarm=target?groundDanger(state,u,target,1):0;
+ // Unopposed travelers already have a destination. Crossing damage alone
+ // never replaces it with a sidestep unless the route is fatal or ends in harm.
+ if(!target&&current>=1&&groundDanger(state,u,goal,1)===0){
+  const path=u.navigation?.travelGoal&&distance(u.navigation.travelGoal,goal)<1&&u.navigation.path?.length?
+   u.navigation.path:navigationPath(u,goal,state.arena,radiusOf(u)+3);
+  if(path&&forecastWalk(state,u,path).damage<u.hp)return null;
+ }
  if(current<1&&targetHarm<1)return null;
  const ownAccess=access(state,u,u,target,st);
- if(current<1&&ownAccess)return null;
+ if(ownAccess&&(current<1||tradeThroughPatch(state,u,target,st)))return null;
  // A quick finishing attack can be a rational cost, but not at critical HP.
  if(current>=1&&ownAccess&&u.cd<=0&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&current<u.hp*.12)return null;
  const r=radiusOf(u)+3,points=[];
@@ -34,23 +42,30 @@ export function hazardPosition(state,u,target,st,enemies){
  }
  // Search legal positions with actual attack access around the chosen
  // opponent. Ranged units should fire from the bank instead of entering fire.
- for(const reach of [st.range*.82,st.range*.97]){
+ if(target)for(const reach of [st.range*.82,st.range*.97]){
   const a=Math.atan2(u.y-target.y,u.x-target.x);
   for(const off of [0,.45,-.45,.9,-.9,1.5,-1.5,Math.PI])offer(target.x+Math.cos(a+off)*reach,target.y+Math.sin(a+off)*reach);
  }
- let best=null;
+ let best=null,emergency=null;
  for(const p of points){
-  if(!legal(state,u,p)||groundDanger(state,u,p,1.2)>=.5)continue;
+  if(distance(u,p)>st.speed*3+10||!legal(state,u,p)||groundDanger(state,u,p,1.2)>=.5)continue;
   const canAttack=access(state,u,p,target,st);
   if(current<1&&!canAttack)continue;
-  if(distance(u,p)>st.speed*3+10)continue;
   const path=physicalLineClear(u,p,state.arena,r,true)?[p]:navigationPath(u,p,state.arena,r);
   if(!path)continue;
   const f=forecastWalk(state,u,path);
-  if(!Number.isFinite(f.seconds)||f.seconds>3||f.damage>=u.hp*.7)continue;
+  if(!Number.isFinite(f.seconds)||f.seconds>3||f.damage>=u.hp)continue;
+  // If every exit is costly, prefer a survivable exit to certain death.
+  // Keep the original margin on ordinary approaches and attack positions.
+  if(f.damage>=u.hp*.7){
+   if(current>=u.hp&&(!emergency||f.damage<emergency.forecastDamage))
+    emergency={point:p,rank:0,canAttack,forecastDamage:f.damage};
+   continue;
+  }
   const rank=(canAttack?2.2:0)-f.seconds*.85-f.damage/Math.max(5,u.hp)*4;
   if(!best||rank>best.rank)best={point:p,rank,canAttack,forecastDamage:f.damage};
  }
+ best??=emergency;
  if(!best){
   // If no safe attack position exists, a brief hold may draw a pursuing
   // enemy out of harmful terrain. Never wait under an available attack.

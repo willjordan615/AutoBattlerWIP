@@ -47,7 +47,8 @@ function recoveryProposal(state,u,st,enemies,n){
  }
  let best=null;
  for(const p of [u,...candidatePoints(state,u,enemies)]){
-  if(!safePoint(state,u,p,enemies))continue;
+  // candidatePoints has already checked every generated position.
+  if(p===u&&!safePoint(state,u,p,enemies))continue;
   const r=radiusOf(u)+3;
   const path=physicalLineClear(u,p,state.arena,r,true)?[p]:navigationPath(u,p,state.arena,r);
   if(!path)continue;
