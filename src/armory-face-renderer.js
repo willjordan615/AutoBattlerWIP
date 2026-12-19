@@ -1,6 +1,6 @@
-import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-18-ground-commitment-6117';
-import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-18-ground-commitment-6117';
-import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-18-ground-commitment-6117';
+import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-19-round-preparation-6118';
+import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-19-round-preparation-6118';
+import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=2026-12-19-round-preparation-6118';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){

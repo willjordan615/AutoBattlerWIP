@@ -5,7 +5,8 @@ import {createTrafficGuard,ROBOTS} from './traffic-guard.js';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {createQuickPlay,QuickError,MATCH_INTRO_MS} from './quick-play.js';
+import {createQuickPlay,QuickError,MATCH_INTRO_MS,RULES} from './quick-play.js';
+import {createQuickRoundPool} from './quick-round-pool.js';
 import {createGuests} from './guest.js';
 import {createPresence} from './presence.js';
 import {createSupportSessions} from './agent-support-session.js';
@@ -211,4 +212,4 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
  server.requestTimeout=10000;server.headersTimeout=10000;server.keepAliveTimeout=5000;server.maxRequestsPerSocket=1000;
  return server;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const server=createApp({history});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const workers=Number(process.env.QUICK_ROUND_WORKERS??'1');const roundPool=workers===0?null:createQuickRoundPool({workers,maxJobs:RULES.maxMatches});const server=createApp({history,roundPool});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}

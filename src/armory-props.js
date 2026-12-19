@@ -1,6 +1,6 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-18-ground-commitment-6117';
-import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './character-motion.js?v=2026-12-18-ground-commitment-6117';
+import {armoryRangedWeapon} from './armory-outfit.js?v=2026-12-19-round-preparation-6118';
+import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './character-motion.js?v=2026-12-19-round-preparation-6118';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
 // exclude the neighboring body. The grip is in the same coordinate system.
