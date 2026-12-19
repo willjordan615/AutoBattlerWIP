@@ -1,6 +1,6 @@
-import {TAU,smooth,clamp} from '../math.js?v=2026-12-19-round-preparation-6118';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-19-round-preparation-6118';
-import {segment} from '../interpolation.js?v=2026-12-19-round-preparation-6118';
+import {TAU,smooth,clamp} from '../math.js?v=2026-12-19-coordinated-vfx-6119';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-19-coordinated-vfx-6119';
+import {segment} from '../interpolation.js?v=2026-12-19-coordinated-vfx-6119';
 // Authored dodge movement silhouettes.
 export const poses=[{legs:1,bodyAngle:.04,upperX:0,upperY:13,nearLegLift:18,farLegLift:18,nearLegX:5,farLegX:-5,nearLegAngle:-.28,farLegAngle:.28,headAngle:-.10,clothAngle:.18,near:.25,far:-.25},{legs:4,bodyAngle:-.08,upperX:0,upperY:10,clothAngle:-.10,headAngle:.04}];
 export function sampleDodge(ready,burst,land,end,t){

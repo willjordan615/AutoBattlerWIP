@@ -131,3 +131,23 @@ test('support cues connect actual living beneficiaries and sources without dupli
  b.hp=0;assert.ok(supportLinks(battle).every(l=>l.source!==b&&l.target!==b));assert.equal(inspirationAuras(battle).length,0);
  battle.time=2;assert.ok(supportLinks(battle).every(l=>l.kind==='coordinated'));
 });
+
+test('Coordinated uses local living allies and bounds the dense 97-enemy tether mesh',()=>{
+ const a=unit(0,1,100),near=Array.from({length:4},(_,i)=>unit(i+1,1,110+i*10));
+ const far=Array.from({length:92},(_,i)=>unit(i+5,1,500+i*10));
+ const opposing=unit(100,0,105),dead=unit(101,1,102);dead.hp=0;
+ a.chassis.mods.coordinated=1;
+ const battle={time:1,units:[a,...near,...far,opposing,dead]},before=JSON.stringify(battle);
+ assert.deepEqual(supportLinks(battle).map(l=>l.source.id),[1,2,3]);
+ assert.equal(JSON.stringify(battle),before);
+ // Fully clustered, all Coordinated: no more than three outgoing choices per actor.
+ for(const u of battle.units.filter(u=>u.owner===1&&u.hp>0)){u.x=100+(u.id%10)*10;u.y=100+Math.floor(u.id/10)*10;u.chassis.mods.coordinated=1;}
+ const links=supportLinks(battle);
+ assert.ok(links.length<=97*3);
+ assert.ok(links.every(l=>l.source.hp>0&&l.target.hp>0&&l.source.owner===l.target.owner));
+ const r=recorder();drawSupportLinks(r.ctx,battle,true,true);
+ assert.equal(r.calls.filter(v=>v[0]==='quadraticCurveTo').length,links.length);
+ // Links are recomputed from live positions rather than retained across movement.
+ a.x=2000;a.rallyUntil=2;a.rallySource=1;a.shieldUntil=2;a.shield=10;a.shieldSource=2;
+ assert.deepEqual(supportLinks(battle).filter(l=>l.source===a||l.target===a).map(l=>l.kind),['rally','aegis']);
+});

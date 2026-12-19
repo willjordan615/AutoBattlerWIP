@@ -1,9 +1,14 @@
 // Live ally-benefit cues. All rendering is cosmetic; never mutate combat state.
-import {bodyBounds} from './vfx-anchor.js?v=2026-12-19-round-preparation-6118';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-19-round-preparation-6118';
+import {bodyBounds} from './vfx-anchor.js?v=2026-12-19-coordinated-vfx-6119';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-19-coordinated-vfx-6119';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
+import {createSpatialGrid} from '../engine/spatial-grid.js?v=engine-360-r16';
+// Cosmetic only: cache nearby bodies for this render snapshot, never reuse the
+// engine's mutable action-phase cache. Bound dense squads as well as distant ones.
+const COORDINATION_REACH=220,COORDINATION_LINK_LIMIT=3;
 export function supportLinks(battle){
  const now=battle.time,units=(battle.units||[]).filter(u=>u.hp>0),links=[],seen=new Set();
+ const byId=new Map(units.map(u=>[u.id,u]));let localGrid=null;
  const add=(kind,source,target,both=false)=>{
   if(!source||!target||source===target||source.owner!==target.owner)return;
   const key=kind+':'+(both?[source.id,target.id].sort((a,b)=>a-b).join(':'):source.id+':'+target.id);
@@ -11,10 +16,22 @@ export function supportLinks(battle){
  };
  for(const target of units){
   if(!target.chassis?.mods?.coordinated&&!(target.rallyUntil>now)&&!(target.shieldUntil>now&&target.shield>0))continue;
-  const allies=units.filter(a=>a!==target&&a.owner===target.owner);
-  if(target.chassis?.mods?.coordinated)for(const ally of allies)add('coordinated',ally,target,true);
-  if(target.rallyUntil>now)add('rally',allies.find(a=>a.id===target.rallySource),target);
-  if(target.shieldUntil>now&&target.shield>0)add('aegis',allies.find(a=>a.id===target.shieldSource),target);
+  if(target.chassis?.mods?.coordinated){
+   localGrid??=createSpatialGrid(units,COORDINATION_REACH);
+   const nearest=[];
+   for(const i of localGrid.candidates(target,COORDINATION_REACH)){
+    const ally=units[i];if(ally===target||ally.owner!==target.owner)continue;
+    const d=(ally.x-target.x)**2+(ally.y-target.y)**2;
+    if(d>COORDINATION_REACH**2)continue;
+    let j=nearest.length;
+    while(j>0&&(d<nearest[j-1].d||d===nearest[j-1].d&&ally.id<nearest[j-1].ally.id))j--;
+    if(j>=COORDINATION_LINK_LIMIT)continue;
+    nearest.splice(j,0,{ally,d});if(nearest.length>COORDINATION_LINK_LIMIT)nearest.pop();
+   }
+   for(const {ally} of nearest)add('coordinated',ally,target,true);
+  }
+  if(target.rallyUntil>now)add('rally',byId.get(target.rallySource),target);
+  if(target.shieldUntil>now&&target.shield>0)add('aegis',byId.get(target.shieldSource),target);
  }
  return links;
 }

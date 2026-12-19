@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-19-round-preparation-6118';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-19-coordinated-vfx-6119';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

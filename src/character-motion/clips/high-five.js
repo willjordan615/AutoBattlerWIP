@@ -1,7 +1,7 @@
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-19-round-preparation-6118';
-import {clamp} from '../math.js?v=2026-12-19-round-preparation-6118';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-19-round-preparation-6118';
-import {segment} from '../interpolation.js?v=2026-12-19-round-preparation-6118';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-19-coordinated-vfx-6119';
+import {clamp} from '../math.js?v=2026-12-19-coordinated-vfx-6119';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-19-coordinated-vfx-6119';
+import {segment} from '../interpolation.js?v=2026-12-19-coordinated-vfx-6119';
 // Shared airborne high five: wind up, launch, touch palms at the apex,
 // then land before the presentation-only shuffle returns to the original spot.
 export function sampleHighFive(type,t){

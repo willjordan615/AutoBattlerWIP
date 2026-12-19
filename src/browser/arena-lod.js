@@ -1,6 +1,6 @@
 // Shared visual-only distant world layer. Screen-space threshold is based
 // on nominal 100-world-unit standee height, not backing-store resolution.
-import {visibleActor} from './viewport-culling.js?v=2026-12-19-round-preparation-6118';
+import {visibleActor} from './viewport-culling.js?v=2026-12-19-coordinated-vfx-6119';
 export const OVERVIEW_TIERS=Object.freeze(['tokens','silhouette','cached','full']);
 const thresholds=[12,24,48],bands=[1.5,2.5,4];
 const activeTiers=new WeakMap();

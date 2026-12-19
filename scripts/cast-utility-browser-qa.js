@@ -14,7 +14,7 @@ try{
  await page.route(url+'/cast-review',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><canvas id="arena" style="width:390px"></canvas>'}));
  await page.goto(url+'/cast-review');
  const result=await page.evaluate(async()=>{
-  const V='?v=2026-12-19-round-preparation-6118';
+  const V='?v=2026-12-19-coordinated-vfx-6119';
   const {entries,createGlossaryBattle,advanceDemo}=await import('/src/browser/glossary-scenarios.js'+V);
   const {CAST_KEYS}=await import('/src/engine/cast-definitions.js?v=engine-360-r16');
   const {createStandeeRenderer}=await import('/src/standee-renderer.js'+V);
