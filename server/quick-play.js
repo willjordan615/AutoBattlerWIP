@@ -23,7 +23,7 @@ const publicMatch=m=>({seed:m.seed,round:m.round,phase:m.phase,players:copy(m.pl
 
 export function createQuickPlay({now=Date.now,makeSeed=seed,makeDraftRandom=secureDraftRandom,makeToken=token,rules=RULES,onFinished=()=>{},onMatchFinished=()=>{},onConnection=()=>{},arenaHosting=memoryArenaHosting(),drawHost=randomInt,openingMs=0}={}){
  const sessions=new Map(),games=new Map(),queue=[],combatLogs=createCombatLogArchive({now});
- let queueDeadline=null,support=null;
+ let queueDeadline=null,support=null,lastPumpAt=-Infinity;
  const report=(event,detail={})=>{try{onConnection({event,...detail});}catch{}};
  const touch=s=>{const t=now(),gap=t-s.lastSeen;if(gap>=5000)report('poll_resumed',{ref:s.connectionRef,gapMs:Math.min(gap,86400000),phase:s.game?'match':'queue'});s.lastSeen=t;};
  function removeQueued(s){const i=queue.indexOf(s);if(i>=0)queue.splice(i,1);if(!queue.length)queueDeadline=null;}
@@ -142,6 +142,7 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeDraftRandom=secu
     g.phase='draft';g.turnStart=null;g.revision++;advanceDraft(g,t);
    }
   }
+  lastPumpAt=t;
  }
  function state(s,revision){
   const t=now();
@@ -180,7 +181,24 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeDraftRandom=secu
   if(!sessions.has(id))fail(409,'Support window ended');
   return {token:id,...state(s)};
  }
- function get(id,revision,guestId){const s=authenticate(id,guestId);touch(s);pump();if(!sessions.has(id))fail(401,'Session expired');return state(s,revision);}
+ // The public edge may classify an opaque seat without authenticating it.
+ // The actual state read still requires the correct signed profile.
+ function hasPollSession(id){const s=sessions.get(id);return !!s&&!s.left;}
+ function get(id,revision,guestId,limitPoll=false){
+  const s=authenticate(id,guestId);
+  if(limitPoll){
+   const t=now(),bucket=s.pollBudget??={at:t,tokens:12};
+   bucket.tokens=Math.min(12,bucket.tokens+Math.max(0,t-bucket.at)*.003);bucket.at=t;
+   if(bucket.tokens<1)fail(429,'State polling too frequent');
+   bucket.tokens--;
+  }
+  touch(s);
+  // The server pulse and all mutating routes keep authoritative deadlines.
+  // Avoid rerunning the entire match pump on every concurrent HTTP read.
+  if(!limitPoll||now()-lastPumpAt>=50)pump();
+  if(!sessions.has(id))fail(401,'Session expired');
+  return state(s,revision);
+ }
  function recover(guestId){pump();if(!guestId)return {token:null};const s=[...sessions.values()].find(s=>s.guestId===guestId&&!s.left&&(!s.game||games.get(s.game)?.phase!=='finished'));if(!s)return {token:null};report('seat_recovered',{ref:s.connectionRef,phase:s.game?'match':'queue'});return {token:s.id};}
  function connection(id,input,guestId){const s=authenticate(id,guestId);const reasons=['network','timeout','auth','server','client'];if(!input||Object.keys(input).length!==2||!reasons.includes(input.reason)||!Number.isSafeInteger(input.durationMs)||input.durationMs<0||input.durationMs>86400000)fail(400,'Invalid connection report');const t=now();if(s.lastDiagnostic===undefined||t-s.lastDiagnostic>=10000){s.lastDiagnostic=t;report('client_reconnected',{ref:s.connectionRef,reason:input.reason,durationMs:input.durationMs});}return {ok:true};}
  function ready(id,input,guestId){
@@ -233,5 +251,5 @@ export function createQuickPlay({now=Date.now,makeSeed=seed,makeDraftRandom=secu
   })};
  }
  function leave(id,guestId){const s=authenticate(id,guestId);s.left=true;removeQueued(s);sessions.delete(id);pump();return {status:'left'};}
- return {supportWindow,supportEligibility,combatLogList:id=>combatLogs.list(id),combatLogRead:(id,matchId,round)=>combatLogs.read(id,matchId,round),join,get,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
+ return {supportWindow,supportEligibility,combatLogList:id=>combatLogs.list(id),combatLogRead:(id,matchId,round)=>combatLogs.read(id,matchId,round),join,get,hasPollSession,recover,connection,ready,stage,pick,profiles,leave,pump,hasActiveGuest,activeAgentCount,agentSession,counts:()=>({queued:queue.length,matches:games.size,sessions:sessions.size})};
 }
