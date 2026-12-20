@@ -130,3 +130,19 @@ test('loading screen title and both progress layers remain available with menu a
   assert.equal(body.toString('ascii',8,12),'WEBP');
  }
 });
+
+test('Solo room and controls ship as WebP under 150 KB combined',async()=>{
+ const serve=createStaticDelivery();
+ let bytes=0;
+ for(const name of ['room','board','gate','back']){
+  const path='/assets/art/solo/'+name+'.webp';
+  let status,body;
+  await serve({method:'GET',headers:{},url:path},{
+   writeHead(code){status=code;},end(data){body=data;}
+  },path);
+  assert.equal(status,200,path);
+  assert.equal(body.toString('ascii',8,12),'WEBP');
+  bytes+=body.length;
+ }
+ assert.ok(bytes<150000);
+});

@@ -35,7 +35,7 @@ import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=2026-12-20-p
 import {createGameDraftController} from './game/draft-controller.js?v=2026-12-20-population-rate-6122';
 import {createGameRoundFinale} from './game/round-finale.js?v=2026-12-20-population-rate-6122';
 import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122';
-import {createGameMatchScreen} from './game/match-screen.js?v=2026-12-20-population-rate-6122&menu=wood1';
+import {createGameMatchScreen} from './game/match-screen.js?v=2026-12-20-population-rate-6122&menu=solo1';
 import {createGameFighterInteraction} from './game/fighter-interaction.js?v=2026-12-20-population-rate-6122';
 import {createGameCombatVisuals} from './game/combat-visuals.js?v=2026-12-20-population-rate-6122';
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';

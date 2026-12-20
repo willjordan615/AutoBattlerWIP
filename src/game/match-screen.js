@@ -37,7 +37,31 @@ function render(){
   const leave=button('Leave queue','',()=>game.leaveQueue());leave.id='queueLeave';leave.classList.add('mode-choice');actions.append(ready,leave);root.append(chassis,stats,actions);
  }
  if(game.view==='intro'){status.textContent='Entering arena';phase.textContent='Entering arena';info.textContent='The first draft begins shortly.';}
- if(game.view==='start'){status.textContent='Choose a chassis';phase.textContent='Choose your starting chassis';info.textContent=(game.mode==='quick'?'Choose your fighter before entering Quick Play. Up to two minutes to find players. ':'Choose a fighter, then draft one upgrade each round. ')+(game.connectionMessage||'Combat is automatic.');if(game.mode==='tutorial')info.textContent='Training · four directed rounds. Choose any chassis. Your squad and match HP carry over; rival builds change between exercises. Draft to shape how your fighters act.';for(const [id,c] of Object.entries(CHASSIS)){const b=button(c.name,c.desc+' · HP '+c.hp+' · Damage '+c.damage,()=>game.create(id));b.setAttribute('data-art',id);b.classList.add('chassis-choice');root.append(b)}if(game.mode==='solo'){const preview=button('Dungeon Preview','Explore a live autonomous world · up to 1,500 actors',()=>game.openSideScene('dungeon'));preview.id='dungeonPreview';preview.classList.add('mode-choice');preview.setAttribute('data-art','solo');root.append(preview);}}
+ if(game.view==='start'){
+  const solo=game.mode==='solo';
+  status.textContent='Choose a chassis';
+  phase.textContent=solo?'Choose your fighter':'Choose your starting chassis';
+  info.textContent=solo?'Draft one upgrade each round. '+(game.connectionMessage||'Combat is automatic.'):(game.mode==='quick'?'Choose your fighter before entering Quick Play. Up to two minutes to find players. ':'Choose a fighter, then draft one upgrade each round. ')+(game.connectionMessage||'Combat is automatic.');if(game.mode==='tutorial')info.textContent='Training · four directed rounds. Choose any chassis. Your squad and match HP carry over; rival builds change between exercises. Draft to shape how your fighters act.';
+  for(const [id,c] of Object.entries(CHASSIS)){
+   const stats='HP '+c.hp+' · Damage '+c.damage;
+   const b=button(c.name,solo?c.desc:c.desc+' · '+stats,()=>game.create(id));
+   b.setAttribute('data-art',id);
+   b.classList.add('chassis-choice');
+   if(solo){
+    const line=document.createElement('small');
+    line.textContent=stats;
+    b.append(line);
+   }
+   root.append(b);
+  }
+  if(solo){
+   const preview=button('Dungeon Preview','Explore a live world with up to 1,500 actors.',()=>game.openSideScene('dungeon'));
+   preview.id='dungeonPreview';
+   preview.classList.add('mode-choice');
+   preview.setAttribute('data-art','solo');
+   root.append(preview);
+  }
+ }
  if(preparing){status.textContent='Draft locked';phase.textContent='Round '+game.match.round;info.textContent='Preparing combat';}
  else renderDraftView({view:game.view,completedDraft:game.completedDraft,match:game.match,status,phase,info,online:game.online,onlineState:game.onlineState,localSeat:game.localSeat,root,button,choose:game.choose,chosen:game.chosen,COLORS:game.COLORS,advance,skip,selection,pending:!!game.pendingDraft,showDetails:game.showDraftDetails});
  if(game.mode==='tutorial'&&game.view==='draft'){const lesson=tutorialLesson(game.match.round);phase.textContent='Training '+game.match.round+'/'+TUTORIAL_ROUNDS+' · '+lesson.title;const note=document.createElement('span');note.className='tutorial-prompt';const objective=document.createElement('span');objective.textContent=lesson.draft;const briefing=document.createElement('button');briefing.type='button';briefing.className='secondary tutorial-briefing-button';briefing.textContent='Briefing';briefing.setAttribute('aria-haspopup','dialog');briefing.onclick=game.showTutorialBriefing;note.append(objective,briefing);info.prepend(note);if(game.tutorialBriefedRound!==game.match.round)game.showTutorialBriefing();}

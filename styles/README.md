@@ -7,7 +7,8 @@ Start with the relevant row. Search for a selector with `git grep -l -F '#dungeo
 | Nameplate, menu label, module or quiet control theme | Root `menu-theme.css` |
 | Arena corner controls, profile and fullscreen | `interface-polish/header.css` |
 | Illustrated menu, signs and shelf | `interface-polish/tabletop.css`, `foreground.css`, `src/game/match-screen.js`, `assets/art/menu/` |
-| Solo preview, navigation, news | `interface-polish/controls.css`, `navigation.css`, `community.css` |
+| Solo fighter selection and Dungeon Preview | `interface-polish/solo.css`, `assets/art/solo/`, `src/game/match-screen.js` |
+| Shared controls, navigation, news | `interface-polish/controls.css`, `navigation.css`, `community.css` |
 | Queue, profile, tutorial, countdown | `interface-polish/queue.css`, `codex.css`, `tutorial.css`, `intro.css` |
 | Champions | `interface-polish/champions.css`, `stable.css`, `spectator.css`, `standings.css`, `rewards.css` |
 | Draft cards, assignment, glyphs | `presentation/draft-board.css`, `game-shell/draft.css`, `presentation/*-glyphs.css` |

@@ -1,0 +1,73 @@
+/* Only Solo offers Dungeon Preview. Keep the shared training and queue picker intact. */
+body:has(>main>#layout[data-phase=start] #dungeonPreview){
+ background:linear-gradient(#170f1866,#140b1255),#211519 url("../../assets/art/solo/room.webp?v=1") center/cover no-repeat;
+ min-height:100dvh
+}
+#layout[data-phase=start]:has(#dungeonPreview){
+ display:grid;grid-template-columns:1fr;align-content:center;min-height:calc(100dvh - 74px);
+ --sign-height:clamp(88px,16dvh,126px);
+ --sign-label:clamp(21px,3.3dvh,27px);
+ --sign-gap:clamp(4px,1dvh,10px);
+ --sign-font:800 var(--sign-label)/1.06 Georgia,"DejaVu Serif",serif
+}
+#layout[data-phase=start]:has(#dungeonPreview)>#decision{
+ background:none;border:0;box-shadow:none;padding:0;max-width:450px;
+ text-shadow:0 2px 2px #120806,0 0 5px #120806;color:#fff0ce
+}
+#layout[data-phase=start]:has(#dungeonPreview) #phaseTitle{
+ font:var(--sign-font);color:inherit;margin:0 0 4px
+}
+#layout[data-phase=start]:has(#dungeonPreview) #phaseInfo{
+ font-size:13px;line-height:1.25;color:#fff3d7;margin:0 auto 8px;text-wrap:balance
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sign-gap)
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button.choice{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;gap:3px;
+ align-items:flex-start;justify-content:center;text-align:left;white-space:normal;
+ grid-column:auto;min-height:var(--sign-height);width:100%;min-width:0;
+ padding:12px 7% 12px 29%;margin:0;background:none;border:0;box-shadow:none;
+ color:#ffefc5;text-shadow:0 2px 2px #120806
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ border:solid transparent;border-width:15px 32px;
+ border-image:url("../../assets/art/solo/board.webp?v=1") 40 92 fill / 15px 32px stretch
+}
+#layout[data-phase=start] #dungeonPreview{--portrait:url("../../assets/art/solo/gate.webp?v=1")}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button::before{
+ content:"";position:absolute;inset:50% auto auto 4%;width:23%;height:92%;
+ transform:translateY(-50%);margin:0;border:0;box-shadow:none;border-radius:0;
+ background:var(--portrait) center/contain no-repeat;mask:none;pointer-events:none
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button strong{
+ font:var(--sign-font);align-self:flex-start;text-align:left;color:inherit;
+ letter-spacing:-.03em;text-shadow:0 2px #180b05,1px 0 #180b05,-1px 0 #180b05
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button span{
+ font:500 13px/1.2 system-ui,sans-serif;color:#fff3dc;margin:0;text-align:left
+}
+#layout[data-phase=start] #choices:has(>#dungeonPreview)>button small{
+ font:700 13px/1.15 system-ui,sans-serif;color:#ffd379
+}
+#layout[data-phase=start]:has(#dungeonPreview) #restart{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ background:none;color:#ffefc5;box-shadow:none;border:0;font:var(--sign-font);
+ font-size:20px;text-shadow:inherit;margin:var(--sign-gap) auto 0;padding:4px;min-height:42px
+}
+#layout[data-phase=start]:has(#dungeonPreview) #restart::before{
+ content:"";width:32px;height:24px;background:url("../../assets/art/solo/back.webp?v=1") center/contain no-repeat
+}
+#layout[data-phase=start]:has(#dungeonPreview) button:active{filter:brightness(1.18);transform:translateY(2px)}
+#layout[data-phase=start]:has(#dungeonPreview) button:focus-visible{outline:2px solid #ffda77}
+@media(min-width:680px),(min-width:550px) and (max-height:540px){
+ #layout[data-phase=start]:has(#dungeonPreview)>#decision{max-width:900px}
+ #layout[data-phase=start] #choices:has(>#dungeonPreview){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:460px),(max-width:350px){
+ #layout[data-phase=start]:has(#dungeonPreview){--sign-height:76px;--sign-label:18px;--sign-gap:3px}
+ #layout[data-phase=start] #choices:has(>#dungeonPreview)>button.choice{padding-block:9px;gap:1px}
+ #layout[data-phase=start] #choices:has(>#dungeonPreview)>button :is(span,small){font-size:11px}
+ #layout[data-phase=start]:has(#dungeonPreview) #restart{min-height:36px}
+}
