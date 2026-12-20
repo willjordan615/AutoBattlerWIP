@@ -80,6 +80,8 @@ test('HTTP cache variants, validators, HEAD, worker CSP and release invalidation
  for(const url of ['/index.html?v='+version,'/build.json?v='+version]){
   const r=await call(url);assert.equal(r.status,200);assert.equal(r.headers['cache-control'],'no-cache');
  }
+ const theme=await call('/menu-theme.css?v='+version);
+ assert.equal(theme.status,200);assert.ok(theme.headers['content-type'].startsWith('text/css'));
  const worker=await call('/src/browser/dungeon-simulation-worker.js?v='+version);
  assert.match(worker.headers['content-security-policy'],/wasm-unsafe-eval/);
  assert.doesNotMatch(plain.headers['content-security-policy'],/wasm-unsafe-eval/);
