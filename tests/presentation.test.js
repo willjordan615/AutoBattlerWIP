@@ -333,3 +333,32 @@ test('player profiles and props share the illustrated dialog with native privacy
  assert.match(interfacePolishCSS,/#recognitionDialog\{[^}]*overflow:auto[^}]*menu\/rail\.webp/);
  assert.match(interfacePolishCSS,/#recognitionDialog form button::before\{[^}]*solo\/board\.webp/);
 });
+
+test('combat and results inherit the shared materials without repainting team and module accents',async()=>{
+ const theme=read('menu-theme.css');
+ assert.match(theme,/--walnut-rail:[^;]*menu\/rail\.webp/);
+ for(const pair of ['plate:var(--ui-plate)','rail:var(--walnut-rail)','control:var(--ui-control)','selected:var(--ui-selected)']){
+  assert.ok(gameShellCSS.includes('--hud-'+pair),pair);
+ }
+ assert.match(gameShellCSS,/data-phase=over[^{}]*#resultsPanel,[^{]+#decision\{[^}]+background:var\(--walnut-rail\)/);
+ const combined=[await stylesheet('style.css'),presentationCSS,gameShellCSS,interfacePolishCSS,theme,read('glossary.css'),read('codex-carousel.css')].join('\n');
+ assert.doesNotMatch(combined,/background(?:-color)?:\s*#(?:222b30|2e373b|293431|242c2d|262f32|263850|192334|273331)\b/i);
+});
+test('match and consent dialogs keep native behavior, safe focus and equal privacy choices',()=>{
+ const html=read('index.html');
+ for(const id of ['combatLogDialog','matchMenuDialog','draftRestartDialog','betaStatisticsNotice','draftInfoDialog']){
+  assert.ok(html.includes('<dialog id="'+id+'"'));
+  assert.ok(interfacePolishCSS.includes('#'+id));
+ }
+ for(const id of ['matchMenuClose','draftRestartCancel'])assert.ok(html.split('id="'+id+'"')[1].split('>')[0].includes('autofocus'));
+ assert.match(interfacePolishCSS,/#betaStatisticsNotice \.tutorial-actions button\{[^}]*var\(--ui-control\)/);
+ assert.match(interfacePolishCSS,/#combatLogDialog #combatLogReviewFeed\{[^}]*overscroll-behavior:contain/);
+ assert.match(html,/id="combatLogReviewFeed"[^>]*tabindex="0"/);
+});
+test('standalone Codex uses the same materials, carousel and visible keyboard controls',()=>{
+ const html=read('glossary.html'),guide=read('glossary.css');
+ for(const file of ['menu-theme.css','codex-carousel.css','glossary.css'])assert.ok(html.includes(file+'?v='));
+ assert.ok(guide.includes('var(--walnut-rail)'));
+ assert.ok(guide.includes('button:focus-visible'));
+ assert.ok(guide.includes('menu/shelf.webp'));
+});

@@ -24,8 +24,8 @@ button:focus-visible,.armory-back:focus-visible,input[type=search]:focus-visible
 button:not(.choice):not(.fighter):not([data-color]):not(:disabled):active,.armory-back:active{filter:brightness(.88)}
 
 /* Destructive draft exit: reuse existing modal materials, safe action first. */
-#draftRestartDialog{width:min(360px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:#222b30;border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
-#draftRestartDialog::backdrop{background:#101719b3}
+#draftRestartDialog{width:min(360px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:var(--walnut-rail);border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
+#draftRestartDialog::backdrop{background:#110905bd}
 #draftRestartDialog h2{color:#e4c88c;margin:0 0 8px}
 #draftRestartDialog p{font-size:13px;line-height:1.45;margin:0 0 12px}
 #draftRestartDialog form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -34,11 +34,11 @@ button:not(.choice):not(.fighter):not([data-color]):not(:disabled):active,.armor
 
 /* Match exit lives in the HUD, never next to a draft or round action. */
 #restart[hidden],#matchMenu[hidden]{display:none!important}
-#gameHud #matchMenu{flex:0 0 34px;min-width:34px;min-height:26px;width:34px;padding:0;margin:0;line-height:1;font-size:21px;font-weight:700;letter-spacing:0;color:var(--paper);background:#293431;border:1px solid #575e53;border-radius:4px;box-shadow:none}
+#gameHud #matchMenu{flex:0 0 34px;min-width:34px;min-height:26px;width:34px;padding:0;margin:0;line-height:1;font-size:21px;font-weight:700;letter-spacing:0;color:var(--paper);background:var(--ui-control);border:1px solid var(--ui-line);border-radius:4px;box-shadow:none}
 #gameHud #matchMenu:focus-visible{outline:2px solid #e4c88c;outline-offset:2px}
 
-#matchMenuDialog{width:min(360px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:#222b30;border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
-#matchMenuDialog::backdrop{background:#101719b3}
+#matchMenuDialog{width:min(360px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:var(--walnut-rail);border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
+#matchMenuDialog::backdrop{background:#110905bd}
 #matchMenuDialog h2{color:#e4c88c;margin:0 0 10px}
 #matchMenuDialog button{display:block;width:100%;min-height:40px;margin:4px 0;padding:6px 10px;text-align:left;font-size:13px}
 #matchMenuDialog h3{margin:14px 0 5px;font-size:12px;color:var(--muted)}

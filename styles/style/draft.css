@@ -2,7 +2,7 @@
 #choices{min-width:0}
 .choice{min-width:0;overflow-wrap:anywhere;touch-action:manipulation}
 .choice:focus-visible{outline:3px solid #8cf4d9;outline-offset:2px}
-.choice.selected{border-width:2px;box-shadow:inset 3px 0 0 #69dfbd}
+.choice.selected{border-width:2px;box-shadow:inset 3px 0 0 #ffda89}
 
 #choices select{grid-column:1/-1;width:100%;min-width:0}
 #advance{min-height:46px}
@@ -37,9 +37,9 @@
 }
 
 /* Preserve the complete contested draft board after cards are claimed. */
-.choice.claimed,.choice.unavailable{opacity:.75;background:#1a2637;border-color:#35465c}
+.choice.claimed,.choice.unavailable{opacity:.75;background:#21150e;border-color:#785437}
 .choice.claimed strong{color:#a7b5c9}
-.choice .draft-owner{display:inline-block;margin-top:7px;padding:3px 7px;border-radius:5px;background:#354960;color:#e3edff;font-size:11px;font-weight:700;line-height:1.3}
+.choice .draft-owner{display:inline-block;margin-top:7px;padding:3px 7px;border-radius:5px;background:#382114;color:#e3edff;font-size:11px;font-weight:700;line-height:1.3}
 .choice:disabled{cursor:default}
 .choice.claimed:disabled{opacity:.82}
 
@@ -55,12 +55,12 @@
 #choices>.draft-card{position:relative;margin:0;min-width:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere;white-space:normal}
 #choices>.draft-card strong{font-size:13px;line-height:1.28;max-width:100%}
 #choices>.draft-card>span:not(.draft-owner){font-size:11px;line-height:1.35}
-button.choice.draft-card:not(.claimed):not(.unavailable){background:#213149;border-color:#516987;color:#eaf2ff}
-button.choice.draft-card.selected{background:#1c4a4d;border:2px solid #69dfbd}
-button.choice.draft-card.claimed:disabled{background:#19212c;border:1px solid #354052;color:#8e9baa;opacity:1;filter:none;padding-top:24px}
+button.choice.draft-card:not(.claimed):not(.unavailable){background:#382114;border-color:#785437;color:#eaf2ff}
+button.choice.draft-card.selected{background:#553018;border:2px solid #ffda89}
+button.choice.draft-card.claimed:disabled{background:#21150e;border:1px solid #354052;color:#8e9baa;opacity:1;filter:none;padding-top:24px}
 button.choice.draft-card.claimed strong,button.choice.draft-card.claimed>span:not(.draft-owner){color:#8794a6}
 #choices>.draft-card .draft-owner{top:5px;right:6px;margin:0;border-radius:4px;color:#f0f5ff;line-height:1.2;white-space:nowrap}
-button.choice.draft-card.squad-full:disabled{background:#242b35;border:1px dashed #6a6675;opacity:.8}
+button.choice.draft-card.squad-full:disabled{background:#21150e;border:1px dashed #6a6675;opacity:.8}
 button.choice.draft-card.squad-full .draft-owner{background:#494153}
 @media(max-width:400px){
  #choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}

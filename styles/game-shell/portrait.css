@@ -68,11 +68,11 @@
  #layout[data-phase=draft] #draftScene #arena{
   width:100%;max-width:100%;max-height:100%;height:100%;object-fit:contain
  }
- #layout[data-phase=draft] #squadDock #squad>.fighter{background:#222b30c9}
+ #layout[data-phase=draft] #squadDock #squad>.fighter{background:#25170fc9}
 }
 
 /* Intra-match handoffs preserve the visible scene instead of fading to black. */
-#phaseVeil[data-handoff=true]{--reveal-duration:320ms;background:#252b28}
+#phaseVeil[data-handoff=true]{--reveal-duration:320ms;background:#21150e}
 #phaseVeil[data-handoff=true][data-reveal=a]{animation-name:scene-handoff-a}
 #phaseVeil[data-handoff=true][data-reveal=b]{animation-name:scene-handoff-b}
 @keyframes scene-handoff-a{0%{opacity:.30}100%{opacity:0}}

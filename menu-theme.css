@@ -15,6 +15,7 @@
  --ui-control:linear-gradient(165deg,#472c1d,#301c12 60%,#22140e);
  --ui-selected:linear-gradient(155deg,#694325,#49280f);
  --ui-primary:linear-gradient(165deg,#f0d9a4,#c5a66e 58%,#a2824d);
+ --walnut-rail:linear-gradient(#190b0799,#160c09e6),#301b11 url("./assets/art/menu/rail.webp?v=rail1") center/cover no-repeat;
  --ui-bevel:inset 0 1px #ffffff19,inset 0 -2px #10171955;
  --ui-panel-depth:inset 0 1px #cfb78438,inset 0 0 0 2px #1c0f08,0 3px 9px #0c131640;
  --ui-line: #a6794d;--ui-divider:#61442d;--ui-gold:#dfc693;--ui-text:#f1eadc;

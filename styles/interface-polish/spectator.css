@@ -1,24 +1,24 @@
 
 /* Compact Champions spectator HUD: same materials as match HUD. */
 #layout .champions-menu-strip{left:5px;right:5px;top:5px}
-#layout .champions-menu-strip>strong{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center;font:600 12px/1.15 var(--heading);padding:4px 6px;background:#171c20d9}
+#layout .champions-menu-strip>strong{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center;font:600 12px/1.15 var(--heading);padding:4px 6px;background:#1d110bd9}
 .champions-score-team{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:2px solid;padding:2px 2px 3px}
 .champions-score-value{font:700 16px/1.15 var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap}
 .champions-own-status,.champions-score-intermission{grid-column:1/-1;font:600 10px/1.15 system-ui}
 #layout .champions-menu-controls{display:flex;flex-wrap:nowrap;gap:4px;background:transparent;padding:3px 0;justify-content:center;align-items:flex-start}
 #layout .champions-menu-controls .champions-watch-select{flex:1 1 0;max-width:220px;width:0;min-height:28px}
 #layout .champions-menu-controls button,#layout .champions-standings-details summary{min-height:28px;font-size:10px;white-space:nowrap;padding:4px 6px}
-#layout .champions-standings-details[open] .champions-translucent-column{width:min(210px,calc(100vw - 24px));max-height:min(190px,38vh);background:#171c20e8;border:1px solid var(--ui-line);margin-top:3px}
-#layout .champions-menu-strip .champions-waiting{width:max-content;max-width:100%;margin:0 auto;padding:2px 7px;border-radius:4px;background:#171c20c9;color:var(--ui-gold);font:600 10px/1.2 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
+#layout .champions-standings-details[open] .champions-translucent-column{width:min(210px,calc(100vw - 24px));max-height:min(190px,38vh);background:#1d110be8;border:1px solid var(--ui-line);margin-top:3px}
+#layout .champions-menu-strip .champions-waiting{width:max-content;max-width:100%;margin:0 auto;padding:2px 7px;border-radius:4px;background:#1d110bc9;color:var(--ui-gold);font:600 10px/1.2 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
 #layout .champions-menu-strip .champions-waiting[hidden]{display:none}
 
 /* Spectator controls use the actual menu material, with a translucent standings tray. */
 #layout .champions-menu-strip .champions-menu-controls :is(button,select,summary){background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-bevel);color:var(--ui-text);min-height:34px;font:600 12px/1.15 var(--heading)}
 #layout .champions-menu-strip .champions-menu-controls .champions-nav-button{flex:none}
 #layout .champions-menu-strip .champions-menu-controls button:not(:disabled):active,#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);color:var(--ui-gold)}
-#layout .champions-menu-strip .champions-menu-controls button:disabled{background:#232b2d;border-color:var(--ui-divider);box-shadow:none;color:#adb2a8}
-#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{background:#171c2070;box-shadow:none;border:0;width:min(190px,48vw);max-height:min(205px,34vh);padding:3px 5px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;text-shadow:0 1px 2px #000}
-#layout .champions-menu-strip .champions-translucent-column .champions-column-label{position:sticky;top:0;background:#171c20a0;z-index:1;padding:3px 1px}
+#layout .champions-menu-strip .champions-menu-controls button:disabled{background:#211610;border-color:var(--ui-divider);box-shadow:none;color:#adb2a8}
+#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{background:#1d110b70;box-shadow:none;border:0;width:min(190px,48vw);max-height:min(205px,34vh);padding:3px 5px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;text-shadow:0 1px 2px #000}
+#layout .champions-menu-strip .champions-translucent-column .champions-column-label{position:sticky;top:0;background:#1d110ba0;z-index:1;padding:3px 1px}
 #layout .champions-menu-strip .champions-translucent-column .champion-watch-row{min-height:26px}
 @media(max-height:460px){#layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{max-height:28vh}}
 
@@ -31,10 +31,10 @@
 #layout .champions-menu-strip .champions-menu-controls .champions-nav-button{width:28px;height:27px;min-height:27px;padding:0;margin:0;border-radius:4px;font:600 17px/1 system-ui;background:var(--surface-grain),var(--ui-control);box-shadow:inset 0 1px #ffffff16}
 #layout .champions-menu-strip .champions-menu-controls .champions-watch-select{height:27px;min-height:27px;max-width:166px;padding:1px 4px;border-radius:4px;font:600 11px/1.1 var(--heading);box-shadow:inset 0 1px #ffffff16;text-overflow:ellipsis}
 #layout .champions-menu-strip .champions-standings-details{flex:none}
-#layout .champions-menu-strip .champions-standings-details>summary{display:flex;align-items:center;gap:3px;list-style:none;cursor:pointer;min-height:27px;height:27px;padding:2px 5px;border:1px solid transparent;border-radius:4px;background:#171c2040;box-shadow:none;color:var(--ui-muted);font:600 11px/1 var(--heading)}
+#layout .champions-menu-strip .champions-standings-details>summary{display:flex;align-items:center;gap:3px;list-style:none;cursor:pointer;min-height:27px;height:27px;padding:2px 5px;border:1px solid transparent;border-radius:4px;background:#1d110b40;box-shadow:none;color:var(--ui-muted);font:600 11px/1 var(--heading)}
 #layout .champions-menu-strip .champions-standings-details>summary::-webkit-details-marker{display:none}
 #layout .champions-menu-strip .champions-standings-details>summary::after{content:'▾';font:12px/1 system-ui}
-#layout .champions-menu-strip .champions-standings-details[open]>summary{background:#171c2060;color:var(--ui-gold);border-color:transparent;box-shadow:none}
+#layout .champions-menu-strip .champions-standings-details[open]>summary{background:#1d110b60;color:var(--ui-gold);border-color:transparent;box-shadow:none}
 #layout .champions-menu-strip .champions-standings-details[open]>summary::after{content:'▴'}
 #layout .champions-menu-strip .champions-menu-controls .champions-nav-button:not(:disabled):active{border-color:var(--ui-gold);box-shadow:inset 0 2px 4px #10171999}
 @media(max-width:350px){#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{width:24px}#layout .champions-menu-strip .champions-menu-controls .champions-watch-select{max-width:140px}}

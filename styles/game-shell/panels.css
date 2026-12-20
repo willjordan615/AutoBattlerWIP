@@ -38,3 +38,32 @@
 @media(orientation:landscape) and (min-width:500px){
  #layout[data-phase=fight]::before{border-color:var(--hud-separator);border-radius:5px;box-shadow:inset 1px 0 #b3a17b22}
 }
+
+/* Keep the score and team colors on top of a single dark surface. */
+main:has(>#layout:is([data-phase=fight],[data-phase=results],[data-phase=over]))>#gameHud{
+ background:var(--walnut-rail);color:var(--ui-text);text-shadow:0 1px 2px #120702
+}
+#layout:is([data-phase=results],[data-phase=over])>#resultsPanel,
+#layout:is([data-phase=results],[data-phase=over])>#decision{
+ background:var(--walnut-rail);border-color:var(--ui-line);box-shadow:none
+}
+#layout[data-phase=over] #resultHeadline{
+ background:var(--ui-plate);border-color:var(--ui-line);text-shadow:0 1px 2px #100704
+}
+#layout:is([data-phase=results],[data-phase=over]) .match-metric{
+ background:#1c100bd9;border-color:var(--ui-divider);font-variant-numeric:tabular-nums
+}
+#layout:is([data-phase=results],[data-phase=over]) :is(.placement-row,.round-stat,.draft-history-row){
+ border-color:var(--ui-divider)
+}
+#layout:is([data-phase=results],[data-phase=over]) :is(#reviewCombatLog,#resultDetails>summary){
+ color:#ffdc98;font-weight:650
+}
+#layout[data-phase=over] #matchActions button.secondary{
+ background:var(--ui-control);color:var(--ui-text);border-color:var(--ui-line)
+}
+#layout[data-phase=results] #advance:enabled,
+#layout[data-phase=over] #matchActions button:not(.secondary):enabled{
+ background:var(--ui-primary);border-color:var(--ui-gold);color:#281605
+}
+#layout:is([data-phase=results],[data-phase=over]) button:focus-visible{outline:2px solid #ffe4a0;outline-offset:-2px}

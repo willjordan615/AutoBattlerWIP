@@ -5,7 +5,7 @@
 @media (min-width:1101px) and (min-height:650px) and (orientation:landscape){
  main:has(>#layout[data-phase=draft]){max-width:1480px}
  #layout[data-phase=draft]{width:100%;max-width:1400px;margin:0 auto;gap:8px}
- #layout[data-phase=draft]>.standings-panel{padding:7px 12px;background:#202829f5}
+ #layout[data-phase=draft]>.standings-panel{padding:7px 12px;background:var(--hud-plate)}
  #layout[data-phase=draft] #standings .stand{border:0;background:transparent;padding:4px 8px}
  #layout[data-phase=draft] #standings .stand>span:first-child{font-size:13px}
  #layout[data-phase=draft] #decision{

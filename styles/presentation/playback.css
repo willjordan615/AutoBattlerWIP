@@ -16,7 +16,7 @@
 
 /* Clear phase change across the whole viewport, independent of scroll and layout.
    The new phase is immediately visible and interactive beneath the veil. */
-#phaseVeil{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;background:#171c20;--reveal-duration:420ms}
+#phaseVeil{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;background:#1c100a;--reveal-duration:420ms}
 #phaseVeil[data-pace=menu]{--reveal-duration:300ms}
 #phaseVeil[data-reveal=a]{animation:phase-reveal-a var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
 #phaseVeil[data-reveal=b]{animation:phase-reveal-b var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
@@ -35,7 +35,7 @@
 #layout[data-phase=draft] #choices>.draft-card.selected:not(.claimed):not(.unavailable){background-color:#3c3b32;background-image:var(--menu-grain),linear-gradient(150deg,#4a4537,#2a302e);box-shadow:inset 0 0 0 1px #e1c58b,inset 0 0 14px #d4b77b22;border-color:#f3d69c}
 #choices>button.draft-card.own-claim:disabled{border-color:#bba16b;box-shadow:inset 0 0 0 1px #bba16b55}
 #choices>button.draft-card.own-claim:disabled .draft-owner{color:#ead5a3!important}
-#draftFeedback{position:fixed;z-index:80;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 13px;border:1px solid #c7ae78;border-radius:4px;background:#242c2d;color:#f2dba8;font-size:13px;font-weight:600;box-shadow:0 3px 12px #0006;text-align:center;pointer-events:none;animation:draft-ack .2s ease-out both}
+#draftFeedback{position:fixed;z-index:80;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 13px;border:1px solid #c7ae78;border-radius:4px;background:var(--ui-plate);color:#f2dba8;font-size:13px;font-weight:600;box-shadow:0 3px 12px #0006;text-align:center;pointer-events:none;animation:draft-ack .2s ease-out both}
 #draftFeedback[hidden]{display:none!important}
 #draftFeedback[data-static=true]{animation:none}
 @keyframes draft-ack{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}

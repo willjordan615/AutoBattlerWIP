@@ -18,7 +18,7 @@
 
 /* Standings over the arena; telemetry uses the menu dock. */
 #layout[data-champion-standings=true] #menuArena{position:relative}
-#layout[data-champion-standings=true] #championsStandingsPanel{inset:60px 5px 5px auto;width:min(70%,300px);z-index:9;background:#171c20a8;border-color:#81938c66;box-shadow:none;pointer-events:auto}
+#layout[data-champion-standings=true] #championsStandingsPanel{inset:60px 5px 5px auto;width:min(70%,300px);z-index:9;background:#1b100aa8;border-color:#81938c66;box-shadow:none;pointer-events:auto}
 #layout[data-champion-standings=true] .champions-standings-details{display:none}
 #championsTelemetryPanel[hidden],#championsTelemetryPanel [hidden]{display:none!important}
 #layout[data-champion-standings=true] #championsTelemetryPanel{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0;padding:6px;box-sizing:border-box;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
@@ -40,7 +40,7 @@
 @media(max-height:460px){#layout[data-champion-standings=true] #championsStandingsPanel{inset:48px 4px 4px auto;width:min(57%,260px)}}
 
 /* Spectator standings: avoid site-wide header/footer layout; all available space belongs to the list. */
-#layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{inset:84px 4px 4px auto;width:min(74%,310px);padding:4px;gap:2px;overflow:hidden;min-height:0;max-height:none;background:#171c20c2;isolation:isolate}
+#layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{inset:84px 4px 4px auto;width:min(74%,310px);padding:4px;gap:2px;overflow:hidden;min-height:0;max-height:none;background:#1b100ac2;isolation:isolate}
 #championsStandingsPanel .champion-standings-top{display:flex;align-items:center;justify-content:space-between;gap:3px;flex:0 0 auto;min-width:0;min-height:24px}
 #championsStandingsPanel #championsStandingsTitle{font:600 13px/1.1 var(--heading);white-space:nowrap}
 #championsStandingsPanel #championsStandingsBack{flex:none;width:26px;height:24px;min-height:24px;padding:0;margin:0;border:1px solid var(--ui-line);background:var(--surface-grain),var(--ui-control);font:600 17px/1 system-ui}

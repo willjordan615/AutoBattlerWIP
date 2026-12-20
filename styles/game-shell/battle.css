@@ -1,15 +1,11 @@
 /* Persistent game presentation shell. Scene surfaces, HUD and controls share
    the viewport; only the arena renderer owns world coordinates and hit testing. */
 :root{
- --scene-surface:#202827;--scene-overlay:#202829e8;--scene-edge:#817453;
- /* Static fantasy HUD materials: intentional depth, no backdrop sampling. */
- --hud-ink:#f1eadc;--hud-muted:#c3c6b9;--hud-gold:#dfc693;
- --hud-edge:#b3a17b65;--hud-separator:#b3a17b24;
- --hud-plate:linear-gradient(155deg,#303b3a,#202a2c 62%,#1c2528);
- --hud-rail:linear-gradient(110deg,#263230,#1e282a);
- --hud-dock:linear-gradient(180deg,#24312ee8,#1b2528f5);
- --hud-control:linear-gradient(165deg,#414c46,#283336);
- --hud-selected:linear-gradient(155deg,#61543a,#363e35)
+ --scene-surface:#1c110c;--scene-overlay:#21140feb;--scene-edge:var(--ui-line);
+ --hud-ink:var(--ui-text);--hud-muted:var(--ui-muted);--hud-gold:var(--ui-gold);
+ --hud-edge:#bc895c99;--hud-separator:var(--ui-divider);
+ --hud-plate:var(--ui-plate);--hud-rail:var(--walnut-rail);--hud-dock:var(--walnut-rail);
+ --hud-control:var(--ui-control);--hud-selected:var(--ui-selected)
 }
 body:has(>main>#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue],[data-phase=options])){
  min-height:100dvh;background:var(--scene-surface) url("../../assets/art/arena-surround.svg") center/cover fixed no-repeat
@@ -29,7 +25,7 @@ main:has(>#layout[data-phase])>#gameHud{
 @media (min-width:1101px) and (orientation:landscape){
  body:has(#layout:is([data-phase=mode],[data-phase=start],[data-phase=draft],[data-phase=fight],[data-phase=results],[data-phase=over],[data-phase=queue])){
   min-height:100dvh;
-  background:#202827 url("../../assets/art/arena-surround.svg") center/cover fixed no-repeat
+  background:var(--scene-surface) url("../../assets/art/arena-surround.svg") center/cover fixed no-repeat
  }
  main:has(>#layout[data-phase=fight]){background:transparent}
  main:has(>#layout[data-phase=fight])>#gameHud{
@@ -63,7 +59,7 @@ main:has(>#layout[data-phase])>#gameHud{
   border:0;border-bottom:1px solid var(--hud-separator);border-radius:3px;
   background:transparent;box-shadow:none
  }
- #layout[data-phase=fight] #squad>.fighter:is(:hover,:focus-visible){background:#3b4339}
+ #layout[data-phase=fight] #squad>.fighter:is(:hover,:focus-visible){background:var(--hud-selected)}
 }
 @media (min-width:1101px) and (min-height:650px) and (orientation:landscape){
  /* Existing keep illustration becomes a desktop menu scene, not a banner
@@ -71,7 +67,7 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=mode] #decision{
   position:relative;max-width:900px;min-height:420px;
   margin:clamp(12px,6dvh,64px) auto 0;padding:20px 22px 20px 440px;
-  background:#21292deb;border-color:#8b7958;box-shadow:0 16px 42px #11191880
+  background:#25160feb;border-color:#8b7958;box-shadow:0 16px 42px #11191880
  }
  #layout[data-phase=mode] #decision::before{
   position:absolute;inset:0 auto 0 0;width:46%;height:100%;margin:0;
@@ -81,7 +77,7 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=mode] #phaseTitle{font-size:34px}
  #layout[data-phase=mode] .mode-choice{min-height:57px}
  #layout[data-phase=start]>#decision,#layout[data-phase=draft]>#decision,#layout[data-phase=results]>#resultsPanel{
-  background:#232b30f5
+  background:#21140df5
  }
 }
 @media (min-width:1101px) and (orientation:landscape){
@@ -103,5 +99,5 @@ main:has(>#layout[data-phase])>#gameHud{
  outline:1px solid #e5c990;outline-offset:-1px}
 
 @media (min-width:1101px) and (orientation:landscape) and (max-height:600px){
- #layout[data-phase=fight] #fighterInfo[open]{background:#232b30;border:1px solid var(--line);box-shadow:0 2px 12px #0006}
+ #layout[data-phase=fight] #fighterInfo[open]{background:var(--hud-plate);border:1px solid var(--line);box-shadow:0 2px 12px #0006}
 }

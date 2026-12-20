@@ -88,12 +88,12 @@
   height:0;min-height:0;flex:1 1 0;aspect-ratio:auto;width:100%
  }
  #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{
-  position:static;width:100%;min-height:32px;background:#202729
+  position:static;width:100%;min-height:32px;background:var(--hud-rail)
  }
  #layout[data-phase=fight] #cameraToggle:not([hidden]){
   display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;right:5px;bottom:5px;
   z-index:2;width:auto;min-height:32px;margin:0;padding:3px 5px;font-size:11px;line-height:1.15;background:var(--hud-control);border-color:var(--hud-edge)
  }
- #cameraMap{width:80px;height:auto;aspect-ratio:100/72;background:#303833;border-radius:2px}
+ #cameraMap{width:80px;height:auto;aspect-ratio:100/72;background:#25180f;border-radius:2px}
  #layout[data-portrait-camera=overview] #cameraMap{display:none}
 }

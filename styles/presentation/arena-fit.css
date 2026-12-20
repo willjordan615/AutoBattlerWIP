@@ -18,12 +18,12 @@
 }
 #layout[data-phase=fight] #arenaSurface>.standings-panel{
  width:100%;min-width:0;flex:none;padding:3px 5px;min-height:32px;
- background:#202729;border:0;border-radius:3px 3px 0 0;box-shadow:none;
+ background:var(--ui-plate);border:0;border-radius:3px 3px 0 0;box-shadow:none;
  color:var(--paper);z-index:1
 }
 #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{
  position:absolute;top:1px;left:1px;width:calc(100% - 2px);
- min-height:0;background:linear-gradient(#171c20e8,#171c20b8 82%,#171c2000)
+ min-height:0;background:linear-gradient(#1a100ae8,#1a100ab8 82%,#1a100a00)
 }
 #layout[data-phase=fight] #arenaSurface #standings{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px
@@ -83,6 +83,6 @@ main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:2;max-height:15d
   width:min(100cqw,calc(max(0px,100cqh - 36px)*720/632))
  }
  #layout[data-phase=fight] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{
-  position:static;width:100%;min-height:32px;background:#202729
+  position:static;width:100%;min-height:32px;background:var(--ui-plate)
  }
 }
