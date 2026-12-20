@@ -276,6 +276,8 @@ test('Armory keeps the shared HUD above the embedded controls and illustrates bo
  }
  assert.match(header,/\[data-armory=true\]\)\{\s*grid-template-rows:calc\(56px/);
  assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ assert.ok(!bench.includes('menu/armory.webp'));
+ assert.match(bench,/main\.armory-page\{[^}]*--action-secondary:#23160fda;--action-secondary-line:var\(--bench-trim\)/);
  assert.match(bench,/\.armory-actions,\.armory-arena-actions\) button\.armory-equip/);
  assert.match(bench,/button\[aria-pressed=true\]:not\(\[data-color\]\)/);
  for(const path of ['index.html','armory.html'])assert.match(read(path),/interface-polish\.css[^"]*style=\d+/);

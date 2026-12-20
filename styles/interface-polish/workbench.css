@@ -2,7 +2,9 @@
    paints the courtyard and fighter behind these same controls. */
 main.armory-page{
  --bench-wood:linear-gradient(#1d0e0973,#100908a6),url("../../assets/art/menu/rail.webp?v=rail1") center/cover no-repeat,#321d14;
- --bench-trim:#90603c;--ui-text:#fff1d6;--ui-muted:#dfcbae;
+ --bench-trim:#90603c;
+ --action-secondary:#23160fda;--action-secondary-line:var(--bench-trim);
+ --ui-text:#fff1d6;--ui-muted:#dfcbae;
  --ui-line:#916745;--ui-gold:#ffdb8b;--ui-divider:#a77b4c88;
  --ui-control:#2d1c14;--ui-selected:#583316;--ui-plate:#25160f;
  color:var(--ui-text)
@@ -20,21 +22,18 @@ main.armory-page :is(.armory-heading-block,.armory-catalog-dock,.armory-footer,.
  background:var(--bench-wood);border-color:var(--bench-trim);border-radius:5px;box-shadow:0 2px 4px #16090666
 }
 main.armory-page:not(.armory-menu-workbench) .armory-heading-block{padding:8px;margin-bottom:8px}
-main.armory-page .armory-header h1{
- padding-left:40px;color:#ffedc2;text-shadow:0 2px 2px #140801;
- background:url("../../assets/art/menu/armory.webp?v=wood1") left center/36px auto no-repeat
-}
-main.armory-menu-workbench.armory-page .armory-header h1{
- display:flex;align-items:center;padding-left:29px;min-height:28px;background-size:26px auto
-}
+main.armory-page .armory-header h1{color:#ffedc2;text-shadow:0 2px 2px #140801}
+/* The two mode tabs and Back occupy the entire compact header. */
 @media(max-width:389px){
- main.armory-menu-workbench.armory-page .armory-header h1{font-size:0;padding:0;width:27px}
+ main.armory-menu-workbench.armory-page .armory-header>div{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+ }
 }
 main.armory-menu-workbench.armory-page .armory-arena-panel{background:var(--bench-wood);border-color:var(--bench-trim)}
 main.armory-page .armory-panel :is(button:not([data-color]),select,summary,.armory-back),
 main.armory-page #gearSearch,
 main.armory-page .armory-panel #choices.armory-roles>.chassis-choice{
- background:#23160fda;border:1px solid var(--bench-trim);border-radius:4px;
+ background:var(--action-secondary);border:1px solid var(--bench-trim);border-radius:4px;
  color:var(--ui-text);text-shadow:0 1px 2px #140904;box-shadow:none
 }
 main.armory-page .armory-panel .armory-back{
