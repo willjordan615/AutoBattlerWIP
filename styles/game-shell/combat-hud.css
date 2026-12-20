@@ -109,3 +109,47 @@ main:has(>#layout[data-phase=fight])>#gameHud{
  #layout[data-phase=fight] #combatTrayToggle::before{background:none;border:1px solid ButtonText}
  #layout[data-phase=fight] .portrait-fighter-card[aria-pressed=true]{outline:2px solid Highlight}
 }
+
+/* Painted lower rail. Keep the measured dock, camera and tray slots. */
+#layout[data-phase=fight] :is(#portraitFighters,#cameraToggle,#combatEventTray,#eventTrayToggle,#fighterInfo){
+ --hud-dock:linear-gradient(#180c08a6,#130b08eb),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top/100% 100% no-repeat;
+ --hud-control:var(--ui-control,#321e13);--hud-plate:var(--ui-plate,#24150e);
+ --hud-selected:var(--ui-selected,#513019);--hud-edge:#ae7c48;
+ --hud-separator:#d09a5659;--hud-muted:#decaac;--hud-gold:#ffdc92;--hud-ink:#fff1d7;
+ --paper:#fff0d5;--muted:#dcc7a9
+}
+#layout[data-phase=fight] #portraitFighters .portrait-team-roster,
+#layout[data-phase=fight] #portraitFighters .portrait-event-list,
+#layout[data-phase=fight] #portraitFighters .portrait-fighter-build{
+ scrollbar-color:#b18a55 #1e110b;scrollbar-width:thin
+}
+#layout[data-phase=fight] #portraitFighters .portrait-team-name,
+#layout[data-phase=fight] #portraitFighters .portrait-card-header{
+ text-shadow:0 1px 2px #110703
+}
+#layout[data-phase=fight] #portraitFighters .portrait-fighter-card{
+ background:#160e0bba;border-color:#aa7a496e;
+ box-shadow:inset 0 1px #ffdfa515
+}
+#layout[data-phase=fight] #portraitFighters .portrait-fighter-card[aria-pressed=true]{
+ background:var(--hud-selected);border-color:currentColor;
+ box-shadow:inset 0 0 0 1px currentColor
+}
+#layout[data-phase=fight] #portraitFighters .portrait-hp-track{background:#0c0705}
+#layout[data-phase=fight] #portraitFighters .portrait-fighter-build{
+ border-top-color:#cb9457a8;background:linear-gradient(#120b0859,transparent);
+ text-shadow:0 1px 1px #130803
+}
+#layout[data-phase=fight] #portraitFighters .portrait-build-label{
+ font:700 12px/1.15 var(--heading);letter-spacing:.02em;color:var(--hud-gold)
+}
+#layout[data-phase=fight] #portraitFighters .portrait-event-list>div:first-child{border-left-color:#ffca73}
+#layout[data-phase=fight] #cameraToggle:not([hidden]){
+ background:linear-gradient(#170d0966,#120905a6),#321d14 url("../../assets/art/menu/shelf.webp?v=wood1") center/cover;
+ color:#ffe6ac;border-color:var(--hud-edge);text-shadow:0 1px 2px #110702;
+ box-shadow:inset 0 1px #ffe0a54d,0 2px 3px #13090466
+}
+#layout[data-phase=fight] #cameraMap{box-shadow:0 0 0 1px #b78b52}
+#layout[data-phase=fight] :is(#portraitFighters button,#cameraToggle,#eventTrayToggle):focus-visible{
+ outline:2px solid #fff2c8;outline-offset:-2px
+}

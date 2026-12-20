@@ -308,3 +308,10 @@ test('Champions stable and live standings share corner controls and keep the cla
  assert.match(interfacePolishCSS,/#championsPanel #championsEntries\{flex:1 1 auto/);
  assert.match(interfacePolishCSS,/#championsStandingsPanel #championsFullStandings\{[^}]*overflow-y:auto/);
 });
+
+test('combat rail shares illustrated materials and retains team selection colors',()=>{
+ const finish=read('styles/game-shell/combat-hud.css').split('/* Painted lower rail')[1];
+ for(const asset of ['rail','shelf'])assert.ok(gameShellCSS.includes('/assets/art/menu/'+asset+'.webp'));
+ assert.match(finish,/portrait-fighter-card\[aria-pressed=true\]\{[^}]*border-color:currentColor/);
+ assert.doesNotMatch(finish,/\.portrait-hp-fill|\b(?:height|grid-template-rows|bottom|overflow|display):/);
+});
