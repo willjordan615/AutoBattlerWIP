@@ -15,7 +15,7 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-20-population-rate-6122'),import('./armory-arena.js?v=2026-12-20-population-rate-6122')]):[await import('./dungeon-lab.js?v=2026-12-20-population-rate-6122')];
    if(current!==state)return false;
    const element=document.createElement('section');element.id='sceneHost';element.dataset.scene=name;element.setAttribute('aria-label',name==='armory'?'Armory':preview?'Dungeon Preview':'Dungeon Lab');
-   Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'auto',background:'var(--scene-bg,#171c20)',overscrollBehavior:'contain',visibility:'hidden'});
+   Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'auto',background:'var(--scene-bg,#1b100c)',overscrollBehavior:'contain',visibility:'hidden'});
    const root=element.attachShadow({mode:'open'});state.element=element;
    const stylesReady=[];for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);stylesReady.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
    for(const style of parsed.querySelectorAll('head style'))root.append(document.importNode(style,true));
@@ -26,6 +26,12 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    document.body.append(element);await Promise.all(stylesReady);if(current!==state)return false;
    onEnter(name);state.entered=true;main.inert=true;main.style.visibility='hidden';element.style.visibility='visible';
    if(name==='dungeon'){
+    // Slot the real HUD outside the inert menu. Keep document IDs and handlers.
+    const hud=main.querySelector('#gameHud');
+    if(hud){
+     state.hud=hud;state.hudNext=hud.nextSibling;
+     root.prepend(document.createElement('slot'));element.append(hud);
+    }
     state.parent=canvas.parentElement;state.attributes=[...canvas.attributes].map(a=>[a.name,a.value]);
     root.querySelector('#field').replaceWith(canvas);canvas.setAttribute('aria-hidden','false');canvas.setAttribute('aria-label','Live dungeon combat and navigation routes');
     state.controller=modules[0].mountDungeonLab({root,sharedCanvas:canvas,sharedStandees:standees,sharedGPU:particleGPU,external:true,onPlaybackChange,preview});
@@ -44,12 +50,13 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
   const state=current;if(!state)return;current=null;++sequence;
   state.controller?.dispose();state.arena?.dispose();
   if(state.parent){state.parent.prepend(canvas);for(const a of [...canvas.attributes])if(a.name!=='width'&&a.name!=='height')canvas.removeAttribute(a.name);for(const [k,v] of state.attributes)if(k!=='width'&&k!=='height')canvas.setAttribute(k,v);}
+  if(state.hud)state.main.insertBefore(state.hud,state.hudNext?.parentNode===state.main?state.hudNext:null);
   state.element?.remove();
   if(state.entered){state.main.inert=false;state.main.style.visibility='';onExit(state.name,error,state.preview);}else if(error)onExit(state.name,error,state.preview);
   if(state.pushed&&pop&&history.state?.gameScene)history.back();
   state.focus?.focus?.({preventScroll:true});onPlaybackChange();
  }
  globalThis.addEventListener('popstate',()=>{const name=history.state?.gameScene;if(current&&current.name!==name)close(false);if(name&&!current)open(name,{fromHistory:true,preview:!!history.state?.gameScenePreview});});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){e.preventDefault();close();}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current&&!document.querySelector('dialog[open]')){e.preventDefault();close();}});
  return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get targetFps(){return current?.controller?.targetFps||30;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
 }

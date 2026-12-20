@@ -6,8 +6,8 @@
 <title>Dungeon Lab</title>
 <link rel="stylesheet" href="./menu-theme.css?v=2026-12-20-population-rate-6122&amp;wood=1">
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#171c20;color:#e9dfc7}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#293136,#171c20 60%);padding:8px}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#1b100c;color:#e9dfc7}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;padding:8px}
 .dungeon-shell{max-width:1060px;width:100%;margin:auto;display:grid;gap:9px;align-content:start;color:var(--ui-text);font-family:system-ui,sans-serif;line-height:1.3}
 .dungeon-shell [hidden]{display:none!important}
 .dungeon-shell header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0}
@@ -18,11 +18,11 @@
 .lab-board{padding:5px;background:var(--ui-plate);border:1px solid var(--ui-line);border-radius:9px;display:grid;gap:5px;min-width:0}
 .lab-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:2px}
 .lab-stat{display:grid;text-align:center;gap:1px;min-width:0}
-.lab-stat+.lab-stat{border-left:1px solid #504e42}
+.lab-stat+.lab-stat{border-left:1px solid var(--ui-divider)}
 .lab-stat strong{font-size:1.27rem;font-variant-numeric:tabular-nums;line-height:1.15;font-weight:700;font-family:var(--nameplate-font);color:var(--nameplate-ink);-webkit-text-stroke:2px var(--nameplate-outline);paint-order:stroke fill}
 .lab-stat #livePopulation{font-size:clamp(.91rem,3.7vw,1.13rem);white-space:nowrap}
 .lab-stat span{font-size:.68rem;color:var(--module-ink);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
-.dungeon-shell canvas{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#19263a;border:1px solid #4d4e41;border-radius:5px}
+.dungeon-shell canvas{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain;background:#1b110c;border:1px solid #98673d;border-radius:5px}
 .lab-camera{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px}
 .dungeon-shell input[type=range]{width:100%;min-width:0;accent-color:#d6b77a;touch-action:pan-y;margin:0}
 .dungeon-shell button,.dungeon-shell select,.dungeon-shell input[type=number]{font:inherit;font-size:.86rem;color:var(--ui-text);background:var(--ui-control);box-shadow:var(--ui-bevel);border:1px solid var(--ui-line);border-radius:6px;min-height:42px;padding:8px 10px;max-width:100%}
@@ -30,11 +30,10 @@
 .dungeon-shell button:active,.dungeon-shell button[aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-gold)}
 .dungeon-shell button:disabled,.dungeon-shell select:disabled{opacity:.45;cursor:default}
 .dungeon-shell button:focus-visible,.dungeon-shell select:focus-visible,.dungeon-shell summary:focus-visible,.dungeon-shell input:focus-visible,.dungeon-shell a:focus-visible{outline:2px solid #e4c887;outline-offset:2px}
-.dungeon-shell .lab-primary:not(:active){background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
 .lab-playback{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:0 1px}
 #status{font-size:.78rem;color:var(--ui-gold);font-weight:650;overflow-wrap:anywhere}
-#engineIndicator{font-size:.71rem;color:#b6c9b4;display:block;line-height:1.2;margin-top:3px}
-.lab-setup-card{background:var(--ui-plate);border:1px solid #474c45;border-radius:8px;padding:9px;display:grid;gap:8px}
+#engineIndicator{font-size:.71rem;color:var(--ui-muted);display:block;line-height:1.2;margin-top:3px}
+.lab-setup-card{background:var(--ui-plate);border:1px solid var(--ui-line);border-radius:8px;padding:9px;display:grid;gap:8px}
 .lab-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lab-form label,.lab-advanced label{font-size:.75rem;color:var(--ui-muted);display:grid;gap:4px;min-width:0}
 .lab-form select,.lab-advanced select,.lab-advanced input[type=number]{width:100%;min-width:0}
@@ -68,6 +67,47 @@
  .lab-setup-card{padding:6px;gap:5px}.lab-form{gap:5px}.dungeon-shell summary{min-height:34px;padding:8px}
 }
 @media(max-width:350px){.lab-playback{grid-template-columns:minmax(0,1fr) auto auto}.dungeon-shell button,.dungeon-shell select{padding-inline:7px}.lab-stat strong{font-size:1.08rem}}
+/* The same room surrounds the shared canvas and the standalone lab. */
+body,:host{
+ --scene-bg:linear-gradient(#170c1299,#140c09eb),#21130e url("./assets/art/solo/room.webp?v=1") center top/cover no-repeat;
+ background:var(--scene-bg);color-scheme:dark
+}
+.dungeon-shell header{gap:5px}
+.dungeon-shell h1{
+ padding-left:39px;line-height:38px;font-size:clamp(15px,4.8vw,21px);white-space:nowrap;
+ background:url("./assets/art/solo/gate.webp?v=1") left center/35px auto no-repeat;
+ color:#ffe5ab;text-shadow:0 2px 3px #140806
+}
+.dungeon-shell header a{
+ padding:9px 7px 9px 28px;background:#20120de6 url("./assets/art/solo/back.webp?v=1") 5px center/19px auto no-repeat;
+ font:600 13px/1.2 var(--heading);color:#fff1cd
+}
+.lab-board,.lab-setup-card{
+ background:linear-gradient(#1b0b0788,#170d09d9),#301d13 url("./assets/art/menu/rail.webp?v=rail1") center top/100% 100% no-repeat;
+ border-color:#926035;box-shadow:0 2px 4px #0c060555
+}
+.lab-playback,.dungeon-shell details,#party span{
+ background:#1b100de8;border-color:#805533;text-shadow:0 1px 2px #110601
+}
+.lab-playback{padding:3px 5px;border-radius:5px}
+.dungeon-shell summary{
+ background:#311b10 url("./assets/art/menu/shelf.webp?v=wood1") center/100% 100% no-repeat;
+ font:var(--menu-label);color:#ffe6ac
+}
+.dungeon-shell details[open]>summary{margin-bottom:6px}
+.dungeon-shell button[aria-pressed=true]{box-shadow:inset 0 -2px #ffce71;color:#ffdf94}
+.dungeon-shell .lab-primary{
+ position:relative;isolation:isolate;background:none;border-color:transparent;box-shadow:none;
+ color:#ffedbe;text-shadow:0 1px 2px #110602
+}
+.dungeon-shell .lab-primary::before{
+ content:"";position:absolute;inset:-1px;pointer-events:none;z-index:-1;
+ background:#361d11;border:solid transparent;border-width:9px 18px;
+ border-image:url("./assets/art/solo/board.webp?v=1") 40 92 fill / 9px 18px stretch
+}
+.dungeon-shell .lab-primary:enabled:active{filter:brightness(1.25)}
+.dungeon-shell input{accent-color:var(--ui-gold)}
+@media(max-width:350px){.dungeon-shell h1{padding-left:0;background:none}}
 </style>
 </head>
 <body>

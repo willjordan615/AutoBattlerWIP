@@ -28,7 +28,7 @@ import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-po
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122&follow=1';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
-import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122';
+import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122&dungeon=2';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=2026-12-20-population-rate-6122';
 import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=2026-12-20-population-rate-6122';

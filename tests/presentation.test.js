@@ -315,3 +315,12 @@ test('combat rail shares illustrated materials and retains team selection colors
  assert.match(finish,/portrait-fighter-card\[aria-pressed=true\]\{[^}]*border-color:currentColor/);
  assert.doesNotMatch(finish,/\.portrait-hp-fill|\b(?:height|grid-template-rows|bottom|overflow|display):/);
 });
+
+test('Dungeon Preview uses the live HUD and restores it before removing the host',()=>{
+ const host=read('src/browser/scene-host.js'),lab=read('dungeon-lab.html');
+ assert.match(host,/element\.append\(hud\)/);
+ assert.ok(host.includes('state.main.insertBefore(state.hud')&&host.indexOf('state.main.insertBefore(state.hud')<host.indexOf('state.element?.remove()'));
+ for(const control of ['#guestName','#fullscreenToggle','.hud-connection'])assert.ok(interfacePolishCSS.includes('#sceneHost #gameHud '+control));
+ assert.match(interfacePolishCSS,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ for(const art of ['solo/room','solo/gate','solo/board','solo/back','menu/rail','menu/shelf'])assert.ok(lab.includes('/assets/art/'+art+'.webp'));
+});
