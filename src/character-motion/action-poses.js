@@ -1,6 +1,6 @@
-import {actionPoses as bruiserPoses,attackVariants as bruiserAttacks} from './clips/bruiser-attack.js?v=2026-12-19-movement-bounds-6120';
-import {actionPoses as roguePoses,attackVariants as rogueAttacks} from './clips/rogue-attack.js?v=2026-12-19-movement-bounds-6120';
-import {actionPoses as rangedPoses,attackVariants as rangedAttacks} from './clips/ranged-attack.js?v=2026-12-19-movement-bounds-6120';
+import {actionPoses as bruiserPoses,attackVariants as bruiserAttacks} from './clips/bruiser-attack.js?v=2026-12-19-ffa-rate-6121';
+import {actionPoses as roguePoses,attackVariants as rogueAttacks} from './clips/rogue-attack.js?v=2026-12-19-ffa-rate-6121';
+import {actionPoses as rangedPoses,attackVariants as rangedAttacks} from './clips/ranged-attack.js?v=2026-12-19-ffa-rate-6121';
 export const ARMORY_ACTION_POSES=Object.freeze({bruiser:bruiserPoses,rogue:roguePoses,ranged:rangedPoses});
 export const ARMORY_ATTACK_VARIANTS=Object.freeze({bruiser:bruiserAttacks,rogue:rogueAttacks,ranged:rangedAttacks});
 export const types=['bruiser','rogue','ranged'];

@@ -103,6 +103,7 @@
    <summary>Test settings</summary>
    <div class="lab-advanced">
     <label class="lab-wide" id="executionLabel">Engine<select id="execution" aria-label="Simulation execution"></select></label>
+    <label id="tickHzLabel" class="lab-wide">Simulation rate<select id="tickHz"><option value="30">30 Hz · baseline</option><option value="15">15 Hz · experimental</option><option value="10">10 Hz · experimental</option></select></label>
     <label id="workloadLabel" hidden>AI workload<select id="workload"><option value="balanced">Balanced</option><option value="local">Local density</option><option value="denseFast">Dense Fast</option></select></label>
     <label class="lab-wide">Seed<span class="lab-seed"><input id="seed" type="number" value="8127" step="1" aria-label="Simulation seed"><button id="newseed" type="button">New seed</button></span></label>
     <label class="lab-check"><input id="utilities" type="checkbox" checked>Starting modules</label>
@@ -117,6 +118,6 @@
   </details>
  </section>
 </main>
-<script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-19-movement-bounds-6120"></script>
+<script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-19-ffa-rate-6121"></script>
 </body>
 </html>

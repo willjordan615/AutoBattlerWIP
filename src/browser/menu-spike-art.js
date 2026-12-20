@@ -1,6 +1,6 @@
 // Shared, deterministic sprite timeline for the existing periodic terrain.
 // The single transparent WebP atlas is the approved steel spike animation.
-const CELL=24, SRC='../../assets/art/courtyard-spike.webp?v=2026-12-19-movement-bounds-6120';
+const CELL=24, SRC='../../assets/art/courtyard-spike.webp?v=2026-12-19-ffa-rate-6121';
 let atlas=null;
 function image(){
  if(!atlas&&typeof Image!=='undefined'){

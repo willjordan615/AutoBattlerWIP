@@ -1,6 +1,6 @@
-import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-19-movement-bounds-6120';
-import {TAU} from '../math.js?v=2026-12-19-movement-bounds-6120';
-import {segment,blendPoses} from '../interpolation.js?v=2026-12-19-movement-bounds-6120';
+import {readyPoseKey as readyPose} from '../action-poses.js?v=2026-12-19-ffa-rate-6121';
+import {TAU} from '../math.js?v=2026-12-19-ffa-rate-6121';
+import {segment,blendPoses} from '../interpolation.js?v=2026-12-19-ffa-rate-6121';
 // Eight authored contact/down/passing/up keys. Keep the same paired
 // leg drawing throughout a cycle so changing source cells cannot teleport
 // a planted boot. Each foot travels back under load and lifts on return.

@@ -13,7 +13,7 @@ export function disengageDirection(state,u,enemies){
  if(!enemies.length)return {x:0,y:0};
  if(u.disengagePlan){
   const dir=u.disengagePlan,r=radiusOf(u)+3;
-  const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
+  const step=stats(u).speed*(state.stepSeconds??STEP)*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const p={x:u.x+dir.x*step,y:u.y+dir.y*step};
   if(p.x>=20+r&&p.x<=arenaRight(state.arena)-r&&p.y>=20+r&&p.y<=arenaBottom(state.arena)-r&&movementLine(u,p,state.arena,r)&&!terrainLayer(state.arena,'voluntary').some(o=>rectHit(p.x,p.y,r,o)))return dir;
   if(!routeAppraisalEnabled(state)){u.disengageUntil=state.time;u.disengagePlan=null;return {x:0,y:0};}
@@ -26,7 +26,7 @@ export function disengageDirection(state,u,enemies){
  const most=nearby[0],away=Math.atan2(u.y-most.y,u.x-most.x);
  for(const offset of [0,.35,-.35,.7,-.7,1.1,-1.1,1.5,-1.5,Math.PI]){
   const dir={x:Math.cos(away+offset),y:Math.sin(away+offset)};
-  const step=stats(u).speed*STEP*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
+  const step=stats(u).speed*(state.stepSeconds??STEP)*(1+Math.min(.35,Math.max(0,u.chassis.mods.disengage-1)*.1));
   const end={x:u.x+dir.x*step,y:u.y+dir.y*step};
   const r=radiusOf(u)+3;
   if(end.x<20+r||end.x>arenaRight(state.arena)-r||end.y<20+r||end.y>arenaBottom(state.arena)-r)continue;

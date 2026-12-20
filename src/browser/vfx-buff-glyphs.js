@@ -1,9 +1,9 @@
-import {modulePath} from './module-glyphs.js?v=2026-12-19-movement-bounds-6120';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-19-movement-bounds-6120';
+import {modulePath} from './module-glyphs.js?v=2026-12-19-ffa-rate-6121';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-19-ffa-rate-6121';
 // Small deterministic buff glyph streams. No per-unit emitter allocations,
 // simulation RNG, or dependency on pooled combat particle capacity.
-import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-19-movement-bounds-6120';
-import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-19-movement-bounds-6120';
+import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-19-ffa-rate-6121';
+import {softStroke,effectPalette} from './vfx-particles.js?v=2026-12-19-ffa-rate-6121';
 const TAU=Math.PI*2,cache=createVfxSpriteCache(24);
 function paintBuffGlyph(ctx,kind,x,y,s,alpha,pal){
  if(alpha<=0)return;
