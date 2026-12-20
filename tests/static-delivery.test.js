@@ -100,3 +100,20 @@ test('saturated static cold work returns a retryable 503 without changing API ad
  assert.deepEqual(header,['Retry-After','1']);
  assert.equal(response.status,503);assert.equal(response.headers['Cache-Control'],'no-store');
 });
+
+test('illustrated menu ships eight bounded WebPs through the production allowlist',async()=>{
+ const serve=createStaticDelivery();
+ let bytes=0;
+ for(const key of ['solo','quick','ranked','armory','guide','options','title','shelf']){
+  const path='/assets/art/menu/'+key+'.webp';
+  let status,headers,body;
+  await serve({method:'GET',headers:{},url:path+'?v=wood1'},{
+   writeHead(code,h){status=code;headers=h;},end(data){body=data;}
+  },path);
+  assert.equal(status,200,key);
+  assert.equal(headers['Content-Type'],'image/webp');
+  assert.equal(body.toString('ascii',8,12),'WEBP');
+  bytes+=body.length;
+ }
+ assert.ok(bytes<300000);
+});

@@ -382,11 +382,22 @@ try{
  await page.locator('#livingMenu').evaluate(el=>{el.closest('details').open=true;});await page.locator('#livingMenu').check();
  await page.locator('#restart').click();await phase('mode');
  await page.waitForFunction(()=>Number(document.querySelector('#arena').dataset.tick)>0);
- const playStyles=await page.locator('#choices .mode-choice:is([data-art=solo],[data-art=quick])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return {material:s.backgroundImage,glyph:getComputedStyle(el,'::before').maskImage,height:el.getBoundingClientRect().height};}));
- assert.equal(playStyles.length,2);
- assert.ok(playStyles.every(s=>s.material.includes('linear-gradient')&&s.height>0),'play controls retain material depth');
- assert.equal(playStyles[0].material,playStyles[1].material,'Solo and Quick Play share their resting control material');
- assert.notEqual(playStyles[0].glyph,playStyles[1].glyph,'play modes retain distinct glyphs');
+ const checkMenuArt=async()=>{
+  const controls=page.locator('#choices .mode-choice.illustrated img');
+  await controls.last().waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelectorAll('#choices .mode-choice.illustrated').length===6);
+  const art=await controls.evaluateAll(images=>images.map(im=>{
+   const box=im.getBoundingClientRect(),button=im.parentElement;
+   return {key:button.dataset.art,url:im.src,width:box.width,height:box.height,
+    loaded:im.complete&&im.naturalWidth>0,label:button.querySelector('strong').textContent};
+  }));
+  assert.deepEqual(art.map(a=>a.key),['solo','quick','ranked','armory','guide','options']);
+  for(const a of art){
+   assert.ok(a.url.includes('/assets/art/menu/'+a.key+'.webp')&&a.loaded&&a.label,a.key+' retains artwork and accessible label');
+   assert.ok(a.height>=25&&a.width>=36,a.key+' has visible artwork');
+  }
+ };
+ await checkMenuArt();
  assert.ok(await page.locator('#choices .mode-choice[data-art=ranked]').isEnabled(),'Champions stable is available');
  await page.locator('#choices .mode-choice[data-art=ranked]').click();
  await page.locator('#championsPanel').waitFor({state:'visible'});
@@ -396,12 +407,7 @@ try{
  assert.match(await page.locator('#championsStatus').innerText(),/0\/3 saved squads/);
  await page.locator('#championsClose').click();
  await page.locator('#championsPanel').waitFor({state:'hidden'});
- const secondaryStyles=await page.locator('#choices .mode-choice:is([data-art=armory],[data-art=guide],[data-art=options])').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el),icon=getComputedStyle(el,'::before'),label=getComputedStyle(el.querySelector('strong'));return {height:s.height,padding:s.padding,background:s.backgroundColor,border:s.borderColor,iconSize:icon.width+' '+icon.height,iconColor:icon.backgroundColor,iconDisplay:icon.display,iconPosition:icon.position,mask:icon.maskImage,labelFont:label.fontFamily+' '+label.fontSize+' '+label.fontWeight,content:icon.content};}));
- assert.equal(secondaryStyles.length,3);
- const {mask:armoryMask,...armoryStyle}=secondaryStyles[0],{mask:guideMask,...guideStyle}=secondaryStyles[1],{mask:optionsMask,...optionsStyle}=secondaryStyles[2];
- assert.deepEqual(guideStyle,armoryStyle,'Codex shares secondary button and glyph styling');
- assert.deepEqual(guideStyle,optionsStyle,'Codex matches Options');
- assert.ok(guideMask.startsWith('url(')&&guideMask!==armoryMask&&guideMask!==optionsMask,'Codex has its own outlined glyph');
+ await checkMenuArt();
  // Fullscreen is optional; exercise the real browser API where available.
  const fullscreenSupported=await page.evaluate(()=>document.fullscreenEnabled);
  if(fullscreenSupported){

@@ -5,7 +5,8 @@ Start with the relevant row. Search for a selector with `git grep -l -F '#dungeo
 | Change | Start here |
 | --- | --- |
 | Nameplate, menu label, module or quiet control theme | Root `menu-theme.css` |
-| Main buttons, Solo preview, navigation, news | `interface-polish/controls.css`, `navigation.css`, `community.css` |
+| Illustrated menu, signs and shelf | `interface-polish/tabletop.css`, `src/game/match-screen.js`, `assets/art/menu/` |
+| Solo preview, navigation, news | `interface-polish/controls.css`, `navigation.css`, `community.css` |
 | Queue, profile, tutorial, countdown | `interface-polish/queue.css`, `codex.css`, `tutorial.css`, `intro.css` |
 | Champions | `interface-polish/champions.css`, `stable.css`, `spectator.css`, `standings.css`, `rewards.css` |
 | Draft cards, assignment, glyphs | `presentation/draft-board.css`, `game-shell/draft.css`, `presentation/*-glyphs.css` |

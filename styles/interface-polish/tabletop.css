@@ -1,0 +1,60 @@
+/* The title uses only the spare space above the fitted canvas. Leave the
+   arena geometry untouched through queue handoff and spectator views. */
+#layout[data-phase=mode]:not([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena::before{
+ content:"";position:absolute;pointer-events:none;inset:0 0 auto;
+ height:clamp(0px,calc(50cqh - 43.9cqw - 3px),152px);
+ background:url("../../assets/art/menu/title.webp?v=wood1") center bottom / contain no-repeat
+}
+#layout[data-phase=mode] #decision #phaseTitle{display:none}
+#layout[data-phase=mode] #decision #choices:has(>.mode-choice){
+ --sign:68px;--shelf:70px;
+ grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:var(--sign) var(--shelf);
+ gap:2px 0;margin:0;padding:0;
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom / 100% var(--shelf) no-repeat
+}
+#layout[data-phase=mode] #decision #choices>.mode-choice{
+ grid-column:span 6;box-sizing:border-box;min-width:0;min-height:0;height:100%;
+ align-items:center;justify-content:center;padding:0 2px;margin:0;gap:0;text-align:center
+}
+#layout[data-phase=mode] #decision #choices>[data-art=solo]{grid-column:span 11}
+#layout[data-phase=mode] #decision #choices>[data-art=quick]{grid-column:span 13}
+#layout[data-phase=mode] #decision #choices>.mode-choice span{display:none}
+#layout[data-phase=mode] #decision #choices>.mode-choice.illustrated{
+ background:none;border:0;box-shadow:none;animation:none;transition:none;overflow:visible
+}
+#layout[data-phase=mode] #decision #choices>.illustrated::before{display:none}
+#layout[data-phase=mode] #decision #choices>.illustrated img{
+ display:block;object-fit:contain;width:100%;height:calc(100% - 27px);flex:none;pointer-events:none
+}
+#layout[data-phase=mode] #decision #choices>.illustrated strong{
+ color:#fff0ca;font:bold clamp(12px,3.6vw,15px)/1 Georgia,serif;
+ text-shadow:0 2px 1px #211007,0 0 3px #160b06;
+ white-space:normal;overflow-wrap:anywhere;min-height:2em;max-width:100%
+}
+#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick]) img{
+ height:100%;object-position:center bottom
+}
+#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick]) strong{
+ position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)
+}
+#layout[data-phase=mode] #decision #choices>.illustrated[data-champions-live=true] strong{color:#ffe96e}
+#layout[data-phase=mode] #decision #choices>.illustrated:focus-visible{outline:2px solid #ffe298;outline-offset:-2px}
+#layout[data-phase=mode] #decision #choices>.illustrated:active{transform:translateY(2px);filter:brightness(.84)}
+@media(orientation:portrait) and (min-height:700px){
+ #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(262px,36dvh)}
+ #layout[data-phase=mode] #decision #choices:has(>.mode-choice){--sign:80px;--shelf:88px}
+}
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
+  --sign:clamp(44px,7vw,66px);--shelf:clamp(60px,9vw,74px)
+ }
+ #layout[data-phase=mode] #decision #choices>.illustrated strong{font-size:clamp(11px,1.5vw,13px)}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-width:740px){
+ #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:46px 46px 60px 60px;
+  background-size:100% 122px
+ }
+ #layout[data-phase=mode] #decision #choices>.mode-choice[data-art]{grid-column:span 1}
+ #layout[data-phase=mode] #decision #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 2}
+}
