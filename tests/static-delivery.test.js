@@ -117,3 +117,16 @@ test('illustrated menu ships eight bounded WebPs through the production allowlis
  }
  assert.ok(bytes<300000);
 });
+
+test('loading screen title and both progress layers remain available with menu art',async()=>{
+ const serve=createStaticDelivery();
+ for(const name of ['title','empty','full']){
+  const path='/assets/art/loader/'+name+'.webp';
+  let status,body;
+  await serve({method:'GET',headers:{},url:path},{
+   writeHead(code){status=code;},end(data){body=data;}
+  },path);
+  assert.equal(status,200,path);
+  assert.equal(body.toString('ascii',8,12),'WEBP');
+ }
+});
