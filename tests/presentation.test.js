@@ -226,3 +226,16 @@ test('Solo shares the menu portrait, corner shading and fullscreen control',()=>
  assert.match(css,/#fullscreenToggle\[aria-pressed=true\]::before/);
  assert.match(css,/#fullscreenToggle::before\{\s*content:var\(--expand-icon,none\)/);
 });
+
+test('Quick Play shares the shaded corner HUD and uses the courtyard shelf',()=>{
+ const header=read('styles/interface-polish/header.css');
+ for(const part of ['#guestName::before','#fullscreenToggle{','#gameHud::before']){
+  assert.ok(header.split('\n').some(line=>line.includes('[data-phase=queue]')&&line.includes(part)),part);
+ }
+ assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ const queue=read('styles/interface-polish/queue.css');
+ for(const asset of ['menu/rail','menu/shelf','solo/board','solo/back']){
+  assert.ok(queue.includes('/assets/art/'+asset+'.webp'),asset);
+ }
+ assert.match(queue,/#queueChassis button\[aria-pressed=true\]::after/);
+});

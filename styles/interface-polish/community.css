@@ -25,7 +25,7 @@
  #layout[data-phase=mode] #phaseTitle{display:none;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:44px;padding:5px 4px 5px 28px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
- #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:14px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong{font-size:14px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
   #recognitionMenu{margin-bottom:5px;}
 }
@@ -49,5 +49,5 @@
 #layout[data-phase=mode] #choices{grid-template-columns:repeat(12,minmax(0,1fr));}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;padding:4px;align-items:center;text-align:center;}
 #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
-#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices #queueChassis .mode-choice strong{font-size:12px;white-space:normal;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;white-space:normal;}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}

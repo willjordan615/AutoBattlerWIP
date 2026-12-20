@@ -53,15 +53,15 @@ main:has(>#layout[data-phase=start] #dungeonPreview)>#gameHud{
  --hud-bleed:0px;margin:env(safe-area-inset-top,0px) 0 0
 }
 @media(orientation:landscape) and (min-width:500px){
- main:has(>#layout[data-phase=start] #dungeonPreview)>#gameHud{
-  min-height:44px;gap:6px;border:0;color:#fff2cf;text-shadow:0 1px 3px #140905;
+ main:has(>#layout[data-phase=start] #dungeonPreview,>#layout[data-phase=queue])>#gameHud{
+  min-height:var(--corner-height,44px);gap:6px;border:0;color:#fff2cf;text-shadow:0 1px 3px #140905;
   background:linear-gradient(90deg,#100c09da,transparent 40% 60%,#100c09da)
  }
- main:has(>#layout[data-phase=start] #dungeonPreview) #guestName{
+ main:has(>#layout[data-phase=start] #dungeonPreview,>#layout[data-phase=queue]) #guestName{
   padding-left:39px;max-width:38%;min-height:36px;
   background:url("../../assets/art/menu/profile.webp?v=1") left center/34px no-repeat
  }
- main:has(>#layout[data-phase=start] #dungeonPreview) #fullscreenToggle{
+ main:has(>#layout[data-phase=start] #dungeonPreview,>#layout[data-phase=queue]) #fullscreenToggle{
   order:2;width:44px;height:40px;border:0;background:none;box-shadow:none;font-size:0;--expand-icon:"";filter:drop-shadow(0 1px 1px #261408) drop-shadow(0 0 1px #261408)
  }
 }
@@ -75,3 +75,9 @@ main:has(>#layout[data-phase=start] #dungeonPreview)>#gameHud{
   mask-composite:exclude
  }
 #fullscreenToggle[aria-pressed=true]::before{transform:scale(.72)}
+
+@media(orientation:landscape) and (min-width:500px){
+ main:has(>#layout[data-phase=queue])>#gameHud{--corner-height:0;padding:0 4px}
+ main:has(>#layout[data-phase=queue])>#gameHud #guestName{min-height:28px;background-size:27px;padding-left:31px}
+ main:has(>#layout[data-phase=queue])>#gameHud #fullscreenToggle{height:30px}
+}

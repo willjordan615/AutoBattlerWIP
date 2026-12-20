@@ -5,7 +5,7 @@
 #layout[data-phase=mode] #decision::before{border-color:var(--ui-line)}
 
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options]) #phaseInfo{color:var(--ui-muted)}
-#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled),
+#layout[data-phase=mode] #choices .mode-choice:not(:disabled),
 #layout[data-phase=start] #choices>#dungeonPreview:not(:disabled),
 #layout[data-phase=start] #choices>.chassis-choice:not(:disabled){
  background:var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;
@@ -15,17 +15,14 @@
 #layout[data-phase=start] #dungeonPreview strong{font:var(--menu-label)}
 #layout[data-phase=start] #dungeonPreview:not(:active) span{color:var(--ui-muted)}
 #layout[data-phase=start] #choices>#dungeonPreview:not(:disabled):active,
-#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active,
-#layout[data-phase=queue] #queueChassis>.mode-choice[aria-pressed=true],
-#layout[data-phase=queue] #queueReady.mode-choice[aria-pressed=true],
-#layout[data-phase=queue] #queueReady.mode-choice:not(:disabled):active{
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active{
  background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold);
  box-shadow:inset 0 1px #fff2cb88,inset 0 -2px #70552b88,0 2px 3px #10171955
 }
 #layout[data-phase=start] #dungeonPreview:active span,
-#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:active span,#layout[data-phase=queue] #queueReady:is([aria-pressed=true],:active) span{color:#30342a}
-#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):not(:active):not([aria-pressed=true]) span{color:var(--ui-muted)}
-#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:disabled{
+#layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:active span{color:#30342a}
+#layout[data-phase=mode] #choices .mode-choice:not(:disabled):not(:active):not([aria-pressed=true]) span{color:var(--ui-muted)}
+#layout[data-phase=mode] #choices .mode-choice:disabled{
  background:#232b2d;border-color:var(--ui-divider);box-shadow:none;border-radius:6px;color:#adb2a8
 }
 #layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled){
@@ -58,13 +55,13 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 .armory-page .armory-browse-tools input{border-color:var(--ui-line);border-radius:5px}
 .armory-page .armory-status{color:var(--ui-muted)}
 @media(hover:hover) and (pointer:fine){
- #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):hover,
+ #layout[data-phase=mode] #choices .mode-choice:not(:disabled):hover,
  #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):hover,
  .armory-page .armory-gear .armory-item:not(:disabled):hover{border-color:var(--ui-gold)}
 }
 
 /* Familiar tactile action feedback, with stable layout and reduced-motion support. */
-#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):active,
+#layout[data-phase=mode] #choices .mode-choice:not(:disabled):active,
 #layout[data-phase=start] #choices>.chassis-choice:not(:disabled):active,
 .armory-page .armory-tabs button:not(:disabled):active,
 .armory-page .armory-gear .armory-item:not(:disabled):active{

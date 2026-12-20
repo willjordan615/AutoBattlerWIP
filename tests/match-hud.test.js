@@ -35,3 +35,28 @@ test('online draft clock displays the server-provided remaining time',()=>{
  const {$}=fixture();paintOnlineClock({$,online:{},onlineState:{turn:0,phase:'draft',clocks:[14000,null,null,null],missed:[0]},view:'draft',onlineObserved:1000,queueChassis:'rogue',connectionMessage:'',estimatedServerTime:()=>0,queueStats:()=>'',now:()=>1500});
  assert.equal($('draftTurnClock').textContent,'13.5s');assert.equal($('clock-1').textContent,'Bot');
 });
+
+test('Quick Play keeps the selected portrait and ready vote while a pick is pending',()=>{
+ const {$,doc}=fixture();
+ const vote=$('queueReady'),row=$('queueChassis');
+ vote.append(doc.createElement(),doc.createElement());
+ for(const chassis of ['bruiser','rogue','ranged']){
+  const button=doc.createElement();
+  button.dataset.chassis=chassis;
+  row.append(button);
+ }
+ const state={$,view:'queue',online:{pendingPick:true},queueChassis:'rogue',
+  onlineState:{status:'queued',ready:true,queueCount:3,readyCount:2,queueDeadline:31000},
+  estimatedServerTime:()=>1000,queueStats:id=>'stats '+id};
+ paintOnlineClock(state);
+ assert.deepEqual(row.children.map(b=>b.attrs['aria-pressed']),['false','true','false']);
+ assert.ok(vote.disabled&&row.children.every(b=>b.disabled));
+ assert.equal(vote.children[0].textContent,'Unready');
+ assert.equal($('queueChassisStats').textContent,'stats rogue');
+ assert.match($('phaseInfo').textContent,/3\/4 players.*30s.*2\/3 ready/);
+ state.online.pendingPick=false;
+ state.onlineState.ready=false;
+ paintOnlineClock(state);
+ assert.ok(!vote.disabled&&row.children.every(b=>!b.disabled));
+ assert.equal(vote.children[0].textContent,'Ready');
+});

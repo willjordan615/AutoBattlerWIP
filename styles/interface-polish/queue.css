@@ -12,25 +12,6 @@
 #arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
 @media(orientation:landscape) and (max-height:540px){.arena-host-banner{padding:4px 8px}}
 
-/* Queue keeps the courtyard and the familiar beveled menu controls. */
-#layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
-#layout[data-phase=queue] #phaseInfo{margin:0 0 5px;font:500 12px/1.25 var(--heading);white-space:normal}
-#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-#queueChassis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){
- position:relative;min-width:0;min-height:44px;margin:0;padding:4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
- text-align:center;
-}
-#layout[data-phase=queue] .queue-chassis-choice::before{content:"";position:static;transform:none;display:block;width:43px;height:47px;background:var(--portrait) center/contain no-repeat;mask:none;-webkit-mask:none}
-#layout[data-phase=queue] .queue-actions .mode-choice::before{display:none}
-#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave):focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
-#layout[data-phase=queue] .queue-chassis-choice[aria-pressed=true]:disabled{border-color:var(--ui-gold)}
-#layout[data-phase=queue] :is(.queue-chassis-choice,#queueLeave) span{display:none}
-#queueChassisStats{min-height:2.6em;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ui-muted);font:500 12px/1.3 var(--heading)}
-.queue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.1;text-align:center}
-#layout[data-phase=queue] #restart{display:none!important}
-#layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
 /* A shared, responsive dock is independent of the number/height of controls.
    Both phases therefore fit the arena into exactly the same rectangle. */
 @media(orientation:portrait), (orientation:landscape) and (max-width:499px){
@@ -42,12 +23,6 @@
  #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 min(34vw,330px);min-width:0;max-width:min(34vw,330px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
 }
-#layout[data-phase=queue] #phaseTitle{display:none}
-#layout[data-phase=queue] #phaseInfo{min-height:1.25em}
-#layout[data-phase=queue] .queue-chassis-choice{min-height:68px}
-#layout[data-phase=queue] #queueChassisStats{min-height:2.6em}
-@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] :is(#queueReady,#queueLeave){min-height:39px}#layout[data-phase=queue] .queue-chassis-choice{min-height:60px}#layout[data-phase=queue] .queue-chassis-choice::before{width:37px;height:40px}#queueChassisStats{font-size:11px}}
-
 /* Menu notices must not participate in the persistent arena's layout. */
 main:has(>#layout:is([data-phase=mode],[data-phase=queue])){position:relative;overflow-anchor:none}
 main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>:is(#graphicsLoading,#connectionNotice):not([hidden]){position:absolute;z-index:10;top:38px;left:8px;right:8px;margin:0 auto;max-width:460px;pointer-events:none}
@@ -69,4 +44,87 @@ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
 }
 @media(prefers-reduced-motion:reduce){
  #layout[data-phase=queue] :is(#phaseInfo,#choices){animation:none!important}
+}
+
+/* Matchmaking shares the courtyard rail. Keep the ticker and clock outside
+   the flexible portrait row so a vote never moves the action buttons. */
+#layout[data-phase=queue]>#decision{
+ display:flex;flex-direction:column;gap:0;padding:0 4px 3px;border:0;box-shadow:none;
+ background:#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top/100% 100% no-repeat;
+ color:#fff0ca;text-shadow:0 2px 2px #160a05
+}
+#layout[data-phase=queue] #phaseTitle,#layout[data-phase=queue] #restart{display:none!important}
+#layout[data-phase=queue] #recognitionMenu{margin:0;padding:0 13%;flex:none}
+#layout[data-phase=queue] #achievementTicker{background:transparent;color:inherit}
+#layout[data-phase=queue] #phaseInfo,#layout[data-phase=queue] #queueChassisStats{
+ margin:0;padding:1px 3px;display:flex;align-items:center;justify-content:center;flex:none;
+ text-align:center;text-wrap:balance;white-space:normal;overflow-wrap:anywhere;
+ font:600 12px/1.2 system-ui,sans-serif;color:#fff2d6;min-height:32px
+}
+#layout[data-phase=queue] #phaseInfo{padding-inline:11%;color:#ffdf91}
+#layout[data-phase=queue] #choices{
+ display:flex;flex-direction:column;flex:1 0 auto;gap:0;margin:0;padding:0;max-height:none;overflow:visible
+}
+#queueChassis{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center/100% 100% no-repeat;
+ flex:1 0 64px;padding:0 3%;min-height:64px
+}
+#layout[data-phase=queue] #choices :where(.mode-choice){
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-width:0;min-height:0;padding:0;margin:0;gap:1px;border:0;background:none;box-shadow:none;
+ color:#fff0ca;text-align:center;text-shadow:0 2px 1px #160905,0 0 3px #160905
+}
+#layout[data-phase=queue] #choices :where(.mode-choice) strong{
+ font:bold clamp(14px,4vw,18px)/1.08 Georgia,serif;color:inherit;text-shadow:inherit;align-self:center
+}
+#layout[data-phase=queue] #queueChassis button::before{
+ content:"";position:static;display:block;transform:none;margin:0;flex:1 1 0;
+ width:90%;min-height:38px;max-height:92px;mask:none;border:0;box-shadow:none;
+ background:var(--portrait) center bottom/contain no-repeat
+}
+#layout[data-phase=queue] #queueChassis button{padding-bottom:6px}
+#layout[data-phase=queue] #choices #queueChassis button[aria-pressed=true]{
+ color:#ffdd71;background:radial-gradient(ellipse at center,#ffbe405c,transparent 71%);opacity:1
+}
+#layout[data-phase=queue] #queueChassis button[aria-pressed=true]::after{
+ content:"";position:absolute;bottom:1px;width:58%;height:3px;background:#ffd465;
+ clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)
+}
+#layout[data-phase=queue] .queue-actions{
+ display:grid;grid-template-columns:58fr 42fr;flex:none;min-height:clamp(54px,8dvh,72px)
+}
+#layout[data-phase=queue] #queueReady{
+ padding:8px 12px;isolation:isolate;white-space:normal
+}
+#layout[data-phase=queue] #queueReady::before{
+ content:"";position:absolute;inset:0;width:auto;height:auto;transform:none;mask:none;z-index:-1;
+ background:none;border:solid transparent;border-width:10px 20px;
+ border-image:url("../../assets/art/solo/board.webp?v=1") 40 92 fill / 10px 20px stretch
+}
+#layout[data-phase=queue] #queueReady[aria-pressed=true]{color:#ffe077}
+#layout[data-phase=queue] #queueReady[aria-pressed=true]::before{filter:brightness(1.35)}
+#layout[data-phase=queue] #queueReady span{font:500 11px/1.1 system-ui;color:#fff1d8;margin:0}
+#layout[data-phase=queue] #queueLeave{flex-direction:row;gap:5px;white-space:normal}
+#layout[data-phase=queue] #queueLeave::before{
+ content:"";display:block;position:static;transform:none;width:24px;height:22px;mask:none;
+ background:url("../../assets/art/solo/back.webp?v=1") center/contain no-repeat
+}
+#layout[data-phase=queue] :is(#queueChassis button,#queueLeave) span{display:none}
+#layout[data-phase=queue] #choices button:focus-visible{outline:2px solid #ffda77;outline-offset:-2px}
+#layout[data-phase=queue] #choices button:disabled{opacity:.7}
+#layout[data-phase=queue] #choices button:enabled:active{transform:translateY(2px)}
+@media(orientation:portrait),(max-width:499px){
+ #layout[data-phase=queue]{isolation:isolate}
+ #layout[data-phase=queue]::after{
+  content:"";position:absolute;inset:auto -14px -20px;z-index:-1;pointer-events:none;
+  height:calc(var(--menu-dock-block) + 24px + max(4px,env(safe-area-inset-bottom)));
+  background:#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top/100% 100% no-repeat
+ }
+ #layout[data-phase=queue]>#decision{background:none}
+}
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=queue]>#decision{height:100%}
+ #layout[data-phase=queue] .queue-actions{grid-template-columns:1fr;grid-template-rows:auto 40px}
+ #layout[data-phase=queue] #queueChassis button strong{font-size:13px}
 }
