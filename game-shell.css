@@ -33,9 +33,7 @@ main:has(>#layout[data-phase])>#gameHud{
  }
  main:has(>#layout[data-phase=fight]){background:transparent}
  main:has(>#layout[data-phase=fight])>#gameHud{
-  background:var(--hud-plate);border-bottom:1px solid var(--hud-edge);
-  padding:5px 9px;color:#d5ceba
- }
+  padding:5px 9px}
  #layout[data-phase=fight]{isolation:isolate;column-gap:6px}
  /* A single carved information rail, instead of nested website cards. */
  #layout[data-phase=fight]::before{
@@ -45,10 +43,10 @@ main:has(>#layout[data-phase])>#gameHud{
   box-shadow:none
  }
  #layout[data-phase=fight] .battle-head{
-  margin:0 1px;padding:8px 10px;color:#e6d5ad;
+  margin:0 1px;padding:8px 10px;
   border-bottom:1px solid var(--hud-separator);background:transparent
  }
- #layout[data-phase=fight] .round-playback #timer{font-size:16px;color:#f0e7d5}
+
  #layout[data-phase=fight]>#decision{
   border:0;border-bottom:1px solid var(--hud-separator);border-radius:0;box-shadow:none;
   background:transparent;padding:8px 10px
@@ -57,7 +55,7 @@ main:has(>#layout[data-phase])>#gameHud{
   border:0;background:transparent;border-radius:0;box-shadow:none;
   padding:4px 10px
  }
- #layout[data-phase=fight] #fighterInfo>summary{color:#e1cb98}
+
  #layout[data-phase=fight] #arenaSurface{
   box-shadow:0 0 0 1px #94866a,0 0 0 3px #232a28
  }
@@ -102,8 +100,7 @@ main:has(>#layout[data-phase])>#gameHud{
  font-weight:400;line-height:1.2
 }
 #layout[data-phase=fight] #squad>button.fighter[aria-pressed=true]{
- outline:1px solid #e5c990;outline-offset:-1px;background:#373e33
-}
+ outline:1px solid #e5c990;outline-offset:-1px}
 
 @media (min-width:1101px) and (orientation:landscape) and (max-height:600px){
  #layout[data-phase=fight] #fighterInfo[open]{background:#232b30;border:1px solid var(--line);box-shadow:0 2px 12px #0006}
@@ -144,8 +141,8 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=draft] #choices>.draft-card .draft-owner{font-size:12px}
  #layout[data-phase=draft] #squad{padding:4px 0 9px;border-bottom:1px solid var(--line);gap:5px}
  #layout[data-phase=draft] #squad>strong{font-size:14px}
- #layout[data-phase=draft] #squad>.fighter{background:transparent;border:0;min-height:70px;flex-direction:column}
- #layout[data-phase=draft] #squad>.fighter::before{position:static;display:block;width:42px;height:48px;margin:0 auto 3px}
+ #layout[data-phase=draft] #squad>.fighter{background:transparent;border:0}
+
  #layout[data-phase=draft] #squad>.fighter .fighter-name{font-size:12px}
  #layout[data-phase=draft] #draftSelection{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px}
  #layout[data-phase=draft] #draftSelection[hidden]{display:none}
@@ -163,8 +160,7 @@ main:has(>#layout[data-phase])>#gameHud{
 /* The final battlefield stays fitted while optional round reports scroll in
    their own panes. Essential round actions have their own non-scrolling row. */
 @media (min-width:1101px) and (min-height:650px) and (orientation:landscape){
- main:has(>#layout[data-phase=results]){
-  height:100vh;height:100dvh;max-width:none;display:grid;
+ main:has(>#layout[data-phase=results]){height:100dvh;max-width:none;display:grid;
   grid-template-rows:auto auto minmax(0,1fr);gap:0;
   padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
   container-type:size
@@ -185,9 +181,7 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=results]>#battlePanel{
   grid-column:1;grid-row:1/-1;display:grid;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 36px;
-  min-width:0;min-height:0;position:relative;padding:4px;gap:2px;
-  background:transparent;box-shadow:none;border:0
- }
+  min-width:0;min-height:0;position:relative;padding:4px;gap:2px}
  #layout[data-phase=results] #arenaStage{display:grid;place-items:center;container-type:size;min-width:0;min-height:0;width:100%;height:100%}
  #layout[data-phase=results] #arenaSurface{display:block;width:min(100cqw,calc(100cqh*720/520));min-width:0}
  #layout[data-phase=results] #arenaSurface:has(#arena[data-wall=true]){width:min(100cqw,calc(100cqh*720/632))}
@@ -247,7 +241,7 @@ main:has(>#layout[data-phase])>#gameHud{
  main:has(>#layout[data-phase=draft])>#connectionNotice{grid-row:2;max-height:10dvh;overflow:auto}
  main:has(>#layout[data-phase=draft])>#graphicsLoading{display:none}
  #layout[data-phase=draft]{grid-row:3;height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
- #layout[data-phase=draft]>#decision{min-height:0;align-self:stretch;gap:5px 14px;padding:12px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+ #layout[data-phase=draft]>#decision{min-height:0;align-self:stretch;gap:5px 14px;padding:12px}
  #layout[data-phase=draft] #draftSelection{min-height:0;align-self:stretch;grid-template-rows:auto minmax(0,auto);overflow:auto;overscroll-behavior:contain;gap:4px}
  #layout[data-phase=draft] .draft-desktop-detail{max-height:12dvh}
  #layout[data-phase=draft] #squad{padding:2px 0 4px}
@@ -332,7 +326,7 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=fight] #fighterInfo{display:none!important}
  #layout[data-phase=fight] #portraitFighters:not([hidden]){
   grid-row:3;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;
-  padding:5px 3px 3px;border-top:1px solid var(--line);overflow:hidden;
+  padding:5px 3px 3px;overflow:hidden;
  }
  .portrait-team-roster{display:grid;gap:4px;min-width:0;flex:0 1 auto;max-height:62%;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin}
  .portrait-team-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px;align-items:center;min-width:0}
@@ -442,8 +436,7 @@ main:has(>#layout[data-phase])>#gameHud{
 }
 #layout[data-phase=draft] #squadDock>#squad{position:relative;z-index:1}
 #layout[data-phase=draft] #draftScene{
- display:flex;justify-content:center;align-items:center;min-width:0;
- background:#282f2a;border:1px solid #817453;border-radius:4px;
+ display:flex;justify-content:center;align-items:center;min-width:0;border:1px solid #817453;border-radius:4px;
  overflow:hidden;flex:none
 }
 #layout[data-phase=draft] #draftScene #arenaStage,
@@ -465,8 +458,7 @@ main:has(>#layout[data-phase])>#gameHud{
     remain in front, and the transparent backing cannot intercept taps. */
  #layout[data-phase=draft] #draftScene{
   position:absolute;inset:0;z-index:0;opacity:.48;pointer-events:none;
-  border:0;background:transparent
- }
+  border:0}
  #layout[data-phase=draft] #draftScene #arena{
   width:100%;max-width:100%;max-height:100%;height:100%;object-fit:contain
  }
@@ -502,7 +494,7 @@ main:has(>#layout[data-phase])>#gameHud{
    in a bounded dock; expanding the breakdown must not resize the court. */
 #layout[data-phase=results] #arenaHeading{
  display:flex;flex-direction:column;align-items:stretch;gap:2px;
- padding:4px 8px;background:var(--scene-overlay);border-bottom:1px solid var(--scene-edge)
+ padding:4px 8px;border-bottom:1px solid var(--scene-edge)
 }
 #layout[data-phase=results] #arenaHeading>h2,
 #layout[data-phase=results] #arenaHeading>.round-playback{display:none}
@@ -519,7 +511,7 @@ main:has(>#layout[data-phase])>#gameHud{
 #layout[data-phase=results] #arenaStage{position:relative}
 @media(orientation:portrait) and (max-width:1100px) and (min-height:520px){
  main:has(>#layout[data-phase=results]){
-  width:100%;max-width:none;min-width:0;height:100vh;height:100dvh;display:grid;
+  width:100%;max-width:none;min-width:0;height:100dvh;display:grid;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
   gap:0;overflow:hidden;
   padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))
@@ -612,7 +604,6 @@ main:has(>#layout[data-phase])>#gameHud{
  #layout[data-phase=fight][data-combat-tray=closed] .round-playback{min-width:0;max-width:100%;flex-wrap:wrap}
 }
 
-
 /* Combat HUD finish: one material family for screen-space controls, rail,
    roster and inspector. Preserve all measured slots and camera geometry. */
 main:has(>#layout[data-phase=fight])>#gameHud{
@@ -629,8 +620,7 @@ main:has(>#layout[data-phase=fight])>#gameHud{
 }
 #layout[data-phase=fight] :is(#combatTrayToggle,#cameraToggle,.round-playback #speed,.portrait-clear-fighter){
  background:var(--hud-control);border:1px solid var(--hud-edge);
- color:var(--hud-ink);border-radius:5px;box-shadow:inset 0 1px #ffffff0b
-}
+ color:var(--hud-ink);border-radius:5px}
 #layout[data-phase=fight] #combatTrayToggle::before{
  content:"";display:block;width:14px;height:12px;flex:none;
  border:1px solid currentColor;border-radius:2px;
@@ -677,7 +667,7 @@ main:has(>#layout[data-phase=fight])>#gameHud{
 #layout[data-phase=fight] #inspector .inspector-line span{color:var(--hud-muted)}
 @media(orientation:portrait) and (max-width:1100px){
  #layout[data-phase=fight] .battle-head{background:var(--hud-plate)}
- #layout[data-phase=fight] .round-playback{flex:1;justify-content:flex-end}
+ #layout[data-phase=fight] .round-playback{flex:1}
  #layout[data-phase=fight] #portraitFighters:not([hidden]){
   background:var(--hud-dock);border-top:1px solid var(--hud-edge)
  }
@@ -770,15 +760,13 @@ main:has(>#layout[data-phase=fight])>#gameHud{
 #layout[data-phase=fight] .combat-event-message{overflow-wrap:anywhere}
 #layout[data-phase=fight] .combat-event-empty{color:var(--hud-muted);font-size:11px}
 #layout[data-phase=fight] .portrait-team-row[data-local=true] .portrait-team-name{
- font-weight:800;text-shadow:0 0 5px #64b3ff40
-}
+ font-weight:800}
 #layout[data-phase=fight][data-event-tray=open] .portrait-event-list{
  opacity:.6
 }
 @media(prefers-reduced-motion:reduce){
  #layout[data-phase=fight] #combatEventTray{animation:none}
 }
-
 
 /* Landscape and desktop already have a dedicated information rail. Place the
    event stream in that spare space, never over the fitted battlefield. */
@@ -834,7 +822,6 @@ main:has(>#layout[data-phase=fight])>#gameHud{
  #layout[data-phase=fight] .portrait-team-roster[data-compact=true]{max-height:70%}
 }
 #combatEventTray[data-static=true]{animation:none!important}
-
 
 /* Carry the HUD's material language into the preparation and results scene.
    The contested card art, controls and authoritative results remain intact. */

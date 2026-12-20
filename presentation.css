@@ -1,5 +1,5 @@
 /* Presentation 5.0.1 — original engraved forms; no engine or layout geometry changes. */
-:root{color-scheme:dark;--ink:#171c20;--panel:#232b30;--paper:#eee5d3;--muted:#bcbcb0;--brass:#bda574;--line:#555447;--inset:#1d2428;--heading:Georgia,"Times New Roman",serif;font-family:system-ui,-apple-system,sans-serif;background:var(--ink);color:var(--paper)}
+:root{color-scheme:dark;--ink:#171c20;--panel:#232b30;--paper:#eee5d3;--muted:#bcbcb0;--brass:#bda574;--line:#555447;--inset:#1d2428;font-family:system-ui,-apple-system,sans-serif;background:var(--ink);color:var(--paper)}
 body{background:radial-gradient(ellipse at 50% 0,#30393b 0,transparent 560px),var(--ink)}
 main{padding:12px;max-width:1240px}
 header{padding:9px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -15,7 +15,7 @@ button,select,.option-content input:not([type=checkbox]):not([type=range]){backg
 button:not(.secondary){background:#bda574;border-color:#d9c18e;color:#171c20;font-weight:700}
 button:focus-visible,select:focus-visible,.choice:focus-visible,summary:focus-visible{outline:2px solid #f5dba3;outline-offset:3px}
 button.secondary{min-height:44px}
-#restart{min-height:44px;color:var(--muted)}
+#restart{min-height:44px}
 #advance{min-height:48px;margin-top:12px;letter-spacing:.02em}
 #choices{gap:8px}
 #choices>.draft-card,#choices>.chassis-choice,.layout[data-phase=mode] .mode-choice{--glyph:none;position:relative;min-height:86px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:10px;gap:3px;border-radius:4px;border:1px solid #6b6453;background:#293236;color:var(--paper);box-shadow:inset 0 0 0 2px #192025;transition:border-color .12s,background .12s}
@@ -31,23 +31,21 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 #choices>button.draft-card.claimed:disabled::before,#choices>button.draft-card.unavailable:disabled::before{opacity:.4}
 #choices>button.draft-card .draft-owner{font-size:11px;font-weight:700;order:4}
 #choices>.draft-card.squad-full{border-style:dashed}
-.draft-detail{background:#20292c;border-color:#817251;border-radius:4px}
-.draft-detail strong{color:#e4c88c;font-family:var(--heading);font-size:17px}
-.draft-detail p{color:var(--paper)}
-.layout[data-phase=mode] #decision{max-width:420px;margin:12px auto 0;padding:0 15px 18px;background:#21292d;border-color:#8b7958;border-radius:5px}
-.layout[data-phase=mode] #decision::before{content:"";display:block;height:clamp(145px,30vh,235px);margin:0 -15px 14px;background:url("./assets/art/keep.svg") center/cover no-repeat;border-bottom:1px solid #8b7958}
-.layout[data-phase=mode] #phaseTitle{font-size:31px;color:var(--paper);line-height:1.1}
-.layout[data-phase=mode] #phaseInfo{font-size:13px;margin:6px 0 18px}
+
+.layout[data-phase=mode] #decision{max-width:420px;margin:12px auto 0;background:#21292d;border-color:#8b7958;border-radius:5px}
+.layout[data-phase=mode] #decision::before{content:"";display:block;background:url("./assets/art/keep.svg") center/cover no-repeat;border-bottom:1px solid #8b7958}
+.layout[data-phase=mode] #phaseTitle{color:var(--paper);line-height:1.1}
+
 .layout[data-phase=mode] .mode-choice{min-height:59px;padding:10px 12px 10px 47px;justify-content:center;text-align:left}
 .layout[data-phase=mode] .mode-choice::before{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 .layout[data-phase=mode] .mode-choice strong{font-family:var(--heading);font-size:19px;line-height:1.15;font-weight:600}
 .layout[data-phase=mode] .mode-choice span{color:#d1cbbd;line-height:1.3;font-size:12px;margin-top:2px}
-.layout[data-phase=mode] .mode-choice:disabled{background:#23292b;color:#93968d;border-color:#484b45;box-shadow:none}
+.layout[data-phase=mode] .mode-choice:disabled{color:#93968d}
 .layout[data-phase=mode] .mode-choice:disabled span{color:#93968d}
 .layout[data-phase=mode] .mode-choice:disabled::before{opacity:.45}
 .layout[data-phase=start] #choices{grid-template-columns:1fr}
-#choices>.chassis-choice{min-height:82px;padding:12px 12px 12px 58px;justify-content:center}
-#choices>.chassis-choice::before{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:32px;height:32px}
+#choices>.chassis-choice{padding:12px 12px 12px 58px;justify-content:center}
+#choices>.chassis-choice::before{position:absolute;top:50%;transform:translateY(-50%)}
 #standings{gap:6px}
 .stand{background:#20272b;border-radius:3px;border-left:1px solid #41483f;border-right:1px solid #41483f;border-bottom:1px solid #41483f;padding:7px 4px;min-width:0}
 #standings .stand>span:first-child{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.2}
@@ -56,20 +54,19 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .battle-head h2{color:var(--paper)}
 #arena{border:1px solid #91805e;border-radius:3px;background:#272e30;aspect-ratio:720/520}
 
-
 .inspector{background:transparent;box-shadow:none}
 .inspector h3,.round-summary>strong{color:var(--brass)}
 .inspector-line,.placement-row,.round-stat,.fighter,.draft-history-row,#log div{border-color:#43463f}
 .inspector-line span,.round-stat span,.fighter-upgrades,#squad{color:#c7c3b5}
 #squad{border-color:var(--line)}
 .fighter{position:relative;padding:8px 0 8px 34px}
-.fighter::before{position:absolute;top:8px;left:1px;width:24px;height:24px}
+.fighter::before{position:absolute;left:1px}
 .fighter-name{color:var(--paper)}
 .utility-slot,.option-group,.match-metric{background:#1d2528;border-color:#55574c;color:var(--paper);border-radius:4px}
 .utility-slot.empty,.slot-label{color:#b4b2a7}
 .match-metric strong{color:var(--paper);font-family:var(--heading)}
 .match-metric span{color:var(--muted)}
-.layout[data-phase=over] #resultHeadline{position:relative;text-align:center;padding:24px 8px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#37342c,transparent)}
+.layout[data-phase=over] #resultHeadline{position:relative;text-align:center;border-bottom:1px solid var(--line)}
 .layout[data-phase=over] #resultHeadline::before{content:"";display:block;margin:0 auto 8px;width:42px;height:42px;background:var(--brass);mask:var(--result-glyph) center/contain no-repeat;-webkit-mask:var(--result-glyph) center/contain no-repeat}
 #resultHeadline>strong{color:#ead7a9;font-size:30px;font-weight:600}
 .match-actions button{background:#303a3b;color:var(--paper);border-color:#9d8961}
@@ -79,7 +76,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .layout[data-phase=fight] #choices>.draft-card::before{width:18px;height:18px}
 .layout[data-phase=fight] #choices>.draft-card strong{font-size:13px}
 .layout[data-phase=fight] #choices>.draft-card .card-kind{display:none}
-@media(max-width:700px){main{padding:8px}header{padding:6px 2px 9px;margin-bottom:8px}h1{font-size:23px}.panel{padding:10px}.battle{padding:6px}.layout{gap:8px}#choices>.draft-card{padding:9px;min-height:100px}#choices>.draft-card strong{font-size:15px}.layout[data-phase=mode] #decision{margin-top:5px}.layout[data-phase=mode] #decision::before{height:clamp(140px,25vh,205px)}.standings-panel{padding:6px}.layout[data-phase=fight] #decision{padding:8px}.layout[data-phase=fight] #choices>.draft-card{min-height:44px;padding:6px}.match-actions{gap:7px}}
+@media(max-width:700px){main{padding:8px}header{padding:6px 2px 9px;margin-bottom:8px}h1{font-size:23px}.panel{padding:10px}.battle{padding:6px}.layout{gap:8px}#choices>.draft-card{padding:9px;min-height:100px}#choices>.draft-card strong{font-size:15px}.layout[data-phase=mode] #decision{margin-top:5px}.standings-panel{padding:6px}.layout[data-phase=fight] #decision{padding:8px}.layout[data-phase=fight] #choices>.draft-card{min-height:44px;padding:6px}.match-actions{gap:7px}}
 @media(max-width:360px){#choices>.draft-card>span:not(.draft-owner){font-size:11px}#choices>.draft-card strong{font-size:14px}.stand{padding:6px 2px}.layout[data-phase=mode] .mode-choice{min-height:55px}}
 @media(prefers-reduced-motion:reduce){#choices>.draft-card,#choices>.chassis-choice,.mode-choice{transition:none}}
 
@@ -123,24 +120,23 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 #choices>.draft-card[data-art="morphology"],#choices>.chassis-choice[data-art="morphology"],.layout[data-phase=mode] .mode-choice[data-art="morphology"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203h7%20M3%203v7%20M21%2021h-7%20M21%2021v-7%20M3%203l7%207%20M21%2021l-7-7%22%2F%3E%3C%2Fsvg%3E")}
 #choices>.draft-card[data-art="unit"],#choices>.chassis-choice[data-art="unit"],.layout[data-phase=mode] .mode-choice[data-art="unit"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203a4%204%200%201%200%200%208%204%204%200%200%200%200-8Z%20M4%2021v-3q0-5%208-5t8%205v3Z%22%2F%3E%3C%2Fsvg%3E")}
 /* 5.0.2: courtyard surfaces, matched miniature portraits, and compact combat squad. */
-:root{--surface-grain:url("./assets/art/grain.svg?v=2026-11-28-miniatures-505")}
+
 .panel,.battle,.option-group,.match-metric{background-image:var(--surface-grain)}
 #choices>.draft-card,#choices>.chassis-choice,.layout[data-phase=mode] .mode-choice{background-image:var(--surface-grain)}
 .layout[data-phase=mode] #decision{background-image:var(--surface-grain)}
 #choices>.chassis-choice::before,.fighter::before{background:var(--portrait) center/cover no-repeat;mask:none;-webkit-mask:none;border:1px solid #827554;border-radius:3px}
-#choices>.chassis-choice{padding-left:83px;min-height:90px}
-#choices>.chassis-choice::before{width:58px;height:66px;left:12px}
+
 .fighter{padding-left:54px;min-height:60px}
 .fighter::before{width:44px;height:49px;top:6px}
 .layout[data-phase=fight] #decision{display:flex;flex-direction:column}
 .layout[data-phase=fight] #decision #squad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;order:-1;border:0;margin:0 0 8px;padding:0}
 .layout[data-phase=fight] #squad>strong{grid-column:1/-1;font-family:var(--heading);font-size:14px;letter-spacing:.035em}
 .layout[data-phase=fight] #squad>.fighter{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-end;padding:5px 3px;min-height:84px;border:1px solid #625e4b;background:#20292b;border-radius:4px;overflow:hidden}
-.layout[data-phase=fight] #squad>.fighter::before{position:static;display:block;width:44px;height:49px;margin:0 auto 4px}
+.layout[data-phase=fight] #squad>.fighter::before{position:static;display:block;margin:0 auto 4px}
 .layout[data-phase=fight] #squad>.fighter .fighter-name{font-family:var(--heading);font-size:12px;overflow-wrap:anywhere}
 .layout[data-phase=fight] #squad>.fighter .fighter-slots,.layout[data-phase=fight] #squad>.fighter .fighter-upgrades{display:none}
 .layout[data-phase=fight] #choices{order:1}
-@media(max-width:360px){#choices>.chassis-choice{padding-left:73px}#choices>.chassis-choice::before{width:49px;height:56px}}
+
 [data-art="bruiser"]{--portrait:var(--portrait-bruiser,url("./assets/art/bruiser.svg?v=2026-11-28-miniatures-505"))}
 [data-art="rogue"]{--portrait:var(--portrait-rogue,url("./assets/art/rogue.svg?v=2026-11-28-miniatures-505"))}
 [data-art="ranged"]{--portrait:var(--portrait-ranged,url("./assets/art/ranged.svg?v=2026-11-28-miniatures-505"))}
@@ -195,7 +191,6 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 /* Illustrated rear wall adds 112 world pixels of decorative headroom. */
 #arena[data-wall=true]{aspect-ratio:720/632}
 
-
 /* Compact draft board: summaries stay on the board, full descriptions on demand. */
 #draftSelection[hidden]{display:none}
 #draftInfoDialog{max-width:min(440px,92vw);max-height:86dvh;overflow:auto;color:var(--paper);background:#222b30;border:1px solid #a28a61;border-radius:6px;padding:16px;box-shadow:0 12px 50px #0009}
@@ -213,11 +208,11 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 #layout[data-phase=draft] #choices>.draft-card .card-kind{grid-area:kind;font-size:9px;line-height:1.1;letter-spacing:.04em}
 #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){grid-area:summary;font-size:11px;line-height:1.2;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #layout[data-phase=draft] #choices>.draft-card .draft-owner{grid-area:owner;position:static;display:block;max-width:100%;text-overflow:ellipsis;overflow:hidden;font-size:10px;line-height:1.1;margin:1px 0 0;padding:0;border:0;background:none;white-space:nowrap}
-#layout[data-phase=draft] #choices>.draft-card.selected:not(.claimed):not(.unavailable){box-shadow:inset 0 0 0 1px #e1c58b;border-color:#f3d69c}
-#layout[data-phase=draft] #squad{grid-area:squad;display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:0;padding:0;border:0;min-width:0}
+
+#layout[data-phase=draft] #squad{grid-area:squad;flex-wrap:wrap;align-items:center;margin:0;padding:0;border:0;min-width:0}
 #layout[data-phase=draft] #squad>strong{flex:1;font-size:12px;white-space:nowrap}
 #layout[data-phase=draft] #squad .draft-squad-more{font-size:11px;padding:3px 6px;min-height:28px}
-#layout[data-phase=draft] #squad>.fighter{flex:1 1 28%;min-width:0;padding:4px;border:1px solid #55574c;border-radius:3px;background:#222b30;text-align:center}
+#layout[data-phase=draft] #squad>.fighter{flex:1 1 28%;min-width:0;border:1px solid #55574c;border-radius:3px;background:#222b30;text-align:center}
 #layout[data-phase=draft] #squad>.fighter::before,#layout[data-phase=draft] #squad .fighter-upgrades,#layout[data-phase=draft] #squad .fighter-slots{display:none}
 #layout[data-phase=draft] #squad>.fighter .fighter-name{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
 #layout[data-phase=draft] #draftSelection{grid-area:selection;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
@@ -243,16 +238,16 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
  #layout[data-phase=draft] #standings .stand>span:first-child{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
  #layout[data-phase=draft] .match-hp-bar{grid-column:1/-1;height:4px}
  #layout[data-phase=draft] .draft-clock{font-size:10px}
- #layout[data-phase=draft]>#decision{grid-column:1/-1;grid-row:2}
+
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
- #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(158px,29%);grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip";gap:3px 6px;padding:6px}
+ #layout[data-phase=draft] #decision{grid-template-columns:minmax(0,1fr) minmax(158px,29%);padding:6px}
  #layout[data-phase=draft] #choices{grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch;grid-auto-rows:1fr}
  #layout[data-phase=draft] #phaseTitle{font-size:15px}#layout[data-phase=draft] #phaseInfo{font-size:11px}
- #layout[data-phase=draft] #squad>.fighter{flex-basis:26%;padding:3px 1px}
- #layout[data-phase=draft] #squad>strong{font-size:10px}#layout[data-phase=draft] #squad .draft-squad-more{font-size:10px;min-height:25px}
- #layout[data-phase=draft] #draftSelection select{flex-basis:100%;min-height:31px;padding:3px}
- #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{min-height:34px;padding:4px}
+ #layout[data-phase=draft] #squad>.fighter{flex-basis:26%}
+ #layout[data-phase=draft] #squad .draft-squad-more{font-size:10px;min-height:25px}
+ #layout[data-phase=draft] #draftSelection select{flex-basis:100%;padding:3px}
+ #layout[data-phase=draft] #advance,#layout[data-phase=draft] #skipDraft{padding:4px}
  #layout[data-phase=draft] #restart{min-height:22px}
 }
 /* On very short viewports allow natural page overflow instead of clipping controls. */
@@ -269,7 +264,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .hud-connection{margin-left:auto;display:flex;gap:7px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 #hudLatency{color:#c7c3b5}#hudServer{color:#c4bcaa}#hudServer::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:1px}
 #hudServer[data-state=online]{color:#9bd0ae}#hudServer[data-state=reconnecting],#hudServer[data-state=checking]{color:#d9ba78}#hudServer[data-state=unavailable]{color:#e5a6a2}
-@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){main:has(>#layout[data-phase=fight])>#gameHud{grid-row:1;margin-bottom:2px;min-height:22px}}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){main:has(>#layout[data-phase=fight])>#gameHud{min-height:22px}}
 
 /* Phase isolation: drafting never shows the idle battle canvas; combat owns
    the arena and player HP, in both orientations. */
@@ -290,10 +285,9 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 @media (orientation:portrait) and (max-width:1100px){
  #layout[data-phase=fight]{display:flex;flex-direction:column;gap:4px}
  #layout[data-phase=fight]>.standings-panel{order:0;padding:4px}
- #layout[data-phase=fight]>#battlePanel{order:1;width:100%;padding:4px}
+ #layout[data-phase=fight]>#battlePanel{order:1;padding:4px}
  #layout[data-phase=fight] .battle-head{padding:2px 4px 5px}
  #layout[data-phase=fight] .battle-head h2{font-size:16px}
-
 
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
@@ -343,7 +337,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
    Draft cards retain their original category backgrounds and icon placement. */
 .has-module-glyph{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .has-module-glyph::before{content:"";display:inline-block;flex:none;width:15px;height:15px;background:var(--brass);mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat;pointer-events:none}
-.module-chip{font-size:11px;line-height:1.3;color:#ddd5c3;max-width:100%;overflow-wrap:anywhere}
+.module-chip{font-size:11px;line-height:1.3;color:var(--module-ink);max-width:100%;overflow-wrap:anywhere}
 .inspector-module-list{display:flex;flex-wrap:wrap;gap:5px 9px;margin:4px 0 8px}
 
 /* Draft acknowledgment: local selection and confirmed ownership, no suggested targets. */
@@ -365,7 +359,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 .armory-header{margin:0 0 12px;align-items:center}
 .armory-header h1{font-family:var(--heading);font-size:29px;margin:0}
 .armory-header p{margin:3px 0 0}
-.armory-back{color:var(--brass);font-size:13px;text-decoration:none;padding:10px 0 10px 8px}
+.armory-back{color:var(--brass);font-size:13px}
 #choices.armory-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
 #choices.armory-roles>.chassis-choice{min-height:106px;align-items:center;justify-content:flex-end;text-align:center;padding:70px 4px 8px;margin:0;width:100%}
 #choices.armory-roles>.chassis-choice::before{top:5px;left:50%;transform:translateX(-50%);width:62px;height:62px;border:0;background-color:transparent}
@@ -425,29 +419,20 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
    Only the sidebar scrolls. Fit the entire untransformed canvas, including the
    illustrated rear wall, within the available height and width. */
 @media (min-width:1101px), (orientation:landscape) and (min-width:500px){
- main:has(>#layout[data-phase=fight]){
-  max-width:none;height:100vh;height:100dvh;display:grid;
-  grid-template-rows:auto auto minmax(0,1fr);gap:0;overflow:hidden;
-  padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))
- }
- main:has(>#layout[data-phase=fight])>#gameHud{grid-row:1;margin:0 0 5px}
- main:has(>#layout[data-phase=fight])>#graphicsLoading{display:none}
- main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:2;margin:0 0 4px;max-height:15vh;overflow:auto}
- #layout[data-phase=fight]{
-  grid-row:3;display:grid;width:100%;height:100%;min-height:0;min-width:0;
-  container-type:size;grid-template-columns:minmax(0,1fr) clamp(230px,24%,340px);
-  grid-template-rows:auto auto minmax(0,max-content) minmax(0,1fr);
-  grid-template-areas:"arena head" "arena standings" "arena squad" "arena inspector";
+ main:has(>#layout[data-phase=fight]){overflow:hidden}
+ main:has(>#layout[data-phase=fight])>#gameHud{margin:0 0 5px}
+
+ main:has(>#layout[data-phase=fight])>#connectionNotice{margin:0 0 4px}
+ #layout[data-phase=fight]{display:grid;width:100%;
+  container-type:size;
   align-items:start;gap:6px;overflow:hidden
  }
  #layout[data-phase=fight]>#battlePanel{display:contents}
  #layout[data-phase=fight] #arena{
-  grid-area:arena;align-self:center;justify-self:center;min-width:0;max-width:100%;
-  width:min(100%,calc((100vh - 48px)*18/13));width:min(100%,calc(100cqh*18/13));
+  grid-area:arena;align-self:center;justify-self:center;min-width:0;max-width:100%;width:min(100%,calc(100cqh*18/13));
   height:auto;aspect-ratio:720/520;scroll-margin:0
  }
- #layout[data-phase=fight] #arena[data-wall=true]{
-  width:min(100%,calc((100vh - 48px)*720/632));width:min(100%,calc(100cqh*720/632));aspect-ratio:720/632
+ #layout[data-phase=fight] #arena[data-wall=true]{width:min(100%,calc(100cqh*720/632));aspect-ratio:720/632
  }
  #layout[data-phase=fight] .battle-head{grid-area:head;display:block;padding:3px 6px}
  #layout[data-phase=fight] .battle-head h2{display:none}
@@ -476,9 +461,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 }
 /* Narrow/short landscape: compact sidebar, still showing standings and squad. */
 @media (orientation:landscape) and (min-width:500px) and (max-height:600px){
- main:has(>#layout[data-phase=fight]){
-  padding:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left))
- }
+
  #layout[data-phase=fight]{grid-template-columns:minmax(0,1fr) clamp(148px,29%,260px);gap:3px}
  #layout[data-phase=fight] .battle-head{padding:1px 3px}
  #layout[data-phase=fight] .round-playback{gap:3px;font-size:11px}
@@ -670,8 +653,7 @@ button.choice.draft-card:not(.claimed):not(.unavailable){background:#293236;bord
 }
 #layout[data-phase=fight] #arenaSurface #standings .draft-clock{display:none}
 /* Both axes of the slot are real measured layout space, not device estimates. */
-main:has(>#layout[data-phase=fight]){
- height:100vh;height:100dvh;max-width:none;display:grid;
+main:has(>#layout[data-phase=fight]){height:100dvh;max-width:none;display:grid;
  grid-template-rows:auto auto minmax(0,1fr);gap:0;
  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))
 }
@@ -681,7 +663,6 @@ main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:2;max-height:15d
 #layout[data-phase=fight]{grid-row:3;min-height:0;height:100%;min-width:0}
 @media (min-width:1101px), (orientation:landscape) and (min-width:500px){
  #layout[data-phase=fight]{
-  grid-template-rows:auto minmax(0,max-content) minmax(0,1fr);
   grid-template-areas:"arena head" "arena squad" "arena inspector"
  }
  #layout[data-phase=fight] #arenaStage{grid-area:arena;align-self:stretch;height:100%}
@@ -689,12 +670,12 @@ main:has(>#layout[data-phase=fight])>#connectionNotice{grid-row:2;max-height:15d
 @media (orientation:portrait) and (max-width:1100px), (orientation:landscape) and (max-width:499px){
  #layout[data-phase=fight]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
  #layout[data-phase=fight]>#battlePanel{
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  display:grid;grid-template-columns:minmax(0,1fr);
   width:100%;height:100%;min-height:0;padding:3px;gap:2px
  }
  #layout[data-phase=fight]>#decision,#layout[data-phase=fight]>#advancedPanel{display:none}
  #layout[data-phase=fight] #arenaStage{height:100%;align-self:stretch}
- #layout[data-phase=fight] #fighterInfo[open]{max-height:35dvh;overflow:auto}
+
 }
 @media (orientation:landscape) and (max-height:600px){
  #layout[data-phase=fight] #arenaSurface>.standings-panel{padding:2px 4px}

@@ -1,27 +1,20 @@
-/* Engraved fantasy UI: authored static materials, clear action hierarchy,
-   selective depth and no backdrop sampling. Shared by menu and Armory. */
-:root{
- --ui-plate:linear-gradient(155deg,#303c3b,#202a2c 58%,#1b2427);
- --ui-control:linear-gradient(165deg,#404c48,#293438 60%,#232d30);
- --ui-selected:linear-gradient(155deg,#62543b,#3b4037);
- --ui-primary:linear-gradient(165deg,#f0d9a4,#c5a66e 58%,#a2824d);
- --ui-bevel:inset 0 1px #ffffff19,inset 0 -2px #10171955;
- --ui-panel-depth:inset 0 1px #cfb78438,inset 0 0 0 2px #151f22,0 3px 9px #0c131640;
- --ui-line:#8d7c58;--ui-divider:#424942;--ui-gold:#dfc693;--ui-text:#f1eadc;
- --ui-muted:#c3c6b9
-}
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options],[data-phase=over])>#decision,
 #layout[data-phase=over]>#resultsPanel,.armory-page>.armory-panel{
  background:var(--ui-plate);border-color:var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)
 }
 #layout[data-phase=mode] #decision::before{border-color:var(--ui-line)}
-#layout[data-phase=mode] #phaseTitle{color:#f3dfb3;text-shadow:0 1px #101719}
+
 #layout:is([data-phase=mode],[data-phase=start],[data-phase=queue],[data-phase=options]) #phaseInfo{color:var(--ui-muted)}
 #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled),
+#layout[data-phase=start] #choices>#dungeonPreview:not(:disabled),
 #layout[data-phase=start] #choices>.chassis-choice:not(:disabled){
  background:var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;
  box-shadow:var(--ui-bevel);color:var(--ui-text)
 }
+#layout[data-phase=start] #dungeonPreview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#layout[data-phase=start] #dungeonPreview strong{font:var(--menu-label)}
+#layout[data-phase=start] #dungeonPreview:not(:active) span{color:var(--ui-muted)}
+#layout[data-phase=start] #choices>#dungeonPreview:not(:disabled):active,
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:not(:disabled):active,
 #layout[data-phase=queue] #queueChassis>.mode-choice[aria-pressed=true],
 #layout[data-phase=queue] #queueReady.mode-choice[aria-pressed=true],
@@ -29,6 +22,7 @@
  background:#c5a66e var(--ui-primary);color:#222820;border-color:var(--ui-gold);
  box-shadow:inset 0 1px #fff2cb88,inset 0 -2px #70552b88,0 2px 3px #10171955
 }
+#layout[data-phase=start] #dungeonPreview:active span,
 #layout[data-phase=mode] #choices>.mode-choice[data-art=solo]:active span,#layout[data-phase=queue] #queueReady:is([aria-pressed=true],:active) span{color:#30342a}
 #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:not(:disabled):not(:active):not([aria-pressed=true]) span{color:var(--ui-muted)}
 #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice:disabled{
@@ -37,7 +31,7 @@
 #layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled){
  background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22
 }
-#layout[data-phase=options] .option-group{background:transparent;border-color:var(--ui-divider);box-shadow:none}
+#layout[data-phase=options] .option-group{background:var(--quiet-surface);border-color:var(--ui-divider);box-shadow:none}
 #layout[data-phase=options] .option-group[open]{border-color:var(--ui-line)}
 #layout[data-phase=options] .option-group>summary{color:var(--ui-text)}
 #layout[data-phase=options] .option-group[open]>summary,#layout[data-phase=options] #settingsPanel>p>a{color:var(--ui-gold)}
@@ -83,8 +77,8 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 
 /* Shared game viewport, fitted world and compact navigation. The arena's
    full native aspect is retained, rather than stretching a background crop. */
-#menuArena[hidden],#menuArenaControl[hidden]{display:none!important}
-#layout:is([data-phase=mode],[data-phase=queue]){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:calc(100dvh - 54px);min-height:260px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
+#menuArena[hidden]{display:none!important}
+#layout:is([data-phase=mode],[data-phase=queue]){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 0 max(4px,env(safe-area-inset-bottom));}
 #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;container-type:size;width:100%;min-width:0;min-height:120px;overflow:hidden;}
 #layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena{display:block;flex:none;width:min(100cqw,calc(100cqh * 720 / 520));height:auto;max-width:100%;max-height:none;aspect-ratio:720/520;object-fit:contain;border:0;border-radius:3px;background:#202827;cursor:default;pointer-events:auto;touch-action:manipulation;box-shadow:0 0 0 1px #817453}
 #layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena[data-wall=true]{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
@@ -92,32 +86,31 @@ body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172
 #layout:is([data-phase=mode],[data-phase=queue])>#decision::before{display:none;content:none}
 #layout[data-phase=mode] #phaseTitle{font-size:18px;line-height:1.1;text-align:left;margin:0 0 5px;color:#f3dfb3;text-shadow:0 1px 3px #111917}
 #layout[data-phase=mode] #phaseInfo{display:none}
-#layout[data-phase=mode] #choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;gap:5px;}
+#layout[data-phase=mode] #choices{display:grid;grid-auto-rows:auto;gap:5px;}
 #layout[data-phase=mode] #choices>.mode-choice{grid-column:span 2;min-height:42px;margin:0;padding:5px 4px 5px 28px;justify-content:center;gap:1px;}
 #layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice{box-shadow:inset 0 0 0 1px #121819a6;}
-#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:46px;padding-left:34px;}
+#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:46px;padding-left:34px;}
 #layout[data-phase=mode] #choices>.mode-choice::before{left:7px;width:16px;height:16px}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:8px;width:21px;height:21px}
-#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice strong{font:600 15px/1.1 var(--heading);white-space:nowrap}
+#layout:is([data-phase=mode],[data-phase=queue]) #choices .mode-choice strong{font:var(--menu-label);white-space:nowrap}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:17px;}
 #layout[data-phase=mode] #choices>.mode-choice span{display:none}
 #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:block;font-size:10px;line-height:1.1;margin:1px 0 0;}
 #layout[data-phase=mode] #soloResume button{margin-top:4px;min-height:32px;padding:4px 8px;font-size:12px;}
-#layout:is([data-phase=mode],[data-phase=queue]) #menuArenaControl{position:absolute;top:5px;right:5px;z-index:2;width:auto;min-height:28px;padding:4px 7px;border:1px solid #81938c88;border-radius:5px;background:#182120d9;color:#e5dbc0;font:600 10px/1.3 system-ui;box-shadow:none;}
+
 @media(orientation:landscape) and (min-width:500px){
  #layout:is([data-phase=mode],[data-phase=queue]){flex-direction:row;align-items:center;gap:12px;padding:0 4px;}
  #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{height:100%;width:auto;min-width:0;}
- #layout:is([data-phase=mode],[data-phase=queue])>#decision{width:min(34vw,330px);max-width:330px;margin:0;padding:6px;}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{width:min(34vw,330px);margin:0;}
  #layout[data-phase=mode] #phaseTitle{font-size:20px;}
- #layout[data-phase=mode] #choices{grid-template-columns:repeat(6,minmax(0,1fr));}
- #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}
+
  #layout[data-phase=mode] #choices>.mode-choice{padding-left:6px;align-items:center;text-align:center;}
- #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
+
  #layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong{font-size:12px;}
- #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){padding:5px 8px 5px 36px;align-items:flex-start;text-align:left;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){align-items:flex-start;text-align:left;}
 }
 @media(orientation:landscape) and (max-height:360px){
- #layout:is([data-phase=mode],[data-phase=queue]){min-height:190px;gap:5px}
+ #layout:is([data-phase=mode],[data-phase=queue]){gap:5px}
  #layout[data-phase=mode] #choices>.mode-choice{min-height:35px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:38px;}
  #layout[data-phase=mode] #phaseTitle{font-size:16px;margin-bottom:3px;}
@@ -156,7 +149,7 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 @media(orientation:landscape) and (min-width:500px){
  #layout:is([data-phase=mode],[data-phase=queue])>#decision{padding:4px;}
  #layout[data-phase=mode] #phaseTitle{display:none;}
- #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 3;min-height:44px;padding:5px 4px 5px 28px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:44px;padding:5px 4px 5px 28px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:14px;}
  #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
@@ -177,7 +170,6 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 
 /* Share the same fixed news lane while matchmaking; props stay on the main menu. */
 #layout[data-phase=queue] #recognitionMenu :is(.recognition-bar,#recognitionStatus){display:none!important}
-#layout[data-phase=queue] #recognitionMenu{margin:0 0 7px;}
 
 /* Four secondary destinations in a single row, preserving menu height. */
 #layout[data-phase=mode] #choices{grid-template-columns:repeat(12,minmax(0,1fr));}
@@ -225,7 +217,6 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 #recognitionAftermath :is(button,select):disabled{opacity:.55}
 #recognitionAftermath :is(button,select):focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
 
-
 /* Tutorial: the same engraved, grained plates and brass actions as the menu. */
 #tutorialInvite{
  width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
@@ -246,7 +237,7 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 #tutorialInvite>p.muted{margin:0;color:var(--ui-muted);font-size:12px;text-align:center}
 #settingsPanel #replayTutorial{margin:0 0 4px}
 #settingsPanel #replayTutorial+p{margin:0 0 12px;color:var(--ui-muted)}
-#phaseInfo .tutorial-prompt{display:block;margin:0 0 5px;padding:4px 7px;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);background:#151e2055;font-size:12px;line-height:1.35;text-align:left}
+#phaseInfo .tutorial-prompt{margin:0 0 5px;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);background:#151e2055;font-size:12px;line-height:1.35;text-align:left}
 
 @media(max-height:440px) and (orientation:landscape){
  #tutorialInvite{padding:12px 16px;gap:7px}
@@ -255,11 +246,11 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
 }
 
 /* Round recaps sit inside the existing results plate, not a separate overlay. */
-.tutorial-recap{margin:8px 0 0;padding:6px 8px;border-inline-start:2px solid var(--ui-line);background:#151e2055;color:var(--ui-text);text-align:left}
+.tutorial-recap{margin:8px 0 0;border-inline-start:2px solid var(--ui-line);color:var(--ui-text);text-align:left}
 .tutorial-recap>strong{font:600 14px/1.2 var(--heading);color:var(--ui-gold)}
-.tutorial-recap>p{margin:3px 0 0;font-size:12px;line-height:1.35}
+.tutorial-recap>p{margin:3px 0 0;font-size:12px}
 @media(max-height:440px) and (orientation:landscape){
- .tutorial-recap{padding:4px 6px;margin-top:5px}
+ .tutorial-recap{margin-top:5px}
  .tutorial-recap>p,#phaseInfo .tutorial-prompt{font-size:11px;line-height:1.25}
 }
 
@@ -302,19 +293,18 @@ html:not([data-ambient-dim=true]) #layout:is([data-phase=mode],[data-phase=queue
  #phaseInfo .tutorial-briefing-button{min-height:28px}
 }
 
-
 /* Arena opening: full-width engraved strip inside the actual arena, not a page modal. */
 .arena-host-banner[hidden]{display:none!important}
 #layout[data-phase=intro]{display:grid;grid-template-columns:minmax(0,1fr);gap:0;justify-items:center;align-items:start}
 #layout[data-phase=intro]>:not(#battlePanel){display:none!important}
-#layout[data-phase=intro]>#battlePanel{display:block;grid-column:1/-1;width:min(100%,780px);min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
+#layout[data-phase=intro]>#battlePanel{display:block;grid-column:1/-1;min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
 #layout[data-phase=intro] #arenaHeading,#layout[data-phase=intro] #fighterInfo,#layout[data-phase=intro] #portraitFighters{display:none!important}
 #layout[data-phase=intro] #arenaStage,#layout[data-phase=intro] #arenaSurface{position:relative;width:100%;height:auto;min-height:0;max-height:none;overflow:hidden;display:block}
 #layout[data-phase=intro] #arena{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
 .arena-host-banner{position:absolute;z-index:12;left:0;right:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px 12px;flex-wrap:wrap;text-align:center;padding:6px 8px;background:linear-gradient(180deg,#343b38f5,#20292cf5);border-block:1px solid var(--ui-gold,#d9bc84);color:var(--paper,#e9dfc7);pointer-events:none;overflow-wrap:anywhere}
 #arenaHostName{font-family:var(--heading);font-size:clamp(15px,3.5vw,20px);line-height:1.15;color:var(--paper,#e9dfc7)}
 #arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
-@media(orientation:landscape) and (max-height:540px){#layout[data-phase=intro]>#battlePanel{width:min(100%,calc((100dvh - 62px)*720/632))}.arena-host-banner{padding:4px 8px}}
+@media(orientation:landscape) and (max-height:540px){.arena-host-banner{padding:4px 8px}}
 
 /* Queue keeps the courtyard and the familiar beveled menu controls. */
 #layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
@@ -415,7 +405,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-intro-board=true] #decision>#arenaStage #arenaSurface>#arena{display:block;width:100%;height:100%;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;object-fit:fill;margin:0;border:0}
 #layout[data-intro-board=true] #decision>#arenaStage #arenaSurface>:not(#arena,#arenaHostBanner,#roundCountdown){display:none!important}
 /* Round countdown matches the in-field nameplate glyphs: no panel or independent animation. */
-#roundCountdown{position:absolute;z-index:13;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;border:0;background:none;text-align:center;white-space:nowrap;pointer-events:none;color:#eee9d9;font:700 clamp(27px,6vw,38px)/1.15 system-ui,sans-serif;-webkit-text-stroke:3.5px #171d1e;paint-order:stroke fill;text-shadow:0 0 4px #171d1e;letter-spacing:0}
+#roundCountdown{position:absolute;z-index:13;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;border:0;background:none;text-align:center;white-space:nowrap;pointer-events:none;color:var(--nameplate-ink,#eee9d9);font:700 clamp(27px,6vw,38px)/1.15 var(--nameplate-font,system-ui,sans-serif);-webkit-text-stroke:3.5px var(--nameplate-outline,#171d1e);paint-order:stroke fill;text-shadow:0 0 4px #171d1e;letter-spacing:0}
 #roundCountdown[data-waiting=true]{font-size:clamp(14px,3.4vw,18px);-webkit-text-stroke:2.5px #171d1e}
 #roundCountdown[hidden]{display:none!important}
 #layout[data-intro-board=true][data-round-preparing=true]>#decision>:not(#arenaStage){visibility:hidden!important;pointer-events:none!important}
@@ -438,21 +428,16 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-phase=draft] #squad .draft-scout-modules{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;font-size:10px;color:var(--paper);overflow-wrap:anywhere}
 
 /* Champions Day compact spectator controls; no additional canvas or animation loop. */
-.champions-menu-strip{position:absolute;z-index:6;top:4px;left:4px;right:4px;background:#171c20e8;color:#f4e5bd;padding:4px 6px;border-radius:5px;font-size:11px;line-height:1.25;text-align:center;pointer-events:auto}.champions-menu-strip[hidden]{display:none}.champions-menu-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.champions-menu-controls button{font-size:10px;min-height:26px;margin:0;padding:2px 6px}.champions-live-standings{max-height:min(200px,40vh);overflow:auto;text-align:left;background:#171c20;padding:6px}.champions-live-standings div{padding:2px 0}
+.champions-menu-strip{position:absolute;z-index:6;top:4px;left:4px;right:4px;background:#171c20e8;color:#f4e5bd;padding:4px 6px;border-radius:5px;font-size:11px;line-height:1.25;text-align:center;pointer-events:auto}.champions-menu-strip[hidden]{display:none}.champions-menu-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}.champions-menu-controls button{font-size:10px;min-height:26px;margin:0;padding:2px 6px}.champions-live-standings{max-height:min(200px,40vh);overflow:auto;text-align:left;background:#171c20;padding:6px}.champions-live-standings div{padding:2px 0}
 
-.champions-watch-select{max-width:min(100%,230px);min-width:0;font:inherit;font-size:11px;min-height:28px;padding:2px 4px;color:#f4e5bd;background:#222b2a;border:1px solid #81938c88;border-radius:4px}.champions-live-standings .champion-watch-row{display:block;width:100%;text-align:left;margin:2px 0;white-space:normal;overflow-wrap:anywhere;min-height:30px;font-size:11px}.champion-watch-row[aria-pressed=true]{border-color:#c4a05c}
+.champions-watch-select{min-width:0;font:inherit;font-size:11px;padding:2px 4px;color:#f4e5bd;background:#222b2a;border:1px solid #81938c88;border-radius:4px}.champions-live-standings .champion-watch-row{display:block;width:100%;text-align:left;margin:2px 0;white-space:normal;overflow-wrap:anywhere;font-size:11px}.champion-watch-row[aria-pressed=true]{border-color:#c4a05c}
 
 /* A narrow, always-visible leaderboard; full table expands over the replay only on request. */
-.champions-leaders{display:flex;align-items:stretch;justify-content:center;gap:3px;margin:3px 0;min-width:0}.champions-leaders .champion-leader{display:flex;flex:1 1 0;align-items:center;gap:3px;min-width:0;min-height:26px;margin:0;padding:2px 3px;border:1px solid #81938c55;border-radius:3px;background:#222b2a;color:inherit;font:inherit;font-size:10px;line-height:1.15}.champion-leader-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.champion-leader-rank,.champion-leader-record{flex:none;font-variant-numeric:tabular-nums}.champion-leader-rank{color:#ddbd79}.champions-leaders .champion-leader-own{border-color:#c4a05c}.champions-leaders .champion-leader[aria-pressed=true]{background:#455044}.champions-standings-details{position:relative}.champions-standings-details[open] .champions-live-standings{position:absolute;right:0;top:100%;width:min(310px,calc(100vw - 32px));max-height:min(230px,38vh);z-index:8;border:1px solid #81938c88;border-radius:4px;box-shadow:0 4px 12px #0008}.champions-standings-details summary{cursor:pointer;white-space:nowrap;padding:5px 2px}
+.champion-leader-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.champion-leader-rank,.champion-leader-record{flex:none;font-variant-numeric:tabular-nums}.champions-standings-details{position:relative}.champions-standings-details[open] .champions-live-standings{position:absolute;top:100%;max-height:min(230px,38vh);z-index:8;border:1px solid #81938c88;border-radius:4px}.champions-standings-details summary{cursor:pointer;white-space:nowrap;padding:5px 2px}
 
 /* Victory nomination uses the same engraved menu materials and native result actions. */
 .match-actions .champion-victory-action{grid-column:1/-1}
-#championsDialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:hidden;background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:7px;box-shadow:var(--ui-panel-depth)}
-#championsDialog[open]{display:flex;flex-direction:column}
-#championsDialog::backdrop{background:#101719b8}
-#championsDialog .champion-dialog-header{flex:none;margin:0;padding:12px 14px 8px;border:0;border-bottom:1px solid var(--ui-divider)}
-#championsTitle{margin:0 0 6px;color:var(--ui-gold);font:600 clamp(21px,5vw,27px)/1.15 var(--heading);text-shadow:0 1px #101719}
-#championsDialog p{font-size:12px;line-height:1.4;margin:4px 0;color:var(--ui-muted)}
+
 #championsStatus{color:var(--ui-gold)!important;font-weight:650}
 #championsEntries{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 14px;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px}
 #championsEntries>.round-stat{border:1px solid var(--ui-divider);border-radius:5px;padding:8px;gap:5px}
@@ -460,12 +445,8 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsEntries>.champion-team[data-nominated=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
 #championsEntries strong{color:var(--ui-text)}
 #championsEntries small{overflow-wrap:anywhere;color:var(--ui-muted)}
-#championsDialog button{width:100%;min-height:44px;margin:0;padding:6px 8px;border:1px solid var(--ui-line);border-radius:5px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-weight:650}
-#championsDialog button.champion-nominate:not(.secondary){background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
-#championsDialog button:focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
-#championsDialog button:disabled{opacity:.6}
-#championsDialog .champion-dialog-footer{flex:none;margin:0;padding:8px 14px 12px;border-top:1px solid var(--ui-divider);background:#111b1c32}
-@media(max-height:460px){#championsDialog .champion-dialog-header{padding:7px 12px 5px}#championsTitle{font-size:20px}#championsEntries{padding:6px 12px}#championsDialog .champion-dialog-footer{padding:5px 12px 7px}}
+
+@media(max-height:460px){#championsEntries{padding:6px 12px}}
 
 /* Champions broadcast: the very same engraved controls and materials as the main menu. */
 .champions-menu-strip,.armory-menu-workbench :is(.armory-heading-block,.armory-catalog-dock,.armory-arena-panel,.armory-fit-toggle[open]){background:var(--surface-grain),var(--ui-plate);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-panel-depth)}
@@ -474,7 +455,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champions-menu-strip :is(button,select,summary):focus-visible,.armory-menu-workbench :is(button,select,summary,.armory-back):focus-visible{outline:2px solid var(--ui-gold);outline-offset:1px}
 .champions-menu-strip button:disabled,.armory-menu-workbench button:disabled{opacity:.55}
 .champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true],.armory-menu-workbench.armory-page :is(button:not([data-color])[aria-pressed=true],details[open]>summary),.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice[aria-pressed=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
-.champions-menu-strip .champion-leader-own{border-color:var(--ui-gold)}
+
 .champion-leader-rank{color:var(--ui-gold)}
 .champions-menu-controls{gap:4px}
 .champions-menu-controls button,.champions-standings-details summary{min-height:30px;padding:4px 6px;font-weight:650;box-sizing:border-box}
@@ -483,9 +464,8 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .champions-standings-details[open] .champions-live-standings{background:var(--surface-grain),var(--ui-plate);border-color:var(--ui-line);box-shadow:var(--ui-panel-depth);right:0;width:min(290px,calc(100vw - 38px));padding:5px}
 .champions-live-standings .champion-watch-row{min-height:34px;padding:5px 7px}
 
-#layout .champions-menu-strip .champions-menu-controls :is(button,select,summary),#layout .champions-menu-strip .champions-leaders button,#layout .champions-menu-strip .champion-watch-row{background:var(--surface-grain),var(--ui-control);border-color:var(--ui-line);color:var(--ui-text);box-shadow:var(--ui-bevel)}
+#layout .champions-menu-strip .champions-menu-controls :is(button,select,summary),#layout .champions-menu-strip .champion-watch-row{background:var(--surface-grain),var(--ui-control);border-color:var(--ui-line);color:var(--ui-text);box-shadow:var(--ui-bevel)}
 #layout .champions-menu-strip :is(.champion-leader,.champion-watch-row)[aria-pressed=true],#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold)}
-#layout .champions-menu-strip .champion-leader-own{border-color:var(--ui-gold)}
 
 /* The broadcast scorecard is a simple translucent text column, not a second set of menu cards. */
 #layout .champions-menu-strip{background:transparent;border:0;box-shadow:none;padding:0;pointer-events:none}
@@ -519,7 +499,6 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #championsPanel details>summary{padding:3px 0;font-size:11px;color:var(--ui-gold)}#championsPanel .champion-reward .round-stat{gap:4px}
 #layout[data-champion-stable=true] #menuArena #arena{cursor:pointer}
 
-
 #layout[data-champion-stable=true] .champion-stable-actions{margin-bottom:3px}
 
 #layout[data-phase=mode][data-champion-stable=true]>#decision{overflow:visible}
@@ -547,9 +526,8 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 .armory-menu-workbench.armory-page :is(.armory-equip,#arenaEquip){background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
 .armory-menu-workbench.armory-page :is(button:not([data-color]),summary,.armory-back):not(:disabled):active{border-color:var(--ui-gold);box-shadow:inset 0 2px 4px #10171999}
 .armory-menu-workbench.armory-page :is(.armory-header h1,.armory-nudge h2){font-family:var(--heading);color:#f3dfb3;text-shadow:0 1px #101719}
-.armory-menu-workbench.armory-page :is(.armory-nudge,.armory-personal,.option-group){background:transparent;border-color:var(--ui-divider);box-shadow:none}
-.armory-menu-workbench.armory-page .armory-basic .armory-skin{border:0}
-.armory-menu-workbench.armory-page .armory-search-toggle>summary{background:transparent;border-color:transparent;box-shadow:none}
+.armory-menu-workbench.armory-page :is(.armory-nudge,.armory-personal,.option-group){background:var(--quiet-surface);border-color:var(--ui-divider);box-shadow:none}
+
 .armory-menu-workbench.armory-page .armory-tabs button,.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice strong{font-family:var(--heading)}
 
 /* Compact Champions spectator HUD: same materials as match HUD. */
@@ -567,7 +545,7 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 
 /* Spectator controls use the actual menu material, with a translucent standings tray. */
 #layout .champions-menu-strip .champions-menu-controls :is(button,select,summary){background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:6px;box-shadow:var(--ui-bevel);color:var(--ui-text);min-height:34px;font:600 12px/1.15 var(--heading)}
-#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{flex:none;width:34px;padding:0;font:600 23px/1 var(--heading)}
+#layout .champions-menu-strip .champions-menu-controls .champions-nav-button{flex:none}
 #layout .champions-menu-strip .champions-menu-controls button:not(:disabled):active,#layout .champions-menu-strip .champions-standings-details[open]>summary{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);color:var(--ui-gold)}
 #layout .champions-menu-strip .champions-menu-controls button:disabled{background:#232b2d;border-color:var(--ui-divider);box-shadow:none;color:#adb2a8}
 #layout .champions-menu-strip .champions-standings-details[open] .champions-translucent-column{background:#171c2070;box-shadow:none;border:0;width:min(190px,48vw);max-height:min(205px,34vh);padding:3px 5px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;text-shadow:0 1px 2px #000}
@@ -596,18 +574,18 @@ main:has(>#layout[data-intro-board=true])>:is(#graphicsLoading,#connectionNotice
 #layout[data-champion-standings=true]>#decision{position:relative;overflow:visible}
 #layout[data-champion-standings=true]>#decision>:not(#championsTelemetryPanel){visibility:hidden;pointer-events:none}
 #championsStandingsPanel[hidden]{display:none!important}
-#layout[data-champion-standings=true] #championsStandingsPanel{position:absolute;z-index:5;inset:0;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:6px;min-height:0;min-width:0;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
+#layout[data-champion-standings=true] #championsStandingsPanel{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:6px;min-height:0;min-width:0;border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
 #championsStandingsPanel .champion-stable-top{flex:none}
-#championsStandingsPanel #championsStandingsTitle{font:600 16px/1.2 var(--heading);color:var(--ui-gold);margin:0}
+#championsStandingsPanel #championsStandingsTitle{color:var(--ui-gold);margin:0}
 #championsStandingsPanel p{font-size:11px;line-height:1.25;margin:2px 0;color:var(--ui-muted)}
-#championsStandingsPanel .champions-full-heading{display:grid;grid-template-columns:2.5em minmax(0,1fr) 5em;gap:3px;padding:3px 4px;font-size:10px;color:var(--ui-gold);flex:none}
-#championsStandingsPanel #championsFullStandings{flex:1;min-height:0;padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#championsStandingsPanel .champions-full-heading{display:grid;grid-template-columns:2.5em minmax(0,1fr) 5em;gap:3px;font-size:10px;color:var(--ui-gold);flex:none}
+#championsStandingsPanel #championsFullStandings{padding:0;overflow:auto}
 #championsStandingsPanel .champion-watch-row{grid-template-columns:2.5em minmax(0,1fr) 4.2em;min-height:28px;font-size:12px;padding:3px 4px;border-bottom:1px solid var(--ui-divider)}
-#championsStandingsPanel .champion-dialog-footer{display:flex;flex:none;align-items:flex-start;justify-content:space-between;gap:4px}
+#championsStandingsPanel .champion-dialog-footer{display:flex;align-items:flex-start;justify-content:space-between}
 #championsStandingsPanel :is(.champion-stable-top button,.champion-dialog-footer button,.champions-standings-help summary){min-height:28px;padding:3px 8px;margin:0;background:var(--surface-grain),var(--ui-control);border:1px solid var(--ui-line);border-radius:4px;box-shadow:var(--ui-bevel);font:600 11px/1.2 var(--heading);color:var(--ui-text)}
 #championsStandingsPanel .champions-standings-help{flex:1;min-width:0}
 #championsStandingsPanel .champions-standings-help summary{width:max-content;cursor:pointer}
-#championsStandingsPanel .champions-standings-help[open]{max-height:84px;overflow:auto}
+#championsStandingsPanel .champions-standings-help[open]{overflow:auto}
 
 /* Standings over the arena; telemetry uses the menu dock. */
 #layout[data-champion-standings=true] #menuArena{position:relative}

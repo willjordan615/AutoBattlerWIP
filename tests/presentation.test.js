@@ -39,7 +39,7 @@ test('shared Armory assets are preloaded and retired renderer assets are not ser
 test('desktop and landscape share a full-height proportional arena and compact sidebar',()=>{
  const css=read('presentation.css');
  assert.match(css,/orientation:landscape\) and \(max-height:600px\)/);
- assert.match(css,/grid-template-areas:"arena head" "arena standings" "arena squad" "arena inspector"/);
+ assert.match(css,/grid-template-areas:"arena head" "arena squad" "arena inspector"/);
  assert.match(css,/width:min\(100%,calc\(100cqh\*18\/13\)\)/);
  assert.match(css,/#layout\[data-phase=fight\]>#battlePanel\{display:contents\}/);
  assert.match(css,/orientation:portrait/);
@@ -53,7 +53,7 @@ test('desktop and landscape share a full-height proportional arena and compact s
 test('compact draft keeps all offers and controls available in both orientations',()=>{
  const css=read('presentation.css'),html=read('index.html'),draft=read('src/browser/draft-view.js');
  assert.match(css,/grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip"/);
- assert.match(css,/grid-template-areas:"title title" "info info" "cards squad" "cards selection" "cards confirm" "cards skip"/);
+ assert.match(css,/grid-template-areas:"title info" "cards squad" "cards selection" "cards confirm" "cards skip"/);
  assert.match(css,/#layout\[data-phase=draft\] #choices\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(html,/id="draftSelection"/);assert.match(html,/<dialog id="draftInfoDialog"/);
  assert.match(draft,/for\(const card of draft.originalPool\)/);assert.match(draft,/showDetails\(card.name,cardDetail\(card\)\)/);
@@ -110,7 +110,7 @@ test('desktop Armory has one responsive preview and one set of customization con
  assert.match(css,/@media\(min-width:960px\)/);
  assert.match(css,/\.armory-preview-column\{grid-column:1;grid-row:2\/4;position:sticky/);
  assert.match(css,/\.armory-selection-bottom\{grid-column:2;grid-row:3\}/);
- assert.match(css,/\.armory-gear\{[^}]*overflow:auto/);
+ assert.match(css,/\.armory-gear\{[^}]*overflow:visible;max-height:none/);
  assert.ok(preview.includes("matchMedia?.('(min-width:960px)')"));
  assert.match(preview,/resizeBacking\(canvas,264,280\)/);
  assert.doesNotMatch(preview,/ctx\.scale\(resolution,resolution\)/);
@@ -196,4 +196,19 @@ test('active match exit lives in a separate HUD menu and requires confirmation',
  assert.ok(read('presentation.css').includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));
  assert.ok(game.includes("if(activeMatchView()&&$('draftRestartDialog').open)"));
  assert.ok(screen.includes("if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
+});
+
+test('Dungeon Preview shares menu, nameplate, module and Armory styling across scene hosts',()=>{
+ const theme=read('menu-theme.css'),lab=read('dungeon-lab.html'),menu=read('interface-polish.css');
+ for(const page of [read('index.html'),read('armory.html'),lab]){
+  assert.match(page,/<link rel="stylesheet" href="\.\/menu-theme\.css\?v=/);
+ }
+ assert.match(theme,/:root, :host\{/);
+ for(const token of ['menu-label','nameplate-ink','module-ink','quiet-surface']){
+  assert.ok(theme.includes('--'+token+':'));
+  assert.ok(lab.includes('var(--'+token+')'));
+  assert.ok((menu+read('presentation.css')).includes('var(--'+token));
+ }
+ assert.match(menu,/#dungeonPreview strong\{font:var\(--menu-label\)/);
+ assert.doesNotMatch(lab,/--lab-/);
 });
