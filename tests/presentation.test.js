@@ -268,3 +268,15 @@ test('draft shares class accents with the Codex and keeps the compact match cont
  for(const control of ['>#gameHud{','#gameHud #guestName{','#gameHud #fullscreenToggle{'])assert.ok(css.includes(control));
  assert.match(interfacePolishCSS,/#fullscreenToggle\[aria-pressed=true\]::before/);
 });
+
+test('Armory keeps the shared HUD above the embedded controls and illustrates both equip actions',()=>{
+ const header=read('styles/interface-polish/header.css'),bench=read('styles/interface-polish/workbench.css');
+ for(const part of ['>#gameHud{','#guestName{','#fullscreenToggle{']){
+  assert.ok(header.split('\n').some(line=>line.includes('[data-armory=true]')&&line.includes(part)),part);
+ }
+ assert.match(header,/\[data-armory=true\]\)\{\s*grid-template-rows:calc\(56px/);
+ assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ assert.match(bench,/\.armory-actions,\.armory-arena-actions\) button\.armory-equip/);
+ assert.match(bench,/button\[aria-pressed=true\]:not\(\[data-color\]\)/);
+ for(const path of ['index.html','armory.html'])assert.match(read(path),/interface-polish\.css[^"]*style=\d+/);
+});
