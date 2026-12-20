@@ -10,3 +10,19 @@ test('all existing settings reside in Options and resume remains a launch action
  assert.ok(!panel.includes('id="resumeSolo"'));assert.match(html,/<div id="soloResume"><button id="resumeSolo"/);
  const css=styleCSS;assert.ok(!css.includes('.layout[data-phase=mode] #playtestOptIn'));assert.ok(!css.includes('.layout[data-phase=mode] #historyPanel'));
 });
+
+test('Options keeps all seven native sections and both shortcuts inside the scrolling list',async()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const panel=html.split('<section id="settingsPanel"')[1].split('</section>')[0];
+ assert.equal(panel.match(/<details[^>]*class="option-group"><summary>/g).length,7);
+ assert.match(panel,/<button id="replayTutorial"[^>]*type="button"/);
+ assert.match(panel,/<a href="\.\/armory\.html"/);
+ assert.ok(!panel.includes('id="restart"'));
+ const css=await stylesheet('interface-polish.css');
+ assert.match(css,/#layout\[data-phase=options\] #settingsPanel\{[^}]*overflow:auto/);
+ assert.match(css,/#layout\[data-phase=options\] #restart\{[^}]*flex:none/);
+ for(const control of ['#guestName::before','#fullscreenToggle{','#gameHud::before']){
+  assert.ok(css.split('\n').some(line=>line.includes('[data-phase=options]')&&line.includes(control)),control);
+ }
+ assert.match(css,/#fullscreenToggle\[aria-pressed=true\]::before/);
+});

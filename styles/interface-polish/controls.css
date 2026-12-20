@@ -28,10 +28,6 @@
 #layout[data-phase=start] #choices>.chassis-choice.selected:not(:disabled){
  background:var(--ui-selected);border-color:var(--ui-gold);box-shadow:inset 0 0 0 1px var(--ui-gold),inset 0 1px 4px #e6c78d22
 }
-#layout[data-phase=options] .option-group{background:var(--quiet-surface);border-color:var(--ui-divider);box-shadow:none}
-#layout[data-phase=options] .option-group[open]{border-color:var(--ui-line)}
-#layout[data-phase=options] .option-group>summary{color:var(--ui-text)}
-#layout[data-phase=options] .option-group[open]>summary,#layout[data-phase=options] #settingsPanel>p>a{color:var(--ui-gold)}
 #layout[data-phase=over] .placement-row{border-color:var(--ui-divider)}
 body:has(>.armory-page){background:radial-gradient(ellipse at 50% 0,#39443d,#172021 72%)}
 .armory-page .armory-header,.armory-page .armory-team{border-color:var(--ui-divider)}

@@ -1,0 +1,97 @@
+/* Only the settings list scrolls. Keep the HUD and Back outside it. */
+body:has(>main>#layout[data-phase=options]){
+ background:linear-gradient(#160e1955,#140b1280),#211519 url("../../assets/art/solo/room.webp?v=1") center/cover no-repeat
+}
+main:has(>#layout[data-phase=options]){
+ height:100dvh;display:flex;flex-direction:column;gap:0;
+ padding:6px 10px max(4px,env(safe-area-inset-bottom))
+}
+main:has(>#layout[data-phase=options])>#gameHud{flex:none}
+#layout[data-phase=options]{
+ flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;
+ --options-ink:0 2px 1px #170b05,0 0 4px #170b05;
+ --options-label:bold clamp(15px,4.1vw,18px)/1.15 Georgia,serif
+}
+#layout[data-phase=options]>#decision{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+ min-height:0;max-width:480px;margin:0;padding:0;gap:4px;
+ background:none;border:0;box-shadow:none;color:#fff0ca
+}
+#layout[data-phase=options] #phaseTitle{
+ display:flex;justify-content:center;align-items:center;gap:8px;
+ margin:0;color:inherit;font:bold 25px/1.1 Georgia,serif;text-shadow:var(--options-ink)
+}
+#layout[data-phase=options] #phaseTitle::before{
+ content:"";width:40px;height:42px;
+ background:url("../../assets/art/menu/options.webp?v=wood1") center/contain no-repeat
+}
+#layout[data-phase=options] #phaseInfo{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+}
+#layout[data-phase=options] #settingsPanel{
+ flex:0 1 auto;min-height:0;gap:4px;padding:3px;overflow:auto;
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cd994c transparent
+}
+#layout[data-phase=options] #settingsPanel>*{flex:none;min-width:0}
+.options-links{
+ display:grid;grid-template-columns:1fr 1fr;align-items:stretch;
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center/100% 100% no-repeat
+}
+#settingsPanel .options-links :is(#replayTutorial,a){
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+ min-width:0;padding:0 4px 10px;margin:0;text-decoration:none;text-align:center;
+ background:none;border:0;box-shadow:none;color:#fff0ca;
+ font:var(--options-label);text-shadow:var(--options-ink)
+}
+.options-links :is(button,a)::before{
+ content:"";width:60px;height:clamp(40px,7dvh,60px);
+ background:url("../../assets/art/menu/guide.webp?v=wood1") center/contain no-repeat
+}
+.options-links a::before{background-image:url("../../assets/art/menu/armory.webp?v=wood1")}
+#layout[data-phase=options] .option-group{
+ margin:0;padding:0;border:0;background:none;box-shadow:none;color:#fff0ca
+}
+#layout[data-phase=options] .option-group>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;position:relative;isolation:isolate;
+ min-height:clamp(46px,7.6dvh,64px);padding:10px 8%;cursor:pointer;list-style:none;
+ font:var(--options-label);color:inherit;text-shadow:var(--options-ink)
+}
+#layout[data-phase=options] .option-group>summary::-webkit-details-marker{display:none}
+#layout[data-phase=options] .option-group>summary::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ border:solid transparent;border-width:10px 24px;
+ border-image:url("../../assets/art/solo/board.webp?v=1") 40 92 fill / 10px 24px stretch
+}
+#layout[data-phase=options] .option-group>summary::after{
+ content:"";width:9px;height:9px;flex:none;border:solid #ffd47c;border-width:0 3px 3px 0;
+ transform:translateY(-2px) rotate(45deg)
+}
+#layout[data-phase=options] .option-group[open]>summary{color:#ffdb7b}
+#layout[data-phase=options] .option-group[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+#layout[data-phase=options] .option-content{
+ margin:0 6px;padding:14px;background:#211713f5;border-inline:1px solid #865e39;
+ color:#ffedcf;font:500 14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere
+}
+#layout[data-phase=options] .option-content .muted{color:#deccb6}
+#layout[data-phase=options] .option-content :is(select,textarea,button,input:not([type=checkbox],[type=range])){
+ max-width:100%;min-width:0;min-height:40px;background:#382820;border:1px solid #ac8150;
+ border-radius:3px;box-shadow:none;color:#fff0ca
+}
+#layout[data-phase=options] .option-content :disabled{opacity:.6}
+#layout[data-phase=options] .option-content :is(input,select){accent-color:#e4ac51}
+#layout[data-phase=options] #deleteAccount{border-color:#cc7864;color:#ffbba5}
+#layout[data-phase=options] #restart{
+ flex:none;display:flex;align-items:center;justify-content:center;gap:8px;
+ margin:0 auto;padding:4px;width:auto;min-height:44px;background:none;border:0;
+ box-shadow:none;color:#ffefc5;font:bold 20px/1 Georgia,serif;text-shadow:var(--options-ink)
+}
+#layout[data-phase=options] #restart::before{
+ content:"";width:32px;height:24px;background:url("../../assets/art/solo/back.webp?v=1") center/contain no-repeat
+}
+#layout[data-phase=options] :focus-visible{outline:2px solid #ffda77;outline-offset:1px}
+#layout[data-phase=options] :is(summary,button:enabled,a):active{filter:brightness(1.2)}
+@media(max-height:500px){
+ #layout[data-phase=options] #phaseTitle{font-size:19px}
+ #layout[data-phase=options] #phaseTitle::before{height:25px;width:26px}
+ #layout[data-phase=options] #restart{min-height:36px}
+}
