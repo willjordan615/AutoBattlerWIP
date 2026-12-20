@@ -1,0 +1,91 @@
+/* Draft stays in the compact match HUD with the turn clock and match menu. */
+main:has(>#layout[data-phase=draft])>#gameHud{
+ background:linear-gradient(90deg,#110c09ed,#211913ad 50%,#110c09ed);
+ border-color:#856340;color:#fff0cf;text-shadow:0 1px 2px #120904
+}
+main:has(>#layout[data-phase=draft]) #gameHud #guestName{
+ padding-left:26px;min-height:25px;text-decoration:none;color:#fff0cf;
+ background:url("../../assets/art/menu/profile.webp?v=1") left center/24px no-repeat
+}
+main:has(>#layout[data-phase=draft]) #gameHud #fullscreenToggle{
+ --expand-icon:"";font-size:0;width:36px;min-width:32px;min-height:26px;
+ padding:0;border:none;background:none;box-shadow:none
+}
+#layout[data-phase=draft]>.standings-panel{
+ background:linear-gradient(#170e0abf,#130e0bd9),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center/cover;
+ border-color:#805d3c;box-shadow:none
+}
+#layout[data-phase=draft] #standings .stand{background:#170f0c70;box-shadow:none}
+#layout[data-phase=draft]:not([data-intro-board=true])>#decision{
+ background:linear-gradient(#160e0bc7,#160e0b99),#301d16 url("../../assets/art/menu/rail.webp?v=rail1") center/cover;
+ border-color:#855e38
+}
+/* A single shaded reading area leaves the squad's arena visible. */
+#layout[data-phase=draft] #decision :is(#phaseTitle,#phaseInfo,#draftSelection){
+ background:#1e130fec;border:0;border-radius:3px;box-shadow:none;
+ color:#f5e7ce;text-shadow:0 1px 2px #130904
+}
+#layout[data-phase=draft] #decision #phaseTitle{
+ padding-left:36px;min-height:25px;box-sizing:border-box;
+ background:#301c12 url("../../assets/art/menu/guide.webp?v=wood1") 5px center/26px auto no-repeat;
+ color:#ffe4a9;font-family:var(--heading)
+}
+#layout[data-phase=draft] #decision #phaseInfo{padding-inline:6px}
+#layout[data-phase=draft] #decision #choices{
+ background:radial-gradient(ellipse,#100a08d9 45%,transparent 85%)
+}
+/* Retain the authored class tints. Reuse the Codex accents for the
+   engraved edge, module symbol and printed class. */
+#layout[data-phase=draft] #choices>button.draft-card[data-kind]{
+ --ink:var(--offer-accent,#d3c29a);
+ border-radius:5px;border-color:var(--ink);
+ text-shadow:0 1px 2px #100b09
+}
+#layout[data-phase=draft] #choices>button.draft-card[data-kind]::before{
+ background:var(--ink)
+}
+#layout[data-phase=draft] #choices>button.draft-card[data-kind] .card-kind{
+ color:var(--ink);font-weight:750;letter-spacing:.065em
+}
+#layout[data-phase=draft] #choices>button.draft-card[data-kind]:not(.unavailable):not(.claimed){
+ box-shadow:inset 3px 0 var(--ink),inset 0 1px #fff1cf29,0 2px 2px #140a0770;
+ padding-inline-start:6px
+}
+#layout[data-phase=draft] #choices>button.draft-card:not(.claimed):not(.unavailable) strong{color:#fff3db}
+#layout[data-phase=draft] #choices>button.draft-card:not(.claimed):not(.unavailable)>span:not(.draft-owner){color:#f2e9db}
+#layout[data-phase=draft] #choices>button.draft-card[data-kind][aria-pressed=true]:enabled{
+ border-color:#fff0bf;outline:2px solid #ffdb7b;outline-offset:-2px;
+ box-shadow:inset 0 0 0 4px #20130f,0 0 4px #f5bc5e
+}
+#layout[data-phase=draft] #choices>button.draft-card.claimed:disabled{
+ background:#191411eb;border-color:#765f47;text-shadow:none
+}
+#layout[data-phase=draft] #choices>button.draft-card .draft-owner{font-weight:750}
+#layout[data-phase=draft] #squadDock #squad>.fighter:not([data-recipient=true]){
+ background:#231911df;border-color:#916e4b;box-shadow:none
+}
+#layout[data-phase=draft] #squadDock #squad>.fighter[data-recipient=true]{
+ background:#463019ed;border-color:#ffdf94;box-shadow:inset 0 0 0 1px #ffdf94
+}
+#layout[data-phase=draft] #decision :is(.draft-scout,.draft-squad-more,.draft-more,select,#skipDraft){
+ background:#211712ed;border:1px solid #a77f50;border-radius:4px;
+ box-shadow:none;color:#ffedcc
+}
+#layout[data-phase=draft] #decision #advance{
+ position:relative;isolation:isolate;border:0;background:transparent;box-shadow:none;
+ font:var(--menu-label);color:#fff1cb;text-shadow:0 1px 2px #100703
+}
+#layout[data-phase=draft] #decision #advance::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ width:auto;height:auto;transform:none;mask:none;
+ background:#392014;border:solid transparent;border-width:10px 20px;
+ border-image:url("../../assets/art/solo/board.webp?v=1") 40 92 fill / 10px 20px stretch
+}
+#layout[data-phase=draft] #decision #advance:disabled{opacity:1;color:#c8b8a4}
+#layout[data-phase=draft] #decision #advance:disabled::before{filter:grayscale(.8) brightness(.7)}
+#layout[data-phase=draft] #decision button:enabled:active{filter:brightness(1.22)}
+#layout[data-phase=draft] #decision button:focus-visible{outline:2px solid #fff6d4;outline-offset:-2px}
+#draftInfoDialog{
+ background:linear-gradient(#1a100bef,#1a100bee),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center/cover;
+ border-color:#b58b54;color:#fff1d9
+}

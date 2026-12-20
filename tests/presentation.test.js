@@ -254,3 +254,17 @@ test('Codex keeps the menu HUD and a separately scrollable lesson',()=>{
  assert.match(interfacePolishCSS,/#codexPanel \.codex-lesson\{[^}]*overflow:auto/);
  assert.match(read('index.html'),/class="codex-lesson" tabindex="0"/);
 });
+
+test('draft shares class accents with the Codex and keeps the compact match controls',()=>{
+ const css=read('styles/interface-polish/draft.css');
+ assert.ok(interfacePolishCSS.includes(css.replaceAll('../../assets/','./assets/'))||interfacePolishCSS.includes(css));
+ for(const [kind,color] of Object.entries({attack:'#e6a29b',target:'#a6c8ec',morphology:'#a4cca4',utility:'#cfca91'})){
+  assert.ok(gameShellCSS.split('\n').some(line=>line.includes('.draft-card[data-kind='+kind+']')&&line.includes('--offer-accent:'+color)));
+ }
+ assert.doesNotMatch(css,/draft-card[^{]*\{[^}]*background-image:/);
+ assert.match(css,/--ink:var\(--offer-accent,#d3c29a\)/);
+ assert.match(css,/draft-card\[data-kind\]::before\{\s*background:var\(--ink\)/);
+ for(const state of ['[aria-pressed=true]:enabled','.claimed:disabled','[data-recipient=true]','#advance:disabled'])assert.ok(css.includes(state));
+ for(const control of ['>#gameHud{','#gameHud #guestName{','#gameHud #fullscreenToggle{'])assert.ok(css.includes(control));
+ assert.match(interfacePolishCSS,/#fullscreenToggle\[aria-pressed=true\]::before/);
+});
