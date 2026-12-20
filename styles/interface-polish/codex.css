@@ -1,26 +1,81 @@
-
-/* Codex replaces controls without changing the courtyard's fitted rectangle. */
-/* Codex fills unused scene surround, without moving or resizing the menu canvas. */
+/* Keep the complete teaching field above the book. Use spare portrait
+   height for reading, bounded so the canvas still fits on short phones. */
+@media(orientation:portrait){
+ #layout[data-phase=mode][data-codex=true]{
+  --menu-dock-block:clamp(min(298px,52dvh),calc(100dvh - 88vw - 74px - env(safe-area-inset-bottom)),min(470px,58dvh))
+ }
+}
 #codexPanel[hidden]{display:none!important}
 #layout[data-codex=true]>#decision{position:relative;overflow:visible}
 #layout[data-codex=true]>#decision>:not(#codexPanel){visibility:hidden;pointer-events:none}
-#codexPanel{position:absolute;z-index:5;left:0;right:0;bottom:0;height:calc(100% + var(--codex-extra,0px));min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#292d30,#1d2125);border:1px solid #817453;border-radius:6px;padding:6px;color:#f3ead8;font:12px/1.38 system-ui,sans-serif;box-sizing:border-box;scrollbar-width:thin}
-#codexPanel .codex-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;color:#e4c184;margin-bottom:4px}
-#codexPanel .codex-head strong{font:700 17px Georgia,serif}
-#codexPanel :is(input,select,button){min-width:0;min-height:30px;padding:3px 6px;font-size:12px;width:auto;margin:0}
-#codexPanel #search{width:100%;background:#171e21;border:1px solid #655941;border-radius:4px;color:#f3ead8}
-#codexPanel .codex-fields{display:grid;gap:3px;min-width:0}
-#codexPanel .codex-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;border-top:1px solid #81745366;padding-top:5px}
-#codexPanel #kind{color:#e4c184;text-transform:uppercase;font-size:10px}
-#codexPanel #name{font:700 17px Georgia,serif;color:#f3dfb3}
-#codexPanel #count{margin-left:auto;font-size:10px;white-space:nowrap}
-#codexPanel .codex-controls{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
-#codexPanel .codex-controls button{flex:1}
+#codexPanel{
+ position:absolute;z-index:2;inset:auto 0 0;height:calc(100% + var(--codex-extra,0px));
+ box-sizing:border-box;min-height:0;max-height:none;padding:6px 9px 4px;
+ display:grid;grid-template: auto auto minmax(78px,1fr) / minmax(0,1fr);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:linear-gradient(#1d0e0977,#150e0bd9 65%),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top/100% 100% no-repeat;
+ color:#fff0cf;font:13px/1.4 system-ui,sans-serif;text-shadow:0 1px 2px #120804
+}
+#codexPanel .codex-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center}
+#codexPanel .codex-head strong{
+ display:flex;align-items:center;gap:4px;font:var(--menu-label);color:#ffe2a0
+}
+#codexPanel .codex-head strong::before{
+ content:"";width:32px;height:34px;background:url("../../assets/art/menu/guide.webp?v=wood1") center/contain no-repeat
+}
+#codexPanel :is(input,select,button){
+ box-sizing:border-box;min-width:0;min-height:36px;margin:0;width:auto;
+ font:600 12px/1.2 system-ui,sans-serif;padding:4px 6px;
+ color:#fff0cf;background:#231610db;border:1px solid #ad8357;border-radius:5px;box-shadow:none
+}
+#codexPanel #search{width:100%;font-size:16px;background:#191310}
+#codexPanel #search::placeholder{font-size:13px;color:#d6bfa6}
+#codexPanel #codexClose{
+ padding-left:25px;background:#231610db url("../../assets/art/solo/back.webp?v=1") 4px center/18px auto no-repeat
+}
+#codexPanel .codex-fields{display:grid;min-width:0;grid-template-columns:minmax(0,1fr)}
+#codexPanel #category{padding:3px 1px}
+#codexPanel #category button{min-height:32px;background:#1b130fbb;border-color:transparent;font-size:11px}
+#codexPanel #category button[aria-pressed=true]{border-color:currentColor;background:#402817}
+#codexPanel .codex-carousel{
+ grid-template-columns:34px minmax(0,1fr) 34px;
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom/100% 28px no-repeat
+}
+#codexPanel .codex-carousel button.codex-arrow{background:none;border:none;color:#ffda91;font:700 32px/1 var(--heading);text-shadow:0 2px 2px #140800;min-height:46px}
+#codexPanel .codex-icon{border-radius:50%;background:#241b17}
+#codexPanel [aria-current=true] .codex-icon{background:#443124;box-shadow:0 0 6px currentColor,inset 0 0 0 3px #20150e}
+#codexPanel .codex-lesson{min-height:0;overflow:auto;scrollbar-width:thin;padding:3px;overflow-wrap:anywhere}
+#codexPanel .codex-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#codexPanel #name{font:700 18px/1.15 var(--heading);color:#ffe3a7}
+#codexPanel #kind{font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+#codexPanel #count{margin-left:auto;font-size:11px;white-space:nowrap}
+#codexPanel .muted{color:#dbc9b4}
+#codexPanel .codex-controls{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+#codexPanel .codex-controls button{flex:1 0 auto}
+#codexPanel .codex-controls button[aria-pressed=true]{color:#291708;background:#ffda8a}
 #codexPanel .codex-lesson p{margin:5px 0}
-#codexPanel .codex-outcome{color:#ffe3a8;font-weight:600;border-left:2px solid #c6a766;padding:5px 7px;background:#171d20}
-#codexPanel #stats{display:flex;flex-wrap:wrap;gap:4px}
-#codexPanel #stats span{padding:2px 4px;background:#171b20;border:1px solid #504b40;border-radius:3px}
-@media(orientation:landscape){#codexPanel{height:min(100dvh - 64px,560px);bottom:50%;transform:translateY(50%);min-height:0}}
+#codexPanel .codex-outcome{color:#ffe3a8;font-weight:650;border-left:2px solid #e9ad4f;padding-left:7px}
+#codexPanel #stats{display:flex;flex-wrap:wrap;gap:3px 12px;color:#ffe3a8;font-size:12px;font-variant-numeric:tabular-nums}
+#codexPanel :focus-visible{outline:2px solid #ffe298;outline-offset:-2px}
+#codexPanel button:enabled:active{filter:brightness(1.35)}
+#codexPanel button:disabled{opacity:.45}
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=mode][data-codex=true]>#decision{height:100%}
+ #codexPanel{height:100%}
+}
+@media(max-height:740px),(max-width:359px){
+ #codexPanel .codex-carousel,#codexPanel .codex-ring{height:86px}
+ #codexPanel .codex-module-name{display:none}
+ #codexPanel .codex-lesson{font-size:12px}
+}
+@media(max-width:359px),(orientation:landscape) and (max-width:840px){
+ #codexPanel .codex-head strong{font-size:0;gap:0}
+ #codexPanel{padding-inline:5px}
+}
+@media(max-height:490px) and (orientation:portrait),(orientation:landscape) and (max-width:499px){
+ #codexPanel{display:block}
+ #codexPanel .codex-head{position:sticky;top:0;z-index:2;background:#271711}
+}
 
 /* Profile links are text-sized controls; never change the fixed marquee lane. */
 #gameHud #guestName{font:inherit;color:inherit;background:none;box-shadow:none;border:0;padding:0;margin:0;width:auto;min-height:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

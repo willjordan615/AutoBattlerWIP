@@ -239,3 +239,18 @@ test('Quick Play shares the shaded corner HUD and uses the courtyard shelf',()=>
  }
  assert.match(queue,/#queueChassis button\[aria-pressed=true\]::after/);
 });
+
+test('Codex keeps the menu HUD and a separately scrollable lesson',()=>{
+ const route=read('src/game/scene-navigation.js').split('function openCodex()')[1].split('function closeCodex')[0];
+ assert.ok(route.includes("game.view!=='mode'")&&route.includes("dataset.codex='true'"));
+ const header=read('styles/interface-polish/header.css');
+ for(const selector of ['#guestName::before','#gameHud::before','#fullscreenToggle{','>#gameHud button']){
+  assert.ok(header.split('\n').some(line=>line.includes('[data-phase=mode]')&&line.includes(selector)),selector);
+ }
+ for(const selector of ['>#gameHud{',' #guestName{',' #fullscreenToggle{']){
+  assert.ok(header.split('\n').some(line=>line.includes('[data-codex=true]')&&line.includes(selector)),selector);
+ }
+ assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ assert.match(interfacePolishCSS,/#codexPanel \.codex-lesson\{[^}]*overflow:auto/);
+ assert.match(read('index.html'),/class="codex-lesson" tabindex="0"/);
+});
