@@ -9,12 +9,14 @@
  --module-ink:#ddd5c3;
  --quiet-surface:transparent;
  --surface-grain:url("./assets/art/grain.svg?v=2026-11-28-miniatures-505");
- --ui-plate:linear-gradient(155deg,#303c3b,#202a2c 58%,#1b2427);
- --ui-control:linear-gradient(165deg,#404c48,#293438 60%,#232d30);
- --ui-selected:linear-gradient(155deg,#62543b,#3b4037);
+ --action-secondary:var(--ui-control);--action-secondary-line:var(--ui-line);
+ --action-selected:var(--ui-selected);
+ --ui-plate:linear-gradient(155deg,#392419,#25170f 58%,#1a100c);
+ --ui-control:linear-gradient(165deg,#472c1d,#301c12 60%,#22140e);
+ --ui-selected:linear-gradient(155deg,#694325,#49280f);
  --ui-primary:linear-gradient(165deg,#f0d9a4,#c5a66e 58%,#a2824d);
  --ui-bevel:inset 0 1px #ffffff19,inset 0 -2px #10171955;
- --ui-panel-depth:inset 0 1px #cfb78438,inset 0 0 0 2px #151f22,0 3px 9px #0c131640;
- --ui-line:#8d7c58;--ui-divider:#424942;--ui-gold:#dfc693;--ui-text:#f1eadc;
- --ui-muted:#c3c6b9
+ --ui-panel-depth:inset 0 1px #cfb78438,inset 0 0 0 2px #1c0f08,0 3px 9px #0c131640;
+ --ui-line: #a6794d;--ui-divider:#61442d;--ui-gold:#dfc693;--ui-text:#f1eadc;
+ --ui-muted:#ddcbb5
 }

@@ -277,8 +277,19 @@ test('Armory keeps the shared HUD above the embedded controls and illustrates bo
  assert.match(header,/\[data-armory=true\]\)\{\s*grid-template-rows:calc\(56px/);
  assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
  assert.ok(!bench.includes('menu/armory.webp'));
- assert.match(bench,/main\.armory-page\{[^}]*--action-secondary:#23160fda;--action-secondary-line:var\(--bench-trim\)/);
+ assert.ok(!bench.includes('--action-secondary:'));
  assert.match(bench,/\.armory-actions,\.armory-arena-actions\) button\.armory-equip/);
  assert.match(bench,/button\[aria-pressed=true\]:not\(\[data-color\]\)/);
  for(const path of ['index.html','armory.html'])assert.match(read(path),/interface-polish\.css[^"]*style=\d+/);
+});
+
+test('shared secondary controls use the same warm palette before and after theme load',()=>{
+ const theme=read('menu-theme.css');
+ assert.match(theme,/--action-secondary:var\(--ui-control\)/);
+ assert.match(theme,/--ui-control:linear-gradient\(165deg,#472c1d,#301c12 60%,#22140e\)/);
+ for(const path of ['styles/style/base.css','styles/presentation/foundation.css','styles/presentation/actions.css']){
+  const css=read(path);
+  assert.ok(css.includes('var(--action-secondary'),path);
+  assert.doesNotMatch(css,/#2e373b|#263850/);
+ }
 });

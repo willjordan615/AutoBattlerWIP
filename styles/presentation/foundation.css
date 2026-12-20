@@ -1,6 +1,6 @@
 /* Presentation 5.0.1 — original engraved forms; no engine or layout geometry changes. */
-:root{color-scheme:dark;--ink:#171c20;--panel:#232b30;--paper:#eee5d3;--muted:#bcbcb0;--brass:#bda574;--line:#555447;--inset:#1d2428;font-family:system-ui,-apple-system,sans-serif;background:var(--ink);color:var(--paper)}
-body{background:radial-gradient(ellipse at 50% 0,#30393b 0,transparent 560px),var(--ink)}
+:root{color-scheme:dark;--ink:#160e0a;--panel:#25170f;--paper:#eee5d3;--muted:#bcbcb0;--brass:#bda574;--line:#785437;--inset:#1c100b;font-family:system-ui,-apple-system,sans-serif;background:var(--ink);color:var(--paper)}
+body{background:radial-gradient(ellipse at 50% 0,#392519 0,transparent 560px),var(--ink)}
 main{padding:12px;max-width:1240px}
 header{padding:9px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
 h1,h2,#phaseTitle,#resultHeadline>strong{font-family:var(--heading);letter-spacing:.015em}
@@ -11,7 +11,7 @@ header small{color:#a99d85;font-size:10px;letter-spacing:.08em}
 .battle{padding:7px}
 h2{color:var(--paper);font-size:19px;font-weight:600}
 summary{color:var(--brass)}
-button,select,.option-content input:not([type=checkbox]):not([type=range]){background:#2e373b;color:var(--paper);border:1px solid #716a56;border-radius:4px}
+button,select,.option-content input:not([type=checkbox]):not([type=range]){background:var(--action-secondary,#301c12);color:var(--paper);border:1px solid var(--action-secondary-line,#a6794d);border-radius:4px}
 button:not(.secondary){background:#bda574;border-color:#d9c18e;color:#171c20;font-weight:700}
 button:focus-visible,select:focus-visible,.choice:focus-visible,summary:focus-visible{outline:2px solid #f5dba3;outline-offset:3px}
 button.secondary{min-height:44px}

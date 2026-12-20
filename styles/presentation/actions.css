@@ -1,6 +1,6 @@
 
 /* Shared action controls. Preserve the authored draft cards, portrait buttons and color swatches. */
-:root{--action-primary:#bda574;--action-primary-line:#dfc693;--action-secondary:#2e373b;--action-secondary-line:#8b795c;--action-selected:#45433a;--action-focus:#f5dba3}
+:root, :host{--action-primary:#bda574;--action-primary-line:#dfc693;--action-secondary:var(--ui-control,#301c12);--action-secondary-line:var(--ui-line,#a6794d);--action-selected:var(--ui-selected,#553018);--action-focus:#f5dba3}
 button:not(.choice):not(.fighter):not([data-color]),.armory-back{
  font-family:inherit;font-weight:650;border-radius:4px;line-height:1.2;
 }

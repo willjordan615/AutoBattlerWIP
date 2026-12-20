@@ -3,10 +3,8 @@
 main.armory-page{
  --bench-wood:linear-gradient(#1d0e0973,#100908a6),url("../../assets/art/menu/rail.webp?v=rail1") center/cover no-repeat,#321d14;
  --bench-trim:#90603c;
- --action-secondary:#23160fda;--action-secondary-line:var(--bench-trim);
  --ui-text:#fff1d6;--ui-muted:#dfcbae;
  --ui-line:#916745;--ui-gold:#ffdb8b;--ui-divider:#a77b4c88;
- --ui-control:#2d1c14;--ui-selected:#583316;--ui-plate:#25160f;
  color:var(--ui-text)
 }
 body:has(>main.armory-page){
