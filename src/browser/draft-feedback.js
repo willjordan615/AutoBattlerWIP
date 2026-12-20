@@ -1,5 +1,5 @@
 // Local confirmation text, sound and card-transfer animation; independent of pick authority.
-import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-19-ffa-rate-6121';
+import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-20-population-rate-6122';
 export function createDraftFeedback({$,audio,getReducedMotion,doc=document}){
  let draftFeedbackTimer=null;
  function clearDraftFeedback(){clearTimeout(draftFeedbackTimer);draftFeedbackTimer=null;const el=$('draftFeedback');el.hidden=true;el.textContent='';}

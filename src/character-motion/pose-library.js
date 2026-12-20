@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-19-ffa-rate-6121';
-import {clamp,TAU} from './math.js?v=2026-12-19-ffa-rate-6121';
+import {ARMORY} from '../armory-data.js?v=2026-12-20-population-rate-6122';
+import {clamp,TAU} from './math.js?v=2026-12-20-population-rate-6122';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.
 // Existing measured examples are the starting points; the spare bent arm

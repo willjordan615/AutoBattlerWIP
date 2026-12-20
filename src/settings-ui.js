@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-19-ffa-rate-6121';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

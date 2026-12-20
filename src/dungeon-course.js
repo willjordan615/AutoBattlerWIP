@@ -1,6 +1,7 @@
 // Continuous dungeon testbed. All opponents exist at tick zero; checkpoints
 // are observations, not scripted movement goals or encounter transitions.
-import {ARENAS,STEP,spawn,distance,bound,stats} from './simulation.js?v=engine-360-r16';
+import {dungeonRateSelection,dungeonStep,configureDungeonRate,advanceDungeonRate} from './dungeon-tick-rate.js';
+import {ARENAS,spawn,distance,bound,stats} from './simulation.js?v=engine-360-r16';
 import {expeditionSquad} from './dungeon-draft.js';
 import {scaleDungeonLayout} from './dungeon-world.js';
 import {dungeonDifficulty} from './dungeon-progression.js';
@@ -74,9 +75,10 @@ export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previ
   const old={x:u.x,y:u.y};bound(u,b.arena);
   if(distance(old,u)>1e-7)throw Error('Illegal course spawn');
  }
- return {course:true,status:'exploring',seed,utilities,loadout,worldPreset,workload,residentProfile,layout,battle:b,
+ const run={course:true,status:'exploring',seed,utilities,loadout,worldPreset,workload,residentProfile,layout,battle:b,
   progress:Object.fromEntries(b.units.filter(u=>u.owner===0).map(u=>[u.id,{checkpoints:[],distance:0,combatSeconds:0,stalledSeconds:0}])),
   discovered:new Set(),history:[],health:b.units.filter(u=>u.owner===0).map(u=>u.hp/u.maxHp)};
+ return full?configureDungeonRate(run,dungeonRateSelection('full',tickHz)):run;
 }
 export function stepCourse(run,profiler=null){
  if(run.benchmark)return stepActiveBenchmark(run,profiler);
@@ -85,13 +87,15 @@ export function stepCourse(run,profiler=null){
  const before=new Map(party.map(u=>[u.id,{x:u.x,y:u.y}]));
  // Observe perception before movement and after the real shared combat tick.
  for(const u of party)if(u.hp>0)for(const e of perceivedOpponents(b,u))run.discovered.add(e.id);
- tickCourse(b);
+ const hz=run.tickHz??30,dt=dungeonStep(run);
+ tickCourse(b,dt);
+ advanceDungeonRate(run,hz);
  for(const u of party){
   const row=run.progress[u.id],moved=distance(before.get(u.id),u);
   row.distance+=moved;
-  if(u.focus!=null)row.combatSeconds+=STEP;
+  if(u.focus!=null)row.combatSeconds+=dt;
   if(u.hp>0){
-   if(moved<.05&&u.focus==null&&distance(u,run.layout.goals[u.id])>3)row.stalledSeconds+=STEP;
+   if(moved<.05&&u.focus==null&&distance(u,run.layout.goals[u.id])>3)row.stalledSeconds+=dt;
    for(const e of perceivedOpponents(b,u))run.discovered.add(e.id);
    const next=run.layout.checkpoints[row.checkpoints.length];
    if(next?.passed(u)){row.checkpoints.push(b.time);}

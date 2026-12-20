@@ -1,23 +1,23 @@
-import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-19-ffa-rate-6121';
-import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-19-ffa-rate-6121';
-import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-19-ffa-rate-6121';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-19-ffa-rate-6121';
+import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-20-population-rate-6122';
+import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
+import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
-import {drawArena} from './arena-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-19-ffa-rate-6121';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-19-ffa-rate-6121';
-import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-19-ffa-rate-6121';
-import {createHealthTrails} from './health-trail.js?v=2026-12-19-ffa-rate-6121';
-import {createDefeatTracker} from './defeat-visual.js?v=2026-12-19-ffa-rate-6121';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-19-ffa-rate-6121';
-import {createParticleGPU} from './vfx-webgl.js?v=2026-12-19-ffa-rate-6121';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {visualCue} from './visual-cues.js?v=2026-12-19-ffa-rate-6121';
+import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
+import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
+import {createHealthTrails} from './health-trail.js?v=2026-12-20-population-rate-6122';
+import {createDefeatTracker} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
+import {createParticleGPU} from './vfx-webgl.js?v=2026-12-20-population-rate-6122';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';
+import {visualCue} from './visual-cues.js?v=2026-12-20-population-rate-6122';
 import {createExpedition,startRoom,stepExpedition,advanceRoom,LAB_REWARDS} from '../dungeon-lab.js';
 import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {arenaWidth,arenaHeight} from '../engine/world-bounds.js?v=engine-360-r16';
-import {dungeonStep,dungeonTickHz} from '../dungeon-tick-rate.js';
+import {dungeonStep,dungeonRateSelection} from '../dungeon-tick-rate.js';
 import {immutableDungeonArena} from '../dungeon-world.js';
 import {runtimeTerrainLayers,terrainActive} from '../engine/terrain.js?v=engine-360-r16';
 import {createDungeonLabControls,updatePlannerDataset} from './dungeon-lab-controls.js';
@@ -99,7 +99,7 @@ function startWorker(room,seed,options){
   else{Object.assign(run,m.meta,{discovered:new Set(m.meta.discovered)});Object.assign(run.battle,m.battle);capturePresentation();}
   workerPlanner=m.planner;updatePlannerDataset(canvas,workerPlanner);workerReceived=performance.now();workerStepP95=m.p95;workerSnapshotP95=m.snapshotP95||0;canvas.dataset.workerTick=String(run.battle.tick);canvas.dataset.actorCount=String(run.battle.units.length);canvas.dataset.livingCount=String(run.battle.units.reduce((n,u)=>n+Number(u.hp>0),0));canvas.dataset.workerDroppedEvents=String(m.droppedEvents);canvas.dataset.workerStepP95=String(m.p95);
   if(m.phaseProfile)phasePanel?.update(m.phaseProfile,workerPlanner?.backend||'reference-worker');
-  if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus){refresh();lastHud=run.battle.tick;}
+  if(fresh||run.battle.tick-lastHud>=(preview?15:6)||run.status!==lastStatus||rate.targetHz!==(run.tickHz??30)){refresh();lastHud=run.battle.tick;}
   if(fresh||!running()){draw();if(!fresh)observeBenchmark(performance.now());playback();}
   current.postMessage({kind:'ack',serial:m.serial});
  };
@@ -114,11 +114,11 @@ function reset(room=-2,connected=false,requested=null){
  const options={worldPreset,workload,planner:execution.value,benchmark:room===-2&&benchmark.value!=='full'?benchmark.value:'resident',residentProfile:room===-2&&benchmark.value==='full'?'full':'legacy',diagnostics:diagnostics||room!==-2,utilities:$('utilities').checked,loadout:$('utilities').checked?(room===-2?'utility':$('loadout').value):'bare'};
  // Historical batch/GPU planners predict a 30 Hz step; do not mix them
  // with this experiment. The two normal CPU engines and main fallback share dt.
- options.tickHz=room===-2&&['compiled-reference','worker','main'].includes(execution.value)?dungeonTickHz(options.benchmark,Number(tickHz.value)):30;
+ options.tickHz=room===-2&&['compiled-reference','worker','main'].includes(execution.value)?dungeonRateSelection(benchmark.value,tickHz.value==='auto'?'auto':Number(tickHz.value)):30;
  if(phaseMode&&options.benchmark.startsWith('ffa-'))options.phaseProfile=phaseMode;
  phaseProfiler=options.phaseProfile&&execution.value==='main'?createPhaseProfiler({detailed:phaseMode==='detail'}):null;lastProfileTick=-30;
  phasePanel?.reset(options.phaseProfile?{seed,scenario:options.benchmark,population:worldPreset,workload,utilities:options.utilities,requested:options.planner}:null);
- benchmarkCohort=!options.phaseProfile&&options.benchmark.startsWith('ffa-')&&workload==='balanced'?{layout:options.benchmark,actors:Number(worldPreset.replace('benchmark','')),requested:(requested||options.planner)+(options.tickHz!==30?'-'+options.tickHz+'hz':''),utilities:options.utilities}:null;
+ benchmarkCohort=!options.phaseProfile&&options.benchmark.startsWith('ffa-')&&workload==='balanced'?{layout:options.benchmark,actors:Number(worldPreset.replace('benchmark','')),requested:(requested||options.planner)+(options.tickHz==='auto'?'-auto':options.tickHz!==30?'-'+options.tickHz+'hz':''),utilities:options.utilities}:null;
  if(execution.value!=='main'&&!execution.disabled){paused=false;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';playback();try{startWorker(room,seed,options);return;}catch(error){stopWorker();mainFallback();limitFallbackPopulation();reset(room,false,options.planner);canvas.dataset.workerError=String(error);return;}}
  canvas.dataset.execution='main';
  run=room===-3?createDescent(seed,{worldPreset,workload,utilities:$('utilities').checked,loadout:$('utilities').checked?$('loadout').value:'bare'}):room===-2?createCourse(seed,options):createExpedition(seed,Math.max(0,room),{connected:room===-1||connected});if(!run.course){startRoom(run);if(workload!=='balanced')run.battle.workloadPolicy={mode:workload};}paused=false;acc=0;lastStatus='';lastHud=-1;profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});$('pause').textContent='Pause';resetPresentation();refresh();draw();playback()}
@@ -185,7 +185,7 @@ function draw(){
  const alpha=!running()?1:Math.min(1,worker?Math.max(0,(performance.now()-workerReceived)/(dt*1000)):acc/dt);
  const sampled=lightweight?tokenRenderBattle(tokenPrior,raw,alpha,run.course?run.discovered:null):liveRenderBattle(prior,visual||raw,alpha);
  // Follow the interpolated fighter, not its discrete authoritative location.
- if(dt!==1/30&&camera)camera=worldCamera(sampled,false);
+ if((dt!==1/30||run.rateMode==='auto')&&camera)camera=worldCamera(sampled,false);
  const b=run.course&&!lightweight?{...sampled,units:sampled.units.map(u=>({...u,actorOpacity:u.owner===1&&!run.discovered.has(u.id)?.45:1}))}:sampled;
  canvas.dataset.tokenPreparation=String(lightweight);canvas.dataset.captureP95=String(p95(captures));canvas.dataset.targetFps=String(profile.fps);canvas.dataset.cameraZoom=String(camera?.zoom??1);canvas.dataset.cameraProgress=String(zoomProgress);const args={battle:b,ctx,effects,camera,standeeActive:illustrated,standees,COLORS:colorForRun(),appearance,reducedMotion:settings.reducedMotion,animate:!settings.reducedMotion&&profile.qualityFps>20};
  drawArena({...args,telemetryScene:'dungeon',telemetryActive:running(),profile,localSeat:0,settings,healthTrails:health.poses,defeats:effects,showLabels:true,animatePieces:true,overviewLOD:overviewLOD.value,overviewEffects:effects,onOverviewRendered:(n,tier)=>{canvas.dataset.overviewDetail=tier;canvas.dataset.overviewTokens=String(tier==='tokens'?(n??0):0);canvas.dataset.overviewReducedActors=String(n??0);},drawGroundTerrain:()=>drawDiagnostics(b),drawMovementEffects:()=>drawMovementEffects(args),drawEffects:()=>{if(particles.active.length&&!settings.reducedMotion&&(camera||!gpu.draw(ctx,particles.active,profile.scale,headroom)))drawParticles2D(ctx,particles.active);drawCombatEffects(args);}});
@@ -203,8 +203,8 @@ function observeBenchmark(now){
 function frame(now){
  if(!running()||document.hidden)return;const workStart=performance.now();
  const elapsed=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0;previous=now;
- if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){const dt=dungeonStep(run);acc+=elapsed;while(acc>=dt&&['fighting','traveling','exploring'].includes(run.status)){const start=performance.now();if(phaseProfiler)stepCourse(run,phaseProfiler);else (run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=dt}}
- if(run.battle.tick-lastHud>=(preview?15:6)||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0){refresh();lastHud=run.battle.tick}
+ if(!worker&&!paused&&['fighting','traveling','exploring'].includes(run.status)){acc+=elapsed;while(acc>=dungeonStep(run)&&['fighting','traveling','exploring'].includes(run.status)){const dt=dungeonStep(run),start=performance.now();if(phaseProfiler)stepCourse(run,phaseProfiler);else (run.descent?stepDescent:run.course?stepCourse:stepExpedition)(run);sample(ticks,performance.now()-start);capturePresentation();acc-=dt}}
+ if(run.battle.tick-lastHud>=(preview?15:6)||run.battle.tick<lastHud||lastStatus!==run.status||lastHud<0||rate.targetHz!==(run.tickHz??30)){refresh();lastHud=run.battle.tick}
  if(gate.due(now,profile.fps)||!running()){draw();if(running()&&governor.observe({now,work:performance.now()-workStart,fps:profile.fps,preset:settings.preset})){const scale=profile.scale;profile={...governor.profile(renderProfile(settings),'dungeon'),scale};}}
  observeBenchmark(performance.now());if(!running()){playback();return;}schedule();
 }

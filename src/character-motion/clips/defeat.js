@@ -1,11 +1,11 @@
-import {topple} from './defeat/topple.js?v=2026-12-19-ffa-rate-6121';
-import {sideways} from './defeat/sideways.js?v=2026-12-19-ffa-rate-6121';
-import {kneel} from './defeat/kneel.js?v=2026-12-19-ffa-rate-6121';
-import {sit} from './defeat/sit.js?v=2026-12-19-ffa-rate-6121';
-import {role,readyPoseKey} from '../action-poses.js?v=2026-12-19-ffa-rate-6121';
-import {clamp} from '../math.js?v=2026-12-19-ffa-rate-6121';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-19-ffa-rate-6121';
-import {segment} from '../interpolation.js?v=2026-12-19-ffa-rate-6121';
+import {topple} from './defeat/topple.js?v=2026-12-20-population-rate-6122';
+import {sideways} from './defeat/sideways.js?v=2026-12-20-population-rate-6122';
+import {kneel} from './defeat/kneel.js?v=2026-12-20-population-rate-6122';
+import {sit} from './defeat/sit.js?v=2026-12-20-population-rate-6122';
+import {role,readyPoseKey} from '../action-poses.js?v=2026-12-20-population-rate-6122';
+import {clamp} from '../math.js?v=2026-12-20-population-rate-6122';
+import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-20-population-rate-6122';
+import {segment} from '../interpolation.js?v=2026-12-20-population-rate-6122';
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);

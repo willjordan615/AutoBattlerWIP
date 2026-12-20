@@ -27,10 +27,11 @@ export function createDungeonLabControls($,{preview=false,diagnostics=false,work
  }
  if(!workers)mainFallback();
  $('workloadLabel').hidden=!diagnostics;
- let populationMode='';
+ let populationMode='',savedRate=null;
  function sync(){
   const isSandbox=room.value==='-2',isDescent=room.value==='-3',isFfa=isSandbox&&benchmark.value.startsWith('ffa-'),workerRoom=isSandbox||isDescent;
-  $('benchmarkLabel').hidden=!isSandbox;$('tickHzLabel').hidden=!isFfa;tickHz.disabled=!isFfa||!['compiled-reference','worker','main'].includes(execution.value);if(isFfa&&tickHz.disabled)tickHz.value='30';$('worldLabel').hidden=!workerRoom;$('loadoutLabel').hidden=!isDescent;
+  $('benchmarkLabel').hidden=!isSandbox;const rateRoom=isFfa||isSandbox&&benchmark.value==='full';$('tickHzLabel').hidden=!rateRoom;tickHz.disabled=!rateRoom||!['compiled-reference','worker','main'].includes(execution.value);
+  if(rateRoom&&tickHz.disabled){savedRate??=tickHz.value;tickHz.value='30';}else if(rateRoom&&savedRate!==null){tickHz.value=savedRate;savedRate=null;}$('worldLabel').hidden=!workerRoom;$('loadoutLabel').hidden=!isDescent;
   $('executionLabel').hidden=!workerRoom;execution.disabled=!workers||!workerRoom;
   const nextMode=isFfa?'ffa':isSandbox?'sandbox':isDescent?'descent':'room';
   if(populationMode!==nextMode){

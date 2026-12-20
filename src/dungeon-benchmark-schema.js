@@ -1,10 +1,10 @@
 // Closed aggregate schema. No IDs, hardware strings, seeds or free-form fields.
-export const BENCHMARK_BUILD='2026-12-19-ffa-rate-6121';
+export const BENCHMARK_BUILD='2026-12-20-population-rate-6122';
 export const BENCHMARK_REVISION=1;
 export const BENCHMARK_COHORTS=Object.freeze({
  layout:['ffa-concentrated','ffa-distributed'],
  actors:[36,100,120,150,225,250,300,325,500,600,750,1000,1250,1500],
- requested:['main','worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu','batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu','compiled-reference','batch-compiled-cpu','compiled-reference-15hz','compiled-reference-10hz','worker-15hz','worker-10hz','main-15hz','main-10hz'],
+ requested:['main','worker','batch-cpu','batch-gpu','batch-full-cpu','batch-full-gpu','batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu','compiled-reference','batch-compiled-cpu','compiled-reference-15hz','compiled-reference-10hz','worker-15hz','worker-10hz','main-15hz','main-10hz','compiled-reference-auto','worker-auto','main-auto'],
  backend:['reference-main','reference-worker','pending','batch-cpu','batch-full-cpu','webgpu','webgpu-full','batch-adaptive-cpu','batch-parallel-cpu','batch-staggered-cpu','compiled-reference','batch-compiled-cpu'],
  adapter:['none','unknown','fallback','non-fallback'],
  targetFps:[20,30,60],detail:['tokens','silhouette','cached','full'],utilities:[true,false]

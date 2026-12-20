@@ -1,5 +1,5 @@
 // tutorial flow for the persistent game controller.
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-19-ffa-rate-6121';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-20-population-rate-6122';
 export function createGameTutorialFlow(game){
 function showTutorialBriefing(){
  if(game.mode!=='tutorial'||game.view!=='draft'||!game.match)return;

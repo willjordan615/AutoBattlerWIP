@@ -1,4 +1,4 @@
-import {dungeonTickHz,dungeonStep} from './dungeon-tick-rate.js';
+import {dungeonRateSelection,dungeonStep,configureDungeonRate,advanceDungeonRate} from './dungeon-tick-rate.js';
 import {profileTick} from './engine/phase-profiler.js?v=engine-360-r16';
 // Scenario setup only: all decisions, movement and combat use the shared tick.
 import {makeChassis,spawn,stats,tick,distance} from './simulation.js?v=engine-360-r16';
@@ -47,11 +47,7 @@ export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workloa
    u.appearanceOwner=i===0?0:1+(i-1)%3;
   }
   b.workloadPolicy={mode:workload||'balanced'};
-  tickHz=dungeonTickHz(benchmark,tickHz);
-  // Keep the established deliberation policy in tick units. Low-rate runs
-  // intentionally trade reaction granularity for compute, not game speed.
-  if(tickHz!==30)b.stepSeconds=1/tickHz;
-  return {course:true,tickHz,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]};
+  return configureDungeonRate({course:true,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]},dungeonRateSelection(benchmark,tickHz));
  }
  const sides=[points.filter(p=>p.owner===0),points.filter(p=>p.owner===1)];
  const players=sides.map((side,i)=>({name:i?'Amber':'Azure',hp:100,squad:side.map(p=>makeChassis(p.type))}));
@@ -71,7 +67,9 @@ export function stepActiveBenchmark(run,profiler=null){
  const hz=run.tickHz??30,dt=dungeonStep(run);
  const step=hz===30?tick:b=>tick(b,dt);
  const terminal=profiler?profileTick(profiler,step,run.battle):step(run.battle);
- if(run.battle.tick>=BENCHMARK_TICKS*hz/30||!run.battle.units.some(u=>u.hp>0)||FFA_WORKLOADS.includes(run.benchmark)&&terminal!==null)run.status='complete';
+ advanceDungeonRate(run,hz);
+ const expired=run.rateMode==='auto'?run.rateQuanta>=BENCHMARK_TICKS:run.battle.tick>=BENCHMARK_TICKS*hz/30;
+ if(expired||!run.battle.units.some(u=>u.hp>0)||FFA_WORKLOADS.includes(run.benchmark)&&terminal!==null)run.status='complete';
  return run.status;
 }
 export function activeBenchmarkMetrics(run){

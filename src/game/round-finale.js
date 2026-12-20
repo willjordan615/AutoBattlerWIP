@@ -1,11 +1,11 @@
 // round finale for the persistent game controller.
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-19-ffa-rate-6121';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-19-ffa-rate-6121';
-import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-19-ffa-rate-6121';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-19-ffa-rate-6121';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-20-population-rate-6122';
+import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
 export function createGameRoundFinale(game){
 function cancelFinale(){cancelAnimationFrame(game.finaleFrame);game.finaleFrame=0;game.finale=null;}
 function finishFinale(){

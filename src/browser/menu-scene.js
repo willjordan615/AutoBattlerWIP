@@ -1,21 +1,21 @@
-import {createChampionsReplay} from './champions-replay.js?v=2026-12-19-ffa-rate-6121';
-import {createResourceGovernor} from './resource-governor.js?v=2026-12-19-ffa-rate-6121';
-import {visualCue} from './visual-cues.js?v=2026-12-19-ffa-rate-6121';
-import {fullFieldBacking} from './render-surface.js?v=2026-12-19-ffa-rate-6121';
+import {createChampionsReplay} from './champions-replay.js?v=2026-12-20-population-rate-6122';
+import {createResourceGovernor} from './resource-governor.js?v=2026-12-20-population-rate-6122';
+import {visualCue} from './visual-cues.js?v=2026-12-20-population-rate-6122';
+import {fullFieldBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-19-ffa-rate-6121';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122';
 import {STEP} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-19-ffa-rate-6121';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-19-ffa-rate-6121';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-19-ffa-rate-6121';
-import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-19-ffa-rate-6121';
-import {drawArena} from './arena-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-19-ffa-rate-6121';
-import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-19-ffa-rate-6121';
+import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
+import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
+import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
 
-import {createMenuShowcase} from './menu-showcase.js?v=2026-12-19-ffa-rate-6121';
-import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-19-ffa-rate-6121';
+import {createMenuShowcase} from './menu-showcase.js?v=2026-12-20-population-rate-6122';
+import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
