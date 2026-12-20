@@ -216,3 +216,13 @@ test('Dungeon Preview shares menu, nameplate, module and Armory styling across s
  assert.match(menu,/#dungeonPreview strong\{font:var\(--menu-label\)/);
  assert.doesNotMatch(lab,/--lab-/);
 });
+
+test('Solo shares the menu portrait, corner shading and fullscreen control',()=>{
+ const css=read('styles/interface-polish/header.css');
+ const shared='main:has(>#layout:is([data-phase=mode],[data-phase=queue]),>#layout[data-phase=start] #dungeonPreview)';
+ for(const target of [' #guestName::before','>#gameHud::before',' #fullscreenToggle','>#gameHud button']){
+  assert.ok(css.includes(shared+target+'{'),target);
+ }
+ assert.match(css,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ assert.match(css,/#fullscreenToggle::before\{\s*content:var\(--expand-icon,none\)/);
+});

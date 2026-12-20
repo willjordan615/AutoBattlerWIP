@@ -4,7 +4,7 @@ body:has(>main>#layout[data-phase=start] #dungeonPreview){
  min-height:100dvh
 }
 #layout[data-phase=start]:has(#dungeonPreview){
- display:grid;grid-template-columns:1fr;align-content:center;min-height:calc(100dvh - 74px);
+ display:grid;grid-template-columns:1fr;align-content:center;min-height:calc(100dvh - 84px - env(safe-area-inset-top,0px));
  --sign-height:clamp(88px,16dvh,126px);
  --sign-label:clamp(21px,3.3dvh,27px);
  --sign-gap:clamp(4px,1dvh,10px);
