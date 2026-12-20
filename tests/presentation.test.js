@@ -293,3 +293,18 @@ test('shared secondary controls use the same warm palette before and after theme
   assert.doesNotMatch(css,/#2e373b|#263850/);
  }
 });
+
+test('Champions stable and live standings share corner controls and keep the class palette',()=>{
+ const header=read('styles/interface-polish/header.css');
+ for(const route of ['[data-champion-stable=true]','[data-champion-standings=true]']){
+  for(const control of ['>#gameHud{',' #guestName{',' #fullscreenToggle{']){
+   assert.ok(header.split('\n').some(line=>line.includes(route)&&line.includes(control)),route+control);
+  }
+ }
+ assert.match(header,/#fullscreenToggle\[aria-pressed=true\]::before/);
+ const css=read('styles/interface-polish/tournament.css');
+ assert.match(css,/grid-template-rows:calc\(56px/);
+ assert.match(css,/champion-reward-grid[^}]*var\(--offer-accent/);
+ assert.match(interfacePolishCSS,/#championsPanel #championsEntries\{flex:1 1 auto/);
+ assert.match(interfacePolishCSS,/#championsStandingsPanel #championsFullStandings\{[^}]*overflow-y:auto/);
+});
