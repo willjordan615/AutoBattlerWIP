@@ -7,8 +7,6 @@
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
   --control-height:56px;
-  /* Follow the roof when a tall screen leaves extra space above it. */
-  top:max(0px,calc(100dvh - var(--menu-dock-block) - 87.78vw - 39px - env(safe-area-inset-bottom)));
   position:relative;align-self:start;z-index:3;pointer-events:none;
   display:grid;grid-template-columns:30% 40% 30%;
   grid-template-rows:minmax(0,1fr) auto;gap:0;

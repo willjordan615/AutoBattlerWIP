@@ -34,9 +34,9 @@ try{
  const field=terrainPage.locator('#menuArena #arena');
  await terrainPage.waitForFunction(()=>document.querySelector('#arena')?.dataset.menuTerrainPending==='1',null,{timeout:15000});
  assert.equal(await field.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
- const point=await field.evaluate(el=>{const r=el.getBoundingClientRect(),headroom=el.dataset.wall==='true'?112:0;return {x:r.left+r.width*120/720,y:r.top+r.height*(120+headroom)/(520+headroom)};});
+ const point=await field.evaluate(el=>{const r=el.getBoundingClientRect(),headroom=el.dataset.wall==='true'?112:0;return {x:r.left+r.width*360/720,y:r.top+r.height*(120+headroom)/(520+headroom)};});
  assert.equal(await terrainPage.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,point),'arena','canvas receives the actual touch');
- const pixel=()=>field.evaluate(el=>{const s=el.width/720,h=el.dataset.wall==='true'?112:0;return Array.from(el.getContext('2d').getImageData(Math.round(120*s),Math.round((120+h)*s),1,1).data);});
+ const pixel=()=>field.evaluate(el=>{const s=el.width/720,h=el.dataset.wall==='true'?112:0;return Array.from(el.getContext('2d').getImageData(Math.round(360*s),Math.round((120+h)*s),1,1).data);});
  const before=await pixel();
  await terrainPage.touchscreen.tap(point.x,point.y);
  await terrainPage.waitForFunction(()=>{const d=document.querySelector('#arena').dataset;return d.menuTerrainCount==='1'&&d.menuTerrainPending==='0';},null,{timeout:5000});
@@ -440,6 +440,8 @@ try{
   const menuBox=await page.locator('#decision').boundingBox();
   if(width<height){
    const arenaBox=await living.boundingBox();
+   const mount=await page.locator('#menuArena').boundingBox();
+   assert.ok(Math.abs(arenaBox.y-mount.y)<1&&Math.abs(arenaBox.height-mount.height)<1,name+' camera fills available height');
    assert.ok(Math.abs(menuBox.y-arenaBox.y-arenaBox.height)<=5,name+' dock meets arena rail');
    const fit=await page.locator('#decision').evaluate(d=>{
     const resume=d.querySelector('#resumeSolo'),hidden=resume.hidden;

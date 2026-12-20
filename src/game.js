@@ -26,7 +26,7 @@ import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-20-popul
 import {createFinishBuffer} from './browser/victory-replay.js?v=2026-12-20-population-rate-6122';
 import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-population-rate-6122';
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
-import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122';
+import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122&follow=1';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
 import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=2026-12-20-population-rate-6122';

@@ -37,3 +37,18 @@
  }
  #layout[data-phase=mode] #soloResume #resumeSolo:active{color:white;transform:translateY(1px)}
 }
+
+/* Fill tall screens by cropping the sides of the existing menu canvas.
+   Keep full overviews for inspection, replays and other mounted scenes. */
+@media(orientation:portrait){
+ @container (aspect-ratio < 720/632){
+  #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=true]:not([data-champions=true]){
+   width:calc(100cqh * 720 / 632);height:100%;max-width:none;translate:var(--menu-pan,0%) 0
+  }
+ }
+ @container (aspect-ratio < 720/520){
+  #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=false]:not([data-champions=true]){
+   width:calc(100cqh * 720 / 520);height:100%;max-width:none;translate:var(--menu-pan,0%) 0
+  }
+ }
+}

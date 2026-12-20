@@ -1,9 +1,10 @@
+import {createMenuCamera} from './menu-camera.js?v=1';
 import {createChampionsReplay} from './champions-replay.js?v=2026-12-20-population-rate-6122';
 import {createResourceGovernor} from './resource-governor.js?v=2026-12-20-population-rate-6122';
 import {visualCue} from './visual-cues.js?v=2026-12-20-population-rate-6122';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 // Menu-only encounter data. The game owns the shared canvas and frame scheduler.
-import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122';
+import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122&follow=1';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-20-population-rate-6122';
@@ -20,6 +21,7 @@ import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-20-population-
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();
  let active=false,suspended=false,encounter=null,run=null,nextRecord=10,seed=0,last=0,nextDraw=0,acc=0,visual=null,previous=null,effects=[],attacks=0,defeats=0,animatedAttackFrames=0;
+ const camera=createMenuCamera();
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const showcase=createMenuShowcase({emotesFor:(u,g)=>standees.emotesFor(u,g),handPoint:highFiveHandPoint,firstBreak:12,interval:22,maxDrain:24});
  // Use the same saved graphics preference as the regular combat renderer.
@@ -34,6 +36,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  function flushRecord(){if(!preview&&run&&encounter)recordMenuSurvival(storage,run,encounter.survivalSeconds,encounter.kills);}
  let enduranceSeed=null,preview=null,previewKey='';
  function reset(){
+  camera.reset();
   seed=enduranceSeed===null?seedFor():enduranceSeed++;run=preview||readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
   attacks=0;defeats=0;animatedAttackFrames=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
  }
@@ -69,7 +72,10 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   const rect=canvas.getBoundingClientRect();
   if(rect.width<1||rect.height<1)return;
   const sampled=liveRenderBattle(previous,visual,alpha),posed=showcaseEnabled()?showcase.pose(sampled):sampled,battle={...posed,units:posed.units.map(u=>({...u,menuOpacity:paused()?1:menuSpawnOpacity(u,u.poseTime??posed.time)})),...(sceneSummon?{projectiles:[],zones:[]}: {})};
-  // Exact same full-world projection as the normal overview. CSS fits it uniformly.
+  const visibleWidth=Math.min(720,720*(canvas.parentElement?.clientWidth||rect.width)/rect.width);
+  const center=camera.update(battle.units,visibleWidth,performance.now(),settings.reducedMotion);
+  const pan=((360-center)/7.2).toFixed(3)+'%';
+  if(canvas.style.getPropertyValue('--menu-pan')!==pan)canvas.style.setProperty('--menu-pan',pan);
   const headroom=standeeActive?ARENA_HEADROOM:0;
   if(preview){canvas.dataset.championPreview=String(preview.squad.length);canvas.dataset.championPreviewTick=String(battle.tick);}canvas.dataset.tick=String(battle.tick);canvas.dataset.attacks=String(attacks);canvas.dataset.defeats=String(defeats);
   canvas.dataset.celebrations=String(showcase.started);
@@ -90,8 +96,8 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   canvas.dataset.menuTerrainPending=String(encounter.terrain.pending);canvas.dataset.menuTerrainCount=String(encounter.terrain.count);canvas.dataset.menuSpikeSprites=String(spikeSprites);canvas.dataset.menuTerrainParticles=String(particles.active.filter(p=>p.terrainRegion).length);
   const selection=!sceneSummon&&!paused()&&!encounter.finished?encounter.terrain.selection(performance.now()):null;
   canvas.dataset.menuTerrainSelection=selection||'';
-  if(selection)drawMenuTerrainSelection(ctx,selection);
-  else if(!sceneSummon&&!paused()&&!encounter.finished&&encounter.terrain.pending)drawMenuTerrainPrompt(ctx,battle.time,settings.reducedMotion);
+  if(selection)drawMenuTerrainSelection(ctx,selection,center);
+  else if(!sceneSummon&&!paused()&&!encounter.finished&&encounter.terrain.pending)drawMenuTerrainPrompt(ctx,battle.time,settings.reducedMotion,center+visibleWidth/2-40);
   canvas.dataset.renderedTick=String(battle.tick);canvas.dataset.animatedAttackFrames=String(animatedAttackFrames);
   canvas.dataset.poseSignature=battle.units.map(u=>[u.id,Math.round(u.x),Math.round(u.y),u.attack?.phase||'',Math.round((u.attack?.elapsed||0)*100),Math.round((u.gaitPhase||0)*10),u.visualEmote?.id||''].join(':')).join('|');
  }

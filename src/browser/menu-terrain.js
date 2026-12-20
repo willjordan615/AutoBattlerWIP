@@ -136,18 +136,18 @@ export function emitMenuTerrain(particles,battle,profile,reducedMotion=false){
   count+=particles.active.length-n;
  }
 }
-export function drawMenuTerrainPrompt(ctx,time,reducedMotion=false){
+export function drawMenuTerrainPrompt(ctx,time,reducedMotion=false,right=680){
  ctx.save();ctx.globalAlpha=reducedMotion?1:.68+.32*Math.cos(time*Math.PI);
  ctx.textAlign='right';ctx.textBaseline='top';ctx.font='bold 22px system-ui';
  ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#171c20';ctx.fillStyle='#f4dfae';
- ctx.strokeText('Tap Anywhere',680,34);ctx.fillText('Tap Anywhere',680,34);ctx.restore();
+ ctx.strokeText('Tap Anywhere',right,34);ctx.fillText('Tap Anywhere',right,34);ctx.restore();
 }
 
-export function drawMenuTerrainSelection(ctx,name){
+export function drawMenuTerrainSelection(ctx,name,center=360){
  if(!MENU_TERRAIN_TYPES.includes(name))return;
  const label=name[0].toUpperCase()+name.slice(1),s=ctx.canvas.width/720;
  ctx.save();ctx.setTransform(s,0,0,s,0,0);ctx.globalAlpha=1;
  ctx.textAlign='center';ctx.textBaseline='top';ctx.font='bold 34px system-ui';
  ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#171c20';ctx.fillStyle='#f4dfae';
- ctx.strokeText(label,360,12);ctx.fillText(label,360,12);ctx.restore();
+ ctx.strokeText(label,center,12);ctx.fillText(label,center,12);ctx.restore();
 }

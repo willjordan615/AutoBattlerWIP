@@ -4,6 +4,8 @@ Mandatory repository instructions scoped to this subsystem. All file paths menti
 
 ## Unified presentation architecture
 
+Portrait menu and queue use a full-height horizontal crop in styles/interface-polish/foreground.css. The camera in src/browser/menu-camera.js follows a survivor using the live focus resolver. Preserve the full backing canvas and its translated tap bounds. Reduced motion centers the crop. Inspection scenes and broadcasts retain their overview.
+
 See [the CSS file guide](../../styles/README.md) and open only the modules relevant to the change.
 
 ### Dungeon Lab
