@@ -1,6 +1,6 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-19-ffa-rate-6121';
-import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-19-ffa-rate-6121';
-import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-19-ffa-rate-6121';
+import {ARMORY} from '../armory-data.js?v=2026-12-20-population-rate-6122';
+import {clamp,mix,smooth,angleDelta} from './math.js?v=2026-12-20-population-rate-6122';
+import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-20-population-rate-6122';
 // Blend continuous tracks while selecting real drawings at the midpoint.
 // Register each drawing's grip direction around its shoulder; this avoids
 // treating the numerical rotations of unlike arm drawings as equivalent.

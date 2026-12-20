@@ -1,15 +1,15 @@
 // combat visuals for the persistent game controller.
-import {visualCue} from '../browser/visual-cues.js?v=2026-12-19-ffa-rate-6121';
-import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-19-ffa-rate-6121';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-19-ffa-rate-6121';
+import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
+import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
-import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-19-ffa-rate-6121';
-import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-19-ffa-rate-6121';
-import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-19-ffa-rate-6121';
-import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-19-ffa-rate-6121';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-19-ffa-rate-6121';
-import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-19-ffa-rate-6121';
+import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-20-population-rate-6122';
+import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-20-population-rate-6122';
+import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-20-population-rate-6122';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){
  if(!game.battle)return;

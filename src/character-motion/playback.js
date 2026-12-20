@@ -1,11 +1,11 @@
-import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-19-ffa-rate-6121';
-import {clamp} from './math.js?v=2026-12-19-ffa-rate-6121';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-19-ffa-rate-6121';
-import {blendPoses,segment} from './interpolation.js?v=2026-12-19-ffa-rate-6121';
-import {gaitPose} from './clips/walk.js?v=2026-12-19-ffa-rate-6121';
-import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-19-ffa-rate-6121';
-import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-19-ffa-rate-6121';
-import {sampleArmoryEmote} from './emotes.js?v=2026-12-19-ffa-rate-6121';
+import {role,ARMORY_ACTION_POSES,readyPoseKey as readyPose,ARMORY_ATTACK_VARIANTS,armoryAttackVariant} from './action-poses.js?v=2026-12-20-population-rate-6122';
+import {clamp} from './math.js?v=2026-12-20-population-rate-6122';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-20-population-rate-6122';
+import {blendPoses,segment} from './interpolation.js?v=2026-12-20-population-rate-6122';
+import {gaitPose} from './clips/walk.js?v=2026-12-20-population-rate-6122';
+import {sampleArmoryMobility,ARMORY_MOBILITY_DURATION,ARMORY_MOBILITY_LABELS} from './mobility.js?v=2026-12-20-population-rate-6122';
+import {movementAttackPose,ARMORY_MOVEMENT_ATTACKS} from './movement-attacks.js?v=2026-12-20-population-rate-6122';
+import {sampleArmoryEmote} from './emotes.js?v=2026-12-20-population-rate-6122';
 export function armoryMotionPose(piece,time,animate=true){
  const type=role(piece.type),p=ARMORY_ACTION_POSES[type],ready=readyPose(type);
  if(!animate)return normalizeArmoryPose(ready);

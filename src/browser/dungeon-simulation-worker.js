@@ -61,9 +61,10 @@ async function frame(){
  timer=null;if(!active||run?.status!=='exploring'||busyGeneration===generation)return;
  const session=generation;busyGeneration=session;
  try{
-  // A slow tick never changes simulation dt. Bound accumulated wall-clock debt.
-  deadline=Math.max(deadline+interval(),now()-100);
-  if(await tick(session))publish();
+  // The authoritative step may select a new rate at its end. Schedule the
+  // next step at that interval; wall-clock debt never selects the timestep.
+  const floor=now()-100;
+  if(await tick(session)){deadline=Math.max(deadline+interval(),floor);publish();}
  }catch(error){if(session===generation)reportError(error);}
  finally{if(session===generation){busyGeneration=-1;schedule();}}
 }
