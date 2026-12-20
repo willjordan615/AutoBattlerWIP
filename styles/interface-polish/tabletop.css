@@ -34,7 +34,7 @@
 #layout[data-phase=mode] #decision #choices>.illustrated:focus-visible{outline:2px solid #ffe298;outline-offset:-2px}
 #layout[data-phase=mode] #decision #choices>.illustrated:active{transform:translateY(2px);filter:brightness(.84)}
 @media(orientation:portrait) and (min-height:700px){
- #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(262px,36dvh)}
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])){--menu-dock-block:min(262px,36dvh)}
  #layout[data-phase=mode] #decision #choices:has(>.mode-choice){--sign:80px;--shelf:88px}
 }
 @media(orientation:landscape) and (min-width:500px){

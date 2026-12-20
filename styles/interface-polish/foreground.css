@@ -2,13 +2,6 @@
    the controls, outside the world and its pointer coordinates. */
 @media(orientation:portrait),(orientation:landscape) and (max-width:499px){
  #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{align-items:flex-end}
- @container (aspect-ratio < 0.94){
-  #layout[data-phase=mode]:not([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena::before{
-   content:"";position:absolute;pointer-events:none;inset:auto 0 87.78cqw;
-   height:min(152px,calc(100cqh - 87.78cqw));
-   background:url("../../assets/art/menu/title.webp?v=wood1") center / contain no-repeat
-  }
- }
  #layout[data-phase=mode]:not([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
   display:flex;flex-direction:column;position:relative;isolation:isolate;
   overflow:visible;padding:0 4px 2px;gap:0

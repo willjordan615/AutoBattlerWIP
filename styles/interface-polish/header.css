@@ -1,0 +1,58 @@
+/* The menu and queue share a single header. Spend spare portrait height
+   above the arena first, without changing canvas aspect or world bounds. */
+@media(orientation:portrait),(orientation:landscape) and (max-width:499px){
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])){
+  --headroom:calc(100dvh - var(--menu-dock-block) - 87.78vw - 10px - env(safe-area-inset-bottom));
+  --banner-height:clamp(56px,var(--headroom),128px);
+  grid-template-rows:var(--banner-height) minmax(0,1fr);
+  background:url("../../assets/art/menu/sky.webp?v=1") center top / 100% max(calc(var(--banner-height) + 10px),calc(var(--headroom) + 10px)) no-repeat
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
+  position:relative;display:grid;grid-template-columns:29% 42% 29%;
+  grid-template-rows:minmax(0,1fr) auto;gap:0;
+  height:100%;padding:0;border:0;overflow:visible;
+  background:none;color:#fff2cf;
+  font:700 11px/1.1 system-ui,sans-serif;text-shadow:0 1px 2px #1e1005,0 0 3px #1e1005
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("../../assets/art/menu/title.webp?v=wood1") center / contain no-repeat;
+  width:42%;margin:auto
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud #guestName{
+  grid-area:1/1;align-self:stretch;justify-self:start;
+  max-width:100%;min-width:min(100%,64px);padding:0 3px;
+  text-decoration:none;text-shadow:inherit;font-weight:700
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #guestName::before{
+  content:"";display:block;margin:0 auto 1px;
+  width:clamp(28px,calc(var(--banner-height) - 29px),63px);aspect-ratio:1;
+  background:url("../../assets/art/menu/profile.webp?v=1") center/cover no-repeat;
+  clip-path:circle(48%)
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #hudVersion{
+  grid-area:2/1;justify-self:start;text-align:center;min-width:64px;color:#fff0c9;font-size:10px
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle{
+  grid-area:1/3;justify-self:end;align-self:start;
+  height:clamp(32px,calc(var(--banner-height) - 24px),48px);width:44px;
+  padding:0;border:0;background:none;box-shadow:none;font-size:0
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle::before{
+  content:"";display:block;width:22px;height:22px;margin:auto;
+  background:linear-gradient(#ffedba 0 0) left top,linear-gradient(#ffedba 0 0) right top,
+   linear-gradient(#ffedba 0 0) left bottom,linear-gradient(#ffedba 0 0) right bottom;
+  background-size:9px 9px;background-repeat:no-repeat;
+  mask:linear-gradient(black 0 0) center/16px 16px no-repeat,linear-gradient(black 0 0);
+  mask-composite:exclude
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle[aria-pressed=true]::before{transform:scale(.72)}
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle{filter:drop-shadow(0 1px 1px #261408) drop-shadow(0 0 1px #261408)}
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) .hud-connection{
+  grid-area:2/3;position:absolute;right:0;bottom:0;
+  flex-direction:column-reverse;align-items:flex-end;gap:0;font-size:10px;
+  color:#fff0cd;text-shadow:0 1px 2px #110b06,0 0 3px #110b06
+ }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])) :is(#hudServer,#hudLatency){color:inherit}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #gameHud #hudServer[data-state=online]::before{background:#8fe799;box-shadow:0 0 2px #15230e}
+}

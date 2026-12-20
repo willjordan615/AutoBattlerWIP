@@ -34,7 +34,7 @@
 /* A shared, responsive dock is independent of the number/height of controls.
    Both phases therefore fit the arena into exactly the same rectangle. */
 @media(orientation:portrait), (orientation:landscape) and (max-width:499px){
- #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(218px,46dvh);}
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue])){--menu-dock-block:min(218px,46dvh);}
  #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 var(--menu-dock-block);height:var(--menu-dock-block);min-height:0;max-height:var(--menu-dock-block);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
 }
