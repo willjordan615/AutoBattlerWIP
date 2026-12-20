@@ -4,14 +4,65 @@
 #recognitionMenu{margin:0 0 7px;min-width:0;color:var(--ui-muted)}
 .recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-top:4px}
 #recognitionMenu button,#recognitionOpponent{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui}
-#recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:#222d2c;border:1px solid var(--ui-line);border-radius:4px}
+#recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:var(--ui-control);border:1px solid var(--ui-line);border-radius:4px}
 #recognitionStatus{font-size:10px;line-height:1.2;margin:3px 0 0;color:var(--ui-gold)}
 #recognitionStatus:empty{display:none}
-#recognitionDialog{width:min(90vw,340px);max-height:80dvh;overflow:auto;color:#e9d9b5;background:#25312f;border:1px solid var(--ui-line);border-radius:7px}
-#recognitionDialog::backdrop{background:#121918b8}
-.recognition-honor{display:flex;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--ui-line)}
-#recognitionChoices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#recognitionChoices button{margin:0;min-height:42px}
+/* Shared profile, public honors and commendation picker. */
+#recognitionDialog{
+ box-sizing:border-box;width:min(94vw,390px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:linear-gradient(#160b08a6,#160c09eb),#311d12 url("../../assets/art/menu/rail.webp?v=rail1") center top/cover no-repeat;
+ border:1px solid var(--ui-line);border-radius:8px;box-shadow:0 8px 24px #10070188;
+ color:var(--ui-text);font:14px/1.35 system-ui,sans-serif;overflow-wrap:anywhere
+}
+#recognitionDialog::backdrop{background:#100907ad}
+#recognitionDialogTitle{
+ margin:0;padding:13px 14px 15px;text-align:center;font:700 clamp(17px,5vw,21px)/1.18 var(--heading);
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom/100% 10px no-repeat;
+ color:#ffedbf;text-shadow:0 2px 2px #140805
+}
+#recognitionHonors,#recognitionChoices,#recognitionDialog #recognitionSelf{margin:8px 13px}
+#recognitionDialog .recognition-champion-honors{
+ padding:4px 0 0;border:none;text-align:center;font:var(--menu-label);color:var(--ui-gold)
+}
+#recognitionDialog .recognition-medal-collection{
+ justify-content:center;gap:6px;padding:5px 4px 12px;margin:0 0 6px;
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom/100% 17px no-repeat
+}
+#recognitionDialog .recognition-honor{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:5px 8px;border-bottom:1px solid var(--ui-divider);text-shadow:0 1px 2px #150905
+}
+#recognitionDialog .recognition-honor strong{
+ min-width:2em;text-align:center;color:#ffda87;font-variant-numeric:tabular-nums
+}
+#recognitionChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#recognitionChoices button{margin:0;min-height:44px;padding:6px;font:var(--menu-label);color:#ffe9bb}
+#recognitionDialog #recognitionStats{
+ margin:0;text-align:center;font-weight:650;color:#ffe4ab;font-variant-numeric:tabular-nums
+}
+#recognitionDialog .setting-check{
+ display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer;margin:4px 0 0;font:var(--menu-label)
+}
+#recognitionPrivate{width:19px;height:19px;accent-color:#ffcd71;margin:0}
+#recognitionDialog .muted{font-size:13px;line-height:1.4;margin:0;color:var(--ui-muted)}
+#recognitionSelfStatus:not(:empty){color:var(--ui-gold);margin:6px 0;font-size:13px}
+#recognitionDialog form{
+ position:sticky;bottom:0;margin:0;padding:6px 14px 10px;
+ background:linear-gradient(transparent,#1b0f0af7 20%);text-align:center
+}
+#recognitionDialog form button{
+ position:relative;isolation:isolate;background:none;border:none;min-height:44px;width:min(100%,230px);
+ color:#fff1ce;font:var(--menu-label);margin:0;text-shadow:0 1px 2px #100702
+}
+#recognitionDialog form button::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:#3b2114;border:solid transparent;border-width:10px 20px;
+ border-image:url("../../assets/art/solo/board.webp?v=1") 40 92 fill / 10px 20px stretch
+}
+#recognitionDialog :is(button,input):focus-visible{outline:2px solid #ffdc88;outline-offset:1px}
+#recognitionDialog button:enabled:active{filter:brightness(1.25)}
+#recognitionDialog{scroll-padding-bottom:64px}
 #recognitionPreferences{padding:8px 0}
 @media(orientation:landscape) and (max-height:360px){
  #recognitionMenu{margin-bottom:4px}
@@ -31,7 +82,7 @@
 }
 
 #recognitionMenu{border:0;background:none;box-shadow:none;}
-#recognitionMenu button,#recognitionOpponent{border:0;border-radius:3px;background:#273331;box-shadow:none;color:#e6e5db}
+#recognitionMenu button,#recognitionOpponent{border:0;border-radius:3px;background:var(--ui-control);box-shadow:none;color:var(--ui-text)}
 #recognitionMenu button:disabled,#recognitionOpponent:disabled{opacity:.55}
 #recognitionMenu button:focus-visible,#recognitionOpponent:focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
 /* A permanent, isolated news lane: text never participates in menu layout. */

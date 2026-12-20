@@ -324,3 +324,12 @@ test('Dungeon Preview uses the live HUD and restores it before removing the host
  assert.match(interfacePolishCSS,/#fullscreenToggle\[aria-pressed=true\]::before/);
  for(const art of ['solo/room','solo/gate','solo/board','solo/back','menu/rail','menu/shelf'])assert.ok(lab.includes('/assets/art/'+art+'.webp'));
 });
+
+test('player profiles and props share the illustrated dialog with native privacy and close controls',()=>{
+ const dialog=read('index.html').split('<dialog id="recognitionDialog"')[1].split('</dialog>')[0];
+ for(const id of ['recognitionHonors','recognitionChoices','recognitionSelf','recognitionPrivate','recognitionSelfStatus'])assert.ok(dialog.includes('id="'+id+'"'));
+ assert.match(dialog,/id="recognitionPrivate" type="checkbox"/);
+ assert.match(dialog,/<form method="dialog">/);
+ assert.match(interfacePolishCSS,/#recognitionDialog\{[^}]*overflow:auto[^}]*menu\/rail\.webp/);
+ assert.match(interfacePolishCSS,/#recognitionDialog form button::before\{[^}]*solo\/board\.webp/);
+});

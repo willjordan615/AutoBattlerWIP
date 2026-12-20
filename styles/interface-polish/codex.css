@@ -89,7 +89,7 @@
 #recognitionAftermath[hidden]{display:none!important}
 #recognitionAftermath{margin:6px 0;min-width:0;color:var(--ui-muted)}
 #recognitionAftermath .recognition-bar{margin:0}
-#recognitionAftermath button,#recognitionAftermath select{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui;border:0;border-radius:3px;background:#273331;box-shadow:none;color:#e6e5db}
+#recognitionAftermath button,#recognitionAftermath select{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui;border:0;border-radius:3px;background:var(--ui-control);box-shadow:none;color:var(--ui-text)}
 #recognitionAftermath select{width:100%;max-width:100%}
 #recognitionAftermath :is(button,select):disabled{opacity:.55}
 #recognitionAftermath :is(button,select):focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
