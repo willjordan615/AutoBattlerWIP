@@ -1,24 +1,27 @@
-/* The menu and queue share a single header. Spend spare portrait height
-   above the arena first, without changing canvas aspect or world bounds. */
+/* The HUD floats over the same arena as the queue. Its empty center
+   passes taps straight through to the live canvas. */
 @media(orientation:portrait),(orientation:landscape) and (max-width:499px){
  main:has(>#layout:is([data-phase=mode],[data-phase=queue])){
-  --headroom:calc(100dvh - var(--menu-dock-block) - 87.78vw - 10px - env(safe-area-inset-bottom));
-  --banner-height:clamp(56px,var(--headroom),128px);
-  grid-template-rows:var(--banner-height) minmax(0,1fr);
-  background:url("../../assets/art/menu/sky.webp?v=1") center top / 100% max(calc(var(--banner-height) + 10px),calc(var(--headroom) + 10px)) no-repeat
+  grid-template-rows:0 minmax(0,1fr);
+  background:linear-gradient(#0d0a0955,#0d0a09aa),var(--wall-color,#312a27)
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
-  position:relative;display:grid;grid-template-columns:29% 42% 29%;
+  --control-height:56px;
+  /* Follow the roof when a tall screen leaves extra space above it. */
+  top:max(0px,calc(100dvh - var(--menu-dock-block) - 87.78vw - 39px - env(safe-area-inset-bottom)));
+  position:relative;align-self:start;z-index:3;pointer-events:none;
+  display:grid;grid-template-columns:30% 40% 30%;
   grid-template-rows:minmax(0,1fr) auto;gap:0;
-  height:100%;padding:0;border:0;overflow:visible;
+  height:var(--control-height);padding:0 4px;border:0;overflow:visible;
   background:none;color:#fff2cf;
   font:700 11px/1.1 system-ui,sans-serif;text-shadow:0 1px 2px #1e1005,0 0 3px #1e1005
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:url("../../assets/art/menu/title.webp?v=wood1") center / contain no-repeat;
-  width:42%;margin:auto
+  content:"";position:absolute;inset:-12px -14px -18px;z-index:-1;
+  background:radial-gradient(ellipse 44% 100% at left 38%,#100c09da 20%,transparent),
+             radial-gradient(ellipse 41% 100% at right 38%,#100c09da 20%,transparent)
  }
+ main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud button{pointer-events:auto}
  main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud #guestName{
   grid-area:1/1;align-self:stretch;justify-self:start;
   max-width:100%;min-width:min(100%,64px);padding:0 3px;
@@ -26,7 +29,7 @@
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #guestName::before{
   content:"";display:block;margin:0 auto 1px;
-  width:clamp(28px,calc(var(--banner-height) - 29px),63px);aspect-ratio:1;
+  width:clamp(28px,calc(var(--control-height) - 29px),63px);aspect-ratio:1;
   background:url("../../assets/art/menu/profile.webp?v=1") center/cover no-repeat;
   clip-path:circle(48%)
  }
@@ -35,7 +38,7 @@
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle{
   grid-area:1/3;justify-self:end;align-self:start;
-  height:clamp(32px,calc(var(--banner-height) - 24px),48px);width:44px;
+  height:clamp(32px,calc(var(--control-height) - 24px),48px);width:44px;
   padding:0;border:0;background:none;box-shadow:none;font-size:0
  }
  main:has(>#layout:is([data-phase=mode],[data-phase=queue])) #fullscreenToggle::before{

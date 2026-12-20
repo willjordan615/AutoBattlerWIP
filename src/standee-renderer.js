@@ -61,7 +61,24 @@ export function standeeWeaponPoint(piece,time,animate=true,outfit=STARTER_OUTFIT
  const pose=poseFor(piece,time,animate),s=artScale(piece.r,piece.y,pose.bob,piece.type),c=Math.cos(pose.lean),sin=Math.sin(pose.lean);
  return {x:piece.x+pose.flip*s*(socket.x*c-socket.y*sin),y:Math.max(4-ARENA_HEADROOM,piece.y-pose.bob+s*(socket.x*sin+socket.y*c)),scale:Math.max(.75,Math.min(1.45,s))};
 }
-export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>{},loadArmory,skinFactory=createArenaSkin}={}){
+export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>{},loadArmory,skinFactory=createArenaSkin,onWallColor}={}){
+ let sampledWall=null;
+ function sampleWall(g,scale,key){
+  if(!onWallColor||sampledWall===key)return;
+  sampledWall=key;
+  // One scanline from the static roof, independent of actors and effects.
+  let color='#312a27';
+  try{
+   const pixels=g.getImageData(0,Math.round(18*scale),Math.round(720*scale),1).data;
+   let r=0,b=0,gSum=0,n=0;
+   for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]<128)continue;
+    r+=pixels[i];gSum+=pixels[i+1];b+=pixels[i+2];n++;
+   }
+   if(n)color='rgb('+[r,gSum,b].map(v=>Math.round(v/n)).join(',')+')';
+  }catch{/* Canvas readback is optional. */}
+  onWallColor(color);
+ }
  const stages=new RasterCache(RESOURCE_BUDGETS.terrain),obstacleSprites=new RasterCache(RESOURCE_BUDGETS.obstacles,v=>rgbaBytes(v.c));
  const lodFrames=new RasterCache(2*1024*1024);
  const skin=skinFactory(()=>{invalidateTerrain();onReady();});
@@ -98,6 +115,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale,skin.active()?skin.key():null]);
   if(stages.has(key))return stages.get(key);
   try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);if(skin.active())skin.terrain(g,arena);else{paintRearWall(g,ARENA_HEADROOM,grid,false);paintCourtyard(g,arena,grid);}
+   sampleWall(g,scale,skin.active()?skin.key():'courtyard');
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}
  }

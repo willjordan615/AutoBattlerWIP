@@ -4,11 +4,11 @@ import {createStandeeRenderer,poseFor,STANDEE_SCALE,artScale,BRUISER_ART_MULTIPL
 import {ARMORY_CHASSIS,defaultArmoryProfile} from '../src/armory-outfit.js';
 import {normalizeSettings} from '../src/performance-settings.js';
 
-function harness(){
+function harness(options={}){
  const canvases=[],calls=[],loads=[],gradient={addColorStop(){}};
  const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(target,k)=>target[k]??((...args)=>calls.push([k,...args]))});
  const loadArmory=async name=>{loads.push(name);return {naturalWidth:name==='armory-base.webp'||name==='armory-body-withered.svg'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'||name==='armory-body-withered.svg'?276:name.startsWith('miniature-')?240:384};};
- const renderer=createStandeeRenderer({loadArmory,makeCanvas:(width,height)=>{const c={width,height,getContext:()=>ctx};canvases.push(c);return c;}});
+ const renderer=createStandeeRenderer({...options,loadArmory,makeCanvas:(width,height)=>{const c={width,height,getContext:()=>ctx};canvases.push(c);return c;}});
  const prepare=async()=>{renderer.setArmoryEnabled(true);await new Promise(resolve=>setImmediate(resolve));assert.ok(renderer.armoryReady());};
  return {renderer,canvases,calls,ctx,loads,prepare};
 }
@@ -80,4 +80,18 @@ test('explicit presentation body style uses the shared withered atlas without ch
   renderer.piece(ctx,normal,0,false);assert.equal(calls.filter(c=>c[0]==='drawImage').at(-1)[1],regularFrame);
  }
  assert.equal(loads.filter(n=>n==='armory-body-withered.svg').length,1);
+});
+test('wall tint samples opaque roof pixels once across frames and scale changes',()=>{
+ const colors=[],{renderer,ctx}=harness({onWallColor:c=>colors.push(c)});
+ let reads=0;
+ ctx.getImageData=()=>{reads++;return {data:[30,40,50,255,255,0,0,0,50,60,70,255]}};
+ for(const scale of [1,1,.75])assert.ok(renderer.terrain(ctx,{obstacles:[]},false,scale));
+ assert.deepEqual(colors,['rgb(40,50,60)']);
+ assert.equal(reads,1);
+});
+test('unavailable pixel readback preserves the arena and uses a neutral tint',()=>{
+ const colors=[],{renderer,ctx}=harness({onWallColor:c=>colors.push(c)});
+ ctx.getImageData=()=>{throw Error('readback blocked')};
+ assert.ok(renderer.terrain(ctx,{obstacles:[]},false,1));
+ assert.deepEqual(colors,['#312a27']);
 });

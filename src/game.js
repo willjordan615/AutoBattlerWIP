@@ -10,7 +10,7 @@ import {createGameTelemetry} from './browser/game-telemetry.js?v=2026-12-20-popu
 import {loadSettings,renderProfile,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-20-population-rate-6122';
 import {createScreenWakeLock} from './wake-lock.js?v=2026-12-20-population-rate-6122';
-import {createStandeeRenderer} from './standee-renderer.js?v=2026-12-20-population-rate-6122';
+import {createStandeeRenderer} from './standee-renderer.js?v=2026-12-20-population-rate-6122&wall=1';
 import {createAudioManager} from './audio-manager.js?v=2026-12-20-population-rate-6122';
 import {createMusicManager} from './music-manager.js?v=2026-12-20-population-rate-6122';
 import {createCombatLogView} from './browser/combat-log-view.js?v=combat-log-1';
@@ -165,7 +165,9 @@ const appearanceFor=unit=>unit&&game.standeeActive?(standees.projectileAppearanc
 const frameGate=createFrameGate(),advisor=createPerformanceAdvisor(),combatGovernor=createResourceGovernor(),sceneClock=createSceneClock();
 game.combatScale=null;
 const chassisPortraits=createChassisPortraits();
-const standees=createStandeeRenderer({onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(game.standeeActive){standees.preview($('standeePreview'));game.draw();}if(game.view!=='fight')game.prepareGraphics(true);}}); game.standeeActive=false;
+const standees=createStandeeRenderer({
+ onWallColor:color=>$('gameHud').parentElement.style.setProperty('--wall-color',color),
+ onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(game.standeeActive){standees.preview($('standeePreview'));game.draw();}if(game.view!=='fight')game.prepareGraphics(true);}}); game.standeeActive=false;
 chassisPortraits.refresh(standees);
 game.localOutfit=null;try{game.localOutfit=readArmoryProfile(localStorage);}catch{}
 game.warmKey='';game.splashWarmDone=null;
