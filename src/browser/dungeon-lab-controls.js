@@ -16,7 +16,7 @@ const benchmarkOptions=[['Free-for-all · distributed','ffa-distributed'],['Free
 const oldScenarios=[['Resident (legacy)','resident'],['All navigating','roaming'],['Two teams · distributed','distributed'],['Two teams · concentrated','concentrated']];
 const options=(select,rows)=>select.replaceChildren(...rows.map(([label,value])=>new Option(label,String(value))));
 export function createDungeonLabControls($,{preview=false,diagnostics=false,workers=typeof Worker!=='undefined'}={}){
- const execution=$('execution'),worldZoom=$('worldZoom'),overviewLOD=$('overviewLOD'),benchmark=$('activeBenchmark'),room=$('room'),world=$('worldPreset');
+ const execution=$('execution'),tickHz=$('tickHz'),worldZoom=$('worldZoom'),overviewLOD=$('overviewLOD'),benchmark=$('activeBenchmark'),room=$('room'),world=$('worldPreset');
  options(room,[['Sandbox / performance tests','-2'],['Procedural descent','-3'],...(diagnostics?[['Connected chambers','-1'],...DUNGEON_ROOMS.map((r,i)=>[r.name,i])]:[])]);
  options(execution,[...LAB_EXECUTION_OPTIONS,...(diagnostics?historicalEngines:[])]);
  options(benchmark,[...benchmarkOptions,...(diagnostics?oldScenarios:[])]);
@@ -30,7 +30,7 @@ export function createDungeonLabControls($,{preview=false,diagnostics=false,work
  let populationMode='';
  function sync(){
   const isSandbox=room.value==='-2',isDescent=room.value==='-3',isFfa=isSandbox&&benchmark.value.startsWith('ffa-'),workerRoom=isSandbox||isDescent;
-  $('benchmarkLabel').hidden=!isSandbox;$('worldLabel').hidden=!workerRoom;$('loadoutLabel').hidden=!isDescent;
+  $('benchmarkLabel').hidden=!isSandbox;$('tickHzLabel').hidden=!isFfa;tickHz.disabled=!isFfa||!['compiled-reference','worker','main'].includes(execution.value);if(isFfa&&tickHz.disabled)tickHz.value='30';$('worldLabel').hidden=!workerRoom;$('loadoutLabel').hidden=!isDescent;
   $('executionLabel').hidden=!workerRoom;execution.disabled=!workers||!workerRoom;
   const nextMode=isFfa?'ffa':isSandbox?'sandbox':isDescent?'descent':'room';
   if(populationMode!==nextMode){
@@ -51,10 +51,10 @@ export function createDungeonLabControls($,{preview=false,diagnostics=false,work
  }
  $('cameraOverview').addEventListener('click',()=>camera(0));$('cameraFollow').addEventListener('click',()=>camera(100));
  worldZoom.addEventListener('input',syncCamera);
- room.addEventListener('change',sync);benchmark.addEventListener('change',sync);
+ room.addEventListener('change',sync);benchmark.addEventListener('change',sync);execution.addEventListener('change',sync);
  $('stressDemo').disabled=!workers;
  sync();syncCamera();
- return {execution,worldZoom,overviewLOD,benchmark,sync,mainFallback,syncCamera};
+ return {execution,tickHz,worldZoom,overviewLOD,benchmark,sync,mainFallback,syncCamera};
 }
 export function updatePlannerDataset(canvas,metrics){
  if(!metrics){delete canvas.dataset.plannerBackend;delete canvas.dataset.plannerPrepMs;delete canvas.dataset.plannerUses;delete canvas.dataset.plannerFallbacks;delete canvas.dataset.plannerFieldUses;delete canvas.dataset.plannerFieldSamples;return;}

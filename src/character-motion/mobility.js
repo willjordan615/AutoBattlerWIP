@@ -1,14 +1,14 @@
-import {poses as dash} from './clips/dash.js?v=2026-12-19-movement-bounds-6120';
-import {poses as dodge,sampleDodge} from './clips/dodge.js?v=2026-12-19-movement-bounds-6120';
-import {poses as backstep} from './clips/backstep.js?v=2026-12-19-movement-bounds-6120';
-import {poses as flank} from './clips/flank.js?v=2026-12-19-movement-bounds-6120';
-import {poses as intercept} from './clips/intercept.js?v=2026-12-19-movement-bounds-6120';
-import {poses as followthrough} from './clips/follow-through.js?v=2026-12-19-movement-bounds-6120';
-import {poses as disengage} from './clips/disengage.js?v=2026-12-19-movement-bounds-6120';
-import {role,readyPoseKey} from './action-poses.js?v=2026-12-19-movement-bounds-6120';
-import {clamp} from './math.js?v=2026-12-19-movement-bounds-6120';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-19-movement-bounds-6120';
-import {segment} from './interpolation.js?v=2026-12-19-movement-bounds-6120';
+import {poses as dash} from './clips/dash.js?v=2026-12-19-ffa-rate-6121';
+import {poses as dodge,sampleDodge} from './clips/dodge.js?v=2026-12-19-ffa-rate-6121';
+import {poses as backstep} from './clips/backstep.js?v=2026-12-19-ffa-rate-6121';
+import {poses as flank} from './clips/flank.js?v=2026-12-19-ffa-rate-6121';
+import {poses as intercept} from './clips/intercept.js?v=2026-12-19-ffa-rate-6121';
+import {poses as followthrough} from './clips/follow-through.js?v=2026-12-19-ffa-rate-6121';
+import {poses as disengage} from './clips/disengage.js?v=2026-12-19-ffa-rate-6121';
+import {role,readyPoseKey} from './action-poses.js?v=2026-12-19-ffa-rate-6121';
+import {clamp} from './math.js?v=2026-12-19-ffa-rate-6121';
+import {normalizeArmoryPose} from './pose-library.js?v=2026-12-19-ffa-rate-6121';
+import {segment} from './interpolation.js?v=2026-12-19-ffa-rate-6121';
 // Authored fantasy miniature movement accents, independent of apparel.
 // Each clip has a burst silhouette and a landing/settle silhouette.
 // The actual world position is always supplied by the engine.

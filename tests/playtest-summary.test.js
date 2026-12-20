@@ -19,7 +19,7 @@ test('optional anonymous analytics count foreground time and deduplicate complet
  a.enable(false);const n=sent.length;a.flush();assert.equal(sent.length,n);
 });
 test('activity reports reject additional identifying fields and invalid counts',()=>{
- const v={schema:1,build:'2026-12-19-movement-bounds-6120',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
+ const v={schema:1,build:'2026-12-19-ffa-rate-6121',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
  assert.equal(validActivityReport(v),true);assert.equal(validActivityReport({...v,ip:'x'}),false);assert.equal(validActivityReport({...v,finishes:1001}),false);
 });
 

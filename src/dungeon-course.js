@@ -42,9 +42,9 @@ export const COURSE_ENEMIES=Object.freeze([
 ]);
 export const courseGoal=i=>({x:620,y:389+i*42});
 export const FIXED_LAYOUT={arena:COURSE_ARENA,bridges:COURSE_BRIDGES,enemies:COURSE_ENEMIES,checkpoints:COURSE_CHECKPOINTS,starts:[0,1,2].map(i=>({x:80,y:52+i*42})),goals:[0,1,2].map(courseGoal)};
-export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced',benchmark='resident',residentProfile='legacy',diagnostics=true}={}){
+export function createCourse(seed=8127,{utilities=true,layout=FIXED_LAYOUT,previous=null,loadout=utilities?'utility':'bare',worldPreset='standard',workload='balanced',benchmark='resident',tickHz=30,residentProfile='legacy',diagnostics=true}={}){
  layout=scaleDungeonLayout(layout,worldPreset);
- if(benchmark!=='resident')return createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout});
+ if(benchmark!=='resident')return createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout,tickHz});
  const squad=previous?previous.battle.units.filter(u=>u.owner===0).map(u=>u.chassis):expeditionSquad(seed,loadout);
  const difficulty=dungeonDifficulty(layout.depth??1);
  const full=residentProfile==='full';

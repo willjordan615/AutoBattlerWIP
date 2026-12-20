@@ -1,4 +1,4 @@
-import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-19-movement-bounds-6120';
+import {renderProfile,loadSettings,saveSettings} from './performance-settings.js?v=2026-12-19-ffa-rate-6121';
 export function createSettingsUI({onChange,onPreview}={}){
  let settings=loadSettings(),recommended=null;
  const $=id=>document.getElementById(id);

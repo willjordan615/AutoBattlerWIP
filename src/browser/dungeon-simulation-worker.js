@@ -4,14 +4,14 @@
 import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
 import {createPhaseProfiler} from '../engine/phase-profiler.js?v=engine-360-r16';
-import {STEP} from '../simulation.js?v=engine-360-r16';
+import {dungeonStep} from '../dungeon-tick-rate.js';
 import {createExactDungeonPlanner} from './dungeon-exact-planner.js';
 import {dungeonSnapshot} from './dungeon-worker-snapshot.js';
 let run=null,active=false,timer=null,deadline=0,inFlight=false,epoch=0,lastBattle=null,staticFields=true,dirty=false;
 let planner=null,generation=0,busyGeneration=-1,phaseProfiler=null,lastProfileReportTick=-30;
 let events=[],samples=[],snapshotSamples=[],droppedEvents=0,serial=0;
 const percentile=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1]:0;
-const now=()=>performance.now(),interval=STEP*1000;
+const now=()=>performance.now(),interval=()=>dungeonStep(run)*1000;
 // Historical experiments load only when explicitly selected. A late import
 // cannot attach to a replaced or disposed simulation generation.
 function createPlanner(mode,course){
@@ -62,12 +62,12 @@ async function frame(){
  const session=generation;busyGeneration=session;
  try{
   // A slow tick never changes simulation dt. Bound accumulated wall-clock debt.
-  deadline=Math.max(deadline+interval,now()-100);
+  deadline=Math.max(deadline+interval(),now()-100);
   if(await tick(session))publish();
  }catch(error){if(session===generation)reportError(error);}
  finally{if(session===generation){busyGeneration=-1;schedule();}}
 }
-function setActive(value){active=!!value;stop();deadline=now()+interval;schedule();}
+function setActive(value){active=!!value;stop();deadline=now()+interval();schedule();}
 self.onmessage=async ({data:m})=>{
  try{
   if(m.kind==='start'){

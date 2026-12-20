@@ -1,3 +1,4 @@
+import {dungeonTickHz,dungeonStep} from './dungeon-tick-rate.js';
 import {profileTick} from './engine/phase-profiler.js?v=engine-360-r16';
 // Scenario setup only: all decisions, movement and combat use the shared tick.
 import {makeChassis,spawn,stats,tick,distance} from './simulation.js?v=engine-360-r16';
@@ -30,7 +31,7 @@ function placements(layout,mode,n){
  }
  return rows;
 }
-export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout}){
+export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workload,utilities,loadout,tickHz=30}){
  if(!ALL_ACTIVE_WORKLOADS.includes(benchmark))throw RangeError('Unknown active benchmark');
  const n=layout.starts.length+layout.enemies.length,ffa=FFA_WORKLOADS.includes(benchmark),points=placements(layout,ffa?benchmark.slice(4):benchmark,n);
  // The FFA uses explicit positions, avoiding the small-match formation search.
@@ -46,7 +47,11 @@ export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workloa
    u.appearanceOwner=i===0?0:1+(i-1)%3;
   }
   b.workloadPolicy={mode:workload||'balanced'};
-  return {course:true,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]};
+  tickHz=dungeonTickHz(benchmark,tickHz);
+  // Keep the established deliberation policy in tick units. Low-rate runs
+  // intentionally trade reaction granularity for compute, not game speed.
+  if(tickHz!==30)b.stepSeconds=1/tickHz;
+  return {course:true,tickHz,benchmark,status:'exploring',seed,layout,battle:b,worldPreset,workload,utilities,loadout,discovered:new Set(b.units.map(u=>u.id)),progress:{},history:[],health:[]};
  }
  const sides=[points.filter(p=>p.owner===0),points.filter(p=>p.owner===1)];
  const players=sides.map((side,i)=>({name:i?'Amber':'Azure',hp:100,squad:side.map(p=>makeChassis(p.type))}));
@@ -63,8 +68,10 @@ export function createActiveBenchmark(seed,layout,{benchmark,worldPreset,workloa
 }
 export function stepActiveBenchmark(run,profiler=null){
  if(run.status!=='exploring')return run.status;
- const terminal=profiler?profileTick(profiler,tick,run.battle):tick(run.battle);
- if(run.battle.tick>=BENCHMARK_TICKS||!run.battle.units.some(u=>u.hp>0)||FFA_WORKLOADS.includes(run.benchmark)&&terminal!==null)run.status='complete';
+ const hz=run.tickHz??30,dt=dungeonStep(run);
+ const step=hz===30?tick:b=>tick(b,dt);
+ const terminal=profiler?profileTick(profiler,step,run.battle):step(run.battle);
+ if(run.battle.tick>=BENCHMARK_TICKS*hz/30||!run.battle.units.some(u=>u.hp>0)||FFA_WORKLOADS.includes(run.benchmark)&&terminal!==null)run.status='complete';
  return run.status;
 }
 export function activeBenchmarkMetrics(run){
