@@ -1,0 +1,18 @@
+# CSS file guide
+
+Start with the relevant row. Search for a selector with `git grep -l -F '#dungeonPreview' -- styles` before reading additional files. The four root CSS manifests list modules in cascade order. Keep each module below 10 KB.
+
+| Change | Start here |
+| --- | --- |
+| Nameplate, menu label, module or quiet control theme | Root `menu-theme.css` |
+| Main buttons, Solo preview, navigation, news | `interface-polish/controls.css`, `navigation.css`, `community.css` |
+| Queue, profile, tutorial, countdown | `interface-polish/queue.css`, `codex.css`, `tutorial.css`, `intro.css` |
+| Champions | `interface-polish/champions.css`, `stable.css`, `spectator.css`, `standings.css`, `rewards.css` |
+| Draft cards, assignment, glyphs | `presentation/draft-board.css`, `game-shell/draft.css`, `presentation/*-glyphs.css` |
+| Combat HUD, roster, event tray, results | `game-shell/combat-hud.css`, `roster.css`, `event-tray.css`, `outcomes.css` |
+| Screen fit and orientation | `presentation/arena-fit.css`, `compact-layout.css`, `wide-layout.css`, `game-shell/portrait.css` |
+| Armory | `presentation/armory.css`, root `armory-layout.css`, `interface-polish/workbench.css` |
+| Base layout, options and match defaults | `style/base.css`, `menus.css`, `match.css` |
+| Dungeon-specific layout | Root `dungeon-lab.html` |
+
+Static hosts follow the CSS imports. Railway assembles them on cache misses through `server/stylesheet.js`. Use the existing single-line import syntax and double-quoted `url("../../assets/…")` for art. Keep imports in the root manifests only. Run `node --test tests/stylesheet.test.js tests/presentation.test.js` after changes.

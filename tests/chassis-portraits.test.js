@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CHASSIS_PORTRAITS,PORTRAIT_TYPES,createChassisPortraits} from '../src/browser/chassis-portraits.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+import {stylesheet} from './stylesheet-helper.js';
+const presentationCSS=await stylesheet('presentation.css');
 test('initial requests preload the actual default gameplay atlases, not the painted placeholders',()=>{
- const html=read('index.html'),css=read('presentation.css');
+ const html=read('index.html'),css=presentationCSS;
  assert.equal(CHASSIS_PORTRAITS.length,9);
  for(const url of CHASSIS_PORTRAITS){
   const type=url.includes('.webp')?'image/webp':'image/png';

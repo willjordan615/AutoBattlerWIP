@@ -1,0 +1,53 @@
+
+/* Plain community controls; no decorative borders or filigree. */
+#recognitionMenu[hidden],#recognitionPreferences[hidden],#recognitionChoices[hidden],#recognitionHonors[hidden]{display:none!important}
+#recognitionMenu{margin:0 0 7px;min-width:0;color:var(--ui-muted)}
+.recognition-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-top:4px}
+#recognitionMenu button,#recognitionOpponent{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui}
+#recognitionOpponent{width:100%;max-width:100%;color:#e9d9b5;background:#222d2c;border:1px solid var(--ui-line);border-radius:4px}
+#recognitionStatus{font-size:10px;line-height:1.2;margin:3px 0 0;color:var(--ui-gold)}
+#recognitionStatus:empty{display:none}
+#recognitionDialog{width:min(90vw,340px);max-height:80dvh;overflow:auto;color:#e9d9b5;background:#25312f;border:1px solid var(--ui-line);border-radius:7px}
+#recognitionDialog::backdrop{background:#121918b8}
+.recognition-honor{display:flex;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--ui-line)}
+#recognitionChoices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#recognitionChoices button{margin:0;min-height:42px}
+#recognitionPreferences{padding:8px 0}
+@media(orientation:landscape) and (max-height:360px){
+ #recognitionMenu{margin-bottom:4px}
+    #recognitionMenu button,#recognitionOpponent{min-height:27px;padding:3px 4px;font-size:10px}
+ #layout[data-phase=mode] #phaseTitle{display:none}
+}
+
+/* Two-row play controls leave room for the recognition strip on wide displays. */
+@media(orientation:landscape) and (min-width:500px){
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{padding:4px;}
+ #layout[data-phase=mode] #phaseTitle{display:none;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){min-height:44px;padding:5px 4px 5px 28px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick])::before{left:6px;width:17px;height:17px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices .queue-actions .mode-choice strong{font-size:14px;}
+ #layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]) span{display:none;}
+  #recognitionMenu{margin-bottom:5px;}
+}
+
+#recognitionMenu{border:0;background:none;box-shadow:none;}
+#recognitionMenu button,#recognitionOpponent{border:0;border-radius:3px;background:#273331;box-shadow:none;color:#e6e5db}
+#recognitionMenu button:disabled,#recognitionOpponent:disabled{opacity:.55}
+#recognitionMenu button:focus-visible,#recognitionOpponent:focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}
+/* A permanent, isolated news lane: text never participates in menu layout. */
+#achievementTicker{position:relative;display:block;width:100%;min-width:0;height:26px;min-height:26px;max-height:26px;overflow:hidden;contain:layout paint size;pointer-events:auto;background:transparent;color:#e7e5d8;border:0;box-shadow:none;padding:0;font:600 12px/26px system-ui;}
+#achievementTicker[data-active=true]{background:#182322e6}
+#recognitionBanner{position:absolute;display:block;top:0;left:0;width:max-content;max-width:none;height:26px;line-height:26px;white-space:nowrap;visibility:hidden;transform:translateX(var(--ticker-travel,0px));}
+#achievementTicker[data-active=true][data-static=false] #recognitionBanner{visibility:visible;animation:achievement-pass var(--ticker-duration,12s) linear both;}
+@keyframes achievement-pass{from{transform:translateX(var(--ticker-travel,0px))}to{transform:translateX(-100%)}}
+#achievementTicker[data-active=true][data-static=true] #recognitionBanner{visibility:visible;width:100%;padding:0 8px;text-align:center;overflow:hidden;text-overflow:ellipsis;transform:none;animation:none;}
+
+/* Share the same fixed news lane while matchmaking; props stay on the main menu. */
+#layout[data-phase=queue] #recognitionMenu :is(.recognition-bar,#recognitionStatus){display:none!important}
+
+/* Four secondary destinations in a single row, preserving menu height. */
+#layout[data-phase=mode] #choices{grid-template-columns:repeat(12,minmax(0,1fr));}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]){grid-column:span 3;padding:4px;align-items:center;text-align:center;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick])::before{position:static;transform:none;width:15px;height:15px;}
+#layout[data-phase=mode] #choices>.mode-choice:not([data-art=solo],[data-art=quick]) strong,#layout[data-phase=queue] #choices #queueChassis .mode-choice strong{font-size:12px;white-space:normal;}
+#layout[data-phase=mode] #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 6;}

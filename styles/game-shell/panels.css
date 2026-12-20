@@ -1,0 +1,40 @@
+
+/* Carry the HUD's material language into the preparation and results scene.
+   The contested card art, controls and authoritative results remain intact. */
+#layout:is([data-phase=draft],[data-phase=results])>.standings-panel{
+ background:var(--hud-plate);border-color:var(--hud-edge);box-shadow:none
+}
+#layout[data-phase=draft]>#decision,
+#layout[data-phase=results]>#resultsPanel,
+#layout[data-phase=results]>#decision{
+ background:var(--hud-plate);border-color:var(--hud-edge);border-radius:6px;box-shadow:none
+}
+#layout[data-phase=draft] #squadDock{
+ border-color:var(--hud-edge);background:var(--hud-rail)
+}
+#layout[data-phase=draft] .draft-assignment-preview,
+#layout[data-phase=draft] .draft-turn-clock{color:var(--hud-gold)}
+#layout[data-phase=results] #arenaHeading{
+ background:var(--hud-plate);
+ border-color:var(--hud-edge)
+}
+#layout[data-phase=results] .placement-row{
+ border-color:var(--hud-separator);padding-left:5px;padding-right:5px
+}
+#layout[data-phase=results] .placement-row[data-local=true]{
+ background:linear-gradient(90deg,#c6a66c17,#c6a66c06);
+ box-shadow:inset 2px 0 var(--hud-gold)
+}
+#layout[data-phase=results] .placement-row span{font-variant-numeric:tabular-nums;color:var(--hud-ink)}
+#layout[data-phase=results] #resultDetails{
+ border-color:var(--hud-separator)
+}
+#layout[data-phase=results] #resultDetails>summary{color:var(--hud-gold)}
+
+/* Transparent empty framing, one styled backing per information region. */
+#layout[data-phase=fight] #arenaStage,#layout[data-phase=fight] #battlePanel{background:transparent}
+#layout[data-phase=fight] .portrait-team-row[data-local=true] .portrait-team-name{text-shadow:none}
+#layout[data-phase=fight] :is(#combatTrayToggle,#cameraToggle,.round-playback #speed,.portrait-clear-fighter){box-shadow:inset 0 1px #ffffff18,inset 0 -1px #10171966}
+@media(orientation:landscape) and (min-width:500px){
+ #layout[data-phase=fight]::before{border-color:var(--hud-separator);border-radius:5px;box-shadow:inset 1px 0 #b3a17b22}
+}

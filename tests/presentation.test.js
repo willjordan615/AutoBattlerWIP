@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const controller=owner=>read('src/game/'+owner+'.js').replace(/\bgame\./g,'');
+import {stylesheet} from './stylesheet-helper.js';
+const presentationCSS=await stylesheet('presentation.css');
+const gameShellCSS=await stylesheet('game-shell.css');
+const interfacePolishCSS=await stylesheet('interface-polish.css');
 test('presentation stylesheet and original menu art are local and versioned',()=>{
  const version=JSON.parse(read('build.json')).version;
  assert.ok(read('index.html').includes('presentation.css?v='+version));
  assert.ok(read('src/version-check.js').includes(version));
- const css=read('presentation.css');
+ const css=presentationCSS;
  assert.ok(css.includes('./assets/art/keep.svg'));
  assert.match(read('assets/art/keep.svg'),/<svg[^>]+viewBox=/);
  assert.ok(css.includes('aspect-ratio:720/520'));
@@ -16,7 +20,7 @@ test('presentation stylesheet and original menu art are local and versioned',()=
 });
 
 test('courtyard and portrait assets remain local, and the court is independently rendered',()=>{
- const css=read('presentation.css'),server=read('server/static-delivery.js');
+ const css=presentationCSS,server=read('server/static-delivery.js');
  for(const asset of ['grain','bruiser','rogue','ranged']){assert.ok(css.includes('./assets/art/'+asset+'.svg'));assert.match(read('assets/art/'+asset+'.svg'),/<svg[^>]+viewBox=/);assert.ok(server.includes(asset));}
  assert.match(read('src/standee-renderer.js'),/paintCourtyard\(g,arena,grid\)/);
  assert.match(read('src/courtyard-art.js'),/rect\(20,20,680,480\)/);
@@ -24,7 +28,7 @@ test('courtyard and portrait assets remain local, and the court is independently
 });
 
 test('combat removes interface grain; detailed surfaces stay in menus',()=>{
- const css=read('presentation.css');assert.match(css,/\.layout\[data-phase=fight\] \.panel[^{}]+\{background-image:none;box-shadow:none\}/);assert.ok(css.includes('5.0.3: Put atmosphere in menus'));
+ const css=presentationCSS;assert.match(css,/\.layout\[data-phase=fight\] \.panel[^{}]+\{background-image:none;box-shadow:none\}/);assert.ok(css.includes('5.0.3: Put atmosphere in menus'));
 });
 
 test('shared Armory assets are preloaded and retired renderer assets are not served',()=>{
@@ -37,7 +41,7 @@ test('shared Armory assets are preloaded and retired renderer assets are not ser
 });
 
 test('desktop and landscape share a full-height proportional arena and compact sidebar',()=>{
- const css=read('presentation.css');
+ const css=presentationCSS;
  assert.match(css,/orientation:landscape\) and \(max-height:600px\)/);
  assert.match(css,/grid-template-areas:"arena head" "arena squad" "arena inspector"/);
  assert.match(css,/width:min\(100%,calc\(100cqh\*18\/13\)\)/);
@@ -51,7 +55,7 @@ test('desktop and landscape share a full-height proportional arena and compact s
 });
 
 test('compact draft keeps all offers and controls available in both orientations',()=>{
- const css=read('presentation.css'),html=read('index.html'),draft=read('src/browser/draft-view.js');
+ const css=presentationCSS,html=read('index.html'),draft=read('src/browser/draft-view.js');
  assert.match(css,/grid-template-areas:"title title" "info info" "cards cards" "squad squad" "selection selection" "confirm skip"/);
  assert.match(css,/grid-template-areas:"title info" "cards squad" "cards selection" "cards confirm" "cards skip"/);
  assert.match(css,/#layout\[data-phase=draft\] #choices\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
@@ -70,9 +74,9 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  assert.match(game,/const anchor=fits\?hud:decision/);
  assert.match(screen,/\$\('battlePanel'\)\.hidden=view==='draft'/);
  assert.match(visuals,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
- assert.match(read('presentation.css'),/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
- assert.match(read('presentation.css'),/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
- assert.match(read('presentation.css'),/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
+ assert.match(presentationCSS,/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
+ assert.match(presentationCSS,/#layout\[data-phase=draft\] #squad>\.fighter\{min-height:0/);
+ assert.match(presentationCSS,/#layout\[data-phase=fight\]>\.standings-panel\{grid-column:auto;grid-area:standings;/);
 });
 
 test('combat entry restores the top of the page rather than hiding standings above the arena',()=>{
@@ -119,7 +123,7 @@ test('desktop Armory has one responsive preview and one set of customization con
 });
 
 test('shared action states preserve draft cards and swatches, and Armory browsing stays local',()=>{
- const css=read('presentation.css'),layout=read('armory-layout.css'),html=read('armory.html'),js=read('src/armory-catalog-browser.js');
+ const css=presentationCSS,layout=read('armory-layout.css'),html=read('armory.html'),js=read('src/armory-catalog-browser.js');
  for(const token of ['--action-primary','--action-secondary','--action-selected','--action-focus'])assert.ok(css.includes(token));
  assert.ok(css.includes('button:not(.choice):not(.fighter):not([data-color])'));
  assert.ok(css.includes('.armory-back:focus-visible'));
@@ -133,7 +137,7 @@ test('shared action states preserve draft cards and swatches, and Armory browsin
 });
 
 test('opponent scouting uses a dedicated desktop region and compact landscape actions',()=>{
- const html=read('index.html'),css=read('game-shell.css'),draft=read('src/browser/draft-view.js');
+ const html=read('index.html'),css=gameShellCSS,draft=read('src/browser/draft-view.js');
  assert.equal(html.split('id="draftOpponents"').length,2);
  assert.match(css,/"opponents selection" "opponents confirm" "opponents skip"/);
  assert.match(css,/"cards confirm skip"/);
@@ -152,7 +156,7 @@ test('Armory pages keep all filtered pieces accessible without scrolling the cat
 });
 
 test('portrait fighter roster is persistent and desktop inspector retains bounded pages',()=>{
- const game=controller('fighter-interaction'),loop=controller('frame-loop'),css=read('game-shell.css'),inspector=read('src/browser/fighter-inspector.js'),stats=read('src/browser/fighter-inspection-stats.js'),roster=read('src/browser/portrait-fighters.js');
+ const game=controller('fighter-interaction'),loop=controller('frame-loop'),css=gameShellCSS,inspector=read('src/browser/fighter-inspector.js'),stats=read('src/browser/fighter-inspection-stats.js'),roster=read('src/browser/portrait-fighters.js');
  assert.doesNotMatch(game,/syncInspectionDock/);
  assert.match(game,/renderPortraitFighters\(\{root:/);
  assert.match(css,/#portraitFighters:not\(\[hidden\]\)/);
@@ -175,7 +179,7 @@ test('draft scene reuses the persistent arena canvas rather than another rendere
 });
 
 test('round results share the arena heading and retain a bounded breakdown',()=>{
- const game=controller('viewport-layout'),html=read('index.html'),css=read('game-shell.css');
+ const game=controller('viewport-layout'),html=read('index.html'),css=gameShellCSS;
  assert.match(html,/id="arenaHeading"/);
  assert.match(game,/syncResultHeading\(\)/);
  assert.match(game,/confirmedResultScene\(battle,lastResult\)/);
@@ -193,13 +197,13 @@ test('active match exit lives in a separate HUD menu and requires confirmation',
  assert.match(html,/<dialog id="matchMenuDialog"/);assert.match(html,/id="matchMenuSelf"/);assert.match(html,/id="matchMenuRoster"/);
  assert.ok(screen.includes("$('matchMenu').hidden=!activeMatchView();$('restart').hidden=activeMatchView()"));
  assert.match(html,/<button id="matchMenu"[^>]*aria-haspopup="dialog" hidden>/);
- assert.ok(read('presentation.css').includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));
+ assert.ok(presentationCSS.includes('#restart[hidden],#matchMenu[hidden]{display:none!important}'));
  assert.ok(game.includes("if(activeMatchView()&&$('draftRestartDialog').open)"));
  assert.ok(screen.includes("if((!activeMatchView()||audioPhase!==view)&&$('draftRestartDialog').open)$('draftRestartDialog').close()"));
 });
 
 test('Dungeon Preview shares menu, nameplate, module and Armory styling across scene hosts',()=>{
- const theme=read('menu-theme.css'),lab=read('dungeon-lab.html'),menu=read('interface-polish.css');
+ const theme=read('menu-theme.css'),lab=read('dungeon-lab.html'),menu=interfacePolishCSS;
  for(const page of [read('index.html'),read('armory.html'),lab]){
   assert.match(page,/<link rel="stylesheet" href="\.\/menu-theme\.css\?v=/);
  }
@@ -207,7 +211,7 @@ test('Dungeon Preview shares menu, nameplate, module and Armory styling across s
  for(const token of ['menu-label','nameplate-ink','module-ink','quiet-surface']){
   assert.ok(theme.includes('--'+token+':'));
   assert.ok(lab.includes('var(--'+token+')'));
-  assert.ok((menu+read('presentation.css')).includes('var(--'+token));
+  assert.ok((menu+presentationCSS).includes('var(--'+token));
  }
  assert.match(menu,/#dungeonPreview strong\{font:var\(--menu-label\)/);
  assert.doesNotMatch(lab,/--lab-/);

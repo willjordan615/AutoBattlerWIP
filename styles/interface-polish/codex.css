@@ -1,0 +1,39 @@
+
+/* Codex replaces controls without changing the courtyard's fitted rectangle. */
+/* Codex fills unused scene surround, without moving or resizing the menu canvas. */
+#codexPanel[hidden]{display:none!important}
+#layout[data-codex=true]>#decision{position:relative;overflow:visible}
+#layout[data-codex=true]>#decision>:not(#codexPanel){visibility:hidden;pointer-events:none}
+#codexPanel{position:absolute;z-index:5;left:0;right:0;bottom:0;height:calc(100% + var(--codex-extra,0px));min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#292d30,#1d2125);border:1px solid #817453;border-radius:6px;padding:6px;color:#f3ead8;font:12px/1.38 system-ui,sans-serif;box-sizing:border-box;scrollbar-width:thin}
+#codexPanel .codex-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;color:#e4c184;margin-bottom:4px}
+#codexPanel .codex-head strong{font:700 17px Georgia,serif}
+#codexPanel :is(input,select,button){min-width:0;min-height:30px;padding:3px 6px;font-size:12px;width:auto;margin:0}
+#codexPanel #search{width:100%;background:#171e21;border:1px solid #655941;border-radius:4px;color:#f3ead8}
+#codexPanel .codex-fields{display:grid;gap:3px;min-width:0}
+#codexPanel .codex-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;border-top:1px solid #81745366;padding-top:5px}
+#codexPanel #kind{color:#e4c184;text-transform:uppercase;font-size:10px}
+#codexPanel #name{font:700 17px Georgia,serif;color:#f3dfb3}
+#codexPanel #count{margin-left:auto;font-size:10px;white-space:nowrap}
+#codexPanel .codex-controls{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+#codexPanel .codex-controls button{flex:1}
+#codexPanel .codex-lesson p{margin:5px 0}
+#codexPanel .codex-outcome{color:#ffe3a8;font-weight:600;border-left:2px solid #c6a766;padding:5px 7px;background:#171d20}
+#codexPanel #stats{display:flex;flex-wrap:wrap;gap:4px}
+#codexPanel #stats span{padding:2px 4px;background:#171b20;border:1px solid #504b40;border-radius:3px}
+@media(orientation:landscape){#codexPanel{height:min(100dvh - 64px,560px);bottom:50%;transform:translateY(50%);min-height:0}}
+
+/* Profile links are text-sized controls; never change the fixed marquee lane. */
+#gameHud #guestName{font:inherit;color:inherit;background:none;box-shadow:none;border:0;padding:0;margin:0;width:auto;min-height:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#recognitionMenu #recognitionBanner .ticker-profile-link{display:inline;font:inherit;color:inherit;background:none;border:0;box-shadow:none;padding:0;margin:0;min-height:0;min-width:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#recognitionSelf[hidden]{display:none!important}
+#recognitionSelf{margin-top:12px}
+#recognitionSelfStatus:empty{display:none}
+
+/* The identical compact props strip is mounted beneath final match actions. */
+#recognitionAftermath[hidden]{display:none!important}
+#recognitionAftermath{margin:6px 0;min-width:0;color:var(--ui-muted)}
+#recognitionAftermath .recognition-bar{margin:0}
+#recognitionAftermath button,#recognitionAftermath select{margin:0;width:auto;min-width:0;min-height:32px;padding:4px 7px;font:600 11px/1.15 system-ui;border:0;border-radius:3px;background:#273331;box-shadow:none;color:#e6e5db}
+#recognitionAftermath select{width:100%;max-width:100%}
+#recognitionAftermath :is(button,select):disabled{opacity:.55}
+#recognitionAftermath :is(button,select):focus-visible{outline:2px solid #d3d4c8;outline-offset:2px}

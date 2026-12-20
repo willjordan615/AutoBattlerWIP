@@ -1,0 +1,111 @@
+
+/* Combat HUD finish: one material family for screen-space controls, rail,
+   roster and inspector. Preserve all measured slots and camera geometry. */
+main:has(>#layout[data-phase=fight])>#gameHud{
+ background:var(--hud-plate);border-bottom:1px solid var(--hud-edge);
+ color:var(--hud-muted);font-variant-numeric:tabular-nums
+}
+#layout[data-phase=fight] .battle-head{color:var(--hud-muted)}
+#layout[data-phase=fight] .round-playback #round{
+ color:var(--hud-gold);font-weight:600;letter-spacing:.025em
+}
+#layout[data-phase=fight] .round-playback #timer{
+ color:var(--hud-ink);font-size:clamp(14px,2.1vmin,19px);font-weight:750;
+ font-variant-numeric:tabular-nums;line-height:1.1
+}
+#layout[data-phase=fight] :is(#combatTrayToggle,#cameraToggle,.round-playback #speed,.portrait-clear-fighter){
+ background:var(--hud-control);border:1px solid var(--hud-edge);
+ color:var(--hud-ink);border-radius:5px}
+#layout[data-phase=fight] #combatTrayToggle::before{
+ content:"";display:block;width:14px;height:12px;flex:none;
+ border:1px solid currentColor;border-radius:2px;
+ background:linear-gradient(90deg,transparent 58%,currentColor 58% 67%,#dfc69338 67%);
+ opacity:.88
+}
+#layout[data-phase=fight] #combatTrayToggle[aria-expanded=false]::before{
+ background:linear-gradient(90deg,transparent 58%,currentColor 58% 67%,transparent 67%)
+}
+#layout[data-phase=fight] #combatTrayToggle[aria-expanded=true]{
+ color:var(--hud-gold);border-color:#c8b17b9c
+}
+#layout[data-phase=fight] #arenaSurface #standings .stand>span:first-child{
+ font-weight:650;text-shadow:0 1px 2px #0c1214
+}
+#layout[data-phase=fight] #arenaSurface #standings .stand>span:nth-child(2){color:var(--hud-ink)}
+#layout[data-phase=fight] #arenaSurface #standings .match-hp-bar,
+#layout[data-phase=fight] .portrait-hp-track{
+ background:#101719;border-radius:2px;box-shadow:inset 0 1px 1px #0008
+}
+#layout[data-phase=fight] #arenaSurface #standings .match-hp-bar i,
+#layout[data-phase=fight] .portrait-hp-fill{
+ box-shadow:inset 0 1px #ffffff30;border-radius:2px
+}
+#layout[data-phase=fight] #squad>button.fighter{
+ background:transparent;border-color:var(--hud-separator);border-radius:4px;
+ box-shadow:none
+}
+#layout[data-phase=fight] #squad>button.fighter[aria-pressed=true]{
+ background:var(--hud-selected);outline-color:var(--hud-gold)
+}
+#layout[data-phase=fight] #fighterInfo>summary{
+ color:var(--hud-gold);font-weight:650;letter-spacing:.025em
+}
+#layout[data-phase=fight] #inspector :is(.inspector-teams,.inspector-fighters,.inspector-tabs) button{
+ background:var(--hud-control);border-color:var(--hud-separator);
+ border-radius:4px;box-shadow:none
+}
+#layout[data-phase=fight] #inspector :is(.inspector-teams,.inspector-fighters,.inspector-tabs) button[aria-pressed=true]{
+ background:var(--hud-selected);border-color:var(--hud-gold)
+}
+#layout[data-phase=fight] #inspector .inspector-line{border-color:var(--hud-separator)}
+#layout[data-phase=fight] #inspector .inspector-line strong{color:var(--hud-ink);font-variant-numeric:tabular-nums}
+#layout[data-phase=fight] #inspector .inspector-line span{color:var(--hud-muted)}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] .battle-head{background:var(--hud-plate)}
+ #layout[data-phase=fight] .round-playback{flex:1}
+ #layout[data-phase=fight] #portraitFighters:not([hidden]){
+  background:var(--hud-dock);border-top:1px solid var(--hud-edge)
+ }
+ #layout[data-phase=fight] .portrait-team-name{font-weight:700;letter-spacing:.015em}
+ #layout[data-phase=fight] .portrait-fighter-card{
+  background:transparent;border:1px solid var(--hud-separator);border-radius:4px;
+  box-shadow:none
+ }
+ #layout[data-phase=fight] .portrait-fighter-card[aria-pressed=true]{
+  background:var(--hud-selected);border-color:currentColor;
+  box-shadow:inset 0 0 0 1px currentColor
+ }
+ #layout[data-phase=fight] .portrait-fighter-card[data-defeated=true]{
+  opacity:.6;filter:saturate(.6)
+ }
+ #layout[data-phase=fight] .portrait-fighter-build{
+  border-top:1px solid var(--hud-separator);color:var(--hud-ink)
+ }
+ #layout[data-phase=fight] .portrait-build-label{
+  color:var(--hud-gold);font-weight:650;letter-spacing:.035em
+ }
+ #layout[data-phase=fight] .portrait-event-list>div{
+  padding:2px 0 2px 7px;border-left:2px solid var(--hud-separator)
+ }
+ #layout[data-phase=fight] .portrait-event-list>div:first-child{border-left-color:var(--hud-gold)}
+ #layout[data-phase=fight] .portrait-selected-stats{color:var(--hud-muted)}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-width:1100px){
+ #layout[data-phase=fight]::before{
+  content:"";position:absolute;grid-area:1/2/-1/3;inset:0;
+  z-index:-1;pointer-events:none;background:var(--hud-rail);
+  border:1px solid var(--hud-edge);border-radius:5px
+ }
+ #layout[data-phase=fight]{isolation:isolate}
+ #layout[data-phase=fight] :is(.battle-head,#decision,#fighterInfo:not([open])){
+  background:transparent;border-color:var(--hud-separator);box-shadow:none
+ }
+ #layout[data-phase=fight] #fighterInfo[open]{background:var(--hud-plate);border-color:var(--hud-edge)}
+}
+@media(min-width:1101px) and (orientation:landscape){
+ #layout[data-phase=fight] #fighterInfo[open]{background:var(--hud-plate);border-color:var(--hud-edge)}
+}
+@media (forced-colors:active){
+ #layout[data-phase=fight] #combatTrayToggle::before{background:none;border:1px solid ButtonText}
+ #layout[data-phase=fight] .portrait-fighter-card[aria-pressed=true]{outline:2px solid Highlight}
+}

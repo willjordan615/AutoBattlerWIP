@@ -1,0 +1,45 @@
+
+/* Combat playback: only elapsed time and Solo speed, beside the round. */
+.round-playback{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.round-playback #speed{min-height:32px;padding:4px 7px;margin:0;font-size:12px;line-height:1.15}
+.round-playback #speed:disabled{display:none}
+@media (orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight] .battle-head h2::after{content:none}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ #layout[data-phase=fight] .round-playback{flex-wrap:wrap;justify-content:center;gap:4px}
+ #layout[data-phase=fight] .round-playback #speed{min-height:30px;padding:3px 5px}
+}
+
+/* Winner text replaces the round label only during the brief finish sequence. */
+.round-playback #round{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Clear phase change across the whole viewport, independent of scroll and layout.
+   The new phase is immediately visible and interactive beneath the veil. */
+#phaseVeil{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;background:#171c20;--reveal-duration:420ms}
+#phaseVeil[data-pace=menu]{--reveal-duration:300ms}
+#phaseVeil[data-reveal=a]{animation:phase-reveal-a var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
+#phaseVeil[data-reveal=b]{animation:phase-reveal-b var(--reveal-duration) cubic-bezier(.25,.5,.25,1) both}
+@keyframes phase-reveal-a{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
+@keyframes phase-reveal-b{0%{opacity:.76}35%{opacity:.46}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#phaseVeil{display:none!important;animation:none!important}}
+
+/* Reuse the original unboxed icon mask in non-card module labels, too.
+   Draft cards retain their original category backgrounds and icon placement. */
+.has-module-glyph{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.has-module-glyph::before{content:"";display:inline-block;flex:none;width:15px;height:15px;background:var(--brass);mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat;pointer-events:none}
+.module-chip{font-size:11px;line-height:1.3;color:var(--module-ink);max-width:100%;overflow-wrap:anywhere}
+.inspector-module-list{display:flex;flex-wrap:wrap;gap:5px 9px;margin:4px 0 8px}
+
+/* Draft acknowledgment: local selection and confirmed ownership, no suggested targets. */
+#layout[data-phase=draft] #choices>.draft-card.selected:not(.claimed):not(.unavailable){background-color:#3c3b32;background-image:var(--menu-grain),linear-gradient(150deg,#4a4537,#2a302e);box-shadow:inset 0 0 0 1px #e1c58b,inset 0 0 14px #d4b77b22;border-color:#f3d69c}
+#choices>button.draft-card.own-claim:disabled{border-color:#bba16b;box-shadow:inset 0 0 0 1px #bba16b55}
+#choices>button.draft-card.own-claim:disabled .draft-owner{color:#ead5a3!important}
+#draftFeedback{position:fixed;z-index:80;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 13px;border:1px solid #c7ae78;border-radius:4px;background:#242c2d;color:#f2dba8;font-size:13px;font-weight:600;box-shadow:0 3px 12px #0006;text-align:center;pointer-events:none;animation:draft-ack .2s ease-out both}
+#draftFeedback[hidden]{display:none!important}
+#draftFeedback[data-static=true]{animation:none}
+@keyframes draft-ack{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#draftFeedback{animation:none}}
+
+.layout[data-phase=mode] .mode-choice[data-art="armory"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204%204%206%202%2011l5%202v8h10v-8l5-2-2-5-4-2-4%204Z%20M8%204l4%204%204-4%22%2F%3E%3C%2Fsvg%3E")}
+.layout[data-phase=mode] .mode-choice[data-art="guide"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%206C9%203%205%203%202.5%204v15c3-1%206.5-1%209.5%202%203-3%206.5-3%209.5-2V4C19%203%2015%203%2012%206Zm0%200v15M5.5%208l3%20.5M5.5%2012l3%20.5M15.5%208.5l3-.5M15.5%2012.5l3-.5%22%2F%3E%3C%2Fsvg%3E")}

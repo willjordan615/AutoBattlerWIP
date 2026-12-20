@@ -40,7 +40,7 @@ Scoped instructions. Read the [root guide](../../AGENTS.md) and only the section
 | Match HUD/trays, profile menu, connection | src/browser/match-hud.js | match-hud, presentation |
 | Opening and preparation board | src/browser/opening-presentation.js, match-intro.js | opening-presentation, match-intro, presentation-parity |
 | Draft confirmation and consent UI | src/browser/draft-feedback.js, game-telemetry.js | draft-feedback, telemetry-preferences |
-| Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, style.css | responsive match browser QA, mobility-visual, presentation |
+| Browser presentation | src/browser/ (arena, effects, inspector, results, standings, draft), mobility-visual.js, styles/README.md | responsive match browser QA, mobility-visual, presentation |
 
 Use the [architecture readability skill](../../.agents/skills/architecture-readability/SKILL.md) for module names, moves and responsibility extraction. Keep this ownership map current.
 

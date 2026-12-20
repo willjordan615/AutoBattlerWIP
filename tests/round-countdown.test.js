@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {roundCountdownText,paintRoundCountdown,paintOnlineClock} from '../src/browser/match-hud.js';
 import {readFileSync} from 'node:fs';
 
+import {stylesheet} from './stylesheet-helper.js';
+const interfacePolishCSS=await stylesheet('interface-polish.css');
 test('locked rounds show the shared 3-2-1 clock, then switch to entrance without restarting',()=>{
  const preparing={phase:'preparing',deadline:4000};
  assert.equal(roundCountdownText(preparing,'draft',1000),'3');
@@ -29,7 +31,7 @@ test('late preparation waits, reconnect uses the same deadline, and unrelated vi
 });
 test('countdown is mounted on the persistent field, noninteractive, and agent contract includes preparing',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- const html=read('index.html'),css=read('interface-polish.css'),api=JSON.parse(read('agents/openapi.json'));
+ const html=read('index.html'),css=interfacePolishCSS,api=JSON.parse(read('agents/openapi.json'));
  assert.match(html,/<div id="arenaSurface">[\s\S]*?<canvas id="arena"[^>]*><\/canvas><output id="roundCountdown"[^>]*hidden><\/output>/);
  assert.match(css,/#roundCountdown\{[^}]*position:absolute[^}]*pointer-events:none[^}]*#eee9d9[^}]*system-ui[^}]*#171d1e/);
  assert.ok(css.includes('#roundCountdown[hidden]{display:none!important}'));

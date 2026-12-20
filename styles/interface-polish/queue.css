@@ -1,0 +1,72 @@
+
+/* Arena opening: full-width engraved strip inside the actual arena, not a page modal. */
+.arena-host-banner[hidden]{display:none!important}
+#layout[data-phase=intro]{display:grid;grid-template-columns:minmax(0,1fr);gap:0;justify-items:center;align-items:start}
+#layout[data-phase=intro]>:not(#battlePanel){display:none!important}
+#layout[data-phase=intro]>#battlePanel{display:block;grid-column:1/-1;min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
+#layout[data-phase=intro] #arenaHeading,#layout[data-phase=intro] #fighterInfo,#layout[data-phase=intro] #portraitFighters{display:none!important}
+#layout[data-phase=intro] #arenaStage,#layout[data-phase=intro] #arenaSurface{position:relative;width:100%;height:auto;min-height:0;max-height:none;overflow:hidden;display:block}
+#layout[data-phase=intro] #arena{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.arena-host-banner{position:absolute;z-index:12;left:0;right:0;top:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px 12px;flex-wrap:wrap;text-align:center;padding:6px 8px;background:linear-gradient(180deg,#343b38f5,#20292cf5);border-block:1px solid var(--ui-gold,#d9bc84);color:var(--paper,#e9dfc7);pointer-events:none;overflow-wrap:anywhere}
+#arenaHostName{font-family:var(--heading);font-size:clamp(15px,3.5vw,20px);line-height:1.15;color:var(--paper,#e9dfc7)}
+#arenaHostPlayer{font-size:12px;line-height:1.15;color:#e1c58b}
+@media(orientation:landscape) and (max-height:540px){.arena-host-banner{padding:4px 8px}}
+
+/* Queue keeps the courtyard and the familiar beveled menu controls. */
+#layout[data-phase=queue] #phaseTitle{font-size:18px;line-height:1.1;margin:0 0 4px;text-align:left;color:#f3dfb3}
+#layout[data-phase=queue] #phaseInfo{margin:0 0 5px;font:500 12px/1.25 var(--heading);white-space:normal}
+#layout[data-phase=queue] #choices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#queueChassis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave){
+ position:relative;min-width:0;min-height:44px;margin:0;padding:4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ text-align:center;
+}
+#layout[data-phase=queue] .queue-chassis-choice::before{content:"";position:static;transform:none;display:block;width:43px;height:47px;background:var(--portrait) center/contain no-repeat;mask:none;-webkit-mask:none}
+#layout[data-phase=queue] .queue-actions .mode-choice::before{display:none}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueReady,#queueLeave):focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#layout[data-phase=queue] .queue-chassis-choice[aria-pressed=true]:disabled{border-color:var(--ui-gold)}
+#layout[data-phase=queue] :is(.queue-chassis-choice,#queueLeave) span{display:none}
+#queueChassisStats{min-height:2.6em;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ui-muted);font:500 12px/1.3 var(--heading)}
+.queue-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#layout[data-phase=queue] #queueReady span{font-size:10px;line-height:1.1;text-align:center}
+#layout[data-phase=queue] #restart{display:none!important}
+#layout[data-phase=queue] #recognitionMenu{margin:0 0 3px}
+/* A shared, responsive dock is independent of the number/height of controls.
+   Both phases therefore fit the arena into exactly the same rectangle. */
+@media(orientation:portrait), (orientation:landscape) and (max-width:499px){
+ #layout:is([data-phase=mode],[data-phase=queue]){--menu-dock-block:min(218px,46dvh);}
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 var(--menu-dock-block);height:var(--menu-dock-block);min-height:0;max-height:var(--menu-dock-block);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+@media(orientation:landscape) and (min-width:500px){
+ #layout:is([data-phase=mode],[data-phase=queue])>#decision{box-sizing:border-box;flex:0 0 min(34vw,330px);min-width:0;max-width:min(34vw,330px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #layout[data-phase=mode][data-codex=true]>#decision{overflow:visible}
+}
+#layout[data-phase=queue] #phaseTitle{display:none}
+#layout[data-phase=queue] #phaseInfo{min-height:1.25em}
+#layout[data-phase=queue] .queue-chassis-choice{min-height:68px}
+#layout[data-phase=queue] #queueChassisStats{min-height:2.6em}
+@media(orientation:landscape) and (max-height:440px){#layout[data-phase=queue] :is(#queueReady,#queueLeave){min-height:39px}#layout[data-phase=queue] .queue-chassis-choice{min-height:60px}#layout[data-phase=queue] .queue-chassis-choice::before{width:37px;height:40px}#queueChassisStats{font-size:11px}}
+
+/* Menu notices must not participate in the persistent arena's layout. */
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])){position:relative;overflow-anchor:none}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>:is(#graphicsLoading,#connectionNotice):not([hidden]){position:absolute;z-index:10;top:38px;left:8px;right:8px;margin:0 auto;max-width:460px;pointer-events:none}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#connectionNotice:not([hidden]){background:#202a2cef;padding:5px 8px}
+
+/* The shared menu scene owns a fixed viewport. Status updates, dock scrolling,
+   and mobile browser chrome changes cannot independently displace the arena. */
+main:has(>#layout:is([data-phase=mode],[data-phase=queue])){
+ box-sizing:border-box;height:100dvh;display:grid;grid-template-rows:30px minmax(0,1fr);gap:0;overflow:hidden
+}
+main:has(>#layout:is([data-phase=mode],[data-phase=queue]))>#gameHud{
+ box-sizing:border-box;min-height:0;height:30px;margin:0;min-width:0;overflow:hidden
+}
+#layout:is([data-phase=mode],[data-phase=queue]){height:100%;min-height:0}
+/* Reveal only the incoming queue controls; never animate the canvas or its dock. */
+@keyframes queue-controls-enter{from{opacity:0}to{opacity:1}}
+#layout[data-phase=queue]:not([data-static-ui=true]) :is(#phaseInfo,#choices){
+ animation:queue-controls-enter 320ms cubic-bezier(.2,.65,.35,1) both
+}
+@media(prefers-reduced-motion:reduce){
+ #layout[data-phase=queue] :is(#phaseInfo,#choices){animation:none!important}
+}

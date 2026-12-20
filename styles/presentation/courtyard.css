@@ -1,0 +1,71 @@
+/* 5.0.2: courtyard surfaces, matched miniature portraits, and compact combat squad. */
+
+.panel,.battle,.option-group,.match-metric{background-image:var(--surface-grain)}
+#choices>.draft-card,#choices>.chassis-choice,.layout[data-phase=mode] .mode-choice{background-image:var(--surface-grain)}
+.layout[data-phase=mode] #decision{background-image:var(--surface-grain)}
+#choices>.chassis-choice::before,.fighter::before{background:var(--portrait) center/cover no-repeat;mask:none;-webkit-mask:none;border:1px solid #827554;border-radius:3px}
+
+.fighter{padding-left:54px;min-height:60px}
+.fighter::before{width:44px;height:49px;top:6px}
+.layout[data-phase=fight] #decision{display:flex;flex-direction:column}
+.layout[data-phase=fight] #decision #squad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;order:-1;border:0;margin:0 0 8px;padding:0}
+.layout[data-phase=fight] #squad>strong{grid-column:1/-1;font-family:var(--heading);font-size:14px;letter-spacing:.035em}
+.layout[data-phase=fight] #squad>.fighter{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-end;padding:5px 3px;min-height:84px;border:1px solid #625e4b;background:#20292b;border-radius:4px;overflow:hidden}
+.layout[data-phase=fight] #squad>.fighter::before{position:static;display:block;margin:0 auto 4px}
+.layout[data-phase=fight] #squad>.fighter .fighter-name{font-family:var(--heading);font-size:12px;overflow-wrap:anywhere}
+.layout[data-phase=fight] #squad>.fighter .fighter-slots,.layout[data-phase=fight] #squad>.fighter .fighter-upgrades{display:none}
+.layout[data-phase=fight] #choices{order:1}
+
+[data-art="bruiser"]{--portrait:var(--portrait-bruiser,url("../../assets/art/bruiser.svg?v=2026-11-28-miniatures-505"))}
+[data-art="rogue"]{--portrait:var(--portrait-rogue,url("../../assets/art/rogue.svg?v=2026-11-28-miniatures-505"))}
+[data-art="ranged"]{--portrait:var(--portrait-ranged,url("../../assets/art/ranged.svg?v=2026-11-28-miniatures-505"))}
+
+/* 5.0.3: Put atmosphere in menus, never underneath active fighters. */
+:root{--menu-grain:url("../../assets/art/grain.svg?v=2026-11-28-miniatures-505");--gold-dark:#806742;--gold-light:#ddc58f}
+.layout[data-phase=mode] #decision,.layout[data-phase=start] #decision,.layout[data-phase=draft] #decision,.layout[data-phase=options] #decision,.layout[data-phase=queue] #decision,.layout[data-phase=over] #resultsPanel{background-color:#222b30;background-image:var(--menu-grain),radial-gradient(ellipse at 50% 0,#37444955,transparent 65%);border:1px solid #927c56;box-shadow:inset 0 0 0 3px #1a2225,inset 0 0 0 4px #6c5a40,0 3px 10px #0003}
+.layout[data-phase=mode] #decision{padding:0 14px 17px;overflow:hidden}
+.layout[data-phase=mode] #decision::before{height:clamp(175px,33vh,280px);margin:0 -14px -12px;background-image:var(--menu-grain),url("../../assets/art/keep.svg?v=2026-11-28-miniatures-505");background-size:192px 192px,cover;background-position:center,center 38%;border:0}
+.layout[data-phase=mode] #phaseTitle{font-size:32px;text-transform:uppercase;letter-spacing:.085em;text-shadow:0 2px 3px #11191b;margin-bottom:3px}
+.layout[data-phase=mode] #phaseInfo{font-family:var(--heading);font-size:14px;color:#d8c49e;letter-spacing:.03em;margin:3px 0 15px}
+.layout[data-phase=mode] .mode-choice{background-color:#273237;background-image:var(--menu-grain),linear-gradient(110deg,#384347,#222b30);border:1px solid #a28a61;box-shadow:inset 0 0 0 2px #242b2d,inset 0 0 0 3px #5d503b;border-radius:4px}
+#advance:not(:disabled){background-color:#b49b68;background-image:var(--menu-grain),linear-gradient(170deg,#dfc896,#b69b66 55%,#9b814f);border-color:#dfc68f;color:#29251d;box-shadow:inset 0 0 0 2px #887044,inset 0 0 0 3px #ddc18c}
+.layout[data-phase=mode] .mode-choice:disabled{background:#252c2e;border-color:#5c594b;box-shadow:none}
+.layout[data-phase=draft] #phaseTitle,.layout[data-phase=start] #phaseTitle{text-align:center;font-size:23px;color:#f0e1bc;margin:7px 0 5px}
+.layout[data-phase=draft] #phaseInfo,.layout[data-phase=start] #phaseInfo{text-align:center}
+.layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable){background-color:#2e373a;background-image:var(--menu-grain),linear-gradient(150deg,#3a4447,#262e31);border:1px solid #9a825c;box-shadow:inset 0 0 0 2px #20282b,inset 0 0 0 3px #66573f;padding:11px 10px;min-height:108px}
+.layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable)[data-kind="attack"]{background-image:var(--menu-grain),linear-gradient(150deg,#463733,#302b2b)}
+.layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable)[data-kind="utility"]{background-image:var(--menu-grain),linear-gradient(150deg,#3d433b,#282e2c)}
+.layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable)[data-kind="target"]{background-image:var(--menu-grain),linear-gradient(150deg,#434039,#302f2a)}
+.layout[data-phase=draft] #choices>.draft-card.selected:not(.claimed):not(.unavailable){border-color:#f3d69c;box-shadow:inset 0 0 0 2px #c5a468,inset 0 0 0 4px #514b37,0 0 0 1px #f3d69c}
+.layout[data-phase=draft] #choices>.draft-card::before{width:26px;height:26px}
+.layout[data-phase=draft] #choices>.draft-card .card-kind{color:#d3c29a}
+.layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){color:#e0d9ca}
+.layout[data-phase=draft] #choices>.draft-card.claimed>span:not(.draft-owner),.layout[data-phase=draft] #choices>.draft-card.unavailable>span:not(.draft-owner){color:#a6a59b}
+.layout[data-phase=over] #resultHeadline{background:var(--menu-grain),linear-gradient(135deg,#493d30,#292e30 72%);border:1px solid #826d4b;box-shadow:inset 0 0 0 3px #2a2c2a,inset 0 0 0 4px #766448;padding:26px 8px 20px}
+.layout[data-phase=fight] .panel,.layout[data-phase=fight] .battle,.layout[data-phase=fight] #choices>.draft-card,.layout[data-phase=results] .battle,.layout[data-phase=results] .standings-panel{background-image:none;box-shadow:none}
+.layout[data-phase=fight] #arena,.layout[data-phase=results] #arena{background:#414744}
+@media(max-width:400px){.layout[data-phase=mode] #decision::before{height:clamp(160px,29vh,240px)}.layout[data-phase=draft] #choices>.draft-card:not(.claimed):not(.unavailable){min-height:100px;padding:9px 8px}}
+
+/* 5.0.4: painted chassis art with vector portrait fallback. */
+#choices>.chassis-choice{min-height:113px;padding-left:96px}
+#choices>.chassis-choice::before{width:73px;height:91px;left:12px;background-image:var(--portrait);background-position:center;background-size:contain;background-repeat:no-repeat;background-color:#263034}
+.fighter::before{background-image:var(--portrait);background-position:center;background-size:contain;background-repeat:no-repeat;background-color:#263034}
+.layout[data-phase=fight] #squad>.fighter::before{width:48px;height:55px}
+.round-stat[data-art]{position:relative;padding-left:56px;min-height:67px}
+.round-stat[data-art]::before{content:"";position:absolute;top:6px;left:1px;width:47px;height:55px;background:var(--portrait) center/contain no-repeat;border:1px solid #70634d;border-radius:3px}
+@media(max-width:360px){#choices>.chassis-choice{padding-left:85px;min-height:101px}#choices>.chassis-choice::before{width:63px;height:80px}}
+
+/* Keep connection failures visible without blocking play or draft controls. */
+#connectionNotice{position:sticky;top:0;z-index:30;margin:0 0 .5rem;padding:.55rem .75rem;background:#302820;color:#f4d16f;border:1px solid #806944;border-radius:5px;font-size:.85rem;text-align:center;overflow-wrap:anywhere}
+#connectionNotice[hidden]{display:none}
+
+/* Phone combat: use physical rotation, not a transformed/cropped arena.
+   Preserve the exact 720:520 aspect ratio and the existing tap coordinates. */
+@media (orientation:portrait) and (max-width:700px){
+ .layout[data-phase=fight] .battle-head h2::after{content:" · Rotate for larger view";font-size:10px;font-weight:400;color:var(--brass)}
+}
+/* Non-blocking startup/draft graphics preparation, never displayed over combat. */
+.graphics-loading{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:0 0 6px;background:#262f32;border:1px solid #635840;border-radius:4px;color:#dfc896;font-size:12px}.graphics-loading[hidden]{display:none}.graphics-loading progress{flex:1;min-width:0;height:7px;accent-color:#bda574}
+
+/* Illustrated rear wall adds 112 world pixels of decorative headroom. */
+#arena[data-wall=true]{aspect-ratio:720/632}

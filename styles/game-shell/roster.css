@@ -1,0 +1,99 @@
+
+/* Stable combat inspection: team and fighter controls occupy fixed rows;
+   one selected page is visible at a time. */
+#layout[data-phase=fight] #inspector{min-width:0;display:flex;flex-direction:column;gap:5px}
+#layout[data-phase=fight] .inspector-picker{display:grid;gap:4px;padding:0;overflow:visible}
+.inspector-teams,.inspector-fighters,.inspector-tabs{display:flex;gap:4px;min-width:0}
+.inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{flex:1 1 0;min-width:0;width:auto;min-height:32px;margin:0;padding:4px 3px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.inspector-teams>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspector-fighters>button{display:flex;align-items:center;justify-content:center;gap:3px}
+ .inspector-fighters>button[data-art]::before{content:"";width:22px;height:24px;flex:none;background:var(--portrait) center/contain no-repeat}
+.inspector-fighters>button[aria-pressed=true],.inspector-tabs>button[aria-pressed=true]{border-color:var(--brass);background:var(--action-selected)}
+.inspector-page[hidden]{display:none!important}
+#layout[data-phase=fight] .inspector-page{min-height:0;min-width:0}
+#layout[data-phase=fight] .inspector-page h3{margin:3px 0 5px;font-size:13px}
+#layout[data-phase=fight] .inspector-page .inspector-line{padding:3px 0;font-size:11px}
+#layout[data-phase=fight] .inspector-page .inspector-line strong{font-size:11px}
+@media(orientation:landscape) and (max-height:600px){
+ .inspector-teams>button,.inspector-fighters>button,.inspector-tabs>button{font-size:10px;min-height:25px;padding:2px}
+ .inspector-fighters>button::before{display:none}
+}
+
+/* Portrait has a persistent roster, not a conditional overlay or disclosure. */
+#portraitFighters{display:none}
+#portraitFighters[hidden]{display:none!important}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight]>#battlePanel{
+  --portrait-arena-height:calc((100cqw - 8px)*632/720);
+  grid-template-rows:auto minmax(0,min(var(--portrait-arena-height),64%)) minmax(0,1fr);
+ }
+ #layout[data-phase=fight]>#battlePanel:has(#arena:not([data-wall=true])){--portrait-arena-height:calc((100cqw - 8px)*520/720 + 36px)}
+ #layout[data-phase=fight] #fighterInfo{display:none!important}
+ #layout[data-phase=fight] #portraitFighters:not([hidden]){
+  grid-row:3;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;
+  padding:5px 3px 3px;overflow:hidden;
+ }
+ .portrait-team-roster{display:grid;gap:4px;min-width:0;flex:0 1 auto;max-height:62%;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin}
+ .portrait-team-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px;align-items:center;min-width:0}
+ .portrait-team-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .portrait-team-fighters{display:grid;grid-template-columns:repeat(var(--fighter-count,3),minmax(0,1fr));gap:3px;min-width:0}
+ .portrait-fighter-card{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:37px;margin:0!important;padding:3px 4px!important;text-align:left;line-height:1.1!important}
+ .portrait-card-header{display:flex;justify-content:space-between;gap:3px;align-items:center;min-width:0;width:100%;font-size:10px}
+ .portrait-card-header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+ .portrait-card-hp{white-space:nowrap;font-size:9px;color:var(--paper);font-variant-numeric:tabular-nums}
+ .portrait-hp-track{display:block;background:#141b1e;height:3px;width:100%;border-radius:3px;overflow:hidden}
+ .portrait-hp-fill{display:block;height:100%;width:100%}
+ .portrait-card-modules{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow:hidden;min-height:12px;min-width:0}
+ .portrait-card-modules .module-chip{font-size:9px;line-height:1;gap:1px;display:inline-flex;align-items:center}
+ .portrait-card-modules .module-chip::before{width:11px;height:11px;flex:none}
+ .portrait-more-modules{font-size:9px;color:var(--muted)}
+ .portrait-fighter-card[aria-pressed=true]{background:var(--action-selected);box-shadow:inset 0 0 0 1px currentColor}
+ .portrait-fighter-card[data-defeated=true]{opacity:.55}
+ .portrait-event-list{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;overscroll-behavior:contain;font-size:12px;color:var(--paper);line-height:1.35}
+ .portrait-selected-stats{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted)}
+ .portrait-selected-stats strong{color:var(--paper)}
+ .portrait-clear-fighter{min-height:32px;padding:3px 10px;margin:0;font-size:11px}
+ .portrait-fighter-build{display:flex;flex-direction:column;min-height:0;gap:4px;flex:1 0 0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px}
+ .portrait-build-heading{display:flex;justify-content:space-between;gap:5px;align-items:baseline;font-size:12px}
+ .portrait-build-heading span{color:var(--muted);font-size:11px;white-space:nowrap}
+ .portrait-build-label{font-size:11px;color:var(--brass)}
+ .portrait-build-modules{display:flex;flex-wrap:wrap;align-content:start;gap:5px 10px;flex:none;min-height:0}
+ .portrait-build-modules .module-chip{font-size:12px}
+ .portrait-build-modules p{margin:0;font-size:12px}
+}
+
+@media(orientation:portrait) and (min-height:780px) and (max-width:1100px){
+ .portrait-team-roster:not([data-dense=true]) .portrait-team-fighters{grid-template-columns:1fr}
+ .portrait-team-roster:not([data-dense=true]) .portrait-fighter-card{display:grid;grid-template-columns:minmax(86px,32%) minmax(28px,1fr) minmax(0,46%);align-items:center;gap:4px;min-height:23px;padding:3px 4px!important}
+ .portrait-card-header{gap:3px}
+  .portrait-team-roster:not([data-dense=true]) .portrait-card-modules{justify-content:flex-end}
+}
+@media(orientation:portrait) and (max-height:720px){
+ #layout[data-phase=fight]>#battlePanel{grid-template-rows:auto minmax(0,min(var(--portrait-arena-height),52%)) minmax(0,1fr)}
+ .portrait-team-roster{gap:2px}
+ .portrait-fighter-card{min-height:33px;padding:2px 3px!important}
+}
+
+/* Portrait follow uses a taller independent viewport, not a stretched world. */
+#cameraToggle{display:none}
+@media(orientation:portrait) and (max-width:1100px){
+ #layout[data-phase=fight][data-portrait-camera=follow]>#battlePanel{
+  grid-template-rows:auto minmax(0,min(68%,calc(100% - 180px))) minmax(0,1fr)
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena),
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena[data-wall=true]){
+  width:100%;height:100%;min-height:0
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface #arena{
+  height:0;min-height:0;flex:1 1 0;aspect-ratio:auto;width:100%
+ }
+ #layout[data-phase=fight][data-portrait-camera=follow] #arenaSurface:has(#arena[data-wall=true])>.standings-panel{
+  position:static;width:100%;min-height:32px;background:#202729
+ }
+ #layout[data-phase=fight] #cameraToggle:not([hidden]){
+  display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;right:5px;bottom:5px;
+  z-index:2;width:auto;min-height:32px;margin:0;padding:3px 5px;font-size:11px;line-height:1.15;background:var(--hud-control);border-color:var(--hud-edge)
+ }
+ #cameraMap{width:80px;height:auto;aspect-ratio:100/72;background:#303833;border-radius:2px}
+ #layout[data-portrait-camera=overview] #cameraMap{display:none}
+}

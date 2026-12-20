@@ -1,3 +1,4 @@
+import {readStaticFile} from './stylesheet.js';
 import {readFileSync} from 'node:fs';
 import {createStaticAssetCache,StaticAssetBusy} from './static-asset-cache.js';
 import {fileURLToPath} from 'node:url';
@@ -6,7 +7,7 @@ import {MIME,headers,json} from './http-response.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const releaseVersion=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).version;
 const deployed=Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
-const defaultCache=createStaticAssetCache({ttlMs:deployed?Infinity:1000});
+const defaultCache=createStaticAssetCache({read:readStaticFile,ttlMs:deployed?Infinity:1000});
 export function createStaticDelivery({cache=defaultCache,version=releaseVersion,cacheVersioned=deployed}={}){
  return async function serveStatic(req,res,path){
  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});

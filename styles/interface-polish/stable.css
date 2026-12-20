@@ -1,0 +1,38 @@
+/* Champions stable is a menu viewport scene, not a modal document. */
+#championsPanel[hidden]{display:none!important}
+#layout[data-champion-stable=true]>#decision{position:relative;overflow:visible}
+#layout[data-champion-stable=true]>#decision>:not(#championsPanel){visibility:hidden;pointer-events:none}
+#layout[data-champion-stable=true] #championsPanel{position:absolute;z-index:5;left:0;right:0;bottom:0;height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px;min-width:0;padding:6px;background:var(--surface-grain),var(--ui-plate);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
+.champion-stable-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.champion-stable-top strong{font:600 16px/1.2 var(--heading);color:var(--ui-gold)}
+#championsPanel p{margin:2px 0;font-size:11px;line-height:1.25}.champion-team-tabs,.champion-fighter-tabs,.champion-stable-actions{display:flex;gap:4px;flex-wrap:wrap}
+#championsPanel button{min-height:32px;margin:0;padding:4px 6px;border:1px solid var(--ui-line);border-radius:4px;background:var(--surface-grain),var(--ui-control);color:var(--ui-text);box-shadow:var(--ui-bevel);font-size:11px;font-weight:650}
+#championsPanel button[aria-pressed=true]{background:var(--surface-grain),var(--ui-selected);border-color:var(--ui-gold);outline:1px solid var(--ui-gold);outline-offset:-2px}
+#championsPanel button:disabled{opacity:.5}#championsPanel button.champion-nominate{background:var(--surface-grain),var(--ui-primary);color:#222820;border-color:var(--ui-gold)}
+.champion-team-tabs button,.champion-fighter-tabs button,.champion-stable-actions button{flex:1 1 auto}.champion-team-tabs small{display:block;font-size:9px;font-weight:500;letter-spacing:normal}
+.champion-selected-team{display:flex;flex-direction:column;gap:4px;margin-top:4px}.champion-module-chips{display:flex;flex-wrap:wrap;gap:3px;min-height:22px;max-height:70px;overflow:auto;align-content:flex-start}
+.champion-module-chips .module-chip{font-size:10px;line-height:1.2;letter-spacing:normal;padding:2px 4px;white-space:nowrap}
+#championsPanel details>summary{padding:3px 0;font-size:11px;color:var(--ui-gold)}#championsPanel .champion-reward .round-stat{gap:4px}
+#layout[data-champion-stable=true] #menuArena #arena{cursor:pointer}
+
+#layout[data-champion-stable=true] .champion-stable-actions{margin-bottom:3px}
+
+#layout[data-phase=mode][data-champion-stable=true]>#decision{overflow:visible}
+
+/* The explanation belongs to the arena scene, not the controls dock. Match the actual canvas bounds without affecting layout. */
+#championsViewportGuide[hidden]{display:none!important}
+#layout[data-champion-stable=true] #menuArena>#championsViewportGuide{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * 720 / 520));aspect-ratio:720/520;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;pointer-events:none;overflow:hidden;text-align:center;color:var(--ui-text)}
+#layout[data-champion-stable=true] #menuArena:has(>#arena[data-wall=true])>#championsViewportGuide{width:min(100cqw,calc(100cqh * 720 / 632));aspect-ratio:720/632}
+#championsGuideDetails{width:100%;margin:0;padding:0;border:0;background:transparent;pointer-events:none}
+#championsGuideDetails>summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:30px;box-sizing:border-box;padding:3px 10px;margin:3px 0 0;list-style:none;border:1px solid #a58c5d99;border-radius:4px;background:#171c20b3;cursor:pointer;pointer-events:auto;font:600 clamp(15px,4cqw,21px)/1.15 var(--heading);color:var(--ui-gold);text-shadow:0 1px 2px #101719}
+#championsGuideDetails>summary::-webkit-details-marker{display:none}
+#championsGuideDetails>summary::after{content:'';display:block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ui-gold);transition:transform .15s}
+#championsGuideDetails[open]>summary::after{transform:rotate(180deg)}
+#championsViewportGuide:has(#championsGuideDetails[open]) #championsEmptyGuide{visibility:hidden}
+#championsGuideDetails>summary:focus-visible{outline:2px solid var(--ui-gold);outline-offset:2px}
+#championsGuideDetails>p{width:100%;box-sizing:border-box;margin:3px 0 0;padding:6px 10px 8px;background:#171c20d9;text-shadow:0 1px 2px #101719;font:500 clamp(10px,2.8cqw,13px)/1.35 system-ui,sans-serif;letter-spacing:normal}
+@media(max-height:460px){#championsGuideDetails>summary{font-size:15px;min-height:26px}#championsGuideDetails>p{font-size:10px;line-height:1.25;padding:3px 6px 5px}}
+@media(prefers-reduced-motion:reduce){#championsGuideDetails>summary::after{transition:none}}
+
+/* Empty stable: the arena itself explains the next step. */
+#championsEmptyGuide[hidden]{display:none!important}
+#championsEmptyGuide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(90%,290px);margin:0;padding:10px 12px;background:#171c20b3;border-radius:4px;color:var(--ui-text);font:500 clamp(12px,3.5cqw,16px)/1.4 system-ui,sans-serif;letter-spacing:normal;text-shadow:0 1px 2px #101719}

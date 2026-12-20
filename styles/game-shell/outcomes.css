@@ -1,0 +1,114 @@
+
+/* Round outcomes belong to the arena scene. Keep the authoritative summary
+   in a bounded dock; expanding the breakdown must not resize the court. */
+#layout[data-phase=results] #arenaHeading{
+ display:flex;flex-direction:column;align-items:stretch;gap:2px;
+ padding:4px 8px;border-bottom:1px solid var(--scene-edge)
+}
+#layout[data-phase=results] #arenaHeading>h2,
+#layout[data-phase=results] #arenaHeading>.round-playback{display:none}
+#layout[data-phase=results] #arenaHeading #resultHeadline{margin:0;text-align:center}
+#layout[data-phase=results] #arenaHeading #resultHeadline>strong{font-size:clamp(18px,3vw,27px)}
+#layout[data-phase=results] #arenaHeading #resultHeadline p{font-size:11px}
+#layout[data-phase=results]>#battlePanel{background:transparent;border:0;box-shadow:none}
+#layout[data-phase=results]>#resultsPanel{border-color:var(--scene-edge);background:var(--scene-overlay)}
+#layout[data-phase=results]>#decision{background:var(--scene-overlay);box-shadow:none}
+#layout[data-phase=results][data-result-scene=unavailable] #arenaStage::after{
+ content:"Final battlefield unavailable";position:absolute;bottom:5px;left:0;right:0;
+ text-align:center;font-size:11px;color:var(--paper);pointer-events:none
+}
+#layout[data-phase=results] #arenaStage{position:relative}
+@media(orientation:portrait) and (max-width:1100px) and (min-height:520px){
+ main:has(>#layout[data-phase=results]){
+  width:100%;max-width:none;min-width:0;height:100dvh;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+  gap:0;overflow:hidden;
+  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))
+ }
+ main:has(>#layout[data-phase=results])>#gameHud{grid-row:1;min-width:0;margin-bottom:3px}
+ main:has(>#layout[data-phase=results])>#connectionNotice{grid-row:2;max-height:12dvh;overflow:auto}
+ main:has(>#layout[data-phase=results])>#graphicsLoading{display:none}
+ #layout[data-phase=results]{
+  grid-row:3;width:100%;height:100%;max-width:none;min-width:0;min-height:0;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,min(64dvh,calc((100vw - 12px)*632/720 + 82px))) minmax(0,1fr) auto auto;
+  gap:3px;align-items:stretch;position:relative
+ }
+ #layout[data-phase=results]>.standings-panel{grid-row:1}
+ #layout[data-phase=results]>#battlePanel{
+  grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0;
+  padding:0;gap:2px;position:relative
+ }
+ #layout[data-phase=results] #arenaStage{display:grid;place-items:center;container-type:size;min-height:0;min-width:0}
+ #layout[data-phase=results] #arenaSurface{
+  display:block;width:min(100cqw,calc(100cqh*720/520));min-width:0
+ }
+ #layout[data-phase=results] #arenaSurface:has(#arena[data-wall=true]){width:min(100cqw,calc(100cqh*720/632))}
+ #layout[data-phase=results] #arenaSurface #arena{width:100%;height:auto;margin:0}
+ #layout[data-phase=results] #fighterInfo{margin:0;padding:0 6px;background:var(--scene-overlay)}
+ #layout[data-phase=results] #fighterInfo>summary{padding:4px 0}
+ #layout[data-phase=results] #fighterInfo[open]{position:absolute;inset:auto 0 0;max-height:100%;overflow:auto;z-index:4}
+ #layout[data-phase=results]>#resultsPanel{grid-row:3;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:5px 8px}
+ #layout[data-phase=results] #resultDetails[open]{max-height:none;overflow:visible}
+ #layout[data-phase=results]>#decision{grid-row:4;min-width:0}
+ #layout[data-phase=results]>#advancedPanel{grid-row:5;max-height:14dvh;overflow:auto;overscroll-behavior:contain;padding:2px 6px}
+}
+
+/* A clear visual hierarchy across the same court, draft rail and reports.
+   Use the actual miniatures as portraits wherever the staging court has room. */
+#layout[data-phase=draft] #draftScene{
+ background:linear-gradient(180deg,#262d29,#1b2424);
+ border-color:#85765a;box-shadow:inset 0 0 0 1px #b49a6a33
+}
+@media(orientation:portrait) and (min-height:740px), (orientation:landscape) and (min-height:650px){
+ #layout[data-phase=draft] #squadDock #squad>.fighter::before{display:none}
+ #layout[data-phase=draft] #squadDock #squad>.fighter{min-height:32px;padding:5px 3px}
+}
+@media(orientation:portrait) and (max-height:739px), (orientation:landscape) and (max-height:649px){
+ #layout[data-phase=draft] #draftScene{background:transparent;box-shadow:none}
+}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=attack],.codex-medallion[data-kind=attack],.codex-categories [data-category=attack]{--offer-accent:#e6a29b}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=target],.codex-medallion[data-kind=target],.codex-categories [data-category=target]{--offer-accent:#a6c8ec}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=morphology],.codex-medallion[data-kind=morphology],.codex-categories [data-category=morphology]{--offer-accent:#a4cca4}
+#layout[data-phase=draft] #choices>.draft-card[data-kind=utility],.codex-medallion[data-kind=utility],.codex-categories [data-category=utility]{--offer-accent:#cfca91}
+#layout[data-phase=draft] #choices>.draft-card .card-kind{color:var(--offer-accent,#d3c29a)}
+#layout[data-phase=draft] .draft-turn-seat[data-turn-state=current]{text-decoration-color:#f3d69c}
+#layout[data-phase=draft] #advance:not(:disabled),#layout[data-phase=results] #advance:not(:disabled){
+ background:linear-gradient(180deg,#dfc693,#b69760);border-color:#f3d69c;color:#242822
+}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=victory]>strong,
+#layout[data-phase=over] #resultHeadline[data-outcome=victory]>strong{
+ color:#f4d899;text-shadow:0 1px 8px #be965b55
+}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=eliminated]>strong{color:#e8b0a1}
+#layout[data-phase=results] #arenaHeading #resultHeadline[data-outcome=spectating]>strong{color:#d1cbbd}
+#layout[data-phase] button:focus-visible,#layout[data-phase] select:focus-visible{
+ outline:2px solid #f3d69c;outline-offset:1px
+}
+
+/* A reversible combat-only information tray. Keep the standings and playback
+   controls visible; collapse roster/inspector, never the world-space cues. */
+#combatTrayToggle[hidden]{display:none!important}
+#layout[data-phase=fight] #combatTrayToggle{
+ flex:none;min-width:76px;width:auto;min-height:32px;margin:0;padding:4px 7px;
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ font-size:11px;line-height:1.1;white-space:nowrap
+}
+#layout[data-phase=fight][data-combat-tray=closed] #portraitFighters,
+#layout[data-phase=fight][data-combat-tray=closed] #fighterInfo,
+#layout[data-phase=fight][data-combat-tray=closed]>#decision{display:none!important}
+@media(orientation:portrait) and (max-width:1100px), (orientation:landscape) and (max-width:499px){
+ #layout[data-phase=fight][data-combat-tray=closed]>#battlePanel,
+ #layout[data-phase=fight][data-combat-tray=closed][data-portrait-camera=follow]>#battlePanel{
+  --combat-dock-height:0px;grid-template-rows:auto minmax(0,1fr)
+ }
+ #layout[data-phase=fight][data-combat-tray=closed] #arenaStage{place-items:center}
+ #layout[data-phase=fight][data-combat-tray=closed] #cameraToggle:not([hidden]){bottom:5px}
+}
+@media(min-width:1101px), (orientation:landscape) and (min-width:500px){
+ #layout[data-phase=fight][data-combat-tray=closed]{
+  grid-template-columns:minmax(0,1fr) clamp(104px,15%,170px)
+ }
+ #layout[data-phase=fight][data-combat-tray=closed] .battle-head,
+ #layout[data-phase=fight][data-combat-tray=closed] .round-playback{min-width:0;max-width:100%;flex-wrap:wrap}
+}
