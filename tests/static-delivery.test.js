@@ -101,10 +101,10 @@ test('saturated static cold work returns a retryable 503 without changing API ad
  assert.equal(response.status,503);assert.equal(response.headers['Cache-Control'],'no-store');
 });
 
-test('illustrated menu ships eight bounded WebPs through the production allowlist',async()=>{
+test('illustrated menu ships nine bounded WebPs through the production allowlist',async()=>{
  const serve=createStaticDelivery();
  let bytes=0;
- for(const key of ['solo','quick','ranked','armory','guide','options','title','shelf']){
+ for(const key of ['solo','quick','ranked','armory','guide','options','title','shelf','rail']){
   const path='/assets/art/menu/'+key+'.webp';
   let status,headers,body;
   await serve({method:'GET',headers:{},url:path+'?v=wood1'},{

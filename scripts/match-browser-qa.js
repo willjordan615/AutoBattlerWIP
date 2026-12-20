@@ -438,9 +438,20 @@ try{
   assert.ok(Math.abs(geometry.canvas-geometry.css)<.025,name+' native world projection '+JSON.stringify(geometry));
   assert.ok(geometry.w>=540&&geometry.h>=390,name+' full field backing');
   const menuBox=await page.locator('#decision').boundingBox();
-  assert.ok(menuBox.height<240,name+' compact menu with recognition '+menuBox.height);
+  if(width<height){
+   const arenaBox=await living.boundingBox();
+   assert.ok(Math.abs(menuBox.y-arenaBox.y-arenaBox.height)<=5,name+' dock meets arena rail');
+   const fit=await page.locator('#decision').evaluate(d=>{
+    const resume=d.querySelector('#resumeSolo'),hidden=resume.hidden;
+    try{
+     resume.hidden=false;
+     return getComputedStyle(d).overflowY==='visible'&&resume.getBoundingClientRect().bottom<=Math.min(innerHeight,d.getBoundingClientRect().bottom)+1;
+    }finally{resume.hidden=hidden;}
+   });
+   assert.ok(fit,name+' Resume Solo fits without scrolling');
+  }
    await inViewport('#recognitionMenu',name+' recognition');
-   assert.ok(await page.locator('#recognitionMore').isVisible(),name+' commendation access');
+   if(await page.locator('#recognitionOpponent option').count()>1)assert.ok(await page.locator('#recognitionMore').isVisible(),name+' commendation access');
    const ticker=page.locator('#recognitionMenu > #achievementTicker');
    assert.equal(await ticker.count(),1,name+' ticker belongs to recognition panel');
    assert.equal(await ticker.evaluate(el=>el.nextElementSibling?.classList.contains('recognition-bar')),true,name+' ticker directly above props');

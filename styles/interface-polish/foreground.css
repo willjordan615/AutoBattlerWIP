@@ -1,0 +1,46 @@
+/* Keep the same fitted canvas and queue handoff. The rail extends behind
+   the controls, outside the world and its pointer coordinates. */
+@media(orientation:portrait),(orientation:landscape) and (max-width:499px){
+ #layout:is([data-phase=mode],[data-phase=queue])>#menuArena{align-items:flex-end}
+ @container (aspect-ratio < 0.94){
+  #layout[data-phase=mode]:not([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena::before{
+   content:"";position:absolute;pointer-events:none;inset:auto 0 87.78cqw;
+   height:min(152px,calc(100cqh - 87.78cqw));
+   background:url("../../assets/art/menu/title.webp?v=wood1") center / contain no-repeat
+  }
+ }
+ #layout[data-phase=mode]:not([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  display:flex;flex-direction:column;position:relative;isolation:isolate;
+  overflow:visible;padding:0 4px 2px;gap:0
+ }
+ #layout[data-phase=mode]>#decision::after{
+  content:"";position:absolute;inset:-4px -14px calc(-20px - env(safe-area-inset-bottom));
+  background:#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top / 100% 100% no-repeat;
+  pointer-events:none;z-index:-1
+ }
+ #layout[data-phase=mode]:is([data-champion-stable=true],[data-champion-standings=true],[data-codex=true])>#decision::after{content:none}
+ #layout[data-phase=mode] #recognitionMenu{flex:none;margin:0;padding:0 13%}
+ #layout[data-phase=mode] #achievementTicker{background:transparent;color:#fff0ce;text-shadow:0 1px 2px #160b06}
+ #layout[data-phase=mode] .recognition-bar{margin:0}
+ #layout[data-phase=mode] #recognitionMenu .recognition-bar:has(select:disabled):not(:has(option:nth-child(2))){display:none}
+ #layout[data-phase=mode] #recognitionMenu :is(select,button){background:transparent;color:#ffe6ab;text-shadow:0 1px #1e0c05}
+ #layout[data-phase=mode] #recognitionOpponent option{background:#382116}
+ #layout[data-phase=mode] #recognitionStatus:not(:empty){margin:0;line-height:12px;overflow-wrap:anywhere}
+ /* Reserve space for useful controls first. Keep the ticker lane stable
+    while its content changes and share the remainder between both rows. */
+ #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
+  flex:1 1 0;min-height:0;max-height:none;
+  --shelf:calc(50% - 1px);
+  grid-template-rows:minmax(0,1fr) minmax(0,1fr)
+ }
+ #layout[data-phase=mode] #decision #choices>.illustrated:not([data-art=solo],[data-art=quick]) img{
+  height:min(58px,calc(100% - 2em));font-size:clamp(12px,3.6vw,15px)
+ }
+ #layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick]) img{object-position:center}
+ #layout[data-phase=mode] #soloResume{flex:none}
+ #layout[data-phase=mode] #soloResume #resumeSolo{
+  margin:0;padding:0 8px;height:34px;min-height:34px;border:0;
+  background:transparent;color:#ffe8b4;font:700 15px/1 var(--heading);text-shadow:0 2px #1b0c05;box-shadow:none
+ }
+ #layout[data-phase=mode] #soloResume #resumeSolo:active{color:white;transform:translateY(1px)}
+}
