@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-19-coordinated-vfx-6119';
-import {clamp,TAU} from './math.js?v=2026-12-19-coordinated-vfx-6119';
+import {ARMORY} from '../armory-data.js?v=2026-12-19-movement-bounds-6120';
+import {clamp,TAU} from './math.js?v=2026-12-19-movement-bounds-6120';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.
 // Existing measured examples are the starting points; the spare bent arm

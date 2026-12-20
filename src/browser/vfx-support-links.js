@@ -1,6 +1,6 @@
 // Live ally-benefit cues. All rendering is cosmetic; never mutate combat state.
-import {bodyBounds} from './vfx-anchor.js?v=2026-12-19-coordinated-vfx-6119';
-import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-19-coordinated-vfx-6119';
+import {bodyBounds} from './vfx-anchor.js?v=2026-12-19-movement-bounds-6120';
+import {effectPalette,softStroke,softFill} from './vfx-particles.js?v=2026-12-19-movement-bounds-6120';
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
 import {createSpatialGrid} from '../engine/spatial-grid.js?v=engine-360-r16';
 // Cosmetic only: cache nearby bodies for this render snapshot, never reuse the

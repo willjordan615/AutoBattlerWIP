@@ -1,5 +1,5 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-19-coordinated-vfx-6119';
-import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-19-coordinated-vfx-6119';
+import {ARMORY} from '../armory-data.js?v=2026-12-19-movement-bounds-6120';
+import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=2026-12-19-movement-bounds-6120';
 // Local coordinates are retained for limb and prop drawing. Apply this
 // additional whole-character transform once for world-space effect sockets.
 // Shared roll transform, applied outside all modular layers and their sockets.

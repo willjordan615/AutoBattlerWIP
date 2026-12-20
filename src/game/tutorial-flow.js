@@ -1,5 +1,5 @@
 // tutorial flow for the persistent game controller.
-import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-19-coordinated-vfx-6119';
+import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-19-movement-bounds-6120';
 export function createGameTutorialFlow(game){
 function showTutorialBriefing(){
  if(game.mode!=='tutorial'||game.view!=='draft'||!game.match)return;

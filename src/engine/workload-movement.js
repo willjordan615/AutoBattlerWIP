@@ -8,6 +8,8 @@ import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,b
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';
 import {workloadPolicy,adaptiveMovementInterval,workloadCount,denseMovementEligible} from './workload-policy.js?v=engine-360-r16';
+import {packedBoundKernel} from './packed-bound-kernel.js?v=engine-360-r16';
+import {prepareBoundScore} from './position-bound-score.js?v=engine-360-r16';
 import {batchedPositionContext} from './batched-movement-sample.js';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
@@ -44,6 +46,12 @@ function chooseWorkloadMovementCore(args){
  let scoped=null;
  const live=()=>scoped??=boundMovementScoreContexts(u,st,sweepRadius,positionScoreContext(state,u,enemies,{radius:sweepRadius,st}),args.getEncirclement?args.getEncirclement():encirclement);
  if(!field)live();
+ // Exact candidate rejection only for dense, solo, ordinary movement.
+ // No score or cadence changes for small, spread, allied or emergency sweeps.
+ const packed=state.movementBoundPruning!==false&&!field&&!state.decisionAudit&&!recovering&&!terrainBlocked&&
+  (frustration<.65||holdValue>0||u.attack)&&!live().position.allies.length&&
+  live().position.enemyForecast.length>=24&&!live().position.enemyQuery?
+  packedBoundKernel(state,u,target,st,live().position,sweepRadius,step):null;
  const facts=p=>field?.(p)??null;
  const riskAt=(p,f)=>f?.risk??encirclementRisk(live().encirclement,p);
  const scoreAt=(p,d,old,risk,f)=>f?positionScore(state,u,target,p,st,enemies,null,batchedPositionContext,d,old,risk,f):
@@ -94,6 +102,27 @@ function chooseWorkloadMovementCore(args){
   // exact encirclement calculation when no field approximation is in use.
   if(!field&&args.getLiveRisk&&!(dir.x||dir.y))pRisk=currentRisk;
   if(shareFacts||pField)pRisk??=riskAt(p,pField);
+  if(packed?.canPrune&&Number.isFinite(best.score)){
+   const scorer=prepareBoundScore(state,u,target,p,st,live().position,pDistance,targetDistance,pRisk??riskAt(p,null),pressure,progress,
+    !(dir.x||dir.y)?holdValue:0,safety,referenceRisk()-projectedRisk,0,hasGoal,riskSensitivity);
+   if(scorer){
+    const verify=state.movementBoundPruning==='verify';
+    const loses=f=>scorer(f)<best.score-1e-7;
+    let exact=packed(p,loses);
+    if(exact===false&&!verify)return;
+    const rejected=exact===false;
+    if(rejected)exact=packed(p);
+    if(exact){
+     const score=scorer(exact);
+     if(verify){
+      const local=scoreAt(p,pDistance,targetDistance,pRisk,null);
+      const reference=local-pressure*.09+(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)+3.5*safety*(referenceRisk()-projectedRisk)+0+0;
+      if(score!==reference||rejected&&reference>best.score+1e-8)throw Error('Unsafe movement bound at tick '+state.tick);
+     }
+     if(!rejected&&score>best.score+1e-8){best={...dir,score};bestIndex=index;}return;
+    }
+   }
+  }
   const localScore=shareFacts||pField?scoreAt(p,pDistance,targetDistance,pRisk,pField):scoreAt(p,undefined,undefined,pRisk,null);
   const score=localScore-pressure*.09
    +(hasGoal?progress*.09*(1-.8*riskSensitivity):0)+(!(dir.x||dir.y)?holdValue:0)

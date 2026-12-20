@@ -1,9 +1,9 @@
 // ui setup for the persistent game controller.
-import {loadGuest} from '../guest-client.js?v=2026-12-19-coordinated-vfx-6119';
-import {setupHistory} from '../history-client.js?v=2026-12-19-coordinated-vfx-6119';
+import {loadGuest} from '../guest-client.js?v=2026-12-19-movement-bounds-6120';
+import {setupHistory} from '../history-client.js?v=2026-12-19-movement-bounds-6120';
 import {createChampionsUI} from '../champions-client.js?v=champion-medal-1';
-import {setupAccounts} from '../account-client.js?v=2026-12-19-coordinated-vfx-6119';
-import {createSettingsUI} from '../settings-ui.js?v=2026-12-19-coordinated-vfx-6119';
+import {setupAccounts} from '../account-client.js?v=2026-12-19-movement-bounds-6120';
+import {createSettingsUI} from '../settings-ui.js?v=2026-12-19-movement-bounds-6120';
 import {createRecognitionUI} from '../browser/recognition-ui.js?v=champion-profile-scores-1';
 export function createGameUiSetup(game){
 function installGameUI(){

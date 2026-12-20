@@ -1,9 +1,9 @@
-import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-19-coordinated-vfx-6119';
-import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-19-coordinated-vfx-6119';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-19-coordinated-vfx-6119';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-19-coordinated-vfx-6119';
-import {ARMORY} from './armory-data.js?v=2026-12-19-coordinated-vfx-6119';
-import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-19-coordinated-vfx-6119';
+import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-19-movement-bounds-6120';
+import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-19-movement-bounds-6120';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=2026-12-19-movement-bounds-6120';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-19-movement-bounds-6120';
+import {ARMORY} from './armory-data.js?v=2026-12-19-movement-bounds-6120';
+import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-19-movement-bounds-6120';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
