@@ -1,6 +1,6 @@
 // Send measured scene draws and delivered simulation ticks, not target FPS/TPS.
 // Samples are ephemeral; only anonymous daily cohort sums are stored server-side.
-import {performancePreference} from './performance-telemetry.js?v=2026-12-19-coordinated-vfx-6119';
+import {performancePreference} from './performance-telemetry.js?v=2026-12-19-movement-bounds-6120';
 import {BENCHMARK_BUILD,BENCHMARK_REVISION,BENCHMARK_KEYS,BENCHMARK_TIMINGS,validBenchmarkReport} from '../dungeon-benchmark-schema.js';
 const post=data=>fetch('./api/playtest/dungeon-benchmark',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true});
 export function createDungeonBenchmarkTelemetry({enabled=performancePreference,visible=()=>!document.hidden,send=post}={}){

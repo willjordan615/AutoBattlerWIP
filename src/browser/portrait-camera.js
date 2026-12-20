@@ -1,4 +1,4 @@
-import {resizeBacking} from './render-surface.js?v=2026-12-19-coordinated-vfx-6119';
+import {resizeBacking} from './render-surface.js?v=2026-12-19-movement-bounds-6120';
 // Presentation-only portrait viewport. All coordinates remain in arena space.
 const W=720,H=520;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
