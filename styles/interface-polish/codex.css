@@ -39,7 +39,8 @@
 #codexPanel #category button[aria-pressed=true]{border-color:currentColor;background:#402817}
 #codexPanel .codex-carousel{
  grid-template-columns:34px minmax(0,1fr) 34px;
- background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom/100% 28px no-repeat
+ background:url("../../assets/art/menu/shelf.webp?v=wood1") center bottom/100% 28px no-repeat,
+  linear-gradient(transparent,#090505ad 18%,#090505d9 72%,#09050588 92%,transparent)
 }
 #codexPanel .codex-carousel button.codex-arrow{background:none;border:none;color:#ffda91;font:700 32px/1 var(--heading);text-shadow:0 2px 2px #140800;min-height:46px}
 #codexPanel .codex-icon{border-radius:50%;background:#241b17}
