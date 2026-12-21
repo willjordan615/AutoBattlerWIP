@@ -68,7 +68,7 @@ test('wheat blocks sight only, with close contacts limited to the same patch',()
 test('building doors admit a scout while walls block sight and movement',()=>{
  for(let seed=0;seed<100;seed++){
   const w=generateWorld(seed),arena=landscape(w);
-  assert.equal(w.rooms.length,4);
+  assert.equal(w.rooms.length,4+w.cottages.length);assert(w.cottages.length>0);
   for(const room of w.rooms){
    const s=deploy(room.id),a={...s,y:s.y-80};
    const inside={...s,y:s.y-480};

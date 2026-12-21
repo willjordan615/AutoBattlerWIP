@@ -42,6 +42,11 @@ export function paint(g,w,art,baseOnly=false){
   stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
  for(const p of w.props)stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
+ for(const s of w.cottages){
+  const x=X(s.id),y=Y(s.id);
+  stamp(s.sprite,x,y,42);
+  oval(x,y,9,5,'#503527');oval(x,y,7,3,'#ffce54');
+ }
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);
   oval(x,y,36,13,'#503527');oval(x,y,32,10,s.kind==='exit'?'#33c2b2':s.kind==='start'?'#7cb2e8':'#ffce54');

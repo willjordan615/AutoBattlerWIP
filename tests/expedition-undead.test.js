@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deploy,landscape} from '../src/expedition/travel.js';
-import {generateWorld} from '../src/expedition/world.js';
+import {generateWorld,W} from '../src/expedition/world.js';
 import {sightRadius} from '../src/expedition/cover.js';
 import {encounter,stepBattle,assignPoint} from '../src/expedition/undead.js';
 import {makeChassis} from '../src/simulation.js';
@@ -131,4 +131,17 @@ test('distant cover does not pull wounded fighters away from combat',()=>{
  const {choose,ally,other}=retreatFixture(200);
  ally.hp=other.hp=1;
  assert.equal(choose(),null);
+});
+
+test('a full party walks through a cottage door and back out',()=>{
+ const w=generateWorld(617),room=w.cottages[0];
+ const b=encounter(landscape(w),deploy(room.id),617,storage('rogue','rogue','rogue'));
+ b.nextGroup=Infinity;
+ assert.equal(b.team.length,3);
+ for(const id of [room.id-W,room.id]){
+  assignPoint(b,id);
+  const arrived=()=>b.team.every(u=>Math.hypot(u.x-b.state.exploration.goals[u.id].x,u.y-b.state.exploration.goals[u.id].y)<45);
+  for(let i=0;i<600&&!arrived();i++)stepBattle(b);
+  assert(arrived());
+ }
 });

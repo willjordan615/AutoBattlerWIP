@@ -10,7 +10,7 @@ export function prepareCountry(w,art,base){
   for(let k=0;k<5;k++)patches.push({x:X(id)+rand()*19-9.5,y:Y(id)+rand()*19-9.5,flower:rand()<.09});
  }
  const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,size:p.size*12}));
- for(const s of w.sites){
+ for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({site:s.id,x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28});
  }
@@ -45,7 +45,8 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   const r=size*.35;
   g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
 
-  if((room!=null&&p.site===room)||actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
+  if(room!=null&&p.site===room){g.restore();continue;}
+  if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
    country.roofs.push(p);g.restore();continue;
   }
    g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);

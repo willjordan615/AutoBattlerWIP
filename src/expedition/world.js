@@ -66,6 +66,22 @@ export function generateWorld(seed){
   props.push({id,sprite:sprite===8?3:sprite,size:1.3+rand()*.85});
  }
  world.rooms=sites.filter(s=>s.sprite>=4&&s.sprite<=7);
+ // Reuse solid lots with a clear southern approach. Keep the strategic grid intact.
+ world.cottages=[];
+ for(const site of sites.filter(s=>s.kind==='poi')){
+  let best=null,range=9;
+  for(const prop of props){
+   const id=prop.id+W;
+   if(!open(world,id)||water.has(id))continue;
+   const d=Math.hypot(col(id)-col(site.id),row(id)-row(site.id));
+   if(d>=range||[...sites,...world.cottages].some(s=>Math.hypot(col(id)-col(s.id),row(id)-row(s.id))<4))continue;
+   best=prop;range=d;
+  }
+  if(!best)continue;
+  props.splice(props.indexOf(best),1);
+  const cottage={name:site.name+' Cottage',sprite:4,id:best.id+W,kind:'house'};
+  world.cottages.push(cottage);world.rooms.push(cottage);
+ }
  world.fields=plantFields(world);
  return world;
 }
@@ -108,7 +124,7 @@ function connectClearings(w,lots){
 function plantFields(w){
  const jitter=randomStream(w.seed^92789);
  const fields=[],used=new Set();
- for(const s of w.sites)for(let dy=-3;dy<=1;dy++)for(let dx=-3;dx<=3;dx++)used.add(s.id+dy*W+dx);
+ for(const s of [...w.sites,...w.cottages])for(let dy=-3;dy<=1;dy++)for(let dx=-3;dx<=3;dx++)used.add(s.id+dy*W+dx);
  for(const sprite of [5,4,10,5,7,6]){
   const site=w.sites.find(s=>s.sprite===sprite);
   let best=null;
