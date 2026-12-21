@@ -1,3 +1,4 @@
+import {furnish,fillSmall,refillSides} from './furniture.js?v=orders1';
 import {heatCycle,sources,heatAt} from './heat.js?v=tiers1';
 import {randomStream,W} from './world.js?v=houses1';
 import {deploy} from './travel.js?v=brush1';
@@ -35,7 +36,9 @@ export function pack(world){
   // Vary the nearest formation slot without changing the reward stream.
   center.x+=(i%3-1)*48;
   center.y+=68;
-  caches.set(room.id,{center,items,cycle:0,refillAt:null});
+  const main={center,items,cycle:0,refillAt:null};
+  furnish(main,room,world.seed);
+  caches.set(room.id,main);
  });
  const bag={seed:world.seed,cycle,caches,search:null,drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
@@ -50,6 +53,7 @@ export function restock(bag,world,time,occupied){
  for(const room of world.rooms){
   const cache=bag.caches.get(room.id);
   const heat=heatAt(active,deploy(room.id));
+  if(refillSides(cache,bag.seed,time,heat,room.id===occupied))ready.push(room);
   if(cache.refillAt!=null){
    // An incoming hotspot can bring a refill forward, never postpone it.
    cache.refillAt=Math.min(cache.refillAt,cache.openedAt+refillSeconds*(1-.5*heat));
@@ -58,8 +62,9 @@ export function restock(bag,world,time,occupied){
    const name=relics[Math.floor(rand()*relics.length)];
    cache.items=[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
    if(rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
+   fillSmall(cache,bag.seed);
    cache.refillAt=null;
-   ready.push(room);
+   if(!ready.includes(room))ready.push(room);
   }
   // Only unclaimed hotspot prizes rotate. Chest contents and carried finds persist.
   const prize=prizes[active.findIndex(p=>p.id===room.id)];
@@ -86,25 +91,25 @@ export function label(team,u){
  return u.type+(team.some(v=>v!==u&&v.type===u.type)?' '+(team.indexOf(u)+1):'');
 }
 // Sample after each combat tick. No movement lock or protection during a search.
-export function collect(bag,battle,room){
- const cache=bag.caches.get(room?.id);
+export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.id)){
+ const slot=worker?cache:bag;
  const {time}=battle.state;
- const previous=bag.search;
- bag.search=null;
+ const previous=slot.search;
+ slot.search=null;
  if(!cache||bag.result||cache.refillAt!=null)return;
- approach(battle,room,cache);
+ if(!worker)approach(battle,room,cache);
  const range=u=>Math.hypot(u.x-cache.center.x,u.y-cache.center.y);
- const available=u=>u.hp>0&&range(u)<=55&&!u.attack&&!u.cast&&u.focus==null&&
+ const available=u=>(!worker||u===worker)&&u.hp>0&&range(u)<=55&&!u.attack&&!u.cast&&u.focus==null&&
   !(u.stasisUntil>time||u.ricochetStunUntil>time);
  if(!previous||previous.room!==room.id){
   const u=battle.team.filter(available).sort((a,b)=>range(a)-range(b))[0];
-  if(u)bag.search={room:room.id,id:u.id,name:label(battle.team,u),start:time,x:u.x,y:u.y,hp:u.hp};
+  if(u)slot.search={room:room.id,type:cache.type,id:u.id,name:label(battle.team,u),start:time,x:u.x,y:u.y,hp:u.hp};
   return;
  }
  const u=battle.team.find(a=>a.id===previous.id);
  if(!u||!available(u)||u.hp<previous.hp||Math.hypot(u.x-previous.x,u.y-previous.y)>2)return;
  if(time-previous.start+1e-8<searchSeconds){
-  previous.hp=u.hp;bag.search=previous;return;
+  previous.hp=u.hp;slot.search=previous;return;
  }
  cache.openedAt=time;
  cache.refillAt=time+refillSeconds;

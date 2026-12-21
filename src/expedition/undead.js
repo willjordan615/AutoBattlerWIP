@@ -4,7 +4,7 @@ import {sources,heatAt} from './heat.js?v=tiers1';
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=world2';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {sightRadius} from './cover.js?v=brush1';
+import {visible,sightRadius} from './cover.js?v=brush1';
 import {deploy} from './travel.js?v=brush1';
 
 export function encounter(arena,origin,seed,storage,cycle){
@@ -13,7 +13,7 @@ export function encounter(arena,origin,seed,storage,cycle){
  const live=createMenuEncounter(saved.squad,seed,saved.outfit,{arena,starts});
  const state=live.battle,team=state.units.slice();
  state.exploration={partyOwner:0,awarenessDistance:sightRadius,goals:{},patrols:{}};
- const b={cycle,live,state,team,arena,seed,random:rng(seed^1783),nextGroup:0,engaged:false};
+ const b={stance:"Normal",cycle,live,state,team,arena,seed,random:rng(seed^1783),nextGroup:0,engaged:false};
  return b;
 }
 export function assignPoint(b,id){
@@ -70,6 +70,12 @@ function roam(b){
  }
  for(const u of state.units){
   if(u.owner!==1)continue;
+  if(u.lastSeen){
+   if(state.time<u.lastSeen.until&&distance(u,u.lastSeen)>8){
+    patrols[u.id]=u.lastSeen;continue;
+   }
+   delete patrols[u.id];delete u.lastSeen;
+  }
   if(u.focus!=null){delete patrols[u.id];continue;}
   if(patrols[u.id]&&distance(u,patrols[u.id])>5)continue;
   for(let i=0;i<10;i++){
@@ -81,6 +87,13 @@ function roam(b){
 export function stepBattle(b){
  roam(b);
  const dead=b.live.step();
+ for(const u of b.state.units){
+  if(u.owner!==1||u.focus==null)continue;
+  const target=b.team.find(a=>a.id===u.focus&&a.hp>0);
+  if(target&&visible(b.arena,u,target)){
+   u.lastSeen={x:target.x,y:target.y,until:b.state.time+5};
+  }
+ }
  for(const u of dead)delete b.state.exploration.patrols[u.id];
  b.engaged=b.state.units.some(u=>u.focus!=null||u.attack)||b.state.projectiles.length>0;
  return dead;

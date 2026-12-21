@@ -1,4 +1,4 @@
-import {balance} from './loot.js?v=drops1';
+import {balance} from './loot.js?v=orders1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;
@@ -7,7 +7,7 @@ export function showLoot(bag,time){
  const total=result?result.total:balance();
  byId('bank').textContent=total===null?'Device saving unavailable':'Banked on this device · '+total+' Crowns';
  byId('rules').textContent=result?(result.extracted?'Banked carried loot and used potions.':'Lost haul · '+(bag.value+dropped)+' Crowns'):
-  'A nearby fighter needs 3 uninterrupted seconds to open a chest. Only the opener equips gear. Red draws the most undead and adds 150 Crowns. Gold adds 50 and becomes red every 10 minutes. Unclaimed bonuses move with the heat. Fallen fighters drop relics. Tap purple markers on the map to recover them before extracting at Crown Gate. Defeat or reset loses the haul.';
+  'Idle fighters search nearby containers for 3 uninterrupted seconds. Gold light marks valuables. Hold or right-click the field for orders. Only the opener equips gear. Red draws the most undead and adds 150 Crowns. Gold adds 50 and becomes red every 10 minutes. Unclaimed bonuses move with the heat. Fallen fighters drop relics. Tap purple markers on the map to recover them before extracting at Crown Gate. Defeat or reset loses the haul.';
  const rows=byId('finds');rows.replaceChildren();
  function row(name,value){
   const line=document.createElement('li'),amount=document.createElement('b');

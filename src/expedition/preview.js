@@ -1,8 +1,12 @@
-import {drawRelics,updateRelics} from './relics.js?v=drops1';
+import {installDial} from './dial.js?v=orders1';
+import {directive,contacts,defended,escapePoint,nearestOpen} from './orders.js?v=orders1';
+import {sweep,cancelSweep} from './sweep.js?v=orders1';
+import {stocked} from './furniture.js?v=orders1';
+import {drawRelics,updateRelics} from './relics.js?v=orders1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=tiers1';
 import {paintHeat} from './heat-overlay.js?v=tiers1';
-import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=drops1';
-import {showLoot} from './loot-panel.js?v=drops1';
+import {pack,restock,searchSeconds,updatePotions,settle} from './loot.js?v=orders1';
+import {showLoot} from './loot-panel.js?v=orders1';
 let bag,lastStockCheck;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -12,10 +16,10 @@ import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,open,W,H} from './world.js?v=houses1';
 import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=drops1';
+import {prepareCountry} from './countryside.js?v=orders1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=tiers1';
-import {createLiveView} from './live-view.js?v=drops1';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=orders1';
+import {createLiveView} from './live-view.js?v=orders1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -122,10 +126,10 @@ function draw(){
    if(needsReset){live.reset(battle);needsReset=false;}
    country.drops=bag.drops;
    country.chest=bag.caches.get(room?.id);
-   country.progress=bag.search?(state.time-bag.search.start)/searchSeconds:0;
+   country.time=state.time;liveView={left,top,z};
    live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
-  }catch(error){fallback(error);}
+  }catch(error){liveView=null;fallback(error);}
  }
  camera.reset();
  showMap();
@@ -147,16 +151,100 @@ function draw(){
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
  g.restore();
 }
+let liveView=null,autoRoom=false;
+function stopTasks(){
+ cancelSweep(bag);bag.indoorDrop=null;
+ pending.length=0;room=order=null;leaving=autoRoom=false;
+ assignPoint(battle,null);
+}
+function moveNow(mode,goal,point){
+ if(goal==null)return;
+ stopTasks();
+ directive(battle,mode);
+ order={goal,extract:mode==='Extract',forced:mode==='Flee'||mode==='Extract',name:mode==='Flee'?'safety':'marked ground'};
+ assignPoint(battle,goal);
+ if(point){
+  const plan=battle.state.exploration;
+  plan.march={...point,id:goal};
+  const party=living();
+  party.forEach((u,i)=>{plan.goals[u.id]={x:point.x+(i-(party.length-1)/2)*48,y:point.y};});
+ }
+ say(mode==='Extract'?'Extracting at Crown Gate.':mode==='Flee'?'Fleeing. Searches and pursuit cancelled.':'Rallying at marked ground.');
+ controls();draw();
+}
+function enterSite(site,automatic){
+ if(!site||defended(battle)){say('Guarded area. Choose Aggressive to contest it.');return;}
+ room=site;leaving=false;autoRoom=automatic;
+ directive(battle,'Loot');assignPoint(battle,room.id-W);
+ if(!automatic){zoom.value=100;watch=living()[0].id;}
+ say(stocked(bag.caches.get(room.id))?'Searching '+room.name+'.':room.name+' is empty.');
+ controls();
+}
+function leaveSite(){
+ cancelSweep(bag);bag.indoorDrop=null;leaving=true;
+ directive(battle,'Rally');assignPoint(battle,room.id);
+ say('Regrouping outside.');controls();
+}
+function localPolicy(){
+ if(order?.forced||leaving||battle.directive==='Hold')return;
+ const seen=contacts(battle);
+ if(defended(battle,seen)){
+  const hero=living()[0];
+  moveNow('Flee',escapePoint(battle,world,hero,seen));
+  say('Too many defenders. Pulling back. Aggressive will contest.');
+  return;
+ }
+ if(room||order?.drop||battle.directive==='Flee')return;
+ const site=world.rooms.find(s=>stocked(bag.caches.get(s.id))&&living().some(u=>
+  u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(s.id))<245));
+ if(!site)return;
+ if(order&&order.goal!==site.id)pending.unshift(order);
+ order=null;enterSite(site,true);
+}
+function dialContext(cx,cy){
+ if(!battle||finished)return null;
+ const rect=canvas.getBoundingClientRect();
+ const px=(cx-rect.left)*canvas.width/rect.width,py=(cy-rect.top)*canvas.height/rect.height;
+ const p=atMap()||!liveView?mapPoint(sheet,px,py):
+  {x:liveView.left+px/liveView.z,y:liveView.top+py/liveView.z};
+ const point={x:p.x*scale,y:p.y*scale};
+ const site=world.rooms.find(s=>distance(point,deploy(s.id-W))<450||distance(point,deploy(s.id))<260);
+ const goal=nearestOpen(world,point);
+ return {point,site,goal,name:site?.name??battle.stance,
+  action:room?'Leave':site?'Loot':'Search',canLoot:!!room||!!site||!!doorway()};
+}
+function command(key,target){
+ if(!battle||finished)return;
+ if(key==='Extract')return moveNow(key,world.sites.find(s=>s.kind==='exit').id);
+ if(key==='Flee')return moveNow(key,escapePoint(battle,world,target.point));
+ if(key==='Hold'){
+  stopTasks();directive(battle,'Hold');
+  for(const u of living())battle.state.exploration.goals[u.id]={x:u.x,y:u.y};
+  say('Holding position. Local defense only.');controls();draw();return;
+ }
+ if(key==='Loot'){
+  if(room){leaveSite();return;}
+  const site=target.site??doorway();
+  if(!site)return;
+  if(defended(battle)){say('Guarded area. Choose Aggressive to contest it.');return;}
+  if(doorway()===site){enterSite(site,false);return;}
+  moveNow('Rally',site.id);order.name=site.name;return;
+ }
+ if(target.goal==null){say('Choose accessible ground.');return;}
+ const exact=!atMap()&&distance(target.point,deploy(target.goal))<145;
+ moveNow('Rally',target.goal,exact?target.point:null);
+}
 function doorway(){
  return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
 }
 function controls(){
+ $('stance').disabled=finished;
  $('enter').disabled=finished||leaving||(!room&&!doorway());
  $('enter').textContent=room?'Leave':'Enter';
  zoom.disabled=!battle||finished;
- $('hold').disabled=$('undo').disabled=finished||!order;
+ $('hold').disabled=finished||!battle; $('undo').disabled=finished||!order;
  $('places').disabled=finished||(!!room&&!leaving);
- $('travel').disabled=!battle||finished||!!order?.extract||(!!room&&!leaving);
+ $('travel').disabled=!battle||finished||!!order?.extract;
 }
 function reset(){
  bag=pack(world);paintedShift=null;fillPlaces();roomLabels(0);lastStockCheck=-1;$('pack').textContent='Loot · 0';
@@ -173,8 +261,8 @@ function issue(id,extract=false){
  if(!battle){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage,bag.cycle);
-  needsReset=true;zoom.value=100;last=performance.now();timer=requestAnimationFrame(frame);
-  say('Enter buildings for loot. Extract at Crown Gate to bank Crowns.');controls();draw();return;
+  battle.stance=$('stance').textContent;directive(battle,'Rally');needsReset=true;zoom.value=100;last=performance.now();timer=requestAnimationFrame(frame);
+  say('Hold or right-click the field for orders. Nearby buildings are searched automatically.');controls();draw();return;
  }
  const point={goal:id,extract,name:site?.name||'marked ground'};
  if(extract)pending.length=0;
@@ -188,17 +276,18 @@ function describe(){
  say(order.extract?'Extracting at Crown Gate.':'Rallying at '+order.name+'. '+(pending.length?pending.length+' queued.':'Tap the tac map to add POIs.'));
 }
 function begin(point){
- order=point;assignPoint(battle,order.goal);describe();controls();draw();
+ directive(battle,'Rally');order=point;assignPoint(battle,order.goal);describe();controls();draw();
 }
 function frame(now){
  try{advance(now);}
  catch(error){finished=true;report('Playback stopped',error);controls();}
 }
 function advance(now){
- if(document.hidden||lost||$('inventory').open){last=now;timer=requestAnimationFrame(frame);return;}
+ if(document.hidden||lost||$('inventory').open||$('dial').open){last=now;timer=requestAnimationFrame(frame);return;}
  bank+=Math.min(.08,Math.max(0,(now-last)/1000))*(battle.engaged||bag.search?1:pace);last=now;
  while(bank>=STEP&&!finished){
   bank-=STEP;
+  if(battle.state.tick%6===0)localPolicy();
   updatePotions(bag,battle);
   const dead=stepBattle(battle);
   const notice=updateRelics(bag,battle,dead);
@@ -226,25 +315,30 @@ function advance(now){
   }
   if(room&&!leaving&&!bag.indoorDrop){
    const searching=bag.search;
-   const finds=collect(bag,battle,room);
-   if(finds){
+   const finds=sweep(bag,battle,room);
+   if(finds.length){
     $('pack').textContent='Loot · '+bag.value;
-    say(finds[0].looter+' found '+finds.map(i=>i.name+' +'+i.value).join(' · '));
+    say('Found '+finds.length+' items · +'+finds.reduce((n,i)=>n+i.value,0)+' Crowns.');
     roomLabels(battle.state.time);
+    if(autoRoom&&!stocked(bag.caches.get(room.id)))leaveSite();
    }else if(searching&&!bag.search){
     say('Search interrupted. Retrying when clear.');
    }else if(bag.search){
     const left=Math.ceil(searchSeconds-(battle.state.time-bag.search.start));
-    const message=bag.search.name+' opening chest · '+left+'s';
+    const message=bag.search.name+' searching '+bag.search.type+' · '+left+'s';
     if($('status').textContent!==message)say(message);
     bank=Math.min(bank,STEP);
    }
   }
   const goals=battle.state.exploration.goals;
   if(room&&leaving&&living().every(u=>distance(u,goals[u.id])<45)){
-   room=null;leaving=false;say('Back outside. Choose another rally point.');
+   room=null;leaving=autoRoom=false;
+   if(pending.length){begin(pending.shift());continue;}
+   say('Back outside. Choose another rally point.');
   }
-  if(order&&!order.drop&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
+  if(order&&!order.drop&&living().every(u=>distance(u,goals[u.id])<45)&&(order.forced||!battle.engaged)){
+   if(battle.directive==='Flee'&&contacts(battle).length){moveNow('Flee',escapePoint(battle,world,living()[0]));continue;}
+   if(battle.directive==='Flee')directive(battle,'Hold');
    if(pending.length){begin(pending.shift());continue;}
    finished=order.extract;order=null;
    if(finished)settle(bag,true);
@@ -268,7 +362,7 @@ function roomLabels(time){
   const id=Number(option.value),cache=bag.caches.get(id);
   if(!cache)continue;
   const site=world.rooms.find(r=>r.id===id);
-  const status=cache.refillAt!=null?'searched':cache.cycle?'restocked':'enterable';
+  const status=!stocked(cache)?'searched':cache.cycle?'restocked':'enterable';
   option.textContent=(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
 }
@@ -278,6 +372,15 @@ function fillPlaces(){
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
 }
 function start(){
+ installDial(canvas,dialContext,command);
+ const stance=$('stance');
+ stance.onclick=()=>{
+  const modes=['Defensive','Normal','Aggressive'];
+  const next=modes[(modes.indexOf(stance.textContent)+1)%modes.length];
+  stance.dataset.mode=stance.textContent=next;
+  if(battle){battle.stance=next;directive(battle,battle.directive);}
+  say(({Normal:'Normal · Avoid hordes and search nearby rooms.',Aggressive:'Aggressive · Contest guarded objectives.',Defensive:'Defensive · Withdraw on sight.'})[next]);
+ };
  $('pack').onclick=()=>showLoot(bag,battle?.state.time??0);
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
@@ -312,7 +415,7 @@ function start(){
   if(drop&&battle&&!leaving){
    if(room&&distance(drop,deploy(room.id-W))>280){say('Leave the building first.');return;}
    if(room){
-    bag.search=null;bag.indoorDrop=drop;
+    cancelSweep(bag);bag.indoorDrop=drop;
    }else{
     if(order&&!order.drop)pending.unshift(order);
     order={drop,goal:Math.floor(drop.y/(20*scale))*W+Math.floor(drop.x/(20*scale)),name:'dropped relics'};
@@ -328,23 +431,15 @@ function start(){
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
  zoom.oninput=()=>{if(!zoom.disabled)draw();};
- $('enter').onclick=()=>{
-  if(!room){
-   room=doorway();if(!room)return;
-   const p=deploy(room.id);
-   const scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
-  }else {leaving=true;bag.search=null;bag.indoorDrop=null;}
-  assignPoint(battle,leaving?room.id:room.id-W);
-  say(leaving?'Regrouping outside.':bag.caches.get(room.id).refillAt==null?'Approaching the chest in '+room.name+'.':'Empty chest. Return after it restocks.');controls();
- };
+ $('enter').onclick=()=>room?leaveSite():enterSite(doorway(),false);
  $('reset').onclick=reset;
  $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'×';};
  $('undo').onclick=()=>{
   if(!pending.length){$('hold').onclick();return;}
   pending.pop();describe();draw();
  };
- $('hold').onclick=()=>{pending.length=0;order=null;assignPoint(battle,null);say('Holding position. Combat remains active.');controls();};
- $('travel').onclick=()=>issue(world.sites.find(s=>s.kind==='exit').id,true);
+ $('hold').onclick=()=>command('Hold');
+ $('travel').onclick=()=>command('Extract');
  $('load').onclick=()=>{if($('seed').value&&$('seed').reportValidity())load(Number($('seed').value));};
  $('new').onclick=()=>load(Math.floor(Math.random()*4294967296));
 }

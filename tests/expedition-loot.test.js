@@ -34,7 +34,7 @@ test('every room supports a timed search with personal gear and shared value',()
    assert.equal(stats(u).speed,before[i].speed+(owns('speed')?18:0));
   });
  }
- assert.equal(bag.items.length,15);
+ assert(bag.items.length>=33&&bag.items.length<=51);
  assert.equal(bag.items.filter(i=>i.kind==='treasure').length,2);
  assert.equal(bag.potions,2);
  assert.equal(bag.value,bag.items.reduce((n,i)=>n+i.value,0));
@@ -114,13 +114,13 @@ test('dead opener drops both kinds of relic, recovery transfers ownership, wipe 
  collect(bag,b,room);b.state.time=3;
  const finds=collect(bag,b,room);
  const value=bag.value,extra=finds.find(i=>i.kind!=='relic'&&i.kind!=='treasure');
- assert.equal(finds.length,3);
+ assert(finds.length>=5);
  a.hp=0;
  const dead=stepBattle(b);
  assert(dead.includes(a));
  updateRelics(bag,b,dead);
  assert.equal(bag.value,extra.value);
- assert.equal(bag.drops[0].items.length,2);
+ assert.equal(bag.drops[0].items.length,finds.length-1);
  assert.equal(bag.drops[0].x,a.x);
  b.state.time+=2;
  updateRelics(bag,b,[]);
@@ -129,7 +129,7 @@ test('dead opener drops both kinds of relic, recovery transfers ownership, wipe 
  for(let tick=0;tick<300&&bag.drops.length;tick++)updateRelics(bag,b,stepBattle(b));
  assert.equal(bag.drops.length,0);
  assert.equal(bag.value,value);
- assert.equal(bag.items.filter(i=>i.looterId===c.id).length,2);
+ assert.equal(bag.items.filter(i=>i.looterId===c.id).length,finds.length-1);
  c.hp=0;
  updateRelics(bag,b,stepBattle(b));
  assert.equal(bag.drops.length,1);

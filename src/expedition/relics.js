@@ -1,5 +1,5 @@
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {label} from './loot.js?v=drops1';
+import {label} from './loot.js?v=orders1';
 import {scale} from './travel.js?v=brush1';
 
 // Process all casualties together before allowing a survivor to recover anything.
