@@ -10,8 +10,8 @@ import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {menuSpawnOpacity} from '../browser/menu-encounter.js?v=world2';
-import {renderCountry} from './countryside.js?v=world2';
-import {scale} from './travel.js?v=world2';
+import {renderCountry,drawWheat} from './countryside.js?v=brush1';
+import {scale} from './travel.js?v=brush1';
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
@@ -56,6 +56,7 @@ export function createLiveView(ctx){
     if(particles.active.length&&!settings.reducedMotion)drawParticles2D(ctx,particles.active);
     effects=drawCombatEffects(args);
    }});
+  drawWheat(ctx,view,country,sampled.units.filter(u=>u.owner===0&&u.hp>0).map(u=>({x:u.x/scale,y:u.y/scale})),sampled.time);
  }
  async function prepare(){
   if(!illustrated)return;

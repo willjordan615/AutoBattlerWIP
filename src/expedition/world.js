@@ -121,7 +121,12 @@ function plantFields(w){
   }
   if(!best)continue;
   for(const id of best.ids)for(const j of [id,...adjacent(id)])used.add(j);
-  fields.push({x:best.x*20,y:best.y*20,w:60,h:40,id:best.ids[4]});
+  // Leave walkable furrows between distinct sight regions.
+  const patches=best.ids.map((id,i)=>{
+   const inset=1.5+((id+w.seed+i)%4)*.55;
+   return {id,x:col(id)*20+inset,y:row(id)*20+2+(i%3)*.6,w:20-2*inset,h:15-(i%2)};
+  });
+  fields.push({x:best.x*20,y:best.y*20,w:60,h:40,id:best.ids[4],patches});
  }
  return fields;
 }

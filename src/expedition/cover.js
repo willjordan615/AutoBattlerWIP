@@ -1,10 +1,9 @@
 import {clearLine} from '../engine/geometry.js?v=engine-360-r16';
 import {terrainContains} from '../engine/terrain.js?v=engine-360-r16';
-import {scale} from './travel.js?v=world2';
+import {scale} from './travel.js?v=brush1';
 
-// The combat engine blocks sight even within an obscure region. Allow a
-// close encounter only when both feet are in the same patch, never through walls.
-export const sightRadius=36*scale,contactRadius=8*scale;
+// The combat engine blocks sight even within an obscure region. Allow vision only when both feet are in the same patch, never through walls.
+export const sightRadius=36*scale,contactRadius=24*scale;
 export function visible(arena,eye,target){
  const distance=Math.hypot(eye.x-target.x,eye.y-target.y);
  if(distance>sightRadius)return false;

@@ -1,5 +1,5 @@
-import {X,Y,paint} from './map.js?v=harvest1';
-import {W,H,randomStream,open} from './world.js?v=harvest1';
+import {X,Y,paint} from './map.js?v=brush1';
+import {W,H,randomStream,open} from './world.js?v=brush1';
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
@@ -14,7 +14,7 @@ export function prepareCountry(w,art,base){
   const lot=w.blocked.has(s.id-W);
   scenery.push({site:s.id,x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28});
  }
- return {base,patches,scenery,fields:w.fields};
+ return {base,patches,scenery,fields:w.fields.flatMap(f=>f.patches),wheat:[],opacity:new Map()};
 }
 export function renderCountry(g,view,country,art,actors,room,goal){
  g.save();g.setTransform(1,0,0,1,0,0);
@@ -26,7 +26,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  for(const p of country.patches){
   if(!visible(p,2))continue;
   const {x,y}=p;
-  g.strokeStyle='#43582465';g.lineWidth=.28;g.beginPath();
+  g.strokeStyle='#18391699';g.lineWidth=.28;g.beginPath();
   g.moveTo(x-.7,y-.6);g.lineTo(x,y);g.lineTo(x+.45,y-.86);g.stroke();
   if(p.flower){g.fillStyle='#fff2ae';g.beginPath();g.arc(x,y-.85,.34,0,7);g.fill();}
  }
@@ -38,23 +38,9 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   const stone=country.scenery.find(p=>p.site===room).sprite>=6;
   g.drawImage(country.harvest,stone?384:0,376,384,414,X(room)-13,Y(room)-34,26,26);
  }
- for(const f of country.fields){
-  if(f.x>left+width||f.x+f.w<left||f.y>top+height+8||f.y+f.h<top)continue;
-  g.fillStyle='#c48a39';g.fillRect(f.x,f.y,f.w,f.h);
-  for(let j=0;j<10;j++)for(let i=0;i<6;i++){
-   const x=f.x+5+i*10+Math.sin(7*i+2*j)*.55,y=f.y+4+j*4+Math.cos(i*5+j*3)*.6;
-   if(visible({x,y},12))layers.push({x,y,wheat:true,variant:(i+j)%2});
-  }
- }
  for(const p of layers.sort((a,b)=>a.y-b.y)){
   const {x,y,size,sprite}=p;
   g.save();g.translate(x,y);
-  if(p.wheat){
-   if(actors.some(a=>y>=a.y&&y-a.y<12&&Math.abs(x-a.x)<9))g.globalAlpha=.08;
-   if(p.variant)g.scale(-1,1);
-   g.drawImage(country.harvest,384*p.variant,38,384,300,-5.7,-7.6,11.4,8);
-   g.restore();continue;
-  }
   const r=size*.35;
   g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
 
@@ -63,4 +49,35 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.restore();
  }
  g.restore();g.restore();
+}
+
+// Composite stalks once so overlapping rows fade as a single canopy.
+function canopy(country,index){
+ if(country.wheat[index])return country.wheat[index];
+ const canvas=document.createElement('canvas');
+ canvas.width=352;canvas.height=352;
+ const g=canvas.getContext('2d'),rand=randomStream(1729+index);
+ for(let j=0;j<6;j++)for(let i=0;i<4;i++){
+  const x=52+i*82+rand()*14-7,y=112+j*44+rand()*24-12;
+  g.save();g.translate(x,y);if(rand()<.5)g.scale(-1,1);
+  g.drawImage(country.harvest,rand()<.5?0:384,38,384,300,-53,-95,106,98);
+  g.restore();
+ }
+ return country.wheat[index]=canvas;
+}
+export function drawWheat(g,view,country,party,time){
+ const {left,top,z}=view;
+ const dt=Math.max(0,time-(country.lastTime??time));
+ country.lastTime=time;
+ g.save();g.setTransform(z,0,0,z,-left*z,-top*z);
+ for(const f of country.fields){
+  if(f.x>left+720/z||f.x+f.w<left||f.y>top+960/z+2||f.y+f.h<top)continue;
+  const inside=party.some(a=>a.x>=f.x&&a.x<=f.x+f.w&&a.y>=f.y&&a.y<=f.y+f.h);
+  const target=inside ? .26 : .96;
+  const prev=country.opacity.get(f)??target;
+  g.globalAlpha=target+(prev-target)*Math.exp(-dt*10);
+  country.opacity.set(f,g.globalAlpha);
+  g.drawImage(canopy(country,f.id%3),f.x,f.y-1.5,f.w,f.h+1.5);
+ }
+ g.restore();
 }

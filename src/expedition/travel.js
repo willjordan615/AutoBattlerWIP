@@ -1,5 +1,5 @@
 import {makeWorldBounds} from '../engine/world-bounds.js?v=engine-360-r16';
-import {W,H,col,row,open} from './world.js?v=harvest1';
+import {W,H,col,row,open} from './world.js?v=brush1';
 
 export const scale=20;
 const tile=20*scale;
@@ -16,8 +16,8 @@ export function landscape(w){
   }
   obstacles.push({x:col(i)*tile,y:row(i)*tile,w:tile,h:tile});
  }
- const terrain=w.fields.map(f=>Object.freeze({x:f.x*scale,y:f.y*scale,w:f.w*scale,h:f.h*scale,tags:Object.freeze(["obscure"])}));
- return Object.freeze({partitionNavigation:true,contactSight:8*scale,bounds:makeWorldBounds(W*tile,H*tile),obstacles:Object.freeze(obstacles.map(Object.freeze)),terrain:Object.freeze(terrain)});
+ const terrain=w.fields.flatMap(f=>f.patches).map(f=>Object.freeze({x:f.x*scale,y:f.y*scale,w:f.w*scale,h:f.h*scale,tags:Object.freeze(["obscure"])}));
+ return Object.freeze({partitionNavigation:true,contactSight:24*scale,bounds:makeWorldBounds(W*tile,H*tile),obstacles:Object.freeze(obstacles.map(Object.freeze)),terrain:Object.freeze(terrain)});
 }
 export function deploy(id){
  return center(id);

@@ -3,8 +3,8 @@
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=world2';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {sightRadius} from './cover.js?v=world2';
-import {deploy} from './travel.js?v=world2';
+import {sightRadius} from './cover.js?v=brush1';
+import {deploy} from './travel.js?v=brush1';
 
 export function encounter(arena,origin,seed,storage){
  const saved=readMenuRun(storage);
@@ -33,12 +33,12 @@ function roam(b){
  const offset=(p,a,d)=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d});
  if(state.time>=b.nextGroup){
   const anchor=heroes[Math.floor(random()*heroes.length)];
-  const count=2+Math.floor(random()*3);
+  const count=4+Math.floor(random()*3);
   const limit=menuDifficulty(state.time).cap;
   // Retire distant, unengaged patrols only when space for another pack is needed.
   let excess=state.units.filter(u=>u.owner===1).length+count-limit;
   if(excess>0)state.units=state.units.filter(u=>{
-   if(excess<=0||u.owner!==1||u.attack||u.focus!=null||heroes.some(h=>distance(u,h)<2400))return true;
+   if(excess<=0||u.owner!==1||u.attack||u.focus!=null||heroes.some(h=>distance(u,h)<1600))return true;
    delete patrols[u.id];excess--;return false;
   });
   for(let attempt=0;attempt<32;attempt++){
@@ -55,7 +55,7 @@ function roam(b){
    }
    break;
   }
-  b.nextGroup=state.time+10+random()*12;
+  b.nextGroup=state.time+5+random()*4;
  }
  for(const u of state.units){
   if(u.owner!==1)continue;

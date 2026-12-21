@@ -79,3 +79,17 @@ test('building doors admit a scout while walls block sight and movement',()=>{
   }
  }
 });
+test('wheat reveals the occupied patch but hides even nearby actors in another patch',()=>{
+ const w=generateWorld(617),arena=landscape(w);
+ for(const f of w.fields){
+  assert.equal(f.patches.length,6);
+  const [a,b]=f.patches;
+  const point=(x,y)=>({x:x*scale,y:y*scale,hp:1});
+  const eye=point(a.x+a.w-.1,a.y+7),other=point(b.x+.1,b.y+7);
+  assert(Math.hypot(eye.x-other.x,eye.y-other.y)<160);
+  assert(!spotted(arena,[eye],other));
+  assert(!clearLine(other,eye,arena));
+  assert(spotted(arena,[eye],point(a.x+.1,a.y+7)));
+  assert(physicalLineClear(eye,other,arena,15));
+ }
+});

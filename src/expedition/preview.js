@@ -1,10 +1,10 @@
-import {generateWorld,open,W,H} from './world.js?v=harvest1';
-import {paint,X,Y} from './map.js?v=harvest1';
-import {scale,landscape,deploy} from './travel.js?v=world2';
-import {prepareCountry} from './countryside.js?v=world2';
-import {concealed,spotted} from './cover.js?v=world2';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=march1';
-import {createLiveView} from './live-view.js?v=world2';
+import {generateWorld,open,W,H} from './world.js?v=brush1';
+import {paint,X,Y} from './map.js?v=brush1';
+import {scale,landscape,deploy} from './travel.js?v=brush1';
+import {prepareCountry} from './countryside.js?v=brush1';
+import {concealed,spotted} from './cover.js?v=brush1';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
+import {createLiveView} from './live-view.js?v=brush1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

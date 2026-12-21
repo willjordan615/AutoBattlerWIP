@@ -1,4 +1,4 @@
-import {col,row,W,H,randomStream} from './world.js?v=harvest1';
+import {col,row,W,H,randomStream} from './world.js?v=brush1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 export function paint(g,w,art,baseOnly=false){
  const rand=randomStream(w.seed^3183);
@@ -9,9 +9,9 @@ export function paint(g,w,art,baseOnly=false){
   oval(x,y-1,width*.43,width*.095,'#352e264e');
   g.drawImage(art,sprite%4*112,Math.floor(sprite/4)*100,112,100,x-width/2,y-width*.89,width,width*.89);
  }
- g.fillStyle='#a5bf60';g.fillRect(0,0,W*20,H*20);
+ g.fillStyle='#608635';g.fillRect(0,0,W*20,H*20);
  for(const s of w.sites.filter(s=>s.kind==='poi')){
-  const c=({1:'#6da156',4:'#b7c461',5:'#e5bf57',6:'#989684',7:'#91a568'})[s.sprite];
+  const c=({1:'#317744',4:'#84a32f',5:'#cf8d21',6:'#706954',7:'#427235'})[s.sprite];
   for(let n=0;n<55;n++){
    const a=rand()*6.284,r=rand()*122;
    oval(X(s.id)+Math.cos(a)*r,Y(s.id)+Math.sin(a)*r,55,46,c);
@@ -19,10 +19,10 @@ export function paint(g,w,art,baseOnly=false){
  }
  for(let k=0;k<1900;k++){
   const x=rand()*720,y=rand()*960;
-  oval(x,y,2+rand()*7,2+rand()*2,k%2?'#ffed892f':'#47672d22');
+  oval(x,y,2+rand()*7,2+rand()*2,k%2?'#e3bc4330':'#173d2333');
  }
  g.lineJoin=g.lineCap='round';
- for(const [width,color] of [[58,'#758246'],[52,'#edd489'],[44,'#368aa1'],[35,'#51b7c2']]){
+ for(const [width,color] of [[58,'#758246'],[52,'#c29346'],[44,'#125668'],[35,'#138ba0']]){
   g.lineWidth=width;g.strokeStyle=color;g.beginPath();
   w.river.forEach((x,y)=>g.lineTo(x*20+20,y*20+10));g.stroke();
  }
@@ -34,9 +34,9 @@ export function paint(g,w,art,baseOnly=false){
   for(let i=0;i<6;i++)g.fillRect(x+i*10+1,y*20-2,8,24);
  }
  if(baseOnly)return;
- for(const f of w.fields){
+ for(const field of w.fields)for(const f of field.patches){
   g.fillStyle="#cb8436";g.fillRect(f.x,f.y,f.w,f.h);
-  for(let j=0;j<2;j++)for(let i=0;i<3;i++)stamp(8,f.x+10+20*i,f.y+20+20*j,22);
+  stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
  for(const p of w.props)stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  for(const s of w.sites){
