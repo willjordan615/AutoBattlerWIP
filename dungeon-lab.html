@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-viewport>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b100b">
 <title>Dungeon Lab · Rabble Rumble</title>
 <link rel="stylesheet" href="./menu-theme.css?v=2026-12-20-population-rate-6122&amp;wood=2">
@@ -110,10 +110,10 @@ body,:host{
 .dungeon-shell input{accent-color:var(--ui-gold)}
 @media(max-width:350px){.dungeon-shell h1{padding-left:0;background:none}}
 </style>
-</head>
+<link rel="stylesheet" href="./viewport.css?v=screen1"></head>
 <body>
-<main class="dungeon-shell">
- <header><h1>Dungeon Lab</h1><a href="./">Back to arena</a></header>
+<main data-screen="dungeon" class="dungeon-shell">
+ <header><h1>Dungeon Lab</h1><button type="button" id="labOptions" aria-expanded="false" aria-controls="labPanel">Setup</button><a href="./">Back to arena</a></header>
  <section class="lab-stage" aria-label="Live simulation">
   <div class="lab-board">
    <div class="lab-metrics" aria-label="Live performance">
@@ -121,7 +121,7 @@ body,:host{
     <div class="lab-stat"><strong id="rateFps">—</strong><span>FPS</span></div>
     <div class="lab-stat"><strong id="livePopulation">—</strong><span>Living</span></div>
    </div>
-   <canvas id="field" width="720" height="520" aria-label="Live dungeon combat and navigation routes"></canvas>
+   <canvas data-world id="field" width="720" height="520" aria-label="Live dungeon combat and navigation routes"></canvas>
    <div class="lab-camera">
     <button id="cameraOverview" type="button" aria-pressed="true">Overview</button>
     <input id="worldZoom" type="range" min="0" max="100" step="1" value="0" aria-label="Continuous world zoom">
@@ -132,8 +132,8 @@ body,:host{
   <div class="lab-playback"><div><div id="status" role="status">Starting…</div><span id="engineIndicator">Compiled CPU</span></div><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart</button></div>
   <div id="rewards"></div>
  </section>
- <section class="lab-setup" aria-label="Simulation configuration">
-  <div class="lab-setup-card">
+ <section id="labPanel" hidden class="lab-setup" aria-label="Simulation configuration">
+  <div class="lab-setup-card"><button type="button" id="closeSetup">Back to field</button>
    <div class="lab-form">
     <label class="lab-mode">Mode<select id="room" aria-label="Dungeon mode"></select></label>
     <label id="benchmarkLabel">Scenario<select id="activeBenchmark" aria-label="Benchmark workload"></select></label>
@@ -161,6 +161,7 @@ body,:host{
   </details>
  </section>
 </main>
-<script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-20-population-rate-6122"></script>
+<script type="module" src="./src/browser/dungeon-lab.js?v=2026-12-20-population-rate-6122&amp;screen=1"></script>
 </body>
 </html>
+

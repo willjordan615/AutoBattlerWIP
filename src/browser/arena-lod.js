@@ -6,7 +6,7 @@ const thresholds=[12,24,48],bands=[1.5,2.5,4];
 const activeTiers=new WeakMap();
 export function projectedHeight(camera,canvas,scale=1){
  const width=canvas.clientWidth||canvas.width/scale;
- return 100*(camera?.zoom||1)*width/720;
+ return 100*(camera?.zoom||1)*width/(camera?.viewportWidth??720);
 }
 // Schmitt trigger at each boundary: a small reversal cannot re-enter
 // the previous tier. State belongs to the canvas, not actors or the engine.
@@ -37,9 +37,9 @@ export function advanceZoomProgress(current,target,elapsedMs){
 export function worldZoomScale(fit,progress){
  return fit**(1-Math.max(0,Math.min(1,progress)));
 }
-export function interpolatedWorldCamera({width,height,headroom=0,partyX,partyY,progress}){
- const t=Math.max(0,Math.min(1,progress)),fit=Math.min(720/width,(520+headroom)/(height+headroom)),zoom=worldZoomScale(fit,t);
- const vw=720/zoom,vh=(520+headroom)/zoom;
+export function interpolatedWorldCamera({width,height,headroom=0,partyX,partyY,progress,viewportWidth=720,viewportHeight=520+headroom}){
+ const t=Math.max(0,Math.min(1,progress)),fit=Math.min(viewportWidth/width,viewportHeight/(height+headroom)),zoom=worldZoomScale(fit,t);
+ const vw=viewportWidth/zoom,vh=viewportHeight/zoom;
  const centerX=width/2+(partyX-width/2)*t,centerY=height/2+(partyY-headroom/2-height/2)*t;
  const left=vw>=width?(width-vw)/2:Math.max(0,Math.min(width-vw,centerX-vw/2));
  const top=vh>=height+headroom?(height-vh)/2:Math.max(-headroom,Math.min(height-vh,centerY-vh/2));
@@ -49,7 +49,7 @@ export function interpolatedWorldCamera({width,height,headroom=0,partyX,partyY,p
 // their interpolated world positions; no aggregation or simulation filtering.
 export function drawOverviewTokens(ctx,battle,{camera,scale=1,headroom=0,colors,localSeat,effects=[],tier='tokens',standees=null}){
  const cssWidth=ctx.canvas.clientWidth||ctx.canvas.width/scale;
- const pixelsPerWorld=cssWidth/720*camera.zoom;
+ const pixelsPerWorld=cssWidth/(camera.viewportWidth??720)*camera.zoom;
  const groups=new Map(),activity=[],local=[],shots=[],pieces=[];
  let count=0;
  for(const u of battle?.units||[]){

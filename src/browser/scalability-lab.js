@@ -16,10 +16,13 @@ function p95(rows){const a=rows.slice().sort((x,y)=>x-y);return a[Math.max(0,Mat
 function render(){
  if(!frame)return;
  const start=performance.now(),{actors,shots}=frame;
- ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#19263a';ctx.fillRect(0,0,720,520);
+ const ratio=(canvas.clientWidth||720)/(canvas.clientHeight||520);
+ const cw=Math.round(Math.sqrt(720*520*ratio)),ch=Math.round(cw/ratio);
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#19263a';ctx.fillRect(0,0,cw,ch);
  const focus=frame.regions.find(r=>r.id===selectedRegion()),w=focus?.width??frame.width,h=focus?.height??frame.height;
- const zoom=Math.min(720/w,520/h),left=focus?.x??0,top=focus?.y??0;
- ctx.setTransform(zoom,0,0,zoom,(720-w*zoom)/2-left*zoom,(520-h*zoom)/2-top*zoom);
+ const zoom=Math.min(cw/w,ch/h),left=focus?.x??0,top=focus?.y??0;
+ ctx.setTransform(zoom,0,0,zoom,(cw-w*zoom)/2-left*zoom,(ch-h*zoom)/2-top*zoom);
  const inView=(x,y,r=0)=>!focus||x+r>=left&&x-r<=left+w&&y+r>=top&&y-r<=top+h;
  if(!frame.regions.length){ctx.strokeStyle='#71829a';ctx.strokeRect(20,20,w-40,h-40);}
  else for(const r of focus?[focus]:frame.regions){ctx.fillStyle=r.status==='active'?'#263c47':r.status==='dormant'?'#282e32':'#30362c';ctx.fillRect(r.x,r.y,r.width,r.height);ctx.strokeStyle=r.status==='active'?'#a8c3ce':'#626a70';ctx.lineWidth=2/zoom;ctx.strokeRect(r.x+20,r.y+20,r.width-40,r.height-40);}
@@ -101,3 +104,4 @@ $('pause').addEventListener('click',()=>{if(!frame||frame.ended||frame.activeReg
 document.addEventListener('visibilitychange',()=>{last=0;acc=0;});
 window.addEventListener('pagehide',stop);
 begin();
+

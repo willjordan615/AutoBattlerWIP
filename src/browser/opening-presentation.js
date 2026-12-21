@@ -21,7 +21,7 @@ export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimate
  function updateIntroViewport(elapsed,reduced,headroom,preparation=false){
   const {profile}=getState();
   if(!introViewport)startIntroViewport();
-  const surface=$('arenaSurface'),board=$('decision');
+  const surface=$('arenaSurface'),board=$('layout');
   if(!introViewport.target||preparation){
    const bounds=board.getBoundingClientRect();
    introViewport.target={left:bounds.left+board.clientLeft,top:bounds.top+board.clientTop,width:Math.max(1,board.clientWidth),height:Math.max(1,board.clientHeight)};
@@ -84,3 +84,4 @@ export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimate
  }
  return {get viewport(){return introViewport;},set names(value){introNames=value;},startIntroViewport,openingElapsed,updateIntroViewport,openingFormationForMatch,drawOpeningArena,drawOpeningDraft,clearHostBanner,showHostBanner};
 }
+

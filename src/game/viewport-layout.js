@@ -8,14 +8,7 @@ function alignNewDraft(){
  game.draftScrollKey=key;
  if(key===null)return;
  requestAnimationFrame(()=>{
-  if(game.view!=='draft'||game.draftScrollKey!==key)return;
-  const hud=game.$('gameHud'),decision=game.$('decision');
-  const height=window.visualViewport?.height||window.innerHeight;
-  // Keep the HUD and clocks in view when possible, but prioritize the whole
-  // pick panel on shorter screens. Never anchor to the inactive arena.
-  const fits=decision.getBoundingClientRect().bottom-hud.getBoundingClientRect().top<=height-4;
-  const anchor=fits?hud:decision;
-  anchor.scrollIntoView?.({block:'start',inline:'nearest',behavior:'instant'});
+  if(game.view==='draft'&&game.draftScrollKey===key)game.$('decision').scrollTop=0;
  });
 }
 function installOrientationLayout(){
@@ -23,7 +16,6 @@ function installOrientationLayout(){
 // polling updates must not repeatedly reposition the viewport.
 globalThis.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=>{
  if(game.view==='draft'){game.draftScrollKey=null;alignNewDraft();}
- else if(game.view==='fight')requestAnimationFrame(()=>{if(game.view==='fight')window.scrollTo({top:0,left:0,behavior:'instant'});});
 });
 }
 function installBoardResize(){
@@ -67,3 +59,4 @@ function renderStandings(){
 
 return {alignNewDraft,installOrientationLayout,installBoardResize,syncResultHeading,syncMenuViewport,syncDraftStage,renderDraftHistory,renderStandings};
 }
+

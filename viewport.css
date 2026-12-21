@@ -1,0 +1,111 @@
+/* All routes mount one screen. Only physical screen changes resize the world.
+   Insets belong to the controls. Never reserve rows or columns for them. */
+html[data-viewport],html[data-viewport]>body{
+ width:100%;height:100%;min-height:0;margin:0;padding:0;overflow:hidden;overflow:clip;
+ overscroll-behavior:none
+}
+main[data-screen]:not(.armory-menu-workbench){
+ --north:max(4px,env(safe-area-inset-top,0px));--south:max(4px,env(safe-area-inset-bottom,0px));
+ --west:max(4px,env(safe-area-inset-left,0px));--east:max(4px,env(safe-area-inset-right,0px));
+ --rail:linear-gradient(#29170efa,#160e09eb);--inset:inset 0 0 0 1px #ba8b565c;
+ position:fixed!important;inset:0!important;isolation:isolate;box-sizing:border-box;
+ width:100%!important;height:100vh!important;height:100dvh!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;overflow:clip!important
+}
+main[data-screen] [data-world]{
+ position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;border:0;border-radius:0;z-index:0;display:block
+}
+main[data-screen] [data-overlay]{
+ position:absolute;z-index:2;left:var(--west);right:var(--east);min-width:0;box-sizing:border-box
+}
+main[data-screen] [data-overlay=top]{top:var(--north)}
+main[data-screen] [data-overlay=bottom]{bottom:var(--south)}
+main[data-screen] :is(dialog,[role=dialog],.lab-setup,.diagnostic-tools,.armory-panel,.lesson,.catalog){
+ overscroll-behavior:contain;scrollbar-width:thin
+}
+main[data-screen=expedition] .field::after{content:none}
+main[data-screen=expedition] .hud{background:#190f09d9;box-shadow:var(--inset)}
+main[data-screen=expedition] .hud :is(header,.phase){background:#241408a8}
+main[data-screen=expedition] footer{background:var(--rail);box-shadow:var(--inset)}
+@media(orientation:landscape) and (min-width:480px){
+ main[data-screen=expedition] [data-overlay]{left:auto;width:clamp(285px,35vw,420px)}
+}
+/* Dungeon and stress views use the same canvas whether mounted by the
+   scene host or visited directly. Setup opens over a running scene. */
+main[data-screen=dungeon],main[data-screen=diagnostics]{display:block;background:#20160e}
+main[data-screen=dungeon] :is(.lab-stage,.lab-board){display:contents}
+main[data-screen=dungeon] .lab-board canvas,main[data-screen=diagnostics] canvas{
+ position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;max-width:none;
+ border:0;border-radius:0;object-fit:fill;margin:0
+}
+main[data-screen=dungeon] :is(header,.lab-metrics,.lab-camera,.lab-playback,#rewards,.lab-setup),
+main[data-screen=diagnostics] :is(header,.diagnostic-tools){
+ position:absolute;z-index:2;left:var(--west);right:var(--east);margin:0 auto;
+ max-width:640px;min-width:0;padding:4px;background:var(--rail);box-shadow:var(--inset);border-radius:7px
+}
+main[data-screen=dungeon] header,main[data-screen=diagnostics] header{top:var(--north);height:48px}
+main[data-screen=dungeon] header{gap:3px}
+main[data-screen=dungeon] header h1{overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,4vw,18px)}
+main[data-screen=dungeon] header :is(button,a){flex:none;font-size:12px;min-height:34px}
+main[data-screen=dungeon] .lab-metrics{top:calc(var(--north) + 50px)}
+main[data-screen=dungeon] .lab-camera{bottom:calc(var(--south) + 66px)}
+main[data-screen=dungeon] .lab-playback{bottom:var(--south);height:64px;overflow:auto}
+main[data-screen=dungeon] #rewards{bottom:calc(var(--south) + 122px);max-height:38%;overflow:auto}
+main[data-screen=dungeon] #rewards:empty{display:none}
+main[data-screen=dungeon] .lab-setup{
+ z-index:5;top:calc(var(--north) + 50px);max-height:calc(100% - var(--north) - var(--south) - 54px);
+ overflow:auto;grid-auto-rows:max-content;align-content:start
+}
+main[data-screen=dungeon] .lab-setup[hidden]{display:none}
+:host([data-scene=dungeon]) main[data-screen=dungeon]{--north:calc(42px + env(safe-area-inset-top,0px))}
+:host([data-scene=dungeon]) ::slotted(#gameHud){position:absolute;z-index:8;inset:env(safe-area-inset-top,0px) 4px auto;background:#21140fe8}
+main[data-screen=diagnostics]>p{display:none}
+main[data-screen=diagnostics] header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+main[data-screen=diagnostics] header h1{font-size:15px}
+main[data-screen=diagnostics] .diagnostic-tools{bottom:var(--south);max-height:35%;overflow:auto}
+/* Standalone inspection tools have a fixed room and their own local rails.
+   The in-menu workbench already shares the main canvas. */
+main[data-screen=armory]:not(.armory-menu-workbench){
+ background:linear-gradient(#160d1244,#10080877),url("./assets/art/solo/room.webp") center/cover
+}
+main[data-screen=armory]:not(.armory-menu-workbench)>.armory-panel{
+ position:absolute;inset:var(--north) var(--east) var(--south) var(--west);
+ min-height:0;max-width:1450px;margin:auto;overflow:auto
+}
+main[data-screen=guide]{background:linear-gradient(#160d1244,#10080877),url("./assets/art/solo/room.webp") center/cover}
+main[data-screen=guide]>header{
+ position:absolute;z-index:3;inset:var(--north) var(--east) auto var(--west);max-height:15%;overflow:auto;
+ background:var(--rail);margin:0;padding:4px 8px
+}
+main[data-screen=guide] .guide-layout{display:contents}
+main[data-screen=guide] :is(.catalog,.lesson){
+ position:absolute;inset:auto var(--east) var(--south) var(--west);min-height:0;
+ overflow:auto;max-height:31%;margin:0 auto;max-width:760px;background:var(--rail)
+}
+main[data-screen=guide] .catalog{top:calc(var(--north) + 15%);bottom:auto;max-height:18%;z-index:2}
+main[data-screen=guide] .canvas-wrap{
+ position:fixed;inset:0;width:100%;height:100%;max-height:none;display:grid;place-items:center;
+ border:none;z-index:-1;background:transparent;pointer-events:none
+}
+main[data-screen=guide] #demo{width:100%;height:100%;max-height:none;object-fit:contain;background:transparent}
+@media(orientation:landscape){
+ main[data-screen=guide] .catalog{top:calc(var(--north) + 16%);right:auto;width:26%;max-height:79%}
+ main[data-screen=guide] .lesson{left:auto;width:26%;max-height:79%}
+ main[data-screen=dungeon] .lab-metrics{right:auto;width:48%;max-width:330px}
+ main[data-screen=dungeon] .lab-camera{bottom:var(--south);right:auto;width:47%}
+ main[data-screen=dungeon] .lab-playback{left:auto;width:50%}
+}
+main[data-screen=guide] .canvas-wrap{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+main[data-screen=guide] .legend{position:absolute;bottom:32%;background:#20140dd9}
+@media(orientation:portrait){
+ main[data-screen=armory]:not(.armory-menu-workbench)>.armory-panel:has(#armoryArenaPanel[hidden]){
+  display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,2fr) minmax(0,1.5fr);
+  grid-template-columns:minmax(0,1fr);gap:4px;overflow:hidden;background:#1b100a70
+ }
+ main[data-screen=armory]:not(.armory-menu-workbench) .armory-panel:has(#armoryArenaPanel[hidden])>div{
+  display:block;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain
+ }
+ main[data-screen=armory]:not(.armory-menu-workbench) .armory-heading-block{max-height:16dvh!important}
+}

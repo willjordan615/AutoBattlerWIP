@@ -1,4 +1,4 @@
-import {fieldSize,cameraBounds} from './viewport.js?v=fill1';
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js?v=zoom1';
@@ -64,21 +64,31 @@ canvas.oncontextrestored=()=>{
  fitField();needsReset=true;zoom.value=0;controls();draw();
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
+let sheet;
+function showMap(){
+ g.fillStyle='#26190f';
+ g.fillRect(0,0,canvas.width,canvas.height);
+ g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+}
 function fitField(){
  const b=canvas.getBoundingClientRect();
  if(!b.width||!b.height||!world)return;
  const {width,height}=fieldSize(b.width,b.height);
  resizeBacking(canvas,width,height);
- resizeBacking(ground,width,height);
+ const hud=$('health').parentElement.getBoundingClientRect();
+ const footer=$('status').parentElement.getBoundingClientRect();
+ sheet=mapFrame(width,height,(hud.bottom-b.top)*height/b.height,
+  (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
+ resizeBacking(ground,Math.round(720*sheet.zoom),Math.round(960*sheet.zoom));
  resizeBacking(country.occlusion.layer,width,height);
  const bg=ground.getContext('2d');
- bg.setTransform(width/720,0,0,height/960,0,0);
+ bg.setTransform(ground.width/720,0,0,ground.height/960,0,0);
  paint(bg,world,art);
  camera.reset();
 }
 function draw(){
  if(lost)return;
- if(!battle){g.drawImage(ground,0,0);return;}
+ if(!battle){showMap();return;}
  const team=living(),state=battle.state;
  const time=Math.floor(state.time);
  const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
@@ -103,8 +113,8 @@ function draw(){
   }catch(error){fallback(error);}
  }
  camera.reset();
- g.drawImage(ground,0,0);
- g.save();g.scale(canvas.width/720,canvas.height/960);
+ showMap();
+ g.save();g.translate(sheet.x,sheet.y);g.scale(sheet.zoom,sheet.zoom);
  function dot(x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=color;g.fill();
   g.lineWidth=3;g.strokeStyle='#352317';g.stroke();
@@ -201,7 +211,8 @@ function load(seed){
 }
 function start(){
  if(typeof ResizeObserver==='function'){
-  new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}}).observe(canvas);
+  const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
+  for(const node of [canvas,$('health').parentElement,$('status').parentElement])resize.observe(node);
  }
  const fullscreen=$('fullscreenToggle');
  if(document.fullscreenEnabled){
@@ -223,10 +234,11 @@ function start(){
  canvas.onclick=e=>{
   if(finished)return;
   const b=canvas.getBoundingClientRect();
-  const x=(e.clientX-b.left)*720/b.width,y=(e.clientY-b.top)*960/b.height;
+  const {x,y}=mapPoint(sheet,(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height);
   if(!atMap()){
    selectMate(nextFighter(battle.team,watch));return;
   }
+  if(x<0||x>=720||y<0||y>=960)return;
   const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
   if(unit){selectMate(unit);return;}
   const site=world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));

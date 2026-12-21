@@ -3,8 +3,9 @@ import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../perf
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
+import {portraitBacking} from './portrait-camera.js?v=screen1';
 import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
-import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
+import {resizeBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
 import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
 import {createHealthTrails} from './health-trail.js?v=2026-12-20-population-rate-6122';
@@ -39,12 +40,12 @@ const p95=rows=>rows.length?rows.slice().sort((a,b)=>a-b)[Math.ceil(rows.length*
 let zoomProgress=1,zoomStamp=null;
 function worldCamera(b,advance=true){
  const w=arenaWidth(b.arena),h=arenaHeight(b.arena);
- if(w===720&&h===520)return null;
+
  const target=Number(worldZoom.value)/100,now=performance.now(),elapsed=zoomStamp===null?0:Math.min(100,now-zoomStamp);if(advance)zoomStamp=now;
  if(advance)zoomProgress=settings.reducedMotion||paused||!running()?target:advanceZoomProgress(zoomProgress,target,elapsed);
  const living=b.units.filter(u=>u.owner===0&&u.hp>0&&u.summonedBy==null),party=run?.benchmark?(living.length?living.slice(0,1):[b.units.find(u=>u.hp>0)||b.units[0]].filter(Boolean)):(living.length?living:b.units.filter(u=>u.owner===0));
  const x=party.reduce((n,u)=>n+u.x,0)/Math.max(1,party.length),y=party.reduce((n,u)=>n+u.y,0)/Math.max(1,party.length);
- return interpolatedWorldCamera({width:w,height:h,headroom,partyX:x,partyY:y,progress:zoomProgress});
+ return {...interpolatedWorldCamera({width:w,height:h,headroom,partyX:x,partyY:y,progress:zoomProgress,viewportWidth:canvas.width/profile.scale,viewportHeight:canvas.height/profile.scale}),viewportWidth:canvas.width/profile.scale};
 }
 const settings=loadSettings(),governor=createResourceGovernor();let profile=governor.profile(renderProfile(settings),'dungeon',{safeScale:true});const illustrated=settings.theme!=='classic',headroom=illustrated?ARENA_HEADROOM:0;
 const motion=createAnimationMotion(),health=createHealthTrails(),defeats=createDefeatTracker(),particles=createParticles(),gpu=sharedGPU||createParticleGPU(),gate=createFrameGate();
@@ -87,7 +88,16 @@ const phasePanel=phaseMode?createDungeonPhasePanel($('labDetails'),phaseMode):nu
 let phaseProfiler=null,lastProfileTick=-30;
 const {execution,tickHz,worldZoom,overviewLOD,benchmark,sync,mainFallback,syncCamera}=createDungeonLabControls($,{preview,diagnostics});
 if(preview){root.querySelector('h1').textContent='Dungeon Preview';root.querySelector('a[href="./"]').textContent=external?'Back to Solo':'Back to arena';}
-$('stressDemo').onclick=()=>{$('room').value='-2';benchmark.value='ffa-concentrated';sync();$('utilities').checked=true;$('workload').value='balanced';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';syncCamera();overviewLOD.value='auto';if(execution.value==='main')execution.value='compiled-reference';reset(-2);};
+function showSetup(open){
+ $('labPanel').hidden=!open;
+ $('labOptions').setAttribute('aria-expanded',String(open));
+ (open?$('closeSetup'):$('labOptions')).focus({preventScroll:true});
+}
+$('labOptions').onclick=()=>showSetup($('labPanel').hidden);
+$('closeSetup').onclick=()=>showSetup(false);
+$('labPanel').onkeydown=e=>{if(e.key==='Escape')showSetup(false);};
+$('jump').addEventListener('click',()=>showSetup(false));
+$('stressDemo').onclick=()=>{showSetup(false);$('room').value='-2';benchmark.value='ffa-concentrated';sync();$('utilities').checked=true;$('workload').value='balanced';$('worldPreset').value='benchmark1500';$('worldCamera').value='overview';worldZoom.value='0';syncCamera();overviewLOD.value='auto';if(execution.value==='main')execution.value='compiled-reference';reset(-2);};
 function startWorker(room,seed,options){
  const current=new Worker(new URL('./dungeon-simulation-worker.js?v=phase-profiler-1',import.meta.url),{type:'module'});worker=current;run=null;workerEpoch=-1;workerStepP95=0;workerSnapshotP95=0;workerReceived=0;canvas.dataset.execution=execution.value;canvas.dataset.tick='0';$('status').textContent='Starting simulation worker…';
  function fail(message){if(worker!==current||disposed)return;stopWorker();mainFallback();limitFallbackPopulation();reset(room,false,options.planner);$('status').textContent+=' · Worker unavailable: '+message;canvas.dataset.workerError=String(message);}
@@ -178,7 +188,8 @@ function drawDiagnostics(b){
 function draw(){
  if(disposed||!run||document.hidden)return;
  const drawStart=performance.now();drawCount++;canvas.dataset.sceneDraws=String(drawCount);
- fullFieldBacking(canvas,profile.scale,headroom);
+ const size=portraitBacking((canvas.clientWidth||720)/(canvas.clientHeight||520),profile.scale,headroom);
+ resizeBacking(canvas,size.width,size.height);
  const raw=run.battle;let camera=worldCamera(raw);const tier=overviewTier(camera,canvas,profile.scale,overviewLOD.value);
  setTokenPresentation(tier==='tokens',raw);
  const dt=dungeonStep(run);
@@ -217,8 +228,10 @@ $('restart').addEventListener('click',()=>reset(Number($('room').value)));
 $('jump').addEventListener('click',()=>reset(Number($('room').value),false));
 $('newseed').addEventListener('click',()=>{$('seed').value=String((Number($('seed').value)||8127)+1);reset(Number($('room').value));});
 document.addEventListener('visibilitychange',()=>benchmarkTelemetry.reset(),{signal:lifetime.signal});
+window.addEventListener('resize',()=>{if(run&&!disposed)draw();},{signal:lifetime.signal});
 if(!external)document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();playback();},{signal:lifetime.signal});
 reset(Number($('room').value));
 return {frame,draw,resume(){benchmarkTelemetry.reset();previous=0;acc=0;gate.reset();worker?.postMessage({kind:'active',active:running()&&!document.hidden});},get targetFps(){return profile.fps;},get playing(){return running();},dispose(){benchmarkTelemetry.reset();disposed=true;stopWorker();lifetime.abort();clock.cancel();particles.clear();effects=[];prior=visual=identity=run=null;motion.reset();health.reset(null);defeats.reset();if(!sharedGPU)gpu.release();if(!sharedStandees)standees.dispose();}};
 }
 if(typeof document!=='undefined'&&document.getElementById('field'))mountDungeonLab({preview:new URLSearchParams(location.search).has('preview')});
+

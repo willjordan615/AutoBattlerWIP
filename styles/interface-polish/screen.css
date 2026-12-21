@@ -1,0 +1,105 @@
+/* The scene is the containing block. All four safe insets belong to HUDs. */
+main[data-screen=game]{
+ display:block!important;--hud-height:40px
+}
+main[data-screen=game]>#layout[data-phase]{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+ margin:0!important;box-sizing:border-box;isolation:isolate
+}
+main[data-screen=game]:has(>#layout[data-phase])>#gameHud{
+ position:absolute!important;inset:var(--north) var(--east) auto var(--west)!important;
+ width:auto!important;max-width:none;z-index:20;margin:0!important;box-sizing:border-box
+}
+main[data-screen=game]>:is(#connectionNotice,#graphicsLoading):not([hidden]){
+ position:absolute;top:calc(var(--north) + var(--hud-height));left:var(--west);right:var(--east);
+ z-index:21;max-height:18%;overflow:auto
+}
+main[data-screen=game] #layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight]){
+ padding:0!important;overflow:clip
+}
+main[data-screen=game] #layout:is([data-phase=mode],[data-phase=queue])>#menuArena:not([hidden]){
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;
+ overflow:hidden;box-sizing:border-box
+}
+main[data-screen=game] #layout:is([data-phase=mode],[data-phase=queue])>#decision{
+ position:absolute!important;inset:auto var(--east) var(--south) var(--west);margin:auto!important;
+ z-index:3;box-sizing:border-box;width:min(460px,100% - var(--east) - var(--west))
+}
+main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-phase=draft],[data-phase=over],[data-phase=results],[data-phase=intro]){
+ padding:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important;
+ overflow:clip
+}
+main[data-screen=game] #layout:is([data-phase=start],[data-phase=options]){--hud-height:60px;align-content:safe center}
+main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-phase=draft],[data-phase=over],[data-phase=results])>:is(#decision,#resultsPanel,#advancedPanel){
+ min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+main[data-screen=game] #layout[data-phase=over]{
+ inset:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important;
+ height:auto!important;width:auto!important;padding:0!important;overflow:auto;overscroll-behavior:contain
+}
+/* A fixed presentation layer keeps the arena independent of inspection. */
+main[data-screen=game] #layout[data-phase=fight] #arenaStage{
+ position:absolute!important;inset:0!important;grid-area:auto!important;width:100%!important;height:100%!important;
+ min-height:0;max-height:none!important;display:grid;place-items:center;container-type:size;z-index:0
+}
+main[data-screen=game] #layout[data-phase=fight] :is(#arenaHeading,#fighterInfo,#decision){
+ z-index:5;background:var(--hud-plate)
+}
+@media(orientation:portrait) and (max-width:1100px){
+ main[data-screen=game] #layout[data-phase=fight] #battlePanel,
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-height:none!important;max-width:none!important;
+  min-height:0!important;margin:0!important;padding:0!important;border:0;box-shadow:none;border-radius:0
+ }
+ main[data-screen=game] #layout[data-phase=fight] #battlePanel{--dock:clamp(125px,25dvh,290px)}
+ main[data-screen=game] #layout[data-phase=fight][data-combat-tray=closed] #battlePanel{--dock:0px}
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface #arena{
+  position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;
+  max-width:none!important;object-fit:fill;margin:0;border:0;border-radius:0
+ }
+ main[data-screen=game] #layout[data-phase=fight]:not([data-portrait-camera=follow]) #arenaStage #arenaSurface #arena{
+  height:auto!important;inset:calc(50% + 50px - var(--dock)/2) 0 auto;transform:translateY(-50%)
+ }
+ main[data-screen=game] #layout[data-phase=fight] #arenaHeading,
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
+  position:absolute!important;inset:calc(var(--north) + var(--hud-height)) var(--east) auto var(--west)!important;
+  z-index:5;width:auto!important;margin:0;min-height:36px;background:var(--rail);box-sizing:border-box
+ }
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
+  top:calc(var(--north) + var(--hud-height) + 38px)!important
+ }
+ main[data-screen=game] #layout[data-phase=fight] #portraitFighters:not([hidden]){
+  position:absolute!important;inset:auto var(--east) var(--south) var(--west)!important;
+  height:var(--dock)!important;box-sizing:border-box;z-index:4;background:var(--rail)
+ }
+ main[data-screen=game] #layout[data-phase=fight] #cameraToggle:not([hidden]){
+  bottom:calc(var(--south) + var(--dock) + 5px)!important;right:var(--east)
+ }
+ main[data-screen=game] #layout[data-phase=fight] #eventTrayToggle{top:calc(var(--north) + 120px);right:var(--east)}
+ main[data-screen=game] #layout[data-phase=fight] #combatEventTray{
+  top:calc(var(--north) + 155px);max-height:calc(100% - 165px - var(--dock) - var(--north) - var(--south))
+ }
+}
+@media(orientation:landscape) and (min-width:500px){
+ main[data-screen=game] #layout:is([data-phase=mode],[data-phase=queue])>#decision{
+  left:auto;max-height:calc(100% - 55px - var(--north) - var(--south));overflow:auto
+ }
+ main[data-screen=game] #layout[data-phase=fight]{
+  padding:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important
+ }
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage{position:fixed!important}
+ main[data-screen=game] #layout[data-phase=fight] #arenaHeading{position:relative}
+}
+@media(orientation:portrait) and (max-width:1100px){
+ main[data-screen=game] #layout[data-phase=results] #arenaStage{
+  position:fixed;inset:0;z-index:-1;place-items:start center
+ }
+ main[data-screen=game] #layout[data-phase=results] #arenaSurface{
+  margin-top:calc(var(--north) + var(--hud-height) + 90px);width:min(100%,61dvh)
+ }
+ main[data-screen=game] #layout[data-phase=results] #fighterInfo{grid-row:3}
+ main[data-screen=game] #layout[data-phase=results] #arenaHeading{background:var(--rail)}
+}

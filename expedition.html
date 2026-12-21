@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-viewport>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -12,7 +12,7 @@ main{
  --tap:clamp(36px,5.4dvh,46px);
  height:100vh;height:100dvh;width:100%;margin:auto;
  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
- display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0
+ display:block;gap:0
 }
 header,nav,.orders,.phase{display:grid;align-items:center;gap:4px}
 header{grid-template-columns:auto minmax(0,1fr) auto auto auto;background:#22140e;padding:2px;border-bottom:1px solid #986b42}
@@ -39,7 +39,7 @@ button:enabled:active,a:active{transform:translateY(1px);filter:brightness(1.25)
 #fullscreenToggle{width:var(--tap);padding:8px}
 #fullscreenToggle svg{width:21px;height:21px}
 #fullscreenToggle[aria-pressed=true]{background:#24675f}
-.field{position:relative;min-height:0;overflow:hidden;isolation:isolate}
+.field{min-height:0;overflow:hidden;isolation:isolate}
 .field::after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid #cfaa70;border-radius:4px}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
 footer{display:grid;gap:4px;background:linear-gradient(#211107be,#170c06e8),url("./assets/art/menu/rail.webp") center/100% 100%;padding:6px 5px;border:1px solid #966a40;border-radius:8px 8px 0 0}
@@ -62,9 +62,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  footer{gap:4px}
 }
 @media(orientation:landscape) and (min-width:480px){
- main{grid-template-columns:minmax(0,1fr) clamp(294px,40vw,430px);grid-template-rows:auto minmax(0,1fr);gap:4px;--tap:clamp(36px,11dvh,48px)}
- .field{grid-area:1/1/3/2;justify-items:end}
- .hud,footer{grid-column:2}
+ main{--tap:clamp(36px,11dvh,48px)}
  footer{align-self:end;gap:clamp(4px,1.3dvh,12px)}
  #health button{font-size:11px}
  nav{grid-template-columns:1fr 1fr}
@@ -81,10 +79,10 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  footer{padding:2px}
 }
 </style>
-</head>
+<link rel="stylesheet" href="./viewport.css?v=screen1"></head>
 <body>
-<main aria-label="The Restless Kingdom">
-<div class="hud">
+<main data-screen="expedition" aria-label="The Restless Kingdom">
+<div class="hud" data-overlay="top">
 <header>
 <a href="./dungeon-lab.html" aria-label="Back to Dungeon Lab">‹ Lab</a>
 <label>Seed <input type="number" id="seed" min="0" max="4294967295" value="617"></label>
@@ -94,8 +92,8 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div class="phase"><strong>Expedition</strong><span id="clock">0:00</span><button id="pace" aria-label="Change playback speed">1×</button><span id="cover"></span></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
-<div class="field"><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
-<footer>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
+<footer data-overlay="bottom">
 <p id="status" role="status">Preparing terrain…</p>
 <nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <div class="orders">
@@ -104,5 +102,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </div>
 </footer>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=fill1"></script>
+<script type="module" src="./src/expedition/preview.js?v=screen1"></script>
 </body></html>

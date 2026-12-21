@@ -5,7 +5,7 @@ import {TEAM_COLORS} from './browser/render-surface.js?v=2026-12-20-population-r
 import {readArmoryProfile} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-20-population-rate-6122';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
-import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122';
+import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122&screen=1';
 import {createGameTelemetry} from './browser/game-telemetry.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-20-population-rate-6122';
@@ -24,17 +24,17 @@ import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-20-
 import {createHealthTrails} from './browser/health-trail.js?v=2026-12-20-population-rate-6122';
 import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createFinishBuffer} from './browser/victory-replay.js?v=2026-12-20-population-rate-6122';
-import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-population-rate-6122';
+import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-population-rate-6122&screen=1';
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
 import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122&follow=1';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
-import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122&dungeon=2';
+import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122&dungeon=2&screen=1';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=2026-12-20-population-rate-6122';
 import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameDraftController} from './game/draft-controller.js?v=2026-12-20-population-rate-6122';
 import {createGameRoundFinale} from './game/round-finale.js?v=2026-12-20-population-rate-6122';
-import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122';
+import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122&screen=1';
 import {createGameMatchScreen} from './game/match-screen.js?v=2026-12-20-population-rate-6122&menu=solo1';
 import {createGameFighterInteraction} from './game/fighter-interaction.js?v=2026-12-20-population-rate-6122';
 import {createGameCombatVisuals} from './game/combat-visuals.js?v=2026-12-20-population-rate-6122';
@@ -217,6 +217,7 @@ game.installNavigationBindings();
 game.applyGraphics(game.settings);game.reset();game.installGameUI();const resumeToken=savedSession(); game.discovering=false;telemetryUI.setReady(typeof window!=='undefined');if(!resumeToken)maybeShowTelemetryNotice();
 game.installNetworkRecovery();
 game.startBoot();
+
 
 
 

@@ -89,10 +89,9 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
  const media=globalThis.matchMedia?.('(orientation: portrait) and (max-width: 1100px)');
  let following=true,focus=null,rectangle=null,mode='',dirty=true,stamp=null,mapStamp=-Infinity,dimensions=null;
  let lastScale=null,lastHeadroom=null,targetId=null,sweep=null,visibleFraction=1,opening=false,openingRect=null;
- let lastClientWidth=0,lastClientHeight=0,lastDockHeight=0;
- const dock=layout.querySelector?.('#portraitFighters');
+ let lastClientWidth=0,lastClientHeight=0;
  const invalidate=()=>{dirty=true;};
- if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);if(dock)observer.observe(dock);}
+ if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(invalidate);observer.observe(canvas);}
  media?.addEventListener?.('change',invalidate);
  function reset(localSeat,reducedMotion=false,fromDraft=false,fromRectangle=null){opening=fromDraft&&!reducedMotion;openingRect=opening?fromRectangle:null;following=!reducedMotion;focus={owner:localSeat,slot:0};rectangle=null;stamp=null;targetId=null;sweep=null;dirty=true;}
  function select(owner,index){opening=false;following=true;focus={owner,slot:index};}
@@ -111,15 +110,15 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
   // The phase handoff can change CSS dimensions before ResizeObserver delivers.
   // Verify the measured slot on follow frames so the first redraw is proportional.
   if(!externalBacking&&mode==='follow'){
-   const w=canvas.clientWidth,h=canvas.clientHeight,d=dock&&!dock.hidden?dock.offsetHeight:0;
-   if(w!==lastClientWidth||h!==lastClientHeight||d!==lastDockHeight){dirty=true;lastClientWidth=w;lastClientHeight=h;lastDockHeight=d;}
+   const w=canvas.clientWidth,h=canvas.clientHeight;
+   if(w!==lastClientWidth||h!==lastClientHeight){dirty=true;lastClientWidth=w;lastClientHeight=h;}
   }
   if(!externalBacking&&(dirty||!dimensions)){
    dirty=false;
    if(mode==='follow'&&canvas.clientWidth>0&&canvas.clientHeight>0){
     dimensions=portraitBacking(canvas.clientWidth/canvas.clientHeight,scale,headroom);
-    const overlay=dock&&!dock.hidden&&globalThis.getComputedStyle?.(dock).position==='absolute';
-    const fraction=overlay?clamp(1-dock.offsetHeight/canvas.clientHeight,.25,1):1;
+    // Fixed framing leaves room for the roster even when it is collapsed.
+    const fraction=.76;
     if(Math.abs(fraction-visibleFraction)>.001){rectangle=null;sweep=null;}
     visibleFraction=fraction;
    }else{visibleFraction=1;dimensions={width:Math.round(W*scale),height:Math.round((H+headroom)*scale)};}
@@ -160,3 +159,4 @@ export function createPortraitCamera({canvas,layout,button,map,label}){
  }
  return {reset,select,toggle,update,invalidate,point(bounds,x,y){return rectangle?focusedArenaPoint(bounds,x,y,rectangle):null;}};
 }
+

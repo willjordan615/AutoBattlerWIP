@@ -12,14 +12,14 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
    const response=await fetch('./'+route);if(!response.ok)throw Error('Scene unavailable');
    const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
    const content=parsed.querySelector('main');if(!content)throw Error('Scene template unavailable');
-   const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-20-population-rate-6122'),import('./armory-arena.js?v=2026-12-20-population-rate-6122')]):[await import('./dungeon-lab.js?v=2026-12-20-population-rate-6122')];
+   const modules=name==='armory'?await Promise.all([import('../armory-preview.js?v=2026-12-20-population-rate-6122'),import('./armory-arena.js?v=2026-12-20-population-rate-6122')]):[await import('./dungeon-lab.js?v=2026-12-20-population-rate-6122&screen=1')];
    if(current!==state)return false;
    const element=document.createElement('section');element.id='sceneHost';element.dataset.scene=name;element.setAttribute('aria-label',name==='armory'?'Armory':preview?'Dungeon Preview':'Dungeon Lab');
-   Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'auto',background:'var(--scene-bg,#1b100c)',overscrollBehavior:'contain',visibility:'hidden'});
+   Object.assign(element.style,{position:'fixed',inset:'0',zIndex:'35',overflow:'hidden',background:'var(--scene-bg,#1b100c)',overscrollBehavior:'contain',visibility:'hidden'});
    const root=element.attachShadow({mode:'open'});state.element=element;
    const stylesReady=[];for(const link of parsed.querySelectorAll('head link[rel=stylesheet]')){const copy=document.importNode(link,true);stylesReady.push(new Promise(resolve=>{copy.addEventListener('load',resolve,{once:true});copy.addEventListener('error',resolve,{once:true});}));root.append(copy);}
    for(const style of parsed.querySelectorAll('head style'))root.append(document.importNode(style,true));
-   const shellStyles=document.createElement('style');shellStyles.textContent=':host{display:block;color:var(--paper,#e9dfc7);font-family:system-ui,sans-serif}main{margin-inline:auto}'+(name==='dungeon'?'main{padding:8px;min-height:100%;align-content:start}header{margin:0}canvas{max-height:65dvh}':'');root.append(shellStyles);
+   const shellStyles=document.createElement('style');shellStyles.textContent=':host{display:block;color:var(--paper,#e9dfc7);font-family:system-ui,sans-serif}main{margin-inline:auto}'+(name==='dungeon'?'header{margin:0}':'');root.append(shellStyles);
    root.append(document.importNode(content,true));
    for(const link of root.querySelectorAll('[data-standalone-only]'))link.remove();
    for(const anchor of root.querySelectorAll('a[href="./"]'))anchor.addEventListener('click',e=>{e.preventDefault();close();});
@@ -60,3 +60,4 @@ export function createSceneHost({canvas,standees,particleGPU,onEnter,onExit,onPl
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current&&!document.querySelector('dialog[open]')){e.preventDefault();close();}});
  return {open,close,resourceStats:()=>({active:!!current,ownedCanvases:current?.element?.shadowRoot?Array.from(current.element.shadowRoot.querySelectorAll('canvas')).filter(c=>c!==canvas).length:0}),get active(){return !!current?.entered;},get pending(){return !!current;},get targetFps(){return current?.controller?.targetFps||30;},get playing(){return !!current?.controller?.playing;},frame(now){current?.controller?.frame(now);},resume(){current?.controller?.resume?.();},draw(){current?.controller?.draw();current?.arena?.draw();}};
 }
+
