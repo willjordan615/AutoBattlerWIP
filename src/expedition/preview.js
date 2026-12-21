@@ -1,13 +1,15 @@
+import {fieldSize,cameraBounds} from './viewport.js?v=fill1';
+import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js?v=zoom1';
-import {prepareOcclusion} from './occlusion.js?v=veil1';
+import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,open,W,H} from './world.js?v=brush1';
-import {paint,X,Y} from './map.js?v=brush1';
+import {paint,X,Y} from './map.js?v=fill1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=stalk1';
+import {prepareCountry} from './countryside.js?v=fill1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
-import {createLiveView} from './live-view.js?v=sweep1';
+import {createLiveView} from './live-view.js?v=fill1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -30,7 +32,10 @@ function updateMates(){
   if(!u)return;
   const name=u.type+(battle.team.some(a=>a!==u&&a.type===u.type)?' '+(i+1):'');
   const text=name+' '+Math.max(0,Math.ceil(u.hp));
-  if(button.textContent!==text)button.textContent=text;
+  if(button.textContent!==text){
+   button.textContent=text;
+   button.style.setProperty('--hp',Math.max(0,100*u.hp/u.maxHp)+'%');
+  }
   button.disabled=finished||u.hp<=0;
   const pressed=String(u.id===watch&&u.hp>0&&!atMap());
   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
@@ -48,7 +53,7 @@ function report(stage,error){
 }
 function fallback(error){
  zoom.value=0;needsReset=true;
- canvas.width=720; // discard any partial canvas transforms and clipping
+ canvas.width=canvas.width; // discard any partial canvas transforms and clipping
  report('Follow view failed. Tac map active',error);controls();
 }
 canvas.oncontextlost=e=>{e.preventDefault();lost=true;say('Display interrupted. Waiting for recovery…');};
@@ -56,13 +61,28 @@ canvas.oncontextrestored=()=>{
  lost=false;last=performance.now();bank=0;
  if(!world)return;
  country.occlusion=prepareOcclusion(harvest,world.seed);
- needsReset=true;zoom.value=0;controls();draw();
+ fitField();needsReset=true;zoom.value=0;controls();draw();
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
+function fitField(){
+ const b=canvas.getBoundingClientRect();
+ if(!b.width||!b.height||!world)return;
+ const {width,height}=fieldSize(b.width,b.height);
+ resizeBacking(canvas,width,height);
+ resizeBacking(ground,width,height);
+ resizeBacking(country.occlusion.layer,width,height);
+ const bg=ground.getContext('2d');
+ bg.setTransform(width/720,0,0,height/960,0,0);
+ paint(bg,world,art);
+ camera.reset();
+}
 function draw(){
  if(lost)return;
  if(!battle){g.drawImage(ground,0,0);return;}
  const team=living(),state=battle.state;
+ const time=Math.floor(state.time);
+ const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+ if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
  const label=contacts.length?contacts.length+' undead':count?count+' in cover':'';
@@ -71,21 +91,20 @@ function draw(){
  watch=lead?.id??null;
  updateMates();
  if(!atMap()&&lead){
-  const z=scale*worldZoomScale(1/scale,Number(zoom.value)/100);
-  const width=720*scale/z,height=960*scale/z;
-  const rect=camera.frame(watch,{
-   left:Math.max(0,Math.min(720*scale-width,lead.x-width/2)),
-   top:Math.max(0,Math.min(960*scale-height,lead.y-height*.5625)),width,height
-  },performance.now(),live.reducedMotion);
+  const {width,height}=canvas;
+  const fit=Math.max(width/720,height/960);
+  const z=scale*worldZoomScale(fit/scale,Number(zoom.value)/100);
+  const rect=camera.frame(watch,cameraBounds(width,height,z,scale,lead),performance.now(),live.reducedMotion);
   const left=rect.left/scale,top=rect.top/scale;
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
-   live.draw({z,left,top},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
+   live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
   }catch(error){fallback(error);}
  }
  camera.reset();
  g.drawImage(ground,0,0);
+ g.save();g.scale(canvas.width/720,canvas.height/960);
  function dot(x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=color;g.fill();
   g.lineWidth=3;g.strokeStyle='#352317';g.stroke();
@@ -100,6 +119,7 @@ function draw(){
  }
  for(const t of contacts)dot(t.x/scale,t.y/scale,8,'#bd3c22');
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
+ g.restore();
 }
 function doorway(){
  return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
@@ -115,7 +135,7 @@ function controls(){
 function reset(){
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
  finished=false;zoom.value=0;
- camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
+ $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say('Choose a watch post to deploy your menu squad.');
  $('places').value='';controls();draw();
 }
@@ -173,13 +193,16 @@ function advance(now){
 function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
- paint(ground.getContext('2d'),world,art);
+ fitField();
  $('places').replaceChildren(new Option('Landmark',''));
  for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
  history.replaceState(null,'','?seed='+seed);reset();
 }
 function start(){
+ if(typeof ResizeObserver==='function'){
+  new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}}).observe(canvas);
+ }
  const fullscreen=$('fullscreenToggle');
  if(document.fullscreenEnabled){
   fullscreen.hidden=false;

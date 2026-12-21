@@ -2,12 +2,15 @@ import {col,row,W,H,randomStream} from './world.js?v=brush1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 export function paint(g,w,art,baseOnly=false){
  const rand=randomStream(w.seed^3183);
+ // Reproject map locations, keeping landmark artwork and lettering proportional.
+ const aspect=baseOnly?1:g.canvas.width*960/(g.canvas.height*720);
+ const sx=Math.min(1,1/aspect),sy=Math.min(1,aspect);
  function oval(x,y,a,b,c){
   g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fill();
  }
  function stamp(sprite,x,y,width){
   oval(x,y-1,width*.43,width*.095,'#352e264e');
-  g.drawImage(art,sprite%4*112,Math.floor(sprite/4)*100,112,100,x-width/2,y-width*.89,width,width*.89);
+  g.drawImage(art,sprite%4*112,Math.floor(sprite/4)*100,112,100,x-width*sx/2,y-width*sy*.89,width*sx,width*sy*.89);
  }
  g.fillStyle='#608635';g.fillRect(0,0,W*20,H*20);
  for(const s of w.sites.filter(s=>s.kind==='poi')){
@@ -45,6 +48,7 @@ export function paint(g,w,art,baseOnly=false){
   stamp(s.sprite,x,y,80);
   g.font='bold 23px Georgia,serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=7;
   const tx=Math.max(80,Math.min(640,x));
-  g.strokeText(s.name,tx,y+30);g.fillText(s.name,tx,y+30);
+  g.save();g.translate(tx,y+30);g.scale(sx,sy);
+  g.strokeText(s.name,0,0);g.fillText(s.name,0,0);g.restore();
  }
 }

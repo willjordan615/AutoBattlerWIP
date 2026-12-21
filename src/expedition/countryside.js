@@ -18,8 +18,8 @@ export function prepareCountry(w,art,base){
 }
 export function renderCountry(g,view,country,art,actors,room,goal){
  g.save();g.setTransform(1,0,0,1,0,0);
- const {left,top,z}=view,width=720/z,height=960/z;
- g.drawImage(country.base,left*2,top*2,width*2,height*2,0,0,720,960);
+ const {left,top,z}=view,width=view.width/z,height=view.height/z;
+ g.drawImage(country.base,left*2,top*2,width*2,height*2,0,0,view.width,view.height);
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
  g.save();g.scale(z,z);g.translate(-left,-top);
  g.lineCap='round';

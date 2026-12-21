@@ -82,18 +82,18 @@ function rustle(g,cache,f,a){
 }
 
 export function drawForeground(ctx,view,country,actors,movers=[]){
- const {left,top,z}=view,{layer,mask,grain}=country.occlusion;
+ const {left,top,z,width=720,height=960}=view,{layer,mask,grain}=country.occlusion;
  const g=layer.getContext('2d');
  let active=false;
  function begin(){
   if(active)return;
-  active=true;g.clearRect(0,0,720,960);g.save();g.setTransform(z,0,0,z,-left*z,-top*z);
+  active=true;g.clearRect(0,0,width,height);g.save();g.setTransform(z,0,0,z,-left*z,-top*z);
  }
  for(const f of country.fields){
-  if(f.x>left+720/z+4||f.x+f.w+4<left||f.y>top+960/z+8||f.y+f.h+2<top)continue;
+  if(f.x>left+width/z+4||f.x+f.w+4<left||f.y>top+height/z+8||f.y+f.h+2<top)continue;
   begin();g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
   for(const a of movers){
-   if(a.x<left-4||a.x>left+720/z+4||a.y<top-2||a.y>top+960/z+6)continue;
+   if(a.x<left-4||a.x>left+width/z+4||a.y<top-2||a.y>top+height/z+6)continue;
    if(a.x>=f.x&&a.x<=f.x+f.w&&a.y>=f.y&&a.y<=f.y+f.h)rustle(g,country.occlusion,f,a);
   }
  }
@@ -110,7 +110,7 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
  for(const a of actors){
   if(a.owner!==0)continue;
   const x=Math.round((a.x-left)*z),y=Math.round((a.y-top-2)*z);
-  if(x<-112||x>832||y<-128||y>1088)continue;
+  if(x<-112||x>width+112||y<-128||y>height+128)continue;
   if(!retained){
    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.12;
    ctx.drawImage(layer,0,0);ctx.restore();
