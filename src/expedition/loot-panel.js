@@ -1,4 +1,4 @@
-import {balance} from './loot.js?v=refill1';
+import {balance} from './loot.js?v=heat1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;
@@ -6,7 +6,7 @@ export function showLoot(bag,time){
  const total=result?result.total:balance();
  byId('bank').textContent=total===null?'Device saving unavailable':'Banked on this device · '+total+' Crowns';
  byId('rules').textContent=result?(result.extracted?'All finds counted, including used potions.':'Lost haul · '+bag.value+' Crowns'):
-  'A nearby fighter needs 3 uninterrupted seconds to open a chest. Only the opener equips gear. Chests refill after 2 minutes once you leave. Extract at Crown Gate to bank all loot, even used potions. Defeat or reset loses the haul.';
+  'A nearby fighter needs 3 uninterrupted seconds to open a chest. Only the opener equips gear. Orange zones attract undead and bonus treasure. Vacant chests refill in 1–2 minutes depending on heat. Extract at Crown Gate to bank all loot, even used potions. Defeat or reset loses the haul.';
  const rows=byId('finds');rows.replaceChildren();
  function row(name,value){
   const line=document.createElement('li'),amount=document.createElement('b');

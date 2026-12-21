@@ -1,3 +1,4 @@
+import {sources,heatAt} from './heat.js?v=heat1';
 // The menu owns the roster, spawning, combat tick, deaths and difficulty.
 // Supply only world positions and the engine's existing exploration goals.
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=world2';
@@ -6,13 +7,13 @@ import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {sightRadius} from './cover.js?v=brush1';
 import {deploy} from './travel.js?v=brush1';
 
-export function encounter(arena,origin,seed,storage){
+export function encounter(arena,origin,seed,storage,cycle){
  const saved=readMenuRun(storage);
  const starts=saved.squad.map((_,i)=>({x:origin.x+(i-(saved.squad.length-1)/2)*64,y:origin.y}));
  const live=createMenuEncounter(saved.squad,seed,saved.outfit,{arena,starts});
  const state=live.battle,team=state.units.slice();
  state.exploration={partyOwner:0,awarenessDistance:sightRadius,goals:{},patrols:{}};
- const b={live,state,team,arena,seed,random:rng(seed^1783),nextGroup:0,engaged:false};
+ const b={cycle,live,state,team,arena,seed,random:rng(seed^1783),nextGroup:0,engaged:false};
  return b;
 }
 export function assignPoint(b,id){
@@ -33,7 +34,9 @@ function roam(b){
  const offset=(p,a,d)=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d});
  if(state.time>=b.nextGroup){
   const anchor=heroes[Math.floor(random()*heroes.length)];
-  const count=4+Math.floor(random()*3);
+  const active=b.cycle?sources(b.cycle,state.time):null;
+  const heat=active?heatAt(active,anchor):0;
+  const count=active?3+Math.round(heat*2)+Math.floor(random()*2):4+Math.floor(random()*3);
   const limit=menuDifficulty(state.time).cap;
   // Retire distant, unengaged patrols only when space for another pack is needed.
   let excess=state.units.filter(u=>u.owner===1).length+count-limit;
@@ -41,9 +44,16 @@ function roam(b){
    if(excess<=0||u.owner!==1||u.attack||u.focus!=null||heroes.some(h=>distance(u,h)<1600))return true;
    delete patrols[u.id];excess--;return false;
   });
+  // Prefer the hot side of the unseen perimeter. Keep the same bounded
+  // placement attempts and fall back to cooler ground around obstacles.
+  const candidates=[];
   for(let attempt=0;attempt<32;attempt++){
    const a=random()*Math.PI*2;
    const start=offset(anchor,a,sightRadius+110+random()*340);
+   candidates.push({a,start,weight:active?heatAt(active,start)+random()*.22:0});
+  }
+  if(active)candidates.sort((a,b)=>b.weight-a.weight);
+  for(const {a,start} of candidates){
    const points=Array.from({length:count},(_,i)=>offset(start,a+Math.PI/2,58*(i-(count-1)/2)));
    if(points.some(p=>!legal(p)||state.units.some(u=>distance(p,u)<(u.owner===0?sightRadius+25:65))))continue;
    const bearing=a+Math.PI+(random()-.5)*1.35;
@@ -55,7 +65,7 @@ function roam(b){
    }
    break;
   }
-  b.nextGroup=state.time+5+random()*4;
+  b.nextGroup=state.time+(active?9-5*heat:5)+random()*4;
  }
  for(const u of state.units){
   if(u.owner!==1)continue;

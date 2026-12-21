@@ -1,5 +1,7 @@
-import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=refill1';
-import {showLoot} from './loot-panel.js?v=refill1';
+import {sources,shiftSeconds} from './heat.js?v=heat1';
+import {paintHeat} from './heat-overlay.js?v=heat1';
+import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=heat1';
+import {showLoot} from './loot-panel.js?v=heat1';
 let bag,lastStockCheck;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -11,7 +13,7 @@ import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=refill1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=heat1';
 import {createLiveView} from './live-view.js?v=refill1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
@@ -67,8 +69,16 @@ canvas.oncontextrestored=()=>{
  fitField();needsReset=true;zoom.value=0;controls();draw();
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
-let sheet;
+let sheet,paintedShift;
 function showMap(){
+ const time=battle?.state.time??0;
+ if(paintedShift!==Math.floor(time/shiftSeconds)){
+  const bg=ground.getContext('2d');
+  bg.setTransform(ground.width/720,0,0,ground.height/960,0,0);
+  paint(bg,world,art);
+  paintHeat(bg,bag.cycle,time);
+  paintedShift=Math.floor(time/shiftSeconds);
+ }
  g.fillStyle='#26190f';
  g.fillRect(0,0,canvas.width,canvas.height);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
@@ -84,9 +94,7 @@ function fitField(){
   (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
  resizeBacking(ground,Math.round(720*sheet.zoom),Math.round(960*sheet.zoom));
  resizeBacking(country.occlusion.layer,width,height);
- const bg=ground.getContext('2d');
- bg.setTransform(ground.width/720,0,0,ground.height/960,0,0);
- paint(bg,world,art);
+ paintedShift=null;
  camera.reset();
 }
 function draw(){
@@ -98,7 +106,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=contacts.length?contacts.length+' undead':count?count+' in cover':'';
+ const label=atMap()?'Heat shifts · '+(shiftSeconds-time%shiftSeconds)+'s':contacts.length?contacts.length+' undead':count?count+' in cover':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -148,11 +156,11 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract||(!!room&&!leaving);
 }
 function reset(){
- fillPlaces();bag=pack(world);lastStockCheck=-1;$('pack').textContent='Loot · 0';
+ bag=pack(world);paintedShift=null;fillPlaces();roomLabels(0);lastStockCheck=-1;$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
- say('Choose a watch post to deploy your menu squad.');
+ say('Choose a watch post. Orange zones bring richer chests and more undead.');
  $('places').value='';controls();draw();
 }
 function issue(id,extract=false){
@@ -161,7 +169,7 @@ function issue(id,extract=false){
  const site=world.sites.find(s=>s.id===id)??world.cottages.find(s=>s.id===id);
  if(!battle){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
-  battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
+  battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage,bag.cycle);
   needsReset=true;zoom.value=100;last=performance.now();timer=requestAnimationFrame(frame);
   say('Enter buildings for loot. Extract at Crown Gate to bank Crowns.');controls();draw();return;
  }
@@ -196,10 +204,8 @@ function advance(now){
   if(battle.live.finished){finished=true;settle(bag,false);say('Squad defeated. Haul lost. Reset to deploy again.');break;}
   if(Math.floor(battle.state.time)!==lastStockCheck){
    lastStockCheck=Math.floor(battle.state.time);
-   for(const ready of restock(bag,world,battle.state.time,room?.id)){
-    const option=Array.from($('places').options).find(o=>o.value===String(ready.id));
-    if(option)option.textContent=ready.name+' · restocked';
-   }
+   const ready=restock(bag,world,battle.state.time,room?.id);
+   if(ready.length||lastStockCheck%shiftSeconds===0)roomLabels(battle.state.time);
   }
   if(room&&!leaving){
    const searching=bag.search;
@@ -207,8 +213,7 @@ function advance(now){
    if(finds){
     $('pack').textContent='Loot · '+bag.value;
     say(finds[0].looter+' found '+finds.map(i=>i.name+' +'+i.value).join(' · '));
-    const option=Array.from($('places').options).find(o=>o.value===String(room.id));
-    if(option)option.textContent=room.name+' · searched';
+    roomLabels(battle.state.time);
    }else if(searching&&!bag.search){
     say('Search interrupted. Retrying when clear.');
    }else if(bag.search){
@@ -239,6 +244,16 @@ function load(seed){
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();
  history.replaceState(null,'','?seed='+seed);reset();
+}
+function roomLabels(time){
+ const hot=sources(bag.cycle,time);
+ for(const option of $('places').options){
+  const id=Number(option.value),cache=bag.caches.get(id);
+  if(!cache)continue;
+  const site=world.rooms.find(r=>r.id===id);
+  const status=cache.refillAt!=null?'searched':cache.cycle?'restocked':'enterable';
+  option.textContent=(hot.some(p=>p.id===id)?'Hot · ':'')+site.name+' · '+status;
+ }
 }
 function fillPlaces(){
  $('places').replaceChildren(new Option('Landmark',''));
