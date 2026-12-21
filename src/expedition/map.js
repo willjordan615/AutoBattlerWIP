@@ -1,6 +1,6 @@
-import {col,row,W,H,randomStream} from './world.js?v=rally1';
+import {col,row,W,H,randomStream} from './world.js?v=walk1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
-export function paint(g,w,art){
+export function paint(g,w,art,baseOnly=false){
  const rand=randomStream(w.seed^3183);
  function oval(x,y,a,b,c){
   g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fill();
@@ -33,6 +33,7 @@ export function paint(g,w,art){
   g.fillStyle='#ca8749';
   for(let i=0;i<6;i++)g.fillRect(x+i*10+1,y*20-2,8,24);
  }
+ if(baseOnly)return;
  for(const p of w.props)stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);

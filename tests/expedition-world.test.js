@@ -31,3 +31,24 @@ test('change goal from open country with no road dependencies',()=>{
  const i=steer(w,field(w,gate),start,gate);
  assert.equal(steer(w,field(w,start),i,start),start);
 });
+import {landscape,deploy,rally,advance,scale,formation} from '../src/expedition/travel.js';
+import {physicalLineClear} from '../src/engine/navigation.js';
+import {CHASSIS} from '../src/engine/config.js';
+test('continuous formation clears terrain, including redirects and crossings',()=>{
+ for(let seed=0;seed<50;seed++){
+  const w=generateWorld(seed),arena=landscape(w),s=deploy(w.sites[0].id);
+  for(const [n,site] of w.sites.slice(1).entries()){
+   const order=rally(w,s,site.id);
+   for(let k=0;k<1500;k++){
+    const old={...s},done=advance(w,arena,s,order,1.7);
+    for(const f of formation){
+     const at=p=>({x:p.x+scale*f.dx,y:p.y+scale*f.dy});
+     assert(physicalLineClear(at(old),at(s),arena,CHASSIS[f.type].radius),String(seed));
+    }
+    if(done||n===0&&k===7)break;
+    assert(k<1499);
+   }
+   if(n!==0)assert.equal(s.id,site.id);
+  }
+ }
+});

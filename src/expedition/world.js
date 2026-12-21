@@ -44,11 +44,25 @@ export function generateWorld(seed){
   const density=Math.hypot(col(i)-col(forest.id),row(i)-row(forest.id)) < 7 ? .35 : .12;
   if(rand()<density)blocked.add(i);
  }
+ // Landmarks occupy the lot behind the rally clearing.
+ const lots=new Set();
+ const outskirts=new Map();
+ for(const s of sites){
+  const lot=s.id-W;
+  if(!water.has(lot)&&!bridges.has(row(lot))){blocked.add(lot);lots.add(lot);}
+  const mix=({4:[4,0,4,8],5:[8,8,4,8],6:[2,9,9,2],7:[1,3,4,1],1:[0,1,1,0]})[s.sprite]||[0,1,3,0];
+  for(const [k,offset] of [-W-1,-W+1,W-2,2*W+1].entries()){
+   const id=s.id+offset;
+   if(bridges.has(row(id))||Math.abs(col(id)-river[row(id)]-.5)<2.5)continue;
+   blocked.add(id);outskirts.set(id,mix[k]);
+  }
+ }
  connectClearings(world);
  for(const id of blocked){
+  if(lots.has(id))continue;
   const near=sites.find(s=>s.kind==='poi'&&Math.hypot(col(s.id)-col(id),row(s.id)-row(id))<8);
   const pool=({5:[8,8,8,0],6:[9,9,2,3],7:[3,1,3],1:[1,1,0]})[near?.sprite]||[0,1,0,3];
-  props.push({id,sprite:pool[int(pool.length)],size:1.3+rand()*.85});
+  props.push({id,sprite:outskirts.get(id)??pool[int(pool.length)],size:1.3+rand()*.85});
  }
  return world;
 }
