@@ -11,12 +11,12 @@
 @import "./styles/interface-polish/spectator.css";
 @import "./styles/interface-polish/standings.css";
 @import "./styles/interface-polish/rewards.css";
-@import "./styles/interface-polish/tabletop.css";
-@import "./styles/interface-polish/foreground.css";
+@import "./styles/interface-polish/tabletop.css?v=extraction1";
+@import "./styles/interface-polish/foreground.css?v=extraction1";
 @import "./styles/interface-polish/header.css";
 @import "./styles/interface-polish/solo.css";
 @import "./styles/interface-polish/options.css";
 @import "./styles/interface-polish/draft.css";
 @import "./styles/interface-polish/tournament.css";
 @import "./styles/interface-polish/dialogs.css";
-@import "./styles/interface-polish/screen.css";
+@import "./styles/interface-polish/screen.css?v=extraction1";
