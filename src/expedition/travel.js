@@ -1,8 +1,8 @@
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {makeWorldBounds} from '../engine/world-bounds.js?v=engine-360-r16';
 import {CHASSIS} from '../engine/config.js?v=engine-360-r16';
-import {W,H,col,row,open} from './world.js?v=walk1';
-import {field,steer} from './rally.js?v=walk1';
+import {W,H,col,row,open} from './world.js?v=harvest1';
+import {field,steer} from './rally.js?v=harvest1';
 
 export const scale=20;
 const tile=20*scale;
@@ -14,10 +14,18 @@ const speed=Math.min(...formation.map(f=>CHASSIS[f.type].speed));
 const center=id=>({id,x:(col(id)+.5)*tile,y:(row(id)+.5)*tile});
 export function landscape(w){
  const obstacles=[];
+ const rooms=new Set(w.rooms.map(s=>s.id-W));
  for(let i=0;i<W*H;i++)if(!open(w,i)){
+  if(rooms.has(i)){
+   const x=col(i)*tile,y=row(i)*tile;
+   obstacles.push({x,y,w:tile,h:40},{x,y,w:36,h:tile},{x:x+tile-36,y,w:36,h:tile},
+    {x,y:y+tile-40,w:124,h:40},{x:x+tile-124,y:y+tile-40,w:124,h:40});
+   continue;
+  }
   obstacles.push({x:col(i)*tile,y:row(i)*tile,w:tile,h:tile});
  }
- return {bounds:makeWorldBounds(W*tile,H*tile),obstacles};
+ const terrain=w.fields.map(f=>Object.freeze({x:f.x*scale,y:f.y*scale,w:f.w*scale,h:f.h*scale,tags:Object.freeze(["obscure"])}));
+ return Object.freeze({bounds:makeWorldBounds(W*tile,H*tile),obstacles:Object.freeze(obstacles.map(Object.freeze)),terrain:Object.freeze(terrain)});
 }
 export function deploy(id){
  return {...center(id),distance:0,facing:1};

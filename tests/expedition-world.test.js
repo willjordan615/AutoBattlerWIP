@@ -52,3 +52,35 @@ test('continuous formation clears terrain, including redirects and crossings',()
   }
  }
 });
+
+import {clearLine,projectileLine} from '../src/engine/geometry.js';
+import {concealed,sentries,spotted,memberPosition} from '../src/expedition/cover.js';
+test('wheat blocks sight only, with close contacts limited to the same patch',()=>{
+ for(let seed=0;seed<40;seed++){
+  const w=generateWorld(seed),arena=landscape(w);
+  assert.equal(w.fields.length,6);
+  const f=w.fields[0],s=deploy(f.id),enemy=sentries(w)[0];
+  const a={x:(f.x+3)*scale,y:s.y},b={x:(f.x+55)*scale,y:s.y};
+  assert(!clearLine(a,b,arena));
+  assert(projectileLine(a,b,arena));
+  assert(physicalLineClear(a,b,arena,15));
+  assert.equal(concealed(arena,s),3);
+  assert(spotted(arena,s,enemy));
+  assert(!spotted(arena,s,{...enemy,x:a.x}));
+  assert(!spotted(arena,deploy(w.sites[0].id),enemy));
+ }
+});
+test('building doors admit a scout while walls block sight and movement',()=>{
+ for(let seed=0;seed<100;seed++){
+  const w=generateWorld(seed),arena=landscape(w);
+  assert.equal(w.rooms.length,4);
+  for(const room of w.rooms){
+   const s=deploy(room.id),f=formation[1],a=memberPosition(s,f);
+   const inside=memberPosition({...s,inside:1},f);
+   assert(physicalLineClear(a,inside,arena,15));
+   const outside={x:inside.x+230,y:inside.y};
+   assert(!clearLine(inside,outside,arena));
+   assert(!physicalLineClear(inside,outside,arena,15));
+  }
+ }
+});

@@ -1,4 +1,4 @@
-import {col,row,W,H,randomStream} from './world.js?v=walk1';
+import {col,row,W,H,randomStream} from './world.js?v=harvest1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 export function paint(g,w,art,baseOnly=false){
  const rand=randomStream(w.seed^3183);
@@ -34,6 +34,10 @@ export function paint(g,w,art,baseOnly=false){
   for(let i=0;i<6;i++)g.fillRect(x+i*10+1,y*20-2,8,24);
  }
  if(baseOnly)return;
+ for(const f of w.fields){
+  g.fillStyle="#cb8436";g.fillRect(f.x,f.y,f.w,f.h);
+  for(let j=0;j<2;j++)for(let i=0;i<3;i++)stamp(8,f.x+10+20*i,f.y+20+20*j,22);
+ }
  for(const p of w.props)stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);

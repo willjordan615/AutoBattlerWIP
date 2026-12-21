@@ -49,7 +49,7 @@ export function generateWorld(seed){
  const outskirts=new Map();
  for(const s of sites){
   const lot=s.id-W;
-  if(!water.has(lot)&&!bridges.has(row(lot))){blocked.add(lot);lots.add(lot);}
+  if(!water.has(lot)&&(!bridges.has(row(lot))||s.kind==="poi")){blocked.add(lot);lots.add(lot);}
   const mix=({4:[4,0,4,8],5:[8,8,4,8],6:[2,9,9,2],7:[1,3,4,1],1:[0,1,1,0]})[s.sprite]||[0,1,3,0];
   for(const [k,offset] of [-W-1,-W+1,W-2,2*W+1].entries()){
    const id=s.id+offset;
@@ -57,13 +57,16 @@ export function generateWorld(seed){
    blocked.add(id);outskirts.set(id,mix[k]);
   }
  }
- connectClearings(world);
+ connectClearings(world,lots);
  for(const id of blocked){
   if(lots.has(id))continue;
   const near=sites.find(s=>s.kind==='poi'&&Math.hypot(col(s.id)-col(id),row(s.id)-row(id))<8);
   const pool=({5:[8,8,8,0],6:[9,9,2,3],7:[3,1,3],1:[1,1,0]})[near?.sprite]||[0,1,0,3];
-  props.push({id,sprite:outskirts.get(id)??pool[int(pool.length)],size:1.3+rand()*.85});
+  const sprite=outskirts.get(id)??pool[int(pool.length)];
+  props.push({id,sprite:sprite===8?3:sprite,size:1.3+rand()*.85});
  }
+ world.rooms=sites.filter(s=>s.sprite>=4&&s.sprite<=7);
+ world.fields=plantFields(world);
  return world;
 }
 
@@ -75,16 +78,50 @@ function adjacent(i){
  const x=col(i);
  return [i-W,i+W,x?i-1:-1,x<W-1?i+1:-1];
 }
-function connectClearings(w){
- const queue=[w.sites[0].id],seen=new Set(queue);
- for(const i of queue)for(const j of adjacent(i)){
-  if(open(w,j)&&!seen.has(j)){queue.push(j);seen.add(j);}
+function connectClearings(w,lots){
+ const start=w.sites[0].id,seen=new Set([start]);
+ function flood(i){
+  const queue=[i];seen.add(i);
+  for(const a of queue)for(const b of adjacent(a)){
+   if(open(w,b)&&!seen.has(b)){queue.push(b);seen.add(b);}
+  }
  }
- // Clear a passage toward the nearest unobstructed bridge row for isolated pockets.
- for(let i=0;i<W*H;i++)if(open(w,i)&&!seen.has(i)){
-  const y=row(i),target=[...w.bridges].sort((a,b)=>Math.abs(a-y)-Math.abs(b-y))[0];
-  const edge=col(i)<w.river[y]?0:W-1;
-  for(let x=Math.min(edge,col(i));x<=Math.max(edge,col(i));x++)w.blocked.delete(cell(x,y));
-  for(let r=Math.min(y,target);r<=Math.max(y,target);r++)w.blocked.delete(cell(edge,r));
+ flood(start);
+ // Connect isolated clearings through removable scenery, never buildings or water.
+ for(let i=0;i<W*H;i++){
+  if(!open(w,i)||seen.has(i))continue;
+  const queue=[i],parent=new Map([[i,-1]]);
+  for(const a of queue){
+   if(seen.has(a)){
+    for(let j=a;j!==-1;j=parent.get(j))w.blocked.delete(j);
+    flood(i);break;
+   }
+   for(const j of adjacent(a)){
+    if(j<0||j>=W*H||parent.has(j)||lots.has(j)||w.water.has(j)&&!w.bridges.has(row(j)))continue;
+    parent.set(j,a);queue.push(j);
+   }
+  }
  }
+}
+
+// Reserve open farmland near settlements, leaving gates and bridges clear.
+function plantFields(w){
+ const jitter=randomStream(w.seed^92789);
+ const fields=[],used=new Set();
+ for(const s of w.sites)for(let dy=-3;dy<=1;dy++)for(let dx=-3;dx<=3;dx++)used.add(s.id+dy*W+dx);
+ for(const sprite of [5,4,10,5,7,6]){
+  const site=w.sites.find(s=>s.sprite===sprite);
+  let best=null;
+  for(let y=1;y<H-2;y++)for(let x=1;x<W-3;x++){
+   const d=Math.hypot(x+1-col(site.id),y+.5-row(site.id))+jitter()*4;
+   if(best&&d>=best.d)continue;
+   const ids=[0,1,2,W,W+1,W+2].map(n=>cell(x,y)+n);
+   if(ids.every(i=>open(w,i)&&!used.has(i)&&Math.abs(col(i)-w.river[row(i)]-.5)>2))
+    best={x,y,d,ids};
+  }
+  if(!best)continue;
+  for(const id of best.ids)for(const j of [id,...adjacent(id)])used.add(j);
+  fields.push({x:best.x*20,y:best.y*20,w:60,h:40,id:best.ids[4]});
+ }
+ return fields;
 }
