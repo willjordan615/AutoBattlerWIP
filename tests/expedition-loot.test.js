@@ -33,7 +33,8 @@ test('every room supports a timed search with personal gear and shared value',()
    assert.equal(stats(u).speed,before[i].speed+(owns('speed')?18:0));
   });
  }
- assert.equal(bag.items.length,13);
+ assert.equal(bag.items.length,15);
+ assert.equal(bag.items.filter(i=>i.kind==='treasure').length,2);
  assert.equal(bag.potions,2);
  assert.equal(bag.value,bag.items.reduce((n,i)=>n+i.value,0));
 });
@@ -89,7 +90,7 @@ test('chests remain open until vacant and due, then restock once per visit',()=>
  const first=collect(bag,b,room);
  assert.equal(cache.items.length,0);
  assert.equal(cache.refillAt,123);
- assert.deepEqual(restock(bag,w,122.99),[]);
+ assert.deepEqual(restock(bag,w,62.99),[]);
  assert.deepEqual(restock(bag,w,130,room.id),[]);
  b.state.time=130;assert.equal(collect(bag,b,room),undefined);
  assert.equal(bag.search,null);

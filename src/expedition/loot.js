@@ -1,3 +1,4 @@
+import {heatCycle,sources,heatAt} from './heat.js?v=heat1';
 import {randomStream,W} from './world.js?v=houses1';
 import {deploy} from './travel.js?v=brush1';
 
@@ -19,33 +20,48 @@ function shuffled(items,rand){
 }
 export function pack(world){
  const rand=randomStream(world.seed^0x10ad),names=shuffled(relics,rand);
- const caches=new Map();
- shuffled(world.rooms,rand).forEach((room,i)=>{
+ const caches=new Map(),cycle=heatCycle(world),active=sources(cycle,0);
+ // Seed initial gear toward the two hot rooms, with two finds elsewhere.
+ const order=shuffled(world.rooms,rand).sort((a,b)=>heatAt(active,deploy(b.id))-heatAt(active,deploy(a.id)));
+ const gear=shuffled(extras,rand);
+ order.forEach((room,i)=>{
   const items=[{name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
-  if(extras[i])items.push(extras[i]);
+  if(gear[i])items.push({...gear[i]});
   const center=deploy(room.id-W);
   // Vary the nearest formation slot without changing the reward stream.
   center.x+=(i%3-1)*48;
   center.y+=68;
   caches.set(room.id,{center,items,cycle:0,refillAt:null});
  });
- return {seed:world.seed,caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+ const bag={seed:world.seed,cycle,caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+ restock(bag,world,0);
+ return bag;
 }
 export const searchSeconds=3,refillSeconds=120;
 
 // Each chest has an independent stream. Skipping several cycles never piles up loot.
 export function restock(bag,world,time,occupied){
  if(bag.result)return [];
- const ready=[];
+ const ready=[],active=sources(bag.cycle,time);
  for(const room of world.rooms){
   const cache=bag.caches.get(room.id);
-  if(cache.refillAt==null||time<cache.refillAt||room.id===occupied)continue;
-  const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
-  const name=relics[Math.floor(rand()*relics.length)];
-  cache.items=[{name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
-  if(rand()<4/9)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
-  cache.refillAt=null;
-  ready.push(room);
+  const heat=heatAt(active,deploy(room.id));
+  if(cache.refillAt!=null){
+   // An incoming hotspot can bring a refill forward, never postpone it.
+   cache.refillAt=Math.min(cache.refillAt,cache.openedAt+refillSeconds*(1-.5*heat));
+   if(time<cache.refillAt||room.id===occupied)continue;
+   const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
+   const name=relics[Math.floor(rand()*relics.length)];
+   cache.items=[{name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+   if(rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
+   cache.refillAt=null;
+   ready.push(room);
+  }
+  // A new hotspot spawns a bonus even in an untouched building.
+  // Never reroll or remove loot when a source moves away.
+  if(heat===1&&!cache.items.some(item=>item.kind==='treasure')){
+   cache.items.push({name:'Ember crown',kind:'treasure',value:50});
+  }
  }
  return ready;
 }
@@ -84,6 +100,7 @@ export function collect(bag,battle,room){
  if(time-previous.start+1e-8<searchSeconds){
   previous.hp=u.hp;bag.search=previous;return;
  }
+ cache.openedAt=time;
  cache.refillAt=time+refillSeconds;
  const finds=cache.items;
  cache.items=[];

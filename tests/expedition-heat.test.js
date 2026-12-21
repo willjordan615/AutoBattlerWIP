@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateWorld} from '../src/expedition/world.js';
+import {heatCycle,heatAt,sources,radius,shiftSeconds} from '../src/expedition/heat.js';
+import {pack,restock} from '../src/expedition/loot.js';
+import {encounter,stepBattle} from '../src/expedition/undead.js';
+import {sightRadius} from '../src/expedition/cover.js';
+import {landscape} from '../src/expedition/travel.js';
+
+test('two seeded sources rotate through every room and add treasure only once per chest',()=>{
+ for(let seed=0;seed<30;seed++){
+  const w=generateWorld(seed),bag=pack(w),cycle=heatCycle(w);
+  assert.deepEqual(bag.cycle,cycle);
+  assert.equal(new Set(cycle.map(p=>p.id)).size,w.rooms.length);
+  for(let i=0;i<2*cycle.length;i++){
+   const time=i*shiftSeconds,active=sources(cycle,time);
+   assert.equal(sources(cycle,time+shiftSeconds)[0],active[1]);
+   restock(bag,w,time);
+   for(const p of active){
+    assert.equal(heatAt(active,p),1);
+    assert.equal(bag.caches.get(p.id).items.filter(item=>item.kind==='treasure').length,1);
+   }
+  }
+ }
+});
+test('heat accelerates vacant refills and keeps occupied rooms empty',()=>{
+ const w=generateWorld(617),bag=pack(w),active=sources(bag.cycle,60);
+ const hot=active[0],cold=bag.cycle.find(p=>heatAt(active,p)===0);
+ for(const p of [hot,cold])Object.assign(bag.caches.get(p.id),{items:[],openedAt:0,refillAt:120});
+ assert.deepEqual(restock(bag,w,60,hot.id),[]);
+ assert.deepEqual(restock(bag,w,61).map(r=>r.id),[hot.id]);
+ assert.equal(bag.caches.get(cold.id).refillAt,120);
+ assert.equal(bag.caches.get(hot.id).items.at(-1).kind,'treasure');
+});
+test('hot patrols are larger and more frequent while staying outside vision',()=>{
+ const w=generateWorld(617),arena=landscape(w),cycle=heatCycle(w);
+ const active=sources(cycle,0),cold=cycle.find(p=>heatAt(active,p)===0);
+ const sample=origin=>{
+  const b=encounter(arena,origin,w.seed,undefined,cycle);
+  stepBattle(b);
+  const enemies=b.state.units.filter(u=>u.owner===1);
+  for(const e of enemies)for(const u of b.team)assert(Math.hypot(e.x-u.x,e.y-u.y)>sightRadius);
+  return {count:enemies.length,next:b.nextGroup};
+ };
+ const hot=sample(active[0]),quiet=sample(cold);
+ assert.deepEqual(sample(active[0]),hot);
+ assert(hot.count>quiet.count&&quiet.count>0);
+ assert(hot.next<quiet.next);
+});
+test('patrol placement favors the hotter edge of open ground',()=>{
+ const origin={x:6000,y:6000},cycle=[{x:origin.x+radius*.6,y:6000},{x:13000,y:13000}];
+ const arena={bounds:{right:14400,bottom:19200},obstacles:[],terrain:[]};
+ for(let seed=0;seed<12;seed++){
+  const b=encounter(arena,origin,seed,undefined,cycle);
+  stepBattle(b);
+  const pack=b.state.units.filter(u=>u.owner===1);
+  assert(pack.length&&pack.every(u=>u.x>origin.x));
+ }
+});
