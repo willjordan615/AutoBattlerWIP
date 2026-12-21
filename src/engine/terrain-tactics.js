@@ -1,3 +1,4 @@
+import {createSpatialGrid} from './spatial-grid.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Shared environmental and recovery tactics. This is combat policy, not a
 // dungeon-specific controller. All distances and effects are game simulation values.
@@ -63,6 +64,26 @@ export function terrainPushValue(state,p,target,push){
  }
  return Math.min(3,value);
 }
+// Index obstacle edges once on static expedition maps. The fighter's
+// clearance offset is applied after querying, so all chassis share the grid.
+const edgeCache=new WeakMap();
+function nearbyEdges(arena,cover,u,reach,pad){
+ let index=edgeCache.get(cover);
+ if(!index){
+  const edges=[];
+  for(const o of cover){
+   edges.push({x:o.x,y:o.y+o.h/2,dx:-1,dy:0},{x:o.x+o.w,y:o.y+o.h/2,dx:1,dy:0},
+    {x:o.x+o.w/2,y:o.y,dx:0,dy:-1},{x:o.x+o.w/2,y:o.y+o.h,dx:0,dy:1});
+  }
+  const grid=arena.partitionNavigation?createSpatialGrid(edges,160):null;
+  index={edges,grid};
+  if(grid&&Object.isFrozen(arena))edgeCache.set(cover,index);
+ }
+ const {edges,grid}=index;
+ const local=grid?grid.query(u,reach+pad).map(i=>edges[i]):edges;
+ return local.map(o=>({x:o.x+o.dx*pad,y:o.y+o.dy*pad}))
+  .filter(p=>distance(u,p)<=reach).sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,4);
+}
 export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=false}={}){
  if(u.hp<=0||!enemies.length&&!allowUnopposed)return null;
  const arena=state.arena,layers=runtimeTerrainLayers(arena),r=radiusOf(u)+3;
@@ -78,7 +99,8 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  const consider=(p,kind,benefit)=>{
   if(tooFar(p))return;
   if(p.x<20+r||p.x>arenaRight(state.arena)-r||p.y<20+r||p.y>arenaBottom(state.arena)-r)return;
-  const path=navigationPath(u,p,arena,r);
+  const direct=kind==='regroup'||kind==='cover';
+  const path=direct?(physicalLineClear(u,p,arena,r,true)?[p]:null):navigationPath(u,p,arena,r);
   if(!path)return;
   const travel=length(u,path)/speed;
   if(travel>6)return;
@@ -120,23 +142,26 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
    const broken=enemies.some(e=>e.focus===u.id&&clearLine(e,u,arena)&&!clearLine(e,p,arena));
    return relief>Math.max(.8,current*.35)?relief*1.8+(regen?5:0)+(broken?3:0):0;
   };
-  for(const o of cover){
-   const pad=r+8;
-   const points=[{x:o.x-pad,y:o.y+o.h/2},{x:o.x+o.w+pad,y:o.y+o.h/2},
-    {x:o.x+o.w/2,y:o.y-pad},{x:o.x+o.w/2,y:o.y+o.h+pad}];
-   for(const p of points){
+  // A healthy ally can screen a short withdrawal. Use a fixed point
+  // behind them instead of chasing a moving teammate or another retreat.
+  const threat=enemies.find(e=>e.focus===u.id)||target;
+  if(threat){
+   const reach=Math.min(150,speed*2);
+   const screens=allies.filter(a=>a.hp>=a.maxHp*.8&&distance(u,a)<=reach&&
+    !(a.stasisUntil>state.time)&&!['cover','regroup'].includes(a.terrainGoal?.kind))
+    .sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp||distance(u,a)-distance(u,b)).slice(0,3);
+   for(const a of screens){
+    const d=Math.max(1,distance(a,threat)),pad=radiusOf(a)+r+10;
+    const p={x:a.x+(a.x-threat.x)/d*pad,y:a.y+(a.y-threat.y)/d*pad};
+    if(distance(u,p)>reach)continue;
     const v=reliefValue(p);
-    if(v>0)consider(p,'cover',v*(.6+missing));
+    if(v>0)consider(p,'regroup',v*(.55+missing));
+    if(best?.kind==='regroup')return best;
    }
   }
-  for(const a of allies){
-   if(a.hp/a.maxHp<u.hp/u.maxHp+.15)continue;
-   const e=enemies.find(e=>e.focus===u.id)||target;
-   if(!e)continue;
-   const d=Math.max(1,distance(a,e)),pad=radiusOf(a)+r+10;
-   const p={x:a.x+(a.x-e.x)/d*pad,y:a.y+(a.y-e.y)/d*pad};
+  for(const p of nearbyEdges(arena,cover,u,Math.min(120,speed*1.5),r+8)){
    const v=reliefValue(p);
-   if(v>0)consider(p,'regroup',v*(.55+missing));
+   if(v>0)consider(p,'cover',v*(.6+missing));
   }
  }
  return best;

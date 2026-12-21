@@ -104,3 +104,31 @@ test('injured squad can evaluate cover under pressure on the full wheat map',()=
  assert.equal(b.state.tick,15);
  assert(b.engaged);
 });
+
+import {chooseTerrainGoal} from '../src/engine/terrain-tactics.js';
+import {stats} from '../src/simulation.js';
+function retreatFixture(offset){
+ const {s,battle,u:enemy}=setup(-62,0);
+ const [ally,hero,other]=battle.team;
+ hero.hp=15;hero.cd=1;enemy.focus=hero.id;enemy.chassis.mods.damage=1;
+ ally.x=s.x+46;other.x=s.x+37;other.hp=other.maxHp*.85;
+ battle.arena.obstacles.push({x:s.x-32,y:s.y+offset,w:18,h:24});
+ const choose=()=>chooseTerrainGoal(battle.state,hero,enemy,stats(hero),[enemy]);
+ return {choose,hero,ally,other,enemy};
+}
+test('injured fighter chooses a healthy screen before nearby cover',()=>{
+ const {choose,hero,ally,other}=retreatFixture(23);
+ const goal=choose();
+ assert.equal(goal?.kind,'regroup');
+ assert(goal.point.x>ally.x);
+ assert.equal(goal.point.x,ally.x+15+14+10);
+ ally.hp=1;assert.equal(choose()?.kind,'regroup');
+ assert.equal(goal.path.length,1);
+ ally.hp=other.hp=1;
+ assert.equal(choose()?.kind,'cover');
+});
+test('distant cover does not pull wounded fighters away from combat',()=>{
+ const {choose,ally,other}=retreatFixture(200);
+ ally.hp=other.hp=1;
+ assert.equal(choose(),null);
+});
