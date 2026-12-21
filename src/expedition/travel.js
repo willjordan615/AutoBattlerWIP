@@ -25,7 +25,7 @@ export function landscape(w){
   obstacles.push({x:col(i)*tile,y:row(i)*tile,w:tile,h:tile});
  }
  const terrain=w.fields.map(f=>Object.freeze({x:f.x*scale,y:f.y*scale,w:f.w*scale,h:f.h*scale,tags:Object.freeze(["obscure"])}));
- return Object.freeze({bounds:makeWorldBounds(W*tile,H*tile),obstacles:Object.freeze(obstacles.map(Object.freeze)),terrain:Object.freeze(terrain)});
+ return Object.freeze({contactSight:8*scale,bounds:makeWorldBounds(W*tile,H*tile),obstacles:Object.freeze(obstacles.map(Object.freeze)),terrain:Object.freeze(terrain)});
 }
 export function deploy(id){
  return {...center(id),distance:0,facing:1};

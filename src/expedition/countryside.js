@@ -1,11 +1,11 @@
 import {createArmoryRenderer,normalizeOutfit} from '../armory-renderer.js?v=2026-12-20-population-rate-6122';
-import {sampleArmoryClip} from '../character-motion.js?v=2026-12-20-population-rate-6122';
-import {formation,scale} from './travel.js?v=harvest1';
+import {armoryMotionPose} from '../character-motion.js?v=2026-12-20-population-rate-6122';
+import {formation,scale} from './travel.js?v=engine1';
 import {X,Y,paint} from './map.js?v=harvest1';
 import {W,H,randomStream,open} from './world.js?v=harvest1';
 
 import {ATTACK_TIMING} from '../engine/config.js?v=engine-360-r16';
-import {alive,memberPosition} from './cover.js?v=hunt1';
+import {alive,memberPosition} from './cover.js?v=engine1';
 const gear={bruiser:['head-01','armor-01'],rogue:['head-02','armor-02'],ranged:['head-06','armor-03']};
 export function makeParty(renderer=createArmoryRenderer()){
  return {prepare:async()=>{
@@ -13,21 +13,18 @@ export function makeParty(renderer=createArmoryRenderer()){
    const ready=await Promise.all(['skeletal','withered'].map(id=>renderer.prepareBody(id)));
    if(ready.includes(false))throw Error('Undead atlas unavailable');
   },
-  enemy:u=>{
-   const a=u.attack;
-   const t=a?(a.phase==='windup'?0:.45)+(a.phase==='windup'?.45:.55)*a.elapsed/ATTACK_TIMING.bruiser[a.phase]:(u.stride||0)%72/72;
-   const clip=a?'Attack':u.walking?'Walk':'Idle';
-   return renderer.frame(normalizeOutfit({bodyMod:u.bodyMod,head:'',armor:'armor-02',outer:''}),'#ad4030',
-    sampleArmoryClip('bruiser'+clip,Math.floor(t*12)/12),'bruiser');
-  },
-  members:formation.map(({type,dx,dy},index)=>{
-  const [head,armor]=gear[type],outfit=normalizeOutfit({head,armor,outer:''});
-  return {type,dx,dy,frame:(s,walking)=>{
-   const phase=(Math.floor(s.distance/6)+index*4)%12;
-   const pose=sampleArmoryClip(type+(walking?'Walk':'Idle'),walking?phase/12:0);
-   return renderer.frame(outfit,'#277ca5',pose,type);
-  }};
- })};
+  enemy:u=>renderer.frame(normalizeOutfit({bodyMod:u.bodyMod,head:'',armor:'armor-02',outer:''}),
+   '#ad4030',pose(u),u.type),
+  members:formation.map(f=>{
+   const [head,armor]=gear[f.type],outfit=normalizeOutfit({head,armor,outer:''});
+   return {...f,frame:u=>renderer.frame(outfit,'#277ca5',pose(u),u.type)};
+  })};
+ function pose(u){
+  const a=u.attack;
+  return armoryMotionPose({type:u.type,attackPhase:a?.phase,poseElapsed:a?.elapsed,
+   attackDuration:a?ATTACK_TIMING[u.type][a.phase]:0,motionBlend:u.walking?1:0,
+   gaitPhase:Math.floor(u.stride/6||0)%12*Math.PI/6},0);
+ }
 }
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
@@ -44,7 +41,7 @@ export function prepareCountry(w,art,base){
  }
  return {base,patches,scenery,fields:w.fields};
 }
-export function renderCountry(g,view,country,art,party,s,walking,goal,contacts=[]){
+export function renderCountry(g,view,country,art,party,s,walking,goal,contacts=[],shots=[]){
  const {left,top,z}=view,width=720/z,height=960/z;
  g.drawImage(country.base,left*2,top*2,width*2,height*2,0,0,720,960);
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
@@ -91,15 +88,23 @@ export function renderCountry(g,view,country,art,party,s,walking,goal,contacts=[
   const r=member||p.enemy?2.8:size*.35;
   g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
   if(member||p.enemy){
-   g.scale(p.enemy?(Math.cos(p.enemy.facing)<0?-1:1):s.facing,1);
+   const actor=p.enemy||s.fighters[member.type];
+   g.scale(Math.cos(actor.facing)<0?-1:1,1);
    g.fillStyle=p.enemy?'#bb4030':'#2782b6';g.strokeStyle='#291c1a';g.lineWidth=.25;
    g.beginPath();g.ellipse(0,0,2.55,.8,0,0,7);g.fill();g.stroke();
-   g.drawImage(p.enemy?party.enemy(p.enemy):member.frame(s,walking||!!s.scouting&&member.type==='bruiser'),-4,-7,8,9);
+   g.drawImage(p.enemy?party.enemy(p.enemy):member.frame(actor),-4,-7,8,9);
+   g.fillStyle='#2a1914';g.fillRect(-2.5,-7.6,5,.53);
+   g.fillStyle=p.enemy?'#f55643':'#73dd87';g.fillRect(-2.5,-7.6,5*actor.hp/actor.maxHp,.53);
   }else{
    if(layers.some(a=>a.member&&a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.47))g.globalAlpha=.42;
    g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);
   }
   g.restore();
+ }
+ for(const shot of shots){
+  const x=shot.x/scale,y=shot.y/scale-2;
+  g.strokeStyle='#522818';g.lineWidth=.36;g.beginPath();g.moveTo(x,y);
+  g.lineTo(x-1.8*shot.vx,y-1.8*shot.vy);g.stroke();
  }
  g.restore();
 }

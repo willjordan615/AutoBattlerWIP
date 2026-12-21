@@ -1,50 +1,58 @@
-import {makeChassis,stats} from '../engine/stats.js?v=engine-360-r16';
-import {STEP} from '../engine/config.js?v=engine-360-r16';
-import {shamblerTarget,stepShambler} from '../engine/shambler-ai.js?v=engine-360-r16';
-import {formation} from './travel.js?v=harvest1';
-import {memberPosition,visible} from './cover.js?v=hunt1';
+// Bridge strategic rally orders into Dungeon Lab. Only the shared engine
+// moves fighters, chooses targets, resolves attacks and changes health.
+import {createCourse} from '../dungeon-course.js?v=course-1';
+import {tick,STEP,distance} from '../simulation.js?v=engine-360-r16';
+import {formation,scale} from './travel.js?v=engine1';
+import {sightRadius,visible} from './cover.js?v=engine1';
 
-function actor(type,id,owner){
- const u={id,owner,type,chassis:makeChassis(type),facing:0,cd:0};
- u.hp=u.maxHp=stats(u).hp;
- return u;
+const slots=['bruiser','rogue','ranged'].map(type=>formation.find(f=>f.type===type));
+function goal(s,f){
+ return {x:s.x+f.dx*scale,y:s.y+(f.dy-(f.type==='bruiser'?16*(s.inside||0):0))*scale};
 }
-export function encounter(arena,s,guards){
- const team=formation.map((f,i)=>actor(f.type,i,0));
- s.fighters=Object.fromEntries(team.map(u=>[u.type,u]));
- for(const [i,u] of guards.entries()){
-  Object.assign(u,actor('bruiser',i+team.length,1));
+export function encounter(arena,s,guards,seed=617){
+ const starts=slots.map(f=>goal(s,f));
+ const layout={arena,worldPreset:'standard',starts,goals:starts.slice(),checkpoints:[],
+  enemies:guards.map(p=>({...p,type:'bruiser'}))};
+ const run=createCourse(seed,{layout,loadout:'utility',diagnostics:false});
+ const state=run.battle,team=state.units.filter(u=>u.owner===0);
+ const enemies=state.units.filter(u=>u.owner===1);
+ for(const [i,u] of enemies.entries()){
+  u.bodyMod=u.bodyModOverride=guards[i].bodyMod;
   u.chassis.aiPolicy='shambler';
  }
- // Only individually spotted actors enter the melee solver. The contact
- // exception inside wheat still uses the full solid geometry for strikes.
- const physical={bounds:arena.bounds,obstacles:arena.obstacles};
- return {arena,team,guards,state:{arena:physical,time:0,nextAttackId:1,visualEvents:[]}};
+ for(const u of state.units)u.awarenessDistance=sightRadius;
+ state.terrainTeamwork=false;
+ s.fighters=Object.fromEntries(team.map(u=>[u.type,u]));
+ return {arena,team,guards:enemies,state,run};
 }
-export function stepUndead({arena,team,guards,state},s){
- state.time+=STEP;
- state.visualEvents.length=0;
- for(const [i,f] of formation.entries())Object.assign(team[i],memberPosition(s,f));
- let active=false;
- for(const u of guards){
-  const seen=team.filter(f=>f.hp>0&&visible(arena,u,f));
-  const target=shamblerTarget(state,u,seen);
-  if(u.attack?.phase==='windup'&&u.attack.targetId!==target?.id)u.attack=null;
-  u.cd=Math.max(0,u.cd-STEP);
-  if(!target&&!u.attack){
-   u.focus=u.moveTarget=u.shamblerRoute=null;u.walking=false;
-   continue;
-  }
-  active=true;
-  state.units=[u,...seen];
-  const hits=[],x=u.x,y=u.y;
-  stepShambler(state,u,stats(u),seen,STEP,hits);
-  u.walking=x!==u.x||y!==u.y;
-  u.stride=(u.stride||0)+Math.hypot(u.x-x,u.y-y);
-  for(const hit of hits){
-   if(hit.target!==target||!visible(arena,u,target))continue;
-   target.hp=Math.max(0,target.hp-hit.damage);
-  }
+
+// Limit the navigation graph to nearby geometry. Keep global coordinates,
+// bounds and all actors. Refresh when any party member enters another sector.
+function localArena(b){
+ const team=b.team.filter(u=>u.hp>0);
+ const key=team.map(u=>Math.floor(u.x/800)+','+Math.floor(u.y/800)).join('/');
+ if(key===b.sector)return;
+ b.sector=key;
+ const near=o=>team.some(u=>u.x>=o.x-1800&&u.x<=o.x+o.w+1800&&u.y>=o.y-1800&&u.y<=o.y+o.h+1800);
+ b.state.arena=Object.freeze({...b.arena,obstacles:Object.freeze(b.arena.obstacles.filter(near)),
+  terrain:Object.freeze(b.arena.terrain.filter(near))});
+}
+export function stepBattle(b,s){
+ const {team,state,guards}=b;
+ localArena(b);
+ for(const u of team)state.exploration.goals[u.id]=goal(s,formation.find(f=>f.type===u.type));
+ for(const u of guards)if(u.attack?.phase==='windup'){
+  const target=team.find(t=>t.id===u.attack.targetId);
+  if(!target?.hp||!visible(b.arena,u,target))u.attack=null;
  }
- return active;
+ for(const u of state.units){u.lastX=u.x;u.lastY=u.y;}
+ tick(state,STEP);
+ for(const u of state.units){
+  const d=Math.hypot(u.x-u.lastX,u.y-u.lastY);
+  u.walking=d>.001;u.stride=(u.stride||0)+d;
+ }
+ const living=team.filter(u=>u.hp>0);
+ b.engaged=state.projectiles.length>0||state.units.some(u=>u.hp>0&&(u.focus!=null||u.attack));
+ b.lag=Math.max(0,...living.map(u=>distance(u,state.exploration.goals[u.id])));
+ return b.engaged||b.lag>3;
 }

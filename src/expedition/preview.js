@@ -1,9 +1,9 @@
 import {generateWorld,open,W,H} from './world.js?v=harvest1';
 import {paint,X,Y} from './map.js?v=harvest1';
-import {scale,landscape,deploy,rally,advance} from './travel.js?v=harvest1';
-import {makeParty,prepareCountry,renderCountry} from './countryside.js?v=hunt1';
-import {concealed,sentries,spotted} from './cover.js?v=hunt1';
-import {encounter,stepUndead} from './undead.js?v=hunt1';
+import {scale,landscape,deploy,rally,advance} from './travel.js?v=engine1';
+import {makeParty,prepareCountry,renderCountry} from './countryside.js?v=engine1';
+import {concealed,sentries,spotted} from './cover.js?v=engine1';
+import {encounter,stepBattle} from './undead.js?v=engine1';
 import {STEP} from '../engine/config.js?v=engine-360-r16';
 let battle,last=0,bank=0;
 const harvest=new Image();
@@ -15,7 +15,7 @@ const ground=canvas.cloneNode(),art=new Image();
 let world,squad,order,timer,follow,finished,view;
 const say=text=>{$('status').textContent=text;};
 function draw(){
- const contacts=squad?country.guards.filter(t=>spotted(arena,squad,t)):[];
+ const contacts=squad?battle.guards.filter(t=>spotted(arena,squad,t)):[];
  const count=squad?concealed(arena,squad):0;
  const focus=contacts.find(t=>t.focus!=null);
  const label=focus?'Undead targeting '+battle.team[focus.focus].type:contacts.length?'Undead nearby!':count?count+' in cover':'';
@@ -23,11 +23,12 @@ function draw(){
  if($('health').textContent!==health)$('health').textContent=health;
  if($('cover').textContent!==label)$('cover').textContent=label;
  const z=follow?12:1;
- const left=follow?Math.max(0,Math.min(720-720/z,squad.x/scale-360/z)):0;
- const top=follow?Math.max(0,Math.min(960-960/z,squad.y/scale-564/z)):0;
+ const lead=battle?.team.find(u=>u.hp>0&&u.focus!=null);
+ const left=follow?Math.max(0,Math.min(720-720/z,(lead??squad).x/scale-360/z)):0;
+ const top=follow?Math.max(0,Math.min(960-960/z,(lead??squad).y/scale-564/z)):0;
  view={z,left,top};
  if(follow){
-  renderCountry(g,view,country,detail,party,squad,!!order,order?.goal,contacts);
+  renderCountry(g,view,country,detail,party,squad,!!order,order?.goal,contacts,battle.state.projectiles);
   return;
  }
  g.drawImage(ground,left,top,720/z,960/z,0,0,720,960);
@@ -39,9 +40,8 @@ function draw(){
  if(order)circle(X(order.goal),Y(order.goal),22,'#ffe366ad');
  if(squad){
   circle(squad.x/scale,squad.y/scale,17,'#266999');
-  for(const [i,[dx,dy]] of [[-6,5],[0,-6],[6,5]].entries()){
-   if(!battle.team[i].hp)continue;
-   g.fillStyle='#ffedb1';g.beginPath();g.arc((squad.x/scale-left)*z+dx,(squad.y/scale-top)*z+dy,4,0,7);g.fill();
+  for(const u of battle.team)if(u.hp>0){
+   g.fillStyle='#ffedb1';g.beginPath();g.arc(u.x/scale,u.y/scale,4,0,7);g.fill();
   }
  }
 }
@@ -78,26 +78,28 @@ function wake(){
 }
 function frame(now){
  timer=0;
- bank+=Math.min(.08,Math.max(0,(now-last)/1000))*pace;last=now;
+ bank+=Math.min(.08,Math.max(0,(now-last)/1000))*(battle.engaged?1:pace);last=now;
  let active=true,changed=false;
  while(bank>=STEP){
   bank-=STEP;
-  if(squad.scouting){
+  if(squad.scouting&&!battle.engaged){
    const sign=squad.entering?1:-1;
    squad.inside=Math.min(1,Math.max(0,(squad.inside||0)+sign*STEP*48/(16*scale)));
    squad.distance+=STEP*48;
-   if(squad.inside===Number(squad.entering)){
+   if(squad.inside===Number(squad.entering)&&!(battle.lag>3)){
     squad.scouting=false;changed=true;
     if(!squad.entering)squad.room=null;
     say(squad.entering?'Inside '+doorway().name+'. Choose Leave to regroup.':'Squad regrouped. Tap to rally.');
    }
   }
-  if(order&&advance(world,arena,squad,order,STEP)){
+  if(order&&!battle.engaged&&!(battle.lag>40)&&!order.reached)
+   order.reached=advance(world,arena,squad,order,STEP);
+  active=stepBattle(battle,squad);
+  if(order?.reached&&!active&&battle.team.some(u=>u.hp>0)){
    finished=order.extract;order=null;changed=true;
    say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()&&squad.fighters.bruiser.hp?'Choose Enter to send in your Bruiser.':'Holding position. Tap to rally or choose Extract.');
    if(finished)break;
   }
-  active=stepUndead(battle,squad);
   if(squad.room!=null&&!squad.fighters.bruiser.hp){
    squad.scouting=false;squad.room=null;changed=true;
   }
@@ -105,7 +107,7 @@ function frame(now){
    order=null;finished=changed=true;say('Squad defeated. Reset to deploy again.');break;
   }
  }
- if(changed||!active)refresh();else draw();
+ if(changed)refresh();else draw();
  if(!finished&&(active||order||squad.scouting))timer=requestAnimationFrame(frame);
  else bank=0;
 }
@@ -115,7 +117,7 @@ function command(id,extract=false){
  const site=world.sites.find(s=>s.id===id);
  if(!squad){
   if(site?.kind!=='start'){say('Deploy at Westwatch, Eastwatch or Southwatch first.');return;}
-  squad=deploy(id);battle=encounter(arena,squad,country.guards);follow=true;wake();
+  squad=deploy(id);battle=encounter(arena,squad,country.guards,world.seed);follow=true;wake();
   say('Tap open ground to rally. Use Tac map to give distant orders.');
  }else{
   if(!open(world,id)){say('Blocked terrain. Choose nearby open ground.');return;}

@@ -3,7 +3,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: geometry. See AGENTS.md for ownership and test routes.
 import {ARENAS,radiusOf,PROJECTILE_RADIUS} from './config.js?v=engine-360-r16';
 
-import {terrainLayer} from './terrain.js?v=engine-360-r16';
+import {terrainLayer,terrainContains} from './terrain.js?v=engine-360-r16';
 import {createCompiledTerrain} from './compiled-terrain.js?v=engine-360-r16';
 
 // Explicit per-arena diagnostic opt-in; the production engine remains the oracle.
@@ -86,14 +86,14 @@ function referenceLine(a,b,arena,key,pad){
  }
  return true;
 }
-function referenceClearLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'sight',pad);}
+function referenceClearLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'sight',pad)||contactSight(a,b,arena,pad);}
 function referenceMovementLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'voluntary',pad);}
 function referenceProjectileLine(a,b,arena=ARENAS[0],pad=0){return referenceLine(a,b,arena,'projectiles',pad);}
 function compiledLine(a,b,arena,key,pad){
  const result=compiledTerrains?.get(arena)?.line(a,b,key,pad);
  return result??!terrainLayer(arena,key).some(o=>segmentRect(a,b,o,pad));
 }
-function compiledClearLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'sight',pad);}
+function compiledClearLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'sight',pad)||contactSight(a,b,arena,pad);}
 function compiledMovementLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'voluntary',pad);}
 function compiledProjectileLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a,b,arena,'projectiles',pad);}
 // Separate voluntary travel, sight, and projectile collision; a low
@@ -139,4 +139,13 @@ export function segmentBoxHit(a,b,o,pad=0){
   if(near>far)return null;
  }
  return near>=0&&near<=1?near:null;
+}
+
+
+// Opt-in close contact inside one obscuring patch. Other sight blockers
+// (including walls and overlapping cover) still occlude the same segment.
+function contactSight(a,b,arena,pad){
+ if(!arena.contactSight||distance(a,b)>arena.contactSight)return false;
+ return !terrainLayer(arena,'sight').some(o=>segmentRect(a,b,o,pad)&&
+  !(o.tags?.includes('obscure')&&!o.blocksMovement&&terrainContains(a,o)&&terrainContains(b,o)));
 }
