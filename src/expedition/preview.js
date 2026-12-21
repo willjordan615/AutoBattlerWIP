@@ -1,8 +1,11 @@
 import {generateWorld,open,W,H} from './world.js?v=harvest1';
 import {paint,X,Y} from './map.js?v=harvest1';
 import {scale,landscape,deploy,rally,advance} from './travel.js?v=harvest1';
-import {makeParty,prepareCountry,renderCountry} from './countryside.js?v=harvest1';
-import {concealed,sentries,spotted} from './cover.js?v=harvest1';
+import {makeParty,prepareCountry,renderCountry} from './countryside.js?v=hunt1';
+import {concealed,sentries,spotted} from './cover.js?v=hunt1';
+import {encounter,stepUndead} from './undead.js?v=hunt1';
+import {STEP} from '../engine/config.js?v=engine-360-r16';
+let battle,last=0,bank=0;
 const harvest=new Image();
 const party=makeParty(),detail=new Image();
 let arena,country,pace=8;
@@ -14,7 +17,10 @@ const say=text=>{$('status').textContent=text;};
 function draw(){
  const contacts=squad?country.guards.filter(t=>spotted(arena,squad,t)):[];
  const count=squad?concealed(arena,squad):0;
- const label=contacts.length?'Undead nearby!':count?count+'/3 in cover':'';
+ const focus=contacts.find(t=>t.focus!=null);
+ const label=focus?'Undead targeting '+battle.team[focus.focus].type:contacts.length?'Undead nearby!':count?count+' in cover':'';
+ const health=squad?battle.team.map(u=>u.type+' '+Math.ceil(u.hp)).join(' · '):'';
+ if($('health').textContent!==health)$('health').textContent=health;
  if($('cover').textContent!==label)$('cover').textContent=label;
  const z=follow?12:1;
  const left=follow?Math.max(0,Math.min(720-720/z,squad.x/scale-360/z)):0;
@@ -33,7 +39,8 @@ function draw(){
  if(order)circle(X(order.goal),Y(order.goal),22,'#ffe366ad');
  if(squad){
   circle(squad.x/scale,squad.y/scale,17,'#266999');
-  for(const [dx,dy] of [[0,-6],[-6,5],[6,5]]){
+  for(const [i,[dx,dy]] of [[-6,5],[0,-6],[6,5]].entries()){
+   if(!battle.team[i].hp)continue;
    g.fillStyle='#ffedb1';g.beginPath();g.arc((squad.x/scale-left)*z+dx,(squad.y/scale-top)*z+dy,4,0,7);g.fill();
   }
  }
@@ -43,25 +50,15 @@ function doorway(){
 }
 function scout(){
  const room=doorway();
- if(!room||order||squad.scouting)return;
+ if(!room||order||squad.scouting||!squad.fighters.bruiser.hp)return;
  const entering=squad.room==null;
  squad.room=room.id;squad.scouting=true;follow=true;
- const start=performance.now();
+ squad.entering=entering;
  say(entering?'Bruiser entering '+room.name+'. The others stand guard.':'Regrouping outside.');
- refresh();
- function step(now){
-  const t=Math.max(0,Math.min(1,(now-start)/1200));
-  squad.inside=entering?t:1-t;
-  squad.distance+=2;
-  if(t<1){draw();timer=requestAnimationFrame(step);return;}
-  squad.scouting=false;if(!entering)squad.room=null;
-  say(entering?'Inside '+room.name+'. Choose Leave to regroup.':'Squad regrouped. Tap to rally.');
-  refresh();
- }
- timer=requestAnimationFrame(step);
+ refresh();wake();
 }
 function refresh(){
- $('enter').disabled=!doorway()||!!order||!!squad?.scouting;
+ $('enter').disabled=!doorway()||finished||!!order||!!squad?.scouting||!squad.fighters.bruiser.hp;
  $('enter').textContent=squad?.room!=null?'Leave':'Enter';
  $('zoom').textContent=follow?'Tac map':'Follow';
  $('zoom').disabled=!squad;
@@ -71,18 +68,46 @@ function refresh(){
  draw();
 }
 function reset(){
- cancelAnimationFrame(timer);squad=order=null;finished=follow=false;
+ cancelAnimationFrame(timer);timer=bank=0;battle=squad=order=null;country.guards=sentries(world);finished=follow=false;
  say('Choose a blue watch post to deploy. Crown Gate is the shared extraction point.');
  $('places').value='';refresh();
 }
+function wake(){
+ if(timer||finished)return;
+ last=performance.now();timer=requestAnimationFrame(frame);
+}
 function frame(now){
- const dt=Math.min(80,Math.max(0,now-order.last));order.last=now;
- if(advance(world,arena,squad,order,dt*pace/1000)){
-  finished=order.extract;order=null;
-  say(doorway()?'At '+doorway().name+'. Choose Enter to send in your Bruiser.':finished?'Extracted at Crown Gate. Reset to deploy again.':'Holding position. Tap to rally or choose Extract.');
-  refresh();return;
+ timer=0;
+ bank+=Math.min(.08,Math.max(0,(now-last)/1000))*pace;last=now;
+ let active=true,changed=false;
+ while(bank>=STEP){
+  bank-=STEP;
+  if(squad.scouting){
+   const sign=squad.entering?1:-1;
+   squad.inside=Math.min(1,Math.max(0,(squad.inside||0)+sign*STEP*48/(16*scale)));
+   squad.distance+=STEP*48;
+   if(squad.inside===Number(squad.entering)){
+    squad.scouting=false;changed=true;
+    if(!squad.entering)squad.room=null;
+    say(squad.entering?'Inside '+doorway().name+'. Choose Leave to regroup.':'Squad regrouped. Tap to rally.');
+   }
+  }
+  if(order&&advance(world,arena,squad,order,STEP)){
+   finished=order.extract;order=null;changed=true;
+   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()&&squad.fighters.bruiser.hp?'Choose Enter to send in your Bruiser.':'Holding position. Tap to rally or choose Extract.');
+   if(finished)break;
+  }
+  active=stepUndead(battle,squad);
+  if(squad.room!=null&&!squad.fighters.bruiser.hp){
+   squad.scouting=false;squad.room=null;changed=true;
+  }
+  if(!battle.team.some(u=>u.hp>0)){
+   order=null;finished=changed=true;say('Squad defeated. Reset to deploy again.');break;
+  }
  }
- draw();timer=requestAnimationFrame(frame);
+ if(changed||!active)refresh();else draw();
+ if(!finished&&(active||order||squad.scouting))timer=requestAnimationFrame(frame);
+ else bank=0;
 }
 function command(id,extract=false){
  if(finished)return;
@@ -90,22 +115,21 @@ function command(id,extract=false){
  const site=world.sites.find(s=>s.id===id);
  if(!squad){
   if(site?.kind!=='start'){say('Deploy at Westwatch, Eastwatch or Southwatch first.');return;}
-  squad=deploy(id);follow=true;
+  squad=deploy(id);battle=encounter(arena,squad,country.guards);follow=true;wake();
   say('Tap open ground to rally. Use Tac map to give distant orders.');
  }else{
   if(!open(world,id)){say('Blocked terrain. Choose nearby open ground.');return;}
-  cancelAnimationFrame(timer);
-  order={...rally(world,squad,id),extract,last:performance.now()};
+  order={...rally(world,squad,id),extract};
   say(extract?'Moving to Crown Gate for extraction. Tap elsewhere to cancel.':
    'Rallying '+(site?'at '+site.name:'in the field')+'. Tap another point to redirect.');
-  timer=requestAnimationFrame(frame);
+  wake();
  }
  refresh();
 }
 function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());
- country.harvest=harvest;country.guards=sentries(world);
+ country.harvest=harvest;
  paint(ground.getContext('2d'),world,art);
  $('places').replaceChildren(new Option('Choose a landmark',''));
  for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
@@ -129,7 +153,7 @@ function start(){
   pace=pace===8?1:pace===1?4:8;
   $('pace').textContent=pace+'× speed';
  };
- $('hold').onclick=()=>{cancelAnimationFrame(timer);order=null;say('Holding position. Tap to rally.');refresh();};
+ $('hold').onclick=()=>{order=null;say('Holding position. Tap to rally.');refresh();};
  $('travel').onclick=()=>command(world.sites.find(s=>s.kind==='exit').id,true);
  $('load').onclick=()=>{if($('seed').value&&$('seed').reportValidity())load(Number($('seed').value));};
  $('new').onclick=()=>load(Math.floor(Math.random()*4294967296));

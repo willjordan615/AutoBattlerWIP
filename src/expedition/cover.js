@@ -13,15 +13,18 @@ export function sentries(w){
 }
 // The combat engine blocks sight even within an obscure region. Allow a
 // close encounter only when both feet are in the same patch, never through walls.
+export const sightRadius=36*scale,contactRadius=8*scale;
+export function visible(arena,eye,target){
+ const distance=Math.hypot(eye.x-target.x,eye.y-target.y);
+ if(distance>sightRadius)return false;
+ if(clearLine(eye,target,arena))return true;
+ return distance<=contactRadius&&arena.terrain.some(t=>terrainContains(eye,t)&&terrainContains(target,t))
+  &&clearLine(eye,target,{obstacles:arena.obstacles});
+}
+export function alive(s,f){return !s.fighters||s.fighters[f.type].hp>0;}
 export function spotted(arena,s,target){
- return formation.some(f=>{
-  const eye=memberPosition(s,f),distance=Math.hypot(eye.x-target.x,eye.y-target.y);
-  if(distance>36*scale)return false;
-  if(clearLine(eye,target,arena))return true;
-  return distance<=8*scale&&arena.terrain.some(t=>terrainContains(eye,t)&&terrainContains(target,t))
-   &&clearLine(eye,target,{obstacles:arena.obstacles});
- });
+ return formation.some(f=>alive(s,f)&&visible(arena,memberPosition(s,f),target));
 }
 export function concealed(arena,s){
- return formation.filter(f=>arena.terrain.some(t=>terrainContains(memberPosition(s,f),t))).length;
+ return formation.filter(f=>alive(s,f)&&arena.terrain.some(t=>terrainContains(memberPosition(s,f),t))).length;
 }

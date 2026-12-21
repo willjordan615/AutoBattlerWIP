@@ -4,7 +4,8 @@ import {formation,scale} from './travel.js?v=harvest1';
 import {X,Y,paint} from './map.js?v=harvest1';
 import {W,H,randomStream,open} from './world.js?v=harvest1';
 
-import {memberPosition} from './cover.js?v=harvest1';
+import {ATTACK_TIMING} from '../engine/config.js?v=engine-360-r16';
+import {alive,memberPosition} from './cover.js?v=hunt1';
 const gear={bruiser:['head-01','armor-01'],rogue:['head-02','armor-02'],ranged:['head-06','armor-03']};
 export function makeParty(renderer=createArmoryRenderer()){
  return {prepare:async()=>{
@@ -12,7 +13,13 @@ export function makeParty(renderer=createArmoryRenderer()){
    const ready=await Promise.all(['skeletal','withered'].map(id=>renderer.prepareBody(id)));
    if(ready.includes(false))throw Error('Undead atlas unavailable');
   },
-  enemy:bodyMod=>renderer.frame(normalizeOutfit({bodyMod,head:'',armor:'armor-02',outer:''}),'#ad4030','idle'),
+  enemy:u=>{
+   const a=u.attack;
+   const t=a?(a.phase==='windup'?0:.45)+(a.phase==='windup'?.45:.55)*a.elapsed/ATTACK_TIMING.bruiser[a.phase]:(u.stride||0)%72/72;
+   const clip=a?'Attack':u.walking?'Walk':'Idle';
+   return renderer.frame(normalizeOutfit({bodyMod:u.bodyMod,head:'',armor:'armor-02',outer:''}),'#ad4030',
+    sampleArmoryClip('bruiser'+clip,Math.floor(t*12)/12),'bruiser');
+  },
   members:formation.map(({type,dx,dy},index)=>{
   const [head,armor]=gear[type],outfit=normalizeOutfit({head,armor,outer:''});
   return {type,dx,dy,frame:(s,walking)=>{
@@ -67,6 +74,7 @@ export function renderCountry(g,view,country,art,party,s,walking,goal,contacts=[
   }
  }
  for(const member of party.members){
+  if(!alive(s,member))continue;
   const at=memberPosition(s,member);
   layers.push({x:at.x/scale,y:at.y/scale,member});
  }
@@ -83,10 +91,10 @@ export function renderCountry(g,view,country,art,party,s,walking,goal,contacts=[
   const r=member||p.enemy?2.8:size*.35;
   g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
   if(member||p.enemy){
-   g.scale(p.enemy?-1:s.facing,1);
+   g.scale(p.enemy?(Math.cos(p.enemy.facing)<0?-1:1):s.facing,1);
    g.fillStyle=p.enemy?'#bb4030':'#2782b6';g.strokeStyle='#291c1a';g.lineWidth=.25;
    g.beginPath();g.ellipse(0,0,2.55,.8,0,0,7);g.fill();g.stroke();
-   g.drawImage(p.enemy?party.enemy(p.enemy.bodyMod):member.frame(s,walking||!!s.scouting&&member.type==='bruiser'),-4,-7,8,9);
+   g.drawImage(p.enemy?party.enemy(p.enemy):member.frame(s,walking||!!s.scouting&&member.type==='bruiser'),-4,-7,8,9);
   }else{
    if(layers.some(a=>a.member&&a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.47))g.globalAlpha=.42;
    g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);
