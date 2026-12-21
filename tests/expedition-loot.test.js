@@ -1,3 +1,4 @@
+import {updateRelics} from '../src/expedition/relics.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pack,collect,restock,settle,balance,updatePotions} from '../src/expedition/loot.js';
@@ -103,4 +104,57 @@ test('chests remain open until vacant and due, then restock once per visit',()=>
  assert.equal(bag.value,[...first,...second].reduce((v,i)=>v+i.value,0));
  assert.deepEqual(restock(bag,w,624),[room]);
  assert.equal(cache.cycle,2);
+});
+
+test('dead opener drops both kinds of relic, recovery transfers ownership, wipe drops them again',()=>{
+ const bag=pack(w),room=w.rooms.find(r=>r.id===bag.cycle[0].id),b=setup(room);
+ const [a,c]=b.team;
+ const {x,y}=bag.caches.get(room.id).center;
+ Object.assign(a,{x,y});
+ collect(bag,b,room);b.state.time=3;
+ const finds=collect(bag,b,room);
+ const value=bag.value,extra=finds.find(i=>i.kind!=='relic'&&i.kind!=='treasure');
+ assert.equal(finds.length,3);
+ a.hp=0;
+ const dead=stepBattle(b);
+ assert(dead.includes(a));
+ updateRelics(bag,b,dead);
+ assert.equal(bag.value,extra.value);
+ assert.equal(bag.drops[0].items.length,2);
+ assert.equal(bag.drops[0].x,a.x);
+ b.state.time+=2;
+ updateRelics(bag,b,[]);
+ assert.equal(bag.drops.length,1);
+ b.state.exploration.goals[c.id]={x,y};
+ for(let tick=0;tick<300&&bag.drops.length;tick++)updateRelics(bag,b,stepBattle(b));
+ assert.equal(bag.drops.length,0);
+ assert.equal(bag.value,value);
+ assert.equal(bag.items.filter(i=>i.looterId===c.id).length,2);
+ c.hp=0;
+ updateRelics(bag,b,stepBattle(b));
+ assert.equal(bag.drops.length,1);
+ assert.equal(bag.value,extra.value);
+ assert.equal(settle(bag,false).earned,0);
+});
+test('walls prevent recovery and unrecovered relics do not bank',()=>{
+ const bag=pack(w),b=setup(w.rooms[0]),[a,c]=b.team;
+ b.arena={obstacles:[{x:100,y:100,w:20,h:100}],terrain:[]};
+ Object.assign(a,{x:80,y:150,hp:0});Object.assign(c,{x:140,y:150});
+ bag.items=[{kind:'relic',looterId:a.id,value:90}];bag.value=90;
+ updateRelics(bag,b,[a]);b.state.time=2;updateRelics(bag,b,[]);
+ assert.equal(bag.drops.length,1);
+ assert.equal(settle(bag,true,{getItem:()=>0}).earned,0);
+});
+test('reserve potion targets only the lowest health fraction, then rechecks after a death',()=>{
+ const bag=pack(w),b=setup(w.rooms[0]),[a,c]=b.team;
+ bag.potions=2;
+ a.hp=a.maxHp*.85;updatePotions(bag,b);assert.equal(bag.potions,2);
+ a.hp=a.maxHp*.7;c.hp=c.maxHp*.5;
+ updatePotions(bag,b);
+ assert.equal(bag.patient,c);
+ assert(!a.chassis.passives.includes('regen'));
+ assert(c.chassis.passives.includes('regen'));
+ updatePotions(bag,b);assert.equal(bag.potions,1);
+ c.hp=0;updatePotions(bag,b);
+ assert.equal(bag.patient,a);assert.equal(bag.potions,0);
 });
