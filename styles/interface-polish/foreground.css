@@ -20,7 +20,7 @@
  #layout[data-phase=mode] #recognitionOpponent option{background:#382116}
  #layout[data-phase=mode] #recognitionStatus:not(:empty){margin:0;line-height:12px;overflow-wrap:anywhere}
  /* Reserve space for useful controls first. Keep the ticker lane stable
-    while its content changes and share the remainder between both rows. */
+    while its content changes and share the remainder between the rows. */
  #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
   flex:1 1 0;min-height:0;max-height:none;
   --shelf:calc(50% - 1px);
@@ -50,5 +50,20 @@
   #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=false]:not([data-champions=true]){
    width:calc(100cqh * 720 / 520);height:100%;max-width:none;translate:var(--menu-pan,0%) 0
   }
+ }
+}
+
+/* Center Quick Play between the pennants. Leave the two-row layout
+   intact when resume and rival controls both need the short dock. */
+@media(orientation:portrait){
+ #layout[data-phase=mode] #decision:not(:has(#resumeSolo:not([hidden])):has(#recognitionOpponent option:nth-child(2))) #choices:has(>[data-art=extraction]){
+  --shelf:40%;
+  grid-template-rows:repeat(2,minmax(0,1fr)) var(--shelf);
+  row-gap:2px;
+
+  & > [data-art=quick]{grid-area:1 / 6 / 2 / 20}
+  & > [data-art=solo]{grid-area:2 / 1 / 3 / 13}
+  & > [data-art=extraction]{grid-area:2 / 13 / 3 / 25}
+  & > :is([data-art=solo],[data-art=extraction]) img{object-position:center bottom}
  }
 }
