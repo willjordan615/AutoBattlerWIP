@@ -27,11 +27,39 @@ export function pack(world){
   // Vary the nearest formation slot without changing the reward stream.
   center.x+=(i%3-1)*48;
   center.y+=68;
-  caches.set(room.id,{center,items});
+  caches.set(room.id,{center,items,cycle:0,refillAt:null});
  });
- return {caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+ return {seed:world.seed,caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
 }
-export const searchSeconds=3;
+export const searchSeconds=3,refillSeconds=120;
+
+// Each chest has an independent stream. Skipping several cycles never piles up loot.
+export function restock(bag,world,time,occupied){
+ if(bag.result)return [];
+ const ready=[];
+ for(const room of world.rooms){
+  const cache=bag.caches.get(room.id);
+  if(cache.refillAt==null||time<cache.refillAt||room.id===occupied)continue;
+  const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
+  const name=relics[Math.floor(rand()*relics.length)];
+  cache.items=[{name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+  if(rand()<4/9)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
+  cache.refillAt=null;
+  ready.push(room);
+ }
+ return ready;
+}
+
+// Move the closest formation slot to the latch using normal exploration goals.
+function approach(battle,room,cache){
+ const {goals,march}=battle.state.exploration;
+ if(march?.id!==room.id-W)return;
+ if(battle.team.some(u=>u.hp>0&&goals[u.id]?.chest===room.id))return;
+ const {x,y}=cache.center;
+ const delta=u=>Math.abs(goals[u.id].x-x);
+ const opener=battle.team.filter(u=>u.hp>0&&goals[u.id]).sort((a,b)=>delta(a)-delta(b))[0];
+ if(opener)goals[opener.id]={x,y:y-40,chest:room.id};
+}
 function label(team,u){
  return u.type+(team.some(v=>v!==u&&v.type===u.type)?' '+(team.indexOf(u)+1):'');
 }
@@ -41,9 +69,10 @@ export function collect(bag,battle,room){
  const {time}=battle.state;
  const previous=bag.search;
  bag.search=null;
- if(!cache||bag.result)return;
+ if(!cache||bag.result||cache.refillAt!=null)return;
+ approach(battle,room,cache);
  const range=u=>Math.hypot(u.x-cache.center.x,u.y-cache.center.y);
- const available=u=>u.hp>0&&range(u)<=135&&!u.attack&&!u.cast&&u.focus==null&&
+ const available=u=>u.hp>0&&range(u)<=55&&!u.attack&&!u.cast&&u.focus==null&&
   !(u.stasisUntil>time||u.ricochetStunUntil>time);
  if(!previous||previous.room!==room.id){
   const u=battle.team.filter(available).sort((a,b)=>range(a)-range(b))[0];
@@ -55,8 +84,10 @@ export function collect(bag,battle,room){
  if(time-previous.start+1e-8<searchSeconds){
   previous.hp=u.hp;bag.search=previous;return;
  }
- bag.caches.delete(room.id);
- for(const item of cache.items){
+ cache.refillAt=time+refillSeconds;
+ const finds=cache.items;
+ cache.items=[];
+ for(const item of finds){
   item.looter=previous.name;
   item.looterId=u.id;
   bag.items.push(item);
@@ -68,7 +99,7 @@ export function collect(bag,battle,room){
    u.chassis={...u.chassis,mods};
   }
  }
- return cache.items;
+ return finds;
 }
 // Run before the shared simulation tick. Only remove passives granted here.
 export function updatePotions(bag,battle){

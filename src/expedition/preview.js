@@ -1,6 +1,6 @@
-import {pack,collect,searchSeconds,updatePotions,settle} from './loot.js?v=chests1';
-import {showLoot} from './loot-panel.js?v=chests1';
-let bag;
+import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=refill1';
+import {showLoot} from './loot-panel.js?v=refill1';
+let bag,lastStockCheck;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
@@ -9,10 +9,10 @@ import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,open,W,H} from './world.js?v=houses1';
 import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=chests1';
+import {prepareCountry} from './countryside.js?v=refill1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
-import {createLiveView} from './live-view.js?v=chests1';
+import {createLiveView} from './live-view.js?v=refill1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -111,7 +111,7 @@ function draw(){
   const left=rect.left/scale,top=rect.top/scale;
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
-   country.chest=bag.caches.get(room?.id)?.center;
+   country.chest=bag.caches.get(room?.id);
    country.progress=bag.search?(state.time-bag.search.start)/searchSeconds:0;
    live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
@@ -148,7 +148,7 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract||(!!room&&!leaving);
 }
 function reset(){
- fillPlaces();bag=pack(world);$('pack').textContent='Loot · 0';
+ fillPlaces();bag=pack(world);lastStockCheck=-1;$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
@@ -194,6 +194,13 @@ function advance(now){
    try{live.capture(battle.state,dead);}catch(error){fallback(error);}
   }
   if(battle.live.finished){finished=true;settle(bag,false);say('Squad defeated. Haul lost. Reset to deploy again.');break;}
+  if(Math.floor(battle.state.time)!==lastStockCheck){
+   lastStockCheck=Math.floor(battle.state.time);
+   for(const ready of restock(bag,world,battle.state.time,room?.id)){
+    const option=Array.from($('places').options).find(o=>o.value===String(ready.id));
+    if(option)option.textContent=ready.name+' · restocked';
+   }
+  }
   if(room&&!leaving){
    const searching=bag.search;
    const finds=collect(bag,battle,room);
@@ -283,7 +290,7 @@ function start(){
    const scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
   }else {leaving=true;bag.search=null;}
   assignPoint(battle,leaving?room.id:room.id-W);
-  say(leaving?'Regrouping outside.':bag.caches.has(room.id)?'Approaching the chest in '+room.name+'.':room.name+' already searched.');controls();
+  say(leaving?'Regrouping outside.':bag.caches.get(room.id).refillAt==null?'Approaching the chest in '+room.name+'.':'Empty chest. Return after it restocks.');controls();
  };
  $('reset').onclick=reset;
  $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'×';};

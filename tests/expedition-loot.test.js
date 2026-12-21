@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pack,collect,settle,balance,updatePotions} from '../src/expedition/loot.js';
+import {pack,collect,restock,settle,balance,updatePotions} from '../src/expedition/loot.js';
 import {generateWorld,W} from '../src/expedition/world.js';
 import {deploy,landscape} from '../src/expedition/travel.js';
 import {encounter,stepBattle,assignPoint} from '../src/expedition/undead.js';
@@ -80,4 +80,26 @@ test('extraction banks once, defeat pays nothing and unavailable storage is expl
  assert.equal(settle(lost,false,storage).earned,0);
  assert.equal(balance(storage),150);
  assert.equal(settle({...pack(w),value:20},true,{getItem:()=>null,setItem(){throw Error();}}).total,null);
+});
+test('chests remain open until vacant and due, then restock once per visit',()=>{
+ const room=w.rooms[0],b=setup(room),bag=pack(w);
+ const cache=bag.caches.get(room.id),{x,y}=cache.center;
+ Object.assign(b.team[0],{x,y});
+ collect(bag,b,room);b.state.time=3;
+ const first=collect(bag,b,room);
+ assert.equal(cache.items.length,0);
+ assert.equal(cache.refillAt,123);
+ assert.deepEqual(restock(bag,w,122.99),[]);
+ assert.deepEqual(restock(bag,w,130,room.id),[]);
+ b.state.time=130;assert.equal(collect(bag,b,room),undefined);
+ assert.equal(bag.search,null);
+ assert.deepEqual(restock(bag,w,131),[room]);
+ assert.deepEqual(restock(bag,w,500),[]);
+ assert.equal(cache.cycle,1);
+ assert.notEqual(cache.items[0],first[0]);
+ b.state.time=501;collect(bag,b,room);
+ b.state.time=504;const second=collect(bag,b,room);
+ assert.equal(bag.value,[...first,...second].reduce((v,i)=>v+i.value,0));
+ assert.deepEqual(restock(bag,w,624),[room]);
+ assert.equal(cache.cycle,2);
 });

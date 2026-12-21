@@ -57,21 +57,35 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  g.restore();g.restore();
 }
 
-function drawChest(g,point,progress){
- g.save();g.translate(point.x/scale,point.y/scale);
- g.fillStyle='#28140980';g.beginPath();g.ellipse(0,.1,1.9,.48,0,0,7);g.fill();
+function drawChest(g,{center,refillAt},progress){
+ const empty=refillAt!=null;
+ const lift=empty?1:Math.max(0,(progress-.65)/.35);
  const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
- box(-1.6,-1.95,3.2,2.1,'#30190f');
- box(-1.43,-1.78,2.86,1.76,'#91411c');
- box(-1.43,-1.78,2.86,.48,'#dc7932');
- for(const x of [-1.22,.92])box(x,-1.78,.3,1.76,'#f8c451');
- box(-1.5,-1.12,3,.22,'#432412');
- box(-.33,-1.27,.66,.72,'#ffe483');
- box(-.08,-1.07,.16,.32,'#492515');
+ const ink='#321909',gold=empty?'#ad7744':'#fac751';
+ g.save();g.translate(center.x/scale,center.y/scale);
+ g.fillStyle='#28140980';g.beginPath();g.ellipse(0,.08,1.95,.48,0,0,7);g.fill();
+ // Raised lid with brass bands and a dark interior after collection.
+ g.save();g.translate(0,-1.05-lift*.65);
+ g.scale(1,1+lift*.28);
+ box(-1.65,-.94,3.3,1.03,ink);
+ box(-1.49,-.79,2.98,.73,empty?'#5c3020':'#bd5f22');
+ box(-1.42,-.77,2.84,.16,empty?'#86462a':'#ffa344');
+ for(const x of [-1.24,.94])box(x,-.8,.3,.76,gold);
+ g.restore();
+ box(-1.6,-1.08-lift*.7,3.2,1.23+lift*.7,ink);
+ if(lift>0)box(-1.36,-1.08-lift*.53,2.72,lift*.53,empty?'#190f0b':'#ffdc63');
+ box(-1.43,-.93,2.86,.91,empty?'#67351f':'#91411c');
+ for(const x of [-1.22,.92]){
+  box(x,-.94,.3,.94,gold);
+  box(x+.08,-.3,.14,.14,ink);
+ }
+ if(!empty){
+  box(-.35,-1.29,.7,.72,'#ffe483');
+  box(-.09,-1.09,.18,.32,ink);
+ }
  if(progress>0){
-  box(-2,.45,4,.55,'#29160f');
+  box(-2,.45,4,.55,ink);
   box(-1.9,.55,3.8*progress,.35,'#ffe179');
  }
  g.restore();
 }
-
