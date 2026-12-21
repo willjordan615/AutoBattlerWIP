@@ -1,3 +1,4 @@
+import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js?v=zoom1';
 import {prepareOcclusion} from './occlusion.js?v=veil1';
 import {generateWorld,open,W,H} from './world.js?v=brush1';
@@ -6,7 +7,7 @@ import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=stalk1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
-import {createLiveView} from './live-view.js?v=zoom1';
+import {createLiveView} from './live-view.js?v=sweep1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -14,7 +15,27 @@ const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g);
 const art=new Image(),detail=new Image(),harvest=new Image();
 let world,arena,country,battle,order,room,scout,leaving,finished,watch;
-const pending=[];
+const pending=[],camera=followCamera();
+const selectors=[0,1,2].map(i=>$('mate'+i));
+function selectMate(u){
+ if(!u||u.hp<=0||finished)return;
+ watch=u.id;
+ if(atMap())zoom.value=100;
+ draw();
+}
+function updateMates(){
+ selectors.forEach((button,i)=>{
+  const u=battle.team[i];
+  button.hidden=!u;
+  if(!u)return;
+  const name=u.type+(battle.team.some(a=>a!==u&&a.type===u.type)?' '+(i+1):'');
+  const text=name+' '+Math.max(0,Math.ceil(u.hp));
+  if(button.textContent!==text)button.textContent=text;
+  button.disabled=finished||u.hp<=0;
+  const pressed=String(u.id===watch&&u.hp>0&&!atMap());
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+ });
+}
 const zoom=$('worldZoom');
 const atMap=()=>Number(zoom.value)===0;
 let last=0,bank=0,timer=0,pace=1;
@@ -46,19 +67,24 @@ function draw(){
  const count=concealed(arena,team);
  const label=contacts.length?contacts.length+' undead':count?count+' in cover':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
- const health=battle.team.map(u=>u.type+' '+Math.ceil(u.hp)).join(' · ');
- if($('health').textContent!==health)$('health').textContent=health;
- if(!atMap()&&team.length){
-  const lead=team.find(u=>u.id===watch)??team.find(u=>u.focus!=null)??team[0];
+ const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
+ watch=lead?.id??null;
+ updateMates();
+ if(!atMap()&&lead){
   const z=scale*worldZoomScale(1/scale,Number(zoom.value)/100);
-  const left=Math.max(0,Math.min(720-720/z,lead.x/scale-360/z));
-  const top=Math.max(0,Math.min(960-960/z,lead.y/scale-540/z));
+  const width=720*scale/z,height=960*scale/z;
+  const rect=camera.frame(watch,{
+   left:Math.max(0,Math.min(720*scale-width,lead.x-width/2)),
+   top:Math.max(0,Math.min(960*scale-height,lead.y-height*.5625)),width,height
+  },performance.now(),live.reducedMotion);
+  const left=rect.left/scale,top=rect.top/scale;
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
    live.draw({z,left,top},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
   }catch(error){fallback(error);}
  }
+ camera.reset();
  g.drawImage(ground,0,0);
  function dot(x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=color;g.fill();
@@ -89,7 +115,7 @@ function controls(){
 function reset(){
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
  finished=false;zoom.value=0;
- $('health').textContent=$('cover').textContent='';
+ camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say('Choose a watch post to deploy your menu squad.');
  $('places').value='';controls();draw();
 }
@@ -132,7 +158,7 @@ function advance(now){
   if(battle.live.finished){finished=true;say('Squad defeated. Reset to deploy again.');break;}
   const goals=battle.state.exploration.goals;
   if(room&&(!scout.hp||leaving&&distance(scout,goals[scout.id])<=5)){
-   room=scout=watch=null;say('Back outside. Choose another rally point.');
+   room=scout=null;say('Back outside. Choose another rally point.');
   }
   if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
    if(pending.length){begin(pending.shift());continue;}
@@ -170,15 +196,16 @@ function start(){
   };
  }
  load(Number(new URLSearchParams(location.search).get('seed')??617)>>>0);
+ selectors.forEach((button,i)=>button.onclick=()=>selectMate(battle?.team[i]));
  canvas.onclick=e=>{
   if(finished)return;
   const b=canvas.getBoundingClientRect();
   const x=(e.clientX-b.left)*720/b.width,y=(e.clientY-b.top)*960/b.height;
   if(!atMap()){
-   const team=living();watch=team[(team.findIndex(u=>u.id===watch)+1)%team.length]?.id;return;
+   selectMate(nextFighter(battle.team,watch));return;
   }
   const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
-  if(unit){watch=unit.id;zoom.value=100;controls();draw();return;}
+  if(unit){selectMate(unit);return;}
   const site=world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
   if(x>=0&&x<720&&y>=0&&y<960)issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };

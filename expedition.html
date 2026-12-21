@@ -42,7 +42,10 @@ canvas{
 }
 footer{display:grid;gap:5px;background:linear-gradient(#211107b8,#21110790),url("./assets/art/menu/rail.webp") center/100% 100%;padding:4px;border-radius:9px}
 .readout{min-height:1.3em;display:flex;align-items:center;justify-content:space-between;gap:3px;font-weight:700;font-size:clamp(11px,3.1vw,14px);color:#ffdf97;text-shadow:0 1px 2px #100900}
-#health{text-transform:capitalize}
+#health{display:flex;flex:1;gap:3px}
+#health button{flex:1;height:clamp(32px,5dvh,40px);font:inherit;padding:0 2px;text-transform:capitalize}
+#health button[aria-pressed=true]{border-color:#ffe090;background:#21576b;color:white;box-shadow:inset 0 -3px #78d6ff}
+#cover{max-width:21%;line-height:1.1}
 #cover{color:#fff0d9;text-align:right}
 #status{margin:0;height:2.4em;line-height:1.2;font-size:13px;overflow:auto;overflow-wrap:anywhere;text-shadow:0 1px 2px #100900}
 nav{grid-template-columns:minmax(0,1fr) auto auto auto}
@@ -79,7 +82,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </header>
 <div class="field"><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
 <footer>
-<div class="readout"><span id="health"></span><span id="cover"></span></div>
+<div class="readout"><div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div><span id="cover"></span></div>
 <p id="status" role="status">Preparing terrain…</p>
 <nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <div class="orders">
@@ -88,5 +91,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </div>
 </footer>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=zoom1"></script>
+<script type="module" src="./src/expedition/preview.js?v=sweep1"></script>
 </body></html>

@@ -69,5 +69,5 @@ export function createLiveView(ctx){
   const a=standees.armoryRenderer;
   await Promise.all([a.prepare(),a.prepareBody('skeletal'),a.prepareBody('withered'),a.prepareFaces()]);
  }
- return {prepare,reset,capture,draw};
+ return {prepare,reset,capture,draw,reducedMotion:settings.reducedMotion};
 }
