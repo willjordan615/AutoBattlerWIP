@@ -3,10 +3,10 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js?v=zoom1';
 import {prepareOcclusion} from './occlusion.js?v=fill1';
-import {generateWorld,open,W,H} from './world.js?v=brush1';
-import {paint,X,Y} from './map.js?v=fill1';
+import {generateWorld,open,W,H} from './world.js?v=houses1';
+import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=fill1';
+import {prepareCountry} from './countryside.js?v=houses1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
 import {createLiveView} from './live-view.js?v=fill1';
@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g);
 const art=new Image(),detail=new Image(),harvest=new Image();
-let world,arena,country,battle,order,room,scout,leaving,finished,watch;
+let world,arena,country,battle,order,room,leaving,finished,watch;
 const pending=[],camera=followCamera();
 const selectors=[0,1,2].map(i=>$('mate'+i));
 function selectMate(u){
@@ -135,23 +135,24 @@ function doorway(){
  return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
 }
 function controls(){
- $('enter').disabled=finished||(!room&&!doorway());
+ $('enter').disabled=finished||leaving||(!room&&!doorway());
  $('enter').textContent=room?'Leave':'Enter';
  zoom.disabled=!battle||finished;
  $('hold').disabled=$('undo').disabled=finished||!order;
- $('places').disabled=finished||!!room;
- $('travel').disabled=!battle||finished||!!order?.extract||!!room;
+ $('places').disabled=finished||(!!room&&!leaving);
+ $('travel').disabled=!battle||finished||!!order?.extract||(!!room&&!leaving);
 }
 function reset(){
- pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
+ pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say('Choose a watch post to deploy your menu squad.');
  $('places').value='';controls();draw();
 }
 function issue(id,extract=false){
- if(finished||room||!open(world,id))return;
- const site=world.sites.find(s=>s.id===id);
+ if(finished||(room&&!leaving)||!open(world,id))return;
+ if(leaving){room=null;leaving=false;}
+ const site=world.sites.find(s=>s.id===id)??world.cottages.find(s=>s.id===id);
  if(!battle){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
@@ -187,13 +188,13 @@ function advance(now){
   }
   if(battle.live.finished){finished=true;say('Squad defeated. Reset to deploy again.');break;}
   const goals=battle.state.exploration.goals;
-  if(room&&(!scout.hp||leaving&&distance(scout,goals[scout.id])<=5)){
-   room=scout=null;say('Back outside. Choose another rally point.');
+  if(room&&leaving&&living().every(u=>distance(u,goals[u.id])<45)){
+   room=null;leaving=false;say('Back outside. Choose another rally point.');
   }
   if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
    if(pending.length){begin(pending.shift());continue;}
    finished=order.extract;order=null;
-   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to scout.':'Holding the rally point.');
+   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to move the squad inside.':'Holding the rally point.');
   }
   if(battle.engaged)bank=Math.min(bank,STEP);
  }
@@ -205,7 +206,7 @@ function load(seed){
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();
  $('places').replaceChildren(new Option('Landmark',''));
- for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
+ for(const s of [...world.sites,...world.cottages])$('places').add(new Option(s.name+' · '+(world.rooms.includes(s)?'enterable':s.kind),String(s.id)));
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
  history.replaceState(null,'','?seed='+seed);reset();
 }
@@ -241,7 +242,7 @@ function start(){
   if(x<0||x>=720||y<0||y>=960)return;
   const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
   if(unit){selectMate(unit);return;}
-  const site=world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
+  const site=world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
   if(x>=0&&x<720&&y>=0&&y<960)issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
@@ -250,11 +251,10 @@ function start(){
   if(!room){
    room=doorway();if(!room)return;
    const p=deploy(room.id);
-   scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
+   const scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
   }else leaving=true;
-  const p=deploy(room.id);
-  battle.state.exploration.goals[scout.id]={x:p.x,y:p.y-(leaving?0:400)};
-  say(leaving?'Regrouping outside.':'Scouting '+room.name+'.');controls();
+  assignPoint(battle,leaving?room.id:room.id-W);
+  say(leaving?'Regrouping outside.':'Squad entering '+room.name+'.');controls();
  };
  $('reset').onclick=reset;
  $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'×';};
