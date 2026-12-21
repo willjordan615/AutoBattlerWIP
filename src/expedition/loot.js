@@ -23,26 +23,49 @@ export function pack(world){
  shuffled(world.rooms,rand).forEach((room,i)=>{
   const items=[{name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
   if(extras[i])items.push(extras[i]);
-  caches.set(room.id,{center:deploy(room.id-W),items});
+  const center=deploy(room.id-W);
+  // Vary the nearest formation slot without changing the reward stream.
+  center.x+=(i%3-1)*48;
+  center.y+=68;
+  caches.set(room.id,{center,items});
  });
- return {caches,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+ return {caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
 }
+export const searchSeconds=3;
+function label(team,u){
+ return u.type+(team.some(v=>v!==u&&v.type===u.type)?' '+(team.indexOf(u)+1):'');
+}
+// Sample after each combat tick. No movement lock or protection during a search.
 export function collect(bag,battle,room){
- const cache=bag.caches.get(room.id);
+ const cache=bag.caches.get(room?.id);
+ const {time}=battle.state;
+ const previous=bag.search;
+ bag.search=null;
  if(!cache||bag.result)return;
- const alive=battle.team.filter(u=>u.hp>0);
- if(!alive.some(u=>Math.hypot(u.x-cache.center.x,u.y-cache.center.y)<100))return;
+ const range=u=>Math.hypot(u.x-cache.center.x,u.y-cache.center.y);
+ const available=u=>u.hp>0&&range(u)<=135&&!u.attack&&!u.cast&&u.focus==null&&
+  !(u.stasisUntil>time||u.ricochetStunUntil>time);
+ if(!previous||previous.room!==room.id){
+  const u=battle.team.filter(available).sort((a,b)=>range(a)-range(b))[0];
+  if(u)bag.search={room:room.id,id:u.id,name:label(battle.team,u),start:time,x:u.x,y:u.y,hp:u.hp};
+  return;
+ }
+ const u=battle.team.find(a=>a.id===previous.id);
+ if(!u||!available(u)||u.hp<previous.hp||Math.hypot(u.x-previous.x,u.y-previous.y)>2)return;
+ if(time-previous.start+1e-8<searchSeconds){
+  previous.hp=u.hp;bag.search=previous;return;
+ }
  bag.caches.delete(room.id);
  for(const item of cache.items){
+  item.looter=previous.name;
+  item.looterId=u.id;
   bag.items.push(item);
   bag.value+=item.value;
   if(item.kind==='potion')bag.potions++;
   if(item.kind==='damage'||item.kind==='speed'){
-   for(const u of alive){
-    const mods={...u.chassis.mods};
-    mods[item.kind]++;
-    u.chassis={...u.chassis,mods};
-   }
+   const mods={...u.chassis.mods};
+   mods[item.kind]++;
+   u.chassis={...u.chassis,mods};
   }
  }
  return cache.items;
