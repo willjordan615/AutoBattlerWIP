@@ -89,3 +89,20 @@ main:has(>#layout[data-phase=draft]) #gameHud #fullscreenToggle{
  background:linear-gradient(#1a100bef,#1a100bee),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center/cover;
  border-color:#b58b54;color:#fff1d9
 }
+
+/* The portrait draft shares the 30px profile bar. Give the spare height
+   to the live squad between its roster and the confirmation controls. */
+@media (orientation:portrait){
+ main[data-screen=game] #layout[data-intro-board=true][data-phase=draft]{
+  --hud-height:32px;grid-template-rows:minmax(0,1fr);gap:0
+ }
+ #layout[data-intro-board=true][data-phase=draft]>.standings-panel{display:none!important}
+ #layout[data-intro-board=true][data-phase=draft]>#decision{
+  grid-row:1;grid-template-rows:auto auto auto minmax(min-content,1fr) auto auto;
+  padding-block:3px 6px;row-gap:4px
+ }
+ #layout[data-intro-board=true][data-phase=draft] #squadDock{
+  min-height:0;justify-content:flex-start
+ }
+ #layout[data-intro-board=true][data-phase=draft] #squadDock>#squad{flex:0 0 auto}
+}

@@ -5,7 +5,7 @@ import {TEAM_COLORS} from './browser/render-surface.js?v=2026-12-20-population-r
 import {readArmoryProfile} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-20-population-rate-6122';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
-import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122&screen=1';
+import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122&screen=2';
 import {createGameTelemetry} from './browser/game-telemetry.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-20-population-rate-6122';

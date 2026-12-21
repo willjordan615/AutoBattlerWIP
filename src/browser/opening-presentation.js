@@ -5,6 +5,46 @@ import {portraitBacking} from './portrait-camera.js?v=2026-12-20-population-rate
 import {resizeBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+// Fit the whole selected formation, including the marker and nameplate,
+// into the exposed draft area without moving simulation coordinates.
+export function portraitDraftFrame(units,seat,view,top,bottom,headroom){
+ const team=units.filter(u=>u.owner===seat);
+ if(!team.length||bottom<=top||view.width>view.height)return null;
+ const xs=team.map(u=>u.x),ys=team.map(u=>u.y);
+ const left=Math.min(...xs)-32,right=Math.max(...xs)+32;
+ const high=Math.min(...ys)-58,low=Math.max(...ys)+44;
+ const x=(left+right)/2,y=(high+low)/2;
+ const anchor=((top+bottom)/2-view.top)/view.height;
+ const aspect=view.width/view.height;
+ const width=Math.min(720,(520+headroom)*aspect,
+  Math.max(210,right-left+12,(low-high+8)*view.width/(bottom-top)));
+ const height=width/aspect;
+ return {left:x-width/2,top:y-height*anchor,width,height};
+}
+// Fill only the space beyond an arena edge. Reflect the static floor
+// behind the frame so actors, props and labels are never duplicated.
+function extendDraftFloor(ctx,standees,arena,profile,camera,headroom){
+ const {left,top,width,height}=camera;
+ const xs=[0],ys=[0];
+ if(left<0)xs.push(-1);
+ if(left+width>720)xs.push(1);
+ if(top<-headroom)ys.push(-1);
+ if(top+height>520)ys.push(1);
+ if(xs.length===1&&ys.length===1)return;
+ const s=profile.scale*camera.zoom;
+ ctx.save();
+ ctx.globalCompositeOperation='destination-over';
+ for(const x of xs)for(const y of ys){
+  if(!x&&!y)continue;
+  const dx=x>0?1440:0,dy=y>0?1040:y<0?-2*headroom:0;
+  ctx.setTransform(x?-s:s,0,0,y?-s:s,(dx-left)*s,(dy-top)*s);
+  if(!standees?.terrain?.(ctx,arena,profile.grid,profile.scale)){
+   ctx.fillStyle='#19263a';
+   ctx.fillRect(0,-headroom,720,520+headroom);
+  }
+ }
+ ctx.restore();
+}
 export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimatedServerTime,syncPortraitCamera,currentDraftScout,appearanceFor}){
  let introNames=[],introViewport=null;
  function startIntroViewport(){
@@ -72,10 +112,20 @@ export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimate
   const headroom=standeeActive?ARENA_HEADROOM:0,viewport=updateIntroViewport(MATCH_INTRO_MS,true,headroom,true);
   syncPortraitCamera(null,false,true);standees.setAppearanceSeed(match.seed);
   const {frame,scene,camera:ownCamera}=openingScene(match,localSeat,MATCH_INTRO_MS,{reduced:true,headroom,aspect:viewport.aspect,boardAspect:viewport.boardAspect,backingWidth:canvas.width,scale:profile.scale,saver:profile.qualityFps<=20,formation:openingFormationForMatch(),emoteFor:()=>null,preparation:true});
-  const scout=currentDraftScout(),rect=scout===localSeat?null:preparationBoardCamera(scene,scout,viewport.aspect,viewport.boardAspect,headroom),camera=rect?{...rect,zoom:canvas.width/(profile.scale*rect.width)}:ownCamera;
+  const scout=currentDraftScout();
+  let rect=null;
+  if(viewport.aspect<=1){
+   const roster=$('squad').getBoundingClientRect();
+   const selection=$('draftSelection');
+   const actions=(selection.hidden?$('advance'):selection).getBoundingClientRect();
+   rect=portraitDraftFrame(scene.units,scout,viewport.rect,roster.bottom,actions.top,headroom);
+  }
+  if(!rect&&scout!==localSeat)rect=preparationBoardCamera(scene,scout,viewport.aspect,viewport.boardAspect,headroom);
+  const camera=rect?{...rect,zoom:canvas.width/(profile.scale*rect.width)}:ownCamera;
   drawArena({ctx,profile,standeeActive,standees,battle:scene,COLORS,localSeat,inspected:null,settings:{...settings,reducedMotion:true},camera,showLabels:false,localMarkerOnly:true,animatePieces:false,appearance:appearanceFor,drawEffects:()=>{}});
+  if(rect&&viewport.aspect<=1)extendDraftFloor(ctx,standeeActive?standees:null,scene.arena,profile,camera,headroom);
   drawCourtNames(ctx,scene,camera,profile.scale,introNames,COLORS,viewport.rect.width,frame,localSeat);
-  introViewport.camera=ownCamera;canvas.dataset.scoutSeat=String(scout);canvas.dataset.preparationCamera=JSON.stringify([camera.left,camera.top,camera.width,camera.height]);canvas.dataset.preparationPositions=JSON.stringify(scene.units.map(u=>[u.id,u.x,u.y]));
+  introViewport.camera=scout===localSeat?camera:ownCamera;canvas.dataset.scoutSeat=String(scout);canvas.dataset.preparationCamera=JSON.stringify([camera.left,camera.top,camera.width,camera.height]);canvas.dataset.preparationPositions=JSON.stringify(scene.units.map(u=>[u.id,u.x,u.y]));
  }
  function clearHostBanner(keepBoard=false){const el=$('arenaHostBanner');if(el){el.hidden=true;el.style.opacity='';}if(introViewport&&!keepBoard){const stage=$('arenaSurface');for(const k of ['left','top','width','height','clip'])stage.style.removeProperty('--intro-'+k);for(const k of ['left','width','top'])el?.style.removeProperty('--host-'+k);delete canvas.dataset.openingVisibleRect;delete canvas.dataset.scoutSeat;introViewport=null;}for(const key of ['openingProgress','openingSeat','openingIndex','openingSummoned','openingCamera','openingEmote','openingMotion','openingPositions'])delete canvas.dataset[key];}
  function showHostBanner(host){
