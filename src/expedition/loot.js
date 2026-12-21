@@ -1,0 +1,80 @@
+import {randomStream,W} from './world.js?v=houses1';
+import {deploy} from './travel.js?v=brush1';
+
+const key='rabble.expedition.crowns.v1';
+const relics=['Sunstone seal','Ivory rook','Amber scarab','Silver astrolabe','Gilded locket','Glass rose','Moon dial','Jade fox','Royal signet'];
+const extras=[
+ {name:'Health potion',value:15,kind:'potion'},
+ {name:'Health potion',value:15,kind:'potion'},
+ {name:'Iron gauntlets',value:35,kind:'damage'},
+ {name:'Wayfarer boots',value:35,kind:'speed'}
+];
+function shuffled(items,rand){
+ const result=items.slice();
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(rand()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
+export function pack(world){
+ const rand=randomStream(world.seed^0x10ad),names=shuffled(relics,rand);
+ const caches=new Map();
+ shuffled(world.rooms,rand).forEach((room,i)=>{
+  const items=[{name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+  if(extras[i])items.push(extras[i]);
+  caches.set(room.id,{center:deploy(room.id-W),items});
+ });
+ return {caches,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+}
+export function collect(bag,battle,room){
+ const cache=bag.caches.get(room.id);
+ if(!cache||bag.result)return;
+ const alive=battle.team.filter(u=>u.hp>0);
+ if(!alive.some(u=>Math.hypot(u.x-cache.center.x,u.y-cache.center.y)<100))return;
+ bag.caches.delete(room.id);
+ for(const item of cache.items){
+  bag.items.push(item);
+  bag.value+=item.value;
+  if(item.kind==='potion')bag.potions++;
+  if(item.kind==='damage'||item.kind==='speed'){
+   for(const u of alive){
+    const mods={...u.chassis.mods};
+    mods[item.kind]++;
+    u.chassis={...u.chassis,mods};
+   }
+  }
+ }
+ return cache.items;
+}
+// Run before the shared simulation tick. Only remove passives granted here.
+export function updatePotions(bag,battle){
+ const time=battle.state.time;
+ if(time<bag.until)return;
+ for(const u of bag.temporary)u.chassis.passives=u.chassis.passives.filter(p=>p!=='regen');
+ bag.temporary.length=0;
+ if(!bag.potions)return;
+ const eligible=battle.team.filter(u=>u.hp>0&&!u.chassis.passives.includes('regen'));
+ if(!eligible.some(u=>u.hp<=u.maxHp*.8))return;
+ bag.potions--;bag.until=time+10;
+ for(const u of eligible){
+  u.chassis={...u.chassis,passives:[...u.chassis.passives,'regen']};
+  bag.temporary.push(u);
+ }
+}
+export function balance(storage){
+ try{
+  const n=Number((storage??globalThis.localStorage).getItem(key));
+  return Number.isSafeInteger(n)&&n>=0?n:0;
+ }catch{return null;}
+}
+export function settle(bag,extracted,storage){
+ if(bag.result)return bag.result;
+ const earned=extracted?bag.value:0;
+ let total=balance(storage);
+ if(earned&&total!==null){
+  try{(storage??globalThis.localStorage).setItem(key,String(total+earned));total+=earned;}
+  catch{total=null;}
+ }
+ return bag.result={extracted,earned,total};
+}

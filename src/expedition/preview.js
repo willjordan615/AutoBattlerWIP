@@ -1,3 +1,6 @@
+import {pack,collect,updatePotions,settle} from './loot.js?v=loot1';
+import {showLoot} from './loot-panel.js?v=loot1';
+let bag;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
@@ -143,6 +146,7 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract||(!!room&&!leaving);
 }
 function reset(){
+ fillPlaces();bag=pack(world);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
@@ -157,7 +161,7 @@ function issue(id,extract=false){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
   needsReset=true;zoom.value=100;last=performance.now();timer=requestAnimationFrame(frame);
-  say('Deployed. Slide left to Map to mark your first POI.');controls();draw();return;
+  say('Enter buildings for loot. Extract at Crown Gate to bank Crowns.');controls();draw();return;
  }
  const point={goal:id,extract,name:site?.name||'marked ground'};
  if(extract)pending.length=0;
@@ -178,15 +182,25 @@ function frame(now){
  catch(error){finished=true;report('Playback stopped',error);controls();}
 }
 function advance(now){
- if(document.hidden||lost){last=now;timer=requestAnimationFrame(frame);return;}
+ if(document.hidden||lost||$('inventory').open){last=now;timer=requestAnimationFrame(frame);return;}
  bank+=Math.min(.08,Math.max(0,(now-last)/1000))*(battle.engaged?1:pace);last=now;
  while(bank>=STEP&&!finished){
   bank-=STEP;
+  updatePotions(bag,battle);
   const dead=stepBattle(battle);
   if(!needsReset){
    try{live.capture(battle.state,dead);}catch(error){fallback(error);}
   }
-  if(battle.live.finished){finished=true;say('Squad defeated. Reset to deploy again.');break;}
+  if(battle.live.finished){finished=true;settle(bag,false);say('Squad defeated. Haul lost. Reset to deploy again.');break;}
+  if(room&&!leaving){
+   const finds=collect(bag,battle,room);
+   if(finds){
+    $('pack').textContent='Loot · '+bag.value;
+    say(finds.map(i=>i.name+' +'+i.value).join(' · '));
+    const option=Array.from($('places').options).find(o=>o.value===String(room.id));
+    if(option)option.textContent=room.name+' · searched';
+   }
+  }
   const goals=battle.state.exploration.goals;
   if(room&&leaving&&living().every(u=>distance(u,goals[u.id])<45)){
    room=null;leaving=false;say('Back outside. Choose another rally point.');
@@ -194,23 +208,28 @@ function advance(now){
   if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
    if(pending.length){begin(pending.shift());continue;}
    finished=order.extract;order=null;
+   if(finished)settle(bag,true);
    say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to move the squad inside.':'Holding the rally point.');
   }
   if(battle.engaged)bank=Math.min(bank,STEP);
  }
  controls();draw();
+ if(finished&&bag.result)showLoot(bag,battle.state.time);
  if(!finished)timer=requestAnimationFrame(frame);
 }
 function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();
+ history.replaceState(null,'','?seed='+seed);reset();
+}
+function fillPlaces(){
  $('places').replaceChildren(new Option('Landmark',''));
  for(const s of [...world.sites,...world.cottages])$('places').add(new Option(s.name+' · '+(world.rooms.includes(s)?'enterable':s.kind),String(s.id)));
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
- history.replaceState(null,'','?seed='+seed);reset();
 }
 function start(){
+ $('pack').onclick=()=>showLoot(bag,battle?.state.time??0);
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
   for(const node of [canvas,$('health').parentElement,$('status').parentElement])resize.observe(node);
@@ -254,7 +273,7 @@ function start(){
    const scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
   }else leaving=true;
   assignPoint(battle,leaving?room.id:room.id-W);
-  say(leaving?'Regrouping outside.':'Squad entering '+room.name+'.');controls();
+  say(leaving?'Regrouping outside.':bag.caches.has(room.id)?'Searching '+room.name+'.':room.name+' already searched.');controls();
  };
  $('reset').onclick=reset;
  $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'×';};
