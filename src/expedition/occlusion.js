@@ -109,14 +109,14 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
  g.save();g.globalCompositeOperation='destination-out';
  for(const a of actors){
   if(a.owner!==0)continue;
-  const x=Math.round((a.x-left)*z),y=Math.round((a.y-top)*z)-40;
+  const x=Math.round((a.x-left)*z),y=Math.round((a.y-top-2)*z);
   if(x<-112||x>832||y<-128||y>1088)continue;
   if(!retained){
    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.12;
    ctx.drawImage(layer,0,0);ctx.restore();
    retained=true;
   }
-  g.drawImage(mask,x-112,y-128);
+  g.drawImage(mask,x-5.6*z,y-6.4*z,11.2*z,12.8*z);
  }
  g.restore();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(layer,0,0);ctx.restore();
 }

@@ -34,8 +34,11 @@ export function advanceZoomProgress(current,target,elapsedMs){
  const next=target+(current-target)*Math.exp(-Math.max(0,elapsedMs)/115);
  return Math.abs(next-target)<.001?target:next;
 }
+export function worldZoomScale(fit,progress){
+ return fit**(1-Math.max(0,Math.min(1,progress)));
+}
 export function interpolatedWorldCamera({width,height,headroom=0,partyX,partyY,progress}){
- const t=Math.max(0,Math.min(1,progress)),fit=Math.min(720/width,(520+headroom)/(height+headroom)),zoom=fit**(1-t);
+ const t=Math.max(0,Math.min(1,progress)),fit=Math.min(720/width,(520+headroom)/(height+headroom)),zoom=worldZoomScale(fit,t);
  const vw=720/zoom,vh=(520+headroom)/zoom;
  const centerX=width/2+(partyX-width/2)*t,centerY=height/2+(partyY-headroom/2-height/2)*t;
  const left=vw>=width?(width-vw)/2:Math.max(0,Math.min(width-vw,centerX-vw/2));
@@ -98,3 +101,4 @@ export function drawOverviewTokens(ctx,battle,{camera,scale=1,headroom=0,colors,
  }
  ctx.restore();return count;
 }
+

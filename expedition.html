@@ -22,7 +22,9 @@ button,a,input,select{
  font:bold 14px Georgia,serif;text-decoration:none;white-space:nowrap;touch-action:manipulation;cursor:pointer
 }
 input,select{display:block;width:100%;background:#29180f;font:16px system-ui}
-input{appearance:textfield;padding:0 3px}
+input[type=number]{appearance:textfield;padding:0 3px}
+#worldZoom{appearance:auto;accent-color:#e7b860;width:100%;touch-action:pan-y;margin:0;padding:0;background:none;box-shadow:none;border:0}
+.zoom{font:bold 13px Georgia,serif;color:#ffe2a1}
 input::-webkit-inner-spin-button{appearance:none}
 label{display:flex;align-items:center;gap:4px;color:#e5bd83;font-size:12px}
 button:disabled,select:disabled{color:#c4ac8c;border-color:#735235;background:#382519;cursor:default}
@@ -43,7 +45,7 @@ footer{display:grid;gap:5px;background:linear-gradient(#211107b8,#21110790),url(
 #health{text-transform:capitalize}
 #cover{color:#fff0d9;text-align:right}
 #status{margin:0;height:2.4em;line-height:1.2;font-size:13px;overflow:auto;overflow-wrap:anywhere;text-shadow:0 1px 2px #100900}
-nav{grid-template-columns:1.2fr 1.3fr 1fr 1fr}
+nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #travel:enabled{color:white;background:#19665a;border-color:#7cd7ae}
 .orders{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(max-width:370px),(max-height:600px){
@@ -61,7 +63,7 @@ nav{grid-template-columns:1.2fr 1.3fr 1fr 1fr}
  #status{height:3.6em}
 }
 @media(orientation:landscape) and (max-height:390px){
- nav{grid-template-columns:1.2fr 1.3fr 1fr 1fr}
+ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  .orders{grid-template-columns:minmax(0,1fr) auto auto auto}
  footer{gap:4px}
 }
@@ -79,12 +81,12 @@ nav{grid-template-columns:1.2fr 1.3fr 1fr 1fr}
 <footer>
 <div class="readout"><span id="health"></span><span id="cover"></span></div>
 <p id="status" role="status">Preparing terrain…</p>
-<nav><button id="zoom">Follow</button><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
+<nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <div class="orders">
 <select id="places" aria-label="Choose a landmark"><option value="">Landmark</option></select>
 <button id="undo" disabled>Undo POI</button><button id="enter" disabled>Enter</button><button id="pace" aria-label="Change playback speed">1×</button>
 </div>
 </footer>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=fit1"></script>
+<script type="module" src="./src/expedition/preview.js?v=zoom1"></script>
 </body></html>
