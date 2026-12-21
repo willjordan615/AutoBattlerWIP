@@ -91,6 +91,37 @@ function terrainGraph(arena,r){
  entry.radii.set(r,graph);
  return graph;
 }
+// A large, unweighted map can reuse the same exact graph with only the
+// obstacles that cut the proposed path. Every leg must pass full-map
+// clearance. If another obstacle cuts a detour, include it and solve again.
+function mapPath(start,end,arena,r,options){
+ const walls=terrainLayer(arena,'voluntary'),included=new Set();
+ let path=[end];
+ for(let pass=0;pass<16;pass++){
+  const before=included.size;
+  let a=start;
+  for(const b of path){
+   for(const wall of walls){
+    if(included.has(wall))continue;
+    if(Math.max(a.x,b.x)<wall.x-r||Math.min(a.x,b.x)>wall.x+wall.w+r||
+       Math.max(a.y,b.y)<wall.y-r||Math.min(a.y,b.y)>wall.y+wall.h+r)continue;
+    if(!physicalLineClear(a,b,{obstacles:[wall]},r))included.add(wall);
+   }
+   a=b;
+  }
+  if(included.size===before){
+   a=start;
+   for(const b of path){
+    if(!physicalLineClear(a,b,arena,r,true))return null;
+    a=b;
+   }
+   return path;
+  }
+  path=navigationPath(start,end,{bounds:arena.bounds,obstacles:walls.filter(o=>included.has(o)),navigationMode:'exact'},r,options);
+  if(!path)return null;
+ }
+ return navigationPath(start,end,{...arena,partitionNavigation:false},r,options);
+}
 // Deterministic Dijkstra on a cached visibility graph. Moving actors stay
 // in local steering. Numeric fifth argument retains the first-edge penalty;
 // object form supplies an explicit terrain damage preference.
@@ -99,6 +130,8 @@ export function navigationPath(start,end,arena,r,options=0){
  const damageWeight=typeof options==='number'?2:options.damageWeight??2;
  if(!Number.isFinite(viaPenalty)||viaPenalty<0||!Number.isFinite(damageWeight)||damageWeight<0)throw new RangeError('Invalid navigation cost');
  if(!arena.terrain?.length&&arena.navigationMode!=='exact'&&(clearLine(start,end,arena,r)||physicalLineClear(start,end,arena,r)))return [end];
+ if(arena.partitionNavigation&&(!arena.terrain?.length||!terrainLayer(arena,'regions').some(o=>o.damagePerSecond||o.speedMultiplier!==1)))
+  return mapPath(start,end,arena,r,options);
  const graph=terrainGraph(arena,r);
  const {nodes:corners,links,legal,cost,staticCost,weighted,obstacles,tagged}=graph;
  if(tagged&&(!inBounds(start,r,arena)||!inBounds(end,r,arena)||
@@ -209,3 +242,4 @@ export function steerAroundAllies(state,u,desired,step){
  if(score>bestScore){bestScore=score;best=dir}
  }return best
 }
+

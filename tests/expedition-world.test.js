@@ -31,43 +31,38 @@ test('change goal from open country with no road dependencies',()=>{
  const i=steer(w,field(w,gate),start,gate);
  assert.equal(steer(w,field(w,start),i,start),start);
 });
-import {landscape,deploy,rally,advance,scale,formation} from '../src/expedition/travel.js';
-import {physicalLineClear} from '../src/engine/navigation.js';
-import {CHASSIS} from '../src/engine/config.js';
-test('continuous formation clears terrain, including redirects and crossings',()=>{
- for(let seed=0;seed<50;seed++){
-  const w=generateWorld(seed),arena=landscape(w),s=deploy(w.sites[0].id);
-  for(const [n,site] of w.sites.slice(1).entries()){
-   const order=rally(w,s,site.id);
-   for(let k=0;k<1500;k++){
-    const old={...s},done=advance(w,arena,s,order,1.7);
-    for(const f of formation){
-     const at=p=>({x:p.x+scale*f.dx,y:p.y+scale*f.dy});
-     assert(physicalLineClear(at(old),at(s),arena,CHASSIS[f.type].radius),String(seed));
-    }
-    if(done||n===0&&k===7)break;
-    assert(k<1499);
+import {landscape,deploy,scale} from '../src/expedition/travel.js';
+import {physicalLineClear,navigationPath} from '../src/engine/navigation.js';
+test('engine paths to extraction clear walls at individual fighter radii',()=>{
+ for(const seed of [617,42,103]){
+  const w=generateWorld(seed),arena=landscape(w),goal=deploy(w.sites.at(-1).id);
+  for(const radius of [14,18]){
+   let from=deploy(w.sites[0].id);
+   const path=navigationPath(from,goal,arena,radius);
+   assert(path?.length);
+   for(const next of path){
+    assert(physicalLineClear(from,next,arena,radius));
+    from=next;
    }
-   if(n!==0)assert.equal(s.id,site.id);
+   assert(Math.hypot(from.x-goal.x,from.y-goal.y)<1);
   }
  }
 });
-
 import {clearLine,projectileLine} from '../src/engine/geometry.js';
-import {concealed,sentries,spotted,memberPosition} from '../src/expedition/cover.js';
+import {concealed,spotted} from '../src/expedition/cover.js';
 test('wheat blocks sight only, with close contacts limited to the same patch',()=>{
  for(let seed=0;seed<40;seed++){
   const w=generateWorld(seed),arena=landscape(w);
   assert.equal(w.fields.length,6);
-  const f=w.fields[0],s=deploy(f.id),enemy=sentries(w)[0];
+  const f=w.fields[0],s=deploy(f.id),enemy={...s,x:s.x+120,hp:1},party=[{...s,hp:1}];
   const a={x:(f.x+3)*scale,y:s.y},b={x:(f.x+55)*scale,y:s.y};
   assert(!clearLine(a,b,arena));
   assert(projectileLine(a,b,arena));
   assert(physicalLineClear(a,b,arena,15));
-  assert.equal(concealed(arena,s),3);
-  assert(spotted(arena,s,enemy));
-  assert(!spotted(arena,s,{...enemy,x:a.x}));
-  assert(!spotted(arena,deploy(w.sites[0].id),enemy));
+  assert.equal(concealed(arena,party),1);
+  assert(spotted(arena,party,enemy));
+  assert(!spotted(arena,party,{...enemy,x:a.x}));
+  assert(!spotted(arena,[{...deploy(w.sites[0].id),hp:1}],enemy));
  }
 });
 test('building doors admit a scout while walls block sight and movement',()=>{
@@ -75,8 +70,8 @@ test('building doors admit a scout while walls block sight and movement',()=>{
   const w=generateWorld(seed),arena=landscape(w);
   assert.equal(w.rooms.length,4);
   for(const room of w.rooms){
-   const s=deploy(room.id),f=formation[1],a=memberPosition(s,f);
-   const inside=memberPosition({...s,inside:1},f);
+   const s=deploy(room.id),a={...s,y:s.y-80};
+   const inside={...s,y:s.y-480};
    assert(physicalLineClear(a,inside,arena,15));
    const outside={x:inside.x+230,y:inside.y};
    assert(!clearLine(inside,outside,arena));

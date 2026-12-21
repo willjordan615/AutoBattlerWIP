@@ -7,6 +7,7 @@ import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {navigationPath,physicalLineClear} from './navigation.js?v=engine-360-r16';
 import {startAttack,advanceAttack,attackMovementMultiplier} from './combat.js?v=engine-360-r16';
 import {advanceFollowthrough} from './followthrough.js?v=engine-360-r16';
+import {moveTowardGoal} from "./goal-navigation.js?v=engine-360-r16";
 
 export const isShambler=u=>u.chassis.aiPolicy==='shambler';
 export function shamblerTarget(state,u,enemies){
@@ -25,7 +26,7 @@ const physicalArenas=new WeakMap();
 function physicalArena(arena){
  const old=physicalArenas.get(arena);
  if(old&&old.terrain===arena.terrain&&old.obstacles===arena.obstacles&&old.bounds===arena.bounds)return old.view;
- const view={obstacles:terrainLayer(arena,'movement'),navigationMode:'exact',bounds:arena.bounds};
+ const view={obstacles:terrainLayer(arena,'movement'),navigationMode:'exact',partitionNavigation:arena.partitionNavigation,bounds:arena.bounds};
  physicalArenas.set(arena,{terrain:arena.terrain,obstacles:arena.obstacles,bounds:arena.bounds,view});
  return view;
 }
@@ -62,6 +63,11 @@ function pursuit(state,u,target,st,dt){
 export function stepShambler(state,u,st,enemies,dt,attacks){
  const target=shamblerTarget(state,u,enemies);
  u.focus=target?.id??null;u.holdingPosition=false;
+ if(state.exploration?.patrols&&u.attack?.phase==='windup'&&!enemies.some(e=>e.id===u.attack.targetId&&e.hp>0))u.attack=null;
+ const patrol=state.exploration?.patrols?.[u.id];
+ if(!target&&patrol&&!u.attack){
+  u.moveTarget=null;moveTowardGoal(state,u,patrol,st.speed,dt);u.moveDecision=u.move;return;
+ }
  if(target&&!u.attack){
   const angle=Math.atan2(target.y-u.y,target.x-u.x);
   const delta=Math.atan2(Math.sin(angle-u.facing),Math.cos(angle-u.facing));
@@ -78,3 +84,4 @@ export function stepShambler(state,u,st,enemies,dt,attacks){
  }
  if(u.attack)advanceAttack(state,u,target,st,dt,attacks);
 }
+

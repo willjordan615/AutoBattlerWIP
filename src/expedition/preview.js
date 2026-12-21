@@ -1,137 +1,104 @@
 import {generateWorld,open,W,H} from './world.js?v=harvest1';
 import {paint,X,Y} from './map.js?v=harvest1';
-import {scale,landscape,deploy,rally,advance} from './travel.js?v=engine1';
-import {makeParty,prepareCountry,renderCountry} from './countryside.js?v=engine1';
-import {concealed,sentries,spotted} from './cover.js?v=engine1';
-import {encounter,stepBattle} from './undead.js?v=engine1';
-import {STEP} from '../engine/config.js?v=engine-360-r16';
-let battle,last=0,bank=0;
-const harvest=new Image();
-const party=makeParty(),detail=new Image();
-let arena,country,pace=8;
+import {scale,landscape,deploy} from './travel.js?v=world2';
+import {prepareCountry} from './countryside.js?v=world2';
+import {concealed,spotted} from './cover.js?v=world2';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=world2';
+import {createLiveView} from './live-view.js?v=world2';
+import {STEP,distance} from '../simulation.js?v=engine-360-r16';
+
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
-const ground=canvas.cloneNode(),art=new Image();
-let world,squad,order,timer,follow,finished,view;
+const ground=canvas.cloneNode(),live=createLiveView(g);
+const art=new Image(),detail=new Image(),harvest=new Image();
+let world,arena,country,battle,order,room,scout,leaving,follow,finished,watch;
+let last=0,bank=0,timer=0,pace=1;
 const say=text=>{$('status').textContent=text;};
+const living=()=>battle.team.filter(u=>u.hp>0);
 function draw(){
- const contacts=squad?battle.guards.filter(t=>spotted(arena,squad,t)):[];
- const count=squad?concealed(arena,squad):0;
- const focus=contacts.find(t=>t.focus!=null);
- const label=focus?'Undead targeting '+battle.team[focus.focus].type:contacts.length?'Undead nearby!':count?count+' in cover':'';
- const health=squad?battle.team.map(u=>u.type+' '+Math.ceil(u.hp)).join(' · '):'';
- if($('health').textContent!==health)$('health').textContent=health;
+ if(!battle){g.drawImage(ground,0,0);return;}
+ const team=living(),state=battle.state;
+ const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
+ const count=concealed(arena,team);
+ const label=contacts.length?contacts.length+' undead in sight':count?count+' in cover':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
- const z=follow?12:1;
- const lead=battle?.team.find(u=>u.hp>0&&u.focus!=null);
- const left=follow?Math.max(0,Math.min(720-720/z,(lead??squad).x/scale-360/z)):0;
- const top=follow?Math.max(0,Math.min(960-960/z,(lead??squad).y/scale-564/z)):0;
- view={z,left,top};
- if(follow){
-  renderCountry(g,view,country,detail,party,squad,!!order,order?.goal,contacts,battle.state.projectiles);
+ const health=battle.team.map(u=>u.type+' '+Math.ceil(u.hp)).join(' · ');
+ if($('health').textContent!==health)$('health').textContent=health;
+ if(follow&&team.length){
+  const lead=team.find(u=>u.id===watch)??team.find(u=>u.focus!=null)??team[0];
+  const z=20;
+  const left=Math.max(0,Math.min(720-720/z,lead.x/scale-360/z));
+  const top=Math.max(0,Math.min(960-960/z,lead.y/scale-540/z));
+  live.draw({z,left,top},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
   return;
  }
- g.drawImage(ground,left,top,720/z,960/z,0,0,720,960);
- function circle(x,y,r,color){
-  g.beginPath();g.arc((x-left)*z,(y-top)*z,r,0,Math.PI*2);
-  g.fillStyle=color;g.fill();g.lineWidth=4;g.strokeStyle='#352317';g.stroke();
+ g.drawImage(ground,0,0);
+ function dot(x,y,r,color){
+  g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=color;g.fill();
+  g.lineWidth=3;g.strokeStyle='#352317';g.stroke();
  }
- for(const t of contacts)circle(t.x/scale,t.y/scale,12,"#bd3c22");
- if(order)circle(X(order.goal),Y(order.goal),22,'#ffe366ad');
- if(squad){
-  circle(squad.x/scale,squad.y/scale,17,'#266999');
-  for(const u of battle.team)if(u.hp>0){
-   g.fillStyle='#ffedb1';g.beginPath();g.arc(u.x/scale,u.y/scale,4,0,7);g.fill();
-  }
- }
+ if(order)dot(X(order.goal),Y(order.goal),20,'#ffe366ad');
+ for(const t of contacts)dot(t.x/scale,t.y/scale,8,'#bd3c22');
+ for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
 }
 function doorway(){
- return squad&&world.rooms.find(r=>X(r.id)*scale===squad.x&&Y(r.id)*scale===squad.y);
+ return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
 }
-function scout(){
- const room=doorway();
- if(!room||order||squad.scouting||!squad.fighters.bruiser.hp)return;
- const entering=squad.room==null;
- squad.room=room.id;squad.scouting=true;follow=true;
- squad.entering=entering;
- say(entering?'Bruiser entering '+room.name+'. The others stand guard.':'Regrouping outside.');
- refresh();wake();
-}
-function refresh(){
- $('enter').disabled=!doorway()||finished||!!order||!!squad?.scouting||!squad.fighters.bruiser.hp;
- $('enter').textContent=squad?.room!=null?'Leave':'Enter';
+function controls(){
+ $('enter').disabled=finished||(!room&&!doorway());
+ $('enter').textContent=room?'Leave':'Enter';
  $('zoom').textContent=follow?'Tac map':'Follow';
- $('zoom').disabled=!squad;
+ $('zoom').disabled=!battle||finished;
  $('hold').disabled=!order;
- $('places').disabled=finished;
- $('travel').disabled=!squad||finished||!!order?.extract||squad.room!=null;
- draw();
+ $('places').disabled=finished||!!room;
+ $('travel').disabled=!battle||finished||!!order?.extract||!!room;
 }
 function reset(){
- cancelAnimationFrame(timer);timer=bank=0;battle=squad=order=null;country.guards=sentries(world);finished=follow=false;
- say('Choose a blue watch post to deploy. Crown Gate is the shared extraction point.');
- $('places').value='';refresh();
+ cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
+ finished=follow=false;
+ $('health').textContent=$('cover').textContent='';
+ say('Choose a watch post to deploy your menu squad.');
+ $('places').value='';controls();draw();
 }
-function wake(){
- if(timer||finished)return;
- last=performance.now();timer=requestAnimationFrame(frame);
+function issue(id,extract=false){
+ if(finished||room||!open(world,id))return;
+ const site=world.sites.find(s=>s.id===id);
+ if(!battle){
+  if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
+  battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
+  live.reset(battle);follow=true;last=performance.now();timer=requestAnimationFrame(frame);
+  const nearest=world.sites.filter(s=>s.kind==='poi').sort((a,b)=>
+   distance(deploy(a.id),deploy(id))-distance(deploy(b.id),deploy(id)))[0];
+  issue(nearest.id);return;
+ }
+ order={goal:id,extract};assignPoint(battle,id);
+ say((extract?'Extracting at Crown Gate':'Rallying at '+(site?.name||'marked ground'))+'. Tap a fighter to follow.');
+ controls();draw();
 }
 function frame(now){
- timer=0;
+ if(document.hidden){last=now;timer=requestAnimationFrame(frame);return;}
  bank+=Math.min(.08,Math.max(0,(now-last)/1000))*(battle.engaged?1:pace);last=now;
- let active=true,changed=false;
- while(bank>=STEP){
+ while(bank>=STEP&&!finished){
   bank-=STEP;
-  if(squad.scouting&&!battle.engaged){
-   const sign=squad.entering?1:-1;
-   squad.inside=Math.min(1,Math.max(0,(squad.inside||0)+sign*STEP*48/(16*scale)));
-   squad.distance+=STEP*48;
-   if(squad.inside===Number(squad.entering)&&!(battle.lag>3)){
-    squad.scouting=false;changed=true;
-    if(!squad.entering)squad.room=null;
-    say(squad.entering?'Inside '+doorway().name+'. Choose Leave to regroup.':'Squad regrouped. Tap to rally.');
-   }
+  const dead=stepBattle(battle);
+  live.capture(battle.state,dead);
+  if(battle.live.finished){finished=true;say('Squad defeated. Reset to deploy again.');break;}
+  const goals=battle.state.exploration.goals;
+  if(room&&(!scout.hp||leaving&&distance(scout,goals[scout.id])<=5)){
+   room=scout=watch=null;say('Back outside. Choose another rally point.');
   }
-  if(order&&!battle.engaged&&!(battle.lag>40)&&!order.reached)
-   order.reached=advance(world,arena,squad,order,STEP);
-  active=stepBattle(battle,squad);
-  if(order?.reached&&!active&&battle.team.some(u=>u.hp>0)){
-   finished=order.extract;order=null;changed=true;
-   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()&&squad.fighters.bruiser.hp?'Choose Enter to send in your Bruiser.':'Holding position. Tap to rally or choose Extract.');
-   if(finished)break;
+  if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
+   finished=order.extract;order=null;
+   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to scout.':'Holding the rally point.');
   }
-  if(squad.room!=null&&!squad.fighters.bruiser.hp){
-   squad.scouting=false;squad.room=null;changed=true;
-  }
-  if(!battle.team.some(u=>u.hp>0)){
-   order=null;finished=changed=true;say('Squad defeated. Reset to deploy again.');break;
-  }
+  if(battle.engaged)bank=Math.min(bank,STEP);
  }
- if(changed)refresh();else draw();
- if(!finished&&(active||order||squad.scouting))timer=requestAnimationFrame(frame);
- else bank=0;
-}
-function command(id,extract=false){
- if(finished)return;
- if(squad?.room!=null){say('Choose Leave before moving the squad.');return;}
- const site=world.sites.find(s=>s.id===id);
- if(!squad){
-  if(site?.kind!=='start'){say('Deploy at Westwatch, Eastwatch or Southwatch first.');return;}
-  squad=deploy(id);battle=encounter(arena,squad,country.guards,world.seed);follow=true;wake();
-  say('Tap open ground to rally. Use Tac map to give distant orders.');
- }else{
-  if(!open(world,id)){say('Blocked terrain. Choose nearby open ground.');return;}
-  order={...rally(world,squad,id),extract};
-  say(extract?'Moving to Crown Gate for extraction. Tap elsewhere to cancel.':
-   'Rallying '+(site?'at '+site.name:'in the field')+'. Tap another point to redirect.');
-  wake();
- }
- refresh();
+ controls();draw();
+ if(!finished)timer=requestAnimationFrame(frame);
 }
 function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
- country=prepareCountry(world,art,country?.base??canvas.cloneNode());
- country.harvest=harvest;
+ country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;
  paint(ground.getContext('2d'),world,art);
  $('places').replaceChildren(new Option('Choose a landmark',''));
  for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
@@ -141,22 +108,33 @@ function load(seed){
 function start(){
  load(Number(new URLSearchParams(location.search).get('seed')??617)>>>0);
  canvas.onclick=e=>{
+  if(finished)return;
   const b=canvas.getBoundingClientRect();
-  const x=view.left+(e.clientX-b.left)*720/b.width/view.z;
-  const y=view.top+(e.clientY-b.top)*960/b.height/view.z;
-  const site=!follow&&world.sites.find(s=>Math.abs(X(s.id)-x)<(squad?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(squad?6:34));
-  if(x>=0&&x<720&&y>=0&&y<960)command(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
+  const x=(e.clientX-b.left)*720/b.width,y=(e.clientY-b.top)*960/b.height;
+  if(follow){
+   const team=living();watch=team[(team.findIndex(u=>u.id===watch)+1)%team.length]?.id;return;
+  }
+  const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
+  if(unit){watch=unit.id;follow=true;controls();draw();return;}
+  const site=world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
+  if(x>=0&&x<720&&y>=0&&y<960)issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
- $('places').onchange=e=>{if(e.target.value)command(Number(e.target.value));e.target.value='';};
- $('zoom').onclick=()=>{follow=!follow;refresh();};
- $('enter').onclick=scout;
+ $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
+ $('zoom').onclick=()=>{follow=!follow;controls();draw();};
+ $('enter').onclick=()=>{
+  if(!room){
+   room=doorway();if(!room)return;
+   const p=deploy(room.id);
+   scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;follow=true;leaving=false;
+  }else leaving=true;
+  const p=deploy(room.id);
+  battle.state.exploration.goals[scout.id]={x:p.x,y:p.y-(leaving?0:400)};
+  say(leaving?'Regrouping outside.':'Scouting '+room.name+'.');controls();
+ };
  $('reset').onclick=reset;
- $('pace').onclick=()=>{
-  pace=pace===8?1:pace===1?4:8;
-  $('pace').textContent=pace+'× speed';
- };
- $('hold').onclick=()=>{order=null;say('Holding position. Tap to rally.');refresh();};
- $('travel').onclick=()=>command(world.sites.find(s=>s.kind==='exit').id,true);
+ $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'× speed';};
+ $('hold').onclick=()=>{order=null;assignPoint(battle,null);say('Holding position. Combat remains active.');controls();};
+ $('travel').onclick=()=>issue(world.sites.find(s=>s.kind==='exit').id,true);
  $('load').onclick=()=>{if($('seed').value&&$('seed').reportValidity())load(Number($('seed').value));};
  $('new').onclick=()=>load(Math.floor(Math.random()*4294967296));
 }
@@ -164,5 +142,5 @@ function loadArt(image,src){
  return new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src;});
 }
 Promise.all([loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
- loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),party.prepare()])
+ loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),live.prepare()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

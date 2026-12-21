@@ -81,18 +81,20 @@ function mook(type,d=menuDifficulty(0)){
  if(type==='ranged')c.mods.range=-5;
  return c;
 }
-export function createMenuEncounter(squad,seed=1,outfit=null){
+export function createMenuEncounter(squad,seed=1,outfit=null,world=null){
  const random=rng(seed),heroes=menuSquad(squad);
  const players=[{name:'Your squad',hp:100,squad:heroes},{name:'Challengers',hp:100,squad:[mook('bruiser')]}];
- const battle=spawn(players,ARENAS[0],seed,1),terrain=createMenuTerrain(battle);
+ const battle=spawn(players,ARENAS[0],seed,1),terrain=world?null:createMenuTerrain(battle);
+ if(world)battle.arena=world.arena;
  battle.units=battle.units.filter(u=>u.owner===0);
  for(const [i,u] of battle.units.entries()){
   u.x=360+(i-(heroes.length-1)/2)*64;u.y=270;
+  if(world)Object.assign(u,world.starts[i]);
   bound(u,battle.arena);
   const fit=outfitForChassis(outfit,u.type);if(fit)u.menuOutfitOverride=fit;
  }
  const retired=new Map();let nextSpawn=0,finishedAt=null,kills=0;
- function addEnemy(openingIndex=null){
+ function addEnemy(openingIndex=null,point=null){
   const opening=openingIndex!==null;
   const difficulty=menuDifficulty(battle.time);
   if(battle.units.filter(u=>u.owner===1&&u.hp>0).length>=difficulty.cap)return false;
@@ -100,11 +102,20 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
    !battle.units.some(u=>u.id===id)&&!(retired.get(id)>battle.time)&&
    !battle.projectiles.some(p=>p.source?.id===id||p.targetId===id));
   if(slot===undefined)return false;
-  const type=!opening&&random()<(battle.time<60?.08:.22)?'ranged':random()<.55?'bruiser':'rogue',chassis=mook(type,difficulty);
+  const type=point?.type??(!opening&&random()<(battle.time<60?.08:.22)?'ranged':random()<.55?'bruiser':'rogue'),chassis=mook(type,difficulty);
   // Reuse the ordinary unit initializer rather than duplicating engine fields.
   const enemy=spawn([{name:'You',hp:100,squad:[makeChassis('bruiser')]},
-   {name:'Challengers',hp:100,squad:[chassis]}],battle.arena,Math.floor(random()*0x100000000),1).units[1];
+   {name:'Challengers',hp:100,squad:[chassis]}],world?ARENAS[0]:battle.arena,Math.floor(random()*0x100000000),1).units[1];
   enemy.id=slot;enemy.bodyModOverride=MENU_ENEMY_BODY;
+  if(world){
+   if(!point)return false;
+   enemy.x=point.x;enemy.y=point.y;bound(enemy,battle.arena);
+   if(Math.hypot(enemy.x-point.x,enemy.y-point.y)>.01)return false;
+   enemy.bodyModOverride=point.bodyMod||MENU_ENEMY_BODY;
+   enemy.menuSpawnTime=battle.time;
+   battle.units.push(enemy);
+   return enemy;
+  }
   // Leave visible approach space around every hero, including after boundary clamping.
   const allies=battle.units.filter(u=>u.owner===0&&u.hp>0);
   if(!allies.length)return false;
@@ -127,13 +138,13 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   enemy.menuSpawnTime=battle.time;
   battle.units.push(enemy);return true;
  }
- for(let i=0;i<MENU_OPENING_ENEMIES;i++)addEnemy(i);
+ if(!world)for(let i=0;i<MENU_OPENING_ENEMIES;i++)addEnemy(i);
  nextSpawn=menuDifficulty(0).interval;
  function step({holdSpawns=false}={}){
   if(finishedAt!==null){battle.time+=STEP;battle.tick++;battle.visualEvents=[];return [];}
   // The regular tick retains its ordinary fixed timestep. Its round result is
   // deliberately discarded; this state never enters match orchestration.
-  if(!holdSpawns&&battle.time>=nextSpawn){
+  if(!world&&!holdSpawns&&battle.time>=nextSpawn){
    const d=menuDifficulty(battle.time);
    for(let i=0;i<d.batch;i++)if(!addEnemy())break;
    nextSpawn=battle.time+d.interval+random()*.12;
@@ -141,7 +152,7 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   const noOpponents=!battle.units.some(u=>u.owner===1&&u.hp>0);
   tick(battle,STEP);
   // Finish recovery when the ordinary engine has no remaining opponents.
-  if(noOpponents)for(const u of battle.units){
+  if(!battle.exploration&&noOpponents)for(const u of battle.units){
    if(u.owner!==0||!u.attack)continue;
    if(u.attack.phase!=='recovery'){u.attack=null;continue;}
    const p=ATTACK_TIMING[u.type],duration=(p.windup+p.recovery)*attackTimeScale(u)-attackWindup(u);
@@ -149,7 +160,7 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   }
   const defeated=battle.units.filter(u=>u.hp<=0);
   for(const u of defeated)if(u.owner===1){retired.set(u.id,battle.time+1.2);kills++;}
-  battle.units=battle.units.filter(u=>u.hp>0);terrain.update(kills);
+  battle.units=battle.units.filter(u=>u.hp>0);terrain?.update(kills);
   if(!battle.units.some(u=>u.owner===0&&u.hp>0)){
    finishedAt=battle.time;battle.projectiles=[];battle.zones=[];
    for(const u of battle.units){u.attack=null;u.intent={x:0,y:0};u.moveDecision={x:0,y:0};}
@@ -157,5 +168,6 @@ export function createMenuEncounter(squad,seed=1,outfit=null){
   battle.events.length=0;battle.eliminations.length=0;
   return defeated;
  }
- return {battle,step,terrain,get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
+ return {battle,step,terrain,...(world?{spawnAt:point=>addEnemy(null,point)}:{}),get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
 }
+

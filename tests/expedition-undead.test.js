@@ -1,57 +1,75 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deploy,landscape,scale} from '../src/expedition/travel.js';
+import {deploy,landscape} from '../src/expedition/travel.js';
 import {generateWorld} from '../src/expedition/world.js';
-import {sentries,sightRadius} from '../src/expedition/cover.js';
-import {encounter,stepBattle} from '../src/expedition/undead.js';
+import {sightRadius} from '../src/expedition/cover.js';
+import {encounter,stepBattle,assignPoint} from '../src/expedition/undead.js';
+import {makeChassis} from '../src/simulation.js';
 
+const storage=(...types)=>({getItem:()=>JSON.stringify(types.map(makeChassis))});
 function setup(x,y,obstacles=[]){
  const s=deploy(400),arena={bounds:{right:14400,bottom:19200},obstacles,terrain:[]};
- const battle=encounter(arena,s,[{x:s.x+x,y:s.y+y}]);
- return {s,u:battle.guards[0],battle,tick:()=>stepBattle(battle,s)};
+ const battle=encounter(arena,s,617);
+ battle.nextGroup=Infinity;
+ const u=battle.live.spawnAt({x:s.x+x,y:s.y+y,type:'bruiser'});
+ return {s,u,battle,tick:()=>stepBattle(battle)};
 }
 test('nearest living fighter requires individual line of sight',()=>{
  const at=deploy(400);
- const hidden=setup(-120,210,[{x:at.x-140,y:at.y+90,w:40,h:20}]);
- hidden.tick();assert.equal(hidden.u.focus,hidden.s.fighters.rogue.id);
- const {s,u,tick}=setup(-120,210);
- tick();assert.equal(u.focus,s.fighters.ranged.id);
- s.fighters.ranged.hp=0;tick();assert.equal(u.focus,s.fighters.rogue.id);
+ const hidden=setup(-64,210,[{x:at.x-74,y:at.y+90,w:20,h:20}]);
+ hidden.tick();assert.equal(hidden.u.focus,hidden.battle.team[1].id);
+ const {battle,u,tick}=setup(-64,210);
+ tick();assert.equal(u.focus,battle.team[0].id);
+ battle.team[0].hp=0;tick();assert.equal(u.focus,battle.team[1].id);
 });
-test('aggro boundary and immediate range loss',()=>{
- const {u,tick}=setup(-6*scale,3*scale+sightRadius+1);
- const before=u.y;tick();assert.equal(u.y,before);assert.equal(u.focus,null);
- u.y--;tick();assert(u.y<before-1);
- u.y+=100;const after=u.y;tick();assert.equal(u.y,after);assert.equal(u.focus,null);
+test('patrol only engages in range and drops distant targets',()=>{
+ const {u,tick,s}=setup(0,sightRadius+20);
+ tick();assert.equal(u.focus,null);
+ u.y=s.y+600;tick();assert.notEqual(u.focus,null);
+ u.y=s.y+900;tick();assert.equal(u.focus,null);
 });
-test('losing sight mid-windup cancels damage through a wall',()=>{
- const {u,s,tick,battle}=setup(-120,110);
- for(let i=0;i<6;i++)tick();
- assert.equal(u.attack.phase,'windup');
- battle.arena.obstacles.push({x:s.x-500,y:s.y+85,w:1000,h:4});
- battle.sector=null;
+test('losing sight during windup prevents damage through a wall',()=>{
+ const {u,s,tick,battle}=setup(-64,44);
+ for(let i=0;i<30&&!u.attack;i++)tick();assert.equal(u.attack.phase,'windup');
+ battle.arena.obstacles.push({x:s.x-500,y:s.y+22,w:1000,h:4});
  for(let i=0;i<40;i++)tick();
  assert.equal(u.attack,null);assert.equal(u.focus,null);
  for(const f of battle.team)assert.equal(f.hp,f.maxHp);
 });
-test('Dungeon Lab combat resolves melee for both teams and regroups',()=>{
- const {s,u,tick,battle}=setup(0,-121);
+test('live menu combat resolves melee and resumes exploration',()=>{
+ const {u,tick,battle}=setup(-64,44);
+ assignPoint(battle,401);
  for(let i=0;i<300;i++)tick();
  assert.equal(battle.state.tick,300);
- assert.equal(battle.run.battle,battle.state);
- assert.equal(s.fighters.bruiser,battle.state.units[0]);
- assert(u.combatStats.damage>0&&s.fighters.bruiser.combatStats.damage>0);
- assert(s.fighters.bruiser.combatStats.followthrough>0);
- assert.equal(u.hp,0);assert(!battle.engaged);assert(battle.lag<=3);
+ assert.equal(battle.live.battle,battle.state);
+ assert.equal(battle.team[0],battle.state.units[0]);
+ assert(u.combatStats.damage>0);
+ assert.equal(u.hp,0);assert(!battle.engaged);assert.equal(battle.live.kills,1);
+ assert(battle.team.every(f=>f.x>deploy(400).x+100));
 });
-test('Wheat Field 3 uses engine projectiles and reports an elimination',()=>{
- const w=generateWorld(617),s=deploy(w.fields[2].id),battle=encounter(landscape(w),s,sentries(w));
+test('saved solo archer uses engine projectiles in wheat',()=>{
+ const w=generateWorld(617),s=deploy(w.fields[2].id),b=encounter(landscape(w),s,617,storage('ranged'));
+ b.nextGroup=Infinity;
+ assert.equal(b.team.length,1);
+ const u=b.live.spawnAt({...s,x:s.x+120,type:'bruiser'});
  let projectile=false;
  for(let i=0;i<150;i++){
-  stepBattle(battle,s);
-  projectile ||= battle.state.projectiles.some(p=>p.source===s.fighters.ranged);
+  stepBattle(b);
+  projectile ||= b.state.projectiles.some(p=>p.source===b.team[0]);
  }
- assert(projectile);assert(s.fighters.ranged.combatStats.hits>0);
- assert(battle.guards.some(g=>g.reported&&g.hp===0));
- assert(!battle.engaged);
+ assert(projectile);assert(b.team[0].combatStats.hits>0);
+ assert.equal(u.hp,0);assert.equal(b.live.kills,1);
+});
+test('duplicate chassis retain separate goals while seeded groups roam and replenish',()=>{
+ const w=generateWorld(617),b=encounter(landscape(w),deploy(w.sites[0].id),617,storage('rogue','rogue'));
+ assignPoint(b,w.sites.at(-1).id);
+ assert.deepEqual(b.team.map(u=>u.type),['rogue','rogue']);
+ assert.notDeepEqual(...Object.values(b.state.exploration.goals));
+ stepBattle(b);
+ const pack=b.state.units.filter(u=>u.owner===1);
+ assert(pack.length>=2&&pack.length<=4);
+ const starts=pack.map(u=>u.x);
+ stepBattle(b);assert(pack.some((u,i)=>u.x!==starts[i]));
+ b.nextGroup=b.state.time;stepBattle(b);
+ assert(b.state.units.length>pack.length+2);
 });

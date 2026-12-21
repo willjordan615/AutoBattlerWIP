@@ -1,58 +1,76 @@
-// Bridge strategic rally orders into Dungeon Lab. Only the shared engine
-// moves fighters, chooses targets, resolves attacks and changes health.
-import {createCourse} from '../dungeon-course.js?v=course-1';
-import {tick,STEP,distance} from '../simulation.js?v=engine-360-r16';
-import {formation,scale} from './travel.js?v=engine1';
-import {sightRadius,visible} from './cover.js?v=engine1';
+// The menu owns the roster, spawning, combat tick, deaths and difficulty.
+// Supply only world positions and the engine's existing exploration goals.
+import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=world2';
+import {rng,distance} from '../simulation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {sightRadius} from './cover.js?v=world2';
+import {deploy} from './travel.js?v=world2';
 
-const slots=['bruiser','rogue','ranged'].map(type=>formation.find(f=>f.type===type));
-function goal(s,f){
- return {x:s.x+f.dx*scale,y:s.y+(f.dy-(f.type==='bruiser'?16*(s.inside||0):0))*scale};
+export function encounter(arena,origin,seed,storage){
+ const saved=readMenuRun(storage);
+ const starts=saved.squad.map((_,i)=>({x:origin.x+(i-(saved.squad.length-1)/2)*64,y:origin.y}));
+ const live=createMenuEncounter(saved.squad,seed,saved.outfit,{arena,starts});
+ const state=live.battle,team=state.units.slice();
+ state.exploration={partyOwner:0,awarenessDistance:sightRadius,goals:{},patrols:{}};
+ const b={live,state,team,arena,seed,random:rng(seed^1783),nextGroup:0,engaged:false};
+ return b;
 }
-export function encounter(arena,s,guards,seed=617){
- const starts=slots.map(f=>goal(s,f));
- const layout={arena,worldPreset:'standard',starts,goals:starts.slice(),checkpoints:[],
-  enemies:guards.map(p=>({...p,type:'bruiser'}))};
- const run=createCourse(seed,{layout,loadout:'utility',diagnostics:false});
- const state=run.battle,team=state.units.filter(u=>u.owner===0);
- const enemies=state.units.filter(u=>u.owner===1);
- for(const [i,u] of enemies.entries()){
-  u.bodyMod=u.bodyModOverride=guards[i].bodyMod;
-  u.chassis.aiPolicy='shambler';
+export function assignPoint(b,id){
+ const goals=b.state.exploration.goals={};
+ const party=b.team.filter(u=>u.hp>0);
+ if(id==null)return;
+ const p=deploy(id);
+ for(const [i,u] of party.entries()){
+  goals[u.id]={x:p.x+(i-(party.length-1)/2)*56,y:p.y};
  }
- for(const u of state.units)u.awarenessDistance=sightRadius;
- state.terrainTeamwork=false;
- s.fighters=Object.fromEntries(team.map(u=>[u.type,u]));
- return {arena,team,guards:enemies,state,run};
 }
-
-// Limit the navigation graph to nearby geometry. Keep global coordinates,
-// bounds and all actors. Refresh when any party member enters another sector.
-function localArena(b){
- const team=b.team.filter(u=>u.hp>0);
- const key=team.map(u=>Math.floor(u.x/800)+','+Math.floor(u.y/800)).join('/');
- if(key===b.sector)return;
- b.sector=key;
- const near=o=>team.some(u=>u.x>=o.x-1800&&u.x<=o.x+o.w+1800&&u.y>=o.y-1800&&u.y<=o.y+o.h+1800);
- b.state.arena=Object.freeze({...b.arena,obstacles:Object.freeze(b.arena.obstacles.filter(near)),
-  terrain:Object.freeze(b.arena.terrain.filter(near))});
-}
-export function stepBattle(b,s){
- const {team,state,guards}=b;
- localArena(b);
- for(const u of team)state.exploration.goals[u.id]=goal(s,formation.find(f=>f.type===u.type));
- for(const u of guards)if(u.attack?.phase==='windup'){
-  const target=team.find(t=>t.id===u.attack.targetId);
-  if(!target?.hp||!visible(b.arena,u,target))u.attack=null;
+function roam(b){
+ const {state,random,arena,team,live}=b;
+ const heroes=team.filter(u=>u.hp>0);
+ if(!heroes.length)return;
+ const patrols=state.exploration.patrols;
+ const legal=p=>p.x>50&&p.y>50&&p.x<arena.bounds.right-30&&p.y<arena.bounds.bottom-30&&physicalLineClear(p,p,arena,22);
+ const offset=(p,a,d)=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d});
+ if(state.time>=b.nextGroup){
+  const anchor=heroes[Math.floor(random()*heroes.length)];
+  const count=2+Math.floor(random()*3);
+  const limit=menuDifficulty(state.time).cap;
+  // Retire distant, unengaged patrols only when space for another pack is needed.
+  let excess=state.units.filter(u=>u.owner===1).length+count-limit;
+  if(excess>0)state.units=state.units.filter(u=>{
+   if(excess<=0||u.owner!==1||u.attack||u.focus!=null||heroes.some(h=>distance(u,h)<2400))return true;
+   delete patrols[u.id];excess--;return false;
+  });
+  for(let attempt=0;attempt<32;attempt++){
+   const a=random()*Math.PI*2;
+   const start=offset(anchor,a,sightRadius+110+random()*340);
+   const points=Array.from({length:count},(_,i)=>offset(start,a+Math.PI/2,58*(i-(count-1)/2)));
+   if(points.some(p=>!legal(p)||state.units.some(u=>distance(p,u)<(u.owner===0?sightRadius+25:65))))continue;
+   const bearing=a+Math.PI+(random()-.5)*1.35;
+   for(const p of points){
+    const u=live.spawnAt({...p,bodyMod:random()<.5?'skeletal':'withered'});
+    if(!u)break;
+    const dest=offset(p,bearing,620);
+    patrols[u.id]=legal(dest)&&physicalLineClear(p,dest,arena,22)?dest:null;
+   }
+   break;
+  }
+  b.nextGroup=state.time+10+random()*12;
  }
- for(const u of state.units){u.lastX=u.x;u.lastY=u.y;}
- tick(state,STEP);
  for(const u of state.units){
-  const d=Math.hypot(u.x-u.lastX,u.y-u.lastY);
-  u.walking=d>.001;u.stride=(u.stride||0)+d;
+  if(u.owner!==1)continue;
+  if(u.focus!=null){delete patrols[u.id];continue;}
+  if(patrols[u.id]&&distance(u,patrols[u.id])>5)continue;
+  for(let i=0;i<10;i++){
+   const p=offset(u,random()*Math.PI*2,180+random()*480);
+   if(legal(p)&&physicalLineClear(u,p,arena,22)){patrols[u.id]=p;break;}
+  }
  }
- const living=team.filter(u=>u.hp>0);
- b.engaged=state.projectiles.length>0||state.units.some(u=>u.hp>0&&(u.focus!=null||u.attack));
- b.lag=Math.max(0,...living.map(u=>distance(u,state.exploration.goals[u.id])));
- return b.engaged||b.lag>3;
+}
+export function stepBattle(b){
+ roam(b);
+ const dead=b.live.step();
+ for(const u of dead)delete b.state.exploration.patrols[u.id];
+ b.engaged=b.state.units.some(u=>u.focus!=null||u.attack)||b.state.projectiles.length>0;
+ return dead;
 }
