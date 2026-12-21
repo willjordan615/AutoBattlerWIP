@@ -5,6 +5,7 @@ import {unifiedObjectives,selectObjective,adoptTerrainObjective} from './objecti
 import {terrainGoalDirection} from './terrain-tactics.js?v=engine-360-r16';
 import {distance,clearLine,bound} from './geometry.js?v=engine-360-r16';
 import {createOrderedProximity} from './spatial-perception.js?v=engine-360-r16';
+import {stats} from './stats.js?v=engine-360-r16';
 import {moveTowardGoal} from './goal-navigation.js?v=engine-360-r16';
 import {trackActionPositions} from './action-position-tracking.js?v=engine-360-r16';
 // Index only spread-out exploration populations; small or crowded encounters
@@ -142,6 +143,23 @@ export function perceivedOpponents(state,u,index=null){
  const allies=state.units.filter(a=>a!==u&&a.hp>0&&a.owner===u.owner&&distance(a,u)<=150&&clearLine(a,u,state.arena));
  return opponents.filter(e=>direct.includes(e)||allies.some(a=>distance(a,e)<=(a.awarenessDistance??state.exploration.awarenessDistance??200)&&clearLine(a,e,state.arena)));
 }
+// Pace only ordinary travel. Each fighter keeps its own route and may
+// leave the march for combat, recovery, terrain or a separate scout order.
+function travelSpeed(state,u,goal,speed){
+ const {march,goals,partyOwner}=state.exploration;
+ if(!march||u.owner!==partyOwner||distance(goal,march)>70)return speed;
+ let slowest=speed,lead=0;
+ const remaining=distance(u,goal);
+ for(const a of state.units){
+  if(a===u||a.hp<=0||a.owner!==partyOwner)continue;
+  const dest=goals[a.id];
+  if(!dest||distance(dest,march)>70)continue;
+  slowest=Math.min(slowest,stats(a).speed);
+  lead=Math.max(lead,distance(a,dest)-remaining);
+ }
+ // Ease off progressively. Keep moving even on opposite sides of a wall.
+ return Math.min(speed,slowest*.8* Math.max(.12,1-Math.max(0,lead-24)/120));
+}
 export function exploreWithoutTarget(state,u,st,dt){
  if(!state.exploration)return;
  u.focus=null;u.holdingPosition=false;if(!unifiedObjectives(state))u.terrainGoal=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};
@@ -157,5 +175,6 @@ export function exploreWithoutTarget(state,u,st,dt){
   if(['wake-wait','rally-wait','hazard-hold'].includes(plan.kind)){u.holdingPosition=true;return;}
   if(plan.kind!=='travel')return;
  }
- if(goal&&!u.attack)moveTowardGoal(state,u,goal,st.speed,dt);
+ if(goal&&!u.attack)moveTowardGoal(state,u,goal,travelSpeed(state,u,goal,st.speed),dt);
 }
+

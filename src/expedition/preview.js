@@ -3,7 +3,7 @@ import {paint,X,Y} from './map.js?v=harvest1';
 import {scale,landscape,deploy} from './travel.js?v=world2';
 import {prepareCountry} from './countryside.js?v=world2';
 import {concealed,spotted} from './cover.js?v=world2';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=world2';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=march1';
 import {createLiveView} from './live-view.js?v=world2';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
@@ -12,6 +12,7 @@ const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g);
 const art=new Image(),detail=new Image(),harvest=new Image();
 let world,arena,country,battle,order,room,scout,leaving,follow,finished,watch;
+const pending=[];
 let last=0,bank=0,timer=0,pace=1;
 const say=text=>{$('status').textContent=text;};
 const living=()=>battle.team.filter(u=>u.hp>0);
@@ -37,7 +38,14 @@ function draw(){
   g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=color;g.fill();
   g.lineWidth=3;g.strokeStyle='#352317';g.stroke();
  }
- if(order)dot(X(order.goal),Y(order.goal),20,'#ffe366ad');
+ if(order){
+  g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 23px system-ui';
+  [order,...pending].forEach(({goal},i)=>{
+   dot(X(goal),Y(goal),17,i?'#fff1bf':'#ffbd32');
+   g.fillStyle='#352317';g.fillText(String(i+1),X(goal),Y(goal),30);
+  });
+  g.restore();
+ }
  for(const t of contacts)dot(t.x/scale,t.y/scale,8,'#bd3c22');
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
 }
@@ -49,12 +57,12 @@ function controls(){
  $('enter').textContent=room?'Leave':'Enter';
  $('zoom').textContent=follow?'Tac map':'Follow';
  $('zoom').disabled=!battle||finished;
- $('hold').disabled=!order;
+ $('hold').disabled=$('undo').disabled=finished||!order;
  $('places').disabled=finished||!!room;
  $('travel').disabled=!battle||finished||!!order?.extract||!!room;
 }
 function reset(){
- cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
+ pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=scout=watch=null;
  finished=follow=false;
  $('health').textContent=$('cover').textContent='';
  say('Choose a watch post to deploy your menu squad.');
@@ -67,13 +75,21 @@ function issue(id,extract=false){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
   live.reset(battle);follow=true;last=performance.now();timer=requestAnimationFrame(frame);
-  const nearest=world.sites.filter(s=>s.kind==='poi').sort((a,b)=>
-   distance(deploy(a.id),deploy(id))-distance(deploy(b.id),deploy(id)))[0];
-  issue(nearest.id);return;
+  say('Deployed. Open Tac map to mark your first POI.');controls();draw();return;
  }
- order={goal:id,extract};assignPoint(battle,id);
- say((extract?'Extracting at Crown Gate':'Rallying at '+(site?.name||'marked ground'))+'. Tap a fighter to follow.');
- controls();draw();
+ const point={goal:id,extract,name:site?.name||'marked ground'};
+ if(extract)pending.length=0;
+ else if(order&&!order.extract){
+  if((pending.at(-1)??order).goal===id)return;
+  pending.push(point);describe();draw();return;
+ }
+ begin(point);
+}
+function describe(){
+ say(order.extract?'Extracting at Crown Gate.':'Rallying at '+order.name+'. '+(pending.length?pending.length+' queued.':'Tap the tac map to add POIs.')+' Hold clears orders.');
+}
+function begin(point){
+ order=point;assignPoint(battle,order.goal);describe();controls();draw();
 }
 function frame(now){
  if(document.hidden){last=now;timer=requestAnimationFrame(frame);return;}
@@ -88,6 +104,7 @@ function frame(now){
    room=scout=watch=null;say('Back outside. Choose another rally point.');
   }
   if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
+   if(pending.length){begin(pending.shift());continue;}
    finished=order.extract;order=null;
    say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to scout.':'Holding the rally point.');
   }
@@ -133,7 +150,11 @@ function start(){
  };
  $('reset').onclick=reset;
  $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'× speed';};
- $('hold').onclick=()=>{order=null;assignPoint(battle,null);say('Holding position. Combat remains active.');controls();};
+ $('undo').onclick=()=>{
+  if(!pending.length){$('hold').onclick();return;}
+  pending.pop();describe();draw();
+ };
+ $('hold').onclick=()=>{pending.length=0;order=null;assignPoint(battle,null);say('Holding position. Combat remains active.');controls();};
  $('travel').onclick=()=>issue(world.sites.find(s=>s.kind==='exit').id,true);
  $('load').onclick=()=>{if($('seed').value&&$('seed').reportValidity())load(Number($('seed').value));};
  $('new').onclick=()=>load(Math.floor(Math.random()*4294967296));

@@ -73,3 +73,21 @@ test('duplicate chassis retain separate goals while seeded groups roam and reple
  b.nextGroup=b.state.time;stepBattle(b);
  assert(b.state.units.length>pack.length+2);
 });
+test('march keeps mixed speeds together and releases dead teammates',()=>{
+ const b=encounter({bounds:{right:14400,bottom:19200},obstacles:[],terrain:[]},deploy(400),617);
+ b.nextGroup=Infinity;
+ assignPoint(b,410);
+ const start=b.team.map(u=>u.x);
+ for(let i=0;i<600;i++)stepBattle(b);
+ const advances=b.team.map((u,i)=>u.x-start[i]);
+ assert(Math.min(...advances)>600);
+ assert(Math.max(...advances)-Math.min(...advances)<100);
+ const rogue=b.team.find(u=>u.type==='rogue'),x=rogue.x;
+ for(const u of b.team)if(u!==rogue)u.hp=0;
+ for(let i=0;i<60;i++)stepBattle(b);
+ assert(rogue.x-x>130);
+ assignPoint(b,null);
+ const held=rogue.x;
+ for(let i=0;i<30;i++)stepBattle(b);
+ assert.equal(rogue.x,held);
+});

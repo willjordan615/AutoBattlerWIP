@@ -27,13 +27,13 @@ small{font-weight:700;color:#efbd68;letter-spacing:1px}
 <main>
 <header><a href="./dungeon-lab.html">‹ Dungeon Lab</a><small>SQUAD PREVIEW</small></header>
 <h1>The Restless Kingdom</h1>
-<canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to rally."></canvas>
+<canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas>
 <p id="status" role="status">Preparing terrain…</p>
 <nav><button id="zoom">Follow</button><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <small id="health" style="display:block;margin:6px 0;text-transform:capitalize"></small>
-<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button id="enter" disabled>Enter</button><small id="cover"></small></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button id="undo" disabled>Undo POI</button><button id="enter" disabled>Enter</button><small id="cover"></small></div>
 <footer><label>Seed <input type="number" id="seed" min="0" max="4294967295" value="617"></label><button id="load">Load</button><button id="new">New map</button></footer>
 <p style="display:flex;gap:8px"><button id="pace" style="white-space:nowrap">1× speed</button><select id="places" aria-label="Choose a location"><option value="">Choose a location</option></select></p>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=world2"></script>
+<script type="module" src="./src/expedition/preview.js?v=march1"></script>
 </body></html>

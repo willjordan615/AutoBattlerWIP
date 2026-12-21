@@ -18,8 +18,8 @@ export function encounter(arena,origin,seed,storage){
 export function assignPoint(b,id){
  const goals=b.state.exploration.goals={};
  const party=b.team.filter(u=>u.hp>0);
- if(id==null)return;
- const p=deploy(id);
+ const p=b.state.exploration.march=id==null?null:deploy(id);
+ if(!p)return;
  for(const [i,u] of party.entries()){
   goals[u.id]={x:p.x+(i-(party.length-1)/2)*56,y:p.y};
  }
