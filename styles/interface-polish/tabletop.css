@@ -9,9 +9,8 @@
  grid-column:span 6;box-sizing:border-box;min-width:0;min-height:0;height:100%;
  align-items:center;justify-content:center;padding:0 2px;margin:0;gap:0;text-align:center
 }
-#layout[data-phase=mode] #decision #choices>[data-art=solo]{grid-column:span 7}
-#layout[data-phase=mode] #decision #choices>[data-art=quick]{grid-column:span 8}
-#layout[data-phase=mode] #decision #choices>[data-art=extraction]{grid-column:span 9}
+#layout[data-phase=mode] #decision #choices>[data-art=solo]{grid-column:span 11}
+#layout[data-phase=mode] #decision #choices>[data-art=quick]{grid-column:span 13}
 #layout[data-phase=mode] #decision #choices>.mode-choice span{display:none}
 #layout[data-phase=mode] #decision #choices>.mode-choice.illustrated{
  background:none;border:0;box-shadow:none;animation:none;transition:none;overflow:visible
@@ -25,10 +24,10 @@
  text-shadow:0 2px 1px #211007,0 0 3px #160b06;
  white-space:normal;overflow-wrap:anywhere;min-height:2em;max-width:100%
 }
-#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick],[data-art=extraction]) img{
+#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick]) img{
  height:100%;object-position:center bottom
 }
-#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick],[data-art=extraction]) strong{
+#layout[data-phase=mode] #decision #choices>.illustrated:is([data-art=solo],[data-art=quick]) strong{
  position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)
 }
 #layout[data-phase=mode] #decision #choices>.illustrated[data-champions-live=true] strong{color:#ffe96e}
@@ -46,9 +45,9 @@
 }
 @media(orientation:landscape) and (min-width:500px) and (max-width:740px){
  #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
-  grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:54px 60px 60px;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:46px 46px 60px 60px;
   background-size:100% 122px
  }
- #layout[data-phase=mode] #decision #choices>.mode-choice[data-art]{grid-column:span 6}
- #layout[data-phase=mode] #decision #choices>.mode-choice:is([data-art=solo],[data-art=quick],[data-art=extraction]){grid-column:span 4}
+ #layout[data-phase=mode] #decision #choices>.mode-choice[data-art]{grid-column:span 1}
+ #layout[data-phase=mode] #decision #choices>.mode-choice:is([data-art=solo],[data-art=quick]){grid-column:span 2}
 }
