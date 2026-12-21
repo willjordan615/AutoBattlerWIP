@@ -29,7 +29,7 @@ export function pack(world){
  const order=shuffled(world.rooms,rand).sort((a,b)=>heatAt(active,deploy(b.id))-heatAt(active,deploy(a.id)));
  const gear=shuffled(extras,rand);
  order.forEach((room,i)=>{
-  const items=[{name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+  const items=[{kind:'relic',name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
   if(gear[i])items.push({...gear[i]});
   const center=deploy(room.id-W);
   // Vary the nearest formation slot without changing the reward stream.
@@ -37,7 +37,7 @@ export function pack(world){
   center.y+=68;
   caches.set(room.id,{center,items,cycle:0,refillAt:null});
  });
- const bag={seed:world.seed,cycle,caches,search:null,items:[],value:0,potions:0,until:0,temporary:[],result:null};
+ const bag={seed:world.seed,cycle,caches,search:null,drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
  return bag;
 }
@@ -56,7 +56,7 @@ export function restock(bag,world,time,occupied){
    if(time<cache.refillAt||room.id===occupied)continue;
    const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
    const name=relics[Math.floor(rand()*relics.length)];
-   cache.items=[{name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+   cache.items=[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
    if(rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
    cache.refillAt=null;
    ready.push(room);
@@ -82,7 +82,7 @@ function approach(battle,room,cache){
  const opener=battle.team.filter(u=>u.hp>0&&goals[u.id]).sort((a,b)=>delta(a)-delta(b))[0];
  if(opener)goals[opener.id]={x,y:y-40,chest:room.id};
 }
-function label(team,u){
+export function label(team,u){
  return u.type+(team.some(v=>v!==u&&v.type===u.type)?' '+(team.indexOf(u)+1):'');
 }
 // Sample after each combat tick. No movement lock or protection during a search.
@@ -124,20 +124,24 @@ export function collect(bag,battle,room){
  }
  return finds;
 }
-// Run before the shared simulation tick. Only remove passives granted here.
+// Keep the potion in reserve until someone needs it. The pack is shared,
+// but the temporary passive belongs to one living fighter only.
 export function updatePotions(bag,battle){
  const time=battle.state.time;
- if(time<bag.until)return;
- for(const u of bag.temporary)u.chassis.passives=u.chassis.passives.filter(p=>p!=='regen');
- bag.temporary.length=0;
- if(!bag.potions)return;
- const eligible=battle.team.filter(u=>u.hp>0&&!u.chassis.passives.includes('regen'));
- if(!eligible.some(u=>u.hp<=u.maxHp*.8))return;
- bag.potions--;bag.until=time+10;
- for(const u of eligible){
-  u.chassis={...u.chassis,passives:[...u.chassis.passives,'regen']};
-  bag.temporary.push(u);
+ if(bag.patient){
+  const u=bag.patient;
+  if(time<bag.until&&u.hp>0)return;
+  u.chassis.passives=u.chassis.passives.filter(p=>p!=='regen');
+  bag.patient=null;
  }
+ if(!bag.potions||bag.result)return;
+ const eligible=battle.team.filter(u=>u.hp>0&&u.hp<=u.maxHp*.8&&
+  !(u.stasisUntil>time)&&!u.chassis.passives.includes('regen'));
+ const u=eligible.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp||a.hp-b.hp||a.id-b.id)[0];
+ if(!u)return;
+ bag.potions--;bag.until=time+10;bag.patient=u;
+ bag.patientName=label(battle.team,u);
+ u.chassis={...u.chassis,passives:[...u.chassis.passives,'regen']};
 }
 export function balance(storage){
  try{

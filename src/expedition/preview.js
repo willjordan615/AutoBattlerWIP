@@ -1,7 +1,8 @@
+import {drawRelics,updateRelics} from './relics.js?v=drops1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=tiers1';
 import {paintHeat} from './heat-overlay.js?v=tiers1';
-import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=tiers1';
-import {showLoot} from './loot-panel.js?v=tiers1';
+import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=drops1';
+import {showLoot} from './loot-panel.js?v=drops1';
 let bag,lastStockCheck;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -11,10 +12,10 @@ import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,open,W,H} from './world.js?v=houses1';
 import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=refill1';
+import {prepareCountry} from './countryside.js?v=drops1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=tiers1';
-import {createLiveView} from './live-view.js?v=refill1';
+import {createLiveView} from './live-view.js?v=drops1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -119,6 +120,7 @@ function draw(){
   const left=rect.left/scale,top=rect.top/scale;
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
+   country.drops=bag.drops;
    country.chest=bag.caches.get(room?.id);
    country.progress=bag.search?(state.time-bag.search.start)/searchSeconds:0;
    live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
@@ -140,6 +142,7 @@ function draw(){
   });
   g.restore();
  }
+ drawRelics(g,bag.drops,15);
  for(const t of contacts)dot(t.x/scale,t.y/scale,8,'#bd3c22');
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
  g.restore();
@@ -176,7 +179,7 @@ function issue(id,extract=false){
  const point={goal:id,extract,name:site?.name||'marked ground'};
  if(extract)pending.length=0;
  else if(order&&!order.extract){
-  if((pending.at(-1)??order).goal===id)return;
+  if(!(pending.at(-1)??order).drop&&(pending.at(-1)??order).goal===id)return;
   pending.push(point);describe();draw();return;
  }
  begin(point);
@@ -198,6 +201,20 @@ function advance(now){
   bank-=STEP;
   updatePotions(bag,battle);
   const dead=stepBattle(battle);
+  const notice=updateRelics(bag,battle,dead);
+  if(notice){
+   $('pack').textContent='Loot · '+bag.value;
+   say(notice);
+  }
+  if(bag.indoorDrop&&!bag.drops.includes(bag.indoorDrop)){
+   bag.indoorDrop=null;
+   assignPoint(battle,room.id-W);
+  }
+  if(order?.drop&&!bag.drops.includes(order.drop)){
+   order=null;
+   assignPoint(battle,null);
+   if(pending.length)begin(pending.shift());
+  }
   if(!needsReset){
    try{live.capture(battle.state,dead);}catch(error){fallback(error);}
   }
@@ -207,7 +224,7 @@ function advance(now){
    const ready=restock(bag,world,battle.state.time,room?.id);
    if(ready.length||lastStockCheck%shiftSeconds===0)roomLabels(battle.state.time);
   }
-  if(room&&!leaving){
+  if(room&&!leaving&&!bag.indoorDrop){
    const searching=bag.search;
    const finds=collect(bag,battle,room);
    if(finds){
@@ -227,7 +244,7 @@ function advance(now){
   if(room&&leaving&&living().every(u=>distance(u,goals[u.id])<45)){
    room=null;leaving=false;say('Back outside. Choose another rally point.');
   }
-  if(order&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
+  if(order&&!order.drop&&living().every(u=>distance(u,goals[u.id])<45)&&!battle.engaged){
    if(pending.length){begin(pending.shift());continue;}
    finished=order.extract;order=null;
    if(finished)settle(bag,true);
@@ -291,6 +308,19 @@ function start(){
    selectMate(nextFighter(battle.team,watch));return;
   }
   if(x<0||x>=720||y<0||y>=960)return;
+  const drop=bag.drops.find(d=>Math.hypot(x-d.x/scale,y-d.y/scale)<19);
+  if(drop&&battle&&!leaving){
+   if(room&&distance(drop,deploy(room.id-W))>280){say('Leave the building first.');return;}
+   if(room){
+    bag.search=null;bag.indoorDrop=drop;
+   }else{
+    if(order&&!order.drop)pending.unshift(order);
+    order={drop,goal:Math.floor(drop.y/(20*scale))*W+Math.floor(drop.x/(20*scale)),name:'dropped relics'};
+   }
+   assignPoint(battle,null);
+   for(const u of living())battle.state.exploration.goals[u.id]={x:drop.x,y:drop.y};
+   say('Recovering relics worth '+drop.value+' Crowns.');controls();draw();return;
+  }
   const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
   if(unit){selectMate(unit);return;}
   const site=world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
@@ -303,7 +333,7 @@ function start(){
    room=doorway();if(!room)return;
    const p=deploy(room.id);
    const scout=living().sort((a,b)=>distance(a,p)-distance(b,p))[0];watch=scout.id;zoom.value=100;leaving=false;
-  }else {leaving=true;bag.search=null;}
+  }else {leaving=true;bag.search=null;bag.indoorDrop=null;}
   assignPoint(battle,leaving?room.id:room.id-W);
   say(leaving?'Regrouping outside.':bag.caches.get(room.id).refillAt==null?'Approaching the chest in '+room.name+'.':'Empty chest. Return after it restocks.');controls();
  };
