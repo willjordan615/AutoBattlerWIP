@@ -87,7 +87,12 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #finds li:last-child{color:#ffdc8d;font-weight:bold}
 #effects{white-space:pre-line;color:#b8edbe}
 #closePack{width:100%;position:sticky;bottom:0}
-canvas{-webkit-touch-callout:none;user-select:none;touch-action:none}
+.field,.field canvas,#dial,#dial button{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;touch-action:none
+}
+#orderTool{position:absolute;left:calc(var(--west,0px) + 6px);top:50%;transform:translateY(-50%);min-height:44px;z-index:1}
+#orderTool[aria-pressed=true]{color:#211406;background:#ffd581}
 #dial{position:fixed;inset:auto;margin:0;transform:translate(-50%,-50%);width:min(272px,96vw,96dvh);height:min(272px,96vw,96dvh);padding:0;border:2px solid #e7b66c;border-radius:50%;overflow:visible;color:#ffeaca;background:radial-gradient(#25170ff5 38%,#533321fa 39%,#21140afc 72%);box-shadow:0 6px 20px #0009,inset 0 0 0 5px #190f0a}
 #dial::backdrop{background:#10080366}
 #dial button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:29%;height:17%;border-radius:14px;padding:0;font-size:clamp(10px,3.3vw,13px);white-space:normal;line-height:1.05}
@@ -112,7 +117,7 @@ canvas{-webkit-touch-callout:none;user-select:none;touch-action:none}
 <div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><button id="pace" aria-label="Change playback speed">1×</button><span id="cover"></span></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
-<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas><button id="orderTool" hidden aria-pressed="false">Orders</button></div>
 <footer data-overlay="bottom">
 <p id="status" role="status">Preparing terrain…</p>
 <nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
@@ -134,5 +139,5 @@ canvas{-webkit-touch-callout:none;user-select:none;touch-action:none}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=orders1"></script>
+<script type="module" src="./src/expedition/preview.js?v=guard2"></script>
 </body></html>

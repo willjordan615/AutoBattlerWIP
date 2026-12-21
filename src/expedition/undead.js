@@ -19,11 +19,16 @@ export function encounter(arena,origin,seed,storage,cycle){
 export function assignPoint(b,id){
  const goals=b.state.exploration.goals={};
  const party=b.team.filter(u=>u.hp>0);
- const p=b.state.exploration.march=id==null?null:deploy(id);
+ const p=id==null?null:deploy(id);
+ b.state.exploration.march=['Extract','Flee'].includes(b.directive)?null:p;
  if(!p)return;
  for(const [i,u] of party.entries()){
   goals[u.id]={x:p.x+(i-(party.length-1)/2)*56,y:p.y};
  }
+}
+// Local expedition has a single squad. Keep full strength at three survivors.
+export function packPressure(survivors){
+ return survivors>0?Math.min(1,(survivors+1)/4):0;
 }
 function roam(b){
  const {state,random,arena,team,live}=b;
@@ -38,25 +43,28 @@ function roam(b){
   const heat=active?heatAt(active,anchor):0;
   // Roll cadence before placement so obstacle retries and pack size cannot alter it.
   b.nextGroup=state.time+(active?9-5*heat:5)+random()*4;
-  const count=active?3+Math.round(heat*2)+Math.floor(random()*2):4+Math.floor(random()*3);
-  const limit=menuDifficulty(state.time).cap;
+  const pressure=packPressure(heroes.length);
+  const base=active?3+Math.round(heat*2)+Math.floor(random()*2):4+Math.floor(random()*3);
+  const limit=Math.ceil(menuDifficulty(state.time).cap*pressure);
+  const count=Math.round(base*pressure);
   // Retire distant, unengaged patrols only when space for another pack is needed.
   let excess=state.units.filter(u=>u.owner===1).length+count-limit;
   if(excess>0)state.units=state.units.filter(u=>{
    if(excess<=0||u.owner!==1||u.attack||u.focus!=null||heroes.some(h=>distance(u,h)<1600))return true;
    delete patrols[u.id];excess--;return false;
   });
+  const available=Math.min(count,limit-state.units.filter(u=>u.owner===1&&u.hp>0).length);
   // Prefer the hot side of the unseen perimeter. Keep the same bounded
   // placement attempts and fall back to cooler ground around obstacles.
   const candidates=[];
-  for(let attempt=0;attempt<32;attempt++){
+  for(let attempt=0;available>0&&attempt<32;attempt++){
    const a=random()*Math.PI*2;
    const start=offset(anchor,a,sightRadius+110+random()*340);
    candidates.push({a,start,weight:active?heatAt(active,start)+random()*.22:0});
   }
   if(active)candidates.sort((a,b)=>b.weight-a.weight);
   for(const {a,start} of candidates){
-   const points=Array.from({length:count},(_,i)=>offset(start,a+Math.PI/2,58*(i-(count-1)/2)));
+   const points=Array.from({length:available},(_,i)=>offset(start,a+Math.PI/2,58*(i-(available-1)/2)));
    if(points.some(p=>!legal(p)||state.units.some(u=>distance(p,u)<(u.owner===0?sightRadius+25:65))))continue;
    const bearing=a+Math.PI+(random()-.5)*1.35;
    for(const p of points){
@@ -83,6 +91,18 @@ function roam(b){
    if(legal(p)&&physicalLineClear(u,p,arena,22)){patrols[u.id]=p;break;}
   }
  }
+}
+// Arrivals leave the active simulation independently, without a death event.
+export function evacuate(b){
+ if(b.directive!=='Extract')return 0;
+ const {goals}=b.state.exploration;
+ const out=b.team.filter(u=>u.hp>0&&goals[u.id]&&distance(u,goals[u.id])<45);
+ if(!out.length)return 0;
+ for(const u of out)delete goals[u.id];
+ b.state.units=b.state.units.filter(u=>!out.includes(u));
+ b.team=b.team.filter(u=>!out.includes(u));
+ b.escaped=(b.escaped||0)+out.length;
+ return out.length;
 }
 export function stepBattle(b){
  roam(b);

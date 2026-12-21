@@ -12,15 +12,25 @@ export function defended(b,seen=contacts(b)){
  const strength=b.team.reduce((n,u)=>n+Math.max(0,u.hp)/u.maxHp,0);
  return seen.length>=(b.stance==='Defensive'?1:Math.max(2,Math.ceil(strength+1)));
 }
-// Use the shared engine's acquisition range. Existing windups and recovery
-// still finish, but forced travel never picks a fresh combat target.
+// Guarded loot blocks a search, never an explicit rally or self-defense.
 export function directive(b,mode){
  b.directive=mode;
  const forced=mode==='Flee'||mode==='Extract';
+ if(forced){
+  if(!('priorPolicy' in b))b.priorPolicy=b.state.objectivePolicy;
+  b.state.objectivePolicy='travel-only';
+  b.state.exploration.march=null;
+ }else if('priorPolicy' in b){
+  b.state.objectivePolicy=b.priorPolicy;
+  delete b.priorPolicy;
+ }
  for(const u of b.team){
-  u.awarenessDistance=forced?0:mode==='Hold'?115:
+  u.orderRange=u.awarenessDistance=forced?0:mode==='Hold'?115:
    b.stance==='Defensive'?140:b.stance==='Aggressive'?sightRadius:330;
-  if(forced){u.focus=null;u.terrainGoal=null;}
+  if(forced){
+   u.focus=null;u.terrainGoal=null;
+   u.attack=null;u.cast=null;u.navigation=null;
+  }
  }
 }
 export function nearestOpen(world,p){
@@ -51,4 +61,37 @@ export function escapePoint(b,world,preferred,seen=contacts(b)){
   if(value>score){score=value;best=id;}
  }
  return best??nearestOpen(world,preferred);
+}
+
+// Evaluate only direct threats. A shot calls its victim into combat even
+// outside defensive sight. Travel orders never acquire combat targets.
+export function respondToPressure(b,world){
+ const {time,units,exploration:{goals}}=b.state;
+ const forced=b.directive==='Extract'||b.directive==='Flee';
+ for(const u of b.team){
+  if(u.hp<=0)continue;
+  const hurt=u.lastFieldHp>u.hp;
+  u.lastFieldHp=u.hp;
+  if(!forced){
+   if(hurt||units.some(e=>e.owner===1&&e.hp>0&&e.attack?.targetId===u.id)){
+    u.guardUntil=time+2;
+   }
+   if(u.orderRange!=null)u.awarenessDistance=u.guardUntil>time?sightRadius:u.orderRange;
+   continue;
+  }
+  const goal=goals[u.id];
+  if(b.directive==='Extract'){
+   if(hurt)u.navigation=null;
+   continue;
+  }
+  if(goal&&distance(u,goal)>48&&!hurt)continue;
+  if(time<(u.nextEvasion??0))continue;
+  const threats=units.filter(e=>e.owner===1&&e.hp>0&&distance(e,u)<360&&(e.focus===u.id||e.attack?.targetId===u.id));
+  if(!hurt&&!threats.length)continue;
+  // A runner at the waypoint must not wait there under attack.
+  const id=escapePoint({...b,team:[u]},world,goal||u,threats.length?threats:contacts(b));
+  if(id!=null&&distance(u,deploy(id))>48){
+   goals[u.id]=deploy(id);u.navigation=null;u.nextEvasion=time+1;
+  }
+ }
 }

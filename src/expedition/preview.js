@@ -1,5 +1,5 @@
-import {installDial} from './dial.js?v=orders1';
-import {directive,contacts,defended,escapePoint,nearestOpen} from './orders.js?v=orders1';
+import {installDial} from './dial.js?v=guard2';
+import {respondToPressure,directive,contacts,defended,escapePoint,nearestOpen} from './orders.js?v=guard2';
 import {sweep,cancelSweep} from './sweep.js?v=orders1';
 import {stocked} from './furniture.js?v=orders1';
 import {drawRelics,updateRelics} from './relics.js?v=orders1';
@@ -18,7 +18,7 @@ import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=orders1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=orders1';
+import {encounter,assignPoint,stepBattle,evacuate} from './undead.js?v=guard2';
 import {createLiveView} from './live-view.js?v=orders1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
@@ -187,13 +187,8 @@ function leaveSite(){
 }
 function localPolicy(){
  if(order?.forced||leaving||battle.directive==='Hold')return;
- const seen=contacts(battle);
- if(defended(battle,seen)){
-  const hero=living()[0];
-  moveNow('Flee',escapePoint(battle,world,hero,seen));
-  say('Too many defenders. Pulling back. Aggressive will contest.');
-  return;
- }
+ // A defensive squad may decline to loot but must never flee automatically.
+ if(defended(battle))return;
  if(room||order?.drop||battle.directive==='Flee')return;
  const site=world.rooms.find(s=>stocked(bag.caches.get(s.id))&&living().some(u=>
   u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(s.id))<245));
@@ -238,6 +233,8 @@ function doorway(){
  return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
 }
 function controls(){
+ const tool=$('orderTool'),hide=!battle||!!finished;
+ if(tool.hidden!==hide)tool.hidden=hide;
  $('stance').disabled=finished;
  $('enter').disabled=finished||leaving||(!room&&!doorway());
  $('enter').textContent=room?'Leave':'Enter';
@@ -262,7 +259,7 @@ function issue(id,extract=false){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage,bag.cycle);
   battle.stance=$('stance').textContent;directive(battle,'Rally');needsReset=true;zoom.value=100;last=performance.now();timer=requestAnimationFrame(frame);
-  say('Hold or right-click the field for orders. Nearby buildings are searched automatically.');controls();draw();return;
+  say('Tap Orders, then a point on the field or map. Long press also works.');controls();draw();return;
  }
  const point={goal:id,extract,name:site?.name||'marked ground'};
  if(extract)pending.length=0;
@@ -289,6 +286,7 @@ function advance(now){
   bank-=STEP;
   if(battle.state.tick%6===0)localPolicy();
   updatePotions(bag,battle);
+  respondToPressure(battle,world);
   const dead=stepBattle(battle);
   const notice=updateRelics(bag,battle,dead);
   if(notice){
@@ -307,7 +305,17 @@ function advance(now){
   if(!needsReset){
    try{live.capture(battle.state,dead);}catch(error){fallback(error);}
   }
-  if(battle.live.finished){finished=true;settle(bag,false);say('Squad defeated. Haul lost. Reset to deploy again.');break;}
+  if(battle.live.finished){
+   finished=true;settle(bag,false);
+   say(battle.escaped?battle.escaped+' escaped. Remaining squad lost the haul.':'Squad defeated. Haul lost. Reset to deploy again.');break;
+  }
+  if(evacuate(battle)){
+   if(!living().length){
+    finished=true;order=null;settle(bag,true);
+    say('Extracted at Crown Gate. Reset to deploy again.');break;
+   }
+   say(battle.escaped+' safe. '+living().length+' still extracting.');
+  }
   if(Math.floor(battle.state.time)!==lastStockCheck){
    lastStockCheck=Math.floor(battle.state.time);
    const ready=restock(bag,world,battle.state.time,room?.id);
@@ -336,13 +344,12 @@ function advance(now){
    if(pending.length){begin(pending.shift());continue;}
    say('Back outside. Choose another rally point.');
   }
-  if(order&&!order.drop&&living().every(u=>distance(u,goals[u.id])<45)&&(order.forced||!battle.engaged)){
+  if(order&&!order.extract&&!order.drop&&living().every(u=>distance(u,goals[u.id])<45)&&(order.forced||!battle.engaged)){
    if(battle.directive==='Flee'&&contacts(battle).length){moveNow('Flee',escapePoint(battle,world,living()[0]));continue;}
    if(battle.directive==='Flee')directive(battle,'Hold');
    if(pending.length){begin(pending.shift());continue;}
-   finished=order.extract;order=null;
-   if(finished)settle(bag,true);
-   say(finished?'Extracted at Crown Gate. Reset to deploy again.':doorway()?'At '+doorway().name+'. Choose Enter to move the squad inside.':'Holding the rally point.');
+   order=null;
+   say(doorway()?'At '+doorway().name+'. Choose Enter to move the squad inside.':'Holding the rally point.');
   }
   if(battle.engaged)bank=Math.min(bank,STEP);
  }
@@ -413,6 +420,7 @@ function start(){
   if(x<0||x>=720||y<0||y>=960)return;
   const drop=bag.drops.find(d=>Math.hypot(x-d.x/scale,y-d.y/scale)<19);
   if(drop&&battle&&!leaving){
+   if(order?.forced){say('Cancel Flee or Extract before recovering relics.');return;}
    if(room&&distance(drop,deploy(room.id-W))>280){say('Leave the building first.');return;}
    if(room){
     cancelSweep(bag);bag.indoorDrop=drop;

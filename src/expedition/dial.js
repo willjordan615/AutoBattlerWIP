@@ -1,6 +1,15 @@
 // Resolve the world point before opening the modal, while the camera is still.
 export function installDial(canvas,context,command){
  const dial=document.getElementById('dial');
+ const tool=document.getElementById('orderTool');
+ function arm(on){
+  tool.setAttribute('aria-pressed',String(on));
+  tool.textContent=on?'Cancel':'Orders';
+ }
+ tool.onclick=()=>arm(tool.getAttribute('aria-pressed')!=='true');
+ new MutationObserver(()=>{if(tool.hidden)arm(false);}).observe(tool,{attributes:true,attributeFilter:['hidden']});
+ canvas.addEventListener('selectstart',e=>e.preventDefault());
+ canvas.addEventListener('dragstart',e=>e.preventDefault());
  let start,timer,target,suppress=false;
  function clear(){clearTimeout(timer);start=null;}
  function open(x,y){
@@ -8,7 +17,7 @@ export function installDial(canvas,context,command){
   if(dial.open)return;
   target=context(x,y);
   if(!target)return;
-  suppress=true;
+  arm(false);suppress=true;
   dial.showModal();
   const pad=dial.offsetWidth/2+4;
   dial.style.left=Math.max(pad,Math.min(innerWidth-pad,x))+'px';
@@ -21,8 +30,9 @@ export function installDial(canvas,context,command){
  canvas.addEventListener('pointerdown',e=>{
   clear();suppress=false;
   if(e.button!==0||!e.isPrimary)return;
+  if(e.pointerType==='touch')e.preventDefault();
   start={x:e.clientX,y:e.clientY};
-  timer=setTimeout(()=>open(e.clientX,e.clientY),460);
+  timer=setTimeout(()=>open(e.clientX,e.clientY),350);
  });
  canvas.addEventListener('pointermove',e=>{
   if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>12)clear();
@@ -30,6 +40,7 @@ export function installDial(canvas,context,command){
  for(const event of ['pointerup','pointercancel','pointerleave'])canvas.addEventListener(event,clear);
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();open(e.clientX,e.clientY);});
  canvas.addEventListener('click',e=>{
+  if(!dial.open&&!tool.hidden&&tool.getAttribute('aria-pressed')==='true')open(e.clientX,e.clientY);
   if(suppress||dial.open){e.preventDefault();e.stopImmediatePropagation();}
  },true);
  dial.addEventListener('click',e=>{
