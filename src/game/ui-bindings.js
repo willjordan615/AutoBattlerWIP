@@ -13,8 +13,17 @@ globalThis.addEventListener?.('pagehide',()=>{if(game.menuViewport()){game.menuD
 globalThis.addEventListener?.('pageshow',()=>{if(game.menuViewport()){if(game.championSceneActive){game.championScene.refresh();game.restartFrame();}else if(game.codexPlayer?.active){game.codexPlayer.refresh();game.restartFrame();}else game.menuDemo.refresh();}});
 }
 function installNavigationBindings(){
+ const armoryLink=game.$('settingsPanel')?.querySelector?.('a[href="./armory.html"]');
+ armoryLink?.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||game.view!=='options')return;
+  event.preventDefault();
+  game.view='mode';
+  game.render();
+  game.$('choices').querySelector?.('[data-art="armory"]')?.focus({preventScroll:true});
+  game.openArmory();
+ });
 game.$('tutorialStart').onclick=game.startTutorial;game.$('replayTutorial').onclick=game.startTutorial;
-game.$('codexClose').onclick=()=>game.handoff(()=>game.closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&game.liveStandingsOpen()){event.preventDefault();game.closeLiveStandings();return;}if(event.key==='Escape'&&game.armoryScene){event.preventDefault();game.requestArmoryExit();return;}if(event.key==='Escape'&&game.championSceneActive){event.preventDefault();game.handoff(()=>game.championsUI?.close());return;}if(event.key==='Escape'&&game.codexPlayer?.active){event.preventDefault();game.handoff(()=>game.closeCodex());}});
+game.$('codexClose').onclick=()=>game.handoff(()=>game.closeCodex());document.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&document.querySelector?.('dialog[open]'))return;if(event.key==='Escape'&&game.liveStandingsOpen()){event.preventDefault();game.closeLiveStandings();return;}if(event.key==='Escape'&&game.armoryScene){event.preventDefault();game.requestArmoryExit();return;}if(event.key==='Escape'&&game.championSceneActive){event.preventDefault();game.handoff(()=>game.championsUI?.close());return;}if(event.key==='Escape'&&game.codexPlayer?.active){event.preventDefault();game.handoff(()=>game.closeCodex());}});
 }
 
 return {installMatchBindings,mountMenuSurfaces,installMenuVisibility,installNavigationBindings};

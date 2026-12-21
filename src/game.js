@@ -41,9 +41,9 @@ import {createGameCombatVisuals} from './game/combat-visuals.js?v=2026-12-20-pop
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';
 import {createGameQuickSession} from './game/quick-session.js?v=2026-12-20-population-rate-6122';
 import {createGameDeveloperDiagnostics} from './game/developer-diagnostics.js?v=2026-12-20-population-rate-6122';
-import {createGameUiBindings} from './game/ui-bindings.js?v=2026-12-20-population-rate-6122';
+import {createGameUiBindings} from './game/ui-bindings.js?v=2026-12-20-population-rate-6122&finish=1';
 import {createGameBoot} from './game/boot.js?v=2026-12-20-population-rate-6122';
-import {createGameUiSetup} from './game/ui-setup.js?v=2026-12-20-population-rate-6122';
+import {createGameUiSetup} from './game/ui-setup.js?v=2026-12-20-population-rate-6122&finish=1';
 // Live match state and feature operations share this explicit context. State is initialized
 // in the original startup order below; services are accessed lazily during composition.
 const game={

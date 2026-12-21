@@ -1,5 +1,5 @@
 /* Native dialogs stay closed until showModal. Keep the safe action first. */
-:is(#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog){
+:is(#squadDecision,#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog){
  box-sizing:border-box;max-width:calc(100vw - 20px);
  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  margin:auto;padding:clamp(12px,3.8vw,20px);overflow:auto;overscroll-behavior:contain;
@@ -7,11 +7,11 @@
  border-radius:8px;box-shadow:0 8px 24px #10060099;color:var(--ui-text);
  font:14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere
 }
-:is(#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog)::backdrop{background:#100806bc}
-:is(#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog) h2{
+:is(#squadDecision,#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog)::backdrop{background:#100806bc}
+:is(#squadDecision,#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog) h2{
  font:700 21px/1.15 var(--heading);color:#ffe1a2;margin:0 0 10px;text-shadow:0 1px 2px #130703
 }
-:is(#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog) :is(button,select):focus-visible{
+:is(#squadDecision,#matchMenuDialog,#draftRestartDialog,#combatLogDialog,#betaStatisticsNotice,#draftInfoDialog) :is(button,select):focus-visible{
  outline:2px solid #ffe2a2;outline-offset:-2px
 }
 #matchMenuDialog #matchMenuSelf{
@@ -50,3 +50,10 @@
 }
 #draftInfoDialog #draftInfoBody{color:var(--ui-text)}
 #draftInfoDialog form button{font:var(--menu-label);background:var(--ui-control);color:var(--ui-text)}
+
+#squadDecision{width:min(94vw,380px)}
+#squadDecision p{margin:0 0 14px;color:var(--ui-text)}
+#squadDecision form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#squadDecision button{min-height:44px;margin:0;padding:6px;white-space:normal;font:var(--menu-label)}
+#squadDecision button[value=cancel]{background:var(--ui-primary);border-color:var(--ui-gold);color:#241307}
+#squadDecision #squadDecisionAccept{background:#502319;color:#ffd6cc;border-color:#c07c62}

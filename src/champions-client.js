@@ -12,6 +12,21 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
  const body=document.getElementById('championsEntries'),status=document.getElementById('championsStatus');
  let revision=0,busy=false,active=false,data=null,selected=null,fighter=0;
  const el=(tag,label,cls)=>{const n=document.createElement(tag);n.textContent=label;if(cls)n.className=cls;return n;};
+ const decision=document.getElementById('squadDecision');
+ let deciding=false;
+ async function confirmSquad(label,message){
+  if(!decision?.showModal||deciding)return false;
+  deciding=true;
+  try{
+   document.getElementById('squadDecisionTitle').textContent=label+'?';
+   document.getElementById('squadDecisionBody').textContent=message;
+   document.getElementById('squadDecisionAccept').textContent=label;
+   decision.returnValue='cancel';
+   decision.showModal();
+   await new Promise(resolve=>decision.addEventListener('close',resolve,{once:true}));
+   return decision.returnValue==='accept';
+  }finally{deciding=false;}
+ }
  const entry=()=>data?.entries.find(e=>e.id===selected)||(data?.candidate?.id===selected?data.candidate:null);
  async function request(payload){const res=await fetch('./api/champions',{method:payload?'POST':'GET',...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{}),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});const value=await res.json();if(!res.ok)throw Error(value.error||'Champions stable unavailable');return presentPublicNames(value);}
  function selectFighter(slot){if(!entry()?.squad[slot])return;fighter=slot;show(data,revision);}
@@ -20,7 +35,13 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
   if(!entry())selected=(value.rewards||[]).find(r=>!r.locked&&value.entries.some(e=>e.id===r.entryId))?.entryId||value.entries.find(e=>e.id===value.nomination)?.id||value.entries[0]?.id||value.candidate?.id||null;
   const current=entry();fighter=Math.max(0,Math.min(fighter,(current?.squad.length||1)-1));onPreview(current,fighter);
   body.replaceChildren();status.textContent=value.entries.length+'/'+value.limit+' saved squads'+(value.candidate?' · New winner waiting':'');
-  const action=(root,label,payload,confirmation=null,primary=false)=>{const b=el('button',label,primary?'champion-nominate':'secondary');b.type='button';b.onclick=async()=>{if(busy||!active||seq!==revision||(confirmation&&!globalThis.confirm(confirmation)))return;busy=true;b.disabled=true;try{const v=await request(payload);if(payload.candidate)selected=payload.candidate;show(v,seq);}catch(e){if(seq===revision)status.textContent=e.message;}finally{busy=false;b.disabled=false;}};root.append(b);return b;};
+  const action=(root,label,payload,confirmation=null,primary=false)=>{const b=el('button',label,primary?'champion-nominate':'secondary');b.type='button';b.onclick=async()=>{if(busy||deciding||!active||seq!==revision)return;
+   if(confirmation){
+    const original=selected;
+    if(!await confirmSquad(label,confirmation))return;
+    if(!active||seq!==revision||selected!==original||busy)return;
+   }
+   busy=true;b.disabled=true;try{const v=await request(payload);if(payload.candidate)selected=payload.candidate;show(v,seq);}catch(e){if(seq===revision)status.textContent=e.message;}finally{busy=false;b.disabled=false;}};root.append(b);return b;};
   const teams=el('div','','champion-team-tabs');teams.setAttribute('aria-label','Saved teams');
   for(let n=0;n<value.limit;n++){const e=value.entries[n],b=el('button',e?'Team '+(n+1):'Empty '+(n+1),'secondary');b.type='button';b.disabled=!e;b.setAttribute('aria-pressed',String(!!e&&selected===e.id));const last=e?.contestBadges?.at(-1);if(last){const heading=el('span','','champion-team-label');heading.append(el('span','Team '+(n+1)),championMedal(document,last.placement,{...last,className:'champion-team-medal'}));b.replaceChildren(heading);}if(e&&e.id===value.nomination)b.append(el('small','Nominated'));if(e?.state==='entered')b.append(el('small','Entered'));b.onclick=()=>{selected=e.id;fighter=0;show(data,seq);};teams.append(b);}
   if(value.candidate){const e=value.candidate,b=el('button','New winner','secondary');b.type='button';b.setAttribute('aria-pressed',String(selected===e.id));b.onclick=()=>{selected=e.id;fighter=0;show(data,seq);};teams.append(b);}body.append(teams);
@@ -31,7 +52,7 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
    const fighters=el('div','','champion-fighter-tabs');for(const [slot,c] of current.squad.entries()){const b=el('button',String(slot+1)+'. '+c.type,'secondary');b.type='button';b.dataset.art=c.type;b.setAttribute('aria-pressed',String(slot===fighter));b.onclick=()=>selectFighter(slot);fighters.append(b);}row.append(fighters);
    const chips=el('div','','champion-module-chips'),counts=new Map();for(const mod of current.squad[fighter].modules||[]){const key=mod.key||mod.name,old=counts.get(key);counts.set(key,{mod,n:(old?.n||0)+1});}for(const {mod,n} of counts.values()){const label=(mod.name||mod.key).replace(/^(Attack|Targeting|Tactics|Utility|Morphology|Passive): /,'')+(n>1?' ×'+n:'');chips.append(moduleChip(mod.key||'',label,mod.kind));}if(!counts.size)chips.append(el('span','Starting fighter','muted'));row.append(chips);
    const actions=el('div','','champion-stable-actions');
-   if(current.state==='candidate'){if(value.entries.length<value.limit)action(actions,'Save to empty slot',{candidate:current.id,replace:null},null,true);for(const [n,e] of value.entries.entries())if(e.state!=='entered')action(actions,'Replace Team '+(n+1),{candidate:current.id,replace:e.id},'Permanently replace this saved squad?');}
+   if(current.state==='candidate'){if(value.entries.length<value.limit)action(actions,'Save to empty slot',{candidate:current.id,replace:null},null,true);for(const [n,e] of value.entries.entries())if(e.state!=='entered')action(actions,'Replace Team '+(n+1),{candidate:current.id,replace:e.id},'The new winner will take this slot. The current squad will be permanently removed.');}
    else if(current.state==='entered')actions.append(el('p','In Champions Day · slot reserved','muted'));
    else{const reward=(value.rewards||[]).find(r=>r.entryId===current.id&&!r.locked);if(reward){
     const panel=el('section','','champion-reward');panel.setAttribute('aria-label','Tournament bonus');
@@ -64,13 +85,13 @@ export function createChampionsUI({prepare,onOpen=()=>{},onClose=()=>{},onPrevie
     }
     panel.append(grid,selection);renderSelection();row.append(panel);
    }
-    action(actions,value.nomination===current.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:value.nomination===current.id?null:current.id},null,value.nomination!==current.id);action(actions,'Retire squad',{retire:current.id},'Permanently retire this eligible squad?');
+    action(actions,value.nomination===current.id?'Withdraw nomination':'Nominate for Arena Day',{nominate:value.nomination===current.id?null:current.id},null,value.nomination!==current.id);action(actions,'Retire squad',{retire:current.id},'Team '+(value.entries.indexOf(current)+1)+' will be permanently removed from your stable.');
    }row.append(actions);body.append(row);
   }
   if(value.lastEvent){const e=value.lastEvent,d=el('details','','champion-final-results');d.append(el('summary','Last Champions Day'+(e.placement?' · #'+e.placement:'')));const list=el('div','','champions-live-standings');for(const [n,r] of e.standings.entries())list.append(el('div',(n+1)+'. '+r.name+' · '+r.wins+'–'+(r.played-r.wins)));d.append(list);body.append(d);}
  }
  async function open({victory=false}={}){if(active)return;active=true;data=null;selected=null;fighter=0;const seq=++revision;body.replaceChildren();status.textContent='Loading saved squads…';onOpen();try{await prepare();const v=await request();if(victory)selected=v.candidate?.id||v.entries[0]?.id;show(v,seq);}catch(e){if(seq===revision)status.textContent=e.message||'Champions stable unavailable';}}
- function dismiss(){active=false;revision++;data=null;selected=null;body.replaceChildren();}
+ function dismiss(){if(decision?.open)decision.close('cancel');active=false;revision++;data=null;selected=null;body.replaceChildren();}
  function close(){if(!active)return;dismiss();onClose();}
  document.getElementById('championsClose').onclick=()=>onRequestClose?onRequestClose():close();
  return {open,close,dismiss,selectFighter};
