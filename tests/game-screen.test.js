@@ -34,3 +34,13 @@ test('dungeon overview fits the whole world within a constant pixel budget',()=>
   assert.ok((1560-camera.top)*camera.zoom<=h+.001);
  }
 });
+
+test('main menu links directly to Battle Royale and the field returns to the menu',async()=>{
+ const home=await readFile('index.html','utf8');
+ const field=await readFile('expedition.html','utf8');
+ assert.ok(home.includes('id="battleRoyaleLink" href="./expedition.html">Battle Royale</a>'));
+ assert.ok(field.includes('href="./" aria-label="Back to main menu"'));
+ const css=String(await readStaticFile('interface-polish.css'));
+ assert.ok(css.includes('[data-armory=true]>#armoryScenePanel'));
+ assert.ok(!css.includes('>#menuArena:not([hidden]){\n position:absolute!important'));
+});
