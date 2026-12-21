@@ -1,4 +1,4 @@
-import {sources,heatAt} from './heat.js?v=heat1';
+import {sources,heatAt} from './heat.js?v=tiers1';
 // The menu owns the roster, spawning, combat tick, deaths and difficulty.
 // Supply only world positions and the engine's existing exploration goals.
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=world2';
@@ -36,6 +36,8 @@ function roam(b){
   const anchor=heroes[Math.floor(random()*heroes.length)];
   const active=b.cycle?sources(b.cycle,state.time):null;
   const heat=active?heatAt(active,anchor):0;
+  // Roll cadence before placement so obstacle retries and pack size cannot alter it.
+  b.nextGroup=state.time+(active?9-5*heat:5)+random()*4;
   const count=active?3+Math.round(heat*2)+Math.floor(random()*2):4+Math.floor(random()*3);
   const limit=menuDifficulty(state.time).cap;
   // Retire distant, unengaged patrols only when space for another pack is needed.
@@ -65,7 +67,6 @@ function roam(b){
    }
    break;
   }
-  b.nextGroup=state.time+(active?9-5*heat:5)+random()*4;
  }
  for(const u of state.units){
   if(u.owner!==1)continue;

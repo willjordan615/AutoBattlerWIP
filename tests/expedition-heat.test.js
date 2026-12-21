@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWorld} from '../src/expedition/world.js';
-import {heatCycle,heatAt,sources,radius,shiftSeconds} from '../src/expedition/heat.js';
+import {heatCycle,heatAt,sources,radius,shiftSeconds,shiftClock} from '../src/expedition/heat.js';
 import {pack,restock} from '../src/expedition/loot.js';
 import {encounter,stepBattle} from '../src/expedition/undead.js';
 import {sightRadius} from '../src/expedition/cover.js';
@@ -16,8 +16,10 @@ test('two seeded sources rotate through every room and add treasure only once pe
    const time=i*shiftSeconds,active=sources(cycle,time);
    assert.equal(sources(cycle,time+shiftSeconds)[0],active[1]);
    restock(bag,w,time);
-   for(const p of active){
-    assert.equal(heatAt(active,p),1);
+   assert.equal([...bag.caches.values()].flatMap(c=>c.items).filter(item=>item.kind==='treasure').length,2);
+   for(const [tier,p] of active.entries()){
+    assert.equal(heatAt(active,p),tier===0?1:.5);
+    assert.equal(bag.caches.get(p.id).items.at(-1).value,tier===0?150:50);
     assert.equal(bag.caches.get(p.id).items.filter(item=>item.kind==='treasure').length,1);
    }
   }
@@ -42,10 +44,10 @@ test('hot patrols are larger and more frequent while staying outside vision',()=
   for(const e of enemies)for(const u of b.team)assert(Math.hypot(e.x-u.x,e.y-u.y)>sightRadius);
   return {count:enemies.length,next:b.nextGroup};
  };
- const hot=sample(active[0]),quiet=sample(cold);
+ const hot=sample(active[0]),secondary=sample(active[1]),quiet=sample(cold);
  assert.deepEqual(sample(active[0]),hot);
- assert(hot.count>quiet.count&&quiet.count>0);
- assert(hot.next<quiet.next);
+ assert(hot.count>secondary.count&&secondary.count>quiet.count&&quiet.count>0);
+ assert(hot.next<secondary.next&&secondary.next<quiet.next);
 });
 test('patrol placement favors the hotter edge of open ground',()=>{
  const origin={x:6000,y:6000},cycle=[{x:origin.x+radius*.6,y:6000},{x:13000,y:13000}];
@@ -56,4 +58,27 @@ test('patrol placement favors the hotter edge of open ground',()=>{
   const pack=b.state.units.filter(u=>u.owner===1);
   assert(pack.length&&pack.every(u=>u.x>origin.x));
  }
+});
+test('ten-minute shifts promote the gold room over two hours without changing collected loot',()=>{
+ const w=generateWorld(617),bag=pack(w);
+ assert.equal(shiftSeconds,600);
+ assert.equal(shiftClock(0),'10:00');
+ assert.equal(shiftClock(599.99),'0:01');
+ assert.equal(shiftClock(600),'10:00');
+ const carried=bag.caches.get(bag.cycle[1].id).items.at(-1);
+ for(let i=1;i<=12;i++){
+  const before=sources(bag.cycle,600*i-.01),after=sources(bag.cycle,600*i);
+  assert.equal(before[1],after[0]);
+  restock(bag,w,600*i);
+  assert.equal(bag.caches.get(after[0].id).items.at(-1).value,150);
+  assert(!bag.caches.get(before[0].id).items.some(item=>item.kind==='treasure'));
+  assert.equal(carried.value,50);
+ }
+});
+test('gold chest refill takes 90 seconds',()=>{
+ const w=generateWorld(617),bag=pack(w),gold=bag.cycle[1];
+ Object.assign(bag.caches.get(gold.id),{items:[],openedAt:0,refillAt:120});
+ assert.deepEqual(restock(bag,w,89.99),[]);
+ assert.equal(restock(bag,w,90)[0].id,gold.id);
+ assert.equal(bag.caches.get(gold.id).items.at(-1).value,50);
 });

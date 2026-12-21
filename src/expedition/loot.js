@@ -1,9 +1,13 @@
-import {heatCycle,sources,heatAt} from './heat.js?v=heat1';
+import {heatCycle,sources,heatAt} from './heat.js?v=tiers1';
 import {randomStream,W} from './world.js?v=houses1';
 import {deploy} from './travel.js?v=brush1';
 
 const key='rabble.expedition.crowns.v1';
 const relics=['Sunstone seal','Ivory rook','Amber scarab','Silver astrolabe','Gilded locket','Glass rose','Moon dial','Jade fox','Royal signet'];
+const prizes=[
+ {name:'Sunfire crown',kind:'treasure',value:150},
+ {name:'Ember crown',kind:'treasure',value:50}
+];
 const extras=[
  {name:'Health potion',value:15,kind:'potion'},
  {name:'Health potion',value:15,kind:'potion'},
@@ -57,10 +61,12 @@ export function restock(bag,world,time,occupied){
    cache.refillAt=null;
    ready.push(room);
   }
-  // A new hotspot spawns a bonus even in an untouched building.
-  // Never reroll or remove loot when a source moves away.
-  if(heat===1&&!cache.items.some(item=>item.kind==='treasure')){
-   cache.items.push({name:'Ember crown',kind:'treasure',value:50});
+  // Only unclaimed hotspot prizes rotate. Chest contents and carried finds persist.
+  const prize=prizes[active.findIndex(p=>p.id===room.id)];
+  const current=cache.items.find(item=>item.kind==='treasure');
+  if(current?.name!==prize?.name){
+   if(current)cache.items.splice(cache.items.indexOf(current),1);
+   if(prize)cache.items.push({...prize});
   }
  }
  return ready;

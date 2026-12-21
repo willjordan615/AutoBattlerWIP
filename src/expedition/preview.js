@@ -1,7 +1,7 @@
-import {sources,shiftSeconds} from './heat.js?v=heat1';
-import {paintHeat} from './heat-overlay.js?v=heat1';
-import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=heat1';
-import {showLoot} from './loot-panel.js?v=heat1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=tiers1';
+import {paintHeat} from './heat-overlay.js?v=tiers1';
+import {pack,collect,restock,searchSeconds,updatePotions,settle} from './loot.js?v=tiers1';
+import {showLoot} from './loot-panel.js?v=tiers1';
 let bag,lastStockCheck;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -13,7 +13,7 @@ import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=refill1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter,assignPoint,stepBattle} from './undead.js?v=heat1';
+import {encounter,assignPoint,stepBattle} from './undead.js?v=tiers1';
 import {createLiveView} from './live-view.js?v=refill1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
@@ -106,7 +106,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=atMap()?'Heat shifts · '+(shiftSeconds-time%shiftSeconds)+'s':contacts.length?contacts.length+' undead':count?count+' in cover':'';
+ const label=atMap()?'Shift '+shiftClock(time):contacts.length?contacts.length+' undead':count?count+' in cover':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -160,7 +160,7 @@ function reset(){
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
- say('Choose a watch post. Orange zones bring richer chests and more undead.');
+ say('Choose a watch post. Red +150 Crowns · Gold +50, next in line.');
  $('places').value='';controls();draw();
 }
 function issue(id,extract=false){
@@ -252,7 +252,7 @@ function roomLabels(time){
   if(!cache)continue;
   const site=world.rooms.find(r=>r.id===id);
   const status=cache.refillAt!=null?'searched':cache.cycle?'restocked':'enterable';
-  option.textContent=(hot.some(p=>p.id===id)?'Hot · ':'')+site.name+' · '+status;
+  option.textContent=(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
 }
 function fillPlaces(){

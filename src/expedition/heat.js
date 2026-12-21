@@ -1,9 +1,12 @@
 import {randomStream} from './world.js?v=houses1';
 import {deploy,scale} from './travel.js?v=brush1';
 
-// Two overlapping 90-second windows. Advance one source at a time so
-// a route to the newer source remains useful through the next change.
-export const shiftSeconds=45;
+// The secondary location previews the next primary for a full rotation.
+export const shiftSeconds=600;
+export function shiftClock(time){
+ const left=shiftSeconds-Math.floor(time)%shiftSeconds;
+ return Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+}
 export const radius=8*20*scale;
 export function heatCycle(world){
  const rand=randomStream(world.seed^0x1af67c);
@@ -22,8 +25,16 @@ export function sources(cycle,time){
  const i=Math.floor(time/shiftSeconds);
  return [cycle[i%cycle.length],cycle[(i+1)%cycle.length]];
 }
+// Keep even the nearest pair distinct when the cycle wraps.
+export function heatRadius([a,b]){
+ return Math.min(radius,Math.hypot(a.x-b.x,a.y-b.y));
+}
 export function heatAt(active,point){
- let nearest=radius;
- for(const p of active)nearest=Math.min(nearest,Math.hypot(point.x-p.x,point.y-p.y));
- return 1-nearest/radius;
+ const reach=heatRadius(active);
+ let heat=0;
+ for(const [i,p] of active.entries()){
+  const strength=i===0?1:.5;
+  heat=Math.max(heat,strength*(1-Math.hypot(point.x-p.x,point.y-p.y)/reach));
+ }
+ return heat;
 }
