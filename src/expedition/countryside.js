@@ -1,3 +1,4 @@
+import {scale} from './travel.js?v=brush1';
 import {X,Y,paint} from './map.js?v=brush1';
 import {W,H,randomStream,open} from './world.js?v=brush1';
 
@@ -52,6 +53,25 @@ export function renderCountry(g,view,country,art,actors,room,goal){
    g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);
   g.restore();
  }
+ if(country.chest)drawChest(g,country.chest,country.progress);
  g.restore();g.restore();
+}
+
+function drawChest(g,point,progress){
+ g.save();g.translate(point.x/scale,point.y/scale);
+ g.fillStyle='#28140980';g.beginPath();g.ellipse(0,.1,1.9,.48,0,0,7);g.fill();
+ const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+ box(-1.6,-1.95,3.2,2.1,'#30190f');
+ box(-1.43,-1.78,2.86,1.76,'#91411c');
+ box(-1.43,-1.78,2.86,.48,'#dc7932');
+ for(const x of [-1.22,.92])box(x,-1.78,.3,1.76,'#f8c451');
+ box(-1.5,-1.12,3,.22,'#432412');
+ box(-.33,-1.27,.66,.72,'#ffe483');
+ box(-.08,-1.07,.16,.32,'#492515');
+ if(progress>0){
+  box(-2,.45,4,.55,'#29160f');
+  box(-1.9,.55,3.8*progress,.35,'#ffe179');
+ }
+ g.restore();
 }
 

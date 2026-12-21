@@ -12,26 +12,51 @@ function setup(room){
  b.nextGroup=Infinity;
  return b;
 }
-test('seeded loot, physical entry, single collection and squad equipment',()=>{
+test('every room supports a timed search with personal gear and shared value',()=>{
  const bag=pack(w);
  assert.deepEqual(bag,pack(generateWorld(617)));
- const b=setup(w.rooms[0]),before=b.team.map(stats);
  for(const room of w.rooms){
-  const party=setup(room);
-  assert.equal(collect(bag,party,room),undefined);
-  assignPoint(party,room.id-W);
-  for(let n=0;n<450&&!party.team.some(u=>Math.hypot(u.x-deploy(room.id).x,u.y-deploy(room.id).y+400)<100);n++)stepBattle(party);
-  b.team.forEach((u,i)=>Object.assign(u,{x:party.team[i].x,y:party.team[i].y}));
-  assert(collect(bag,b,room));
+  const b=setup(room),before=b.team.map(stats);
   assert.equal(collect(bag,b,room),undefined);
+  assert.equal(bag.search,null);
+  assignPoint(b,room.id-W);
+  let finds;
+  for(let n=0;n<500&&!finds;n++){
+   stepBattle(b);
+   finds=collect(bag,b,room);
+  }
+  assert(finds,room.name);
+  assert.equal(collect(bag,b,room),undefined);
+  b.team.forEach((u,i)=>{
+   const owns=kind=>finds.some(item=>item.kind===kind&&item.looterId===u.id);
+   assert.equal(stats(u).damage,before[i].damage+(owns('damage')?2:0));
+   assert.equal(stats(u).speed,before[i].speed+(owns('speed')?18:0));
+  });
  }
  assert.equal(bag.items.length,13);
  assert.equal(bag.potions,2);
- b.team.forEach((u,i)=>{
-  assert.equal(stats(u).damage,before[i].damage+2);
-  assert.equal(stats(u).speed,before[i].speed+18);
- });
  assert.equal(bag.value,bag.items.reduce((n,i)=>n+i.value,0));
+});
+test('interruptions discard progress and a replacement needs three full seconds',()=>{
+ const room=w.rooms[0];
+ for(const change of [{hp:0},{hp:1},{focus:0},{attack:{}},{cast:{}},{stasisUntil:5},{ricochetStunUntil:5},{x:0},'move',null]){
+  const bag=pack(w),b=setup(room),[a,c]=b.team;
+  const {x,y}=bag.caches.get(room.id).center;
+  Object.assign(a,{x,y});Object.assign(c,{x:x+45,y});
+  collect(bag,b,room);
+  assert.equal(bag.search.id,a.id);
+  b.state.time=2.99;
+  if(change)Object.assign(a,change==='move'?{y:y+5}:change);
+  collect(bag,b,change?room:null);
+  assert.equal(bag.search,null);
+  assert.equal(bag.value,0);
+  a.hp=0;b.state.time=3;
+  collect(bag,b,room);
+  b.state.time=5.99;
+  assert.equal(collect(bag,b,room),undefined);
+  b.state.time=6;
+  assert.equal(collect(bag,b,room)[0].looterId,c.id);
+ }
 });
 test('potion uses shared Regen, preserves native Regen and retains its value',()=>{
  const b=setup(w.rooms[0]),bag=pack(w),[a,c]=b.team;
