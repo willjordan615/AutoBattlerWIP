@@ -62,10 +62,26 @@ function reveal(){
 }
 
 export function prepareOcclusion(atlas,seed){
- return {layer:surface(720,960),mask:reveal(),grain:crop(atlas,seed^709)};
+ const feather=surface(96,96),g=feather.getContext('2d');
+ const edge=g.createRadialGradient(48,48,12,48,48,48);
+ edge.addColorStop(0,'#fff');edge.addColorStop(1,'#fff0');
+ g.fillStyle=edge;g.fillRect(0,0,96,96);
+ return {feather,tuft:surface(96,96),layer:surface(720,960),mask:reveal(),grain:crop(atlas,seed^709)};
 }
 
-export function drawForeground(ctx,view,country,actors){
+// Shift only a small feathered copy of the existing grain. Source-over
+// leaves the intact field underneath, even for a completely hidden mover.
+function rustle(g,cache,f,a){
+ const {tuft,feather,grain}=cache,t=tuft.getContext('2d');
+ const x=a.x-4,y=a.y-6;
+ const sway=3.2*Math.sin(a.phase);
+ t.clearRect(0,0,96,96);
+ t.drawImage(grain,(x-f.x+3.33)*12-sway,(y-f.y+7.5)*12,96,96,0,0,96,96);
+ t.save();t.globalCompositeOperation='destination-in';t.drawImage(feather,0,0);t.restore();
+ g.drawImage(tuft,x,y,8,8);
+}
+
+export function drawForeground(ctx,view,country,actors,movers=[]){
  const {left,top,z}=view,{layer,mask,grain}=country.occlusion;
  const g=layer.getContext('2d');
  let active=false;
@@ -76,6 +92,10 @@ export function drawForeground(ctx,view,country,actors){
  for(const f of country.fields){
   if(f.x>left+720/z+4||f.x+f.w+4<left||f.y>top+960/z+8||f.y+f.h+2<top)continue;
   begin();g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
+  for(const a of movers){
+   if(a.x<left-4||a.x>left+720/z+4||a.y<top-2||a.y>top+960/z+6)continue;
+   if(a.x>=f.x&&a.x<=f.x+f.w&&a.y>=f.y&&a.y<=f.y+f.h)rustle(g,country.occlusion,f,a);
+  }
  }
  for(const p of country.roofs){
   begin();g.drawImage(country.detail,p.sprite%4*264,Math.floor(p.sprite/4)*235,264,235,
@@ -84,6 +104,7 @@ export function drawForeground(ctx,view,country,actors){
  if(!active)return;
  g.restore();g.save();g.globalCompositeOperation='destination-out';
  for(const a of actors){
+  if(a.owner!==0)continue;
   const x=Math.round((a.x-left)*z),y=Math.round((a.y-top)*z)-40;
   if(x<-112||x>832||y<-128||y>1088)continue;
   g.drawImage(mask,x-112,y-128);

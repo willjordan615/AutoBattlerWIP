@@ -1,11 +1,11 @@
-import {prepareOcclusion} from './occlusion.js?v=stalk1';
+import {prepareOcclusion} from './occlusion.js?v=rustle1';
 import {generateWorld,open,W,H} from './world.js?v=brush1';
 import {paint,X,Y} from './map.js?v=brush1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=stalk1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
-import {createLiveView} from './live-view.js?v=stalk1';
+import {createLiveView} from './live-view.js?v=rustle1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -17,7 +17,26 @@ const pending=[];
 let last=0,bank=0,timer=0,pace=1;
 const say=text=>{$('status').textContent=text;};
 const living=()=>battle.team.filter(u=>u.hp>0);
+let lost=false,needsReset=false;
+function report(stage,error){
+ console.error('Expedition',stage,world.seed,battle.state.tick,error);
+ say(stage+' at seed '+world.seed+', tick '+battle.state.tick+' · '+String(error.message??error).slice(0,100));
+}
+function fallback(error){
+ follow=false;needsReset=true;
+ canvas.width=720; // discard any partial canvas transforms and clipping
+ report('Follow view failed. Tac map active',error);controls();
+}
+canvas.oncontextlost=e=>{e.preventDefault();lost=true;say('Display interrupted. Waiting for recovery…');};
+canvas.oncontextrestored=()=>{
+ lost=false;last=performance.now();bank=0;
+ if(!world)return;
+ country.occlusion=prepareOcclusion(harvest,world.seed);
+ needsReset=true;follow=false;controls();draw();
+ say(battle?'Display restored. Tap Follow to resume watching.':'Choose a watch post.');
+};
 function draw(){
+ if(lost)return;
  if(!battle){g.drawImage(ground,0,0);return;}
  const team=living(),state=battle.state;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
@@ -31,8 +50,11 @@ function draw(){
   const z=20;
   const left=Math.max(0,Math.min(720-720/z,lead.x/scale-360/z));
   const top=Math.max(0,Math.min(960-960/z,lead.y/scale-540/z));
-  live.draw({z,left,top},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
-  return;
+  try{
+   if(needsReset){live.reset(battle);needsReset=false;}
+   live.draw({z,left,top},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
+   return;
+  }catch(error){fallback(error);}
  }
  g.drawImage(ground,0,0);
  function dot(x,y,r,color){
@@ -75,7 +97,7 @@ function issue(id,extract=false){
  if(!battle){
   if(site?.kind!=='start'){say('Choose a blue watch post first.');return;}
   battle=encounter(arena,deploy(id),world.seed,globalThis.localStorage);
-  live.reset(battle);follow=true;last=performance.now();timer=requestAnimationFrame(frame);
+  needsReset=true;follow=true;last=performance.now();timer=requestAnimationFrame(frame);
   say('Deployed. Open Tac map to mark your first POI.');controls();draw();return;
  }
  const point={goal:id,extract,name:site?.name||'marked ground'};
@@ -93,12 +115,18 @@ function begin(point){
  order=point;assignPoint(battle,order.goal);describe();controls();draw();
 }
 function frame(now){
- if(document.hidden){last=now;timer=requestAnimationFrame(frame);return;}
+ try{advance(now);}
+ catch(error){finished=true;report('Playback stopped',error);controls();}
+}
+function advance(now){
+ if(document.hidden||lost){last=now;timer=requestAnimationFrame(frame);return;}
  bank+=Math.min(.08,Math.max(0,(now-last)/1000))*(battle.engaged?1:pace);last=now;
  while(bank>=STEP&&!finished){
   bank-=STEP;
   const dead=stepBattle(battle);
-  live.capture(battle.state,dead);
+  if(!needsReset){
+   try{live.capture(battle.state,dead);}catch(error){fallback(error);}
+  }
   if(battle.live.finished){finished=true;say('Squad defeated. Reset to deploy again.');break;}
   const goals=battle.state.exploration.goals;
   if(room&&(!scout.hp||leaving&&distance(scout,goals[scout.id])<=5)){

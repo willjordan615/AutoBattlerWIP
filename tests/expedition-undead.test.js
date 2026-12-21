@@ -91,3 +91,16 @@ test('march keeps mixed speeds together and releases dead teammates',()=>{
  for(let i=0;i<30;i++)stepBattle(b);
  assert.equal(rogue.x,held);
 });
+test('injured squad can evaluate cover under pressure on the full wheat map',()=>{
+ const world=generateWorld(617),p=deploy(world.fields[0].id);
+ const b=encounter(landscape(world),p,617);
+ b.nextGroup=Infinity;
+ b.team[1].hp=15;
+ for(let i=0;i<12;i++){
+  const u=b.live.spawnAt({x:p.x+(i%4-1.5)*40,y:p.y-95+Math.floor(i/4)*40,type:i%3?'rogue':'ranged'});
+  u.focus=b.team[1].id;
+ }
+ for(let i=0;i<15;i++)stepBattle(b);
+ assert.equal(b.state.tick,15);
+ assert(b.engaged);
+});

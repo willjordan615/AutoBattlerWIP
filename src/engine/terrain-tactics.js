@@ -72,7 +72,11 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  const current=pressure(state,u,enemies);
  const canFinish=target&&distance(u,target)<=st.range&&attackLine(u,target,arena,st)&&target.hp<=Math.max(1,st.damage-stats(target).defense)&&u.cd<=.15;
  let best=null;
+ // Straight-line distance is a lower bound on every route. Reject distant
+ // candidates before scoring cover or constructing a visibility graph.
+ const tooFar=p=>distance(u,p)>6*speed+1e-7;
  const consider=(p,kind,benefit)=>{
+  if(tooFar(p))return;
   if(p.x<20+r||p.x>arenaRight(state.arena)-r||p.y<20+r||p.y>arenaBottom(state.arena)-r)return;
   const path=navigationPath(u,p,arena,r);
   if(!path)return;
@@ -111,6 +115,7 @@ export function chooseTerrainGoal(state,u,target,st,enemies,{allowUnopposed=fals
  if(current>1&&(regen||allies.length||enemies.some(e=>e.focus===u.id&&state.units.some(a=>a!==u&&a.hp>0&&a.owner!==e.owner&&distance(e,a)<=stats(e).range+65&&clearLine(e,a,arena))))){
   const cover=layers?.sight||arena.obstacles||[];
   const reliefValue=(p)=>{
+   if(tooFar(p))return 0;
    const relief=current-pressure(state,p,enemies);
    const broken=enemies.some(e=>e.focus===u.id&&clearLine(e,u,arena)&&!clearLine(e,p,arena));
    return relief>Math.max(.8,current*.35)?relief*1.8+(regen?5:0)+(broken?3:0):0;
@@ -187,3 +192,4 @@ export function terrainGoalDirection(state,u,target,st,enemies,dt,{selected=fals
  if(!best){u.terrainGoal=null;u.terrainGoalCheck=state.time;return null}
  return {x:best.x,y:best.y};
 }
+
