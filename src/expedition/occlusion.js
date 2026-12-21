@@ -55,7 +55,7 @@ function reveal(){
   const r=Math.hypot((x-112)/112,(y-128)/128);
   const t=Math.max(0,Math.min(1,(1-r)/.63)),fade=t*t*(3-2*t);
   const threshold=(bayer[((y>>1)%4)*4+(x>>1)%4]+.5)/16;
-  pixels.data[4*(y*224+x)+3]=Math.round(250*(.55*fade+.45*(fade>threshold?1:0)));
+  pixels.data[4*(y*224+x)+3]=Math.round(255*(.55*fade+.45*(fade>threshold?1:0)));
  }
  g.putImageData(pixels,0,0);
  return c;
@@ -102,11 +102,20 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
     p.x-p.size/2,p.y-p.size*.89,p.size,p.size*.89);
  }
  if(!active)return;
- g.restore();g.save();g.globalCompositeOperation='destination-out';
+ g.restore();
+ // Preserve one faint copy of the actual foreground before punching out
+ // the reveals. Overlapping fighters cannot erase this shared texture.
+ let retained=false;
+ g.save();g.globalCompositeOperation='destination-out';
  for(const a of actors){
   if(a.owner!==0)continue;
   const x=Math.round((a.x-left)*z),y=Math.round((a.y-top)*z)-40;
   if(x<-112||x>832||y<-128||y>1088)continue;
+  if(!retained){
+   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.12;
+   ctx.drawImage(layer,0,0);ctx.restore();
+   retained=true;
+  }
   g.drawImage(mask,x-112,y-128);
  }
  g.restore();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(layer,0,0);ctx.restore();

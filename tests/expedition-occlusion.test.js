@@ -10,14 +10,14 @@ test('a visible field costs one cached crop draw and one reveal per local fighte
  const view={left:0,top:0,z:20};
  const actors=[{owner:0,x:5,y:6},{owner:0,x:6,y:6},{owner:0,x:90,y:90},{owner:1,x:9,y:10},{owner:2,x:12,y:10}];
  drawForeground(g,view,country,actors);
- assert.deepEqual(draws,[grain,mask,mask,layer]);
+ assert.deepEqual(draws,[grain,layer,mask,mask,layer]);
  draws.length=0;
  view.left=100;
  drawForeground(g,view,country,actors);
  assert.deepEqual(draws,[]);
  country.roofs.push({x:102,y:10,size:24,sprite:2});
  drawForeground(g,view,country,[{owner:0,x:102,y:10},{owner:1,x:102,y:10}]);
- assert.deepEqual(draws,[detail,mask,layer]);
+ assert.deepEqual(draws,[detail,layer,mask,layer]);
 });
 test('concealed movement only adds grain and never cuts a hole',()=>{
  const calls=[],grain={},mask={},feather={};
