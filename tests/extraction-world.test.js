@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advance,createWorld,join,leave,lifetime,rotation} from '../server/extraction-world.js';
+import {occupancy,wave} from '../server/extraction-pressure.js';
+import {snapshot} from '../server/extraction-stream.js';
+import {command} from '../server/extraction-party.js';
+import {applySnapshot} from '../src/expedition/shared.js';
+import {pack} from '../src/expedition/loot.js';
+
+function setup(){
+ const r=createWorld(128,0);
+ const starts=r.world.sites.filter(s=>s.kind==='start');
+ const a=join(r,'one',{goal:starts[0].id});
+ const b=join(r,'two',{goal:starts[1].id});
+ return {r,a,b};
+}
+test('hour and a half boundary, quiet periods and distinct squad counts',()=>{
+ assert.equal(lifetime,5400);
+ assert.equal(rotation(5399999),0);assert.equal(rotation(5400000),1);
+ assert.equal(wave(0,20),null);
+ assert.equal(wave(1,70),null);
+ assert.ok(wave(1,20).interval>wave(2,20).interval);
+ const {r,a,b}=setup();
+ assert.equal(join(r,'one',{}),a);
+ assert.equal(occupancy(r.parties.values()).size,2);
+ assert.equal(snapshot(r,a).count,2);
+ assert.equal(snapshot(r,a).units.length,3);
+ assert.equal(a.bag.caches,b.bag.caches);
+ assert.notEqual(a.bag.items,b.bag.items);
+ leave(r,'two');
+ assert.equal(snapshot(r,a).count,1);
+ assert.ok(!r.state.units.some(u=>u.owner===b.owner));
+});
+test('nearby parties share one fight, positions and casualties',()=>{
+ const {r,a,b}=setup();
+ b.team.forEach((u,i)=>{u.x=a.team[i].x;u.y=a.team[i].y+40;});
+ assert.equal([...occupancy(r.parties.values())][0].length,2);
+ command(b,{action:'Hold'});
+ assert.equal(a.directive,'Rally');
+ const first=snapshot(r,a);
+ assert.equal(first.units.length,6);
+ const client={state:{}};
+ applySnapshot(client,pack(r.world),JSON.parse(JSON.stringify(first)));
+ assert.equal(client.team.length,3);
+ const before=r.state.units.reduce((n,u)=>n+u.hp,0);
+ for(let i=0;i<75;i++)advance(r,i/30);
+ assert.ok(r.state.units.reduce((n,u)=>n+u.hp,0)<before);
+ const one=snapshot(r,a),two=snapshot(r,b);
+ assert.deepEqual(one.units.map(u=>[u.id,u.hp]),two.units.map(u=>[u.id,u.hp]));
+});
+test('empty and quiet chunks do not spawn; active players draw packs',()=>{
+ const {r,a}=setup();leave(r,'two');
+ advance(r,7);
+ assert.equal(r.state.units.length,3);
+ advance(r,22);
+ assert.ok(r.state.units.some(u=>u.owner===1));
+ const n=r.state.units.length;
+ advance(r,70);
+ assert.equal(r.state.units.length,n);
+ leave(r,'one');advance(r,120);assert.equal(r.state.units.length,0);
+});
+
+test('two squads cannot collect or cancel the same chest search',async()=>{
+ const {sweep,cancelSweep}=await import('../src/expedition/sweep.js');
+ const {r,a,b}=setup(),room=r.world.rooms[0],cache=a.bag.caches.get(room.id);
+ a.team=[a.team[0]];b.team=[b.team[0]];
+ for(const p of [a,b]){
+  const u=p.team[0];u.x=cache.center.x;u.y=cache.center.y;
+ }
+ sweep(a.bag,a,room);sweep(b.bag,b,room);
+ cancelSweep(b.bag);
+ assert.equal(cache.worker,a.team[0]);
+ r.state.time+=4;
+ sweep(b.bag,b,room);
+ assert.equal(b.bag.items.length,0);
+ assert.ok(sweep(a.bag,a,room).length);
+ assert.equal(cache.items.length,0);
+});
+test('map rotation produces a fresh map with no old squads',()=>{
+ const boundary=5400000;
+ const {r}=setup();
+ const fresh=createWorld(rotation((r.epoch+1)*boundary));
+ assert.notEqual(fresh.seed,r.seed);
+ assert.equal(snapshot(fresh).count,0);
+ assert.equal(snapshot(fresh).left,5400);
+});

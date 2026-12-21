@@ -1,3 +1,4 @@
+import {extractionRoute} from './extraction-route.js';
 import {createServer} from 'node:http';
 import {validFeedbackToken} from './feedback.js';
 import {createAgentApi} from './agent-api.js';
@@ -86,6 +87,7 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
  };
  const requireIdle=id=>{if(id&&service.hasActiveGuest?.(id))throw new QuickError(409,'Finish or leave Quick Play before switching profiles.');};
  function budget(kind){const t=Date.now();if(t-limitStart>=60000){limitStart=t;guestRequests=historyWrites=accountWrites=0;}if(kind==='guest'?++guestRequests>120:kind==='account'?++accountWrites>60:++historyWrites>120)throw new QuickError(429,'Try again shortly');}
+ const extraction=extractionRoute();
  const server=createServer({maxHeaderSize:8192,requestTimeout:10000,headersTimeout:10000,keepAliveTimeout:5000},async(req,res)=>{
   try{
    if(typeof req.url!=='string'||req.url.length>2048)return json(res,414,{error:'Request URL too long'});
@@ -99,6 +101,7 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
     if(['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw new QuickError(403,'Cross-origin request rejected');
     if(req.headers.origin){let origin;try{origin=new URL(req.headers.origin);}catch{throw new QuickError(403,'Invalid origin');}if(origin.host!==req.headers.host)throw new QuickError(403,'Cross-origin request rejected');}
    }
+   if(path==='/api/extraction')return await extraction(req,res,identity,traffic,admission.ip);
    // Never serve the viewer from the public static-file allowlist. Browser authentication
    // is scoped to /feedback-admin/, and disabled entirely if not configured.
    if(path==='/feedback-admin.html'||path==='/feedback-admin'||path.startsWith('/feedback-admin/'))return await handleFeedbackViewerRoute({req,res,path,url,viewerEnabled,feedbackAdminToken,feedbackBudget,history,manageAgents,readFeedbackReports});
@@ -208,8 +211,9 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
   const rows=history.dungeonBenchmarkTelemetry.report(1).sort((a,b)=>b.seconds-a.seconds).slice(0,30),signature=JSON.stringify(rows);
   if(rows.length&&signature!==lastBenchmarkReview){lastBenchmarkReview=signature;console.info(JSON.stringify({type:'dungeon_benchmark_daily',rows}));}
  }catch{console.error('Dungeon benchmark review failed');}},60000);benchmarkReview.unref();
- server.on('close',()=>{clearInterval(timer);clearInterval(maintenance);clearInterval(benchmarkReview);service.close?.();history.close();});
+ server.on('close',()=>{extraction.close();clearInterval(timer);clearInterval(maintenance);clearInterval(benchmarkReview);service.close?.();history.close();});
  server.requestTimeout=10000;server.headersTimeout=10000;server.keepAliveTimeout=5000;server.maxRequestsPerSocket=1000;
  return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const workers=Number(process.env.QUICK_ROUND_WORKERS??'1');const roundPool=workers===0?null:createQuickRoundPool({workers,maxJobs:RULES.maxMatches});const server=createApp({history,roundPool});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}
+

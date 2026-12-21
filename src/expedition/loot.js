@@ -53,11 +53,11 @@ export function restock(bag,world,time,occupied){
  for(const room of world.rooms){
   const cache=bag.caches.get(room.id);
   const heat=heatAt(active,deploy(room.id));
-  if(refillSides(cache,bag.seed,time,heat,room.id===occupied))ready.push(room);
+  if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
   if(cache.refillAt!=null){
    // An incoming hotspot can bring a refill forward, never postpone it.
    cache.refillAt=Math.min(cache.refillAt,cache.openedAt+refillSeconds*(1-.5*heat));
-   if(time<cache.refillAt||room.id===occupied)continue;
+   if(time<cache.refillAt||(occupied instanceof Set?occupied.has(room.id):room.id===occupied))continue;
    const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
    const name=relics[Math.floor(rand()*relics.length)];
    cache.items=[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
@@ -164,3 +164,4 @@ export function settle(bag,extracted,storage){
  }
  return bag.result={extracted,earned,total};
 }
+
