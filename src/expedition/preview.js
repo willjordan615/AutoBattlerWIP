@@ -41,7 +41,7 @@ function draw(){
  const team=living(),state=battle.state;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=contacts.length?contacts.length+' undead in sight':count?count+' in cover':'';
+ const label=contacts.length?contacts.length+' undead':count?count+' in cover':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
  const health=battle.team.map(u=>u.type+' '+Math.ceil(u.hp)).join(' · ');
  if($('health').textContent!==health)$('health').textContent=health;
@@ -109,7 +109,7 @@ function issue(id,extract=false){
  begin(point);
 }
 function describe(){
- say(order.extract?'Extracting at Crown Gate.':'Rallying at '+order.name+'. '+(pending.length?pending.length+' queued.':'Tap the tac map to add POIs.')+' Hold clears orders.');
+ say(order.extract?'Extracting at Crown Gate.':'Rallying at '+order.name+'. '+(pending.length?pending.length+' queued.':'Tap the tac map to add POIs.'));
 }
 function begin(point){
  order=point;assignPoint(battle,order.goal);describe();controls();draw();
@@ -146,12 +146,27 @@ function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  paint(ground.getContext('2d'),world,art);
- $('places').replaceChildren(new Option('Choose a landmark',''));
+ $('places').replaceChildren(new Option('Landmark',''));
  for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
  history.replaceState(null,'','?seed='+seed);reset();
 }
 function start(){
+ const fullscreen=$('fullscreenToggle');
+ if(document.fullscreenEnabled){
+  fullscreen.hidden=false;
+  document.addEventListener('fullscreenchange',()=>{
+   const active=!!document.fullscreenElement;
+   fullscreen.setAttribute('aria-pressed',String(active));
+   fullscreen.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
+  });
+  fullscreen.onclick=async()=>{
+   try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+   }catch{say('Fullscreen unavailable.');}
+  };
+ }
  load(Number(new URLSearchParams(location.search).get('seed')??617)>>>0);
  canvas.onclick=e=>{
   if(finished)return;
@@ -178,7 +193,7 @@ function start(){
   say(leaving?'Regrouping outside.':'Scouting '+room.name+'.');controls();
  };
  $('reset').onclick=reset;
- $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'× speed';};
+ $('pace').onclick=()=>{pace=pace===8?1:pace===1?4:8;$('pace').textContent=pace+'×';};
  $('undo').onclick=()=>{
   if(!pending.length){$('hold').onclick();return;}
   pending.pop();describe();draw();
