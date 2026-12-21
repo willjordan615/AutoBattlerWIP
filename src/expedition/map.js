@@ -1,8 +1,5 @@
-import {col,row,W,H,randomStream} from './world.js';
+import {col,row,W,H,randomStream} from './world.js?v=rally1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
-export function trail(g,path){
- g.beginPath();for(const i of path)g.lineTo(X(i),Y(i));
-}
 export function paint(g,w,art){
  const rand=randomStream(w.seed^3183);
  function oval(x,y,a,b,c){
@@ -30,13 +27,6 @@ export function paint(g,w,art){
   w.river.forEach((x,y)=>g.lineTo(x*20+20,y*20+10));g.stroke();
  }
  for(let y=0;y<H;y++)oval(w.river[y]*20+8+rand()*24,y*20+10,6,1.6,'#abebdf');
- for(const [width,color] of [[18,'#aa874e'],[14,'#efce86']]){
-  g.lineWidth=width;g.strokeStyle=color;g.beginPath();
-  for(const i of w.roads)for(const j of [i+1,i+W]){
-   if(w.roads.has(j)&&Math.abs(col(i)-col(j))<=1){g.moveTo(X(i),Y(i));g.lineTo(X(j),Y(j));}
-  }
-  g.stroke();
- }
  for(const y of w.bridges){
   const x=w.river[y]*20-10;
   g.fillStyle='#593c2a';g.fillRect(x,y*20-5,60,30);

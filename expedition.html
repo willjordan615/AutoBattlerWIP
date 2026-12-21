@@ -25,13 +25,13 @@ small{font-weight:700;color:#efbd68;letter-spacing:1px}
 </head>
 <body>
 <main>
-<header><a href="./dungeon-lab.html">‹ Dungeon Lab</a><small>ROUTE PREVIEW</small></header>
+<header><a href="./dungeon-lab.html">‹ Dungeon Lab</a><small>EXPEDITION PREVIEW</small></header>
 <h1>The Restless Kingdom</h1>
-<canvas width="720" height="960" aria-label="Expedition map. Select locations on the map or from the list below."></canvas>
+<canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to rally."></canvas>
 <p id="status" role="status">Preparing terrain…</p>
-<nav><button id="undo">Undo</button><button id="travel" disabled>Preview route</button><button id="reset">Reset</button></nav>
+<nav><button id="zoom">Follow</button><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <footer><label>Seed <input type="number" id="seed" min="0" max="4294967295" value="617"></label><button id="load">Load</button><button id="new">New map</button></footer>
 <p><select id="places" aria-label="Choose a location"><option value="">Choose a location</option></select></p>
 </main>
-<script type="module" src="./src/expedition/preview.js"></script>
+<script type="module" src="./src/expedition/preview.js?v=rally1"></script>
 </body></html>

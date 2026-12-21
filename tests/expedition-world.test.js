@@ -1,24 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWorld,route,row,col,W,H} from '../src/expedition/world.js';
+import {generateWorld,open,row,col,W,H} from '../src/expedition/world.js';
 test('seed replay and world variation',()=>{
  assert.deepEqual(generateWorld(82),generateWorld(82));
  assert.notDeepEqual(generateWorld(82).sites,generateWorld(83).sites);
 });
-test('every deployment can reach every landmark and extraction by legal roads',()=>{
- for(let seed=0;seed<250;seed++){
-  const w=generateWorld(seed);
-  assert.equal(new Set(w.sites.map(s=>s.id)).size,10);
-  for(const a of w.sites)for(const b of w.sites)if(a!==b)assert(Math.abs(col(a.id)-col(b.id))>=6||Math.abs(row(a.id)-row(b.id))>=6);
-  for(const s of w.sites)assert(!w.water.has(s.id));
-  for(const i of w.roads){
-   assert(i>=0&&i<W*H&&!w.blocked.has(i));
-   assert(!w.water.has(i)||w.bridges.has(row(i)));
-  }
-  for(const a of w.sites.filter(s=>s.kind==='start'))for(const b of w.sites){
-   const path=route(w,a.id,b.id);
-   assert.equal(path[0],a.id);assert.equal(path.at(-1),b.id);
-   path.slice(1).forEach((v,i)=>assert.equal(Math.abs(col(v)-col(path[i]))+Math.abs(row(v)-row(path[i])),1));
+import {field,steer} from '../src/expedition/rally.js';
+test('one shared central gate varies by world and is reachable from all open land',()=>{
+ const gates=new Set();
+ for(let seed=0;seed<500;seed++){
+  const w=generateWorld(seed),exits=w.sites.filter(s=>s.kind==='exit');
+  assert.equal(exits.length,1);
+  const goal=exits[0].id;gates.add(goal);
+  assert(col(goal)>=W/3&&col(goal)<2*W/3&&row(goal)>=H/3&&row(goal)<2*H/3);
+  assert(!w.water.has(goal));
+  const costs=field(w,goal);
+  for(let i=0;i<W*H;i++)assert.equal(Number.isFinite(costs[i]),open(w,i));
+  for(const s of w.sites){
+   let i=s.id;
+   while(i!==goal){
+    const j=steer(w,costs,i,goal);
+    assert(costs[j]<costs[i]&&open(w,j));i=j;
+   }
   }
  }
+ assert(gates.size>30);
+});
+test('change goal from open country with no road dependencies',()=>{
+ const w=generateWorld(617),start=w.sites[0].id,gate=w.sites.at(-1).id;
+ const i=steer(w,field(w,gate),start,gate);
+ assert.equal(steer(w,field(w,start),i,start),start);
 });

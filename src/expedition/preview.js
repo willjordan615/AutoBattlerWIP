@@ -1,78 +1,100 @@
-import {generateWorld,route} from './world.js';
-import {paint,trail,X,Y} from './map.js';
+import {generateWorld,open,W,H} from './world.js?v=rally1';
+import {paint,X,Y} from './map.js?v=rally1';
+import {field,steer} from './rally.js?v=rally1';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),art=new Image();
-let world,plan=[],path=[],timer=0;
-function dot(x,y,color,label=''){
- g.beginPath();g.arc(x,y,15,0,2*Math.PI);g.fillStyle=color;g.fill();
- g.lineWidth=4;g.strokeStyle='#312117';g.stroke();
- g.fillStyle='#25160d';g.font='bold 21px system-ui';g.textAlign='center';g.fillText(label,x,y+7);
-}
+let world,squad,order,timer,follow,finished,view;
+const say=text=>{$('status').textContent=text;};
 function draw(){
- g.drawImage(ground,0,0);g.lineCap=g.lineJoin='round';
- if(path.length){
-  trail(g,path);g.lineWidth=11;g.strokeStyle='#341e37';g.stroke();
-  g.setLineDash([10,9]);g.lineWidth=6;g.strokeStyle='#fff181';g.stroke();g.setLineDash([]);
+ const z=follow?2.5:1;
+ const left=follow?Math.max(0,Math.min(720-720/z,squad.x-360/z)):0;
+ const top=follow?Math.max(0,Math.min(960-960/z,squad.y-480/z)):0;
+ view={z,left,top};
+ g.drawImage(ground,left,top,720/z,960/z,0,0,720,960);
+ function circle(x,y,r,color){
+  g.beginPath();g.arc((x-left)*z,(y-top)*z,r,0,Math.PI*2);
+  g.fillStyle=color;g.fill();g.lineWidth=4;g.strokeStyle='#352317';g.stroke();
  }
- plan.forEach(({id},i)=>dot(X(id),Y(id)-7,'#ffdc68',String(i+1)));
+ if(order)circle(X(order.goal),Y(order.goal),22,'#ffe366ad');
+ if(squad){
+  circle(squad.x,squad.y,17,'#266999');
+  for(const [dx,dy] of [[0,-6],[-6,5],[6,5]]){
+   g.fillStyle='#ffedb1';g.beginPath();g.arc((squad.x-left)*z+dx,(squad.y-top)*z+dy,4,0,7);g.fill();
+  }
+ }
 }
-function update(){
- cancelAnimationFrame(timer);timer=0;path=[];
- for(let i=1;i<plan.length;i++){
-  const leg=route(world,plan[i-1].id,plan[i].id);
-  path.push(...leg.slice(i===1?0:1));
- }
- const done=plan.at(-1)?.kind==='exit';
- $('travel').disabled=!done;$('travel').textContent='Preview route';
- $('undo').disabled=$('reset').disabled=!plan.length;
- $('status').textContent=plan.length?plan.map(s=>s.name).join(' → ')+(done?' · '+(path.length-1)+' steps':' · Pick a landmark or a teal gate.'):'Tap a blue signpost to deploy, then choose landmarks and a teal gate to extract.';
- $('places').replaceChildren(new Option('Choose a location',''));
- for(const s of world.sites)if(!done&&!plan.includes(s)&&(plan.length?s.kind!=='start':s.kind==='start'))
-  $('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
+function refresh(){
+ $('zoom').textContent=follow?'Tac map':'Follow';
+ $('zoom').disabled=!squad;
+ $('hold').disabled=!order;
+ $('places').disabled=finished;
+ $('travel').disabled=!squad||finished||!!order?.extract;
  draw();
 }
-function select(site){
- if(!site)return;
- if(plan.at(-1)?.kind==='exit'||plan.includes(site)||(site.kind==='start')!==(!plan.length)){
-  $('status').textContent=plan.at(-1)?.kind==='exit'?'Undo the gate to add another stop, or preview this route.':plan.length?'Pick a new landmark or gate. Reset to change deployment.':'Start at Westwatch, Eastwatch or Southwatch.';
-  return;
+function reset(){
+ cancelAnimationFrame(timer);squad=order=null;finished=follow=false;
+ say('Choose a blue watch post to deploy. Crown Gate is the shared extraction point.');
+ $('places').value='';refresh();
+}
+function frame(now){
+ const dt=Math.min(80,Math.max(0,now-order.last));order.last=now;
+ const next=steer(world,order.costs,squad.id,order.goal);
+ const dx=X(next)-squad.x,dy=Y(next)-squad.y,d=Math.hypot(dx,dy);
+ if(d<=dt*.16){
+  squad={id:next,x:X(next),y:Y(next)};
+  if(next===order.goal){
+   finished=order.extract;order=null;
+   say(finished?'Extracted at Crown Gate. Reset to deploy again.':'Holding the rally point. Tap anywhere to redirect or choose Extract.');
+   refresh();return;
+  }
+ }else{
+  squad.x+=dx*dt*.16/d;squad.y+=dy*dt*.16/d;
  }
- plan.push(site);update();
+ draw();timer=requestAnimationFrame(frame);
+}
+function command(id,extract=false){
+ if(finished)return;
+ const site=world.sites.find(s=>s.id===id);
+ if(!squad){
+  if(site?.kind!=='start'){say('Deploy at Westwatch, Eastwatch or Southwatch first.');return;}
+  squad={id,x:X(id),y:Y(id)};
+  say('Tap open ground or a landmark to rally. Tap again anywhere to redirect.');
+ }else{
+  if(!open(world,id)){say('Blocked terrain. Choose nearby open ground.');return;}
+  cancelAnimationFrame(timer);
+  // Anchor new steering to the cell currently occupied, even mid-stride.
+  squad.id=Math.floor(squad.y/20)*W+Math.floor(squad.x/20);
+  order={goal:id,extract,costs:field(world,id),last:performance.now()};
+  say(extract?'Moving to Crown Gate for extraction. Tap elsewhere to cancel.':
+   'Rallying '+(site?'at '+site.name:'in the field')+'. Tap another point to redirect.');
+  timer=requestAnimationFrame(frame);
+ }
+ refresh();
 }
 function load(seed){
- $('seed').value=seed;world=generateWorld(seed);plan=[];
- paint(ground.getContext('2d'),world,art);update();
- history.replaceState(null,'','?seed='+seed);
+ $('seed').value=seed;world=generateWorld(seed);
+ paint(ground.getContext('2d'),world,art);
+ $('places').replaceChildren(new Option('Choose a landmark',''));
+ for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));
+ history.replaceState(null,'','?seed='+seed);reset();
 }
-function start(){
+art.onload=()=>{
  load(Number(new URLSearchParams(location.search).get('seed')??617)>>>0);
  canvas.onclick=e=>{
-  const box=canvas.getBoundingClientRect();
-  const x=(e.clientX-box.left)*720/box.width,y=(e.clientY-box.top)*960/box.height;
-  const dist=s=>Math.hypot(X(s.id)-x,Y(s.id)-y-17);
-  const s=world.sites.slice().sort((a,b)=>dist(a)-dist(b))[0];
-  if(dist(s)<62)select(s);
+  const b=canvas.getBoundingClientRect();
+  const x=view.left+(e.clientX-b.left)*720/b.width/view.z;
+  const y=view.top+(e.clientY-b.top)*960/b.height/view.z;
+  const site=world.sites.find(s=>Math.abs(X(s.id)-x)<(squad?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(squad?6:34));
+  if(x>=0&&x<720&&y>=0&&y<960)command(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
- $('places').onchange=e=>select(world.sites.find(s=>String(s.id)===e.target.value));
- $('undo').onclick=()=>{plan.pop();update();};
- $('reset').onclick=()=>{plan=[];update();};
+ $('places').onchange=e=>{if(e.target.value)command(Number(e.target.value));e.target.value='';};
+ $('zoom').onclick=()=>{follow=!follow;refresh();};
+ $('reset').onclick=reset;
+ $('hold').onclick=()=>{cancelAnimationFrame(timer);order=null;say('Holding position. Tap to rally.');refresh();};
+ $('travel').onclick=()=>command(world.sites.find(s=>s.kind==='exit').id,true);
  $('load').onclick=()=>{if($('seed').value&&$('seed').reportValidity())load(Number($('seed').value));};
  $('new').onclick=()=>load(Math.floor(Math.random()*4294967296));
- $('travel').onclick=()=>{
-  if(timer){update();return;}
-  $('travel').textContent='Stop';
-  const began=performance.now();
-  function frame(now){
-   const t=Math.min(Math.max(0,now-began)/90,path.length-1),k=Math.floor(t),f=t-k;
-   const at=axis=>axis(path[k])*(1-f)+axis(path[k+1]??path[k])*f;
-   draw();dot(at(X),at(Y),'#65ead7');
-   if(t<path.length-1)timer=requestAnimationFrame(frame);
-   else{update();$('status').textContent='Route complete · '+plan.at(-1).name+' reached in '+(path.length-1)+' steps.';}
-  }
-  timer=requestAnimationFrame(frame);
- };
-}
-art.onload=start;
-art.onerror=()=>{$('status').textContent='Terrain could not load. Refresh to retry.';};
+};
+art.onerror=()=>say('Terrain could not load. Refresh to retry.');
 art.src='./assets/art/expedition.webp';
