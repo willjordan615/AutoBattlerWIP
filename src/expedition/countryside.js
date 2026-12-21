@@ -1,4 +1,5 @@
-import {drawRelics} from './relics.js?v=drops1';
+import {drawContainers} from "./props.js?v=orders1";
+import {drawRelics} from './relics.js?v=orders1';
 import {scale} from './travel.js?v=brush1';
 import {X,Y,paint} from './map.js?v=brush1';
 import {W,H,randomStream,open} from './world.js?v=brush1';
@@ -55,7 +56,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.restore();
  }
  if(country.drops?.length)drawRelics(g,country.drops,1.45);
- if(country.chest)drawChest(g,country.chest,country.progress);
+ if(country.chest)drawContainers(g,country.chest,country.time,drawChest);
  g.restore();g.restore();
 }
 
