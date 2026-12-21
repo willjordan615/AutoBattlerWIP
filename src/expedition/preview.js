@@ -1,10 +1,11 @@
+import {prepareOcclusion} from './occlusion.js?v=stalk1';
 import {generateWorld,open,W,H} from './world.js?v=brush1';
 import {paint,X,Y} from './map.js?v=brush1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=brush1';
+import {prepareCountry} from './countryside.js?v=stalk1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter,assignPoint,stepBattle} from './undead.js?v=brush1';
-import {createLiveView} from './live-view.js?v=brush1';
+import {createLiveView} from './live-view.js?v=stalk1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -115,7 +116,7 @@ function frame(now){
 }
 function load(seed){
  $('seed').value=seed;world=generateWorld(seed);arena=landscape(world);
- country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;
+ country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  paint(ground.getContext('2d'),world,art);
  $('places').replaceChildren(new Option('Choose a landmark',''));
  for(const s of world.sites)$('places').add(new Option(s.name+' · '+s.kind,String(s.id)));

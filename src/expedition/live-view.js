@@ -10,7 +10,8 @@ import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {menuSpawnOpacity} from '../browser/menu-encounter.js?v=world2';
-import {renderCountry,drawWheat} from './countryside.js?v=brush1';
+import {drawForeground} from './occlusion.js?v=stalk1';
+import {renderCountry} from './countryside.js?v=stalk1';
 import {scale} from './travel.js?v=brush1';
 
 export function createLiveView(ctx){
@@ -46,17 +47,18 @@ export function createLiveView(ctx){
   const sampled=liveRenderBattle(previous,visual,alpha);
   const seen=new Set(contacts.map(u=>u.id));
   const units=sampled.units.filter(u=>u.owner===0||seen.has(u.id)).map(u=>({...u,menuOpacity:menuSpawnOpacity(u,sampled.time)}));
+  const actors=units.filter(u=>u.hp>0).map(u=>({x:u.x/scale,y:u.y/scale}));
   const battle={...sampled,units};
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
   drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,
-   drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,units.map(u=>({x:u.x/scale,y:u.y/scale})),room,goal),
+   drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,actors,room,goal),
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{
     if(particles.active.length&&!settings.reducedMotion)drawParticles2D(ctx,particles.active);
     effects=drawCombatEffects(args);
    }});
-  drawWheat(ctx,view,country,sampled.units.filter(u=>u.owner===0&&u.hp>0).map(u=>({x:u.x/scale,y:u.y/scale})),sampled.time);
+  drawForeground(ctx,view,country,actors);
  }
  async function prepare(){
   if(!illustrated)return;

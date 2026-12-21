@@ -1,0 +1,92 @@
+// Build static art once. Only the foreground buffer changes as actors move.
+function surface(width,height){
+ const c=document.createElement('canvas');
+ c.width=width;c.height=height;
+ return c;
+}
+
+// Trace three foreground ears and their leaves from the existing harvest atlas.
+const shapes=[
+ [[198,89],[210,102],[219,105],[224,123],[221,133],[228,138],[224,162],[211,179],[209,222],[217,211],[246,207],[220,246],[209,282],[189,282],[180,220],[164,191],[185,195],[190,181],[172,167],[169,141],[175,133],[173,106],[185,103]],
+ [[97,144],[111,156],[118,178],[125,182],[126,206],[119,222],[108,231],[112,268],[125,245],[139,239],[126,289],[115,313],[93,313],[84,270],[61,245],[85,247],[99,260],[95,231],[80,223],[72,202],[72,179],[80,177],[79,157]],
+ [[139,128],[151,138],[158,151],[166,152],[167,177],[171,188],[167,205],[154,217],[157,249],[175,247],[160,287],[141,286],[133,255],[115,228],[134,228],[144,238],[142,217],[126,206],[119,180],[124,175],[120,151],[131,149]]
+];
+function stalk(atlas,points){
+ const c=surface(100,200),g=c.getContext('2d');
+ g.translate(50-points[0][0],2-points[0][1]);
+ g.beginPath();for(const [x,y] of points)g.lineTo(x,y);
+ g.closePath();g.clip();g.drawImage(atlas,0,0);
+ return c;
+}
+function crop(atlas,seed){
+ const stems=shapes.map(s=>stalk(atlas,s));
+ const leaves=stalk(atlas,[[191,262],[201,285],[211,265],[225,261],[247,261],[229,274],[218,290],[210,321],[195,328],[171,326],[169,307],[164,283],[145,262],[159,258],[175,261],[186,269]]);
+ const c=surface(800,600),g=c.getContext('2d');
+ let n=seed;
+ const rand=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ // Vary the silhouette and leave thinner swathes over the furrows.
+ for(let row=0;row<32;row++){
+  const y=91+row*15;
+  const inset=28+9*Math.sin(row*.8)+Math.max(0,4-Math.min(row,31-row))*8;
+  for(let x=inset;x<800-inset;x+=12+rand()*9){
+   const furrow=Math.abs(x-280)<24||Math.abs(x-520)<24||Math.abs(y-330)<23;
+   const h=(74+rand()*35)*(furrow ? .77 : 1)+7*Math.cos(.06*x+row*.3);
+   const w=36+rand()*15;
+   g.save();g.translate(x,y+rand()*17);g.rotate((rand()-.5)*.43);
+   if(rand()<.5)g.scale(-1,1);
+   g.drawImage(stems[Math.floor(rand()*3)],-w/2,-h,w,h);
+   if(row===31)g.drawImage(leaves,-w*.58,-h*.28,w*1.16,h*.9);
+   g.restore();
+  }
+ }
+ // Broad warm and cool bands break up the repeated gold.
+ const tint=g.createLinearGradient(0,0,800,470);
+ for(let i=0;i<=10;i++)tint.addColorStop(i/10,i%2?'#ffdb650e':'#8d350329');
+ g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(0,0,800,600);
+ return c;
+}
+
+// A cached ordered threshold softens the edge without animated noise or
+// reading pixels back from the battle canvas.
+function reveal(){
+ const c=surface(224,256),g=c.getContext('2d'),pixels=g.createImageData(224,256);
+ const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ for(let y=0;y<256;y++)for(let x=0;x<224;x++){
+  const r=Math.hypot((x-112)/112,(y-128)/128);
+  const t=Math.max(0,Math.min(1,(1-r)/.63)),fade=t*t*(3-2*t);
+  const threshold=(bayer[((y>>1)%4)*4+(x>>1)%4]+.5)/16;
+  pixels.data[4*(y*224+x)+3]=Math.round(250*(.55*fade+.45*(fade>threshold?1:0)));
+ }
+ g.putImageData(pixels,0,0);
+ return c;
+}
+
+export function prepareOcclusion(atlas,seed){
+ return {layer:surface(720,960),mask:reveal(),grain:crop(atlas,seed^709)};
+}
+
+export function drawForeground(ctx,view,country,actors){
+ const {left,top,z}=view,{layer,mask,grain}=country.occlusion;
+ const g=layer.getContext('2d');
+ let active=false;
+ function begin(){
+  if(active)return;
+  active=true;g.clearRect(0,0,720,960);g.save();g.setTransform(z,0,0,z,-left*z,-top*z);
+ }
+ for(const f of country.fields){
+  if(f.x>left+720/z+4||f.x+f.w+4<left||f.y>top+960/z+8||f.y+f.h+2<top)continue;
+  begin();g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
+ }
+ for(const p of country.roofs){
+  begin();g.drawImage(country.detail,p.sprite%4*264,Math.floor(p.sprite/4)*235,264,235,
+    p.x-p.size/2,p.y-p.size*.89,p.size,p.size*.89);
+ }
+ if(!active)return;
+ g.restore();g.save();g.globalCompositeOperation='destination-out';
+ for(const a of actors){
+  const x=Math.round((a.x-left)*z),y=Math.round((a.y-top)*z)-40;
+  if(x<-112||x>832||y<-128||y>1088)continue;
+  g.drawImage(mask,x-112,y-128);
+ }
+ g.restore();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(layer,0,0);ctx.restore();
+}
