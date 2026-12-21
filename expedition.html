@@ -78,6 +78,15 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  #health button,#pace{height:30px}
  footer{padding:2px}
 }
+#pack{height:32px;color:#ffda82;font-variant-numeric:tabular-nums}
+#inventory{width:min(92vw,360px);max-height:85dvh;overflow:auto;background:linear-gradient(#402819,#21130c);color:#fff2cc;border:2px solid #be8c51;border-radius:12px;padding:16px}
+#inventory::backdrop{background:#100905b8}
+#inventory h2,#bank{margin:0 0 6px;color:#ffdc8d}
+#finds{padding:0}
+#finds li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #ffe4a525}
+#finds li:last-child{color:#ffdc8d;font-weight:bold}
+#effects{white-space:pre-line;color:#b8edbe}
+#closePack{width:100%;position:sticky;bottom:0}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1"></head>
 <body>
@@ -89,7 +98,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button id="load">Load</button><button id="new">New map</button>
 <button id="fullscreenToggle" hidden aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </header>
-<div class="phase"><strong>Expedition</strong><span id="clock">0:00</span><button id="pace" aria-label="Change playback speed">1×</button><span id="cover"></span></div>
+<div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><button id="pace" aria-label="Change playback speed">1×</button><span id="cover"></span></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
 <div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
@@ -101,6 +110,10 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button id="undo" disabled>Undo POI</button><button id="enter" disabled>Enter</button>
 </div>
 </footer>
+<dialog id="inventory" aria-labelledby="lootTitle">
+<h2 id="lootTitle"></h2><p id="bank"></p><p id="rules"></p>
+<ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
+</dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=houses1"></script>
+<script type="module" src="./src/expedition/preview.js?v=loot1"></script>
 </body></html>
