@@ -1,5 +1,5 @@
-import {heatRadius,sources} from './heat.js?v=settlement1';
-import {scale} from './travel.js?v=settlement1';
+import {heatRadius,sources} from './heat.js?v=worlds1';
+import {scale} from './travel.js?v=worlds1';
 
 // Draw into the cached tactical sheet only on resize or a shift.
 export function paintHeat(g,cycle,time){

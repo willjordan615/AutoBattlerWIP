@@ -1,31 +1,32 @@
+import {archetypeAt} from './archetypes.js?v=worlds1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
-import {createLootVisual} from './loot-visual.js?v=settlement1';
+import {createLootVisual} from './loot-visual.js?v=worlds1';
 import {installDial} from './dial.js?v=tactics1';
-import {nearestOpen} from './orders.js?v=settlement1';
-import {applySnapshot,connectWorld} from './shared.js?v=settlement1';
-import {stocked} from './furniture.js?v=settlement1';
-import {drawRelics} from './relics.js?v=settlement1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=settlement1';
-import {paintHeat} from './heat-overlay.js?v=settlement1';
+import {nearestOpen} from './orders.js?v=worlds1';
+import {applySnapshot,connectWorld} from './shared.js?v=worlds1';
+import {stocked} from './furniture.js?v=worlds1';
+import {drawRelics} from './relics.js?v=worlds1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=worlds1';
+import {paintHeat} from './heat-overlay.js?v=worlds1';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
-import {pack} from './loot.js?v=settlement1';
-import {showLoot} from './loot-panel.js?v=settlement1';
+import {pack} from './loot.js?v=worlds1';
+import {showLoot} from './loot-panel.js?v=worlds1';
 import {searchSites} from "./story-sites.js?v=rooms1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=settlement1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=worlds1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=settlement1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=worlds1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=settlement1';
-import {paint,X,Y,watchPostAt} from './map.js?v=settlement1';
-import {scale,landscape,deploy} from './travel.js?v=settlement1';
-import {prepareCountry} from './countryside.js?v=settlement1';
-import {concealed,spotted} from './cover.js?v=settlement1';
-import {encounter} from './undead.js?v=settlement1';
-import {createLiveView} from './live-view.js?v=settlement1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=worlds1';
+import {paint,X,Y,watchPostAt} from './map.js?v=worlds1';
+import {scale,landscape,deploy} from './travel.js?v=worlds1';
+import {prepareCountry} from './countryside.js?v=worlds1';
+import {concealed,spotted} from './cover.js?v=worlds1';
+import {encounter} from './undead.js?v=worlds1';
+import {createLiveView} from './live-view.js?v=worlds1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -237,7 +238,7 @@ function reset(){
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
- say('Choose a watch post. Red +150 Crowns · Gold +50, next in line.');
+ say(world.archetype+' · Choose a watch post. Red +150 · Gold +50 next.');
  $('places').value='';controls();draw();
 }
 function issue(id){
@@ -253,7 +254,7 @@ function frame(now){
  timer=requestAnimationFrame(frame);
 }
 function load(seed){
- world=generateWorld(seed);arena=landscape(world);
+ world=generateWorld(seed,archetypeAt(epoch));arena=landscape(world);
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
@@ -266,7 +267,7 @@ function receive(d,baseline=false){
   epoch=d.epoch;
   for(const id of ['dial','inventory'])if($(id).open)$(id).close();
   load(d.seed);
-  if(expired)say('Map rotated. Choose a new watch post.');
+  if(expired)say(world.archetype+' · Map rotated. Choose a new watch post.');
  }
  const priorEvents=JSON.stringify(worldEvents);
  worldEvents=d.events??[];

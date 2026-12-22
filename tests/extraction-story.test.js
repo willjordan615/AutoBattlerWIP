@@ -1,3 +1,4 @@
+import {archetypeAt} from '../src/expedition/archetypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ import {pack} from '../src/expedition/loot.js';
 test('seeded outdoor camps, carts and barricades reuse existing geometry and never rotate hotspot prizes',()=>{
  for(let seed=0;seed<30;seed++){
   const r=createWorld(seed),w=r.world;
-  assert.deepEqual(w.stashes,generateWorld(r.seed).stashes);
+  assert.deepEqual(w.stashes,generateWorld(r.seed,archetypeAt(r.epoch)).stashes);
   assert.equal(w.stashes.length,8);assert.equal(w.props.filter(p=>p.story==='barricade').length,12);
   assert.equal(r.stock.cycle.length,9);
   for(const s of w.stashes){

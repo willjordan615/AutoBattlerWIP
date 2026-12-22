@@ -1,6 +1,6 @@
-import {W,H,open} from './world.js?v=settlement1';
-import {deploy,scale} from './travel.js?v=settlement1';
-import {spotted,sightRadius} from './cover.js?v=settlement1';
+import {W,H,open} from './world.js?v=worlds1';
+import {deploy,scale} from './travel.js?v=worlds1';
+import {spotted,sightRadius} from './cover.js?v=worlds1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

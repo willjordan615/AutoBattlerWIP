@@ -1,3 +1,4 @@
+import {archetypeAt} from '../src/expedition/archetypes.js';
 import test from 'node:test';
 import {createApp} from '../server/index.js';
 import {generateWorld} from '../src/expedition/world.js';
@@ -32,7 +33,7 @@ test('two guest streams share a map, reconnect and leave independently',{timeout
  const url='http://127.0.0.1:'+app.address().port;
  const a=await client(url),b=await client(url);
  assert.equal(a.info.seed,b.info.seed);
- let sites=generateWorld(a.info.seed).sites.filter(s=>s.kind==='start');
+ let sites=generateWorld(a.info.seed,archetypeAt(a.info.epoch)).sites.filter(s=>s.kind==='start');
  await a.cmd('Join',sites[0].id);await b.cmd('Join',sites[1].id);
  let s=await a.next(x=>x.count===2&&x.active),t=await b.next(x=>x.count===2&&x.active);
  assert.equal(s.seed,t.seed);

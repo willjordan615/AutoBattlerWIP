@@ -1,8 +1,8 @@
 import {recordLoot} from './loot-events.js?v=rooms1';
-import {furnish,fillSmall,refillSides} from './furniture.js?v=settlement1';
-import {heatCycle,sources,heatAt} from './heat.js?v=settlement1';
-import {randomStream,W} from './world.js?v=settlement1';
-import {deploy} from './travel.js?v=settlement1';
+import {furnish,fillSmall,refillSides} from './furniture.js?v=worlds1';
+import {heatCycle,sources,heatAt} from './heat.js?v=worlds1';
+import {randomStream,W} from './world.js?v=worlds1';
+import {deploy} from './travel.js?v=worlds1';
 
 import {searchSites,searchLot} from "./story-sites.js?v=rooms1";
 

@@ -1,11 +1,11 @@
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
 import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
-import {drawContainers} from "./props.js?v=settlement1";
-import {drawLootDrops} from './loot-visual.js?v=settlement1';
-import {scale} from './travel.js?v=settlement1';
-import {X,Y,paint} from './map.js?v=settlement1';
-import {W,mapWidth} from './world.js?v=settlement1';
+import {drawContainers} from "./props.js?v=worlds1";
+import {drawLootDrops} from './loot-visual.js?v=worlds1';
+import {scale} from './travel.js?v=worlds1';
+import {X,Y,paint} from './map.js?v=worlds1';
+import {W,mapWidth} from './world.js?v=worlds1';
 
 import {drawStoryProp,drawClues} from "./story-visual.js?v=travel1";
 

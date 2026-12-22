@@ -1,3 +1,4 @@
+import {archetypeAt} from '../src/expedition/archetypes.js';
 import {prepareLeash,mayPursue} from './extraction-leash.js';
 import {beginRun} from './extraction-exit.js';
 import {rules,register,retire,reviewTargets} from './extraction-diplomacy.js';
@@ -21,7 +22,7 @@ export const lifetime=90*60;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
 export const mapSeed=epoch=>Math.imul(epoch,0x9e3779b1)>>>0;
 export function createWorld(epoch,clock=0){
- const seed=mapSeed(epoch),world=generateWorld(seed),arena=landscape(world);
+ const seed=mapSeed(epoch),world=generateWorld(seed,archetypeAt(epoch)),arena=landscape(world);
  const origin=deploy(world.sites.find(s=>s.kind==='start').id);
  const {state}=encounter(arena,origin,seed);
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
