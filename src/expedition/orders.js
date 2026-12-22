@@ -1,5 +1,5 @@
-import {W,H,open} from './world.js?v=houses1';
-import {deploy,scale} from './travel.js?v=brush1';
+import {W,H,open} from './world.js?v=expansion1';
+import {deploy,scale} from './travel.js?v=expansion1';
 import {spotted,sightRadius} from './cover.js?v=brush1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 

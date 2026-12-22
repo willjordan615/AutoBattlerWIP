@@ -53,7 +53,7 @@ import {concealed,spotted} from '../src/expedition/cover.js';
 test('wheat blocks sight only, with close contacts limited to the same patch',()=>{
  for(let seed=0;seed<40;seed++){
   const w=generateWorld(seed),arena=landscape(w);
-  assert.equal(w.fields.length,6);
+  assert.equal(w.fields.length,10);
   const f=w.fields[0],s=deploy(f.id),enemy={...s,x:s.x+120,hp:1},party=[{...s,hp:1}];
   const a={x:(f.x+3)*scale,y:s.y},b={x:(f.x+55)*scale,y:s.y};
   assert(!clearLine(a,b,arena));
