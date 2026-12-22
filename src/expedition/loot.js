@@ -1,3 +1,4 @@
+import {recordLoot} from './loot-events.js?v=loot1';
 import {furnish,fillSmall,refillSides} from './furniture.js?v=orders1';
 import {heatCycle,sources,heatAt} from './heat.js?v=tiers1';
 import {randomStream,W} from './world.js?v=houses1';
@@ -40,7 +41,7 @@ export function pack(world){
   furnish(main,room,world.seed);
   caches.set(room.id,main);
  });
- const bag={seed:world.seed,cycle,caches,search:null,drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
+ const bag={seed:world.seed,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
  return bag;
 }
@@ -127,6 +128,7 @@ export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.i
    u.chassis={...u.chassis,mods};
   }
  }
+ recordLoot(bag,battle,cache.center,u,finds,{room:room.id,slot:cache.slot});
  return finds;
 }
 // Keep the potion in reserve until someone needs it. The pack is shared,

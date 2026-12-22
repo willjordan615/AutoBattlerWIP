@@ -1,9 +1,9 @@
-import {balance} from './loot.js?v=orders1';
+import {balance} from './loot.js?v=loot1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;
  byId('lootTitle').textContent=!result?'Squad pack':result.extracted?'Extracted · +'+result.earned+' Crowns':'Squad lost · 0 Crowns';
- const dropped=bag.drops.reduce((n,d)=>n+d.value,0);
+ const dropped=bag.droppedValue??bag.drops.reduce((n,d)=>n+d.value,0);
  const total=result?result.total:balance();
  byId('bank').textContent=total===null?'Device saving unavailable':'Banked on this device · '+total+' Crowns';
  byId('rules').textContent=result?(result.extracted?'Banked carried loot and used potions.':'Lost haul · '+(bag.value+dropped)+' Crowns'):

@@ -1,5 +1,5 @@
-import {drawContainers} from "./props.js?v=orders1";
-import {drawRelics} from './relics.js?v=orders1';
+import {drawContainers} from "./props.js?v=loot1";
+import {drawLootDrops} from './loot-visual.js?v=loot1';
 import {scale} from './travel.js?v=brush1';
 import {X,Y,paint} from './map.js?v=houses1';
 import {W,H,randomStream,open} from './world.js?v=houses1';
@@ -55,8 +55,9 @@ export function renderCountry(g,view,country,art,actors,room,goal){
    g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);
   g.restore();
  }
- if(country.drops?.length)drawRelics(g,country.drops,1.45);
+ if(country.drops?.length)drawLootDrops(g,country.drops,visible);
  if(country.chest)drawContainers(g,country.chest,country.time,drawChest);
+ country.lootVisual?.draw(g,performance.now(),z,actors,visible,country.reducedMotion);
  g.restore();g.restore();
 }
 

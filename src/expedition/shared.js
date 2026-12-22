@@ -10,10 +10,12 @@ export function connectWorld(receive,say){
   try{
    if(!(await post('/api/guest',{})).ok)throw Error();
    channel=new EventSource(endpoint);
+   let baseline=true;
+   channel.onopen=()=>{baseline=true;};
    channel.onmessage=e=>{
     const d=JSON.parse(e.data);
     if(d.error){say(d.error);return;}
-    epoch=d.epoch;receive(d);
+    epoch=d.epoch;receive(d,baseline);baseline=false;
    };
    channel.onerror=()=>{
     say('Reconnecting to the shared map…');
@@ -55,6 +57,11 @@ export function applySnapshot(b,bag,d){
    c.items=values[i]<0?[]:[{value:values[i]}];
   });
  }
+ if(d.room!=null&&d.furniture)containers(bag.caches.get(d.room)).forEach((c,i)=>{
+  const {value,start}=d.furniture[i];
+  c.refillAt=value<0?1:null;c.items=value<0?[]:[{value}];
+  c.search=start==null?null:{start};
+ });
  b.stance=d.stance;
  return d.dead.map(fighter);
 }

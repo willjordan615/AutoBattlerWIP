@@ -1,5 +1,6 @@
+import {recordLoot} from './loot-events.js?v=loot1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {label} from './loot.js?v=orders1';
+import {label} from './loot.js?v=loot1';
 import {scale} from './travel.js?v=brush1';
 
 // Process all casualties together before allowing a survivor to recover anything.
@@ -14,7 +15,7 @@ export function updateRelics(bag,battle,dead){
   const value=items.reduce((n,i)=>n+i.value,0);
   bag.items=bag.items.filter(i=>!items.includes(i));
   bag.value-=value;
-  bag.drops.push({x:u.x,y:u.y,items,value,ready:time+1});
+  bag.drops.push({x:u.x,y:u.y,items,value,owner:battle.runId,ready:time+1});
   message=label(battle.team,u)+' dropped relics worth '+value+' Crowns.';
  }
  for(let i=bag.drops.length-1;i>=0;i--){
@@ -29,6 +30,7 @@ export function updateRelics(bag,battle,dead){
    item.looter=name;item.looterId=survivor.id;bag.items.push(item);
   }
   bag.value+=drop.value;
+  recordLoot(bag,battle,drop,survivor,drop.items);
   bag.drops.splice(i,1);
   message=name+' recovered '+drop.value+' Crowns in relics.';
  }
