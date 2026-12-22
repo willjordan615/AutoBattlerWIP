@@ -17,6 +17,8 @@ import {pack} from '../src/expedition/loot.js';
 import {advertised,knownSites} from '../src/expedition/story-sites.js';
 import {drawStoryProp} from '../src/expedition/story-visual.js';
 import {markSearches} from '../src/expedition/map.js';
+import {storyArtwork} from '../src/expedition/story-art.js';
+import {rotation} from '../src/expedition/archetypes.js';
 
 test('seeded discoveries and quiet scenes reuse existing geometry and never rotate hotspot prizes',()=>{
  for(let seed=0;seed<30;seed++){
@@ -104,12 +106,59 @@ test('sound sends only delayed, local sectors without coordinates or identity',(
  r.state.time=1;assert.deepEqual(soundFrame(r,[eye]),[{sector:0,kind:'combat'}]);
  r.state.time=5;assert.deepEqual(soundFrame(r,[eye]),[]);
 });
-test('story prop atlas has compact alpha WebP bytes and is served without changing the route allowlist',async()=>{
- const path='/assets/art/arena-skins/expedition/story.webp',expected=readFileSync(new URL('..'+path,import.meta.url));
- let status,body,headers;
- await createStaticDelivery()({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
- assert.equal(status,200);assert.equal(headers['Content-Type'],'image/webp');assert.deepEqual(body,expected);
- assert.equal(body.toString('ascii',8,12),'WEBP');assert.ok(body.length<8000);
+test('four compact story atlases are exact delivered alpha WebPs',async()=>{
+ let bytes=0;
+ for(const name of ['story','story-remnants','story-rural','story-frontier']){
+  const path='/assets/art/arena-skins/expedition/'+name+'.webp',expected=readFileSync(new URL('..'+path,import.meta.url));
+  let status,body,headers;
+  await createStaticDelivery()({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
+  assert.equal(status,200);assert.equal(headers['Content-Type'],'image/webp');assert.deepEqual(body,expected);
+  assert.equal(body.toString('ascii',8,12),'WEBP');assert.equal(body.toString('ascii',12,16),'VP8X');
+  assert.ok(body[20]&16,'alpha flag');
+  assert.equal(body.readUIntLE(24,3)+1,512);assert.equal(body.readUIntLE(27,3)+1,256);
+  bytes+=body.length;
+ }
+ assert.ok(bytes<256*1024);
+});
+test('all 32 discovery designs occur across seeded maps without exposing hidden stores or changing lots',()=>{
+ const all=new Set();
+ for(const archetype of rotation)for(let seed=0;seed<12;seed++){
+  const w=generateWorld(seed,archetype),{props,hidden}=storyArtwork(w);
+  assert.deepEqual(storyArtwork(generateWorld(seed,archetype)),{props,hidden});
+  assert.equal(hidden.size,2);
+  assert.ok(props.size<=30);
+  assert.ok(props.size>=18);
+  for(const [id,{kind,art}] of props){
+   all.add(art);
+   assert.ok(w.blocked.has(id));
+   assert.ok(!w.props.find(p=>p.id===id).settlement);
+   if(kind==='quiet')assert.ok(!w.stashes.some(s=>s.lot===id));
+  }
+  for(const [id,art] of hidden){
+   all.add(art);assert.ok(w.stashes.some(s=>s.id===id&&s.kind==='hidden'));
+   assert.ok(!props.has(id-W));
+  }
+ }
+ assert.equal(all.size,32);
+});
+test('loaded atlases sample all calibrated regions once with a consistent footprint',async()=>{
+ const old=globalThis.Image,draws=[];
+ globalThis.Image=class {
+  complete=true;naturalWidth=512;naturalHeight=256;
+  set src(value){this.url=value;this.onload();}
+ };
+ try{
+  const {prepareStoryArt,drawStoryProp}=await import('../src/expedition/story-visual.js?loaded-atlas-test');
+  await prepareStoryArt();
+  for(let i=0;i<32;i++)assert.equal(drawStoryProp({drawImage:(...v)=>draws.push(v)},'quiet',0,0,20,i),true);
+  assert.equal(draws.length,32);
+  for(const [im,x,y,w,h,dx,dy,dw,dh] of draws){
+   assert.ok(im.url.includes('/story'));
+   assert.ok(x>=0&&y>=0&&x+w<=512&&y+h<=256);
+   assert.ok(w>0&&h>0&&Math.abs(dw/dh-w/h)<1e-9);
+   assert.ok(Math.abs(Math.max(dw,dh)-22)<1e-9);
+  }
+ }finally{globalThis.Image=old;}
 });
 
 test('hidden stores are local discoveries; reconnect, depletion and restock reuse one shared cache',()=>{
