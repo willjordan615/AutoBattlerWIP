@@ -108,7 +108,7 @@ export function createActionPerceptionIndex(state,initial=createPerceptionIndex(
 function indexedOpponents(state,u,index){
  if(index.possibleHostile&&!index.possibleHostile(u))return [];
  const units=state.units,seen=new Set(),range=u.awarenessDistance??state.exploration.awarenessDistance??200;
- const hostile=e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false;
+ const hostile=e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false&&state.exploration?.mayPursue?.(u,e,state.time)!==false;
  const candidates=(p,r)=>index.candidates?index.candidates(p,r):index.indices(p,r);
  const report=(observer,r,via=false)=>{
   let linked=!via;
@@ -133,7 +133,7 @@ function indexedOpponents(state,u,index){
 }
 export function perceivedOpponents(state,u,index=null){
  if(state.exploration&&index)return indexedOpponents(state,u,index);
- const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false);
+ const opponents=state.units.filter(e=>e.hp>0&&e.owner!==u.owner&&!(e.stasisUntil>state.time)&&state.exploration?.canAttack?.(u,e)!==false&&state.exploration?.mayPursue?.(u,e,state.time)!==false);
  if(!state.exploration)return opponents;
  const range=u.awarenessDistance??state.exploration.awarenessDistance??200;
  const direct=opponents.filter(e=>distance(u,e)<=range&&clearLine(u,e,state.arena));

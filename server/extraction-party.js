@@ -22,6 +22,7 @@ function approach(p,site){
 }
 const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
 function stop(p){
+ for(const u of p.team)delete u.pursuit;
  p.risk.channels.clear();cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
  assignPoint(p,null);
 }
@@ -64,7 +65,7 @@ export function command(p,c){
   p.queue=[];move(p,'Investigate',site?approach(p,site):c.goal);return;
  }
  if(c.action==='Stance'){
-  if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=({Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage to sight range and contest guarded loot.'})[p.stance];}
+  if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=({Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage at long range and contest guarded loot.'})[p.stance];}
   return;
  }
  if(c.action==='Undo'){

@@ -1,3 +1,4 @@
+import {prepareLeash,mayPursue} from './extraction-leash.js';
 import {beginRun} from './extraction-exit.js';
 import {rules,register,retire,reviewTargets} from './extraction-diplomacy.js';
 import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
@@ -26,6 +27,7 @@ export function createWorld(epoch,clock=0){
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
  const roster=new Map(),stock=pack(world);
  Object.assign(state.exploration,rules(roster));
+ state.exploration.mayPursue=mayPursue;
  return {roster,epoch,clock,world,arena,state,seed,stock,dynamic:createEvents(seed,world,stock.cycle),factory:encounter(arena,origin,seed),
   clues:createClues(),parties:new Map(),cooldown:new Map(),roomLots:roomLots(world),roomVisited:new Map(),noise:new Map(),lastLootNoise:0,nextId:1000,random:rng(seed),lastSecond:-1};
 }
@@ -86,6 +88,7 @@ export function advance(r,clock,dt=STEP){
   const {march}=p.state.exploration;
   if(march&&["Rally","Regroup","Investigate"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team});
   Object.assign(s.exploration.goals,p.state.exploration.goals);
+  prepareLeash(p,s.exploration.goals);
  }
  eventGoals(r);
  reviewTargets(s);
