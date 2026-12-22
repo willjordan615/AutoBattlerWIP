@@ -12,7 +12,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=rooms1';
 import {showLoot} from './loot-panel.js?v=rooms1';
 import {searchSites} from "./story-sites.js?v=rooms1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=rooms1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=paint1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=rooms1';
@@ -21,18 +21,19 @@ import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=rooms1';
-import {paint,X,Y,watchPostAt} from './map.js?v=rooms1';
+import {paint,X,Y,watchPostAt} from './map.js?v=paint1';
 import {scale,landscape,deploy} from './travel.js?v=rooms1';
-import {prepareCountry} from './countryside.js?v=rooms1';
+import {prepareCountry} from './countryside.js?v=paint1';
 import {concealed,spotted} from './cover.js?v=rooms1';
 import {encounter} from './undead.js?v=rooms1';
-import {createLiveView} from './live-view.js?v=rooms1';
+import {createLiveView} from './live-view.js?v=paint1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
 const bell=createBellCue();
+const architecture={};
 const art=new Image(),detail=new Image(),harvest=new Image(),woodland=new Image();
 let world,arena,country,battle,order,room,leaving,finished,watch,gate,lastReport;
 const pending=[],camera=followCamera();
@@ -104,7 +105,7 @@ function showMap(){
  if(paintedShift!==Math.floor(time/shiftSeconds)){
   const bg=ground.getContext('2d');
   bg.setTransform(ground.width/mapWidth,0,0,ground.height/mapHeight,0,0);
-  paint(bg,world,art,false,!battle);
+  paint(bg,world,art,false,!battle,architecture);
   paintHeat(bg,bag.cycle,time);
   paintedShift=Math.floor(time/shiftSeconds);
  }
@@ -247,7 +248,7 @@ function frame(now){
 }
 function load(seed){
  world=generateWorld(seed);arena=landscape(world);
- country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
+ country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
 function receive(d,baseline=false){
@@ -416,7 +417,14 @@ function start(){
 function loadArt(image,src){
  return new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src;});
 }
-Promise.all([loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
+async function loadBuildingSheet(name){
+ const image=new Image();
+ try{
+  await loadArt(image,'./assets/art/arena-skins/expedition/'+name+'.webp?v=paint1');
+  architecture[name]=image;
+ }catch{ /* Keep vector fallback available on a partial download. */ }
+}
+Promise.all([loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
  loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),
  loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

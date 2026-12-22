@@ -1,10 +1,10 @@
-import {drawBuilding} from './building-art.js?v=rooms1';
+import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
 import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
-import {drawContainers} from "./props.js?v=rooms1";
+import {drawContainers} from "./props.js?v=paint1";
 import {drawLootDrops} from './loot-visual.js?v=rooms1';
 import {scale} from './travel.js?v=rooms1';
-import {X,Y,paint} from './map.js?v=rooms1';
+import {X,Y,paint} from './map.js?v=paint1';
 import {W,mapWidth} from './world.js?v=rooms1';
 
 import {drawStoryProp,drawClues} from "./story-visual.js?v=rooms1";
@@ -39,7 +39,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.save();g.translate(x,y);
   if(p.plan){
    g.scale(1/scale,1/scale);
-   drawBuilding(g,p.plan,p.site===room||actors.some(a=>Math.abs(a.x-x)<10&&Math.abs(a.y-y)<10));
+   drawBuilding(g,p.plan,p.site===room||actors.some(a=>Math.abs(a.x-x)<10&&Math.abs(a.y-y)<10),country.architecture);
    g.restore();continue;
   }
   if(p.story){drawStoryProp(g,p.story,0,0,size);g.restore();continue;}
@@ -54,7 +54,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  for(const cache of country.stashes??[]){
   if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5))drawContainers(g,cache,country.time,drawChest);
  }
- if(country.chest)drawContainers(g,country.chest,country.time,drawChest);
+ if(country.chest)drawContainers(g,country.chest,country.time,drawChest,country.architecture?.interiors);
  g.restore();g.restore();
 }
 

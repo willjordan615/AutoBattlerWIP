@@ -11,12 +11,12 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=rooms1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=rooms1';
+import {renderCountry} from './countryside.js?v=paint1';
 import {scale} from './travel.js?v=rooms1';
 
 import {drawStoryCues} from "./story-visual.js?v=rooms1";
 
-import {eventContacts} from "./event-visual.js?v=rooms1";
+import {eventContacts} from "./event-visual.js?v=paint1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};

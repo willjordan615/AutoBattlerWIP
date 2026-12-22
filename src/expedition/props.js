@@ -1,7 +1,8 @@
+import {furnishing} from './architecture-art.js?v=paint1';
 import {scale} from './travel.js?v=rooms1';
 import {containers} from './furniture.js?v=rooms1';
 
-export function drawContainers(g,main,time,drawChest){
+export function drawContainers(g,main,time,drawChest,image){
  for(const c of containers(main)){
   const empty=c.refillAt!=null;
   const progress=c.search?Math.min(1,(time-c.search.start)/3):0;
@@ -17,6 +18,7 @@ export function drawContainers(g,main,time,drawChest){
     g.fillRect(dx-.06,dy-.29,.12,.58);g.fillRect(dx-.21,dy-.05,.42,.1);
    }
   }
+  if(image){furnishing(g,c,progress,image);g.restore();continue;}
   if(!c.slot){g.restore();drawChest(g,c,progress);continue;}
   const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
   const wood=empty?'#634837':'#ad632f',edge=empty?'#907459':'#efac53';

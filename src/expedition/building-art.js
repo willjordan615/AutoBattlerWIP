@@ -1,10 +1,11 @@
+import {foundation,paintedRoof,stamp} from './architecture-art.js?v=paint1';
 // Draw in the same local units as collision. All fittings are flush inlays.
 const colors={
  court:['#bd5434','#fa9850'],mill:['#a7662f','#edb551'],vault:['#45536a','#8698ab'],
  breach:['#746658','#c5aa82'],loom:['#2a7575','#5fc5ad'],forge:['#783c34','#da6342'],
  barn:['#a16829','#eab84c'],croft:['#537339','#a4ba50'],chapel:['#534573','#9885b1']
 };
-export function drawBuilding(g,plan,inside){
+export function drawBuilding(g,plan,inside,art){
  const {style,doors,walls,orientation}=plan,[dark,light]=colors[style];
  const stone=style==='vault'||style==='breach',ink='#32232a';
  function panel(x,y,w,h,c,edge=6){
@@ -21,9 +22,27 @@ export function drawBuilding(g,plan,inside){
   g.lineWidth=7;g.strokeStyle=ink;g.stroke();
  }
  g.save();g.lineJoin='round';
- panel(-193,-186,404,403,'#31212366',0);
+ foundation(g,plan,art);
+ const roof=!inside&&art?.rooftops;
+ if(!roof||['court','breach','croft','chapel'].includes(style))drawRoom();
+ if(roof)paintedRoof(g,plan,roof);
+ else if(!inside)drawFallback();
+ for(const d of doors){
+  g.save();g.rotate(d.side*Math.PI/2);
+  panel(-74,166,148,39,'#613722',5);
+  panel(-68,171,136,6,'#d39756',0);
+  for(const x of [-64,64])disk(x,183,13,'#ffde77');
+  facet('#fff2a0',[-30,201],[0,173],[30,201]);
+  g.restore();
+ }
+ g.restore();
+
+ function drawRoom(){
  panel(-183,-183,366,366,stone?'#827a78':style==='court'?'#ae9159':'#b57d4a',0);
- for(let i=-150;i<=150;i+=50){
+ if(art?.interiors){
+  stamp(g,art.interiors,stone?1:style==='court'?2:0,-183,-183,366,366);
+  panel(-164,-164,328,328,'#35252c33',0);
+ }else for(let i=-150;i<=150;i+=50){
   panel(-164,i,328,4,'#39223438',0);
   if(stone||style==='court')for(let j=-140;j<140;j+=90)panel(j+i%100,i,4,50,'#39223438',0);
  }
@@ -44,11 +63,12 @@ export function drawBuilding(g,plan,inside){
   for(let i=46;i<Math.max(w,h)-6;i+=50)panel(x+(w>h?i:0),y+(w>h?0:i),w>h?4:w,w>h?h:4,'#31212b77',0);
  }
  // Offset corner caps break up the continuous perimeter.
- for(const x of [-184,184])for(const y of [-184,184]){
+ if(!roof)for(const x of [-184,184])for(const y of [-184,184]){
   disk(x,y,25,stone?'#756575':'#855033');
   disk(x-3,y-4,16,stone?'#b9ada0':'#deb271');
  }
- if(!inside){
+ }
+ function drawFallback(){
   g.save();g.rotate(orientation*Math.PI/2);
   function roof(x,y,w,h){
    panel(x+4,y+10,w,h,'#36212b80',0);
@@ -87,12 +107,4 @@ export function drawBuilding(g,plan,inside){
   }
   g.restore();
  }
- for(const d of doors){
-  g.save();g.rotate(d.side*Math.PI/2);
-  panel(-72,167,144,33,'#794729',4);
-  for(const x of [-64,64])disk(x,182,12,'#ffde77');
-  g.fillStyle='#ffea98';g.beginPath();g.moveTo(-30,198);g.lineTo(0,171);g.lineTo(30,198);g.fill();
-  g.restore();
- }
- g.restore();
 }
