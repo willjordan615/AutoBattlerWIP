@@ -87,7 +87,7 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
  };
  const requireIdle=id=>{if(id&&service.hasActiveGuest?.(id))throw new QuickError(409,'Finish or leave Quick Play before switching profiles.');};
  function budget(kind){const t=Date.now();if(t-limitStart>=60000){limitStart=t;guestRequests=historyWrites=accountWrites=0;}if(kind==='guest'?++guestRequests>120:kind==='account'?++accountWrites>60:++historyWrites>120)throw new QuickError(429,'Try again shortly');}
- const extraction=extractionRoute();
+ const extraction=extractionRoute(history.extractionBank);
  const server=createServer({maxHeaderSize:8192,requestTimeout:10000,headersTimeout:10000,keepAliveTimeout:5000},async(req,res)=>{
   try{
    if(typeof req.url!=='string'||req.url.length>2048)return json(res,414,{error:'Request URL too long'});

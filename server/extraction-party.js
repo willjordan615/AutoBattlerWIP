@@ -1,10 +1,11 @@
+import {casualties,exitTick,finishRun} from './extraction-exit.js';
 import {diplomacy} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {distance} from '../src/simulation.js';
 import {physicalLineClear} from '../src/engine/navigation.js';
 import {nearestOpen,directive,defended,escapePoint,respondToPressure} from '../src/expedition/orders.js';
-import {assignPoint,evacuate} from '../src/expedition/undead.js';
+import {assignPoint} from '../src/expedition/undead.js';
 import {stocked} from '../src/expedition/furniture.js';
 import {sweep,cancelSweep} from '../src/expedition/sweep.js';
 import {updatePotions} from '../src/expedition/loot.js';
@@ -16,7 +17,7 @@ const valid=(w,id)=>Number.isInteger(id)&&id>=0&&id<W*H&&open(w,id);
 const near=(p,id,r)=>p.team.some(u=>u.hp>0&&distance(u,deploy(id))<r);
 const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
 function stop(p){
- cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
+ p.risk.channels.clear();cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
  assignPoint(p,null);
 }
 function move(p,mode,goal,point){
@@ -70,6 +71,7 @@ export function command(p,c){
  }
  const point=Number.isFinite(c.x)&&Number.isFinite(c.y)&&c.x>=0&&c.x<400*W&&c.y>=0&&c.y<400*H?{x:c.x,y:c.y}:null;
  if(c.action==='Extract'){
+  if(p.directive==='Extract')return;
   p.queue=[];move(p,'Extract',w.sites.find(s=>s.kind==='exit').id);
  }else if((c.action==='Flee'||c.action==='Avoid')&&point){
   const goal=escapePoint(p,w,point,c.action==='Avoid'?[point]:undefined);
@@ -101,11 +103,13 @@ export function resolveParty(p,dead){
  const {bag,world}=p;
  const notice=updateRelics(bag,p,dead);
  if(notice)p.message=notice;
+ else if(dead.some(u=>p.team.includes(u)))p.message='Fighter fallen · unsecured gear lost.';
+ casualties(p,dead);
  p.team=p.team.filter(u=>u.hp>0);
- if(!p.team.length){p.done='defeat';p.message='Squad defeated.';stop(p);return;}
- if(evacuate(p)){
-  p.message=p.escaped+' safe at Crown Gate.';
-  if(!p.team.length){p.done='extracted';stop(p);return;}
+ if(!p.team.length){finishRun(p,p.risk.escaped?'partial':'defeat');p.message='No fighters remain in the field.';stop(p);return;}
+ if(exitTick(p)){
+  p.message=p.risk.escaped+' safe at Crown Gate · '+p.risk.secured+' Crowns secured.';
+  if(!p.team.length){finishRun(p,p.risk.dead?'partial':'extracted');stop(p);return;}
  }
  if(p.directive==='Extract')return;
  if(p.drop&&!bag.drops.includes(p.drop)){p.drop=null;move(p,'Hold');}

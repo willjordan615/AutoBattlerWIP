@@ -1,4 +1,4 @@
-import {placeStories} from "./story-sites.js?v=events1";
+import {placeStories} from "./story-sites.js?v=risk1";
 export const W=54,H=72;
 export const mapWidth=W*20,mapHeight=H*20;
 export function randomStream(seed){

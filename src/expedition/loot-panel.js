@@ -1,21 +1,33 @@
-import {balance} from './loot.js?v=events1';
+import {balance} from './loot.js?v=risk1';
+import {outcomeTitle} from './exit-feedback.js?v=risk1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;
- byId('lootTitle').textContent=!result?'Squad pack':result.extracted?'Extracted · +'+result.earned+' Crowns':'Squad lost · 0 Crowns';
+ byId('lootTitle').textContent=result?outcomeTitle(result):'Squad pack';
  const dropped=bag.droppedValue??bag.drops.reduce((n,d)=>n+d.value,0);
- const total=result?result.total:balance();
- byId('bank').textContent=total===null?'Device saving unavailable':'Banked on this device · '+total+' Crowns';
- byId('rules').textContent=result?(result.extracted?'Banked carried loot and used potions.':'Lost haul · '+(bag.value+dropped)+' Crowns'):
-  'Idle fighters search nearby containers for 3 uninterrupted seconds. Gold light marks valuables. Hold or right-click the field for orders. Only the opener equips gear. Red draws the most undead and adds 150 Crowns. Gold adds 50 and becomes red every 10 minutes. Unclaimed bonuses move with the heat. Fallen fighters drop relics. Tap purple markers on the map to recover them before extracting at Crown Gate. Defeat or reset loses the haul.';
+ byId('bank').textContent=bag.bankTotal==null?'Bank confirmation pending':'Banked · '+bag.bankTotal+' Crowns';
+ const legacy=balance();
+ byId('rules').textContent=result?'Secured loot remains banked. Unsecured loot and fighters left behind are lost.':
+  'Reach Crown Gate and remain uninterrupted for 5 seconds per fighter. Nearby enemies, damage, movement or stuns reset the timer. Cancel to resume combat. Fallen fighters drop relics; recover purple markers before leaving.';
  const rows=byId('finds');rows.replaceChildren();
  function row(name,value){
   const line=document.createElement('li'),amount=document.createElement('b');
   amount.textContent=value;line.append(name,amount);rows.append(line);
  }
- for(const item of bag.items)row(item.name+' · '+item.looter,item.value);
- row('Haul',bag.value+' Crowns');
- if(dropped&&(!result||result.extracted))row('Left on the ground',dropped+' Crowns');
+ if(result){
+  row('Fighters escaped',result.escaped+' / '+result.initial);
+  row('Fallen',result.dead);row('Left behind',result.stranded);
+  row('Time in world',Math.floor(result.seconds/60)+'m '+result.seconds%60+'s');
+  row('Relics recovered',result.recovered+' Crowns');
+  for(const [name,value] of result.items)row(name,value+' Crowns');
+  row('Lost haul',result.lost+' Crowns');
+  row('Secured', '+'+result.secured+' Crowns');
+ }else{
+  for(const item of bag.items)row(item.name+' · '+item.looter,item.value);
+  row('Carried',bag.value+' Crowns');
+  if(dropped)row('On the ground',dropped+' Crowns');
+  if(bag.risk?.secured)row('Already secured',bag.risk.secured+' Crowns');
+ }
  const effects=[];
  if(!result){
   for(const item of bag.items){
@@ -25,7 +37,8 @@ export function showLoot(bag,time){
   if(bag.patient?.hp>0&&time<bag.until)effects.push(bag.patientName+' · Regen · '+Math.ceil(bag.until-time)+'s left');
   if(bag.potions)effects.push(bag.potions+' potion(s) · 10s Regen at 80% HP or less, lowest HP percentage first');
  }
+ if(legacy>0)effects.push('Legacy device bank · '+legacy+' Crowns (separate)');
  byId('effects').textContent=effects.join('\n');
  byId('closePack').textContent=result?'Close':'Back';
- dialog.showModal();
+ if(!dialog.open)dialog.showModal();
 }

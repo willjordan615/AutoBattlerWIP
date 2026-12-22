@@ -1,16 +1,49 @@
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
-export function extractionRoute(){
- const streams=new Map();
- let worker;
+export function extractionRoute(bank){
+ const streams=new Map(),pending=new Map();
+ let worker,retry;
+ function flush(key){
+  const queue=pending.get(key);
+  if(!queue)return;
+  try{
+   while(queue.length){
+    const entry=queue[0];
+    if(entry)bank.record(key,entry.receipt,entry.secured,entry.result);
+    else bank.clear(key);
+    queue.shift();
+   }
+   pending.delete(key);
+  }catch(e){
+   console.error('Extraction bank write failed',e);
+   retry??=setTimeout(()=>{
+    retry=null;
+    for(const id of pending.keys())flush(id);
+   },2000);
+   retry.unref();
+  }
+ }
  function start(){
   const w=new Worker(new URL('./extraction-worker.js',import.meta.url));
-  w.on('message',({key,text})=>{
+  w.on('message',({key,text,award,clear})=>{
+   // Persist awards even when the client has disconnected. FIFO messages
+   // guarantee the bank update precedes the corresponding result frame.
+   if(award||clear){
+    const queue=pending.get(key)??[];
+    queue.push(award??null);pending.set(key,queue);
+   }
+   flush(key);
+   if(award||clear)return;
    const res=streams.get(key);
    if(!res)return;
    if(res.writableLength>256000){res.destroy();return;}
-   res.write('data: '+text+'\n\n');
+   const frame=JSON.parse(text);
+   if(!frame.error){
+    const saved=bank.read(key);frame.bankTotal=pending.has(key)?null:saved.total;
+    if(!frame.active||frame.done)frame.result=pending.has(key)?frame.result:saved.result??frame.result;
+   }
+   res.write('data: '+JSON.stringify(frame)+'\n\n');
   });
   w.on('error',e=>console.error('Extraction worker',e));
   w.on('exit',()=>{
@@ -48,6 +81,6 @@ export function extractionRoute(){
   worker.postMessage({kind:'command',key,cmd});
   return json(res,202,{ok:true});
  }
- handle.close=()=>{for(const res of streams.values())res.end();worker?.terminate();};
+ handle.close=()=>{clearTimeout(retry);for(const res of streams.values())res.end();worker?.terminate();};
  return handle;
 }

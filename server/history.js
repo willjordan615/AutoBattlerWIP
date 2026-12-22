@@ -10,6 +10,7 @@ import {openRecognition} from './recognition.js';
 import {openArenaHosting} from './arena-hosting.js';
 import {openChampionsDay} from './champions-day.js';
 import {openChampions} from './champions.js';
+import {openExtractionBank} from './extraction-bank.js';
 import {openAccounts} from './accounts.js';
 import {summarizeMatch} from '../src/match-summary.js';
 export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}={}){
@@ -33,6 +34,7 @@ export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}
 `);
  const feedback=openFeedback(db,{now});
  const accounts=openAccounts(db,{now,dailyDeviceAdmissions});
+ const extractionBank=openExtractionBank(db,{now});
  const champions=openChampions(db,{now});
  const championsDay=openChampionsDay(db,{now});
  const agents=openAgentPlayers(db,{now});
@@ -62,5 +64,5 @@ export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,dungeonBenchmarkTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,extractionBank,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,dungeonBenchmarkTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }

@@ -1,14 +1,27 @@
+import {randomUUID} from 'node:crypto';
+import {finishRun} from './extraction-exit.js';
 import {parentPort} from 'node:worker_threads';
 import {STEP} from '../src/simulation.js';
 import {rotation,lifetime,createWorld,advance,join,leave} from './extraction-world.js';
 import {snapshot} from './extraction-stream.js';
 import {command} from './extraction-party.js';
 
-const clients=new Set(),expires=new Map();
+const clients=new Set(),expires=new Map(),boot=randomUUID();
+function publish(key,p){
+ if(p.published===p.risk.revision)return;
+ p.published=p.risk.revision;
+ parentPort.postMessage({key,award:{receipt:boot+'/'+p.runId,secured:p.risk.secured,result:p.result}});
+}
+function end(key,p,reason){
+ if(!p||p.done)return;
+ finishRun(p,reason);publish(key,p);
+}
+function depart(key,reason){end(key,run.parties.get(key),reason);leave(run,key);}
 let run,previous=Date.now(),bank=0,lastSend=0,dead=[],events=[];
 function clock(now){
  const epoch=rotation(now),seconds=now/1000-epoch*lifetime;
  if(run?.epoch!==epoch){
+  if(run)for(const [key,p] of run.parties)end(key,p,'rotation');
   run=createWorld(epoch,seconds);idleAt=0;
   dead=[];events=[];expires.clear();bank=0;
  }
@@ -32,8 +45,12 @@ parentPort.on('message',({key,kind,cmd})=>{
  if(!clients.has(key))return;
  try{
   if(cmd.epoch!==run.epoch)return send(key);
-  if(cmd.action==='Join')join(run,key,cmd);
-  else if(cmd.action==='Reset')leave(run,key);
+  if(cmd.action==='Join'){
+   if(!run.parties.has(key)){const p=join(run,key,cmd);p.published=0;parentPort.postMessage({key,clear:true});}
+  }else if(cmd.action==='Reset'){
+   if(run.parties.get(key)?.done||!run.parties.has(key))parentPort.postMessage({key,clear:true});
+   depart(key,'abandoned');
+  }
   else if(run.parties.has(key))command(run.parties.get(key),cmd);
   send(key);
  }catch(error){
@@ -45,7 +62,7 @@ setInterval(()=>{
  const now=Date.now();
  if(!clients.size&&!expires.size){previous=now;return;}
  clock(now);
- for(const [key,end] of expires)if(now>=end){leave(run,key);expires.delete(key);}
+ for(const [key,end] of expires)if(now>=end){depart(key,'disconnect');expires.delete(key);}
  const playing=[...run.parties.values()].some(p=>!p.done);
  if(playing){
   bank=Math.min(.18,bank+(now-previous)/1000);
@@ -53,6 +70,7 @@ setInterval(()=>{
    bank-=STEP;
    dead.push(...(advance(run,run.clock)||[]));
    events.push(...run.state.visualEvents);
+   for(const [key,p] of run.parties)publish(key,p);
   }
  }else{
   run.state.time=run.clock;
