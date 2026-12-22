@@ -10,11 +10,13 @@ import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=presence1';
-import {drawForeground} from './occlusion.js?v=story1';
-import {renderCountry} from './countryside.js?v=story1';
-import {scale} from './travel.js?v=story1';
+import {drawForeground} from './occlusion.js?v=events1';
+import {renderCountry} from './countryside.js?v=events1';
+import {scale} from './travel.js?v=events1';
 
-import {drawStoryCues} from "./story-visual.js?v=story1";
+import {drawStoryCues} from "./story-visual.js?v=events1";
+
+import {eventContacts} from "./event-visual.js?v=events1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
@@ -69,6 +71,7 @@ export function createLiveView(ctx){
    }});
   drawForeground(ctx,view,country,actors,movers);
   drawStoryCues(ctx,view,units,country.sounds??[],scale);
+  eventContacts(ctx,view,units);
   const {z,left,top,width,height}=view;
   ctx.save();ctx.setTransform(z,0,0,z,-left*z,-top*z);
   country.lootVisual?.draw(ctx,performance.now(),z,actors,

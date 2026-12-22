@@ -13,6 +13,8 @@ import {combatNoise} from './extraction-presence.js';
 
 import {createClues,updateClues} from "./extraction-clues.js";
 
+import {createEvents,idleEvents,updateEvents,eventGoals,eventDeaths} from "./extraction-events.js";
+
 export const lifetime=90*60;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
 export const mapSeed=epoch=>Math.imul(epoch,0x9e3779b1)>>>0;
@@ -21,9 +23,9 @@ export function createWorld(epoch,clock=0){
  const origin=deploy(world.sites.find(s=>s.kind==='start').id);
  const {state}=encounter(arena,origin,seed);
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
- const roster=new Map();
+ const roster=new Map(),stock=pack(world);
  Object.assign(state.exploration,rules(roster));
- return {roster,epoch,clock,world,arena,state,seed,stock:pack(world),factory:encounter(arena,origin,seed),
+ return {roster,epoch,clock,world,arena,state,seed,stock,dynamic:createEvents(seed,world,stock.cycle),factory:encounter(arena,origin,seed),
   clues:createClues(),parties:new Map(),cooldown:new Map(),roomLots:roomLots(world),roomVisited:new Map(),noise:new Map(),lastLootNoise:0,nextId:1000,random:rng(seed),lastSecond:-1};
 }
 export function leave(r,key){
@@ -68,21 +70,24 @@ export function join(r,key,c){
 export function advance(r,clock){
  const s=r.state,active=[...r.parties.values()].filter(p=>!p.done);
  r.clock=clock;
- if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();return;}
+ if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);return;}
  if(Math.floor(clock)!==r.lastSecond){
   r.lastSecond=Math.floor(clock);
   restock(r.stock,r.world,clock,new Set(active.map(p=>p.room?.id)));
   patrols(r);
+  updateEvents(r);
  }
  s.exploration.goals={};
  for(const p of active){
   prepare(p);
   Object.assign(s.exploration.goals,p.state.exploration.goals);
  }
+ eventGoals(r);
  reviewTargets(s);
  tick(s,STEP);
  combatNoise(r,s.visualEvents);
  const dead=s.units.filter(u=>u.hp<=0);
+ eventDeaths(r,dead);
  for(const u of dead)delete s.exploration.patrols[u.id];
  s.units=s.units.filter(u=>u.hp>0);
  for(const p of active){

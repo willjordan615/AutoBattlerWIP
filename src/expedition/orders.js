@@ -1,5 +1,5 @@
-import {W,H,open} from './world.js?v=story1';
-import {deploy,scale} from './travel.js?v=story1';
+import {W,H,open} from './world.js?v=events1';
+import {deploy,scale} from './travel.js?v=events1';
 import {spotted,sightRadius} from './cover.js?v=brush1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 
@@ -9,6 +9,7 @@ export function contacts(b){
 }
 export function defended(b,seen=contacts(b)){
  if(b.stance==='Aggressive')return false;
+ if(seen.some(u=>u.eventKind==='warden'||u.eventKind==='oracle'))return true;
  const strength=b.team.reduce((n,u)=>n+Math.max(0,u.hp)/u.maxHp,0);
  return seen.length>=(b.stance==='Defensive'?1:Math.max(2,Math.ceil(strength+1)));
 }
