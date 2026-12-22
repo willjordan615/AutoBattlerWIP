@@ -1,4 +1,4 @@
-import {col,row,W,H,randomStream} from './world.js?v=brush1';
+import {col,row,W,H,randomStream} from './world.js?v=houses1';
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 export function paint(g,w,art,baseOnly=false){
  const rand=randomStream(w.seed^3183);

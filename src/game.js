@@ -5,12 +5,12 @@ import {TEAM_COLORS} from './browser/render-surface.js?v=2026-12-20-population-r
 import {readArmoryProfile} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-20-population-rate-6122';
 import {QuickClient,savedSession} from './quick-client.js?v=arena-hosting-1';
-import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122&screen=2';
+import {createOpeningPresentation} from './browser/opening-presentation.js?v=2026-12-20-population-rate-6122';
 import {createGameTelemetry} from './browser/game-telemetry.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,createFrameGate,createPerformanceAdvisor} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {createAmbientIdle} from './browser/ambient-idle.js?v=2026-12-20-population-rate-6122';
 import {createScreenWakeLock} from './wake-lock.js?v=2026-12-20-population-rate-6122';
-import {createStandeeRenderer} from './standee-renderer.js?v=2026-12-20-population-rate-6122&wall=1';
+import {createStandeeRenderer} from './standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {createAudioManager} from './audio-manager.js?v=2026-12-20-population-rate-6122';
 import {createMusicManager} from './music-manager.js?v=2026-12-20-population-rate-6122';
 import {createCombatLogView} from './browser/combat-log-view.js?v=combat-log-1';
@@ -24,26 +24,26 @@ import {createHealingReadouts} from './browser/healing-readouts.js?v=2026-12-20-
 import {createHealthTrails} from './browser/health-trail.js?v=2026-12-20-population-rate-6122';
 import {createDefeatTracker} from './browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createFinishBuffer} from './browser/victory-replay.js?v=2026-12-20-population-rate-6122';
-import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-population-rate-6122&screen=1';
+import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-population-rate-6122';
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
-import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122&follow=1';
+import {createMenuScene} from './browser/menu-scene.js?v=2026-12-20-population-rate-6122';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
-import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122&dungeon=2&screen=1';
+import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=2026-12-20-population-rate-6122';
 import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameDraftController} from './game/draft-controller.js?v=2026-12-20-population-rate-6122';
 import {createGameRoundFinale} from './game/round-finale.js?v=2026-12-20-population-rate-6122';
-import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122&screen=1';
-import {createGameMatchScreen} from './game/match-screen.js?v=2026-12-20-population-rate-6122&menu=extraction1';
+import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122';
+import {createGameMatchScreen} from './game/match-screen.js?v=2026-12-20-population-rate-6122';
 import {createGameFighterInteraction} from './game/fighter-interaction.js?v=2026-12-20-population-rate-6122';
 import {createGameCombatVisuals} from './game/combat-visuals.js?v=2026-12-20-population-rate-6122';
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';
 import {createGameQuickSession} from './game/quick-session.js?v=2026-12-20-population-rate-6122';
 import {createGameDeveloperDiagnostics} from './game/developer-diagnostics.js?v=2026-12-20-population-rate-6122';
-import {createGameUiBindings} from './game/ui-bindings.js?v=2026-12-20-population-rate-6122&finish=1';
+import {createGameUiBindings} from './game/ui-bindings.js?v=2026-12-20-population-rate-6122';
 import {createGameBoot} from './game/boot.js?v=2026-12-20-population-rate-6122';
-import {createGameUiSetup} from './game/ui-setup.js?v=2026-12-20-population-rate-6122&finish=1';
+import {createGameUiSetup} from './game/ui-setup.js?v=2026-12-20-population-rate-6122';
 // Live match state and feature operations share this explicit context. State is initialized
 // in the original startup order below; services are accessed lazily during composition.
 const game={

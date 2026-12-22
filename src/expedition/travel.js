@@ -1,5 +1,5 @@
 import {makeWorldBounds} from '../engine/world-bounds.js?v=engine-360-r16';
-import {W,H,col,row,open} from './world.js?v=brush1';
+import {W,H,col,row,open} from './world.js?v=houses1';
 
 export const scale=20;
 const tile=20*scale;

@@ -11,7 +11,7 @@ let bag,send,epoch,mapTime=0;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
-import {worldZoomScale} from '../browser/arena-lod.js?v=zoom1';
+import {worldZoomScale} from '../browser/arena-lod.js';
 import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,W} from './world.js?v=houses1';
 import {paint,X,Y} from './map.js?v=houses1';

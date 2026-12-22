@@ -3,7 +3,7 @@ import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../perf
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
-import {portraitBacking} from './portrait-camera.js?v=screen1';
+import {portraitBacking} from './portrait-camera.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
 import {resizeBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
