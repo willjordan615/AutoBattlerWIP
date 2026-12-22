@@ -57,7 +57,6 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  }
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);
  if(country.chest)drawContainers(g,country.chest,country.time,drawChest);
- country.lootVisual?.draw(g,performance.now(),z,actors,visible,country.reducedMotion);
  g.restore();g.restore();
 }
 

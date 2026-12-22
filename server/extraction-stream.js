@@ -1,4 +1,5 @@
 import {lootFrame} from '../src/expedition/loot-events.js';
+import {W} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {spotted} from '../src/expedition/cover.js';
 import {containers} from '../src/expedition/furniture.js';
@@ -40,9 +41,14 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   payload.items=bag.items;
   payload.caches=[...bag.caches].map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
  }
- const current=p.room&&bag.caches.get(p.room.id);
+ // Keep the interior visible while a party is walking out after the last search.
+ const interior=p.room??r.world.rooms.find(room=>{
+  const c=deploy(room.id-W);
+  return team.some(u=>u.hp>0&&Math.abs(u.x-c.x)<180&&Math.abs(u.y-c.y)<180);
+ });
+ const current=interior&&bag.caches.get(interior.id);
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
- return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furniture,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+ return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>actor(u,owner)),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||local(u)).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};

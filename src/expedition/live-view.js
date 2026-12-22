@@ -63,6 +63,11 @@ export function createLiveView(ctx){
     effects=drawCombatEffects(args);
    }});
   drawForeground(ctx,view,country,actors,movers);
+  const {z,left,top,width,height}=view;
+  ctx.save();ctx.setTransform(z,0,0,z,-left*z,-top*z);
+  country.lootVisual?.draw(ctx,performance.now(),z,actors,
+   (p,pad)=>p.x>left-pad&&p.x<left+width/z+pad&&p.y>top-pad&&p.y<top+height/z+pad,settings.reducedMotion);
+  ctx.restore();
  }
  async function prepare(){
   if(!illustrated)return;

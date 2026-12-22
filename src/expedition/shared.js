@@ -57,7 +57,8 @@ export function applySnapshot(b,bag,d){
    c.items=values[i]<0?[]:[{value:values[i]}];
   });
  }
- if(d.room!=null&&d.furniture)containers(bag.caches.get(d.room)).forEach((c,i)=>{
+ const interior=d.furnitureRoom??d.room;
+ if(interior!=null&&d.furniture)containers(bag.caches.get(interior)).forEach((c,i)=>{
   const {value,start}=d.furniture[i];
   c.refillAt=value<0?1:null;c.items=value<0?[]:[{value}];
   c.search=start==null?null:{start};

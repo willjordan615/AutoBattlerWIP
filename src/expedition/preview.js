@@ -142,10 +142,10 @@ function draw(){
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
    country.drops=bag.drops;
-   country.chest=bag.caches.get(room?.id);
-   country.lootVisual=lootVisual;country.reducedMotion=live.reducedMotion;
+   country.chest=bag.caches.get(country.visualRoom);
+   country.lootVisual=lootVisual;
    country.time=state.time;liveView={left,top,z};
-   live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
+   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
   }catch(error){liveView=null;fallback(error);}
  }
@@ -203,7 +203,7 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract;
 }
 function reset(){
- lootVisual.clear();bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
+ lootVisual.clear();country.visualRoom=null;bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
@@ -255,6 +255,7 @@ function receive(d,baseline=false){
  }
  const dead=applySnapshot(battle,bag,d);
  lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
+ country.visualRoom=d.furnitureRoom??d.room;
  room=world.rooms.find(r=>r.id===d.room);
  order=d.order;pending.splice(0,pending.length,...d.queue);
  $('stance').dataset.mode=$('stance').textContent=d.stance;

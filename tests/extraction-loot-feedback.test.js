@@ -39,6 +39,10 @@ test('confirmed collection has an exact source and reward; concurrent observers 
   assert.equal(e.x,cache.center.x);assert.equal(e.y,cache.center.y);
   assert.equal(e.looterId,a.team[0].id);
   assert.equal(s.furniture[0].value,-1);
+  a.room=null;
+  const leaving=snapshot(r,a,[],[],false);
+  assert.equal(leaving.furnitureRoom,room.id);assert.equal(leaving.furniture[0].value,-1);
+  a.room=room;
   const client={state:{}},bag=pack(r.world);
   applySnapshot(client,bag,s);
   assert.equal(bag.caches.get(room.id).refillAt,1);
