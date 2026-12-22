@@ -3,7 +3,7 @@ import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=rooms1';
 import {installDial} from './dial.js?v=diplomacy1';
 import {nearestOpen} from './orders.js?v=rooms1';
-import {applySnapshot,connectWorld} from './shared.js?v=rooms1';
+import {applySnapshot,connectWorld} from './shared.js?v=actors1';
 import {stocked} from './furniture.js?v=rooms1';
 import {drawRelics} from './relics.js?v=rooms1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=rooms1';
@@ -26,7 +26,7 @@ import {scale,landscape,deploy} from './travel.js?v=rooms1';
 import {prepareCountry} from './countryside.js?v=paint1';
 import {concealed,spotted} from './cover.js?v=rooms1';
 import {encounter} from './undead.js?v=rooms1';
-import {createLiveView} from './live-view.js?v=paint1';
+import {createLiveView} from './live-view.js?v=actors1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

@@ -41,7 +41,8 @@ export function connectWorld(receive,say){
 function fighter(raw){
  const chassis=makeChassis(raw.type);
  for(const k of ['range','damage','speed'])chassis.mods[k]=raw[k]??0;
- return {...raw,chassis};
+ // Shared IDs start at 1000. The stream maps owners to local, undead and rival slots.
+ return {...raw,chassis,appearanceOwner:raw.owner};
 }
 export function applySnapshot(b,bag,d){
  const s=b.state;

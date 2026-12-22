@@ -37,7 +37,7 @@ export function createLiveView(ctx){
   reveal.observe(state.units,performance.now(),baseline);
   previous=motionSnapshot(visual);visual=motion.decorate(state);
   effects=effects.filter(e=>state.time-e.born<e.duration);
-  for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,bodyModOverride:u.bodyModOverride,
+  for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,appearanceOwner:u.appearanceOwner,bodyModOverride:u.bodyModOverride,
    menuOutfitOverride:u.menuOutfitOverride,x:u.x,y:u.y,facing:u.facing,direction:Math.cos(u.facing)>=0?-1:1,
    variant:defeatVariant(u.id,state.tick,1),born:state.time,duration:DEFEAT_DURATION});
   for(const e of state.visualEvents){
