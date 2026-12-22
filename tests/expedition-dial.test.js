@@ -6,8 +6,7 @@ test('long press and right click open the same dial, clamp at phone edges and su
  const canvas=new EventTarget(),dial=new EventTarget(),loot={dataset:{}},caption={},calls=[];
  Object.assign(dial,{style:{},offsetWidth:272,open:false,showModal(){this.open=true;},close(){this.open=false;},
   querySelectorAll:()=>[],querySelector:key=>key==='small'?caption:loot});
- const tool={setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];}};
- const globals={MutationObserver:class{observe(){}},document:{getElementById:id=>id==='orderTool'?tool:dial},window:new EventTarget(),innerWidth:380,innerHeight:760};
+ const globals={document:{getElementById:()=>dial},window:new EventTarget(),innerWidth:380,innerHeight:760};
  Object.assign(globalThis,globals);
  t.after(()=>{for(const key in globals)delete globalThis[key];});
  installDial(canvas,(x,y)=>({x,y,name:'Old Crypt',action:'Loot',canLoot:true}),(key,p)=>calls.push([key,p.x,p.y]));
@@ -24,7 +23,4 @@ test('long press and right click open the same dial, clamp at phone edges and su
  assert(dial.open);dial.close();
  canvas.dispatchEvent(event('pointerdown',16,22));canvas.dispatchEvent(event('pointerup',16,22));
  assert.equal(canvas.dispatchEvent(event('click',16,22)),true);
- tool.onclick();
- assert.equal(canvas.dispatchEvent(event('click',150,150)),false);
- assert.ok(dial.open);assert.equal(tool['aria-pressed'],'false');
 });

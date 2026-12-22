@@ -1,7 +1,7 @@
 import {entrances} from './buildings.js?v=rooms1';
-import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
+import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
 import {createLootVisual} from './loot-visual.js?v=rooms1';
-import {installDial} from './dial.js?v=diplomacy1';
+import {installDial} from './dial.js?v=tactics1';
 import {nearestOpen} from './orders.js?v=rooms1';
 import {applySnapshot,connectWorld} from './shared.js?v=actors1';
 import {stocked} from './furniture.js?v=rooms1';
@@ -195,14 +195,13 @@ function dialContext(cx,cy){
  const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
  const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
   .sort((a,b)=>distance(a,point)-distance(b,point))[0]?.relation;
- return {point,site,goal,relation,hostile:battle.hostile,priority:battle.priority,
+ return {point,site,goal,relation:battle.hostility==='Passive'?null:relation,priority:battle.priority,
   name:relation?'Squad #'+relation.id.split('-').at(-1):site?.name??battle.stance,
   action:room?'Leave':site?'Loot':'Search',canLoot:!!room||!!site||!!doorway()};
 }
 function command(key,target){
  if(!battle||finished)return;
  if(key==='Relation'||key==='Inherit')return send('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
- if(key==='Default')return send(key,{value:!target.hostile});
  if(key==='Regroup')return send(key,{leader:watch});
  if(key==='Priority'){
   const modes=['Nearest','Value','Healing','Gear'];
@@ -216,10 +215,14 @@ function command(key,target){
 function doorway(){
  return battle&&!order&&searchSites(world).find(r=>living().some(u=>entrances(r).some(id=>distance(u,deploy(id))<225)));
 }
+function showMode(id,value){
+ const button=$(id);
+ if(button.textContent!==value)button.dataset.mode=button.textContent=value;
+ const label=button.dataset.label+' · '+value;
+ if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+}
 function controls(){
- const tool=$('orderTool'),hide=!battle||!!finished;
- if(tool.hidden!==hide)tool.hidden=hide;
- $('stance').disabled=finished;
+ $('tactics').hidden=!!finished;
  $('enter').disabled=finished||leaving||(!room&&!doorway());
  $('enter').textContent=room?'Leave':'Enter';
  zoom.disabled=!battle||finished;
@@ -232,13 +235,14 @@ function reset(){
  lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
+ showMode('hostility','Neutral');showMode('stance','Normal');
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say('Choose a watch post. Red +150 Crowns · Gold +50, next in line.');
  $('places').value='';controls();draw();
 }
 function issue(id){
  if(!world||finished)return;
- if(!battle)return send('Join',{goal:id,stance:$('stance').textContent});
+ if(!battle)return send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
  const site=world.rooms.find(s=>s.id===id);
  send('Queue',{goal:site?.plan.doors[0].id??id});
 }
@@ -296,7 +300,7 @@ function receive(d,baseline=false){
  }
  const dead=applySnapshot(battle,bag,d);
  gate=d.gate;bag.bankTotal=d.bankTotal;bag.risk=d.risk;
- battle.hostile=!!d.hostile;battle.priority=d.priority??'Nearest';
+ battle.hostility=d.hostility;battle.priority=d.priority??'Nearest';
  const relations=new Map(d.relations?.map(r=>[r.id,r]));
  for(const u of battle.state.units)if(u.partyId)u.relation=relations.get(u.partyId);
  lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
@@ -311,7 +315,8 @@ function receive(d,baseline=false){
  });
  room=searchSites(world).find(r=>r.id===d.room);
  order=d.order;pending.splice(0,pending.length,...d.queue);
- $('stance').dataset.mode=$('stance').textContent=d.stance;
+ showMode('stance',d.stance);
+ showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));
  $('pace').textContent=(d.dusk?'Dusk · ':'')+(d.wave?'Wave':'Quiet');
  $('pace').title=worldEvents.map(e=>encounterNames[e.kind]).join(' · ');
  $('pack').textContent='Loot · '+bag.value;
@@ -356,14 +361,17 @@ function start(){
  installDial(canvas,dialContext,command);
  canvas.addEventListener('pointerdown',bell.unlock);
  $('places').addEventListener('pointerdown',bell.unlock);
- const stance=$('stance');
- stance.onclick=()=>{
-  const modes=['Defensive','Normal','Aggressive'];
-  const next=modes[(modes.indexOf(stance.textContent)+1)%modes.length];
-  stance.dataset.mode=stance.textContent=next;
-  if(battle)send('Stance',{value:next});
-  say(({Normal:'Normal · Avoid hordes and search nearby rooms.',Aggressive:'Aggressive · Contest guarded objectives.',Defensive:'Defensive · Defend without contesting guarded loot.'})[next]);
- };
+ function cycle(id,action,modes){
+  $(id).onclick=()=>{
+   const values=Object.keys(modes);
+   const next=values[(values.indexOf($(id).textContent)+1)%values.length];
+   showMode(id,next);
+   if(battle)send(action,{value:next});
+   say(modes[next]);
+  };
+ }
+ cycle('stance','Stance',{Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage to sight range and contest guarded loot.'});
+ cycle('hostility','Default',{Neutral:'Defend the squad if attacked.',Passive:'Never engage players, even when attacked.',Hostile:'Attack players on sight within engagement range.'});
  $('pack').onclick=()=>bag&&showLoot(bag,battle?.state.time??mapTime);
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});

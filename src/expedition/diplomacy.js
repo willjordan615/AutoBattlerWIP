@@ -28,7 +28,8 @@ export function markParties(ctx,contacts,view,scale,steady){
 export function portraits(data,send){
  const bar=document.getElementById('parties');
  const rows=data.done?[]:data.relations??[];
- const key=JSON.stringify(rows);
+ const passive=data.hostility==='Passive';
+ const key=JSON.stringify([passive,rows]);
  if(bar.dataset.key===key)return;
  bar.dataset.key=key;
  bar.hidden=!rows.length;
@@ -36,7 +37,8 @@ export function portraits(data,send){
   const button=document.createElement('button'),img=new Image();
   img.src='./assets/art/'+r.type+'.svg';img.alt='';
   button.dataset.status=status(r);
-  button.setAttribute('aria-label','Squad '+number(r)+', '+status(r)+'. '+(r.hostile?'Make peace':'Set hostile'));
+  button.disabled=passive;
+  button.setAttribute('aria-label','Squad '+number(r)+', '+status(r)+'. '+(passive?'Passive':r.hostile?'Make peace':'Set hostile'));
   button.append(img,document.createTextNode('#'+number(r)+' '+status(r)+(r.alert?(r.hostile?' · Hostile':' · Peace'):'')+(r.override?' •':'')));
   button.onclick=()=>send('Relation',{partyId:r.id,value:!r.hostile});
   return button;

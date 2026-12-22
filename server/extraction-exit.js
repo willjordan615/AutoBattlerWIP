@@ -39,7 +39,7 @@ export function gateStatus(p){
 }
 function isEnemy(p,e){
  const enemy=p.roster.get(e.partyId);
- return enemy&&!e.extractionRun&&(hostile(enemy,p.runId)||defending(enemy,p.runId));
+ return enemy&&enemy.hostility!=='Passive'&&!e.extractionRun&&(hostile(enemy,p.runId)||defending(enemy,p.runId));
 }
 export function exitTick(p){
  const {risk,state,team}=p;
