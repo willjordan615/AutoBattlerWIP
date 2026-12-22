@@ -84,3 +84,24 @@ test('map rotation produces a fresh map with no old squads',()=>{
  assert.equal(snapshot(fresh).count,0);
  assert.equal(snapshot(fresh).left,5400);
 });
+
+test('ten active squads share a map and released seats can be reused',()=>{
+ const r=createWorld(128,0);
+ const goal=r.world.sites.find(s=>s.kind==='start').id;
+ for(let i=0;i<10;i++){
+  const p=join(r,String(i),{goal});
+  // Simulate each party clearing the watch post before the next arrival.
+  for(const u of p.team)u.x+=1200+i*400;
+ }
+ assert.equal(r.state.units.length,30);
+ const owners=new Set(r.state.units.map(u=>u.owner));
+ assert.equal(owners.size,10);
+ assert.ok(!owners.has(1));
+ advance(r,0);
+ assert.equal(snapshot(r,r.parties.get('9')).count,10);
+ assert.equal(join(r,'9',{goal}),r.parties.get('9'));
+ assert.throws(()=>join(r,'extra',{goal}),/Map full/);
+ const released=r.parties.get('5').owner;
+ leave(r,'5');
+ assert.equal(join(r,'extra',{goal}).owner,released);
+});
