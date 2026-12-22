@@ -1,12 +1,13 @@
+import {createLootVisual} from './loot-visual.js?v=loot1';
 import {installDial} from './dial.js?v=guard2';
 import {nearestOpen} from './orders.js?v=guard2';
-import {applySnapshot,connectWorld} from './shared.js?v=shared1';
+import {applySnapshot,connectWorld} from './shared.js?v=loot1';
 import {stocked} from './furniture.js?v=orders1';
-import {drawRelics} from './relics.js?v=orders1';
+import {drawRelics} from './relics.js?v=loot1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=tiers1';
 import {paintHeat} from './heat-overlay.js?v=tiers1';
-import {pack,settle,balance} from './loot.js?v=orders1';
-import {showLoot} from './loot-panel.js?v=orders1';
+import {pack,settle,balance} from './loot.js?v=loot1';
+import {showLoot} from './loot-panel.js?v=loot1';
 let bag,send,epoch,mapTime=0;
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -16,15 +17,15 @@ import {prepareOcclusion} from './occlusion.js?v=fill1';
 import {generateWorld,W} from './world.js?v=houses1';
 import {paint,X,Y} from './map.js?v=houses1';
 import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=orders1';
+import {prepareCountry} from './countryside.js?v=loot1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter} from './undead.js?v=guard2';
-import {createLiveView} from './live-view.js?v=orders1';
+import {createLiveView} from './live-view.js?v=loot1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
-const ground=canvas.cloneNode(),live=createLiveView(g);
+const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
 const art=new Image(),detail=new Image(),harvest=new Image();
 let world,arena,country,battle,order,room,leaving,finished,watch;
 const pending=[],camera=followCamera();
@@ -141,9 +142,10 @@ function draw(){
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
    country.drops=bag.drops;
-   country.chest=bag.caches.get(room?.id);
+   country.chest=bag.caches.get(country.visualRoom);
+   country.lootVisual=lootVisual;
    country.time=state.time;liveView={left,top,z};
-   live.draw({z,left,top,width,height},country,detail,room?.id,order?.goal,contacts,Math.min(1,bank/STEP));
+   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,Math.min(1,bank/STEP));
    return;
   }catch(error){liveView=null;fallback(error);}
  }
@@ -201,7 +203,7 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract;
 }
 function reset(){
- bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
+ lootVisual.clear();country.visualRoom=null;bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
@@ -224,7 +226,7 @@ function load(seed){
  country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.harvest=harvest;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
-function receive(d){
+function receive(d,baseline=false){
  mapTime=5400-d.left;
  $('population').textContent=d.count+' player'+(d.count===1?'':'s')+' · shared';
  $('remaining').textContent=Math.floor(d.left/60)+':'+String(d.left%60).padStart(2,'0')+' left';
@@ -252,6 +254,8 @@ function receive(d){
   needsReset=true;zoom.value=100;
  }
  const dead=applySnapshot(battle,bag,d);
+ lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
+ country.visualRoom=d.furnitureRoom??d.room;
  room=world.rooms.find(r=>r.id===d.room);
  order=d.order;pending.splice(0,pending.length,...d.queue);
  $('stance').dataset.mode=$('stance').textContent=d.stance;

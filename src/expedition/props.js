@@ -7,9 +7,9 @@ export function drawContainers(g,main,time,drawChest){
   const progress=c.search?Math.min(1,(time-c.search.start)/3):0;
   const x=c.center.x/scale,y=c.center.y/scale;
   g.save();g.translate(x,y);
-  if(c.items.some(item=>item.value>=50)){
+  if(!empty&&c.items.some(item=>item.value>=50)){
    const aura=g.createRadialGradient(0,-1,.4,0,-1,3.2);
-   aura.addColorStop(0,'#fff6a8ee');aura.addColorStop(.5,'#ffbc37aa');aura.addColorStop(1,'#ffaf0c00');
+   aura.addColorStop(0,'#fff6a899');aura.addColorStop(.5,'#ffbc3755');aura.addColorStop(1,'#ffaf0c00');
    g.fillStyle=aura;g.fillRect(-3.3,-4.3,6.6,6.6);
    g.fillStyle='#fff5aa';
    for(const dx of [-1.3,.2,1.25]){

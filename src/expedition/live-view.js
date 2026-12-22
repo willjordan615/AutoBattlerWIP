@@ -11,7 +11,7 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {menuSpawnOpacity} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
 import {drawForeground} from './occlusion.js?v=fill1';
-import {renderCountry} from './countryside.js?v=orders1';
+import {renderCountry} from './countryside.js?v=loot1';
 import {scale} from './travel.js?v=brush1';
 
 export function createLiveView(ctx){
@@ -47,7 +47,7 @@ export function createLiveView(ctx){
   const sampled=liveRenderBattle(previous,visual,alpha);
   const seen=new Set(contacts.map(u=>u.id));
   const units=sampled.units.filter(u=>u.owner===0||seen.has(u.id)).map(u=>({...u,menuOpacity:menuSpawnOpacity(u,sampled.time)}));
-  const actors=units.filter(u=>u.hp>0).map(u=>({owner:u.owner,x:u.x/scale,y:u.y/scale}));
+  const actors=units.filter(u=>u.hp>0).map(u=>({id:u.id,owner:u.owner,x:u.x/scale,y:u.y/scale}));
   // Concealed movement may stir the grain. Never pass hidden actors to the
   // standee renderer, roof selection, or the reveal mask.
   const movers=settings.reducedMotion?[]:sampled.units.filter(u=>u.hp>0&&(u.move?.x||u.move?.y))
@@ -63,6 +63,11 @@ export function createLiveView(ctx){
     effects=drawCombatEffects(args);
    }});
   drawForeground(ctx,view,country,actors,movers);
+  const {z,left,top,width,height}=view;
+  ctx.save();ctx.setTransform(z,0,0,z,-left*z,-top*z);
+  country.lootVisual?.draw(ctx,performance.now(),z,actors,
+   (p,pad)=>p.x>left-pad&&p.x<left+width/z+pad&&p.y>top-pad&&p.y<top+height/z+pad,settings.reducedMotion);
+  ctx.restore();
  }
  async function prepare(){
   if(!illustrated)return;

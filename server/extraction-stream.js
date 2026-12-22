@@ -1,3 +1,5 @@
+import {lootFrame} from '../src/expedition/loot-events.js';
+import {W} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {spotted} from '../src/expedition/cover.js';
 import {containers} from '../src/expedition/furniture.js';
@@ -9,6 +11,8 @@ function actor(u,seat){
  return {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
   owner:u.owner===seat?0:u.owner===1?1:2,range:u.chassis.mods.range,damage:u.chassis.mods.damage,speed:u.chassis.mods.speed};
 }
+const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
+const itemVisual=({name,kind,value})=>({name,kind,value});
 export function snapshot(r,p,events=[],dead=[],inventory=true){
  const cells=occupancy(r.parties.values());
  const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
@@ -29,13 +33,22 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const shown=events.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)||local(e));
  const projectiles=state.projectiles.filter(local).map(({source,...q})=>({...q,owner:q.owner===owner?0:q.owner===1?1:2,source:source&&actor(source,owner)}));
  const {value,potions,until,patientName}=bag;
+ const drops=bag.drops.filter(d=>d.owner===p.runId||spotted(r.arena,team,d));
  const payload={value,potions,until,patientName,patient:bag.patient?{hp:bag.patient.hp}:null,
-  drops:bag.drops.map(({x,y,value})=>({x,y,value}))};
+  droppedValue:drops.reduce((n,d)=>n+(d.owner===p.runId?d.value:0),0),
+  drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
  if(inventory){
   payload.items=bag.items;
-  payload.caches=[...bag.caches].map(([id,c])=>[id,c.cycle,...containers(c).map(x=>x.refillAt!=null?-1:x.items.reduce((a,i)=>a+i.value,0))]);
+  payload.caches=[...bag.caches].map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
  }
- return {...data,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+ // Keep the interior visible while a party is walking out after the last search.
+ const interior=p.room??r.world.rooms.find(room=>{
+  const c=deploy(room.id-W);
+  return team.some(u=>u.hp>0&&Math.abs(u.x-c.x)<180&&Math.abs(u.y-c.y)<180);
+ });
+ const current=interior&&bag.caches.get(interior.id);
+ const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
+ return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>actor(u,owner)),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||local(u)).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};
