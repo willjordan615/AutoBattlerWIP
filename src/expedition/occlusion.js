@@ -1,3 +1,4 @@
+import {drawScenerySprite} from './woodland-art.js?v=terrain1';
 // Build static art once. Only the foreground buffer changes as actors move.
 function surface(width,height){
  const c=document.createElement('canvas');
@@ -27,9 +28,10 @@ function crop(atlas,seed){
  // Vary the silhouette and leave thinner swathes over the furrows.
  for(let row=0;row<32;row++){
   const y=91+row*15;
-  const inset=28+9*Math.sin(row*.8)+Math.max(0,4-Math.min(row,31-row))*8;
-  for(let x=inset;x<800-inset;x+=12+rand()*9){
-   const furrow=Math.abs(x-280)<24||Math.abs(x-520)<24||Math.abs(y-330)<23;
+  const inset=32+18*Math.sin(row*.61)+12*Math.cos(row*.31)+Math.max(0,5-Math.min(row,31-row))*7;
+  const far=800-inset+12*Math.sin(row*.43+2);
+  for(let x=inset;x<far;x+=14+rand()*9){
+   const furrow=Math.abs(x-280-18*Math.sin(row*.22))<24||Math.abs(x-520-22*Math.sin(row*.19))<24||Math.abs(y-330-12*Math.sin(x*.016))<23;
    const h=(74+rand()*35)*(furrow ? .77 : 1)+7*Math.cos(.06*x+row*.3);
    const w=36+rand()*15;
    g.save();g.translate(x,y+rand()*17);g.rotate((rand()-.5)*.43);
@@ -105,8 +107,7 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
   }
  }
  for(const p of country.roofs){
-  begin();g.drawImage(country.detail,p.sprite%4*264,Math.floor(p.sprite/4)*235,264,235,
-    p.x-p.size/2,p.y-p.size*.89,p.size,p.size*.89);
+  begin();drawScenerySprite(g,country,p,p.x,p.y);
  }
  if(!active)return;
  g.restore();
