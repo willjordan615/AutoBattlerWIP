@@ -1,8 +1,8 @@
 import {drawContainers} from "./props.js?v=orders1";
 import {drawRelics} from './relics.js?v=orders1';
 import {scale} from './travel.js?v=brush1';
-import {X,Y,paint} from './map.js?v=brush1';
-import {W,H,randomStream,open} from './world.js?v=brush1';
+import {X,Y,paint} from './map.js?v=houses1';
+import {W,H,randomStream,open} from './world.js?v=houses1';
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;

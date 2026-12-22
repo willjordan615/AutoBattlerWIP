@@ -1,0 +1,112 @@
+import {W,H,open} from '../src/expedition/world.js';
+import {deploy} from '../src/expedition/travel.js';
+import {distance} from '../src/simulation.js';
+import {physicalLineClear} from '../src/engine/navigation.js';
+import {directive,defended,escapePoint,respondToPressure} from '../src/expedition/orders.js';
+import {assignPoint,evacuate} from '../src/expedition/undead.js';
+import {stocked} from '../src/expedition/furniture.js';
+import {sweep,cancelSweep} from '../src/expedition/sweep.js';
+import {updatePotions} from '../src/expedition/loot.js';
+import {updateRelics} from '../src/expedition/relics.js';
+
+const valid=(w,id)=>Number.isInteger(id)&&id>=0&&id<W*H&&open(w,id);
+const near=(p,id,r)=>p.team.some(u=>u.hp>0&&distance(u,deploy(id))<r);
+const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
+function stop(p){
+ cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
+ assignPoint(p,null);
+}
+function move(p,mode,goal,point){
+ stop(p);directive(p,mode);
+ if(mode==='Hold'){
+  for(const u of p.team)p.state.exploration.goals[u.id]={x:u.x,y:u.y};
+ }else{
+  assignPoint(p,goal);
+  p.order={goal,extract:mode==='Extract'};
+  if(point&&distance(point,deploy(goal))<145&&physicalLineClear(point,point,p.arena,25)){
+   p.team.forEach((u,i)=>p.state.exploration.goals[u.id]={x:point.x+(i-(p.team.length-1)/2)*42,y:point.y});
+  }
+ }
+ p.message=mode==='Extract'?'Extracting independently at Crown Gate.':mode+' ordered.';
+}
+function enter(p,room){
+ if(!room||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
+ stop(p);p.room=room;directive(p,'Loot');assignPoint(p,room.id-W);
+ p.message='Searching '+room.name;
+}
+export function command(p,c){
+ const w=p.world;
+ if(p.done)return;
+ if(c.action==='Stance'){
+  if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=p.stance+' stance';}
+  return;
+ }
+ if(c.action==='Undo'){
+  if(!p.queue.pop())command(p,{action:'Hold'});
+  return;
+ }
+ if(c.action==='Queue'&&valid(w,c.goal)&&p.order&&!p.order.extract){
+  if(p.queue.length<12)p.queue.push({goal:c.goal});
+  return;
+ }
+ const point=Number.isFinite(c.x)&&Number.isFinite(c.y)&&c.x>=0&&c.x<400*W&&c.y>=0&&c.y<400*H?{x:c.x,y:c.y}:null;
+ if(c.action==='Extract'){
+  p.queue=[];move(p,'Extract',w.sites.find(s=>s.kind==='exit').id);
+ }else if(c.action==='Flee'&&point){
+  const goal=escapePoint(p,w,point);
+  if(valid(w,goal)){p.queue=[];move(p,'Flee',goal);}
+ }else if(c.action==='Hold'){
+  p.queue=[];move(p,'Hold');
+ }else if(c.action==='Loot'){
+  if(p.room){move(p,'Rally',p.room.id);return;}
+  const site=w.rooms.find(s=>s.id===c.goal);
+  if(!site||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
+  p.queue=[];
+  if(near(p,site.id,245))enter(p,site);
+  else move(p,'Rally',site.id);
+ }else if(c.action==='Recover'&&point){
+  const drop=p.bag.drops.find(d=>distance(d,point)<5);
+  if(!drop||p.order?.extract||p.directive==='Flee')return;
+  p.queue=[];move(p,'Hold');directive(p,'Rally');p.drop=drop;
+  for(const u of p.team)p.state.exploration.goals[u.id]={x:drop.x,y:drop.y};
+  p.message='Recovering relics.';
+ }else if(['Queue','Rally'].includes(c.action)&&valid(w,c.goal)){
+  p.queue=[];move(p,'Rally',c.goal,point);
+ }
+}
+export function prepare(p){
+ respondToPressure(p,p.world);updatePotions(p.bag,p);
+ for(const u of p.team)u.extractionRun=p.directive==='Extract'||p.directive==='Flee';
+}
+export function resolveParty(p,dead){
+ const {bag,world}=p;
+ const notice=updateRelics(bag,p,dead);
+ if(notice)p.message=notice;
+ p.team=p.team.filter(u=>u.hp>0);
+ if(!p.team.length){p.done='defeat';p.message='Squad defeated.';stop(p);return;}
+ if(evacuate(p)){
+  p.message=p.escaped+' safe at Crown Gate.';
+  if(!p.team.length){p.done='extracted';stop(p);return;}
+ }
+ if(p.directive==='Extract')return;
+ if(p.drop&&!bag.drops.includes(p.drop)){p.drop=null;move(p,'Hold');}
+ if(p.room){
+  const finds=sweep(bag,p,p.room);
+  if(finds.length)p.message='Found '+finds.length+' items in '+p.room.name;
+  if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',p.room.id);
+  return;
+ }
+ const goals=p.state.exploration.goals;
+ if(p.order&&p.team.every(u=>goals[u.id]&&distance(u,goals[u.id])<45)){
+  if(p.directive==='Flee'){move(p,'Hold');return;}
+  if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
+  p.order=null;p.message='At rally point.';
+ }
+ if(p.directive!=='Rally'||p.drop||p.state.tick%6||defended(p))return;
+ const room=world.rooms.find(r=>stocked(bag.caches.get(r.id))&&near(p,r.id,245)&&
+  p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(r.id))<245));
+ if(room){
+  if(p.order&&p.order.goal!==room.id)p.queue.unshift(p.order);
+  enter(p,room);
+ }
+}

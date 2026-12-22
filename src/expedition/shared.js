@@ -1,0 +1,60 @@
+import {makeChassis} from '../simulation.js?v=engine-360-r16';
+import {containers} from './furniture.js?v=orders1';
+import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
+
+const endpoint='/api/extraction';
+export function connectWorld(receive,say){
+ let channel,epoch,stopped=false;
+ const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ async function open(){
+  try{
+   if(!(await post('/api/guest',{})).ok)throw Error();
+   channel=new EventSource(endpoint);
+   channel.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    if(d.error){say(d.error);return;}
+    epoch=d.epoch;receive(d);
+   };
+   channel.onerror=()=>{
+    say('Reconnecting to the shared map…');
+    if(channel.readyState===2&&!stopped)setTimeout(open,4000);
+   };
+   channel.addEventListener('replaced',()=>{
+    stopped=true;channel.close();say('Map open in another tab. Reload to reconnect.');
+   });
+  }catch{say('Shared map unavailable. Retrying…');if(!stopped)setTimeout(open,5000);}
+ }
+ open();
+ let queue=Promise.resolve();
+ return (action,data={})=>{
+  if(channel?.readyState!==1||epoch==null){say('Waiting for the shared map…');return;}
+  if(action==='Join')data.types=readMenuRun(globalThis.localStorage).squad.map(u=>u.type);
+  const cmd={...data,action,epoch};
+  queue=queue.then(async()=>{
+   const res=await post(endpoint,cmd);
+   if(!res.ok)throw Error();
+  }).catch(()=>say('Order not sent. Try again.'));
+ };
+}
+function fighter(raw){
+ const chassis=makeChassis(raw.type);
+ for(const k of ['range','damage','speed'])chassis.mods[k]=raw[k]??0;
+ return {...raw,chassis};
+}
+export function applySnapshot(b,bag,d){
+ const s=b.state;
+ s.units=d.units.map(fighter);b.team=s.units.filter(u=>u.owner===0);
+ s.projectiles=d.projectiles.map(q=>({...q,source:q.source&&fighter(q.source)}));
+ s.tick=d.tick;s.time=d.time;s.zones=d.zones;s.visualEvents=d.visualEvents;
+ const {caches,...inventory}=d.bag;
+ Object.assign(bag,inventory);
+ if(caches)for(const [id,cycle,...values] of caches){
+  const cache=bag.caches.get(id);cache.cycle=cycle;
+  containers(cache).forEach((c,i)=>{
+   c.refillAt=values[i]<0?1:null;
+   c.items=values[i]<0?[]:[{value:values[i]}];
+  });
+ }
+ b.stance=d.stance;
+ return d.dead.map(fighter);
+}

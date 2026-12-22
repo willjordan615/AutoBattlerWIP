@@ -164,6 +164,7 @@ export function exploreWithoutTarget(state,u,st,dt){
  if(!state.exploration)return;
  u.focus=null;u.holdingPosition=false;if(!unifiedObjectives(state))u.terrainGoal=null;u.moveDecision={x:0,y:0};u.intent={x:0,y:0};u.move={x:0,y:0};
  const goal=state.exploration.goals?.[u.id];
+ if(u.extractionRun&&goal){moveTowardGoal(state,u,goal,st.speed,dt);return;}
  if(unifiedObjectives(state)){
   const plan=selectObjective(state,u,null,st,[],goal);
   adoptTerrainObjective(state,u,plan);
@@ -177,4 +178,5 @@ export function exploreWithoutTarget(state,u,st,dt){
  }
  if(goal&&!u.attack)moveTowardGoal(state,u,goal,travelSpeed(state,u,goal,st.speed),dt);
 }
+
 

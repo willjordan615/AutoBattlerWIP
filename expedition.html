@@ -15,10 +15,11 @@ main{
  display:block;gap:0
 }
 header,nav,.orders,.phase{display:grid;align-items:center;gap:4px}
-header{grid-template-columns:auto minmax(0,1fr) auto auto auto;background:#22140e;padding:2px;border-bottom:1px solid #986b42}
+header{grid-template-columns:auto minmax(0,1fr) auto auto;background:#22140e;padding:2px;border-bottom:1px solid #986b42}
 .phase{grid-template-columns:auto auto auto 1fr;background:linear-gradient(#372519,#26160e);padding:2px 5px;color:#f6d797;gap:8px}
 #clock{font-weight:800;color:#fff4df;font-size:17px;font-variant-numeric:tabular-nums}
-#pace{min-width:44px;height:clamp(32px,4.5dvh,40px)}
+#population,#remaining,#pace{font: bold 12px system-ui;color:#ffe2a1;text-align:center}
+#pace{display:grid;align-items:center;min-width:36px;height:clamp(32px,4.5dvh,40px)}
 #cover{text-align:right;font-size:12px;font-weight:700}
 .hud{background:linear-gradient(#24150d,#140b07)}
 button,a,input,select{
@@ -110,11 +111,10 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div class="hud" data-overlay="top">
 <header>
 <a href="./" aria-label="Back to main menu">‹ Menu</a>
-<label>Seed <input type="number" id="seed" min="0" max="4294967295" value="617"></label>
-<button id="load">Load</button><button id="new">New map</button>
+<strong id="population">Connecting…</strong><span id="remaining" aria-label="Map time remaining">—</span>
 <button id="fullscreenToggle" hidden aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </header>
-<div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><button id="pace" aria-label="Change playback speed">1×</button><span id="cover"></span></div>
+<div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><span id="pace">Live</span><span id="cover"></span></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
 <div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas><button id="orderTool" hidden aria-pressed="false">Orders</button></div>
@@ -139,5 +139,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=guard2"></script>
+<script type="module" src="./src/expedition/preview.js?v=shared1"></script>
 </body></html>
