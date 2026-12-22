@@ -1,4 +1,4 @@
-import {drawBuilding} from './building-art.js?v=rooms1';
+import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
 import {paintTerrain} from './terrain-art.js?v=rooms1';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=rooms1';
@@ -10,7 +10,7 @@ export function watchPostAt(w,x,y,unitsPerPixel){
  return w.sites.find(s=>s.kind==='start'&&Math.abs(x-X(s.id))<=Math.max(112,pad)&&
   y>=Y(s.id)-Math.max(93,pad)&&y<=Y(s.id)+Math.max(90,pad));
 }
-export function paint(g,w,art,baseOnly=false,joining=false){
+export function paint(g,w,art,baseOnly=false,joining=false,architecture){
  // Reproject map locations, keeping landmark artwork and lettering proportional.
  const aspect=baseOnly?1:g.canvas.width*mapHeight/(g.canvas.height*mapWidth);
  const sx=Math.min(1,1/aspect),sy=Math.min(1,aspect);
@@ -36,7 +36,7 @@ export function paint(g,w,art,baseOnly=false,joining=false){
  for(const s of w.rooms){
   const size=s.kind==='house'?34:52;
   g.save();g.translate(X(s.plan.lot),Y(s.plan.lot));
-  g.scale(size*sx/400,size*sy/400);drawBuilding(g,s.plan,false);g.restore();
+  g.scale(size*sx/400,size*sy/400);drawBuilding(g,s.plan,false,architecture);g.restore();
  }
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);
