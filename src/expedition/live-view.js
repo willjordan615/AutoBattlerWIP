@@ -1,22 +1,22 @@
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
-import {loadSettings,renderProfile} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
+import {loadSettings,renderProfile,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
 import {TEAM_COLORS} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {createAnimationMotion} from '../browser/animation-motion.js?v=2026-12-20-population-rate-6122';
-import {motionSnapshot,liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-20-population-rate-6122';
+import {priorFrame,presentationFrame,presentationBattle} from './presentation.js?v=smooth1';
 import {createParticles,drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-20-population-rate-6122';
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=rooms1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=paint1';
+import {renderCountry} from './countryside.js?v=smooth1';
 import {scale} from './travel.js?v=rooms1';
 
-import {drawStoryCues} from "./story-visual.js?v=rooms1";
+import {drawStoryCues} from "./story-visual.js?v=smooth1";
 
-import {eventContacts} from "./event-visual.js?v=paint1";
+import {eventContacts} from "./event-visual.js?v=smooth1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
@@ -27,7 +27,7 @@ export function createLiveView(ctx){
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
  const animate=!settings.reducedMotion&&profile.qualityFps>20;
- const reveal=createContactReveal();
+ const reveal=createContactReveal(),gate=createFrameGate();
  let effects=[],previous,visual;
  function reset(b){
   standees.setAppearanceSeed(b.seed);motion.reset();particles.clear();
@@ -35,7 +35,7 @@ export function createLiveView(ctx){
  }
  function capture(state,dead,baseline=false){
   reveal.observe(state.units,performance.now(),baseline);
-  previous=motionSnapshot(visual);visual=motion.decorate(state);
+  previous=priorFrame(visual,state,baseline);visual=motion.decorate(state);
   effects=effects.filter(e=>state.time-e.born<e.duration);
   for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,appearanceOwner:u.appearanceOwner,bodyModOverride:u.bodyModOverride,
    menuOutfitOverride:u.menuOutfitOverride,x:u.x,y:u.y,facing:u.facing,direction:Math.cos(u.facing)>=0?-1:1,
@@ -48,9 +48,10 @@ export function createLiveView(ctx){
   particles.sync(visual,profile,{battleIdentity:state,standeeActive:illustrated,reducedMotion:settings.reducedMotion,
    animate,appearance,resolveWeapon:standees.weaponPoint,resolveProjectile:standees.projectileSocket});
  }
- function draw(view,country,detail,room,goal,contacts,alpha){
+ function sample(alpha){return presentationFrame(previous,visual,alpha);}
+ function draw(view,country,detail,room,goal,contacts,alpha,sampled=sample(alpha)){
   const camera={world:true,left:view.left*scale,top:view.top*scale,zoom:view.z/scale};
-  const sampled=liveRenderBattle(previous,visual,alpha);
+
   const seen=new Set(contacts.map(u=>u.id));
   const now=performance.now();
   const units=sampled.units.filter(u=>u.owner===0||seen.has(u.id)).map(u=>({...u,menuOpacity:reveal.opacity(u,now,settings.reducedMotion)}));
@@ -59,7 +60,7 @@ export function createLiveView(ctx){
   // standee renderer, roof selection, or the reveal mask.
   const movers=settings.reducedMotion?[]:sampled.units.filter(u=>u.hp>0&&(u.move?.x||u.move?.y))
    .map(u=>({x:u.x/scale,y:u.y/scale,phase:(u.poseTime??sampled.time)*9+u.id*2.4}));
-  const battle={...sampled,units};
+  const battle=presentationBattle(sampled,units);
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
   drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,
@@ -83,5 +84,5 @@ export function createLiveView(ctx){
   const a=standees.armoryRenderer;
   await Promise.all([a.prepare(),a.prepareBody('skeletal'),a.prepareBody('withered'),a.prepareFaces()]);
  }
- return {prepare,reset,capture,draw,reducedMotion:settings.reducedMotion};
+ return {prepare,reset,capture,draw,sample,due:now=>gate.due(now,profile.fps),reducedMotion:settings.reducedMotion};
 }

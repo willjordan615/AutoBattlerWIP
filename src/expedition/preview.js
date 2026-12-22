@@ -12,7 +12,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=rooms1';
 import {showLoot} from './loot-panel.js?v=rooms1';
 import {searchSites} from "./story-sites.js?v=rooms1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=paint1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=smooth1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=rooms1';
@@ -21,12 +21,12 @@ import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=rooms1';
-import {paint,X,Y,watchPostAt} from './map.js?v=paint1';
+import {paint,X,Y,watchPostAt} from './map.js?v=smooth1';
 import {scale,landscape,deploy} from './travel.js?v=rooms1';
-import {prepareCountry} from './countryside.js?v=paint1';
+import {prepareCountry} from './countryside.js?v=smooth1';
 import {concealed,spotted} from './cover.js?v=rooms1';
 import {encounter} from './undead.js?v=rooms1';
-import {createLiveView} from './live-view.js?v=actors1';
+import {createLiveView} from './live-view.js?v=smooth1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -147,16 +147,19 @@ function draw(){
   const {width,height}=canvas;
   const fit=Math.max(width/mapWidth,height/mapHeight);
   const z=scale*worldZoomScale(fit/scale,Number(zoom.value)/100);
-  const rect=camera.frame(watch,cameraBounds(width,height,z,scale,lead),performance.now(),live.reducedMotion);
-  const left=rect.left/scale,top=rect.top/scale;
+
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
+   const alpha=Math.min(1,bank/STEP),sampled=live.sample(alpha);
+   const focus=sampled.units.find(u=>u.id===watch)??lead;
+   const rect=camera.frame(watch,cameraBounds(width,height,z,scale,focus),performance.now(),live.reducedMotion);
+   const left=rect.left/scale,top=rect.top/scale;
    country.drops=bag.drops;
    country.chest=bag.caches.get(country.visualRoom);
    country.lootVisual=lootVisual;
    country.time=state.time;liveView={left,top,z};
-   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,Math.min(1,bank/STEP));
-   markParties(g,contacts,liveView,scale,live.reducedMotion);
+   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,alpha,sampled);
+   markParties(g,sampled.units.filter(u=>u.relation&&contacts.some(c=>c.id===u.id)),liveView,scale,live.reducedMotion);
    return;
   }catch(error){liveView=null;fallback(error);}
  }
@@ -243,7 +246,7 @@ function issue(id){
 function frame(now){
  if(!battle||finished)return;
  bank=STEP*Math.min(1,Math.max(0,(now-last)/130));
- if(!document.hidden)draw();
+ if(!document.hidden&&live.due(now))draw();
  timer=requestAnimationFrame(frame);
 }
 function load(seed){

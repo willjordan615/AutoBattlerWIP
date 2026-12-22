@@ -1,7 +1,7 @@
 import {visible} from '../src/expedition/cover.js';
 import {terrainContains} from '../src/engine/terrain.js';
 
-export const clueLife={track:18,plant:12,corpse:45,debris:30};
+export const clueLife={track:7,plant:12,corpse:45,debris:30};
 const limit=384,frameLimit=24,quantize=n=>Math.round(n/40)*40;
 const living=u=>u.hp>0;
 export function createClues(){return {marks:[],previous:new Map(),second:-1,lootSerial:0};}

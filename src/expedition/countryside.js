@@ -4,10 +4,10 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=paint1";
 import {drawLootDrops} from './loot-visual.js?v=rooms1';
 import {scale} from './travel.js?v=rooms1';
-import {X,Y,paint} from './map.js?v=paint1';
+import {X,Y,paint} from './map.js?v=smooth1';
 import {W,mapWidth} from './world.js?v=rooms1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=rooms1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=smooth1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
