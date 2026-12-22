@@ -1,7 +1,7 @@
 import {updateRelics} from '../src/expedition/relics.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pack,collect,restock,settle,balance,updatePotions} from '../src/expedition/loot.js';
+import {pack,collect,restock,balance,updatePotions} from '../src/expedition/loot.js';
 import {generateWorld,W} from '../src/expedition/world.js';
 import {deploy,landscape} from '../src/expedition/travel.js';
 import {encounter,stepBattle,assignPoint} from '../src/expedition/undead.js';
@@ -73,15 +73,10 @@ test('potion uses shared Regen, preserves native Regen and retains its value',()
  assert(c.chassis.passives.includes('regen'));
  assert.equal(bag.potions,0);assert.equal(bag.value,15);
 });
-test('extraction banks once, defeat pays nothing and unavailable storage is explicit',()=>{
- const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
- const bag=pack(w);bag.value=150;
- settle(bag,true,storage);settle(bag,true,storage);
- assert.equal(balance(storage),150);
- const lost=pack(w);lost.value=200;
- assert.equal(settle(lost,false,storage).earned,0);
- assert.equal(balance(storage),150);
- assert.equal(settle({...pack(w),value:20},true,{getItem:()=>null,setItem(){throw Error();}}).total,null);
+test('legacy device balance remains readable but unavailable storage is explicit',()=>{
+ assert.equal(balance({getItem:()=>150}),150);
+ assert.equal(balance({getItem:()=>-10}),0);
+ assert.equal(balance({getItem(){throw Error();}}),null);
 });
 test('chests remain open until vacant and due, then restock once per visit',()=>{
  const room=w.rooms[0],b=setup(room),bag=pack(w);
@@ -134,7 +129,7 @@ test('dead opener drops both kinds of relic, recovery transfers ownership, wipe 
  updateRelics(bag,b,stepBattle(b));
  assert.equal(bag.drops.length,1);
  assert.equal(bag.value,extra.value);
- assert.equal(settle(bag,false).earned,0);
+ assert.equal(bag.drops[0].value,value-extra.value);
 });
 test('walls prevent recovery and unrecovered relics do not bank',()=>{
  const bag=pack(w),b=setup(w.rooms[0]),[a,c]=b.team;
@@ -143,7 +138,7 @@ test('walls prevent recovery and unrecovered relics do not bank',()=>{
  bag.items=[{kind:'relic',looterId:a.id,value:90}];bag.value=90;
  updateRelics(bag,b,[a]);b.state.time=2;updateRelics(bag,b,[]);
  assert.equal(bag.drops.length,1);
- assert.equal(settle(bag,true,{getItem:()=>0}).earned,0);
+ assert.equal(bag.value,0);
 });
 test('reserve potion targets only the lowest health fraction, then rechecks after a death',()=>{
  const bag=pack(w),b=setup(w.rooms[0]),[a,c]=b.team;

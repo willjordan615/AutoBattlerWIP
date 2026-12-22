@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {encounter,stepBattle,packPressure,assignPoint,evacuate} from '../src/expedition/undead.js';
+import {encounter,stepBattle,packPressure,assignPoint} from '../src/expedition/undead.js';
 import {directive,respondToPressure} from '../src/expedition/orders.js';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape,deploy} from '../src/expedition/travel.js';
@@ -39,16 +39,11 @@ for(const mode of ['Extract','Flee']){
   assert.ok(b.team.every(u=>u.focus==null&&!u.attack));
  });
 }
-test('Gate arrivals leave independently without party pacing',()=>{
+test('Gate orders use independent goals without party pacing',()=>{
  const b=encounter(arena,start,7);
  directive(b,'Extract');assignPoint(b,world.sites[0].id);
  assert.equal(b.state.exploration.march,null);
- const first=b.team[0];
- b.team[1].y+=150;b.team[2].y+=160;
- assert.equal(evacuate(b),1);
- assert.ok(!b.state.units.includes(first)&&first.hp>0);
- assert.equal(b.team.length,2);
- assert.equal(evacuate(b),0);
+ assert.equal(Object.keys(b.state.exploration.goals).length,b.team.length);
  directive(b,'Rally');assert.equal(b.state.objectivePolicy,undefined);
 });
 test('Flee redirects a runner under fire at the waypoint',()=>{

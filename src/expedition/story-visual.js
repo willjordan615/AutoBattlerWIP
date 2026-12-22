@@ -1,7 +1,7 @@
 // Small, outlined tabletop scenery drawn with the existing canvas and scale.
 // No additional background surface, animation loop or per-actor cache.
 const atlas=typeof Image==='function'?new Image():null;
-if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=events1';
+if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=risk1';
 export function drawStoryProp(g,kind,x,y,size){
  if(atlas?.complete&&atlas.naturalWidth===288){
   const i=['camp','cart','barricade'].indexOf(kind),s=size/82;

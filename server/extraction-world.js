@@ -1,3 +1,4 @@
+import {beginRun} from './extraction-exit.js';
 import {rules,register,retire,reviewTargets} from './extraction-diplomacy.js';
 import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
 import {generateWorld} from '../src/expedition/world.js';
@@ -32,7 +33,7 @@ export function leave(r,key){
  const p=r.parties.get(key);
  if(!p)return;
  cancelSweep(p.bag);retire(r,p);
- if(!p.done)r.state.units=r.state.units.filter(u=>u.owner!==p.owner);
+ if(p.team.length){const ids=new Set(p.team.map(u=>u.id));r.state.units=r.state.units.filter(u=>!ids.has(u.id));}
  r.parties.delete(key);
 }
 export function join(r,key,c){
@@ -61,7 +62,7 @@ export function join(r,key,c){
  const bag={...r.stock,items:[]};
  const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'Deployed at '+site.name+'. Tap Orders, then choose a point.'};
  r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
- register(r,p);
+ beginRun(p,r.state.time);register(r,p);
  r.state.units.push(...team);r.parties.set(key,p);
  command(p,{action:'Stance',value:c.stance??'Normal'});
  p.message='Deployed at '+site.name+'. Tap Orders, then choose a point.';

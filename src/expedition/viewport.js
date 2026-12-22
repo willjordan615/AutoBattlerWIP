@@ -1,4 +1,4 @@
-import {mapWidth,mapHeight} from './world.js?v=events1';
+import {mapWidth,mapHeight} from './world.js?v=risk1';
 // Use the available screen shape, with a bounded backing store on phones.
 export function fieldSize(width,height){
  const ratio=width/height;

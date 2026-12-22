@@ -46,5 +46,12 @@ test('two guest streams share a map, reconnect and leave independently',{timeout
  assert.equal(again.info.count,2);
  assert.equal(again.info.order.extract,true);
  await again.cmd('Reset');await b.next(x=>x.count===1);
- await again.close();await b.close();
+ const result=await again.next(x=>!x.active&&x.result?.reason==='abandoned');
+ assert.equal(result.result.stranded,3);assert.equal(result.bankTotal,0);
+ await again.close();
+ const restored=await client(url,a.cookie);
+ assert.equal(restored.info.result.receipt,result.result.receipt);
+ await restored.cmd('Reset');
+ await restored.next(x=>!x.active&&!x.result);
+ await restored.close();await b.close();
 });

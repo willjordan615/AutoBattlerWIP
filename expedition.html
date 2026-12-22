@@ -20,7 +20,7 @@ header{grid-template-columns:auto minmax(0,1fr) auto auto;background:#22140e;pad
 #clock{font-weight:800;color:#fff4df;font-size:17px;font-variant-numeric:tabular-nums}
 #population,#remaining,#pace{font: bold 12px system-ui;color:#ffe2a1;text-align:center}
 #pace{display:grid;align-items:center;min-width:36px;height:clamp(32px,4.5dvh,40px)}
-#cover{text-align:right;font-size:12px;font-weight:700}
+#cover{text-align:right;font-size:12px;font-weight:700;overflow-wrap:anywhere}
 .hud{background:linear-gradient(#24150d,#140b07)}
 button,a,input,select{
  display:grid;place-items:center;height:var(--tap);padding:0 7px;border:1px solid #ae783b;border-radius:5px;
@@ -160,5 +160,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=events1"></script>
+<script type="module" src="./src/expedition/preview.js?v=risk1"></script>
 </body></html>

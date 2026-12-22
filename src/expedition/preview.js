@@ -1,30 +1,31 @@
 import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=loot1';
 import {installDial} from './dial.js?v=diplomacy1';
-import {nearestOpen} from './orders.js?v=events1';
-import {applySnapshot,connectWorld} from './shared.js?v=events1';
-import {stocked} from './furniture.js?v=events1';
-import {drawRelics} from './relics.js?v=events1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=events1';
-import {paintHeat} from './heat-overlay.js?v=events1';
-import {pack,settle,balance} from './loot.js?v=events1';
-import {showLoot} from './loot-panel.js?v=events1';
-import {searchSites} from "./story-sites.js?v=events1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=events1";
-import {createBellCue} from "./event-bell.js?v=events1";
+import {nearestOpen} from './orders.js?v=risk1';
+import {applySnapshot,connectWorld} from './shared.js?v=risk1';
+import {stocked} from './furniture.js?v=risk1';
+import {drawRelics} from './relics.js?v=risk1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=risk1';
+import {paintHeat} from './heat-overlay.js?v=risk1';
+import {gateLabel,fighterGate} from './exit-feedback.js?v=risk1';
+import {pack} from './loot.js?v=risk1';
+import {showLoot} from './loot-panel.js?v=risk1';
+import {searchSites} from "./story-sites.js?v=risk1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=risk1";
+import {createBellCue} from "./event-bell.js?v=risk1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=events1';
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=risk1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
-import {prepareOcclusion} from './occlusion.js?v=events1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=events1';
-import {paint,X,Y,watchPostAt} from './map.js?v=events1';
-import {scale,landscape,deploy} from './travel.js?v=events1';
-import {prepareCountry} from './countryside.js?v=events1';
+import {prepareOcclusion} from './occlusion.js?v=risk1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=risk1';
+import {paint,X,Y,watchPostAt} from './map.js?v=risk1';
+import {scale,landscape,deploy} from './travel.js?v=risk1';
+import {prepareCountry} from './countryside.js?v=risk1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter} from './undead.js?v=events1';
-import {createLiveView} from './live-view.js?v=events1';
+import {encounter} from './undead.js?v=risk1';
+import {createLiveView} from './live-view.js?v=risk1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -32,7 +33,7 @@ const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
 const bell=createBellCue();
 const art=new Image(),detail=new Image(),harvest=new Image();
-let world,arena,country,battle,order,room,leaving,finished,watch;
+let world,arena,country,battle,order,room,leaving,finished,watch,gate,lastReport;
 const pending=[],camera=followCamera();
 const selectors=[0,1,2].map(i=>$('mate'+i));
 function selectMate(u){
@@ -47,7 +48,7 @@ function updateMates(){
   button.hidden=!u;
   if(!u)return;
   const name=u.type+(battle.team.some(a=>a!==u&&a.type===u.type)?' '+(i+1):'');
-  const text=name+' '+Math.max(0,Math.ceil(u.hp));
+  const text=name+' '+Math.max(0,Math.ceil(u.hp))+fighterGate(gate,u.id);
   if(button.textContent!==text){
    button.textContent=text;
    button.style.setProperty('--hp',Math.max(0,100*u.hp/u.maxHp)+'%');
@@ -135,7 +136,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':country.sounds?.length?'Sounds nearby':'';
+ const label=gateLabel(gate)||(atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':country.sounds?.length?'Sounds nearby':'');
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -220,12 +221,13 @@ function controls(){
  zoom.disabled=!battle||finished;
  $('hold').disabled=finished||!battle; $('undo').disabled=finished||!order;
  $('places').disabled=finished||(!!room&&!leaving);
- $('travel').disabled=!battle||finished||!!order?.extract;
+ $('travel').disabled=!battle||finished;
+ $('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
  lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
- finished=false;zoom.value=0;
+ finished=false;gate=null;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say('Choose a watch post. Red +150 Crowns · Gold +50, next in line.');
  $('places').value='';controls();draw();
@@ -267,18 +269,28 @@ function receive(d,baseline=false){
   const changed=next.join()!==occupied.join();
   occupied=next;
   if(battle)reset();
+  bag.bankTotal=d.bankTotal;
+  bag.result=d.result??null;
+  if(d.result&&lastReport!==d.result.receipt){lastReport=d.result.receipt;showLoot(bag,mapTime);}
   if(changed||eventChange)draw();
   $('pace').textContent=d.dusk?'Dusk':'Live';
   if(paintedShift!==Math.floor(mapTime/shiftSeconds)){roomLabels(mapTime);draw();}
   return;
  }
- if(finished)return;
+ if(finished){
+  const changed=bag.bankTotal!==d.bankTotal||bag.result?.receipt!==d.result?.receipt;
+  bag.bankTotal=d.bankTotal;bag.result=d.result;
+  if(changed&&$('inventory').open)showLoot(bag,d.time);
+  return;
+ }
  const first=!battle;
  if(first){
+  bag.result=null;
   battle=encounter(arena,deploy(world.sites[0].id),world.seed,globalThis.localStorage,bag.cycle);
   paintedShift=null;needsReset=true;zoom.value=100;
  }
  const dead=applySnapshot(battle,bag,d);
+ gate=d.gate;bag.bankTotal=d.bankTotal;bag.risk=d.risk;
  battle.hostile=!!d.hostile;battle.priority=d.priority??'Nearest';
  const relations=new Map(d.relations?.map(r=>[r.id,r]));
  for(const u of battle.state.units)if(u.partyId)u.relation=relations.get(u.partyId);
@@ -299,21 +311,18 @@ function receive(d,baseline=false){
  $('pace').title=worldEvents.map(e=>encounterNames[e.kind]).join(' · ');
  $('pack').textContent='Loot · '+bag.value;
  if(d.bag.caches)roomLabels(d.time);
- if(d.message&&$('status').textContent!==d.message)say(d.message);
+ const status=gateLabel(gate);
+ if(status)say(status+' · '+d.risk.secured+' secured · '+d.risk.dead+' fallen. '+(gate.contested?'Cancel to clear threats.':'Hold cancels exit.'));
+ else if(d.message&&$('status').textContent!==d.message)say(d.message);
  last=performance.now();
  if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
  if(d.done){
   finished=true;
-  const receipt='rabble.expedition.receipt';
-  let paid=false;
-  try{paid=localStorage.getItem(receipt)===d.runId;}catch{}
-  if(paid)bag.result={extracted:true,earned:bag.value,total:balance()};
-  else{
-   settle(bag,d.done==='extracted');
-   if(bag.result.extracted)try{localStorage.setItem(receipt,d.runId);}catch{}
-  }
+  bag.result=d.result;
+  lastReport=d.result?.receipt;
+  gate=null;
   if($('dial').open)$('dial').close();
-  if(!$('inventory').open)showLoot(bag,d.time);
+  showLoot(bag,d.time);
   controls();draw();return;
  }
  controls();
@@ -397,10 +406,10 @@ function start(){
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
  zoom.oninput=()=>{if(world&&!zoom.disabled)draw();};
  $('enter').onclick=()=>command('Loot');
- $('reset').onclick=()=>send('Reset');
+ $('reset').onclick=()=>{if(!battle||finished||confirm('Abandon fighters and unsecured loot?'))send('Reset');};
  $('undo').onclick=()=>send('Undo');
  $('hold').onclick=()=>command('Hold');
- $('travel').onclick=()=>command('Extract');
+ $('travel').onclick=()=>command(order?.extract?'Hold':'Extract');
 }
 function loadArt(image,src){
  return new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src;});

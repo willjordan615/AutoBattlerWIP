@@ -10,13 +10,13 @@ import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=presence1';
-import {drawForeground} from './occlusion.js?v=events1';
-import {renderCountry} from './countryside.js?v=events1';
-import {scale} from './travel.js?v=events1';
+import {drawForeground} from './occlusion.js?v=risk1';
+import {renderCountry} from './countryside.js?v=risk1';
+import {scale} from './travel.js?v=risk1';
 
-import {drawStoryCues} from "./story-visual.js?v=events1";
+import {drawStoryCues} from "./story-visual.js?v=risk1";
 
-import {eventContacts} from "./event-visual.js?v=events1";
+import {eventContacts} from "./event-visual.js?v=risk1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
