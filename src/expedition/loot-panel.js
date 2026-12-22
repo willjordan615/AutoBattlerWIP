@@ -1,5 +1,5 @@
-import {balance} from './loot.js?v=risk1';
-import {outcomeTitle} from './exit-feedback.js?v=risk1';
+import {balance} from './loot.js?v=rooms1';
+import {outcomeTitle} from './exit-feedback.js?v=rooms1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;

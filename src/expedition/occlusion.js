@@ -1,4 +1,4 @@
-import {drawScenerySprite} from './woodland-art.js?v=terrain1';
+import {drawScenerySprite} from './woodland-art.js?v=rooms1';
 // Build static art once. Only the foreground buffer changes as actors move.
 function surface(width,height){
  const c=document.createElement('canvas');

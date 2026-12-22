@@ -1,13 +1,13 @@
 import {drawBuilding} from './building-art.js?v=rooms1';
-import {drawRuin} from './ruins.js?v=terrain1';
-import {treeVariant,drawScenerySprite} from './woodland-art.js?v=terrain1';
-import {drawContainers} from "./props.js?v=loot1";
-import {drawLootDrops} from './loot-visual.js?v=loot1';
+import {drawRuin} from './ruins.js?v=rooms1';
+import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
+import {drawContainers} from "./props.js?v=rooms1";
+import {drawLootDrops} from './loot-visual.js?v=rooms1';
 import {scale} from './travel.js?v=rooms1';
 import {X,Y,paint} from './map.js?v=rooms1';
 import {W,mapWidth} from './world.js?v=rooms1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=risk1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=rooms1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;

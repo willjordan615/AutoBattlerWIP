@@ -1,5 +1,5 @@
-import {randomStream} from './world.js?v=risk1';
-import {deploy,scale} from './travel.js?v=risk1';
+import {randomStream} from './world.js?v=rooms1';
+import {deploy,scale} from './travel.js?v=rooms1';
 
 // The secondary location previews the next primary for a full rotation.
 export const shiftSeconds=600;

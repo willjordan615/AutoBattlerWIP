@@ -1,8 +1,8 @@
 import {drawBuilding} from './building-art.js?v=rooms1';
-import {drawRuin} from './ruins.js?v=terrain1';
-import {paintTerrain} from './terrain-art.js?v=terrain1';
+import {drawRuin} from './ruins.js?v=rooms1';
+import {paintTerrain} from './terrain-art.js?v=rooms1';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=rooms1';
-import {drawStoryProp} from "./story-visual.js?v=risk1";
+import {drawStoryProp} from "./story-visual.js?v=rooms1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
