@@ -9,7 +9,7 @@ import {createParticles,drawParticles2D} from '../browser/vfx-particles.js?v=202
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
-import {menuSpawnOpacity} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {createContactReveal} from './contact-reveal.js?v=presence1';
 import {drawForeground} from './occlusion.js?v=fill1';
 import {renderCountry} from './countryside.js?v=loot1';
 import {scale} from './travel.js?v=brush1';
@@ -23,12 +23,14 @@ export function createLiveView(ctx){
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
  const animate=!settings.reducedMotion&&profile.qualityFps>20;
+ const reveal=createContactReveal();
  let effects=[],previous,visual;
  function reset(b){
   standees.setAppearanceSeed(b.seed);motion.reset();particles.clear();
-  effects=[];previous=null;visual=motion.decorate(b.state);
+  effects=[];previous=null;visual=motion.decorate(b.state);reveal.observe(b.state.units,performance.now(),true);
  }
- function capture(state,dead){
+ function capture(state,dead,baseline=false){
+  reveal.observe(state.units,performance.now(),baseline);
   previous=motionSnapshot(visual);visual=motion.decorate(state);
   effects=effects.filter(e=>state.time-e.born<e.duration);
   for(const u of dead)effects.push({kind:'defeat',id:u.id,type:u.type,owner:u.owner,bodyModOverride:u.bodyModOverride,
@@ -46,7 +48,8 @@ export function createLiveView(ctx){
   const camera={world:true,left:view.left*scale,top:view.top*scale,zoom:view.z/scale};
   const sampled=liveRenderBattle(previous,visual,alpha);
   const seen=new Set(contacts.map(u=>u.id));
-  const units=sampled.units.filter(u=>u.owner===0||seen.has(u.id)).map(u=>({...u,menuOpacity:menuSpawnOpacity(u,sampled.time)}));
+  const now=performance.now();
+  const units=sampled.units.filter(u=>u.owner===0||seen.has(u.id)).map(u=>({...u,menuOpacity:reveal.opacity(u,now,settings.reducedMotion)}));
   const actors=units.filter(u=>u.hp>0).map(u=>({id:u.id,owner:u.owner,x:u.x/scale,y:u.y/scale}));
   // Concealed movement may stir the grain. Never pass hidden actors to the
   // standee renderer, roof selection, or the reveal mask.

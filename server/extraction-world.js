@@ -7,6 +7,8 @@ import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
 import {patrols} from './extraction-pressure.js';
+import {roomLots} from './extraction-spawning.js';
+import {combatNoise} from './extraction-presence.js';
 
 export const lifetime=90*60;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
@@ -17,7 +19,7 @@ export function createWorld(epoch,clock=0){
  const {state}=encounter(arena,origin,seed);
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
  return {epoch,clock,world,arena,state,seed,stock:pack(world),factory:encounter(arena,origin,seed),
-  parties:new Map(),cooldown:new Map(),nextId:1000,random:rng(seed),lastSecond:-1};
+  parties:new Map(),cooldown:new Map(),roomLots:roomLots(world),roomVisited:new Map(),noise:new Map(),lastLootNoise:0,nextId:1000,random:rng(seed),lastSecond:-1};
 }
 export function leave(r,key){
  const p=r.parties.get(key);
@@ -60,7 +62,7 @@ export function join(r,key,c){
 export function advance(r,clock){
  const s=r.state,active=[...r.parties.values()].filter(p=>!p.done);
  r.clock=clock;
- if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};return;}
+ if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();return;}
  if(Math.floor(clock)!==r.lastSecond){
   r.lastSecond=Math.floor(clock);
   restock(r.stock,r.world,clock,new Set(active.map(p=>p.room?.id)));
@@ -72,6 +74,7 @@ export function advance(r,clock){
   Object.assign(s.exploration.goals,p.state.exploration.goals);
  }
  tick(s,STEP);
+ combatNoise(r,s.visualEvents);
  const dead=s.units.filter(u=>u.hp<=0);
  for(const u of dead)delete s.exploration.patrols[u.id];
  s.units=s.units.filter(u=>u.hp>0);
