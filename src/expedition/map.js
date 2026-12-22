@@ -1,7 +1,7 @@
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
-import {paintTerrain} from './terrain-art.js?v=rooms1';
-import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=rooms1';
+import {paintTerrain} from './terrain-art.js?v=settlement1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=settlement1';
 import {drawStoryProp} from "./story-visual.js?v=travel1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
@@ -28,7 +28,7 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
  }
  for(const p of w.props){
   if(p.story)drawStoryProp(g,p.story,X(p.id),Y(p.id)+10,30);
-  else stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
+  else if(!p.settlement||p.settlement==='orchard')stamp(p.settlement==='orchard'?0:p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  }
  for(const s of w.stashes){
   oval(X(s.id),Y(s.id),7,5,'#4e3826');oval(X(s.id),Y(s.id),5,3,'#e0bd76');

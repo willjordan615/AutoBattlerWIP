@@ -1,5 +1,6 @@
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=settlement1";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
-import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=rooms1';
+import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=settlement1';
 
 const tile=20;
 export const terrainPalette=Object.freeze({grass:'#7c9044',shade:'#627c38',light:'#899c47',
@@ -165,5 +166,7 @@ export function paintTerrain(g,w,{detail=false}={}){
    if(rand()<.08)oval(g,x+.7,y-1.5,.35,.35,'#d9cd88');
   }
  }
+ paintRoads(g,w,W);
  drawRiver(g,w,rand);
+ for(const p of w.props)if(p.settlement)paintSettlementLot(g,p,W);
 }
