@@ -1,27 +1,28 @@
 import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=loot1';
 import {installDial} from './dial.js?v=diplomacy1';
-import {nearestOpen} from './orders.js?v=expansion1';
-import {applySnapshot,connectWorld} from './shared.js?v=expansion1';
-import {stocked} from './furniture.js?v=expansion1';
-import {drawRelics} from './relics.js?v=expansion1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=expansion1';
-import {paintHeat} from './heat-overlay.js?v=expansion1';
-import {pack,settle,balance} from './loot.js?v=expansion1';
-import {showLoot} from './loot-panel.js?v=expansion1';
+import {nearestOpen} from './orders.js?v=story1';
+import {applySnapshot,connectWorld} from './shared.js?v=story1';
+import {stocked} from './furniture.js?v=story1';
+import {drawRelics} from './relics.js?v=story1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=story1';
+import {paintHeat} from './heat-overlay.js?v=story1';
+import {pack,settle,balance} from './loot.js?v=story1';
+import {showLoot} from './loot-panel.js?v=story1';
+import {searchSites} from "./story-sites.js?v=story1";
 let bag,send,epoch,mapTime=0;
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=expansion1';
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=story1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
-import {prepareOcclusion} from './occlusion.js?v=fill1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=expansion1';
-import {paint,X,Y,watchPostAt} from './map.js?v=expansion1';
-import {scale,landscape,deploy} from './travel.js?v=expansion1';
-import {prepareCountry} from './countryside.js?v=expansion1';
+import {prepareOcclusion} from './occlusion.js?v=story1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=story1';
+import {paint,X,Y,watchPostAt} from './map.js?v=story1';
+import {scale,landscape,deploy} from './travel.js?v=story1';
+import {prepareCountry} from './countryside.js?v=story1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter} from './undead.js?v=expansion1';
-import {createLiveView} from './live-view.js?v=expansion1';
+import {encounter} from './undead.js?v=story1';
+import {createLiveView} from './live-view.js?v=story1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -130,7 +131,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=atMap()?'Shift '+shiftClock(time):contacts.length?contacts.length+' nearby':count?count+' in cover':'';
+ const label=atMap()?'Shift '+shiftClock(time):contacts.length?contacts.length+' nearby':count?count+' in cover':country.sounds?.length?'Sounds nearby':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -180,7 +181,7 @@ function dialContext(cx,cy){
  const p=atMap()||!liveView?mapPoint(sheet,px,py):
   {x:liveView.left+px/liveView.z,y:liveView.top+py/liveView.z};
  const point={x:p.x*scale,y:p.y*scale};
- const site=world.rooms.find(s=>distance(point,deploy(s.id-W))<450||distance(point,deploy(s.id))<260);
+ const site=searchSites(world).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||distance(point,deploy(s.id))<260);
  const goal=nearestOpen(world,point);
  const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
  const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
@@ -204,7 +205,7 @@ function command(key,target){
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
 }
 function doorway(){
- return battle&&!order&&world.rooms.find(r=>living().some(u=>distance(u,deploy(r.id))<100));
+ return battle&&!order&&searchSites(world).find(r=>living().some(u=>distance(u,deploy(r.id))<100));
 }
 function controls(){
  const tool=$('orderTool'),hide=!battle||!!finished;
@@ -218,7 +219,7 @@ function controls(){
  $('travel').disabled=!battle||finished||!!order?.extract;
 }
 function reset(){
- lootVisual.clear();country.visualRoom=null;bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
+ lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;zoom.value=0;
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
@@ -274,8 +275,15 @@ function receive(d,baseline=false){
  const relations=new Map(d.relations?.map(r=>[r.id,r]));
  for(const u of battle.state.units)if(u.partyId)u.relation=relations.get(u.partyId);
  lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
- country.visualRoom=d.furnitureRoom??d.room;
- room=world.rooms.find(r=>r.id===d.room);
+ country.visualRoom=d.furnitureRoom;
+ country.clues=d.clues??[];country.sounds=d.sounds??[];
+ country.stashes=(d.stashes??[]).map(({id,empty,start})=>{
+  const cache=bag.caches.get(id);
+  cache.refillAt=empty?1:null;cache.items=empty?[]:[{value:2}];
+  cache.search=start==null?null:{start};
+  return cache;
+ });
+ room=searchSites(world).find(r=>r.id===d.room);
  order=d.order;pending.splice(0,pending.length,...d.queue);
  $('stance').dataset.mode=$('stance').textContent=d.stance;
  $('pace').textContent=d.wave?'Wave':'Quiet';
@@ -306,7 +314,8 @@ function roomLabels(time){
  for(const option of $('places').options){
   const id=Number(option.value),cache=bag.caches.get(id);
   if(!cache)continue;
-  const site=world.rooms.find(r=>r.id===id);
+  const site=searchSites(world).find(r=>r.id===id);
+  if(site?.outdoor)continue;
   const status=!stocked(cache)?'searched':cache.cycle?'restocked':'enterable';
   option.textContent=(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
@@ -314,6 +323,7 @@ function roomLabels(time){
 function fillPlaces(){
  $('places').replaceChildren(new Option('Landmark',''));
  for(const s of [...world.sites,...world.cottages])$('places').add(new Option(s.name+' · '+(world.rooms.includes(s)?'enterable':s.kind),String(s.id)));
+ for(const s of world.stashes)$('places').add(new Option(s.name+' · scavenging',String(s.id)));
  world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
 }
 function start(){
@@ -365,7 +375,7 @@ function start(){
    if(post)issue(post.id);
    return;
   }
-  const site=world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
+  const site=world.stashes.find(s=>Math.hypot(X(s.id)-x,Y(s.id)-y)<17)??world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
   issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};

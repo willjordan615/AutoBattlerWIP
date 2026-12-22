@@ -1,4 +1,4 @@
-import {balance} from './loot.js?v=expansion1';
+import {balance} from './loot.js?v=story1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;

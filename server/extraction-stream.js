@@ -7,6 +7,8 @@ import {containers} from '../src/expedition/furniture.js';
 import {lifetime} from './extraction-world.js';
 import {chunkOf,occupancy,wave} from './extraction-pressure.js';
 
+import {clueFrame,soundFrame} from "./extraction-clues.js";
+
 function actor(u,seat){
  const {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition}=u;
  return {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
@@ -37,6 +39,11 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   relations.push({id:u.partyId,type:u.type,hostile:hostile(p,u.partyId),
    override:p.overrides.has(u.partyId),alert:defending(p,u.partyId)});
  }
+ // Show only coarse carried wealth on currently visible contacts.
+ const wealth=new Map();
+ for(const party of r.parties.values())for(const item of party.bag.items){
+  if(item.kind==='relic'||item.kind==='treasure')wealth.set(item.looterId,(wealth.get(item.looterId)??0)+item.value);
+ }
  const ids=new Set(units.map(u=>u.id));
  const local=e=>team.some(u=>Math.hypot(u.x-e.x,u.y-e.y)<760);
  const shown=events.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)||local(e));
@@ -48,17 +55,21 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
  if(inventory){
   payload.items=bag.items;
-  payload.caches=[...bag.caches].map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
+  payload.caches=[...bag.caches].filter(([id])=>!r.world.stashes.some(s=>s.id===id)).map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
  }
  // Keep the interior visible while a party is walking out after the last search.
- const interior=p.room??r.world.rooms.find(room=>{
+ const interior=(!p.room?.outdoor?p.room:null)??r.world.rooms.find(room=>{
   const c=deploy(room.id-W);
   return team.some(u=>u.hp>0&&Math.abs(u.x-c.x)<180&&Math.abs(u.y-c.y)<180);
  });
  const current=interior&&bag.caches.get(interior.id);
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
- return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,relations,hostile:p.hostile,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
-  wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId})),tick:state.tick,time:state.time,
+ const stashes=r.world.stashes.filter(s=>!done&&spotted(r.arena,team,bag.caches.get(s.id).center)).map(s=>{
+  const c=bag.caches.get(s.id);
+  return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null};
+ });
+ return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,relations,hostile:p.hostile,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+  wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};
 }

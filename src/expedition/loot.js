@@ -1,8 +1,10 @@
 import {recordLoot} from './loot-events.js?v=loot1';
-import {furnish,fillSmall,refillSides} from './furniture.js?v=expansion1';
-import {heatCycle,sources,heatAt} from './heat.js?v=expansion1';
-import {randomStream,W} from './world.js?v=expansion1';
-import {deploy} from './travel.js?v=expansion1';
+import {furnish,fillSmall,refillSides} from './furniture.js?v=story1';
+import {heatCycle,sources,heatAt} from './heat.js?v=story1';
+import {randomStream,W} from './world.js?v=story1';
+import {deploy} from './travel.js?v=story1';
+
+import {searchSites,searchLot} from "./story-sites.js?v=story1";
 
 const key='rabble.expedition.crowns.v1';
 const relics=['Sunstone seal','Ivory rook','Amber scarab','Silver astrolabe','Gilded locket','Glass rose','Moon dial','Jade fox','Royal signet'];
@@ -41,6 +43,11 @@ export function pack(world){
   furnish(main,room,world.seed);
   caches.set(room.id,main);
  });
+ for(const site of world.stashes??[]){
+  const center=deploy(site.id);center.y-=110;
+  const cache={center,items:[],cycle:0,slot:0,type:'Chest',side:[],refillAt:null};
+  fillSmall(cache,world.seed);caches.set(site.id,cache);
+ }
  const bag={seed:world.seed,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
  return bag;
@@ -51,9 +58,9 @@ export const searchSeconds=3,refillSeconds=120;
 export function restock(bag,world,time,occupied){
  if(bag.result)return [];
  const ready=[],active=sources(bag.cycle,time);
- for(const room of world.rooms){
+ for(const room of searchSites(world)){
   const cache=bag.caches.get(room.id);
-  const heat=heatAt(active,deploy(room.id));
+  const heat=room.outdoor?0:heatAt(active,deploy(room.id));
   if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
   if(cache.refillAt!=null){
    // An incoming hotspot can bring a refill forward, never postpone it.
@@ -61,8 +68,8 @@ export function restock(bag,world,time,occupied){
    if(time<cache.refillAt||(occupied instanceof Set?occupied.has(room.id):room.id===occupied))continue;
    const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
    const name=relics[Math.floor(rand()*relics.length)];
-   cache.items=[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
-   if(rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
+   cache.items=room.outdoor?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+   if(!room.outdoor&&rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
    fillSmall(cache,bag.seed);
    cache.refillAt=null;
    if(!ready.includes(room))ready.push(room);
@@ -81,7 +88,7 @@ export function restock(bag,world,time,occupied){
 // Move the closest formation slot to the latch using normal exploration goals.
 function approach(battle,room,cache){
  const {goals,march}=battle.state.exploration;
- if(march?.id!==room.id-W)return;
+ if(march?.id!==searchLot(room,W))return;
  if(battle.team.some(u=>u.hp>0&&goals[u.id]?.chest===room.id))return;
  const {x,y}=cache.center;
  const delta=u=>Math.abs(goals[u.id].x-x);

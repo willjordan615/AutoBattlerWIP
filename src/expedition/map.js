@@ -1,5 +1,6 @@
-import {drawRuin} from './ruins.js?v=expansion1';
-import {col,row,W,H,mapWidth,mapHeight,randomStream} from './world.js?v=expansion1';
+import {drawRuin} from './ruins.js?v=story1';
+import {col,row,W,H,mapWidth,mapHeight,randomStream} from './world.js?v=story1';
+import {drawStoryProp} from "./story-visual.js?v=story1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
@@ -54,7 +55,13 @@ export function paint(g,w,art,baseOnly=false,joining=false){
   g.fillStyle="#cb8436";g.fillRect(f.x,f.y,f.w,f.h);
   stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
- for(const p of w.props)stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
+ for(const p of w.props){
+  if(p.story)drawStoryProp(g,p.story,X(p.id),Y(p.id)+10,30);
+  else stamp(p.sprite,X(p.id),Y(p.id)+10,p.size*20);
+ }
+ for(const s of w.stashes){
+  oval(X(s.id),Y(s.id),7,5,'#4e3826');oval(X(s.id),Y(s.id),5,3,'#e0bd76');
+ }
  for(const s of w.cottages){
   const x=X(s.id),y=Y(s.id);
   stamp(s.sprite,x,y,42);

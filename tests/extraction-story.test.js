@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createWorld,join,leave} from '../server/extraction-world.js';
+import {snapshot} from '../server/extraction-stream.js';
+import {createClues,clueFrame,updateClues,soundFrame,clueLife} from '../server/extraction-clues.js';
+import {generateWorld,open,W} from '../src/expedition/world.js';
+import {deploy} from '../src/expedition/travel.js';
+import {physicalLineClear,navigationPath} from '../src/engine/navigation.js';
+import {sweep,cancelSweep} from '../src/expedition/sweep.js';
+import {restock} from '../src/expedition/loot.js';
+import {command} from '../server/extraction-party.js';
+import {createStaticDelivery} from '../server/static-delivery.js';
+import {applySnapshot} from '../src/expedition/shared.js';
+import {pack} from '../src/expedition/loot.js';
+
+test('seeded outdoor camps, carts and barricades reuse existing geometry and never rotate hotspot prizes',()=>{
+ for(let seed=0;seed<30;seed++){
+  const r=createWorld(seed),w=r.world;
+  assert.deepEqual(w.stashes,generateWorld(r.seed).stashes);
+  assert.equal(w.stashes.length,8);assert.equal(w.props.filter(p=>p.story==='barricade').length,12);
+  assert.equal(r.stock.cycle.length,9);
+  for(const s of w.stashes){
+   assert.ok(open(w,s.id));assert.ok(w.blocked.has(s.id-W));
+   assert.ok(!w.rooms.some(a=>a.id===s.id));
+   const c=r.stock.caches.get(s.id);
+   assert.ok(c.items.every(i=>i.kind==='relic'&&i.value<=8));
+   assert.ok(physicalLineClear(deploy(s.id),{x:c.center.x,y:c.center.y-40},r.arena,21,true));
+   assert.ok(navigationPath(deploy(w.sites[seed%5].id),c.center,r.arena,21));
+  }
+ }
+});
+test('outdoor search is shared, visible only nearby, interruptible, and refills without a Crown prize',()=>{
+ const r=createWorld(91),goal=r.world.sites[0].id;
+ const a=join(r,'a',{goal,types:['bruiser']}),b=join(r,'b',{goal,types:['rogue']});
+ const site=r.world.stashes[0],cache=r.stock.caches.get(site.id),u=a.team[0],v=b.team[0];
+ assert.equal(snapshot(r,a).stashes.some(s=>s.id===site.id),false);
+ assert.ok(!snapshot(r,a).bag.caches.some(c=>c[0]===site.id));
+ Object.assign(u,cache.center);Object.assign(v,cache.center);
+ command(a,{action:'Loot',goal:site.id});command(b,{action:'Loot',goal:site.id});
+ assert.equal(a.room,site);assert.equal(b.room,site);
+ sweep(a.bag,a,site);sweep(b.bag,b,site);
+ const items=cache.items.length;
+ assert.equal(snapshot(r,b).stashes.find(s=>s.id===site.id).start,0);
+ r.state.time=3;
+ assert.equal(sweep(a.bag,a,site).length,items);assert.equal(sweep(b.bag,b,site).length,0);
+ const frame=snapshot(r,b);assert.ok(frame.stashes.find(s=>s.id===site.id).empty);
+ assert.equal(frame.units.find(x=>x.id===u.id).wealth,1);
+ assert.equal(snapshot(r,b).bag.value,0);
+ const local=pack(r.world);applySnapshot({state:{}},local,frame);
+ leave(r,'a');cancelSweep(b.bag);
+ restock(r.stock,r.world,150,new Set([site.id]));assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,151);assert.ok(cache.items.length>0);assert.ok(cache.items.every(i=>i.value<=8));
+});
+function scene(){
+ return {clues:createClues(),arena:{bounds:{right:5000,bottom:5000},obstacles:[],terrain:[]},
+  stock:{lootFeed:{serial:0,events:[]}},noise:new Map(),state:{time:0,units:[]}};
+}
+test('tracks are delayed historical samples; concealed or distant marks are not sent; all clues decay',()=>{
+ const r=scene(),eye={x:100,y:200,hp:100},u={id:90,x:200,y:200,hp:100};
+ r.state.units=[u];updateClues(r);
+ r.state.time=1;u.x=400;updateClues(r);
+ assert.deepEqual(clueFrame(r,[eye]),[]);
+ r.state.time=3;
+ const marks=clueFrame(r,[eye]);assert.equal(marks.length,1);assert.equal(marks[0].x,200);
+ assert.deepEqual(Object.keys(marks[0]).sort(),['kind','life','x','y']);
+ assert.notEqual(marks[0].x,u.x);assert.deepEqual(clueFrame(r,[{...eye,x:1800}]),[]);
+ r.arena.obstacles=[{x:140,y:0,w:20,h:500}];assert.deepEqual(clueFrame(r,[eye]),[]);
+ r.arena.obstacles=[];r.state.time=1+clueLife.track;assert.deepEqual(clueFrame(r,[eye]),[]);
+ updateClues(r);assert.ok(!r.clues.marks.some(m=>m.kind==='track'&&m.time===1));
+});
+test('corpses, plants and confirmed loot debris are bounded, reset with rotation and do not expose actor IDs',()=>{
+ const r=scene(),eye={x:200,y:200,hp:100},u={id:1,x:200,y:200,hp:10};
+ r.arena.terrain=[{x:180,y:180,w:100,h:100,tags:['obscure']}];r.state.units=[u];updateClues(r);
+ u.x=400;r.state.time=1;
+ r.stock.lootFeed={serial:1,events:[{id:1,x:400,y:200,time:1}]};
+ updateClues(r,[{id:99,x:400,y:200,hp:0}]);
+ assert.deepEqual(new Set(r.clues.marks.map(m=>m.kind)),new Set(['plant','corpse','debris']));
+ r.arena.terrain=[];
+ for(let n=0;n<500;n++)updateClues(r,[{id:n,x:400,y:200,hp:0}]);
+ assert.equal(r.clues.marks.length,384);
+ r.state.time=4;assert.equal(clueFrame(r,[eye]).length,24);
+ r.state.time=100;updateClues(r);assert.equal(r.clues.marks.length,0);
+ assert.equal(createWorld(92).clues.marks.length,0);
+});
+test('sound sends only delayed, local sectors without coordinates or identity',()=>{
+ const r=scene(),eye={x:200,y:200,hp:100};
+ r.noise.set(0,{x:600,y:200,time:0,kind:'combat'});r.noise.set(1,{x:2400,y:200,time:0,kind:'loot'});
+ assert.deepEqual(soundFrame(r,[eye]),[]);
+ r.state.time=1;assert.deepEqual(soundFrame(r,[eye]),[{sector:0,kind:'combat'}]);
+ r.state.time=5;assert.deepEqual(soundFrame(r,[eye]),[]);
+});
+test('story prop atlas has compact alpha WebP bytes and is served without changing the route allowlist',async()=>{
+ const path='/assets/art/arena-skins/expedition/story.webp',expected=readFileSync(new URL('..'+path,import.meta.url));
+ let status,body,headers;
+ await createStaticDelivery()({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
+ assert.equal(status,200);assert.equal(headers['Content-Type'],'image/webp');assert.deepEqual(body,expected);
+ assert.equal(body.toString('ascii',8,12),'WEBP');assert.ok(body.length<8000);
+});
