@@ -92,6 +92,13 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
  for(const f of country.fields){
   if(f.x>left+width/z+4||f.x+f.w+4<left||f.y>top+height/z+8||f.y+f.h+2<top)continue;
   begin();g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
+  // Old, server-visible disturbances bend a small patch of stems even
+  // after the mover has left. No live hidden actor participates.
+  for(const m of country.clues??[]){
+   if(m.kind!=='plant')continue;
+   const x=m.x/20,y=m.y/20;
+   if(x>=f.x&&x<=f.x+f.w&&y>=f.y&&y<=f.y+f.h)rustle(g,country.occlusion,f,{x,y,phase:Math.PI/2});
+  }
   for(const a of movers){
    if(a.x<left-4||a.x>left+width/z+4||a.y<top-2||a.y>top+height/z+6)continue;
    if(a.x>=f.x&&a.x<=f.x+f.w&&a.y>=f.y&&a.y<=f.y+f.h)rustle(g,country.occlusion,f,a);

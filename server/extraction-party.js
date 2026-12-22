@@ -10,6 +10,8 @@ import {sweep,cancelSweep} from '../src/expedition/sweep.js';
 import {updatePotions} from '../src/expedition/loot.js';
 import {updateRelics} from '../src/expedition/relics.js';
 
+import {searchSites,searchLot} from "../src/expedition/story-sites.js";
+
 const valid=(w,id)=>Number.isInteger(id)&&id>=0&&id<W*H&&open(w,id);
 const near=(p,id,r)=>p.team.some(u=>u.hp>0&&distance(u,deploy(id))<r);
 const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
@@ -32,7 +34,7 @@ function move(p,mode,goal,point){
 }
 function enter(p,room){
  if(!room||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
- stop(p);p.room=room;directive(p,'Loot');assignPoint(p,room.id-W);
+ stop(p);p.room=room;directive(p,'Loot');assignPoint(p,searchLot(room,W));
  p.message='Searching '+room.name;
 }
 export function command(p,c){
@@ -76,7 +78,7 @@ export function command(p,c){
   p.queue=[];move(p,'Hold');
  }else if(c.action==='Loot'){
   if(p.room){move(p,'Rally',p.room.id);return;}
-  const site=w.rooms.find(s=>s.id===c.goal);
+  const site=searchSites(w).find(s=>s.id===c.goal);
   if(!site||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
   if(near(p,site.id,245))enter(p,site);
@@ -118,14 +120,14 @@ export function resolveParty(p,dead){
   if(p.directive==='Flee'){move(p,'Hold');return;}
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
-   const site=world.rooms.find(r=>r.id===p.order.goal);
+   const site=searchSites(world).find(r=>r.id===p.order.goal);
    if(site&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
   }
   if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
  if(p.directive!=='Rally'||p.drop||p.state.tick%6||defended(p))return;
- const room=world.rooms.find(r=>stocked(bag.caches.get(r.id))&&near(p,r.id,245)&&
+ const room=searchSites(world).find(r=>stocked(bag.caches.get(r.id))&&near(p,r.id,245)&&
   p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(r.id))<245));
  if(room){
   if(p.order&&p.order.goal!==room.id)p.queue.unshift(p.order);

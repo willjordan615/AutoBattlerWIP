@@ -1,7 +1,7 @@
 import {recordLoot} from './loot-events.js?v=loot1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {label} from './loot.js?v=expansion1';
-import {scale} from './travel.js?v=expansion1';
+import {label} from './loot.js?v=story1';
+import {scale} from './travel.js?v=story1';
 
 // Process all casualties together before allowing a survivor to recover anything.
 export function updateRelics(bag,battle,dead){

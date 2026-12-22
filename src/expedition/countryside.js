@@ -1,9 +1,11 @@
-import {drawRuin} from './ruins.js?v=expansion1';
+import {drawRuin} from './ruins.js?v=story1';
 import {drawContainers} from "./props.js?v=loot1";
 import {drawLootDrops} from './loot-visual.js?v=loot1';
-import {scale} from './travel.js?v=expansion1';
-import {X,Y,paint} from './map.js?v=expansion1';
-import {W,H,mapWidth,mapHeight,randomStream,open} from './world.js?v=expansion1';
+import {scale} from './travel.js?v=story1';
+import {X,Y,paint} from './map.js?v=story1';
+import {W,H,mapWidth,mapHeight,randomStream,open} from './world.js?v=story1';
+
+import {drawStoryProp,drawClues} from "./story-visual.js?v=story1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
@@ -15,7 +17,7 @@ export function prepareCountry(w,art,base){
   if(!open(w,id)||w.water.has(id))continue;
   for(let k=0;k<5;k++)patches[Math.floor(id/W)].push({x:X(id)+rand()*19-9.5,y:Y(id)+rand()*19-9.5,flower:rand()<.09});
  }
- const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,size:p.size*12}));
+ const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,story:p.story,size:p.size*12}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28});
@@ -41,6 +43,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  if(goal!=null){
   g.strokeStyle='#fff1a7';g.lineWidth=.34;g.beginPath();g.arc(X(goal),Y(goal),5,0,7);g.stroke();
  }
+ drawClues(g,country.clues??[],visible,scale);
  const layers=country.scenery.filter(p=>visible(p,36));
  country.roofs.length=0;country.detail=art;
  if(room!=null){
@@ -54,6 +57,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
 
   if(room!=null&&p.site===room){g.restore();continue;}
+  if(p.story){drawStoryProp(g,p.story,0,0,size);g.restore();continue;}
   if(p.ruin){drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
    country.roofs.push(p);g.restore();continue;
@@ -62,6 +66,9 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.restore();
  }
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);
+ for(const cache of country.stashes??[]){
+  if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5))drawContainers(g,cache,country.time,drawChest);
+ }
  if(country.chest)drawContainers(g,country.chest,country.time,drawChest);
  g.restore();g.restore();
 }
