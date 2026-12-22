@@ -8,6 +8,8 @@ import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
 import {patrols} from './extraction-pressure.js';
 
+// Owner 1 belongs to the undead.
+const squadOwners=[0,2,3,4,5,6,7,8,9,10];
 export const lifetime=90*60;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
 export const mapSeed=epoch=>Math.imul(epoch,0x9e3779b1)>>>0;
@@ -28,7 +30,7 @@ export function leave(r,key){
 }
 export function join(r,key,c){
  if(r.parties.has(key))return r.parties.get(key);
- const owner=[0,2,3,4].find(i=>![...r.parties.values()].some(p=>!p.done&&p.owner===i));
+ const owner=squadOwners.find(i=>![...r.parties.values()].some(p=>!p.done&&p.owner===i));
  if(owner==null)throw Error('Map full. Try again shortly.');
  const starts=r.world.sites.filter(s=>s.kind==='start');
  let site=starts.find(s=>s.id===c.goal);
