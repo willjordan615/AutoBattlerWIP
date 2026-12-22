@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {dependencies,affectedFiles} from './ci-dependency-graph.js';
-import {BROWSER_SUITES,isRuntime,selectBrowser,groupBrowser} from './ci-suites.js';
+import {BROWSER_SUITES,isRuntime,isExtraction,selectBrowser,groupBrowser} from './ci-suites.js';
 const root=new URL('../',import.meta.url);
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}).trimEnd();
 const split=s=>s.split('\0').filter(Boolean);
@@ -11,13 +11,14 @@ export function selectPlan({files,changed,graph,full=false,browserEnabled=true})
  const tests=files.filter(p=>/^tests\/.*\.test\.js$/.test(p)).sort();
  if(full)return {tests,browser:browserEnabled?Object.keys(BROWSER_SUITES):[],unclassified:[],reason:'manual or unknown baseline'};
  const affected=affectedFiles(changed,graph);
- const selected=tests.filter(p=>affected.has(p));
+ const extraction=changed.some(isExtraction);
+ const selected=tests.filter(p=>affected.has(p)||extraction&&/^tests\/(?:extraction|expedition).*\.test\.js$/.test(p));
  // Source fixtures with computed paths have no literal dependency. For assets
  // and unclassified runtime files use a conservative fallback instead of zero tests.
  const {browser,unclassified}=selectBrowser(changed);
  const runtime=changed.filter(isRuntime);
  const orphan=runtime.filter(p=>{const consumers=affectedFiles([p],graph);return !tests.some(t=>consumers.has(t));});
- const fallback=unclassified.length||orphan.some(p=>!p.startsWith('assets/'));
+ const fallback=unclassified.length||orphan.some(p=>!p.startsWith('assets/')&&!isExtraction(p));
  const selectedTests=fallback?tests:selected;
  return {tests:selectedTests,browser:browserEnabled?browser:[],unclassified,orphan,reason:fallback?'unmapped runtime fallback':'changed files and reverse dependencies'};
 }

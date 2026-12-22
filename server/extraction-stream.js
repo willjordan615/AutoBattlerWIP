@@ -1,7 +1,7 @@
 import {lootFrame} from '../src/expedition/loot-events.js';
 import {W} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
-import {spotted} from '../src/expedition/cover.js';
+import {spotted,visible} from '../src/expedition/cover.js';
 import {containers} from '../src/expedition/furniture.js';
 import {lifetime} from './extraction-world.js';
 import {chunkOf,occupancy,wave} from './extraction-pressure.js';
@@ -50,6 +50,6 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
  return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>actor(u,owner)),tick:state.tick,time:state.time,
-  dead:dead.filter(u=>u.owner===owner||local(u)).map(u=>actor(u,owner)),
+  dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};
 }

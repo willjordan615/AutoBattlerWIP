@@ -20,7 +20,7 @@ import {scale,landscape,deploy} from './travel.js?v=brush1';
 import {prepareCountry} from './countryside.js?v=loot1';
 import {concealed,spotted} from './cover.js?v=brush1';
 import {encounter} from './undead.js?v=guard2';
-import {createLiveView} from './live-view.js?v=loot1';
+import {createLiveView} from './live-view.js?v=presence1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -264,7 +264,7 @@ function receive(d,baseline=false){
  if(d.bag.caches)roomLabels(d.time);
  if(d.message&&$('status').textContent!==d.message)say(d.message);
  last=performance.now();
- if(!needsReset)try{live.capture(battle.state,dead);}catch(error){fallback(error);}
+ if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
  if(d.done){
   finished=true;
   const receipt='rabble.expedition.receipt';

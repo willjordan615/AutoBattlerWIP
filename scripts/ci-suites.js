@@ -45,13 +45,14 @@ const rules=[
  [/^src\/character-motion\/clips\/emotes\/(?:arrival|grand-entrance|late-arrival)\.js$/,['arena','presentation']],
  [/^scripts\/(?:browser-menu-readiness|browser-qa-traffic)\.js$/,['match','presentation','arena','shared-render','resources']]
 ];
+export const isExtraction=p=>/^(?:expedition\.html$|src\/expedition\/|server\/extraction-[\w-]+\.js$|assets\/art\/(?:expedition|extraction-loot)\.webp$)/.test(p);
 export const isRuntime=p=>/^(?:src\/|server\/|assets\/)|\.(?:html|css)$|^(?:build\.json|package(?:-lock)?\.json|railway\.json|_config\.yml|robots\.txt)$/.test(p);
 export function selectBrowser(changed){
  const selected=new Set(),unclassified=[];
  for(const file of changed){
   const direct=Object.entries(BROWSER_SUITES).find(([,script])=>file==='scripts/'+script);
   if(direct)selected.add(direct[0]);
-  let matched=!!direct;
+  let matched=!!direct||isExtraction(file);
   for(const [pattern,suites] of rules)if(pattern.test(file)){
    matched=true;for(const suite of suites)selected.add(suite);
   }
