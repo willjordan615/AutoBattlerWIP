@@ -95,3 +95,30 @@ test('unavailable pixel readback preserves the arena and uses a neutral tint',()
  assert.ok(renderer.terrain(ctx,{obstacles:[]},false,1));
  assert.deepEqual(colors,['#312a27']);
 });
+
+test('shared Extraction IDs draw full standees for local and remote parties after reconnect',async()=>{
+ const {createWorld,join}=await import('../server/extraction-world.js');
+ const {snapshot}=await import('../server/extraction-stream.js');
+ const {applySnapshot}=await import('../src/expedition/shared.js');
+ const {pack}=await import('../src/expedition/loot.js');
+ const r=createWorld(128,0),goal=r.world.sites.find(s=>s.kind==='start').id;
+ const p=join(r,'a',{goal});
+ join(r,'b',{goal});
+ const {renderer,ctx,calls,prepare}=harness();
+ renderer.setArmoryOutfits([defaultArmoryProfile()],0);
+ await prepare();
+ const battle={state:{}},bag=pack(r.world);
+ for(const party of [p,join(r,'a',{})]){
+  const data=snapshot(r,party);
+  applySnapshot(battle,bag,data);
+  assert.equal(battle.team.length,3);
+  assert.ok(battle.state.units.some(u=>u.owner===2));
+  for(const u of battle.state.units){
+   assert.ok(u.id>=1000);
+   calls.length=0;
+   renderer.piece(ctx,actor(u.type,u),0,false);
+   assert.ok(calls.some(([op,image])=>op==='drawImage'&&image.width===128&&image.height===144),
+    'missing standee for '+u.id);
+  }
+ }
+});
