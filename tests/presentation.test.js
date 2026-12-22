@@ -68,10 +68,10 @@ test('new drafts prioritize the entire decision panel without scrolling on each 
  const game=controller('viewport-layout'),screen=controller('match-screen'),visuals=controller('combat-visuals');
  assert.match(game,/if\(key===draftScrollKey\)return/);
  assert.match(game,/view==='draft'&&match\?String\(match.seed\)\+':'\+match.round:null/);
- assert.match(game,/if\(view!=='draft'\|\|draftScrollKey!==key\)return/);
- assert.match(game,/anchor.scrollIntoView\?\.\(\{block:'start',inline:'nearest',behavior:'instant'\}\)/);
+ assert.ok(game.includes("if(view==='draft'&&draftScrollKey===key)$('decision').scrollTop=0"));
+ assert.doesNotMatch(game,/scrollIntoView/);
  assert.match(screen,/prepareGraphics\(\);alignNewDraft\(\)/);
- assert.match(game,/const anchor=fits\?hud:decision/);
+ assert.ok(game.includes("const parent=introBoard()?$('decision'):view==='draft'?dock:panel"));
  assert.match(screen,/\$\('battlePanel'\)\.hidden=view==='draft'/);
  assert.match(visuals,/if\(view==='draft'\)\{syncPortraitCamera\(null,false,true\);standees\.setAppearanceSeed/);
  assert.match(presentationCSS,/#layout\[data-phase=draft\]>#battlePanel[^{}]*\{display:none!important\}/);
