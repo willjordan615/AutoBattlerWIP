@@ -1,9 +1,10 @@
-import {drawRuin} from './ruins.js?v=risk1';
+import {drawRuin} from './ruins.js?v=terrain1';
+import {treeVariant,drawScenerySprite} from './woodland-art.js?v=terrain1';
 import {drawContainers} from "./props.js?v=loot1";
 import {drawLootDrops} from './loot-visual.js?v=loot1';
 import {scale} from './travel.js?v=risk1';
-import {X,Y,paint} from './map.js?v=risk1';
-import {W,H,mapWidth,mapHeight,randomStream,open} from './world.js?v=risk1';
+import {X,Y,paint} from './map.js?v=terrain1';
+import {W,mapWidth} from './world.js?v=risk1';
 
 import {drawStoryProp,drawClues} from "./story-visual.js?v=risk1";
 
@@ -12,17 +13,12 @@ export function prepareCountry(w,art,base){
  // Reuse the original 10.55 MiB background allocation on phones.
  const density=base.width/mapWidth;
  const g=base.getContext('2d');g.scale(density,density);paint(g,w,art,true);
- const rand=randomStream(w.seed^9861),patches=Array.from({length:H},()=>[]);
- for(let id=0;id<W*H;id++){
-  if(!open(w,id)||w.water.has(id))continue;
-  for(let k=0;k<5;k++)patches[Math.floor(id/W)].push({x:X(id)+rand()*19-9.5,y:Y(id)+rand()*19-9.5,flower:rand()<.09});
- }
- const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,story:p.story,size:p.size*12}));
+ const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,story:p.story,size:p.size*12,variant:treeVariant(w.seed,p.id,p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
-  scenery.push({site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28});
+  scenery.push({site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
- return {base,density,patches,scenery,fields:w.fields,roofs:[]};
+ return {base,density,scenery,fields:w.fields,roofs:[]};
 }
 export function renderCountry(g,view,country,art,actors,room,goal){
  g.save();g.setTransform(1,0,0,1,0,0);
@@ -31,15 +27,6 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  g.drawImage(country.base,left*d,top*d,width*d,height*d,0,0,view.width,view.height);
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
  g.save();g.scale(z,z);g.translate(-left,-top);
- g.lineCap='round';
- const first=Math.max(0,Math.floor((top-2)/20)),last=Math.min(H-1,Math.floor((top+height+2)/20));
- for(let row=first;row<=last;row++)for(const p of country.patches[row]){
-  if(!visible(p,2))continue;
-  const {x,y}=p;
-  g.strokeStyle='#18391699';g.lineWidth=.28;g.beginPath();
-  g.moveTo(x-.7,y-.6);g.lineTo(x,y);g.lineTo(x+.45,y-.86);g.stroke();
-  if(p.flower){g.fillStyle='#fff2ae';g.beginPath();g.arc(x,y-.85,.34,0,7);g.fill();}
- }
  if(goal!=null){
   g.strokeStyle='#fff1a7';g.lineWidth=.34;g.beginPath();g.arc(X(goal),Y(goal),5,0,7);g.stroke();
  }
@@ -51,18 +38,15 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.drawImage(country.harvest,stone?384:0,376,384,414,X(room)-13,Y(room)-34,26,26);
  }
  for(const p of layers.sort((a,b)=>a.y-b.y)){
-  const {x,y,size,sprite}=p;
+  const {x,y,size}=p;
   g.save();g.translate(x,y);
-  const r=size*.35;
-  g.fillStyle='#30201152';g.beginPath();g.ellipse(0,0,r,r*.26,0,0,7);g.fill();
-
   if(room!=null&&p.site===room){g.restore();continue;}
   if(p.story){drawStoryProp(g,p.story,0,0,size);g.restore();continue;}
   if(p.ruin){drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
    country.roofs.push(p);g.restore();continue;
   }
-   g.drawImage(art,sprite%4*264,Math.floor(sprite/4)*235,264,235,-size/2,-size*.89,size,size*.89);
+  drawScenerySprite(g,country,p,0,0);
   g.restore();
  }
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);

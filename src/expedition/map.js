@@ -1,5 +1,6 @@
-import {drawRuin} from './ruins.js?v=risk1';
-import {col,row,W,H,mapWidth,mapHeight,randomStream} from './world.js?v=risk1';
+import {drawRuin} from './ruins.js?v=terrain1';
+import {paintTerrain} from './terrain-art.js?v=terrain1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=risk1';
 import {drawStoryProp} from "./story-visual.js?v=risk1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
@@ -9,7 +10,6 @@ export function watchPostAt(w,x,y,unitsPerPixel){
   y>=Y(s.id)-Math.max(93,pad)&&y<=Y(s.id)+Math.max(90,pad));
 }
 export function paint(g,w,art,baseOnly=false,joining=false){
- const rand=randomStream(w.seed^3183);
  // Reproject map locations, keeping landmark artwork and lettering proportional.
  const aspect=baseOnly?1:g.canvas.width*mapHeight/(g.canvas.height*mapWidth);
  const sx=Math.min(1,1/aspect),sy=Math.min(1,aspect);
@@ -20,39 +20,9 @@ export function paint(g,w,art,baseOnly=false,joining=false){
   oval(x,y-1,width*.43,width*.095,'#352e264e');
   g.drawImage(art,sprite%4*112,Math.floor(sprite/4)*100,112,100,x-width*sx/2,y-width*sy*.89,width*sx,width*sy*.89);
  }
- g.fillStyle='#608635';g.fillRect(0,0,W*20,H*20);
- for(const s of w.sites.filter(s=>s.kind==='poi')){
-  const c=({1:'#317744',4:'#84a32f',5:'#cf8d21',6:'#706954',7:'#427235'})[s.sprite];
-  for(let n=0;n<55;n++){
-   const a=rand()*6.284,r=rand()*122;
-   oval(X(s.id)+Math.cos(a)*r,Y(s.id)+Math.sin(a)*r,55,46,c);
-  }
- }
- for(let k=0;k<W*H;k++){
-  const x=rand()*mapWidth,y=rand()*mapHeight;
-  oval(x,y,2+rand()*7,2+rand()*2,k%2?'#e3bc4330':'#173d2333');
- }
- // Water tiles widen into shallows between the crossings.
- for(const id of w.water){
-  const x=X(id),y=Y(id);
-  g.fillStyle='#137e91';g.fillRect(x-10,y-10,20.5,20.5);
-  if(Math.abs(col(id)-w.river[row(id)]-.5)>1)oval(x,y,6,1.3,'#7bc5b7');
- }
- g.lineJoin=g.lineCap='round';
- for(const [width,color] of [[44,'#125668'],[35,'#138ba0']]){
-  g.lineWidth=width;g.strokeStyle=color;g.beginPath();
-  w.river.forEach((x,y)=>g.lineTo(x*20+20,y*20+10));g.stroke();
- }
- for(let y=0;y<H;y++)oval(w.river[y]*20+8+rand()*24,y*20+10,6,1.6,'#abebdf');
- for(const y of w.bridges){
-  const x=w.river[y]*20-10;
-  g.fillStyle='#593c2a';g.fillRect(x,y*20-5,60,30);
-  g.fillStyle='#ca8749';
-  for(let i=0;i<6;i++)g.fillRect(x+i*10+1,y*20-2,8,24);
- }
+ paintTerrain(g,w,{detail:baseOnly});
  if(baseOnly)return;
  for(const field of w.fields)for(const f of field.patches){
-  g.fillStyle="#cb8436";g.fillRect(f.x,f.y,f.w,f.h);
   stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
  for(const p of w.props){

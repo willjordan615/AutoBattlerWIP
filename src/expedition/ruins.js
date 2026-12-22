@@ -1,15 +1,23 @@
-// Staggered courses with a collapsed center. Use the same silhouette on
-// the tactical sheet and in the clearing behind the rally point.
+// Broken, staggered courses with worn faces and uneven moss.
 export function drawRuin(g,x,y,size){
  g.save();g.translate(x,y);g.scale(size/100,size/100);
- g.strokeStyle='#291f26';g.lineWidth=3;g.lineJoin='round';
- for(let row=0;row<4;row++){
-  for(let i=0;i<4;i++){
-   if(row>[3,1,0,2][i])continue;
-   const left=-48+i*23+(row%2)*5,top=-17-row*16;
-   g.fillStyle=['#71687a','#928899','#817987'][(i+row)%3];
-   g.beginPath();g.roundRect(left,top,23,17,3);g.fill();g.stroke();
-   g.fillStyle=row===0?'#71813b':'#c9bdad';g.fillRect(left+2,top+2,18,3);
+ g.strokeStyle='#392e2b';g.lineWidth=2.9;g.lineJoin='round';
+ const heights=[3,1,0,2];
+ for(let row=0;row<4;row++)for(let i=0;i<4;i++){
+  if(row>heights[i])continue;
+  const left=-46+i*22+(row%2)*3,top=-17-row*15;
+  const j=(i*7+row*5)%5,wide=22+(j-2)*.8;
+  g.fillStyle=['#817b71','#969087','#76756d'][(i+row)%3];
+  g.beginPath();g.moveTo(left+2,top+j*.6);g.lineTo(left+wide-3,top+(4-j)*.6);
+  g.lineTo(left+wide,top+5);g.lineTo(left+wide-1,top+14);
+  g.lineTo(left+2,top+16);g.lineTo(left,top+5);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#b4ab98';g.beginPath();g.moveTo(left+3,top+2+j*.6);
+  g.lineTo(left+wide-4,top+2+(4-j)*.6);g.lineTo(left+wide-5,top+5);
+  g.lineTo(left+4,top+5);g.closePath();g.fill();
+  if(row===heights[i]||row===0&&(i%2===0)){
+   g.fillStyle='#779045';g.beginPath();g.moveTo(left+3,top+3);
+   g.quadraticCurveTo(left+wide*.6,top-1,left+wide-2,top+4);
+   g.quadraticCurveTo(left+wide*.7,top+8,left+wide*.4,top+6);g.closePath();g.fill();
   }
  }
  g.restore();
