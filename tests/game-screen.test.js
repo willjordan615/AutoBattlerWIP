@@ -35,10 +35,10 @@ test('dungeon overview fits the whole world within a constant pixel budget',()=>
  }
 });
 
-test('main menu links directly to Battle Royale and the field returns to the menu',async()=>{
- const home=await readFile('index.html','utf8');
+test('main menu links directly to Extraction and the field returns to the menu',async()=>{
+ const home=await readFile('src/game/match-screen.js','utf8');
  const field=await readFile('expedition.html','utf8');
- assert.ok(home.includes('id="battleRoyaleLink" href="./expedition.html">Battle Royale</a>'));
+ assert.ok(home.includes("button('Extraction','Loot and escape',()=>location.assign('./expedition.html'))"));
  assert.ok(field.includes('href="./" aria-label="Back to main menu"'));
  const css=String(await readStaticFile('interface-polish.css'));
  assert.ok(css.includes('[data-armory=true]>#armoryScenePanel'));

@@ -67,7 +67,8 @@ test('duplicate chassis retain separate goals while seeded groups roam and reple
  assert.notDeepEqual(...Object.values(b.state.exploration.goals));
  stepBattle(b);
  const pack=b.state.units.filter(u=>u.owner===1);
- assert(pack.length>=4&&pack.length<=6);
+ // The two surviving fighters receive 75% of the original 4–6 pack.
+ assert(pack.length>=3&&pack.length<=5);
  const starts=pack.map(u=>u.x);
  stepBattle(b);assert(pack.some((u,i)=>u.x!==starts[i]));
  b.nextGroup=b.state.time;stepBattle(b);
