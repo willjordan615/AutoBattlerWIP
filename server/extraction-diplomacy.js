@@ -1,10 +1,10 @@
 import {spotted} from '../src/expedition/cover.js';
 
-export const hostile=(p,id)=>p.overrides.get(id)??p.hostile;
+export const hostile=(p,id)=>p.hostility!=='Passive'&&(p.overrides.get(id)??p.hostile);
 export const defending=(p,id)=>p.alerts.get(id)>p.state.time;
 
 export function register(r,p){
- p.hostile=false;p.overrides=new Map();p.alerts=new Map();
+ p.hostility='Neutral';p.hostile=false;p.overrides=new Map();p.alerts=new Map();
  p.priority='Nearest';
  for(const u of p.team)u.partyId=p.runId;
  r.roster.set(p.runId,p);
@@ -19,15 +19,19 @@ export function retire(r,p){
  r.state.projectiles=r.state.projectiles.filter(q=>q.source?.partyId!==p.runId);
 }
 export function diplomacy(p,c){
- if(c.action==='Default'&&typeof c.value==='boolean'){
-  p.hostile=c.value;
+ if(c.action==='Default'){
+  const mode=typeof c.value==='boolean'?(c.value?'Hostile':'Neutral'):c.value;
+  if(!['Neutral','Passive','Hostile'].includes(mode))return;
+  p.hostility=mode;p.hostile=mode==='Hostile';
  }else if(c.action==='Relation'&&typeof c.value==='boolean'){
+  if(p.hostility==='Passive'){p.message='Switch out of Passive to change player relations.';return;}
   const other=p.roster.get(c.partyId);
   if(!other||other===p||!other.team.some(u=>spotted(p.arena,p.team,u)))return;
   if(c.inherit)p.overrides.delete(c.partyId);
   else p.overrides.set(c.partyId,c.value);
  }else return;
- p.message=c.action==='Default'?'Default: '+(p.hostile?'Hostile':'Peace')+' · Overrides kept.':'Diplomacy updated. Squad will defend itself.';
+ const description={Neutral:'Defend the squad if attacked.',Passive:'Never engage players, even when attacked.',Hostile:'Attack players on sight within engagement range.'};
+ p.message=c.action==='Default'?description[p.hostility]+(p.overrides.size?' Overrides kept.':''):'Squad relation updated.';
 }
 
 // Only deliberate attacks renew the victim's right to retaliate. A defensive
@@ -37,7 +41,7 @@ export function rules(roster){
   if(u.extractionRun)return false;
   if(u.owner===1||e.owner===1)return true;
   const p=roster.get(u.partyId);
-  return !!p&&(hostile(p,e.partyId)||defending(p,e.partyId));
+  return !!p&&p.hostility!=='Passive'&&(hostile(p,e.partyId)||defending(p,e.partyId));
  }
  function aggression(u,e){
   const p=roster.get(u.partyId),victim=roster.get(e.partyId);

@@ -64,7 +64,7 @@ export function command(p,c){
   p.queue=[];move(p,'Investigate',site?approach(p,site):c.goal);return;
  }
  if(c.action==='Stance'){
-  if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=p.stance+' stance';}
+  if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=({Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage to sight range and contest guarded loot.'})[p.stance];}
   return;
  }
  if(c.action==='Undo'){

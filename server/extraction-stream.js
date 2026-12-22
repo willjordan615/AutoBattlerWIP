@@ -71,7 +71,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   const c=bag.caches.get(s.id);
   return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c)};
  });
- return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+ return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};

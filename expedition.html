@@ -56,7 +56,7 @@ footer{display:grid;gap:4px;background:linear-gradient(#211107be,#170c06e8),url(
 #status{margin:0;height:2.4em;line-height:1.2;font-size:13px;overflow:auto;overflow-wrap:anywhere;text-shadow:0 1px 2px #100900}
 nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #travel:enabled{color:white;background:#19665a;border-color:#7cd7ae}
-.orders{grid-template-columns:minmax(0,1fr) auto auto auto}
+.orders{grid-template-columns:minmax(0,1fr) auto auto}
 @media(max-width:370px),(max-height:600px){
  button,a{font-size:13px;padding:0 5px}
  #status{font-size:12px}
@@ -71,7 +71,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 }
 @media(orientation:landscape) and (max-height:440px){
  nav{grid-template-columns:minmax(0,1fr) auto auto auto}
- .orders{grid-template-columns:minmax(0,1fr) auto auto auto}
+ .orders{grid-template-columns:minmax(0,1fr) auto auto}
  footer{gap:4px}
 }
 @media(orientation:landscape) and (max-height:285px){
@@ -92,14 +92,24 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
  -webkit-tap-highlight-color:transparent;touch-action:none
 }
-#orderTool{position:absolute;left:calc(var(--west,0px) + 6px);top:50%;transform:translateY(-50%);min-height:44px;z-index:1}
-#orderTool[aria-pressed=true]{color:#211406;background:#ffd581}
+#tactics:not([hidden]){display:flex;position:absolute;bottom:calc(100% + 7px);left:0;gap:6px}
+#tactics button{height:44px;width:96px;padding:0 5px;font-size:13px;color:#ffe5a2;
+ border-color:#dbab65;border-radius:7px;text-shadow:0 1px 2px #190d04;
+ box-shadow:inset 0 1px #fff3,inset 0 0 0 2px #30190d77,0 2px #1c0e08}
+#tactics #hostility{width:126px}
+#tactics button::before{content:attr(data-label);font:700 10px system-ui;letter-spacing:.55px;color:#ffdc9f}
+#tactics :is([data-mode=Aggressive],[data-mode=Hostile]){background:linear-gradient(#903e28,#541d16);color:#ffedda;border-color:#f09566}
+#tactics [data-mode=Defensive]{background:linear-gradient(#295575,#112f48);color:#ddf5ff;border-color:#81becd}
+#tactics [data-mode=Passive]{background:linear-gradient(#236254,#103c36);color:#d9ffe7;border-color:#7ec6a2}
+@media(orientation:landscape) and (min-width:480px){
+ #tactics:not([hidden]){position:fixed;bottom:var(--south);left:var(--west)}
+ #tactics button{width:80px}
+ #tactics #hostility{width:103px}
+ #tactics button::before{font-size:8px;letter-spacing:0}
+}
 #dial{position:fixed;inset:auto;margin:0;transform:translate(-50%,-50%);width:min(272px,96vw,96dvh);height:min(272px,96vw,96dvh);padding:0;border:2px solid #e7b66c;border-radius:50%;overflow:visible;color:#ffeaca;background:radial-gradient(#25170ff5 38%,#533321fa 39%,#21140afc 72%);box-shadow:0 6px 20px #0009,inset 0 0 0 5px #190f0a}
 #dial::backdrop{background:#10080366}
 #dial button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:29%;height:17%;border-radius:14px;padding:0;font-size:clamp(10px,3.3vw,13px);white-space:normal;line-height:1.05}
-#stance{width:79px;font-size:12px;padding:0 3px;color:#ffe098}
-#stance[data-mode=Aggressive]{background:#742b1c;color:#fff2da;border-color:#fc956f}
-#stance[data-mode=Defensive]{background:#174451;color:#d4f5ff;border-color:#86cad9}
 #dial button:disabled{opacity:.65}
 #dial .dismiss{width:34%;height:32%;border-radius:50%;--x:50%;--y:50%;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #dial small{font-size:11px;color:#ffdb8a}
@@ -115,7 +125,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 }
 #dial button[hidden]{display:none}
 #dial small{overflow-wrap:anywhere}
-#dial button[data-order=Default],#dial button[data-order=Relation]{color:#91efa4}
+#dial button[data-order=Relation]{color:#91efa4}
 #dial button[data-order][data-hot=true]{color:#ff9380}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1"></head>
@@ -131,13 +141,17 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
-<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas><button id="orderTool" hidden aria-pressed="false">Orders</button></div>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
 <footer data-overlay="bottom">
+<div id="tactics" role="group" aria-label="Squad tactics">
+<button id="stance" data-label="AGGRESSION" data-mode="Normal" title="Cycle engagement distance">Normal</button>
+<button id="hostility" data-label="PLAYER HOSTILITY" data-mode="Neutral" title="Cycle player hostility">Neutral</button>
+</div>
 <p id="status" role="status">Preparing terrain…</p>
 <nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <div class="orders">
 <select id="places" aria-label="Choose a landmark"><option value="">Landmark</option></select>
-<button id="stance" title="Change party stance">Normal</button><button id="undo" disabled>Undo</button><button id="enter" disabled>Enter</button>
+<button id="undo" disabled>Undo</button><button id="enter" disabled>Enter</button>
 </div>
 </footer>
 <dialog id="dial" aria-label="Party orders">
@@ -152,7 +166,6 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button data-order="Regroup" data-page="1" style="--x:84%;--y:70%" hidden>Regroup</button>
 <button data-order="Back" data-page="1" style="--x:50%;--y:90%" hidden>Back</button>
 <button data-order="Priority" data-page="1" style="--x:16%;--y:70%" hidden>Priority</button>
-<button data-order="Default" data-page="1" style="--x:16%;--y:30%" hidden>Default</button>
 <button class="dismiss"><small></small>Cancel</button>
 </dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
@@ -160,5 +173,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=travel1"></script>
+<script type="module" src="./src/expedition/preview.js?v=tactics1"></script>
 </body></html>

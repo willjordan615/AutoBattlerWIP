@@ -94,3 +94,50 @@ test('neutral fighters do not absorb arrows and peace cancels a shot in flight',
   assert.equal(a.alerts.size,0);
  }
 });
+
+test('aggression controls player engagement distance independently of hostility',()=>{
+ const {r,a,u,v}=pair();
+ const x=u.x;
+ for(const [value,range] of [['Defensive',140],['Normal',330],['Aggressive',720]]){
+  command(a,{action:'Stance',value});
+  assert.equal(u.orderRange,range);
+  v.x=x+100;v.y=u.y;
+  assert.equal(perceivedOpponents(r.state,u).includes(v),false);
+  command(a,{action:'Default',value:'Hostile'});
+  assert.equal(perceivedOpponents(r.state,u).includes(v),true);
+  v.x=x+range+1;
+  assert.equal(perceivedOpponents(r.state,u).includes(v),false);
+  command(a,{action:'Default',value:'Neutral'});
+  assert.equal(u.orderRange,range);
+ }
+});
+
+test('Passive suppresses player overrides and retaliation, preserves undead combat and survives reconnect',()=>{
+ const {r,a,b,u,v,run}=pair();
+ relation(a,b,true);
+ relation(b,a,true);
+ run(2);
+ assert.equal(u.focus,v.id);
+ command(a,{action:'Default',value:'Passive'});
+ run(45);
+ assert.ok(u.hp<u.maxHp);
+ assert.equal(v.hp,v.maxHp);
+ assert.equal(u.focus,null);
+ assert.ok(!u.attack);
+ assert.equal(snapshot(r,join(r,'a',{})).hostility,'Passive');
+ assert.equal(snapshot(r,a).relations[0].hostile,false);
+ const z=r.factory.live.spawnAt({x:u.x+32,y:u.y,type:'bruiser',bodyMod:'skeletal'});
+ z.id=r.nextId++;z.owner=1;r.state.units.push(z);
+ assert.ok(perceivedOpponents(r.state,u).includes(z));
+ assert.ok(!perceivedOpponents(r.state,u).includes(v));
+ command(a,{action:'Default',value:'Neutral'});
+ relation(a,b,false);
+ assert.ok(perceivedOpponents(r.state,u).includes(v));
+});
+test('hostility selection applies on deployment and invalid modes are ignored',()=>{
+ const r=createWorld(128),goal=r.world.sites[0].id;
+ const p=join(r,'a',{goal,hostility:'Passive',stance:'Aggressive'});
+ command(p,{action:'Default',value:'invalid'});
+ assert.equal(snapshot(r,p).hostility,'Passive');
+ assert.equal(p.stance,'Aggressive');
+});
