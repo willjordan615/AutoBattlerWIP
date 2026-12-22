@@ -40,7 +40,7 @@ function applyRicochetLocationEffects(state,shot,attacks){
   measure(state,source,'ricochet','hazardActivations');
  }
  if(mods.chain&&supportsModifier(volley.abilityKey,'chain')&&!volley.ricochetChain){
-  const target=state.units.filter(u=>u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==source.owner&&!volley.hitIds.has(u.id)&&distance(u,shot)<=95&&clearLine(shot,u,state.arena)).sort((a,b)=>distance(a,shot)-distance(b,shot)||a.id-b.id)[0];
+  const target=state.units.filter(u=>u.hp>0&&!(u.stasisUntil>state.time)&&u.owner!==source.owner&&state.exploration?.canAttack?.(source,u)!==false&&!volley.hitIds.has(u.id)&&distance(u,shot)<=95&&clearLine(shot,u,state.arena)).sort((a,b)=>distance(a,shot)-distance(b,shot)||a.id-b.id)[0];
   if(target){
    volley.ricochetChain=true;volley.hitIds.add(target.id);
    const fraction=Math.min(.6,.15*mods.chain)*abilityProc(volley.abilityKey),redirected=shot.damage*fraction;
@@ -76,7 +76,7 @@ export function advanceProjectiles(state,dt,attacks=[],resolveUtility=()=>false)
                  {x:0,y:20,w:arenaWidth(state.arena),h:0},{x:0,y:arenaBottom(state.arena),w:arenaWidth(state.arena),h:0}];
    for(const o of limits)consider(segmentBoxHit(from,to,o,0),'wall',null,o,0);
    for(const enemy of state.units){
-    if(enemy.hp<=0||enemy.stasisUntil>state.time||enemy.owner===shot.owner||shot.hitIds.has(enemy.id)||shot.utility==='hook'&&shot.volley.hitIds.has(enemy.id))continue;
+    if(enemy.hp<=0||enemy.stasisUntil>state.time||enemy.owner===shot.owner||state.exploration?.canAttack?.(shot.source,enemy)===false||shot.hitIds.has(enemy.id)||shot.utility==='hook'&&shot.volley.hitIds.has(enemy.id))continue;
     consider(segmentCircleHit(from,to,enemy,radiusOf(enemy)+shot.radius),'unit',enemy);
    }
    if(collision?.kind==='unit'||!collision){

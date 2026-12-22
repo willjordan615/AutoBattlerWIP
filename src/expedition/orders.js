@@ -25,7 +25,7 @@ export function directive(b,mode){
   delete b.priorPolicy;
  }
  for(const u of b.team){
-  u.orderRange=u.awarenessDistance=forced?0:mode==='Hold'?115:
+  u.orderRange=u.awarenessDistance=forced?0:mode==='Hold'||mode==='Avoid'?115:
    b.stance==='Defensive'?140:b.stance==='Aggressive'?sightRadius:330;
   if(forced){
    u.focus=null;u.terrainGoal=null;
@@ -73,7 +73,7 @@ export function respondToPressure(b,world){
   const hurt=u.lastFieldHp>u.hp;
   u.lastFieldHp=u.hp;
   if(!forced){
-   if(hurt||units.some(e=>e.owner===1&&e.hp>0&&e.attack?.targetId===u.id)){
+   if(hurt||units.some(e=>e.owner!==u.owner&&e.hp>0&&e.attack?.targetId===u.id)){
     u.guardUntil=time+2;
    }
    if(u.orderRange!=null)u.awarenessDistance=u.guardUntil>time?sightRadius:u.orderRange;
@@ -86,7 +86,7 @@ export function respondToPressure(b,world){
   }
   if(goal&&distance(u,goal)>48&&!hurt)continue;
   if(time<(u.nextEvasion??0))continue;
-  const threats=units.filter(e=>e.owner===1&&e.hp>0&&distance(e,u)<360&&(e.focus===u.id||e.attack?.targetId===u.id));
+  const threats=units.filter(e=>e.owner!==u.owner&&e.hp>0&&distance(e,u)<360&&(e.focus===u.id||e.attack?.targetId===u.id));
   if(!hurt&&!threats.length)continue;
   // A runner at the waypoint must not wait there under attack.
   const id=escapePoint({...b,team:[u]},world,goal||u,threats.length?threats:contacts(b));

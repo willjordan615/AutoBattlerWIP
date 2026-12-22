@@ -1,3 +1,4 @@
+import {hostile,defending} from './extraction-diplomacy.js';
 import {lootFrame} from '../src/expedition/loot-events.js';
 import {W} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
@@ -28,6 +29,14 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const n=team.length?cells.get(chunkOf(team[Math.floor(team.length/2)]))?.length:0;
  const seen=u=>!done&&(u.owner===owner||spotted(r.arena,team,u));
  const units=state.units.filter(seen);
+ const relations=[];
+ const known=new Set();
+ for(const u of units){
+  if(!u.partyId||u.owner===owner||known.has(u.partyId))continue;
+  known.add(u.partyId);
+  relations.push({id:u.partyId,type:u.type,hostile:hostile(p,u.partyId),
+   override:p.overrides.has(u.partyId),alert:defending(p,u.partyId)});
+ }
  const ids=new Set(units.map(u=>u.id));
  const local=e=>team.some(u=>Math.hypot(u.x-e.x,u.y-e.y)<760);
  const shown=events.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)||local(e));
@@ -48,8 +57,8 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  });
  const current=interior&&bag.caches.get(interior.id);
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
- return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
-  wave:!!wave(n,r.clock),units:units.map(u=>actor(u,owner)),tick:state.tick,time:state.time,
+ return {...data,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,relations,hostile:p.hostile,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+  wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId})),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};
 }
