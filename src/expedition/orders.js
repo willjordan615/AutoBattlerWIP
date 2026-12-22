@@ -14,6 +14,8 @@ export function defended(b,seen=contacts(b)){
  return seen.length>=(b.stance==='Defensive'?1:Math.max(2,Math.ceil(strength+1)));
 }
 // Guarded loot blocks a search, never an explicit rally or self-defense.
+// Half of the standard 720-unit gameplay view. Camera settings are client-only.
+const engagement={Defensive:90,Normal:216,Aggressive:360};
 export function directive(b,mode){
  b.directive=mode;
  const forced=mode==='Flee'||mode==='Extract';
@@ -26,8 +28,8 @@ export function directive(b,mode){
   delete b.priorPolicy;
  }
  for(const u of b.team){
-  u.orderRange=u.awarenessDistance=forced?0:mode==='Hold'||mode==='Avoid'?115:
-   b.stance==='Defensive'?140:b.stance==='Aggressive'?sightRadius:330;
+  const range=engagement[b.stance]??engagement.Normal;
+  u.orderRange=u.awarenessDistance=forced?0:mode==="Hold"||mode==="Avoid"?Math.min(115,range):range;
   if(forced){
    u.focus=null;u.terrainGoal=null;
    u.attack=null;u.cast=null;u.navigation=null;

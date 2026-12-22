@@ -45,9 +45,11 @@ export function rules(roster){
  }
  function aggression(u,e){
   const p=roster.get(u.partyId),victim=roster.get(e.partyId);
+  if(u.owner===1&&victim){e.lastAttacker=u.id;e.guardUntil=victim.state.time+2;}
   if(!p||!victim||!hostile(p,e.partyId))return;
   victim.alerts.set(p.runId,p.state.time+3);
   e.guardUntil=p.state.time+3;
+  e.lastAttacker=u.id;
  }
  return {canAttack,aggression};
 }

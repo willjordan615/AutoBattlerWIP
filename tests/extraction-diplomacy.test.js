@@ -98,10 +98,10 @@ test('neutral fighters do not absorb arrows and peace cancels a shot in flight',
 test('aggression controls player engagement distance independently of hostility',()=>{
  const {r,a,u,v}=pair();
  const x=u.x;
- for(const [value,range] of [['Defensive',140],['Normal',330],['Aggressive',720]]){
+ for(const [value,range] of [['Defensive',90],['Normal',216],['Aggressive',360]]){
   command(a,{action:'Stance',value});
   assert.equal(u.orderRange,range);
-  v.x=x+100;v.y=u.y;
+  v.x=x+range-1;v.y=u.y;
   assert.equal(perceivedOpponents(r.state,u).includes(v),false);
   command(a,{action:'Default',value:'Hostile'});
   assert.equal(perceivedOpponents(r.state,u).includes(v),true);

@@ -2,7 +2,7 @@ import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
 import {createLootVisual} from './loot-visual.js?v=rooms1';
 import {installDial} from './dial.js?v=tactics1';
-import {nearestOpen} from './orders.js?v=rooms1';
+import {nearestOpen} from './orders.js?v=leash1';
 import {applySnapshot,connectWorld} from './shared.js?v=actors1';
 import {stocked} from './furniture.js?v=rooms1';
 import {drawRelics} from './relics.js?v=rooms1';
@@ -370,7 +370,7 @@ function start(){
    say(modes[next]);
   };
  }
- cycle('stance','Stance',{Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage to sight range and contest guarded loot.'});
+ cycle('stance','Stance',{Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage at long range and contest guarded loot.'});
  cycle('hostility','Default',{Neutral:'Defend the squad if attacked.',Passive:'Never engage players, even when attacked.',Hostile:'Attack players on sight within engagement range.'});
  $('pack').onclick=()=>bag&&showLoot(bag,battle?.state.time??mapTime);
  if(typeof ResizeObserver==='function'){
