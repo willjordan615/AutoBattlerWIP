@@ -9,16 +9,18 @@ import {chunkOf,occupancy,wave} from './extraction-pressure.js';
 
 import {clueFrame,soundFrame} from "./extraction-clues.js";
 
+import {eventFrame,dusk} from "./extraction-events.js";
+
 function actor(u,seat){
  const {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition}=u;
- return {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
+ return {id,type,x,y,hp,maxHp,bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,eventKind:u.eventKind,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
   owner:u.owner===seat?0:u.owner===1?1:2,range:u.chassis.mods.range,damage:u.chassis.mods.damage,speed:u.chassis.mods.speed};
 }
 const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
 const itemVisual=({name,kind,value})=>({name,kind,value});
 export function snapshot(r,p,events=[],dead=[],inventory=true){
  const cells=occupancy(r.parties.values());
- const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
+ const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
  if(!p){
   data.occupied=r.world.sites.filter(site=>{
    if(site.kind!=='start')return false;
@@ -66,7 +68,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
  const stashes=r.world.stashes.filter(s=>!done&&spotted(r.arena,team,bag.caches.get(s.id).center)).map(s=>{
   const c=bag.caches.get(s.id);
-  return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null};
+  return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c)};
  });
  return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,relations,hostile:p.hostile,priority:p.priority,directive:p.directive,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,

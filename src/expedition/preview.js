@@ -1,33 +1,36 @@
 import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=loot1';
 import {installDial} from './dial.js?v=diplomacy1';
-import {nearestOpen} from './orders.js?v=story1';
-import {applySnapshot,connectWorld} from './shared.js?v=story1';
-import {stocked} from './furniture.js?v=story1';
-import {drawRelics} from './relics.js?v=story1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=story1';
-import {paintHeat} from './heat-overlay.js?v=story1';
-import {pack,settle,balance} from './loot.js?v=story1';
-import {showLoot} from './loot-panel.js?v=story1';
-import {searchSites} from "./story-sites.js?v=story1";
-let bag,send,epoch,mapTime=0;
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=story1';
+import {nearestOpen} from './orders.js?v=events1';
+import {applySnapshot,connectWorld} from './shared.js?v=events1';
+import {stocked} from './furniture.js?v=events1';
+import {drawRelics} from './relics.js?v=events1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=events1';
+import {paintHeat} from './heat-overlay.js?v=events1';
+import {pack,settle,balance} from './loot.js?v=events1';
+import {showLoot} from './loot-panel.js?v=events1';
+import {searchSites} from "./story-sites.js?v=events1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=events1";
+import {createBellCue} from "./event-bell.js?v=events1";
+let bag,send,epoch,mapTime=0,worldEvents=[];
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=events1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
-import {prepareOcclusion} from './occlusion.js?v=story1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=story1';
-import {paint,X,Y,watchPostAt} from './map.js?v=story1';
-import {scale,landscape,deploy} from './travel.js?v=story1';
-import {prepareCountry} from './countryside.js?v=story1';
+import {prepareOcclusion} from './occlusion.js?v=events1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=events1';
+import {paint,X,Y,watchPostAt} from './map.js?v=events1';
+import {scale,landscape,deploy} from './travel.js?v=events1';
+import {prepareCountry} from './countryside.js?v=events1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter} from './undead.js?v=story1';
-import {createLiveView} from './live-view.js?v=story1';
+import {encounter} from './undead.js?v=events1';
+import {createLiveView} from './live-view.js?v=events1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
+const bell=createBellCue();
 const art=new Image(),detail=new Image(),harvest=new Image();
 let world,arena,country,battle,order,room,leaving,finished,watch;
 const pending=[],camera=followCamera();
@@ -106,6 +109,7 @@ function showMap(){
  g.fillStyle='#26190f';
  g.fillRect(0,0,canvas.width,canvas.height);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+ eventMap(g,worldEvents,sheet);
  if(!battle&&occupied.length)markOccupied();
 }
 function fitField(){
@@ -131,7 +135,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=atMap()?'Shift '+shiftClock(time):contacts.length?contacts.length+' nearby':count?count+' in cover':country.sounds?.length?'Sounds nearby':'';
+ const label=atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':country.sounds?.length?'Sounds nearby':'';
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -253,14 +257,18 @@ function receive(d,baseline=false){
   load(d.seed);
   if(expired)say('Map rotated. Choose a new watch post.');
  }
+ const priorEvents=JSON.stringify(worldEvents);
+ worldEvents=d.events??[];
+ const eventChange=JSON.stringify(worldEvents)!==priorEvents;
+ if(eventChange)roomLabels(mapTime);
  portraits(d,send);
  if(!d.active){
   const next=d.occupied??[];
   const changed=next.join()!==occupied.join();
   occupied=next;
   if(battle)reset();
-  if(changed)draw();
-  $('pace').textContent='Live';
+  if(changed||eventChange)draw();
+  $('pace').textContent=d.dusk?'Dusk':'Live';
   if(paintedShift!==Math.floor(mapTime/shiftSeconds)){roomLabels(mapTime);draw();}
   return;
  }
@@ -277,16 +285,18 @@ function receive(d,baseline=false){
  lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
  country.visualRoom=d.furnitureRoom;
  country.clues=d.clues??[];country.sounds=d.sounds??[];
- country.stashes=(d.stashes??[]).map(({id,empty,start})=>{
+ bell.receive(country.sounds);
+ country.stashes=(d.stashes??[]).map(({id,empty,start,value})=>{
   const cache=bag.caches.get(id);
-  cache.refillAt=empty?1:null;cache.items=empty?[]:[{value:2}];
+  cache.refillAt=empty?1:null;cache.items=empty?[]:[{value:value??2}];
   cache.search=start==null?null:{start};
   return cache;
  });
  room=searchSites(world).find(r=>r.id===d.room);
  order=d.order;pending.splice(0,pending.length,...d.queue);
  $('stance').dataset.mode=$('stance').textContent=d.stance;
- $('pace').textContent=d.wave?'Wave':'Quiet';
+ $('pace').textContent=(d.dusk?'Dusk · ':'')+(d.wave?'Wave':'Quiet');
+ $('pace').title=worldEvents.map(e=>encounterNames[e.kind]).join(' · ');
  $('pack').textContent='Loot · '+bag.value;
  if(d.bag.caches)roomLabels(d.time);
  if(d.message&&$('status').textContent!==d.message)say(d.message);
@@ -315,9 +325,11 @@ function roomLabels(time){
   const id=Number(option.value),cache=bag.caches.get(id);
   if(!cache)continue;
   const site=searchSites(world).find(r=>r.id===id);
-  if(site?.outdoor)continue;
+  const event=worldEvents.find(e=>e.site===id);
+  const rumor=event?encounterNames[event.kind]+' · ':'';
+  if(site?.outdoor){option.textContent=rumor+site.name+' · scavenging';continue;}
   const status=!stocked(cache)?'searched':cache.cycle?'restocked':'enterable';
-  option.textContent=(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
+  option.textContent=rumor+(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
 }
 function fillPlaces(){
@@ -328,6 +340,8 @@ function fillPlaces(){
 }
 function start(){
  installDial(canvas,dialContext,command);
+ canvas.addEventListener('pointerdown',bell.unlock);
+ $('places').addEventListener('pointerdown',bell.unlock);
  const stance=$('stance');
  stance.onclick=()=>{
   const modes=['Defensive','Normal','Aggressive'];
@@ -375,6 +389,8 @@ function start(){
    if(post)issue(post.id);
    return;
   }
+  const event=eventAt(worldEvents,{x,y});
+  if(event){issue(event.site);return;}
   const site=world.stashes.find(s=>Math.hypot(X(s.id)-x,Y(s.id)-y)<17)??world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
   issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
@@ -390,5 +406,5 @@ function loadArt(image,src){
  return new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src;});
 }
 Promise.all([loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
- loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),live.prepare()])
+ loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),live.prepare(),prepareEventArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

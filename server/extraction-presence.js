@@ -5,10 +5,10 @@ import {visible} from '../src/expedition/cover.js';
 import {offset,walkable} from './extraction-spawning.js';
 
 export const noiseRadius=900,noiseLifetime=8;
-const cell=p=>Math.floor(p.x/1600)+9*Math.floor(p.y/1600);
+const cell=(p,arena)=>Math.floor(p.x/1600)+Math.ceil(arena.bounds.right/1600)*Math.floor(p.y/1600);
 export function sound(run,p,kind){
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>=run.arena.bounds.right||p.y>=run.arena.bounds.bottom)return;
- const time=run.state.time,key=cell(p),old=run.noise.get(key);
+ const time=run.state.time,key=cell(p,run.arena),old=run.noise.get(key);
  if(old&&time-old.time<1)return;
  run.noise.set(key,{x:p.x,y:p.y,time,kind});
 }

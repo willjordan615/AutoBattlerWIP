@@ -5,7 +5,9 @@ import {heatAt,sources} from '../src/expedition/heat.js';
 
 // Four map tiles per side. A squad contributes once, even across a border.
 // Existing nearby patrols count against both budgets at a seam.
-export const chunkOf=u=>Math.floor(u.x/1600)+9*Math.floor(u.y/1600);
+import {W} from "../src/expedition/world.js";
+import {dusk} from "./extraction-events.js";
+export const chunkOf=u=>Math.floor(u.x/1600)+Math.ceil(W/4)*Math.floor(u.y/1600);
 export function occupancy(parties){
  const cells=new Map();
  for(const p of parties){
@@ -21,6 +23,7 @@ export function wave(n,time,heat=0){
  if(!n)return null;
  // A common clock prevents crossing a border from rerolling the quiet window.
  const phase=time%90;
+ heat+=.6*dusk(time);
  if(phase<(n===1?15:5)||phase>=(n===1?55:78))return null;
  return {interval:Math.max(5,16-3*(n-1)-4*heat),size:Math.min(6,n+1+Math.round(heat*2)),cap:Math.min(24,5*n+2)};
 }
@@ -32,7 +35,8 @@ export function patrols(run){
  const paths=state.exploration.patrols;
  const zombies=[];
  state.units=state.units.filter(u=>{
-  if(u.owner!==1)return true;
+  if(u.owner!==1||u.eventKind&&u.chassis.aiPolicy!=='shambler')return true;
+  if(u.eventKind){zombies.push(u);return true;}
   if(!u.attack&&u.focus==null&&!heroes.some(h=>distance(u,h)<2100)){delete paths[u.id];return false;}
   zombies.push(u);choosePatrol(run,u,heroes);return true;
  });

@@ -1,10 +1,10 @@
 import {recordLoot} from './loot-events.js?v=loot1';
-import {furnish,fillSmall,refillSides} from './furniture.js?v=story1';
-import {heatCycle,sources,heatAt} from './heat.js?v=story1';
-import {randomStream,W} from './world.js?v=story1';
-import {deploy} from './travel.js?v=story1';
+import {furnish,fillSmall,refillSides} from './furniture.js?v=events1';
+import {heatCycle,sources,heatAt} from './heat.js?v=events1';
+import {randomStream,W} from './world.js?v=events1';
+import {deploy} from './travel.js?v=events1';
 
-import {searchSites,searchLot} from "./story-sites.js?v=story1";
+import {searchSites,searchLot} from "./story-sites.js?v=events1";
 
 const key='rabble.expedition.crowns.v1';
 const relics=['Sunstone seal','Ivory rook','Amber scarab','Silver astrolabe','Gilded locket','Glass rose','Moon dial','Jade fox','Royal signet'];

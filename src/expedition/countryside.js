@@ -1,11 +1,11 @@
-import {drawRuin} from './ruins.js?v=story1';
+import {drawRuin} from './ruins.js?v=events1';
 import {drawContainers} from "./props.js?v=loot1";
 import {drawLootDrops} from './loot-visual.js?v=loot1';
-import {scale} from './travel.js?v=story1';
-import {X,Y,paint} from './map.js?v=story1';
-import {W,H,mapWidth,mapHeight,randomStream,open} from './world.js?v=story1';
+import {scale} from './travel.js?v=events1';
+import {X,Y,paint} from './map.js?v=events1';
+import {W,H,mapWidth,mapHeight,randomStream,open} from './world.js?v=events1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=story1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=events1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;

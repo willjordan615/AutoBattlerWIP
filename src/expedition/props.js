@@ -1,5 +1,5 @@
-import {scale} from './travel.js?v=story1';
-import {containers} from './furniture.js?v=story1';
+import {scale} from './travel.js?v=events1';
+import {containers} from './furniture.js?v=events1';
 
 export function drawContainers(g,main,time,drawChest){
  for(const c of containers(main)){

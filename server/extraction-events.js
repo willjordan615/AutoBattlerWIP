@@ -1,0 +1,165 @@
+// Seeded world-clock events. Combat and movement are still the shared engine;
+// presentation gets only landmark rumors, never a hidden actor's coordinates.
+import {initializeUnit} from '../src/engine/round.js';
+import {makeChassis,distance,rng} from '../src/simulation.js';
+import {deploy} from '../src/expedition/travel.js';
+import {W,open,col,row} from '../src/expedition/world.js';
+import {spotted} from '../src/expedition/cover.js';
+import {classifySpawn} from './extraction-spawning.js';
+import {sound} from './extraction-presence.js';
+
+export const guardianTypes={
+ warden:{type:'bruiser',body:'skeletal',mods:{hp:4,damage:2,whirlwind:1,hook:1,steadfast:1},passives:['anchor'],reward:100},
+ oracle:{type:'ranged',body:'withered',mods:{hp:5,damage:1,quake:1,dodge:1,range:2},passives:[],reward:100}
+};
+const duration=5400;
+export const dusk=time=>Math.max(0,Math.min(1,(time-4800)/600));
+export function eventPlan(seed,world,cycle){
+ const random=rng(seed^0x6e7a51ce),plan=[];
+ for(let shift=0;shift<9;shift++){
+  const base=shift*600,primary=cycle[shift].id,secondary=cycle[(shift+1)%cycle.length].id;
+  const stash=world.stashes[Math.floor(random()*world.stashes.length)];
+  const settlements=world.rooms.filter(s=>s.sprite===4&&s.id!==primary&&s.id!==secondary);
+  const settlement=(settlements.length?settlements:world.rooms)[Math.floor(random()*(settlements.length||world.rooms.length))].id;
+  const start=20+Math.floor(random()*30),carrier=170+Math.floor(random()*65),bell=330+Math.floor(random()*55),cache=80+Math.floor(random()*70);
+  for(const [kind,site,from,to] of [[shift%2?'oracle':'warden',primary,start,510],['carrier',secondary,carrier,carrier+130],['bell',settlement,bell,bell+65],['cache',stash.id,cache,cache+100]]){
+   plan.push({key:shift+'-'+kind,kind,site,start:base+from,end:Math.min(duration,base+to)});
+  }
+ }
+ return plan;
+}
+export function createEvents(seed,world,cycle){
+ return {plan:eventPlan(seed,world,cycle),used:new Set(),completed:new Set(),actors:new Map(),migrants:new Set(),bell:null};
+}
+const alive=u=>u.hp>0;
+const isGuard=kind=>Object.hasOwn(guardianTypes,kind);
+const heroes=r=>r.state.units.filter(u=>u.owner!==1&&alive(u));
+const nearby=(people,p,radius)=>people.some(h=>distance(h,p)<radius);
+const active=(e,t)=>t>=e.start&&t<e.end;
+export const eventFrame=r=>r.dynamic.plan.filter(e=>active(e,r.clock)&&!r.dynamic.completed.has(e.key))
+ .map(({kind,site,end})=>({kind,site,end}));
+function safePosition(r,e,people){
+ const target=deploy(e.site),room=deploy(e.site-W);
+ // Prefer an unseen building, then nearby walkable ground, never materialize in sight.
+ const options=[room];
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8;
+  options.push({x:target.x+Math.cos(a)*430,y:target.y+Math.sin(a)*430});
+ }
+ for(const p of options){
+  const safe=classifySpawn(r,p,people,r.state.units);
+  if(safe)return {...p,...safe};
+ }
+ return null;
+}
+function addActor(r,e,people){
+ const guard=isGuard(e.kind),spec=guardianTypes[e.kind],home=deploy(e.site);
+ if(!nearby(people,home,2200))return;
+ if([...r.dynamic.actors.values()].some(a=>isGuard(a.kind)===guard))return;
+ if(!guard&&r.state.units.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler').length>=36)return;
+ const pos=safePosition(r,e,people);
+ if(!pos)return;
+ const c=makeChassis(guard?spec.type:'rogue');
+ if(guard){Object.assign(c.mods,spec.mods);c.passives=[...spec.passives];}
+ else {c.aiPolicy='shambler';Object.assign(c.mods,{hp:-1,damage:-6,speed:-2.4,rate:-2});}
+ const unit=initializeUnit(c,1,r.nextId++,1,pos,r.arena,rng(r.seed^Math.imul(e.start,0x85ebca6b)));
+ unit.bodyModOverride=guard?spec.body:'skeletal';unit.eventKind=e.kind;
+ unit.awarenessDistance=guard?520:300;
+ // Reuse animated game bodies with distinctive original crest/portrait art.
+ if(guard)unit.menuOutfitOverride=e.kind==='warden'?{head:'head-01',armor:'armor-01',outer:''}:{head:'head-03',armor:'armor-12',outer:''};
+ const route=[guard?deploy(e.site-W):home];
+ if(!guard){
+  const target=r.world.stashes.map(s=>deploy(s.id)).filter(p=>distance(home,p)<2800).sort((a,b)=>distance(a,home)-distance(b,home))[0];
+  if(target)route.push(target);
+  else {
+   const choices=[e.site-2,e.site+2,e.site-2*W,e.site+2*W].filter(id=>open(r.world,id)&&Math.abs(col(id)-col(e.site))<=2&&Math.abs(row(id)-row(e.site))<=2);
+   if(choices.length)route.push(deploy(choices[0]));
+  }
+ }
+ r.state.units.push(unit);r.dynamic.actors.set(unit.id,{...e,home,route,way:0,exit:guard?null:pos.exit});
+ r.dynamic.used.add(e.key);
+}
+function clearMarch(r,id){
+ delete r.state.exploration.patrols[id];delete r.state.exploration.goals[id];
+}
+function removeActor(r,u){
+ r.state.units=r.state.units.filter(a=>a!==u);
+ r.state.projectiles=r.state.projectiles.filter(p=>p.source?.id!==u.id);
+ clearMarch(r,u.id);r.dynamic.actors.delete(u.id);
+}
+export function idleEvents(r){
+ // An empty world clears actors without reissuing the same reward on rejoin.
+ for(const [id,e] of r.dynamic.actors){r.dynamic.completed.add(e.key);clearMarch(r,id);}
+ r.dynamic.actors.clear();r.dynamic.migrants.clear();r.dynamic.bell=null;
+}
+function cacheEvent(r,e){
+ const c=r.stock.caches.get(e.site);
+ if(!c||c.refillAt!=null)return;
+ if(!r.dynamic.used.has(e.key)){
+  c.items.push({kind:'relic',name:'Gilded locket',value:80,eventKey:e.key});
+  r.dynamic.used.add(e.key);
+ }
+}
+function bellEvent(r,e,people){
+ const bell=deploy(e.site),d=r.dynamic;
+ if(!nearby(people,bell,2000))return;
+ if(d.bell!==e.key){d.migrants.clear();d.bell=e.key;}
+ if(!d.used.has(e.key)){sound(r,bell,'bell');d.used.add(e.key);}
+ if(Math.floor(r.clock)%5===0)sound(r,bell,'bell');
+ const candidates=r.state.units.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler'&&!u.eventKind&&alive(u)&&!u.attack&&u.focus==null&&distance(u,bell)<1800&&distance(u,bell)>100)
+  .sort((a,b)=>distance(a,bell)-distance(b,bell)||a.id-b.id);
+ for(const u of candidates){
+  if(d.migrants.size>=6)break;
+  d.migrants.add(u.id);
+ }
+ for(const u of candidates)if(d.migrants.has(u.id))r.state.exploration.patrols[u.id]=bell;
+}
+export function updateEvents(r){
+ const d=r.dynamic,people=heroes(r),now=r.clock;
+ // Expire only unclaimed temporary stock. Collected items are ordinary loot.
+ for(const e of d.plan)if(e.kind==='cache'&&d.used.has(e.key)&&!d.completed.has(e.key)){
+  const c=r.stock.caches.get(e.site);
+  if(now>=e.end){c.items=c.items.filter(i=>i.eventKey!==e.key);d.completed.add(e.key);}
+  else if(!c.items.some(i=>i.eventKey===e.key))d.completed.add(e.key);
+ }
+ for(const [id,e] of d.actors){
+  const u=r.state.units.find(a=>a.id===id);
+  if(!u){d.actors.delete(id);d.completed.add(e.key);clearMarch(r,id);continue;}
+  if(now>=e.end&&!u.attack&&u.focus==null&&!spotted(r.arena,people,u)){
+   removeActor(r,u);d.completed.add(e.key);
+  }
+ }
+ const bell=d.plan.find(e=>e.kind==='bell'&&active(e,now));
+ if(!bell&&d.bell){for(const id of d.migrants)clearMarch(r,id);d.migrants.clear();d.bell=null;}
+ // Event enemies drop a single shared physical reward. Unclaimed event loot expires.
+ for(let i=r.stock.drops.length-1;i>=0;i--)if(r.stock.drops[i].eventUntil!=null&&r.stock.drops[i].eventUntil<=now)r.stock.drops.splice(i,1);
+ for(const e of d.plan){
+  if(!active(e,now)||d.completed.has(e.key))continue;
+  if(e.kind==='cache')cacheEvent(r,e);
+  else if(e.kind==='bell')bellEvent(r,e,people);
+  else if(!d.used.has(e.key))addActor(r,e,people);
+ }
+}
+export function eventGoals(r){
+ for(const [id,e] of r.dynamic.actors){
+  const u=r.state.units.find(a=>a.id===id);
+  if(!u||u.hp<=0)continue;
+  if(e.exit&&distance(u,e.exit)<40)e.exit=null;
+  let point=e.exit??e.route[e.way];
+  if(!e.exit&&!isGuard(e.kind)&&e.route.length>1&&distance(u,point)<45){
+   e.way=(e.way+1)%e.route.length;point=e.route[e.way];
+  }
+  if(isGuard(e.kind))r.state.exploration.goals[id]=point;
+  else r.state.exploration.patrols[id]=point;
+ }
+}
+export function eventDeaths(r,dead){
+ for(const u of dead){
+  const e=r.dynamic.actors.get(u.id);
+  if(!e)continue;
+  r.dynamic.actors.delete(u.id);r.dynamic.completed.add(e.key);clearMarch(r,u.id);
+  const value=isGuard(e.kind)?guardianTypes[e.kind].reward:85;
+  r.stock.drops.push({x:u.x,y:u.y,value,items:[{name:e.kind==='oracle'?'Moon dial':e.kind==='warden'?'Royal signet':'Silver astrolabe',kind:'relic',value}],
+   ready:r.state.time+1,eventUntil:r.clock+120});
+ }
+}

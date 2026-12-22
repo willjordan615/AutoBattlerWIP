@@ -1,0 +1,54 @@
+import {X,Y} from './map.js?v=events1';
+import {scale} from './travel.js?v=events1';
+export const encounterNames={warden:'Iron Warden',oracle:'Mire Oracle',carrier:'Treasure bearer',bell:'Settlement bell',cache:'Rare cache'};
+const eventColors={warden:'#ffb775',oracle:'#c3afff',carrier:'#f8d25c',bell:'#a5e6ec',cache:'#f8d25c'};
+let image;
+const kinds=Object.keys(encounterNames);
+function atlas(){
+ if(!image&&typeof Image==='function'){image=new Image();image.src=new URL('../../assets/art/arena-skins/expedition/events.webp?v=events1',import.meta.url).href;}
+ return image;
+}
+export function prepareEventArt(){
+ const a=atlas();
+ return a?.decode?.().catch(()=>{});
+}
+function emblem(g,kind,x,y,size){
+ const a=atlas(),i=kinds.indexOf(kind);
+ if(a?.complete&&a.naturalWidth&&i>=0){g.drawImage(a,i*64,0,64,64,x-size/2,y-size/2,size,size);return;}
+ g.fillStyle=eventColors[kind];g.strokeStyle='#392519';g.lineWidth=Math.max(1,size*.09);
+ g.beginPath();g.arc(x,y,size*.36,0,7);g.fill();g.stroke();
+ const mark={warden:'W',oracle:'O',carrier:'$',bell:'!',cache:'+'}[kind];
+ g.font='bold '+size*.5+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#392519';g.fillText(mark,x,y);
+}
+// Landmarks are public rumors, not live positions of concealed enemies.
+export function eventMap(g,events,frame){
+ if(!events.length)return;
+ g.save();g.translate(frame.x,frame.y);g.scale(frame.zoom,frame.zoom);
+ for(const e of events){
+  const x=X(e.site),y=Y(e.site);
+  g.strokeStyle=eventColors[e.kind];g.lineWidth=4;g.beginPath();g.arc(x,y,23,0,7);g.stroke();
+  emblem(g,e.kind,x,y-24,46);
+ }
+ g.restore();
+}
+export function eventAt(events,p){
+ return events.find(e=>Math.hypot(p.x-X(e.site),p.y-(Y(e.site)-24))<30);
+}
+export function eventContacts(g,view,units){
+ const {left,top,z,width,height}=view;
+ g.save();g.setTransform(1,0,0,1,0,0);
+ const size=Math.max(19,Math.min(30,z*3.5));
+ for(const u of units){
+  if(!u.eventKind||u.hp<=0)continue;
+  const x=(u.x/scale-left)*z,y=(u.y/scale-top)*z-40;
+  if(x<0||x>width||y<-20||y>height)continue;
+  const fraction=Math.max(0,Math.min(1,u.hp/u.maxHp)),bar=44;
+  emblem(g,u.eventKind,x-size*.5-25,y,size);
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 17px system-ui';
+  g.lineWidth=4;g.strokeStyle='#281809';g.fillStyle=eventColors[u.eventKind];
+  const name=encounterNames[u.eventKind];g.strokeText(name,x+5,y);g.fillText(name,x+5,y);
+  g.fillStyle='#35211b';g.fillRect(x-bar/2,y+11,bar,5);
+  g.fillStyle=eventColors[u.eventKind];g.fillRect(x-bar/2+1,y+12,(bar-2)*fraction,3);
+ }
+ g.restore();
+}

@@ -1,7 +1,7 @@
 // Small, outlined tabletop scenery drawn with the existing canvas and scale.
 // No additional background surface, animation loop or per-actor cache.
 const atlas=typeof Image==='function'?new Image():null;
-if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=story1';
+if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=events1';
 export function drawStoryProp(g,kind,x,y,size){
  if(atlas?.complete&&atlas.naturalWidth===288){
   const i=['camp','cart','barricade'].indexOf(kind),s=size/82;
@@ -82,7 +82,7 @@ export function drawStoryCues(g,view,actors,sounds,scale){
    const x=Math.max(12,Math.min(width-12,cx+44*Math.cos(a)));
    const y=Math.max(12,Math.min(height-12,cy+44*Math.sin(a)));
    g.save();g.translate(x,y);g.rotate(a);
-   g.fillStyle=kind==='combat'?'#ffa85c':'#fff0a6';g.strokeStyle='#342316';g.lineWidth=1.5;
+   g.fillStyle=kind==='combat'?'#ffa85c':kind==='bell'?'#a5e6ec':'#fff0a6';g.strokeStyle='#342316';g.lineWidth=1.5;
    g.beginPath();g.moveTo(7,0);g.lineTo(-5,-5);g.lineTo(-2,0);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();g.restore();
   }
  }

@@ -1,4 +1,4 @@
-import {scale} from './travel.js?v=story1';
+import {scale} from './travel.js?v=events1';
 import {lootCursor} from './loot-events.js?v=loot1';
 
 // Atlas order matches scripts/art/extraction-loot.py. One image, no per-item cache.
