@@ -1,4 +1,4 @@
-import {tick,STEP,rng,distance,makeChassis} from '../src/simulation.js?v=engine-360-r16';
+import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape,deploy} from '../src/expedition/travel.js';
 import {encounter} from '../src/expedition/undead.js';
@@ -28,15 +28,20 @@ export function leave(r,key){
 }
 export function join(r,key,c){
  if(r.parties.has(key))return r.parties.get(key);
- const owner=[0,2,3,4].find(i=>![...r.parties.values()].some(p=>!p.done&&p.owner===i));
- if(owner==null)throw Error('Map full. Try again shortly.');
- const starts=r.world.sites.filter(s=>s.kind==='start');
- let site=starts.find(s=>s.id===c.goal);
+ const site=r.world.sites.find(s=>s.kind==='start'&&s.id===c.goal);
  if(!site)throw Error('Choose a blue watch post.');
- const free=s=>!r.state.units.some(u=>u.owner!==1&&distance(u,deploy(s.id))<800);
- if(!free(site))site=starts.find(free);
- if(!site)throw Error('All watch posts are occupied.');
+ const taken=new Set([1]); // Undead
+ for(const p of r.parties.values())if(!p.done)taken.add(p.owner);
+ let owner=0;
+ while(taken.has(owner))owner++;
  const pos=deploy(site.id);
+ // Spread simultaneous arrivals within the selected 400-unit watch post.
+ const nearby=r.state.units.filter(u=>Math.abs(u.x-pos.x)<200&&Math.abs(u.y-pos.y)<200).length;
+ if(nearby){
+  const angle=r.nextId*2.399963229728653;
+  pos.x+=100*Math.cos(angle);
+  pos.y+=150*Math.sin(angle);
+ }
  const types=Array.isArray(c.types)&&c.types.length&&c.types.length<=3&&c.types.every(t=>['bruiser','rogue','ranged'].includes(t))?c.types:['bruiser','rogue','ranged'];
  const startsAt=types.map((_,i)=>({x:pos.x+(i-(types.length-1)/2)*64,y:pos.y}));
  const template=createMenuEncounter(types.map(t=>makeChassis(t)),r.seed+owner,null,{arena:r.arena,starts:startsAt});

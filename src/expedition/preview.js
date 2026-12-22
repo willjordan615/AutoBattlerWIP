@@ -74,7 +74,22 @@ canvas.oncontextrestored=()=>{
  fitField();needsReset=true;zoom.value=0;controls();draw();
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
-let sheet,paintedShift;
+let sheet,paintedShift,occupied=[];
+function markOccupied(){
+ g.save();
+ g.translate(sheet.x,sheet.y);
+ g.scale(ground.width/720,ground.height/960);
+ g.textAlign='center';g.font='bold 24px sans-serif';
+ for(const id of occupied){
+  const x=X(id),y=Y(id),tx=Math.max(82,Math.min(638,x));
+  g.beginPath();g.roundRect(x-43,y-75,86,89,15);
+  g.strokeStyle='#400e10';g.lineWidth=9;g.stroke();
+  g.strokeStyle='#ff443e';g.lineWidth=5;g.stroke();
+  g.fillStyle='#921c21';g.fillRect(tx-72,y+38,144,32);
+  g.fillStyle='#fff';g.fillText('Occupied',tx,y+62);
+ }
+ g.restore();
+}
 function showMap(){
  const time=battle?.state.time??mapTime;
  if(paintedShift!==Math.floor(time/shiftSeconds)){
@@ -87,6 +102,7 @@ function showMap(){
  g.fillStyle='#26190f';
  g.fillRect(0,0,canvas.width,canvas.height);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+ if(!battle&&occupied.length)markOccupied();
 }
 function fitField(){
  const b=canvas.getBoundingClientRect();
@@ -220,7 +236,11 @@ function receive(d){
   if(expired)say('Map rotated. Choose a new watch post.');
  }
  if(!d.active){
+  const next=d.occupied??[];
+  const changed=next.join()!==occupied.join();
+  occupied=next;
   if(battle)reset();
+  if(changed)draw();
   $('pace').textContent='Live';
   if(paintedShift!==Math.floor(mapTime/shiftSeconds)){roomLabels(mapTime);draw();}
   return;
