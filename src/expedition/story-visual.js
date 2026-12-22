@@ -40,7 +40,7 @@ const colors={track:'#59492e',plant:'#c6a34d',corpse:'#646458',debris:'#8d5931'}
 function footprints(g){
  g.fillStyle=colors.track;
  for(const [x,y] of [[-.7,-.7],[.5,.65]]){
-  g.beginPath();g.ellipse(x,y,.36,.67,.22,0,7);g.fill();
+  g.beginPath();g.ellipse(x,y,.36,.67,0,0,7);g.fill();
  }
 }
 let track;
@@ -68,6 +68,7 @@ export function drawClues(g,marks,visible,scale){
    g.beginPath();g.ellipse(0,0,2.6,1.2,0,0,7);g.fill();g.stroke();
    g.beginPath();g.arc(-1.9,-.6,.85,0,7);g.fillStyle='#b7ad96';g.fill();g.stroke();
   }else if(m.kind==='track'){
+   if(m.angle)g.rotate(m.angle);
    drawTrack(g);
   }else if(m.kind==='plant'){
    g.strokeStyle='#d6b55b';g.lineWidth=.35;

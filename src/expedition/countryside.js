@@ -4,10 +4,10 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=paint1";
 import {drawLootDrops} from './loot-visual.js?v=rooms1';
 import {scale} from './travel.js?v=rooms1';
-import {X,Y,paint} from './map.js?v=smooth1';
+import {X,Y,paint} from './map.js?v=travel1';
 import {W,mapWidth} from './world.js?v=rooms1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=smooth1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=travel1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
@@ -32,6 +32,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
   g.strokeStyle='#fff1a7';g.lineWidth=.34;g.beginPath();g.arc(X(goal),Y(goal),5,0,7);g.stroke();
  }
  drawClues(g,country.clues??[],visible,scale);
+ if(country.tracks?.length)drawClues(g,country.tracks,visible,scale);
  const layers=country.scenery.filter(p=>visible(p,36));
  country.roofs.length=0;country.detail=art;
  for(const p of layers.sort((a,b)=>a.y-b.y)){

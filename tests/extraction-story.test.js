@@ -57,13 +57,15 @@ function scene(){
   stock:{lootFeed:{serial:0,events:[]}},noise:new Map(),state:{time:0,units:[]}};
 }
 test('tracks are delayed historical samples; concealed or distant marks are not sent; all clues decay',()=>{
- const r=scene(),eye={x:100,y:200,hp:100},u={id:90,x:200,y:200,hp:100};
+ const r=scene(),eye={x:100,y:200,hp:100},u={partyId:'mine',id:90,x:200,y:200,hp:100};
  r.state.units=[u];updateClues(r);
  r.state.time=1;u.x=400;updateClues(r);
  assert.deepEqual(clueFrame(r,[eye]),[]);
  r.state.time=3;
  const marks=clueFrame(r,[eye]);assert.equal(marks.length,1);assert.equal(marks[0].x,200);
- assert.deepEqual(Object.keys(marks[0]).sort(),['kind','life','x','y']);
+ assert.deepEqual(Object.keys(marks[0]).sort(),['angle','kind','life','x','y']);
+ assert.equal(marks[0].angle,Math.PI/2);
+ assert.deepEqual(clueFrame(r,[{...eye,partyId:'mine'}]),[]);
  assert.notEqual(marks[0].x,u.x);assert.deepEqual(clueFrame(r,[{...eye,x:1800}]),[]);
  r.arena.obstacles=[{x:140,y:0,w:20,h:500}];assert.deepEqual(clueFrame(r,[eye]),[]);
  r.arena.obstacles=[];r.state.time=1+clueLife.track;assert.deepEqual(clueFrame(r,[eye]),[]);

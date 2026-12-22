@@ -146,11 +146,13 @@ export function perceivedOpponents(state,u,index=null){
 // Pace only ordinary travel. Each fighter keeps its own route and may
 // leave the march for combat, recovery, terrain or a separate scout order.
 function travelSpeed(state,u,goal,speed){
- const {march,goals,partyOwner}=state.exploration;
+ const {goals,marches}=state.exploration;
+ const group=marches?.get(u.owner);
+ const march=group?.march??state.exploration.march,partyOwner=group?u.owner:state.exploration.partyOwner;
  if(!march||u.owner!==partyOwner||distance(goal,march)>70)return speed;
  let slowest=speed,lead=0;
  const remaining=distance(u,goal);
- for(const a of state.units){
+ for(const a of group?.team??state.units){
   if(a===u||a.hp<=0||a.owner!==partyOwner)continue;
   const dest=goals[a.id];
   if(!dest||distance(dest,march)>70)continue;
@@ -158,7 +160,7 @@ function travelSpeed(state,u,goal,speed){
   lead=Math.max(lead,distance(a,dest)-remaining);
  }
  // Ease off progressively. Keep moving even on opposite sides of a wall.
- return Math.min(speed,slowest*.8* Math.max(.12,1-Math.max(0,lead-24)/120));
+ return Math.min(speed,slowest*(group?1:.8)* Math.max(.12,1-Math.max(0,lead-24)/120));
 }
 export function exploreWithoutTarget(state,u,st,dt){
  if(!state.exploration)return;

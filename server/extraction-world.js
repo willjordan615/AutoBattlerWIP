@@ -79,8 +79,11 @@ export function advance(r,clock,dt=STEP){
   updateEvents(r);
  }
  s.exploration.goals={};
+ s.exploration.marches=new Map();
  for(const p of active){
   prepare(p);
+  const {march}=p.state.exploration;
+  if(march&&["Rally","Regroup","Investigate"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team});
   Object.assign(s.exploration.goals,p.state.exploration.goals);
  }
  eventGoals(r);

@@ -22,3 +22,10 @@ export function mapFrame(width,height,hudBottom,footerTop,railLeft){
 export function mapPoint(frame,x,y){
  return {x:(x-frame.x)/frame.zoom,y:(y-frame.y)/frame.zoom};
 }
+
+// Zero selects the separate tactical map. Reserve live zoom for following a party.
+export const squadZoom=58;
+export function travelZoom(fit,slider){
+ const t=Math.min(100,Math.max(1,slider));
+ return Math.max(fit,t<=squadZoom ? .32+.68*(t-1)/(squadZoom-1):1+.9*((t-squadZoom)/(100-squadZoom)));
+}

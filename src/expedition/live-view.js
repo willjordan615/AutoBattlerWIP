@@ -1,3 +1,4 @@
+import {createTracks} from './tracks.js?v=travel1';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
@@ -11,12 +12,12 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=rooms1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=smooth1';
+import {renderCountry} from './countryside.js?v=travel1';
 import {scale} from './travel.js?v=rooms1';
 
-import {drawStoryCues} from "./story-visual.js?v=smooth1";
+import {drawStoryCues} from "./story-visual.js?v=travel1";
 
-import {eventContacts} from "./event-visual.js?v=smooth1";
+import {eventContacts} from "./event-visual.js?v=travel1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
@@ -27,13 +28,15 @@ export function createLiveView(ctx){
  const motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const appearance=u=>illustrated?(standees.projectileAppearance(u)??5):0;
  const animate=!settings.reducedMotion&&profile.qualityFps>20;
- const reveal=createContactReveal(),gate=createFrameGate();
+ const tracks=createTracks(),reveal=createContactReveal(),gate=createFrameGate();
  let effects=[],previous,visual;
  function reset(b){
+  tracks.clear();
   standees.setAppearanceSeed(b.seed);motion.reset();particles.clear();
   effects=[];previous=null;visual=motion.decorate(b.state);reveal.observe(b.state.units,performance.now(),true);
  }
  function capture(state,dead,baseline=false){
+  if(baseline)tracks.clear();
   reveal.observe(state.units,performance.now(),baseline);
   previous=priorFrame(visual,state,baseline);visual=motion.decorate(state);
   effects=effects.filter(e=>state.time-e.born<e.duration);
@@ -60,6 +63,7 @@ export function createLiveView(ctx){
   // standee renderer, roof selection, or the reveal mask.
   const movers=settings.reducedMotion?[]:sampled.units.filter(u=>u.hp>0&&(u.move?.x||u.move?.y))
    .map(u=>({x:u.x/scale,y:u.y/scale,phase:(u.poseTime??sampled.time)*9+u.id*2.4}));
+  country.tracks=tracks.sample(units,sampled.time);
   const battle=presentationBattle(sampled,units);
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
