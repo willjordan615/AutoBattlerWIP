@@ -9,7 +9,7 @@ import {stats,makeChassis} from '../src/simulation.js';
 
 const w=generateWorld(617);
 function setup(room){
- const b=encounter(landscape(w),deploy(room.id),617,{getItem:()=>JSON.stringify(['rogue','bruiser'].map(makeChassis))});
+ const b=encounter(landscape(w),deploy(room.plan.doors[0].id),617,{getItem:()=>JSON.stringify(['rogue','bruiser'].map(makeChassis))});
  b.nextGroup=Infinity;
  return b;
 }

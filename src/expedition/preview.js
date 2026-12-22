@@ -1,31 +1,32 @@
+import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
-import {createLootVisual} from './loot-visual.js?v=loot1';
+import {createLootVisual} from './loot-visual.js?v=rooms1';
 import {installDial} from './dial.js?v=diplomacy1';
-import {nearestOpen} from './orders.js?v=risk1';
-import {applySnapshot,connectWorld} from './shared.js?v=risk1';
-import {stocked} from './furniture.js?v=risk1';
-import {drawRelics} from './relics.js?v=risk1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=risk1';
-import {paintHeat} from './heat-overlay.js?v=risk1';
-import {gateLabel,fighterGate} from './exit-feedback.js?v=risk1';
-import {pack} from './loot.js?v=risk1';
-import {showLoot} from './loot-panel.js?v=risk1';
-import {searchSites} from "./story-sites.js?v=risk1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=terrain1";
-import {createBellCue} from "./event-bell.js?v=risk1";
+import {nearestOpen} from './orders.js?v=rooms1';
+import {applySnapshot,connectWorld} from './shared.js?v=rooms1';
+import {stocked} from './furniture.js?v=rooms1';
+import {drawRelics} from './relics.js?v=rooms1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=rooms1';
+import {paintHeat} from './heat-overlay.js?v=rooms1';
+import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
+import {pack} from './loot.js?v=rooms1';
+import {showLoot} from './loot-panel.js?v=rooms1';
+import {searchSites} from "./story-sites.js?v=rooms1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=rooms1";
+import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=risk1';
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=rooms1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
-import {prepareOcclusion} from './occlusion.js?v=terrain1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=risk1';
-import {paint,X,Y,watchPostAt} from './map.js?v=terrain1';
-import {scale,landscape,deploy} from './travel.js?v=risk1';
-import {prepareCountry} from './countryside.js?v=terrain1';
-import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter} from './undead.js?v=risk1';
-import {createLiveView} from './live-view.js?v=terrain1';
+import {prepareOcclusion} from './occlusion.js?v=rooms1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=rooms1';
+import {paint,X,Y,watchPostAt} from './map.js?v=rooms1';
+import {scale,landscape,deploy} from './travel.js?v=rooms1';
+import {prepareCountry} from './countryside.js?v=rooms1';
+import {concealed,spotted} from './cover.js?v=rooms1';
+import {encounter} from './undead.js?v=rooms1';
+import {createLiveView} from './live-view.js?v=rooms1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -186,7 +187,7 @@ function dialContext(cx,cy){
  const p=atMap()||!liveView?mapPoint(sheet,px,py):
   {x:liveView.left+px/liveView.z,y:liveView.top+py/liveView.z};
  const point={x:p.x*scale,y:p.y*scale};
- const site=searchSites(world).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||distance(point,deploy(s.id))<260);
+ const site=searchSites(world).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||entrances(s).some(id=>distance(point,deploy(id))<260));
  const goal=nearestOpen(world,point);
  const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
  const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
@@ -210,7 +211,7 @@ function command(key,target){
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
 }
 function doorway(){
- return battle&&!order&&searchSites(world).find(r=>living().some(u=>distance(u,deploy(r.id))<100));
+ return battle&&!order&&searchSites(world).find(r=>living().some(u=>entrances(r).some(id=>distance(u,deploy(id))<225)));
 }
 function controls(){
  const tool=$('orderTool'),hide=!battle||!!finished;
@@ -235,7 +236,8 @@ function reset(){
 function issue(id){
  if(!world||finished)return;
  if(!battle)return send('Join',{goal:id,stance:$('stance').textContent});
- send('Queue',{goal:id});
+ const site=world.rooms.find(s=>s.id===id);
+ send('Queue',{goal:site?.plan.doors[0].id??id});
 }
 function frame(now){
  if(!battle||finished)return;

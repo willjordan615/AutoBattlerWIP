@@ -1,7 +1,8 @@
-import {drawRuin} from './ruins.js?v=terrain1';
-import {paintTerrain} from './terrain-art.js?v=terrain1';
-import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=risk1';
-import {drawStoryProp} from "./story-visual.js?v=risk1";
+import {drawBuilding} from './building-art.js?v=rooms1';
+import {drawRuin} from './ruins.js?v=rooms1';
+import {paintTerrain} from './terrain-art.js?v=rooms1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=rooms1';
+import {drawStoryProp} from "./story-visual.js?v=rooms1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
@@ -32,17 +33,19 @@ export function paint(g,w,art,baseOnly=false,joining=false){
  for(const s of w.stashes){
   oval(X(s.id),Y(s.id),7,5,'#4e3826');oval(X(s.id),Y(s.id),5,3,'#e0bd76');
  }
- for(const s of w.cottages){
-  const x=X(s.id),y=Y(s.id);
-  stamp(s.sprite,x,y,42);
-  oval(x,y,9,5,'#503527');oval(x,y,7,3,'#ffce54');
+ for(const s of w.rooms){
+  const size=s.kind==='house'?34:52;
+  g.save();g.translate(X(s.plan.lot),Y(s.plan.lot));
+  g.scale(size*sx/400,size*sy/400);drawBuilding(g,s.plan,false);g.restore();
  }
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);
   if(s.kind==='ruin'){drawRuin(g,x,y,62);continue;}
+  if(!s.plan){
   oval(x,y,36,13,'#503527');oval(x,y,32,10,s.kind==='exit'?'#33c2b2':s.kind==='start'?'#7cb2e8':'#ffce54');
+  }
   const post=s.kind==='start';
-  stamp(s.sprite,x,y,post?96:80);
+  if(!s.plan)stamp(s.sprite,x,y,post?96:80);
   if(joining&&!post)continue;
   g.font=post?'bold 35px system-ui':'bold 27px Georgia,serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=7;
   const tx=Math.max(110,Math.min(mapWidth-110,x));

@@ -1,5 +1,5 @@
-import {containers} from './furniture.js?v=risk1';
-import {collect} from './loot.js?v=risk1';
+import {containers} from './furniture.js?v=rooms1';
+import {collect} from './loot.js?v=rooms1';
 
 export function cancelSweep(bag){
  bag.search=null;
@@ -42,7 +42,7 @@ export function sweep(bag,b,room){
   }
   if(!c.worker||!b.team.includes(c.worker))continue;
   const u=c.worker;
-  goals[u.id]={x,y:y+(c.slot?40:-40)};
+  goals[u.id]=c.stand??{x,y:y+(c.slot?40:-40)};
   const items=collect(bag,b,room,u,c);
   if(items){
    finds.push(...items);release(c);

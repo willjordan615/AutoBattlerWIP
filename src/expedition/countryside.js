@@ -1,12 +1,13 @@
-import {drawRuin} from './ruins.js?v=terrain1';
-import {treeVariant,drawScenerySprite} from './woodland-art.js?v=terrain1';
-import {drawContainers} from "./props.js?v=loot1";
-import {drawLootDrops} from './loot-visual.js?v=loot1';
-import {scale} from './travel.js?v=risk1';
-import {X,Y,paint} from './map.js?v=terrain1';
-import {W,mapWidth} from './world.js?v=risk1';
+import {drawBuilding} from './building-art.js?v=rooms1';
+import {drawRuin} from './ruins.js?v=rooms1';
+import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
+import {drawContainers} from "./props.js?v=rooms1";
+import {drawLootDrops} from './loot-visual.js?v=rooms1';
+import {scale} from './travel.js?v=rooms1';
+import {X,Y,paint} from './map.js?v=rooms1';
+import {W,mapWidth} from './world.js?v=rooms1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=risk1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=rooms1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
@@ -16,7 +17,7 @@ export function prepareCountry(w,art,base){
  const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,story:p.story,size:p.size*12,variant:treeVariant(w.seed,p.id,p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
-  scenery.push({site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
+  scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
  return {base,density,scenery,fields:w.fields,roofs:[]};
 }
@@ -33,14 +34,14 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  drawClues(g,country.clues??[],visible,scale);
  const layers=country.scenery.filter(p=>visible(p,36));
  country.roofs.length=0;country.detail=art;
- if(room!=null){
-  const stone=country.scenery.find(p=>p.site===room).sprite>=6;
-  g.drawImage(country.harvest,stone?384:0,376,384,414,X(room)-13,Y(room)-34,26,26);
- }
  for(const p of layers.sort((a,b)=>a.y-b.y)){
   const {x,y,size}=p;
   g.save();g.translate(x,y);
-  if(room!=null&&p.site===room){g.restore();continue;}
+  if(p.plan){
+   g.scale(1/scale,1/scale);
+   drawBuilding(g,p.plan,p.site===room||actors.some(a=>Math.abs(a.x-x)<10&&Math.abs(a.y-y)<10));
+   g.restore();continue;
+  }
   if(p.story){drawStoryProp(g,p.story,0,0,size);g.restore();continue;}
   if(p.ruin){drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){

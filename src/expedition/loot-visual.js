@@ -1,5 +1,5 @@
-import {scale} from './travel.js?v=risk1';
-import {lootCursor} from './loot-events.js?v=loot1';
+import {scale} from './travel.js?v=rooms1';
+import {lootCursor} from './loot-events.js?v=rooms1';
 
 // Atlas order matches scripts/art/extraction-loot.py. One image, no per-item cache.
 const names=['Copper clasp','Bone comb','Tin cup','Brass key','Worn brooch','Quartz chip','Silver pin','Clay idol','Amber bead',

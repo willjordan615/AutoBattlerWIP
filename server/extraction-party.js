@@ -1,3 +1,4 @@
+import {entrances} from '../src/expedition/buildings.js';
 import {casualties,exitTick,finishRun} from './extraction-exit.js';
 import {diplomacy} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
@@ -14,7 +15,11 @@ import {updateRelics} from '../src/expedition/relics.js';
 import {searchSites,searchLot} from "../src/expedition/story-sites.js";
 
 const valid=(w,id)=>Number.isInteger(id)&&id>=0&&id<W*H&&open(w,id);
-const near=(p,id,r)=>p.team.some(u=>u.hp>0&&distance(u,deploy(id))<r);
+const nearDoor=(u,site)=>entrances(site).some(id=>distance(u,deploy(id))<245);
+function approach(p,site){
+ const cost=id=>Math.min(...p.team.map(u=>distance(u,deploy(id))));
+ return entrances(site).sort((a,b)=>cost(a)-cost(b))[0];
+}
 const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
 function stop(p){
  p.risk.channels.clear();cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
@@ -55,7 +60,8 @@ export function command(p,c){
   return;
  }
  if(c.action==='Investigate'&&valid(w,c.goal)){
-  p.queue=[];move(p,'Investigate',c.goal);return;
+  const site=searchSites(w).find(s=>s.id===c.goal);
+  p.queue=[];move(p,'Investigate',site?approach(p,site):c.goal);return;
  }
  if(c.action==='Stance'){
   if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=p.stance+' stance';}
@@ -79,12 +85,12 @@ export function command(p,c){
  }else if(c.action==='Hold'){
   p.queue=[];move(p,'Hold');
  }else if(c.action==='Loot'){
-  if(p.room){move(p,'Rally',p.room.id);return;}
+  if(p.room){p.queue=[];move(p,'Regroup',approach(p,p.room));return;}
   const site=searchSites(w).find(s=>s.id===c.goal);
   if(!site||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
-  if(near(p,site.id,245))enter(p,site);
-  else move(p,'Rally',site.id);
+  if(p.team.some(u=>nearDoor(u,site)))enter(p,site);
+  else move(p,'Rally',approach(p,site));
  }else if(c.action==='Recover'&&point){
   const drop=p.bag.drops.find(d=>distance(d,point)<5);
   if(!drop||p.order?.extract||p.directive==='Flee')return;
@@ -116,7 +122,7 @@ export function resolveParty(p,dead){
  if(p.room){
   const finds=sweep(bag,p,p.room);
   if(finds.length)p.message='Found '+finds.length+' items in '+p.room.name;
-  if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',p.room.id);
+  if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',approach(p,p.room));
   return;
  }
  const goals=p.state.exploration.goals;
@@ -124,17 +130,17 @@ export function resolveParty(p,dead){
   if(p.directive==='Flee'){move(p,'Hold');return;}
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
-   const site=searchSites(world).find(r=>r.id===p.order.goal);
+   const site=searchSites(world).find(r=>entrances(r).includes(p.order.goal));
    if(site&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
   }
   if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
  if(p.directive!=='Rally'||p.drop||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
- const room=searchSites(world).find(r=>stocked(bag.caches.get(r.id))&&near(p,r.id,245)&&
-  p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(r.id))<245));
+ const room=searchSites(world).find(r=>stocked(bag.caches.get(r.id))&&
+  p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&nearDoor(u,r)));
  if(room){
-  if(p.order&&p.order.goal!==room.id)p.queue.unshift(p.order);
+  if(p.order&&!entrances(room).includes(p.order.goal))p.queue.unshift(p.order);
   enter(p,room);
  }
 }

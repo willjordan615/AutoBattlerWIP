@@ -17,7 +17,7 @@ test('idle parties navigate to all four containers per room and split the work',
  for(const types of [['bruiser'],['rogue','bruiser','ranged']]){
   const bag=pack(w);
   for(const room of w.rooms){
-   const b=setup(room.id,types),main=bag.caches.get(room.id);
+   const b=setup(room.plan.doors[0].id,types),main=bag.caches.get(room.id);
    assignPoint(b,room.id-W);
    const expected=containers(main).flatMap(c=>c.items);
    assert(containers(main).every(c=>c.items.length>=2));

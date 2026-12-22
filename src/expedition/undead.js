@@ -1,11 +1,11 @@
-import {sources,heatAt} from './heat.js?v=risk1';
+import {sources,heatAt} from './heat.js?v=rooms1';
 // The menu owns the roster, spawning, combat tick, deaths and difficulty.
 // Supply only world positions and the engine's existing exploration goals.
 import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
-import {visible,sightRadius} from './cover.js?v=brush1';
-import {deploy} from './travel.js?v=risk1';
+import {visible,sightRadius} from './cover.js?v=rooms1';
+import {deploy} from './travel.js?v=rooms1';
 
 export function encounter(arena,origin,seed,storage,cycle){
  const saved=readMenuRun(storage);

@@ -1,4 +1,5 @@
-import {placeStories} from "./story-sites.js?v=risk1";
+import {buildRooms} from "./buildings.js?v=rooms1";
+import {placeStories} from "./story-sites.js?v=rooms1";
 export const W=54,H=72;
 export const mapWidth=W*20,mapHeight=H*20;
 export function randomStream(seed){
@@ -100,6 +101,7 @@ export function generateWorld(seed){
   const cottage={name,sprite:4,id:best.id+W,kind:'house'};
   world.cottages.push(cottage);world.rooms.push(cottage);
  }
+ buildRooms(world,W,open);
  world.fields=plantFields(world);
  placeStories(world,{W,H,open,randomStream,col,row});
  return world;

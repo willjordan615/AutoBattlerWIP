@@ -1,5 +1,5 @@
-import {X,Y} from './map.js?v=terrain1';
-import {scale} from './travel.js?v=risk1';
+import {X,Y} from './map.js?v=rooms1';
+import {scale} from './travel.js?v=rooms1';
 export const encounterNames={warden:'Iron Warden',oracle:'Mire Oracle',carrier:'Treasure bearer',bell:'Settlement bell',cache:'Rare cache'};
 const eventColors={warden:'#ffb775',oracle:'#c3afff',carrier:'#f8d25c',bell:'#a5e6ec',cache:'#f8d25c'};
 let image;

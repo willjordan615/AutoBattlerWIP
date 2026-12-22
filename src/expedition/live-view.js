@@ -9,14 +9,14 @@ import {createParticles,drawParticles2D} from '../browser/vfx-particles.js?v=202
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
-import {createContactReveal} from './contact-reveal.js?v=presence1';
-import {drawForeground} from './occlusion.js?v=terrain1';
-import {renderCountry} from './countryside.js?v=terrain1';
-import {scale} from './travel.js?v=risk1';
+import {createContactReveal} from './contact-reveal.js?v=rooms1';
+import {drawForeground} from './occlusion.js?v=rooms1';
+import {renderCountry} from './countryside.js?v=rooms1';
+import {scale} from './travel.js?v=rooms1';
 
-import {drawStoryCues} from "./story-visual.js?v=risk1";
+import {drawStoryCues} from "./story-visual.js?v=rooms1";
 
-import {eventContacts} from "./event-visual.js?v=terrain1";
+import {eventContacts} from "./event-visual.js?v=rooms1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
