@@ -14,12 +14,23 @@ import {command} from '../server/extraction-party.js';
 import {createStaticDelivery} from '../server/static-delivery.js';
 import {applySnapshot} from '../src/expedition/shared.js';
 import {pack} from '../src/expedition/loot.js';
+import {advertised,knownSites} from '../src/expedition/story-sites.js';
+import {drawStoryProp} from '../src/expedition/story-visual.js';
+import {markSearches} from '../src/expedition/map.js';
 
-test('seeded outdoor camps, carts and barricades reuse existing geometry and never rotate hotspot prizes',()=>{
+test('seeded discoveries and quiet scenes reuse existing geometry and never rotate hotspot prizes',()=>{
  for(let seed=0;seed<30;seed++){
   const r=createWorld(seed),w=r.world;
   assert.deepEqual(w.stashes,generateWorld(r.seed,archetypeAt(r.epoch)).stashes);
-  assert.equal(w.stashes.length,8);assert.equal(w.props.filter(p=>p.story==='barricade').length,12);
+  assert.equal(w.stashes.length,8);
+  assert.equal(w.props.filter(p=>p.story).length,20);
+  assert.equal(w.props.filter(p=>p.story==='barricade').length,4);
+  assert.equal(w.props.filter(p=>p.story==='vigil').length,4);
+  assert.equal(w.props.filter(p=>p.story==='grave').length,5);
+  assert.equal(w.stashes.filter(s=>!advertised(s)).length,2);
+  assert.deepEqual(new Set(w.stashes.map(s=>s.kind)),new Set(['camp','cart','expedition','grave','hidden']));
+  assert.equal(r.stock.caches.size,17);
+  assert.ok(w.props.filter(p=>p.story).every(p=>w.blocked.has(p.id)));
   assert.equal(r.stock.cycle.length,9);
   for(const s of w.stashes){
    assert.ok(open(w,s.id));assert.ok(w.blocked.has(s.id-W));
@@ -99,4 +110,46 @@ test('story prop atlas has compact alpha WebP bytes and is served without changi
  await createStaticDelivery()({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
  assert.equal(status,200);assert.equal(headers['Content-Type'],'image/webp');assert.deepEqual(body,expected);
  assert.equal(body.toString('ascii',8,12),'WEBP');assert.ok(body.length<8000);
+});
+
+test('hidden stores are local discoveries; reconnect, depletion and restock reuse one shared cache',()=>{
+ const r=createWorld(93),goal=r.world.sites[0].id;
+ const a=join(r,'a',{goal,types:['bruiser']}),b=join(r,'b',{goal,types:['rogue']});
+ const site=r.world.stashes.find(s=>!advertised(s)),cache=r.stock.caches.get(site.id);
+ const frame=()=>snapshot(r,a);
+ assert.ok(!knownSites(r.world,[]).includes(site));
+ assert.ok(!frame().stashes.some(s=>s.id===site.id));
+ assert.ok(!frame().bag.caches.some(c=>c[0]===site.id));
+ command(a,{action:'Loot',goal:site.id});assert.ok(!a.room);
+ Object.assign(a.team[0],cache.center);Object.assign(b.team[0],cache.center);
+ assert.ok(knownSites(r.world,[cache]).includes(site));
+ assert.equal(frame().stashes.find(s=>s.id===site.id).empty,false);
+ command(a,{action:'Loot',goal:site.id});command(b,{action:'Loot',goal:site.id});
+ sweep(a.bag,a,site);sweep(b.bag,b,site);
+ const count=cache.items.length;
+ r.state.time=3;
+ assert.equal(sweep(a.bag,a,site).length,count);
+ assert.equal(sweep(b.bag,b,site).length,0);
+ assert.equal(join(r,'a',{goal}),a);
+ assert.equal(frame().stashes.find(s=>s.id===site.id).empty,true);
+ assert.equal(b.bag.value,0);
+ leave(r,'a');cancelSweep(b.bag);
+ const rejoined=join(r,'a',{goal,types:['bruiser']});
+ assert.equal(rejoined.bag.value,0);assert.equal(rejoined.bag.caches.get(site.id),cache);
+ assert.ok(!snapshot(r,rejoined).stashes.some(s=>s.id===site.id));
+ restock(r.stock,r.world,123,new Set([site.id]));assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,124);assert.ok(cache.items.length>0);
+ assert.ok(cache.items.every(i=>i.kind==='relic'&&i.value<=8));
+ assert.equal(snapshot(r,b).stashes.find(s=>s.id===site.id).empty,false);
+});
+
+test('discovery motifs and sight-filtered stock markers draw with balanced canvas state',()=>{
+ let depth=0,marks=0;
+ const g=new Proxy({save(){depth++;},restore(){depth--;},ellipse(){marks++;}},
+  {get:(o,k)=>o[k]??(()=>{})});
+ for(const kind of ['camp','cart','expedition','grave','vigil','barricade']){
+  drawStoryProp(g,kind,0,0,24);assert.equal(depth,0,kind);
+ }
+ marks=0;markSearches(g,[]);assert.equal(marks,0);
+ markSearches(g,[{center:{id:200},refillAt:null},{center:{id:300},refillAt:1}]);assert.equal(marks,2);
 });

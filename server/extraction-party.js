@@ -12,7 +12,8 @@ import {sweep,cancelSweep} from '../src/expedition/sweep.js';
 import {updatePotions} from '../src/expedition/loot.js';
 import {updateRelics} from '../src/expedition/relics.js';
 
-import {searchSites,searchLot} from "../src/expedition/story-sites.js";
+import {spotted} from "../src/expedition/cover.js";
+import {searchSites,searchLot,advertised} from "../src/expedition/story-sites.js";
 
 const valid=(w,id)=>Number.isInteger(id)&&id>=0&&id<W*H&&open(w,id);
 const nearDoor=(u,site)=>entrances(site).some(id=>distance(u,deploy(id))<245);
@@ -39,8 +40,9 @@ function move(p,mode,goal,point){
  }
  p.message=mode==='Extract'?'Extracting independently at Crown Gate.':mode+' ordered.';
 }
+const discoverable=(p,s)=>advertised(s)||spotted(p.arena,p.team,p.bag.caches.get(s.id).center);
 function enter(p,room){
- if(!room||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
+ if(!room||!discoverable(p,room)||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
  stop(p);p.room=room;directive(p,'Loot');assignPoint(p,searchLot(room,W));
  p.message='Searching '+room.name;
 }
@@ -88,7 +90,7 @@ export function command(p,c){
  }else if(c.action==='Loot'){
   if(p.room){p.queue=[];move(p,'Regroup',approach(p,p.room));return;}
   const site=searchSites(w).find(s=>s.id===c.goal);
-  if(!site||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
+  if(!site||!discoverable(p,site)||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
   if(p.team.some(u=>nearDoor(u,site)))enter(p,site);
   else move(p,'Rally',approach(p,site));
@@ -132,13 +134,13 @@ export function resolveParty(p,dead){
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
    const site=searchSites(world).find(r=>entrances(r).includes(p.order.goal));
-   if(site&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
+   if(site&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
   }
   if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
  if(p.directive!=='Rally'||p.drop||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
- const room=searchSites(world).find(r=>stocked(bag.caches.get(r.id))&&
+ const room=searchSites(world).find(r=>discoverable(p,r)&&stocked(bag.caches.get(r.id))&&
   p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&nearDoor(u,r)));
  if(room){
   if(p.order&&!entrances(room).includes(p.order.goal))p.queue.unshift(p.order);

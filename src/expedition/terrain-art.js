@@ -1,6 +1,6 @@
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=worlds1";
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=discoveries1";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
-import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=worlds1';
+import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=discoveries1';
 
 const tile=20;
 export const terrainPalette=Object.freeze({grass:'#7c9044',shade:'#627c38',light:'#899c47',

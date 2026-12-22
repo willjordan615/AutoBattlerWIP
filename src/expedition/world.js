@@ -1,7 +1,7 @@
-import {profiles} from "./archetypes.js?v=worlds1";
-import {composeSettlements} from "./settlements.js?v=worlds1";
+import {profiles} from "./archetypes.js?v=discoveries1";
+import {composeSettlements} from "./settlements.js?v=discoveries1";
 import {buildRooms} from "./buildings.js?v=rooms1";
-import {placeStories} from "./story-sites.js?v=rooms1";
+import {placeStories} from "./story-sites.js?v=discoveries1";
 export const W=54,H=72;
 export const mapWidth=W*20,mapHeight=H*20;
 export function randomStream(seed){

@@ -1,5 +1,5 @@
-import {randomStream,W} from './world.js?v=worlds1';
-import {deploy} from './travel.js?v=worlds1';
+import {randomStream,W} from './world.js?v=discoveries1';
+import {deploy} from './travel.js?v=discoveries1';
 
 const trinkets=['Copper clasp','Bone comb','Tin cup','Brass key','Worn brooch','Quartz chip','Silver pin','Clay idol','Amber bead'];
 export function fillSmall(cache,seed){

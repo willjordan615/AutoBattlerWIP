@@ -1,8 +1,9 @@
+import {advertised} from './story-sites.js?v=discoveries1';
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
-import {paintTerrain} from './terrain-art.js?v=worlds1';
-import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=worlds1';
-import {drawStoryProp} from "./story-visual.js?v=travel1";
+import {paintTerrain} from './terrain-art.js?v=discoveries1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=discoveries1';
+import {drawStoryProp} from "./story-visual.js?v=discoveries1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
@@ -27,10 +28,10 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
   stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
  for(const p of w.props){
-  if(p.story)drawStoryProp(g,p.story,X(p.id),Y(p.id)+10,30);
+  if(p.story&&p.story!=='hidden')drawStoryProp(g,p.story,X(p.id),Y(p.id)+10,30);
   else if(!p.settlement||p.settlement==='orchard')stamp(p.settlement==='orchard'?0:p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  }
- for(const s of w.stashes){
+ for(const s of w.stashes.filter(advertised)){
   oval(X(s.id),Y(s.id),7,5,'#4e3826');oval(X(s.id),Y(s.id),5,3,'#e0bd76');
  }
  for(const s of w.rooms){
@@ -52,4 +53,22 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
   g.save();g.translate(tx,y+30);g.scale(sx,sy);
   g.strokeText(s.name,0,0,212);g.fillText(s.name,0,0,212);g.restore();
  }
+}
+
+// The cached tactical background shows landmarks, not live stock. Overlay only
+// the current sight-filtered server cache frame, including hidden discoveries.
+export function markSearches(g,caches){
+ for(const c of caches){
+  const x=X(c.center.id),y=Y(c.center.id);
+  g.beginPath();g.ellipse(x,y,8,6,0,0,7);
+  g.fillStyle=c.refillAt!=null?'#776e59':'#e0bd76';g.fill();
+  g.strokeStyle='#4e3826';g.lineWidth=2;g.stroke();
+ }
+}
+
+export function fillPlaces(select,world){
+ select.replaceChildren(new Option('Landmark',''));
+ for(const s of [...world.sites,...world.cottages])select.add(new Option(s.name+' · '+(world.rooms.includes(s)?'enterable':s.kind),String(s.id)));
+ for(const s of world.stashes.filter(advertised))select.add(new Option(s.name+' · scavenging',String(s.id)));
+ world.fields.forEach((f,i)=>select.add(new Option('Wheat field '+(i+1),String(f.id))));
 }

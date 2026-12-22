@@ -1,4 +1,4 @@
-import {balance} from './loot.js?v=worlds1';
+import {balance} from './loot.js?v=discoveries1';
 import {outcomeTitle} from './exit-feedback.js?v=rooms1';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
