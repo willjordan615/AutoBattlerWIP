@@ -12,21 +12,20 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=rooms1';
 import {showLoot} from './loot-panel.js?v=rooms1';
 import {searchSites} from "./story-sites.js?v=rooms1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=smooth1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=travel1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=rooms1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=travel1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
-import {worldZoomScale} from '../browser/arena-lod.js';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=rooms1';
-import {paint,X,Y,watchPostAt} from './map.js?v=smooth1';
+import {paint,X,Y,watchPostAt} from './map.js?v=travel1';
 import {scale,landscape,deploy} from './travel.js?v=rooms1';
-import {prepareCountry} from './countryside.js?v=smooth1';
+import {prepareCountry} from './countryside.js?v=travel1';
 import {concealed,spotted} from './cover.js?v=rooms1';
 import {encounter} from './undead.js?v=rooms1';
-import {createLiveView} from './live-view.js?v=smooth1';
+import {createLiveView} from './live-view.js?v=travel1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -41,7 +40,7 @@ const selectors=[0,1,2].map(i=>$('mate'+i));
 function selectMate(u){
  if(!u||u.hp<=0||finished)return;
  watch=u.id;
- if(atMap())zoom.value=100;
+ if(atMap())zoom.value=squadZoom;
  draw();
 }
 function updateMates(){
@@ -146,7 +145,7 @@ function draw(){
  if(!atMap()&&lead){
   const {width,height}=canvas;
   const fit=Math.max(width/mapWidth,height/mapHeight);
-  const z=scale*worldZoomScale(fit/scale,Number(zoom.value)/100);
+  const z=scale*travelZoom(fit/scale,Number(zoom.value));
 
   try{
    if(needsReset){live.reset(battle);needsReset=false;}
@@ -293,7 +292,7 @@ function receive(d,baseline=false){
  if(first){
   bag.result=null;
   battle=encounter(arena,deploy(world.sites[0].id),world.seed,globalThis.localStorage,bag.cycle);
-  paintedShift=null;needsReset=true;zoom.value=100;
+  paintedShift=null;needsReset=true;zoom.value=squadZoom;
  }
  const dead=applySnapshot(battle,bag,d);
  gate=d.gate;bag.bankTotal=d.bankTotal;bag.risk=d.risk;
