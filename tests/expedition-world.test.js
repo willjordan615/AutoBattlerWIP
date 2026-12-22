@@ -70,12 +70,14 @@ test('building doors admit a scout while walls block sight and movement',()=>{
   const w=generateWorld(seed),arena=landscape(w);
   assert.equal(w.rooms.length,4+w.cottages.length);assert(w.cottages.length>0);
   for(const room of w.rooms){
-   const s=deploy(room.id),a={...s,y:s.y-80};
-   const inside={...s,y:s.y-480};
-   assert(physicalLineClear(a,inside,arena,15));
-   const outside={x:inside.x+230,y:inside.y};
-   assert(!clearLine(inside,outside,arena));
-   assert(!physicalLineClear(inside,outside,arena,15));
+   const inside=deploy(room.plan.lot);
+   for(const offset of [W,-1,-W,1]){
+    const outside=deploy(room.plan.lot+offset);
+    const door=room.plan.doors.some(d=>d.id===outside.id);
+    assert.equal(physicalLineClear(inside,outside,arena,21),door);
+    assert.equal(clearLine(inside,outside,arena),door);
+    assert.equal(!!projectileLine(inside,outside,arena),door);
+   }
   }
  }
 });

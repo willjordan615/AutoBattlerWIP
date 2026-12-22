@@ -1,4 +1,4 @@
-import {gridRoute} from './grid-route.js?v=expansion1';
+import {gridRoute} from './grid-route.js?v=rooms1';
 import {actionClearanceCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.

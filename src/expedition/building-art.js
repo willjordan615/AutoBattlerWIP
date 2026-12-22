@@ -1,0 +1,98 @@
+// Draw in the same local units as collision. All fittings are flush inlays.
+const colors={
+ court:['#bd5434','#fa9850'],mill:['#a7662f','#edb551'],vault:['#45536a','#8698ab'],
+ breach:['#746658','#c5aa82'],loom:['#2a7575','#5fc5ad'],forge:['#783c34','#da6342'],
+ barn:['#a16829','#eab84c'],croft:['#537339','#a4ba50'],chapel:['#534573','#9885b1']
+};
+export function drawBuilding(g,plan,inside){
+ const {style,doors,walls,orientation}=plan,[dark,light]=colors[style];
+ const stone=style==='vault'||style==='breach',ink='#32232a';
+ function panel(x,y,w,h,c,edge=6){
+  g.fillStyle=c;g.fillRect(x,y,w,h);
+  if(edge){g.lineWidth=edge;g.strokeStyle=ink;g.strokeRect(x,y,w,h);}
+ }
+ function facet(color,...points){
+  g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);
+  for(const p of points.slice(1))g.lineTo(...p);
+  g.fill();
+ }
+ function disk(x,y,r,c){
+  g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+  g.lineWidth=7;g.strokeStyle=ink;g.stroke();
+ }
+ g.save();g.lineJoin='round';
+ panel(-193,-186,404,403,'#31212366',0);
+ panel(-183,-183,366,366,stone?'#827a78':style==='court'?'#ae9159':'#b57d4a',0);
+ for(let i=-150;i<=150;i+=50){
+  panel(-164,i,328,4,'#39223438',0);
+  if(stone||style==='court')for(let j=-140;j<140;j+=90)panel(j+i%100,i,4,50,'#39223438',0);
+ }
+ g.save();g.rotate(orientation*Math.PI/2);
+ if(style==='court'){
+  disk(0,27,70,'#d3b579');disk(0,27,50,'#847443');disk(0,27,34,'#ccac73');
+ }else if(style==='mill'){
+  disk(0,8,78,'#775031');disk(0,8,62,'#c5a271');disk(0,8,16,'#725434');
+ }else if(style==='vault'){
+  for(const x of [-96,96]){panel(x-31,22,62,110,'#625966');panel(x-23,29,46,88,'#a19791',3);}
+ }else if(style!=='breach'){
+  panel(-58,-39,116,130,dark,0);panel(-48,-28,96,108,light,0);panel(-40,-21,80,94,dark,0);
+ }
+ g.restore();
+ for(const {x,y,w,h} of walls){
+  panel(x,y,w,h,stone?'#625362':'#78452e');
+  panel(x+3,y+3,w-6,h-13,stone?'#bdb0a1':'#d8a366',0);
+  for(let i=46;i<Math.max(w,h)-6;i+=50)panel(x+(w>h?i:0),y+(w>h?0:i),w>h?4:w,w>h?h:4,'#31212b77',0);
+ }
+ // Offset corner caps break up the continuous perimeter.
+ for(const x of [-184,184])for(const y of [-184,184]){
+  disk(x,y,25,stone?'#756575':'#855033');
+  disk(x-3,y-4,16,stone?'#b9ada0':'#deb271');
+ }
+ if(!inside){
+  g.save();g.rotate(orientation*Math.PI/2);
+  function roof(x,y,w,h){
+   panel(x+4,y+10,w,h,'#36212b80',0);
+   panel(x,y,w,h,dark,10);panel(x+5,y+5,w-10,h*.46,light,0);
+   for(let i=22;i<h-6;i+=24)panel(x+4,y+i,w-8,5,'#3e23354d',0);
+   const ridge=y+h*.46,inset=Math.min(46,w*.27);
+   for(let i=24;i<w-12;i+=41){
+    const offset=i%2?22:0;
+    panel(x+i,y+6,4,15,'#ffda853d',0);
+    panel(x+i-8,ridge+offset,4,22,'#3621284d',0);
+   }
+   facet('#ffe59066',[x,y],[x+inset,ridge],[x,y+h]);
+   facet('#31162777',[x+w,y],[x+w-inset,ridge],[x+w,y+h]);
+   panel(x+inset-6,ridge,w-inset*2+12,14,light,5);
+   panel(x+inset,ridge+2,w-inset*2,4,'#ffeb9d',0);
+  }
+  switch(style){
+   case 'court':roof(-185,-183,370,120);roof(-186,-70,91,197);roof(95,-70,91,197);break;
+   case 'breach':
+    for(const x of [-152,152])for(const y of [-152,152]){
+     panel(x-44,y-44,88,88,light);panel(x-25,y-25,50,50,dark);
+    }
+    break;
+   case 'vault':roof(-145,-158,290,298);panel(-18,-110,36,206,light);panel(-75,-62,150,36,light);break;
+   case 'mill':
+    roof(-170,-150,340,260);disk(0,-18,114,dark);
+    g.translate(0,-18);g.rotate(.38);
+    for(let i=0;i<4;i++){g.rotate(Math.PI/2);panel(-14,-167,41,162,'#f9dea0');}
+    disk(0,0,25,'#ce8042');break;
+   case 'loom':roof(-177,-160,354,204);
+    for(let i=0;i<7;i++)panel(-126+i*36,52,36,87,i%2?light:'#ffe2ac',4);break;
+   case 'forge':roof(-180,-145,310,276);panel(56,-180,104,126,'#876958');panel(47,-184,122,76,'#3e2a31');panel(68,-163,80,35,'#fa7932',0);break;
+   case 'barn':roof(-185,-163,370,151);roof(-185,-8,370,151);break;
+   case 'croft':roof(-177,-155,264,284);roof(48,-50,135,180);break;
+   case 'chapel':roof(-113,-175,226,315);roof(-178,-100,356,116);disk(0,-53,54,dark);disk(0,-53,28,'#ffce66');break;
+  }
+  g.restore();
+ }
+ for(const d of doors){
+  g.save();g.rotate(d.side*Math.PI/2);
+  panel(-72,167,144,33,'#794729',4);
+  for(const x of [-64,64])disk(x,182,12,'#ffde77');
+  g.fillStyle='#ffea98';g.beginPath();g.moveTo(-30,198);g.lineTo(0,171);g.lineTo(30,198);g.fill();
+  g.restore();
+ }
+ g.restore();
+}

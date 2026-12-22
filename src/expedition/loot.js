@@ -1,8 +1,8 @@
 import {recordLoot} from './loot-events.js?v=loot1';
-import {furnish,fillSmall,refillSides} from './furniture.js?v=risk1';
+import {furnish,fillSmall,refillSides} from './furniture.js?v=rooms1';
 import {heatCycle,sources,heatAt} from './heat.js?v=risk1';
-import {randomStream,W} from './world.js?v=risk1';
-import {deploy} from './travel.js?v=risk1';
+import {randomStream,W} from './world.js?v=rooms1';
+import {deploy} from './travel.js?v=rooms1';
 
 import {searchSites,searchLot} from "./story-sites.js?v=risk1";
 
@@ -36,9 +36,6 @@ export function pack(world){
   const items=[{kind:'relic',name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
   if(gear[i])items.push({...gear[i]});
   const center=deploy(room.id-W);
-  // Vary the nearest formation slot without changing the reward stream.
-  center.x+=(i%3-1)*48;
-  center.y+=68;
   const main={center,items,cycle:0,refillAt:null};
   furnish(main,room,world.seed);
   caches.set(room.id,main);
@@ -93,7 +90,7 @@ function approach(battle,room,cache){
  const {x,y}=cache.center;
  const delta=u=>Math.abs(goals[u.id].x-x);
  const opener=battle.team.filter(u=>u.hp>0&&goals[u.id]).sort((a,b)=>delta(a)-delta(b))[0];
- if(opener)goals[opener.id]={x,y:y-40,chest:room.id};
+ if(opener)goals[opener.id]={...(cache.stand??{x,y:y-40}),chest:room.id};
 }
 export function label(team,u){
  return u.type+(team.some(v=>v!==u&&v.type===u.type)?' '+(team.indexOf(u)+1):'');

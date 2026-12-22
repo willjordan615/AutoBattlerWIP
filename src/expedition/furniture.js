@@ -10,12 +10,17 @@ export function fillSmall(cache,seed){
  }
 }
 export function furnish(main,room,seed){
+ function place(cache,slot){
+  const origin=deploy(room.plan.lot),f=room.plan.furniture[slot];
+  cache.center={...origin,x:origin.x+f.x,y:origin.y+f.y};
+  cache.stand={x:origin.x+f.stand.x,y:origin.y+f.stand.y};
+ }
+ place(main,0);
  main.slot=0;main.type='Chest';
  fillSmall(main,seed);
  main.side=['Shelf','Crate','Cupboard'].map((type,i)=>{
-  const center=deploy(room.id-W);
-  center.x+=[-106,106,0][i];center.y+=[-90,-90,-108][i];
-  const cache={type,center,items:[],slot:i+1,cycle:0,refillAt:null};
+  const cache={type,items:[],slot:i+1,cycle:0,refillAt:null};
+  place(cache,i+1);
   fillSmall(cache,seed);
   return cache;
  });

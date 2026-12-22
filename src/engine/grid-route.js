@@ -1,4 +1,4 @@
-// Unweighted tiled arenas only. A room connects solely to its southern door.
+// Unweighted tiled arenas only. Rooms only connect through declared doors.
 // Every shortcut, including the start and end connectors, must clear the
 // full obstacle set at the caller's radius.
 export function gridRoute(grid,start,end,clear){
@@ -7,25 +7,27 @@ export function gridRoute(grid,start,end,clear){
  const center=i=>({x:(i%width+.5)*size,y:(Math.floor(i/width)+.5)*size});
  const from=cell(start),to=cell(end);
  if(!cells[from]||!cells[to])return null;
- const a=cells[from]===2?from+width:from,b=cells[to]===2?to+width:to;
+ const a=from,b=to;
  const parent=new Int32Array(cells.length).fill(-1),queue=new Int32Array(cells.length);
  let count=1;
  queue[0]=a;parent[a]=a;
  for(let k=0;k<count&&parent[b]<0;k++){
   const i=queue[k],x=i%width;
   for(const j of [i-width,i+width,x?i-1:-1,x<width-1?i+1:-1]){
-   if(cells[j]!==1||parent[j]!==-1)continue;
+   if(!cells[j]||parent[j]!==-1)continue;
+   if(cells[i]===2&&!grid.doors[i].includes(j))continue;
+   if(cells[j]===2&&!grid.doors[j].includes(i))continue;
    parent[j]=i;queue[count++]=j;
   }
  }
  if(parent[b]<0)return null;
  const reverse=[end];
- if(b!==to)reverse.push(center(to));
+
  for(let i=b;;i=parent[i]){
   reverse.push(center(i));
   if(i===a)break;
  }
- if(a!==from)reverse.push(center(from));
+
  const path=[];
  let origin=start;
  for(let i=reverse.length-1;i>=0;){

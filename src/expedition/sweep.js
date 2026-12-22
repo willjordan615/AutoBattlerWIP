@@ -42,7 +42,7 @@ export function sweep(bag,b,room){
   }
   if(!c.worker||!b.team.includes(c.worker))continue;
   const u=c.worker;
-  goals[u.id]={x,y:y+(c.slot?40:-40)};
+  goals[u.id]=c.stand??{x,y:y+(c.slot?40:-40)};
   const items=collect(bag,b,room,u,c);
   if(items){
    finds.push(...items);release(c);

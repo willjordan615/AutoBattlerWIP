@@ -13,7 +13,7 @@ export const offset=(p,a,d)=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d});
 export const walkable=(p,arena)=>p.x>=42&&p.y>=42&&p.x<=arena.bounds.right-42&&p.y<=arena.bounds.bottom-42&&physicalLineClear(p,p,arena,body);
 const lot=p=>Math.floor(p.x/tile)+W*Math.floor(p.y/tile);
 export function roomLots(world){
- return new Map(world.rooms.map(room=>[room.id-W,{room,center:deploy(room.id-W),exit:deploy(room.id)}]));
+ return new Map(world.rooms.map(room=>[room.id-W,{room,center:deploy(room.id-W),exits:room.plan.doors.map(d=>deploy(d.id))}]));
 }
 export function markVisited(run,heroes){
  for(const [id,r] of run.roomLots){
@@ -24,7 +24,7 @@ export function markVisited(run,heroes){
 // Geometry for an actual open doorway, rather than assuming a building tile
 // is walkable. Only accept points with a clear path to the outside waypoint.
 function roomExit(pos,r,arena){
- return walkable(r.exit,arena)&&physicalLineClear(pos,r.exit,arena,body)?r.exit:null;
+ return (r.exits??[r.exit]).find(exit=>walkable(exit,arena)&&physicalLineClear(pos,exit,arena,body))??null;
 }
 export function classifySpawn(run,p,heroes,occupied=[]){
  const {arena,world}=run;
