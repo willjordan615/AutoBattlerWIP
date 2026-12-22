@@ -68,7 +68,7 @@ export function join(r,key,c){
  p.message='Deployed at '+site.name+'. Tap Orders, then choose a point.';
  return p;
 }
-export function advance(r,clock){
+export function advance(r,clock,dt=STEP){
  const s=r.state,active=[...r.parties.values()].filter(p=>!p.done);
  r.clock=clock;
  if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);return;}
@@ -85,7 +85,9 @@ export function advance(r,clock){
  }
  eventGoals(r);
  reviewTargets(s);
- tick(s,STEP);
+ s.stepSeconds=dt;
+ s.extractionQuanta=(s.extractionQuanta??0)+Math.round(dt/STEP);
+ tick(s,dt);
  combatNoise(r,s.visualEvents);
  const dead=s.units.filter(u=>u.hp<=0);
  eventDeaths(r,dead);

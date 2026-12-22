@@ -1,4 +1,5 @@
 // Short controlled bursts. Suppress per-second population changes; deaths stand.
+import {extractionRate,pump,observeRate} from '../server/extraction-rate.js';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {createWorld,join,advance} from '../server/extraction-world.js';
@@ -39,31 +40,37 @@ function fixture(dense,count,elite){
 
 function sample(dense,count,elite,replay){
  const r=fixture(dense,count,elite),times=[],frames=[],events=[],dead=[];
+ const rate=extractionRate(),steps={};
  let bytes=0,sendMs=0;
  const cpu=process.cpuUsage(),start=performance.now();
  for(let i=0;i<120;i++){
   const t=i/30;
   r.lastSecond=Math.floor(t);
   const before=performance.now();
-  dead.push(...advance(r,t));
-  times.push(performance.now()-before);
-  events.push(...r.state.visualEvents);
-  if(i%4)continue;
-  const send=performance.now();
-  for(const [key,p] of r.parties){
-   const data=JSON.stringify(snapshot(r,p,events,dead,i%32===0));
-   bytes+=Buffer.byteLength(data);
-   if(replay&&key===0)frames.push(data);
+  const progress=pump(rate,r.state,1000/30,dt=>{
+   steps[rate.hz]=(steps[rate.hz]??0)+1;
+   dead.push(...advance(r,t,dt));
+   times.push(performance.now()-before);
+   events.push(...r.state.visualEvents);
+  });
+  if((i+1)%4===0){
+   const send=performance.now();
+   for(const [key,p] of r.parties){
+    const data=JSON.stringify(snapshot(r,p,events,dead,i%32===3));
+    bytes+=Buffer.byteLength(data);
+    if(replay&&key===0)frames.push(data);
+   }
+   sendMs+=performance.now()-send;
+   events.length=dead.length=0;
   }
-  sendMs+=performance.now()-send;
-  events.length=dead.length=0;
+  observeRate(rate,1000/30,performance.now()-before,progress);
  }
  const elapsed=performance.now()-start,used=process.cpuUsage(cpu);
  times.sort((a,b)=>a-b);
  if(replay)writeFileSync(replay,'['+frames.join(',')+']');
  const round=n=>+n.toFixed(2);
- return {dense,count,elite,p50:round(times[59]),p95:round(times[113]),max:round(times.at(-1)),
-  sendMs:round(sendMs/30),msPerTick:round(elapsed/120),corePct:round((used.user+used.system)/40000),
+ return {dense,count,elite,steps,p50:round(times[Math.ceil(times.length*.5)-1]),p95:round(times[Math.ceil(times.length*.95)-1]),max:round(times.at(-1)),
+  sendMs:round(sendMs/30),msPerTick:round(elapsed/times.length),budgetPct:round(elapsed/40),corePct:round((used.user+used.system)/40000),
   rssMiB:round(process.memoryUsage().rss/2**20),KiBps:round(bytes/4096),remaining:r.state.units.length};
 }
 sample(false,0,false);

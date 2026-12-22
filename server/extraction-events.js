@@ -33,6 +33,13 @@ export function createEvents(seed,world,cycle){
 }
 const alive=u=>u.hp>0;
 const isGuard=kind=>Object.hasOwn(guardianTypes,kind);
+// Expand an explicitly authored encounter into independently admitted actors.
+// A blocked member retries until the shared window ends. Each slot owns its
+// own completion and reward, even when several use the same guardian type.
+export function guardianEncounter({key,site,start,end},kinds){
+ if(!key||!kinds.length||!kinds.every(isGuard))throw Error('Invalid guardian encounter');
+ return kinds.map((kind,slot)=>({key:key+'/'+slot,encounter:key,slot,kind,site,start,end}));
+}
 const heroes=r=>r.state.units.filter(u=>u.owner!==1&&alive(u));
 const nearby=(people,p,radius)=>people.some(h=>distance(h,p)<radius);
 const active=(e,t)=>t>=e.start&&t<e.end;
@@ -55,14 +62,15 @@ function safePosition(r,e,people){
 function addActor(r,e,people){
  const guard=isGuard(e.kind),spec=guardianTypes[e.kind],home=deploy(e.site);
  if(!nearby(people,home,2200))return;
- if([...r.dynamic.actors.values()].some(a=>isGuard(a.kind)===guard))return;
+ // Keep ordinary solo windows and carriers singletons across shift changes.
+ if(!e.encounter&&[...r.dynamic.actors.values()].some(a=>!a.encounter&&isGuard(a.kind)===guard))return;
  if(!guard&&r.state.units.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler').length>=36)return;
  const pos=safePosition(r,e,people);
  if(!pos)return;
  const c=makeChassis(guard?spec.type:'rogue');
  if(guard){Object.assign(c.mods,spec.mods);c.passives=[...spec.passives];}
  else {c.aiPolicy='shambler';Object.assign(c.mods,{hp:-1,damage:-6,speed:-2.4,rate:-2});}
- const unit=initializeUnit(c,1,r.nextId++,1,pos,r.arena,rng(r.seed^Math.imul(e.start,0x85ebca6b)));
+ const unit=initializeUnit(c,1,r.nextId++,1,pos,r.arena,rng(r.seed^Math.imul(e.start,0x85ebca6b)^Math.imul(e.slot??0,0x9e3779b1)));
  unit.bodyModOverride=guard?spec.body:'skeletal';unit.eventKind=e.kind;
  unit.awarenessDistance=guard?520:300;
  // Reuse animated game bodies with distinctive original crest/portrait art.

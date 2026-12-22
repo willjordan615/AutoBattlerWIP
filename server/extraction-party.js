@@ -130,7 +130,7 @@ export function resolveParty(p,dead){
   if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
- if(p.directive!=='Rally'||p.drop||p.state.tick%6||defended(p))return;
+ if(p.directive!=='Rally'||p.drop||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
  const room=searchSites(world).find(r=>stocked(bag.caches.get(r.id))&&near(p,r.id,245)&&
   p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&distance(u,deploy(r.id))<245));
  if(room){

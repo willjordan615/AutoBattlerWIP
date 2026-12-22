@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {finishRun} from './extraction-exit.js';
 import {parentPort} from 'node:worker_threads';
-import {STEP} from '../src/simulation.js';
+import {extractionRate,pump,observeRate} from './extraction-rate.js';
 import {rotation,lifetime,createWorld,advance,join,leave} from './extraction-world.js';
 import {snapshot} from './extraction-stream.js';
 import {command} from './extraction-party.js';
@@ -17,13 +17,13 @@ function end(key,p,reason){
  finishRun(p,reason);publish(key,p);
 }
 function depart(key,reason){end(key,run.parties.get(key),reason);leave(run,key);}
-let run,previous=Date.now(),bank=0,lastSend=0,dead=[],events=[];
+let rate,run,previous=Date.now(),lastSend=0,dead=[],events=[];
 function clock(now){
  const epoch=rotation(now),seconds=now/1000-epoch*lifetime;
  if(run?.epoch!==epoch){
   if(run)for(const [key,p] of run.parties)end(key,p,'rotation');
-  run=createWorld(epoch,seconds);idleAt=0;
-  dead=[];events=[];expires.clear();bank=0;
+  rate=extractionRate();run=createWorld(epoch,seconds);idleAt=0;
+  dead=[];events=[];expires.clear();
  }
  run.clock=seconds;
 }
@@ -59,32 +59,34 @@ parentPort.on('message',({key,kind,cmd})=>{
 });
 let inventoryAt=0,idleAt=0;
 setInterval(()=>{
- const now=Date.now();
+ const started=performance.now(),now=Date.now(),elapsed=Math.max(0,now-previous);
+ let simulated=0;
  if(!clients.size&&!expires.size){previous=now;return;}
  clock(now);
  for(const [key,end] of expires)if(now>=end){depart(key,'disconnect');expires.delete(key);}
  const playing=[...run.parties.values()].some(p=>!p.done);
  if(playing){
-  bank=Math.min(.18,bank+(now-previous)/1000);
-  while(bank>=STEP){
-   bank-=STEP;
-   dead.push(...(advance(run,run.clock)||[]));
+  simulated=pump(rate,run.state,elapsed,dt=>{
+   dead.push(...(advance(run,run.clock,dt)||[]));
    events.push(...run.state.visualEvents);
    for(const [key,p] of run.parties)publish(key,p);
-  }
+  });
  }else{
+  rate=extractionRate();
   run.state.time=run.clock;
   if(run.state.units.length||run.state.projectiles.length)advance(run,run.clock);
  }
  previous=now;
- if(now-lastSend<125)return;
- for(const key of clients){
-  const p=run.parties.get(key);
-  if(!p||p.done){if(now-idleAt<2000&&(!p||p.notified))continue;}
-  send(key,now-inventoryAt>=1000);
-  if(p?.done)p.notified=true;
+ if(now-lastSend>=125){
+  for(const key of clients){
+   const p=run.parties.get(key);
+   if(!p||p.done){if(now-idleAt<2000&&(!p||p.notified))continue;}
+   send(key,now-inventoryAt>=1000);
+   if(p?.done)p.notified=true;
+  }
+  if(now-inventoryAt>=1000)inventoryAt=now;
+  if(now-idleAt>=2000)idleAt=now;
+  lastSend=now;dead=[];events=[];
  }
- if(now-inventoryAt>=1000)inventoryAt=now;
- if(now-idleAt>=2000)idleAt=now;
- lastSend=now;dead=[];events=[];
+ if(playing)observeRate(rate,elapsed,performance.now()-started,simulated);
 },16);
