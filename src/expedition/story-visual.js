@@ -2,7 +2,40 @@
 // No additional background surface, animation loop or per-actor cache.
 const atlas=typeof Image==='function'?new Image():null;
 if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=risk1';
+// Build discovery vignettes out of the approved prop sheet and a few
+// grounded, outlined silhouettes. Quiet variants deliberately have no chest.
 export function drawStoryProp(g,kind,x,y,size){
+ if(['expedition','grave','vigil'].includes(kind)){
+  g.save();g.translate(x,y);g.scale(size/24,size/24);
+  const oval=(x,y,rx,ry,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();};
+  const shape=(points,color)=>{
+   g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();
+   g.fillStyle=color;g.fill();g.strokeStyle='#382c24';g.lineWidth=.7;g.lineJoin='round';g.stroke();
+  };
+  oval(0,0,11,5,'#55483055');
+  if(kind==='expedition'){
+   drawStoryProp(g,'camp',-4,-1,17);
+   drawStoryProp(g,'cart',5,1,12);
+   shape([[-8,2],[-3,0],[-1,4],[-6,5]],'#698079');
+   shape([[1,3],[4,1],[5,4],[2,5]],'#c3a360');
+  }else if(kind==='grave'){
+   oval(1,0,7.5,4,'#ad895a');oval(2,0,5.4,2.7,'#62452f');
+   shape([[-9,-1],[-9,-7],[-7,-10],[-4,-10],[-2,-7],[-2,-1]],'#a7a99a');
+   shape([[-4,-10],[-2,-7],[-2,-1],[-.5,-2],[-.5,-7]],'#686d65');
+   shape([[4,1],[8,-3],[9,-2],[5,2]],'#ad8350');
+   shape([[3,1],[5,2],[3,4],[1,3]],'#8b9283');
+   for(const [a,b] of [[-2,3],[5,4],[8,1]])oval(a,b,1.4,.7,'#c1a174');
+  }else{
+   // A silent roadside memorial: stone cairn, torn pennant, cold ashes.
+   for(const [a,b,r] of [[-6,1,3.3],[-3,1,3],[-5,-2,2.7],[-5,-5,1.9]])oval(a,b,r,r*.63,'#888d7c');
+   shape([[3,2],[3,-10],[4,-10],[4,2]],'#926237');
+   shape([[4,-10],[11,-8],[8,-5],[4,-6]],'#a56c54');
+   oval(2,3,3.5,1.8,'#4f493b');
+   for(const a of [-1,1,3,5])oval(a,3,.8,.55,'#a5a18b');
+  }
+  g.restore();return;
+ }
+
  if(atlas?.complete&&atlas.naturalWidth===288){
   const i=['camp','cart','barricade'].indexOf(kind),s=size/82;
   if(i>=0){g.drawImage(atlas,i*96,0,96,80,x-48*s,y-58*s,96*s,80*s);return;}

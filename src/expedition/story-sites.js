@@ -2,6 +2,13 @@
 // existing solid lot, while the search point is in the adjacent clearing.
 export const searchSites=w=>[...w.rooms,...(w.stashes??[])];
 export const searchLot=(site,width)=>site.outdoor?site.id:site.id-width;
+// Eight existing reward slots: discoveries change the setting, not the economy.
+const discoveries=[['camp','Abandoned camp'],['cart','Supply cart'],
+ ['expedition','Lost expedition'],['hidden','Hidden store'],
+ ['camp','Abandoned camp'],['cart','Supply cart'],
+ ['grave','Disturbed grave'],['hidden','Hidden store']];
+export const advertised=site=>site.kind!=='hidden';
+export const knownSites=(w,caches)=>searchSites(w).filter(s=>advertised(s)||caches.some(c=>c.center.id===s.id));
 export function placeStories(w,{W,H,open,randomStream,col,row}){
  const rand=randomStream(w.seed^0x5ca71e),fields=new Set(w.fields.flatMap(f=>f.patches.map(p=>p.id)));
  const candidates=w.props.filter(p=>{
@@ -13,10 +20,11 @@ export function placeStories(w,{W,H,open,randomStream,col,row}){
  for(const {p} of candidates){
   const id=p.id+W;
   if(w.stashes.some(s=>Math.hypot(col(s.id)-col(id),row(s.id)-row(id))<7))continue;
-  const kind=w.stashes.length%2?'cart':'camp';
+  const [kind,label]=discoveries[w.stashes.length];
   p.story=kind;
-  w.stashes.push({id,lot:p.id,outdoor:true,kind,name:(kind==='camp'?'Abandoned camp ':'Supply cart ')+(1+Math.floor(w.stashes.length/2))});
+  w.stashes.push({id,lot:p.id,outdoor:true,kind,name:label+' '+(1+w.stashes.filter(s=>s.kind===kind).length)});
   if(w.stashes.length===8)break;
  }
- for(const {p} of candidates.filter(({p})=>!p.story).slice(0,12))p.story='barricade';
+ for(const [i,{p}] of candidates.filter(({p})=>!p.story).slice(0,12).entries())
+  p.story=['barricade','grave','vigil'][i%3];
 }

@@ -1,32 +1,32 @@
-import {archetypeAt} from './archetypes.js?v=worlds1';
+import {archetypeAt} from './archetypes.js?v=discoveries1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
-import {createLootVisual} from './loot-visual.js?v=worlds1';
+import {createLootVisual} from './loot-visual.js?v=discoveries1';
 import {installDial} from './dial.js?v=tactics1';
-import {nearestOpen} from './orders.js?v=worlds1';
-import {applySnapshot,connectWorld} from './shared.js?v=worlds1';
-import {stocked} from './furniture.js?v=worlds1';
-import {drawRelics} from './relics.js?v=worlds1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=worlds1';
-import {paintHeat} from './heat-overlay.js?v=worlds1';
+import {nearestOpen} from './orders.js?v=discoveries1';
+import {applySnapshot,connectWorld} from './shared.js?v=discoveries1';
+import {stocked} from './furniture.js?v=discoveries1';
+import {drawRelics} from './relics.js?v=discoveries1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=discoveries1';
+import {paintHeat} from './heat-overlay.js?v=discoveries1';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
-import {pack} from './loot.js?v=worlds1';
-import {showLoot} from './loot-panel.js?v=worlds1';
-import {searchSites} from "./story-sites.js?v=rooms1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=worlds1";
+import {pack} from './loot.js?v=discoveries1';
+import {showLoot} from './loot-panel.js?v=discoveries1';
+import {searchSites,knownSites} from "./story-sites.js?v=discoveries1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=discoveries1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=worlds1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=discoveries1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=worlds1';
-import {paint,X,Y,watchPostAt} from './map.js?v=worlds1';
-import {scale,landscape,deploy} from './travel.js?v=worlds1';
-import {prepareCountry} from './countryside.js?v=worlds1';
-import {concealed,spotted} from './cover.js?v=worlds1';
-import {encounter} from './undead.js?v=worlds1';
-import {createLiveView} from './live-view.js?v=worlds1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=discoveries1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces} from './map.js?v=discoveries1';
+import {scale,landscape,deploy} from './travel.js?v=discoveries1';
+import {prepareCountry} from './countryside.js?v=discoveries1';
+import {concealed,spotted} from './cover.js?v=discoveries1';
+import {encounter} from './undead.js?v=discoveries1';
+import {createLiveView} from './live-view.js?v=discoveries1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -178,6 +178,7 @@ function draw(){
   });
   g.restore();
  }
+ markSearches(g,country.stashes);
  drawRelics(g,bag.drops,15);
  for(const t of contacts)dot(t.x/scale,t.y/scale,8,t.owner===1?'#bd3c22':tint(t.relation,live.reducedMotion));
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
@@ -191,7 +192,7 @@ function dialContext(cx,cy){
  const p=atMap()||!liveView?mapPoint(sheet,px,py):
   {x:liveView.left+px/liveView.z,y:liveView.top+py/liveView.z};
  const point={x:p.x*scale,y:p.y*scale};
- const site=searchSites(world).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||entrances(s).some(id=>distance(point,deploy(id))<260));
+ const site=knownSites(world,country.stashes).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||entrances(s).some(id=>distance(point,deploy(id))<260));
  const goal=nearestOpen(world,point);
  const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
  const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
@@ -214,7 +215,7 @@ function command(key,target){
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
 }
 function doorway(){
- return battle&&!order&&searchSites(world).find(r=>living().some(u=>entrances(r).some(id=>distance(u,deploy(id))<225)));
+ return battle&&!order&&knownSites(world,country.stashes).find(r=>living().some(u=>entrances(r).some(id=>distance(u,deploy(id))<225)));
 }
 function showMode(id,value){
  const button=$(id);
@@ -233,7 +234,7 @@ function controls(){
  $('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces();roomLabels(mapTime);$('pack').textContent='Loot · 0';
+ lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces($('places'),world);roomLabels(mapTime);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -352,12 +353,6 @@ function roomLabels(time){
   option.textContent=rumor+(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
 }
-function fillPlaces(){
- $('places').replaceChildren(new Option('Landmark',''));
- for(const s of [...world.sites,...world.cottages])$('places').add(new Option(s.name+' · '+(world.rooms.includes(s)?'enterable':s.kind),String(s.id)));
- for(const s of world.stashes)$('places').add(new Option(s.name+' · scavenging',String(s.id)));
- world.fields.forEach((f,i)=>$('places').add(new Option('Wheat field '+(i+1),String(f.id))));
-}
 function start(){
  installDial(canvas,dialContext,command);
  canvas.addEventListener('pointerdown',bell.unlock);
@@ -414,7 +409,7 @@ function start(){
   }
   const event=eventAt(worldEvents,{x,y});
   if(event){issue(event.site);return;}
-  const site=world.stashes.find(s=>Math.hypot(X(s.id)-x,Y(s.id)-y)<17)??world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
+  const site=knownSites(world,country.stashes).find(s=>s.outdoor&&Math.hypot(X(s.id)-x,Y(s.id)-y)<17)??world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
   issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};

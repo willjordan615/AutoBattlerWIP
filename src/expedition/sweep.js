@@ -1,5 +1,5 @@
-import {containers} from './furniture.js?v=worlds1';
-import {collect} from './loot.js?v=worlds1';
+import {containers} from './furniture.js?v=discoveries1';
+import {collect} from './loot.js?v=discoveries1';
 
 export function cancelSweep(bag){
  bag.search=null;

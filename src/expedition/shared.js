@@ -1,5 +1,5 @@
 import {makeChassis} from '../simulation.js?v=engine-360-r16';
-import {containers} from './furniture.js?v=worlds1';
+import {containers} from './furniture.js?v=discoveries1';
 import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
 
 const endpoint='/api/extraction';
