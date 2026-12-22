@@ -1,8 +1,9 @@
+import {diplomacy} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {distance} from '../src/simulation.js';
 import {physicalLineClear} from '../src/engine/navigation.js';
-import {directive,defended,escapePoint,respondToPressure} from '../src/expedition/orders.js';
+import {nearestOpen,directive,defended,escapePoint,respondToPressure} from '../src/expedition/orders.js';
 import {assignPoint,evacuate} from '../src/expedition/undead.js';
 import {stocked} from '../src/expedition/furniture.js';
 import {sweep,cancelSweep} from '../src/expedition/sweep.js';
@@ -37,6 +38,22 @@ function enter(p,room){
 export function command(p,c){
  const w=p.world;
  if(p.done)return;
+ if(c.action==='Default'||c.action==='Relation')return diplomacy(p,c);
+ if(c.action==='Priority'){
+  if(['Nearest','Value','Healing','Gear'].includes(c.value)){
+   p.priority=c.value;cancelSweep(p.bag);p.message='Loot first · '+c.value;
+  }
+  return;
+ }
+ if(c.action==='Regroup'){
+  const lead=p.team.find(u=>u.id===c.leader)??p.team[0];
+  const goal=nearestOpen(w,lead);
+  if(goal!=null){p.queue=[];move(p,'Regroup',goal,lead);}
+  return;
+ }
+ if(c.action==='Investigate'&&valid(w,c.goal)){
+  p.queue=[];move(p,'Investigate',c.goal);return;
+ }
  if(c.action==='Stance'){
   if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=p.stance+' stance';}
   return;
@@ -52,9 +69,9 @@ export function command(p,c){
  const point=Number.isFinite(c.x)&&Number.isFinite(c.y)&&c.x>=0&&c.x<400*W&&c.y>=0&&c.y<400*H?{x:c.x,y:c.y}:null;
  if(c.action==='Extract'){
   p.queue=[];move(p,'Extract',w.sites.find(s=>s.kind==='exit').id);
- }else if(c.action==='Flee'&&point){
-  const goal=escapePoint(p,w,point);
-  if(valid(w,goal)){p.queue=[];move(p,'Flee',goal);}
+ }else if((c.action==='Flee'||c.action==='Avoid')&&point){
+  const goal=escapePoint(p,w,point,c.action==='Avoid'?[point]:undefined);
+  if(valid(w,goal)){p.queue=[];move(p,c.action,goal);}
  }else if(c.action==='Hold'){
   p.queue=[];move(p,'Hold');
  }else if(c.action==='Loot'){
@@ -100,6 +117,11 @@ export function resolveParty(p,dead){
  if(p.order&&p.team.every(u=>goals[u.id]&&distance(u,goals[u.id])<45)){
   if(p.directive==='Flee'){move(p,'Hold');return;}
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
+  if(p.directive==='Investigate'){
+   const site=world.rooms.find(r=>r.id===p.order.goal);
+   if(site&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
+  }
+  if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
  if(p.directive!=='Rally'||p.drop||p.state.tick%6||defended(p))return;

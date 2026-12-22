@@ -11,6 +11,8 @@ import {emitAttackOutcomes} from './attack-outcomes.js?v=engine-360-r16';
 export function resolveTickImpacts(state,dt,attacks,projectilesBefore){
  // Evasion blocks impacts and their on-hit effects before any status is applied.
  const landed=attacks.filter(a=>{
+  if(state.exploration?.canAttack?.(a.source,a.target)===false)return false;
+  state.exploration?.aggression?.(a.source,a.target);
   if(inStasis(state,a.target)){if(state.combatLog)recordCombatEvent(state,'immune',a.source.id,a.target.id,'stasis');return false;}
   if(a.target.evadingUntil<=state.time)return true;
   if(state.combatLog)recordCombatEvent(state,'evade',a.source.id,a.target.id,a.abilityKey??null,null,{attackId:a.attackId??null});

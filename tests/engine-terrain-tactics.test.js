@@ -50,11 +50,20 @@ test('shared combat tick activates recovery policy, not just lab controller',()=
  assert.equal(f.u.terrainGoal?.kind,'heal');
 });
 test('ordinary arena walls can provide a real cover commitment for regeneration',()=>{
- const f=fixture([],[{x:145,y:120,w:40,h:120}],.25,true);
- f.e.x=100;f.e.y=250;
+ // Start exposed across the lower corner. The left edge is reachable
+ // within the fighter's 1.5-second search and blocks the diagonal sight line.
+ const f=fixture([],[{x:145,y:100,w:40,h:120}],.25,true);
+ f.e.x=160;f.e.y=250;
+ assert.ok(clearLine(f.e,f.u,f.s.arena));
  const out=probe(f,5);
  assert.ok(out.goals.has('cover'));assert.ok(out.hidden>30);
  assert.ok(!clearLine(f.e,f.u,f.s.arena));
+});
+test('a wall beside both fighters offers no immediate cover on its near edge',()=>{
+ const f=fixture([],[{x:145,y:120,w:40,h:120}],.25,true);
+ f.e.x=100;f.e.y=250;
+ assert.ok(clearLine(f.e,f.u,f.s.arena));
+ assert.notEqual(chooseTerrainGoal(f.s,f.u,f.e,stats(f.u),[f.e])?.kind,'cover');
 });
 test('forecasting includes exact pulse overlap and escape before activation',()=>{
  const pulse=zone(['periodic','damage'],70,150,70,70,{damagePerSecond:30},{period:6,active:2,offset:1});

@@ -104,6 +104,19 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #dial .dismiss{width:34%;height:32%;border-radius:50%;--x:50%;--y:50%;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #dial small{font-size:11px;color:#ffdb8a}
 #dial .escape{color:#91e6cd}
+#parties:not([hidden]){position:absolute;top:100%;left:0;right:0;display:flex;gap:4px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:3px}
+#parties button{display:flex;flex:none;gap:3px;height:44px;background:#21160eef;border-color:currentColor;color:#85ef9a;font-size:12px}
+#parties img{width:30px;height:34px}
+#parties [data-status=Hostile]{color:#ff776e}
+#parties [data-status=Aggressor]{color:#ffc04e}
+@media(prefers-reduced-motion:no-preference){
+ #parties [data-status=Aggressor]{animation:alarm .85s infinite alternate}
+ @keyframes alarm{to{background:#633909;color:#fff2ac}}
+}
+#dial button[hidden]{display:none}
+#dial small{overflow-wrap:anywhere}
+#dial button[data-order=Default],#dial button[data-order=Relation]{color:#91efa4}
+#dial button[data-order][data-hot=true]{color:#ff9380}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1"></head>
 <body>
@@ -115,6 +128,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button id="fullscreenToggle" hidden aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </header>
 <div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><span id="pace">Live</span><span id="cover"></span></div>
+<div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
 <div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas><button id="orderTool" hidden aria-pressed="false">Orders</button></div>
@@ -127,11 +141,18 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </div>
 </footer>
 <dialog id="dial" aria-label="Party orders">
-<button data-order="Rally" style="--x:50%;--y:12%">Rally here</button>
-<button data-order="Loot" style="--x:84%;--y:39%">Loot</button>
-<button data-order="Extract" class="escape" style="--x:72%;--y:80%">Extract</button>
-<button data-order="Flee" class="escape" style="--x:28%;--y:80%">Flee</button>
-<button data-order="Hold" style="--x:16%;--y:39%">Hold</button>
+<button data-order="Rally" data-page="0" style="--x:50%;--y:10%">Rally</button>
+<button data-order="Loot" data-page="0" style="--x:84%;--y:30%">Loot</button>
+<button data-order="Extract" data-page="0" style="--x:84%;--y:70%">Extract</button>
+<button data-order="More" data-page="0" style="--x:50%;--y:90%">More</button>
+<button data-order="Flee" data-page="0" style="--x:16%;--y:70%">Flee</button>
+<button id="partyAction" data-order="Hold" data-page="0" style="--x:16%;--y:30%">Hold</button>
+<button data-order="Investigate" data-page="1" style="--x:50%;--y:10%" hidden>Investigate</button>
+<button id="avoidAction" data-order="Avoid" data-page="1" style="--x:84%;--y:30%" hidden>Avoid</button>
+<button data-order="Regroup" data-page="1" style="--x:84%;--y:70%" hidden>Regroup</button>
+<button data-order="Back" data-page="1" style="--x:50%;--y:90%" hidden>Back</button>
+<button data-order="Priority" data-page="1" style="--x:16%;--y:70%" hidden>Priority</button>
+<button data-order="Default" data-page="1" style="--x:16%;--y:30%" hidden>Default</button>
 <button class="dismiss"><small></small>Cancel</button>
 </dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
@@ -139,5 +160,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=presence1"></script>
+<script type="module" src="./src/expedition/preview.js?v=diplomacy1"></script>
 </body></html>

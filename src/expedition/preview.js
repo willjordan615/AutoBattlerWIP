@@ -1,6 +1,7 @@
+import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=loot1';
-import {installDial} from './dial.js?v=guard2';
-import {nearestOpen} from './orders.js?v=guard2';
+import {installDial} from './dial.js?v=diplomacy1';
+import {nearestOpen} from './orders.js?v=diplomacy1';
 import {applySnapshot,connectWorld} from './shared.js?v=loot1';
 import {stocked} from './furniture.js?v=orders1';
 import {drawRelics} from './relics.js?v=loot1';
@@ -146,6 +147,7 @@ function draw(){
    country.lootVisual=lootVisual;
    country.time=state.time;liveView={left,top,z};
    live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,Math.min(1,bank/STEP));
+   markParties(g,contacts,liveView,scale,live.reducedMotion);
    return;
   }catch(error){liveView=null;fallback(error);}
  }
@@ -165,7 +167,7 @@ function draw(){
   g.restore();
  }
  drawRelics(g,bag.drops,15);
- for(const t of contacts)dot(t.x/scale,t.y/scale,8,t.owner===1?'#bd3c22':'#ffab36');
+ for(const t of contacts)dot(t.x/scale,t.y/scale,8,t.owner===1?'#bd3c22':tint(t.relation,live.reducedMotion));
  for(const u of team)dot(u.x/scale,u.y/scale,8,'#76daff');
  g.restore();
 }
@@ -179,11 +181,23 @@ function dialContext(cx,cy){
  const point={x:p.x*scale,y:p.y*scale};
  const site=world.rooms.find(s=>distance(point,deploy(s.id-W))<450||distance(point,deploy(s.id))<260);
  const goal=nearestOpen(world,point);
- return {point,site,goal,name:site?.name??battle.stance,
+ const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
+ const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
+  .sort((a,b)=>distance(a,point)-distance(b,point))[0]?.relation;
+ return {point,site,goal,relation,hostile:battle.hostile,priority:battle.priority,
+  name:relation?'Squad #'+relation.id.split('-').at(-1):site?.name??battle.stance,
   action:room?'Leave':site?'Loot':'Search',canLoot:!!room||!!site||!!doorway()};
 }
 function command(key,target){
  if(!battle||finished)return;
+ if(key==='Relation'||key==='Inherit')return send('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
+ if(key==='Default')return send(key,{value:!target.hostile});
+ if(key==='Regroup')return send(key,{leader:watch});
+ if(key==='Priority'){
+  const modes=['Nearest','Value','Healing','Gear'];
+  return send(key,{value:modes[(modes.indexOf(target.priority)+1)%modes.length]});
+ }
+ if(key==='Investigate'&&target.site)return send(key,{goal:target.site.id});
  if(key==='Loot')return send('Loot',{goal:(target?.site??doorway())?.id});
  const point=target?.point;
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
@@ -237,6 +251,7 @@ function receive(d,baseline=false){
   load(d.seed);
   if(expired)say('Map rotated. Choose a new watch post.');
  }
+ portraits(d,send);
  if(!d.active){
   const next=d.occupied??[];
   const changed=next.join()!==occupied.join();
@@ -254,6 +269,9 @@ function receive(d,baseline=false){
   needsReset=true;zoom.value=100;
  }
  const dead=applySnapshot(battle,bag,d);
+ battle.hostile=!!d.hostile;battle.priority=d.priority??'Nearest';
+ const relations=new Map(d.relations?.map(r=>[r.id,r]));
+ for(const u of battle.state.units)if(u.partyId)u.relation=relations.get(u.partyId);
  lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
  country.visualRoom=d.furnitureRoom??d.room;
  room=world.rooms.find(r=>r.id===d.room);

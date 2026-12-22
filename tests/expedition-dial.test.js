@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {installDial} from '../src/expedition/dial.js';
 
 test('long press and right click open the same dial, clamp at phone edges and suppress ordinary taps',async t=>{
- const canvas=new EventTarget(),dial=new EventTarget(),loot={},caption={},calls=[];
+ const canvas=new EventTarget(),dial=new EventTarget(),loot={dataset:{}},caption={},calls=[];
  Object.assign(dial,{style:{},offsetWidth:272,open:false,showModal(){this.open=true;},close(){this.open=false;},
-  querySelector:key=>key==='small'?caption:loot});
+  querySelectorAll:()=>[],querySelector:key=>key==='small'?caption:loot});
  const tool={setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];}};
  const globals={MutationObserver:class{observe(){}},document:{getElementById:id=>id==='orderTool'?tool:dial},window:new EventTarget(),innerWidth:380,innerHeight:760};
  Object.assign(globalThis,globals);

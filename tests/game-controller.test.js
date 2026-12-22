@@ -40,11 +40,13 @@ test('draft alignment does not re-scroll repeated selections and cancels stale p
  const callbacks=[],scrolls=[],priorRAF=globalThis.requestAnimationFrame,priorWindow=globalThis.window;
  globalThis.requestAnimationFrame=fn=>{callbacks.push(fn);return callbacks.length;};
  globalThis.window={innerHeight:600};
- const hud={getBoundingClientRect:()=>({top:0}),scrollIntoView:()=>scrolls.push('hud')},decision={getBoundingClientRect:()=>({bottom:400}),scrollIntoView:()=>scrolls.push('decision')};
+ const hud={getBoundingClientRect:()=>({top:0}),scrollIntoView:()=>scrolls.push('hud')},decision={scrollTop:42,getBoundingClientRect:()=>({bottom:400}),scrollIntoView:()=>scrolls.push('decision')};
  const game={view:'draft',match:{seed:5,round:1},draftScrollKey:null,$:id=>id==='gameHud'?hud:decision};
  try{
   const layout=createGameViewportLayout(game);layout.alignNewDraft();layout.alignNewDraft();assert.equal(callbacks.length,1);
-  callbacks.shift()();assert.deepEqual(scrolls,['hud']);
-  game.match.round=2;layout.alignNewDraft();game.view='fight';callbacks.shift()();assert.deepEqual(scrolls,['hud']);
+  callbacks.shift()();assert.equal(decision.scrollTop,0);assert.deepEqual(scrolls,[]);
+  decision.scrollTop=80;layout.alignNewDraft();assert.equal(callbacks.length,0);
+  game.match.round=2;layout.alignNewDraft();game.view='fight';callbacks.shift()();
+  assert.equal(decision.scrollTop,80);assert.deepEqual(scrolls,[]);
  }finally{if(priorRAF===undefined)delete globalThis.requestAnimationFrame;else globalThis.requestAnimationFrame=priorRAF;if(priorWindow===undefined)delete globalThis.window;else globalThis.window=priorWindow;}
 });

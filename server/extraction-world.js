@@ -1,3 +1,4 @@
+import {rules,register,retire,reviewTargets} from './extraction-diplomacy.js';
 import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape,deploy} from '../src/expedition/travel.js';
@@ -18,13 +19,15 @@ export function createWorld(epoch,clock=0){
  const origin=deploy(world.sites.find(s=>s.kind==='start').id);
  const {state}=encounter(arena,origin,seed);
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
- return {epoch,clock,world,arena,state,seed,stock:pack(world),factory:encounter(arena,origin,seed),
+ const roster=new Map();
+ Object.assign(state.exploration,rules(roster));
+ return {roster,epoch,clock,world,arena,state,seed,stock:pack(world),factory:encounter(arena,origin,seed),
   parties:new Map(),cooldown:new Map(),roomLots:roomLots(world),roomVisited:new Map(),noise:new Map(),lastLootNoise:0,nextId:1000,random:rng(seed),lastSecond:-1};
 }
 export function leave(r,key){
  const p=r.parties.get(key);
  if(!p)return;
- cancelSweep(p.bag);
+ cancelSweep(p.bag);retire(r,p);
  if(!p.done)r.state.units=r.state.units.filter(u=>u.owner!==p.owner);
  r.parties.delete(key);
 }
@@ -54,6 +57,7 @@ export function join(r,key,c){
  const bag={...r.stock,items:[]};
  const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'Deployed at '+site.name+'. Tap Orders, then choose a point.'};
  r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
+ register(r,p);
  r.state.units.push(...team);r.parties.set(key,p);
  command(p,{action:'Stance',value:c.stance??'Normal'});
  p.message='Deployed at '+site.name+'. Tap Orders, then choose a point.';
@@ -73,6 +77,7 @@ export function advance(r,clock){
   prepare(p);
   Object.assign(s.exploration.goals,p.state.exploration.goals);
  }
+ reviewTargets(s);
  tick(s,STEP);
  combatNoise(r,s.visualEvents);
  const dead=s.units.filter(u=>u.hp<=0);
@@ -80,6 +85,7 @@ export function advance(r,clock){
  s.units=s.units.filter(u=>u.hp>0);
  for(const p of active){
   resolveParty(p,dead);
+  if(p.done)retire(r,p);
   if(Object.hasOwn(p.state,'units')){
    s.units=p.state.units;delete p.state.units;
   }

@@ -12,12 +12,28 @@ export function installDial(canvas,context,command){
  canvas.addEventListener('dragstart',e=>e.preventDefault());
  let start,timer,target,suppress=false;
  function clear(){clearTimeout(timer);start=null;}
+ function page(second){
+  for(const b of dial.querySelectorAll('[data-page]'))b.hidden=Number(b.dataset.page)!==Number(second);
+ }
  function open(x,y){
   clear();
   if(dial.open)return;
   target=context(x,y);
   if(!target)return;
   arm(false);suppress=true;
+  page(false);
+  const relation=target.relation;
+  const toggle=dial.querySelector('#partyAction');
+  toggle.dataset.order=relation?'Relation':'Hold';
+  toggle.textContent=relation?(relation.hostile?'Make peace':'Set hostile'):'Hold';
+  toggle.dataset.hot=String(!!relation&&!relation.hostile);
+  const base=dial.querySelector('[data-order=Default]');
+  base.textContent='Default: '+(target.hostile?'Hostile':'Peace');
+  base.dataset.hot=String(target.hostile);
+  dial.querySelector('[data-order=Priority]').textContent='Loot: '+target.priority;
+  const avoid=dial.querySelector('#avoidAction');
+  avoid.dataset.order=relation?.override?'Inherit':'Avoid';
+  avoid.textContent=relation?.override?'Use default':'Avoid';
   dial.showModal();
   const pad=dial.offsetWidth/2+4;
   dial.style.left=Math.max(pad,Math.min(innerWidth-pad,x))+'px';
@@ -47,6 +63,7 @@ export function installDial(canvas,context,command){
   const button=e.target.closest('button');
   if(!button&&e.target!==dial)return;
   const key=button?.dataset.order;
+  if(key==='More'||key==='Back'){page(key==='More');return;}
   dial.close();
   if(key)command(key,target);
  });

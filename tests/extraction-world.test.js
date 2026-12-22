@@ -36,6 +36,7 @@ test('nearby parties share one fight, positions and casualties',()=>{
  b.team.forEach((u,i)=>{u.x=a.team[i].x;u.y=a.team[i].y+40;});
  assert.equal([...occupancy(r.parties.values())][0].length,2);
  command(b,{action:'Hold'});
+ command(a,{action:'Relation',partyId:b.runId,value:true});
  assert.equal(a.directive,'Rally');
  const first=snapshot(r,a);
  assert.equal(first.units.length,6);
@@ -104,6 +105,7 @@ test('more than ten squads can drop into the same occupied post and fight',()=>{
  assert.equal(join(r,'extra',{goal}).owner,released);
  const hp=()=>r.state.units.filter(u=>u.owner!==1).reduce((sum,u)=>sum+u.hp,0);
  const initial=hp();
+ command(r.parties.get('0'),{action:'Default',value:true});
  for(let i=1;i<=60&&hp()===initial;i++)advance(r,i/30);
  assert.ok(hp()<initial);
 });

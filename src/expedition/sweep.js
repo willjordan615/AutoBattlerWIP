@@ -15,6 +15,16 @@ function release(c){c.worker=null;c.search=null;c.workerToken=null;}
 export function sweep(bag,b,room){
  bag.sweepToken??={};
  const list=containers(bag.caches.get(room.id));
+ // Only rank unclaimed stock. Keep reservations stable during a search.
+ if(b.priority){
+  const score=c=>{
+   if(b.priority==='Value')return Math.max(0,...c.items.map(i=>i.value));
+   if(b.priority==='Healing')return Number(c.items.some(i=>i.kind==='potion'));
+   if(b.priority==='Gear')return Number(c.items.some(i=>['damage','speed'].includes(i.kind)));
+   return -Math.min(...b.team.map(u=>Math.hypot(u.x-c.center.x,u.y-c.center.y)));
+  };
+  list.sort((a,b)=>score(b)-score(a));
+ }
  const {goals}=b.state.exploration;
  const idle=u=>u.hp>0&&u.focus==null&&!u.attack&&!u.cast&&!(u.stasisUntil>b.state.time);
  const finds=[];
