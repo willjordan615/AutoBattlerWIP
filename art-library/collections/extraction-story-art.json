@@ -1,0 +1,28 @@
+{
+  "id": "extraction-story-art",
+  "name": "Extraction Environmental Discoveries",
+  "status": "staging-candidate",
+  "stage": "delivery",
+  "toolCommit": "afbd5a570bb28291b17912d68fe8eb66b5c96408",
+  "presentation": "src/expedition/story-art.js",
+  "source_archive": {
+    "file": "Rabble-Rumble-Story-Art-Batch13.zip",
+    "library_file_id": "libfile_fde3_f-d46e6eef3dd88191a7dd11b4f88f3a98_826beb44295481918d7a378811ca54de",
+    "sha256": "5aa150ec4a870d6954e08d2955aab072103984b7e33f39ae62186fe82db6c3ac"
+  },
+  "runtime_asset_count": 4,
+  "sprite_count": 32,
+  "runtime_bytes": 228610,
+  "decoded_bytes": 2097152,
+  "gates": {
+    "producerVisualReview": "passed: original and packed sheets plus actual-pixel miniature contact sheet",
+    "byteVerification": "passed: four exact Git blob IDs",
+    "regressionQA": "passed: 93 Extraction tests",
+    "browserQA": "not run: local Chromium executable missing",
+    "phonePlaytest": "pending",
+    "ownerArtApproval": "pending",
+    "livePromotion": "pending explicit approval"
+  },
+  "nextAction": "Review and approve promotion to production",
+  "notes": "Four transparent source sheets remain archived outside the runtime bundle. Presentation-only additional quiet lots, archetype-selected variants and visible hidden-store artwork; unchanged server, rewards and collision."
+}

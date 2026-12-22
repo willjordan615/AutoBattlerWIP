@@ -1,4 +1,4 @@
-import {open,W,H,col,row} from './world.js?v=discoveries1';
+import {open,W,H,col,row} from './world.js?v=story-art1';
 
 // Each order supplies a destination, never a sequence of steps. Build costs
 // back from the rally area once, then steer from the squad's current position.

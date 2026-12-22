@@ -1,6 +1,6 @@
 // A visible contact is never invisible, and a combatant is never faded.
 // Track only the current snapshot: no hidden positions or lifetime ID cache.
-import {contactRadius} from './cover.js?v=discoveries1';
+import {contactRadius} from './cover.js?v=story-art1';
 export const revealDuration=220;
 export function createContactReveal(){
  let contacts=new Map();

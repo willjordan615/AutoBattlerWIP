@@ -1,9 +1,11 @@
-import {advertised} from './story-sites.js?v=discoveries1';
+import {advertised} from './story-sites.js?v=story-art1';
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
-import {paintTerrain} from './terrain-art.js?v=discoveries1';
-import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=discoveries1';
-import {drawStoryProp} from "./story-visual.js?v=discoveries1";
+import {paintTerrain} from './terrain-art.js?v=story-art1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=story-art1';
+import {storyArtwork} from './story-art.js?v=story-art1';
+import {drawStoryProp} from "./story-visual.js?v=story-art1";
+export {prepareStoryArt} from "./story-visual.js?v=story-art1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
@@ -27,9 +29,11 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
  for(const field of w.fields)for(const f of field.patches){
   stamp(8,f.x+f.w/2,f.y+f.h,f.w);
  }
+ const artwork=storyArtwork(w).props;
  for(const p of w.props){
-  if(p.story&&p.story!=='hidden')drawStoryProp(g,p.story,X(p.id),Y(p.id)+10,30);
-  else if(!p.settlement||p.settlement==='orchard')stamp(p.settlement==='orchard'?0:p.sprite,X(p.id),Y(p.id)+10,p.size*20);
+  const story=artwork.get(p.id);
+  if(story&&drawStoryProp(g,story.kind,X(p.id),Y(p.id)+10,30,story.art))continue;
+  if(!p.settlement||p.settlement==='orchard')stamp(p.settlement==='orchard'?0:p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  }
  for(const s of w.stashes.filter(advertised)){
   oval(X(s.id),Y(s.id),7,5,'#4e3826');oval(X(s.id),Y(s.id),5,3,'#e0bd76');

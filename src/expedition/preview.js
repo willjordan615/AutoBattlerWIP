@@ -1,32 +1,32 @@
-import {archetypeAt} from './archetypes.js?v=discoveries1';
+import {archetypeAt} from './archetypes.js?v=story-art1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
-import {createLootVisual} from './loot-visual.js?v=discoveries1';
+import {createLootVisual} from './loot-visual.js?v=story-art1';
 import {installDial} from './dial.js?v=tactics1';
-import {nearestOpen} from './orders.js?v=discoveries1';
-import {applySnapshot,connectWorld} from './shared.js?v=discoveries1';
-import {stocked} from './furniture.js?v=discoveries1';
-import {drawRelics} from './relics.js?v=discoveries1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=discoveries1';
-import {paintHeat} from './heat-overlay.js?v=discoveries1';
+import {nearestOpen} from './orders.js?v=story-art1';
+import {applySnapshot,connectWorld} from './shared.js?v=story-art1';
+import {stocked} from './furniture.js?v=story-art1';
+import {drawRelics} from './relics.js?v=story-art1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=story-art1';
+import {paintHeat} from './heat-overlay.js?v=story-art1';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
-import {pack} from './loot.js?v=discoveries1';
-import {showLoot} from './loot-panel.js?v=discoveries1';
-import {searchSites,knownSites} from "./story-sites.js?v=discoveries1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=discoveries1";
+import {pack} from './loot.js?v=story-art1';
+import {showLoot} from './loot-panel.js?v=story-art1';
+import {searchSites,knownSites} from "./story-sites.js?v=story-art1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=story-art1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=discoveries1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=story-art1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=discoveries1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces} from './map.js?v=discoveries1';
-import {scale,landscape,deploy} from './travel.js?v=discoveries1';
-import {prepareCountry} from './countryside.js?v=discoveries1';
-import {concealed,spotted} from './cover.js?v=discoveries1';
-import {encounter} from './undead.js?v=discoveries1';
-import {createLiveView} from './live-view.js?v=discoveries1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=story-art1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=story-art1';
+import {scale,landscape,deploy} from './travel.js?v=story-art1';
+import {prepareCountry} from './countryside.js?v=story-art1';
+import {concealed,spotted} from './cover.js?v=story-art1';
+import {encounter} from './undead.js?v=story-art1';
+import {createLiveView} from './live-view.js?v=story-art1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -432,5 +432,5 @@ async function loadBuildingSheet(name){
 }
 Promise.all([loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
  loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),
- loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt()])
+ loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt(),prepareStoryArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

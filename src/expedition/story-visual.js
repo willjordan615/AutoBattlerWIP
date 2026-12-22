@@ -1,10 +1,25 @@
 // Small, outlined tabletop scenery drawn with the existing canvas and scale.
 // No additional background surface, animation loop or per-actor cache.
-const atlas=typeof Image==='function'?new Image():null;
-if(atlas)atlas.src='./assets/art/arena-skins/expedition/story.webp?v=risk1';
-// Build discovery vignettes out of the approved prop sheet and a few
-// grounded, outlined silhouettes. Quiet variants deliberately have no chest.
-export function drawStoryProp(g,kind,x,y,size){
+const names=['story','story-remnants','story-rural','story-frontier'];
+const atlases=names.map(()=>typeof Image==='function'?new Image():null);
+export function prepareStoryArt(){
+ return Promise.all(atlases.map((im,i)=>im&&new Promise(resolve=>{
+  im.onload=im.onerror=resolve;
+  im.src='./assets/art/arena-skins/expedition/'+names[i]+'.webp?v=story-art1';
+ })));
+}
+const defaultArt={camp:0,cart:1,barricade:2,expedition:3,grave:4,vigil:5,hidden:6};
+// Calibrated opaque bounds per sprite on four 512×256 atlases.
+const bounds=[[6,15,118,108],[133,22,117,101],[258,9,120,112],[386,23,121,100],[7,140,114,108],[133,137,110,108],[255,151,123,93],[385,149,123,96],[3,21,122,107],[130,27,122,101],[256,26,126,101],[386,28,124,100],[2,141,122,109],[131,142,116,108],[254,151,129,99],[384,161,127,89],[6,14,122,115],[133,18,119,111],[259,28,120,103],[385,23,120,105],[4,142,122,108],[131,145,122,105],[258,164,119,85],[384,142,122,108],[5,5,119,125],[130,29,125,101],[255,11,127,119],[384,47,126,83],[3,130,122,122],[126,130,126,121],[256,156,126,96],[384,157,126,93]];
+export function drawStoryProp(g,kind,x,y,size,art=defaultArt[kind]){
+ const image=atlases[Math.floor(art/8)],rect=bounds[art];
+ if(image?.complete&&image.naturalWidth===512&&image.naturalHeight===256&&rect){
+  const [dx,dy,w,h]=rect,s=size*1.1/Math.max(w,h);
+  g.drawImage(image,dx,dy,w,h,x-w*s/2,y+size*.14-h*s,w*s,h*s);
+  return true;
+ }
+ if(kind==='quiet'||kind==='hidden')return false;
+ // Keep the existing low-cost vector fallback if a sheet could not load.
  if(['expedition','grave','vigil'].includes(kind)){
   g.save();g.translate(x,y);g.scale(size/24,size/24);
   const oval=(x,y,rx,ry,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();};
@@ -33,13 +48,9 @@ export function drawStoryProp(g,kind,x,y,size){
    oval(2,3,3.5,1.8,'#4f493b');
    for(const a of [-1,1,3,5])oval(a,3,.8,.55,'#a5a18b');
   }
-  g.restore();return;
+  g.restore();return true;
  }
 
- if(atlas?.complete&&atlas.naturalWidth===288){
-  const i=['camp','cart','barricade'].indexOf(kind),s=size/82;
-  if(i>=0){g.drawImage(atlas,i*96,0,96,80,x-48*s,y-58*s,96*s,80*s);return;}
- }
  g.save();g.translate(x,y);g.scale(size/24,size/24);
  const shape=(points,color)=>{
   g.fillStyle=color;g.strokeStyle='#382819';g.lineWidth=.9;g.lineJoin='round';
@@ -67,7 +78,7 @@ export function drawStoryProp(g,kind,x,y,size){
   shape([[-12,-9],[12,-6],[12,-3],[-12,-6]],'#b9864b');
   shape([[-12,-3],[12,-1],[12,2],[-12,0]],'#80502e');
  }
- g.restore();
+ g.restore();return true;
 }
 const colors={track:'#59492e',plant:'#c6a34d',corpse:'#646458',debris:'#8d5931'};
 function footprints(g){

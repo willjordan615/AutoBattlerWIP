@@ -1,25 +1,27 @@
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
 import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
-import {drawContainers} from "./props.js?v=discoveries1";
-import {drawLootDrops} from './loot-visual.js?v=discoveries1';
-import {scale} from './travel.js?v=discoveries1';
-import {X,Y,paint} from './map.js?v=discoveries1';
-import {W,mapWidth} from './world.js?v=discoveries1';
+import {drawContainers} from "./props.js?v=story-art1";
+import {drawLootDrops} from './loot-visual.js?v=story-art1';
+import {scale} from './travel.js?v=story-art1';
+import {X,Y,paint} from './map.js?v=story-art1';
+import {W,mapWidth} from './world.js?v=story-art1';
 
-import {drawStoryProp,drawClues} from "./story-visual.js?v=discoveries1";
+import {storyArtwork} from './story-art.js?v=story-art1';
+import {drawStoryProp,drawClues} from "./story-visual.js?v=story-art1";
 
 export function prepareCountry(w,art,base){
  base.width=1440;base.height=1920;
  // Reuse the original 10.55 MiB background allocation on phones.
  const density=base.width/mapWidth;
  const g=base.getContext('2d');g.scale(density,density);paint(g,w,art,true);
- const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:p.story,size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
+ const artwork=storyArtwork(w);
+ const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:artwork.props.get(p.id),size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
- return {base,density,scenery,fields:w.fields,roofs:[]};
+ return {base,density,scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden};
 }
 export function renderCountry(g,view,country,art,actors,room,goal){
  g.save();g.setTransform(1,0,0,1,0,0);
@@ -43,7 +45,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
    drawBuilding(g,p.plan,p.site===room||actors.some(a=>Math.abs(a.x-x)<10&&Math.abs(a.y-y)<10),country.architecture);
    g.restore();continue;
   }
-  if(p.story&&p.story!=='hidden'){drawStoryProp(g,p.story,0,0,size);g.restore();continue;}
+  if(p.story&&drawStoryProp(g,p.story.kind,0,0,size,p.story.art)){g.restore();continue;}
   if(p.ruin){drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
    country.roofs.push(p);g.restore();continue;
@@ -53,7 +55,11 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  }
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);
  for(const cache of country.stashes??[]){
-  if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5))drawContainers(g,cache,country.time,drawChest);
+  if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5)){
+   const art=country.hiddenArt?.get(cache.center.id);
+   if(art!=null)drawStoryProp(g,'hidden',cache.center.x/scale,cache.center.y/scale,6,art);
+   drawContainers(g,cache,country.time,drawChest);
+  }
  }
  if(country.chest)drawContainers(g,country.chest,country.time,drawChest,country.architecture?.interiors);
  g.restore();g.restore();
