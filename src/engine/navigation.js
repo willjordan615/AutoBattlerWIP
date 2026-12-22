@@ -1,3 +1,4 @@
+import {gridRoute} from './grid-route.js?v=expansion1';
 import {actionClearanceCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
@@ -95,6 +96,14 @@ function terrainGraph(arena,r){
 // obstacles that cut the proposed path. Every leg must pass full-map
 // clearance. If another obstacle cuts a detour, include it and solve again.
 function mapPath(start,end,arena,r,options){
+ if(arena.routeGrid){
+  const clear=(a,b)=>physicalLineClear(a,b,arena,r,true);
+  if(clear(start,end))return [end];
+  if(distance(start,end)>arena.routeGrid.size*2){
+   const route=gridRoute(arena.routeGrid,start,end,clear);
+   if(route)return route;
+  }
+ }
  const walls=terrainLayer(arena,'voluntary'),included=new Set();
  let path=[end];
  for(let pass=0;pass<16;pass++){

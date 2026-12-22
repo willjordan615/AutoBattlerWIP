@@ -1,4 +1,5 @@
-export const W=36,H=48;
+export const W=54,H=72;
+export const mapWidth=W*20,mapHeight=H*20;
 export function randomStream(seed){
  let x=seed>>>0;
  return ()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
@@ -8,40 +9,51 @@ const cell=(x,y)=>y*W+x;
 export function generateWorld(seed){
  const rand=randomStream(seed),int=n=>Math.floor(rand()*n);
  const river=[],water=new Set(),blocked=new Set(),props=[],sites=[];
- const bridges=new Set([6+int(6),21+int(6),36+int(6)]);
- let x=15+int(6);
+ const bridges=new Set([7,23,42,59].map(y=>y+int(6)));
+ const floods=[14+int(6),31+int(7),50+int(6)];
+ let x=23+int(7);
  for(let y=0;y<H;y++){
-  if(!bridges.has(y+1)&&!bridges.has(y)&&!bridges.has(y-1))x=Math.max(12,Math.min(22,x+int(3)-1));
-  river.push(x);water.add(cell(x,y));water.add(cell(x+1,y));
+  const approach=[-1,0,1].some(d=>bridges.has(y+d));
+  if(!approach&&rand()<.36)x=Math.max(22,Math.min(30,x+int(3)-1));
+  river.push(x);
+  const width=approach?0:Math.max(0,...floods.map(f=>4-Math.abs(y-f)));
+  for(let dx=-width;dx<=1+width;dx++)water.add(cell(x+dx,y));
  }
  const world={seed,water,blocked,bridges,river,props,sites};
  function add(name,kind,sprite,x,y){sites.push({name,kind,sprite,id:cell(x,y)});}
- add('Westwatch','start',10,3,6+int(3));
- add('Eastwatch','start',10,32,20+int(3));
- add('Southwatch','start',10,4,42);
+ add('Westwatch','start',10,4,13+int(5));
+ add('Eastwatch','start',10,49,23+int(5));
+ add('Southwatch','start',10,12+int(5),65);
+ add('Northwatch','start',10,35+int(5),6);
+ add('Reedwatch','start',10,48,58+int(5));
  const places=[['Hearthwick',4],['Barley Mill',5],['Old Crypt',6],['Fallen Keep',7],['Crooked Wood',1]];
- for(const [a,b] of [[7,16],[27,12],[7,30],[27,30],[16,39]]){
+ for(const [a,b] of [[14,9],[41,16],[10,37],[43,43],[16,54]]){
   const [name,sprite]=places.splice(int(places.length),1)[0];
-  const y=b+int(3)-1;
-  let px=a+int(5)-2;
-  if(a===16)px=river[y]>=17?Math.max(13,river[y]-5):Math.min(21,river[y]+6);
-  else if(a>16)px=Math.max(px,river[y]+5);
-  add(name,'poi',sprite,px,y);
+  const px=a+int(5)-2;
+  add(name,'poi',sprite,a<27?Math.min(16,px):px,b+int(5)-2);
+ }
+ // Broken masonry flanks the approaches to two different crossings.
+ for(const [i,y] of [...bridges].entries()){
+  if(i===0||i===3)continue;
+  const side=rand()<.5?-1:1;
+  add(i<2?'Grey Ruins':'Old Wall','ruin',3,river[y]+side*7,y+2);
  }
  // Protect approach lanes, then grow clusters of real obstacles.
  const candidates=[];
- for(let y=19;y<=28;y++)for(let x=12;x<24;x++){
-  if(Math.abs(x-river[y]-.5)<4)continue;
+ for(let y=26;y<=45;y++)for(let x=18;x<36;x++){
+  if(Math.abs(x-river[y]-.5)<5||[-1,0,1].some(d=>water.has(cell(x,y+d))))continue;
   if(sites.every(s=>Math.abs(col(s.id)-x)>=7||Math.abs(row(s.id)-y)>=6))candidates.push(cell(x,y));
  }
  const gate=candidates[int(candidates.length)];
  add('Crown Gate','exit',11,col(gate),row(gate));
  const reserved=i=>sites.some(s=>Math.abs(col(s.id)-col(i))<4&&Math.abs(row(s.id)-row(i))<4);
+ const quiet={x:rand()<.5?9:44,y:28+int(6)};
  const forest=sites.find(s=>s.sprite===1);
  for(let i=0;i<W*H;i++){
-  if(col(i)===0||col(i)===W-1||Math.abs(col(i)-river[row(i)]-.5)<2.5||reserved(i)||bridges.has(row(i)))continue;
+  if(water.has(i)||col(i)===0||col(i)===W-1||Math.abs(col(i)-river[row(i)]-.5)<2.5||reserved(i)||bridges.has(row(i)))continue;
 
-  const density=Math.hypot(col(i)-col(forest.id),row(i)-row(forest.id)) < 7 ? .35 : .12;
+  const density=Math.hypot(col(i)-col(forest.id),row(i)-row(forest.id)) < 9 ? .36 :
+   Math.hypot(col(i)-quiet.x,row(i)-quiet.y)<9 ? .015 : .085;
   if(rand()<density)blocked.add(i);
  }
  // Landmarks occupy the lot behind the rally clearing.
@@ -50,10 +62,10 @@ export function generateWorld(seed){
  for(const s of sites){
   const lot=s.id-W;
   if(!water.has(lot)&&(!bridges.has(row(lot))||s.kind==="poi")){blocked.add(lot);lots.add(lot);}
-  const mix=({4:[4,0,4,8],5:[8,8,4,8],6:[2,9,9,2],7:[1,3,4,1],1:[0,1,1,0]})[s.sprite]||[0,1,3,0];
+  const mix=s.kind==='ruin'?[3,3,2,3]:({4:[4,0,4,8],5:[8,8,4,8],6:[2,9,9,2],7:[1,3,4,1],1:[0,1,1,0]})[s.sprite]||[0,1,3,0];
   for(const [k,offset] of [-W-1,-W+1,W-2,2*W+1].entries()){
    const id=s.id+offset;
-   if(bridges.has(row(id))||Math.abs(col(id)-river[row(id)]-.5)<2.5)continue;
+   if(water.has(id)||bridges.has(row(id))||Math.abs(col(id)-river[row(id)]-.5)<2.5)continue;
    blocked.add(id);outskirts.set(id,mix[k]);
   }
  }
@@ -68,18 +80,23 @@ export function generateWorld(seed){
  world.rooms=sites.filter(s=>s.sprite>=4&&s.sprite<=7);
  // Reuse solid lots with a clear southern approach. Keep the strategic grid intact.
  world.cottages=[];
- for(const site of sites.filter(s=>s.kind==='poi')){
-  let best=null,range=9;
+ // Keep nine searchable buildings for the nine ten-minute hotspot turns.
+ const village=sites.find(s=>s.sprite===4);
+ const mill=sites.find(s=>s.sprite===5);
+ for(const [anchor,name] of [[village,'Weaver’s House'],[village,'Smithy'],[mill,'Granary'],[null,'Lone Croft'],[null,'Hermitage']]){
+  let best,score=Infinity;
   for(const prop of props){
    const id=prop.id+W;
-   if(!open(world,id)||water.has(id))continue;
-   const d=Math.hypot(col(id)-col(site.id),row(id)-row(site.id));
-   if(d>=range||[...sites,...world.cottages].some(s=>Math.hypot(col(id)-col(s.id),row(id)-row(s.id))<4))continue;
-   best=prop;range=d;
+   if(!open(world,id)||water.has(id)||col(id)<3||col(id)>=W-3||row(id)<4||row(id)>=H-3)continue;
+   const distance=s=>Math.hypot(col(id)-col(s.id),row(id)-row(s.id));
+   const gap=Math.min(...sites.map(distance),...world.cottages.map(distance));
+   if(gap<4)continue;
+   const cost=anchor?distance(anchor):-gap;
+   if(cost<score){best=prop;score=cost;}
   }
   if(!best)continue;
   props.splice(props.indexOf(best),1);
-  const cottage={name:site.name+' Cottage',sprite:4,id:best.id+W,kind:'house'};
+  const cottage={name,sprite:4,id:best.id+W,kind:'house'};
   world.cottages.push(cottage);world.rooms.push(cottage);
  }
  world.fields=plantFields(world);
@@ -125,14 +142,14 @@ function plantFields(w){
  const jitter=randomStream(w.seed^92789);
  const fields=[],used=new Set();
  for(const s of [...w.sites,...w.cottages])for(let dy=-3;dy<=1;dy++)for(let dx=-3;dx<=3;dx++)used.add(s.id+dy*W+dx);
- for(const sprite of [5,4,10,5,7,6]){
+ for(const sprite of [5,4,10,5,7,6,5,4,5,4]){
   const site=w.sites.find(s=>s.sprite===sprite);
   let best=null;
-  for(let y=1;y<H-2;y++)for(let x=1;x<W-3;x++){
+  for(let y=Math.max(1,row(site.id)-16);y<Math.min(H-2,row(site.id)+16);y++)for(let x=Math.max(1,col(site.id)-16);x<Math.min(W-3,col(site.id)+16);x++){
    const d=Math.hypot(x+1-col(site.id),y+.5-row(site.id))+jitter()*4;
    if(best&&d>=best.d)continue;
    const ids=[0,1,2,W,W+1,W+2].map(n=>cell(x,y)+n);
-   if(ids.every(i=>open(w,i)&&!used.has(i)&&Math.abs(col(i)-w.river[row(i)]-.5)>2))
+   if(ids.every(i=>open(w,i)&&!w.bridges.has(row(i))&&!used.has(i)&&Math.abs(col(i)-w.river[row(i)]-.5)>2))
     best={x,y,d,ids};
   }
   if(!best)continue;

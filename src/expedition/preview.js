@@ -1,27 +1,27 @@
 import {portraits,tint,markParties} from './diplomacy.js?v=diplomacy1';
 import {createLootVisual} from './loot-visual.js?v=loot1';
 import {installDial} from './dial.js?v=diplomacy1';
-import {nearestOpen} from './orders.js?v=diplomacy1';
-import {applySnapshot,connectWorld} from './shared.js?v=loot1';
-import {stocked} from './furniture.js?v=orders1';
-import {drawRelics} from './relics.js?v=loot1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=tiers1';
-import {paintHeat} from './heat-overlay.js?v=tiers1';
-import {pack,settle,balance} from './loot.js?v=loot1';
-import {showLoot} from './loot-panel.js?v=loot1';
+import {nearestOpen} from './orders.js?v=expansion1';
+import {applySnapshot,connectWorld} from './shared.js?v=expansion1';
+import {stocked} from './furniture.js?v=expansion1';
+import {drawRelics} from './relics.js?v=expansion1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=expansion1';
+import {paintHeat} from './heat-overlay.js?v=expansion1';
+import {pack,settle,balance} from './loot.js?v=expansion1';
+import {showLoot} from './loot-panel.js?v=expansion1';
 let bag,send,epoch,mapTime=0;
-import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=screen1';
+import {fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=expansion1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {worldZoomScale} from '../browser/arena-lod.js';
 import {prepareOcclusion} from './occlusion.js?v=fill1';
-import {generateWorld,W} from './world.js?v=houses1';
-import {paint,X,Y} from './map.js?v=houses1';
-import {scale,landscape,deploy} from './travel.js?v=brush1';
-import {prepareCountry} from './countryside.js?v=loot1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=expansion1';
+import {paint,X,Y,watchPostAt} from './map.js?v=expansion1';
+import {scale,landscape,deploy} from './travel.js?v=expansion1';
+import {prepareCountry} from './countryside.js?v=expansion1';
 import {concealed,spotted} from './cover.js?v=brush1';
-import {encounter} from './undead.js?v=guard2';
-import {createLiveView} from './live-view.js?v=presence1';
+import {encounter} from './undead.js?v=expansion1';
+import {createLiveView} from './live-view.js?v=expansion1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -80,24 +80,25 @@ let sheet,paintedShift,occupied=[];
 function markOccupied(){
  g.save();
  g.translate(sheet.x,sheet.y);
- g.scale(ground.width/720,ground.height/960);
- g.textAlign='center';g.font='bold 24px sans-serif';
+ g.scale(ground.width/mapWidth,ground.height/mapHeight);
+ g.textAlign='center';g.font='bold 32px sans-serif';
  for(const id of occupied){
-  const x=X(id),y=Y(id),tx=Math.max(82,Math.min(638,x));
+  const x=X(id),y=Y(id),tx=Math.max(110,Math.min(mapWidth-110,x));
   g.beginPath();g.roundRect(x-43,y-75,86,89,15);
   g.strokeStyle='#400e10';g.lineWidth=9;g.stroke();
   g.strokeStyle='#ff443e';g.lineWidth=5;g.stroke();
-  g.fillStyle='#921c21';g.fillRect(tx-72,y+38,144,32);
-  g.fillStyle='#fff';g.fillText('Occupied',tx,y+62);
+  g.fillStyle='#921c21';g.fillRect(tx-97,y+46,194,42);
+  g.fillStyle='#fff';g.fillText('Occupied',tx,y+78);
  }
  g.restore();
 }
 function showMap(){
+ g.setTransform(1,0,0,1,0,0);
  const time=battle?.state.time??mapTime;
  if(paintedShift!==Math.floor(time/shiftSeconds)){
   const bg=ground.getContext('2d');
-  bg.setTransform(ground.width/720,0,0,ground.height/960,0,0);
-  paint(bg,world,art);
+  bg.setTransform(ground.width/mapWidth,0,0,ground.height/mapHeight,0,0);
+  paint(bg,world,art,false,!battle);
   paintHeat(bg,bag.cycle,time);
   paintedShift=Math.floor(time/shiftSeconds);
  }
@@ -115,7 +116,7 @@ function fitField(){
  const footer=$('status').parentElement.getBoundingClientRect();
  sheet=mapFrame(width,height,(hud.bottom-b.top)*height/b.height,
   (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
- resizeBacking(ground,Math.round(720*sheet.zoom),Math.round(960*sheet.zoom));
+ resizeBacking(ground,Math.round(mapWidth*sheet.zoom),Math.round(mapHeight*sheet.zoom));
  resizeBacking(country.occlusion.layer,width,height);
  paintedShift=null;
  camera.reset();
@@ -136,7 +137,7 @@ function draw(){
  updateMates();
  if(!atMap()&&lead){
   const {width,height}=canvas;
-  const fit=Math.max(width/720,height/960);
+  const fit=Math.max(width/mapWidth,height/mapHeight);
   const z=scale*worldZoomScale(fit/scale,Number(zoom.value)/100);
   const rect=camera.frame(watch,cameraBounds(width,height,z,scale,lead),performance.now(),live.reducedMotion);
   const left=rect.left/scale,top=rect.top/scale;
@@ -266,7 +267,7 @@ function receive(d,baseline=false){
  const first=!battle;
  if(first){
   battle=encounter(arena,deploy(world.sites[0].id),world.seed,globalThis.localStorage,bag.cycle);
-  needsReset=true;zoom.value=100;
+  paintedShift=null;needsReset=true;zoom.value=100;
  }
  const dead=applySnapshot(battle,bag,d);
  battle.hostile=!!d.hostile;battle.priority=d.priority??'Nearest';
@@ -354,13 +355,18 @@ function start(){
   if(!atMap()){
    selectMate(nextFighter(battle.team,watch));return;
   }
-  if(x<0||x>=720||y<0||y>=960)return;
+  if(x<0||x>=mapWidth||y<0||y>=mapHeight)return;
   const drop=bag.drops.find(d=>Math.hypot(x-d.x/scale,y-d.y/scale)<19);
   if(drop&&battle)return send('Recover',{x:drop.x,y:drop.y});
   const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
   if(unit){selectMate(unit);return;}
+  if(!battle){
+   const post=watchPostAt(world,x,y,canvas.width/b.width/sheet.zoom);
+   if(post)issue(post.id);
+   return;
+  }
   const site=world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
-  if(x>=0&&x<720&&y>=0&&y<960)issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
+  issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
  zoom.oninput=()=>{if(world&&!zoom.disabled)draw();};
