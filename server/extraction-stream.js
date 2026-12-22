@@ -1,3 +1,4 @@
+import {deploy} from '../src/expedition/travel.js';
 import {spotted} from '../src/expedition/cover.js';
 import {containers} from '../src/expedition/furniture.js';
 import {lifetime} from './extraction-world.js';
@@ -11,7 +12,14 @@ function actor(u,seat){
 export function snapshot(r,p,events=[],dead=[],inventory=true){
  const cells=occupancy(r.parties.values());
  const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
- if(!p)return data;
+ if(!p){
+  data.occupied=r.world.sites.filter(site=>{
+   if(site.kind!=='start')return false;
+   const pos=deploy(site.id);
+   return r.state.units.some(u=>u.owner!==1&&u.hp>0&&Math.hypot(u.x-pos.x,u.y-pos.y)<800);
+  }).map(site=>site.id);
+  return data;
+ }
  const {state,team,bag,owner,order,queue,stance,message,done}=p;
  const n=team.length?cells.get(chunkOf(team[Math.floor(team.length/2)]))?.length:0;
  const seen=u=>!done&&(u.owner===owner||spotted(r.arena,team,u));

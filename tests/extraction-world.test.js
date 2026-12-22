@@ -85,23 +85,37 @@ test('map rotation produces a fresh map with no old squads',()=>{
  assert.equal(snapshot(fresh).left,5400);
 });
 
-test('ten active squads share a map and released seats can be reused',()=>{
+test('more than ten squads can drop into the same occupied post and fight',()=>{
  const r=createWorld(128,0);
  const goal=r.world.sites.find(s=>s.kind==='start').id;
- for(let i=0;i<10;i++){
-  const p=join(r,String(i),{goal});
-  // Simulate each party clearing the watch post before the next arrival.
-  for(const u of p.team)u.x+=1200+i*400;
- }
- assert.equal(r.state.units.length,30);
+ for(let i=0;i<12;i++)join(r,String(i),{goal});
+ assert.equal(r.state.units.length,36);
+ const first=r.parties.get('0').team[1];
+ for(const u of r.state.units)assert.ok(Math.hypot(u.x-first.x,u.y-first.y)<200);
  const owners=new Set(r.state.units.map(u=>u.owner));
- assert.equal(owners.size,10);
+ assert.equal(owners.size,12);
  assert.ok(!owners.has(1));
  advance(r,0);
- assert.equal(snapshot(r,r.parties.get('9')).count,10);
+ assert.equal(snapshot(r,r.parties.get('9')).count,12);
  assert.equal(join(r,'9',{goal}),r.parties.get('9'));
- assert.throws(()=>join(r,'extra',{goal}),/Map full/);
+ assert.throws(()=>join(r,'extra',{goal:-1}),/watch post/);
  const released=r.parties.get('5').owner;
  leave(r,'5');
  assert.equal(join(r,'extra',{goal}).owner,released);
+ const hp=()=>r.state.units.filter(u=>u.owner!==1).reduce((sum,u)=>sum+u.hp,0);
+ const initial=hp();
+ for(let i=1;i<=60&&hp()===initial;i++)advance(r,i/30);
+ assert.ok(hp()<initial);
+});
+
+test('watch post warnings follow live players and ignore undead',()=>{
+ const r=createWorld(128,0);
+ const goal=r.world.sites.find(s=>s.kind==='start').id;
+ const a=join(r,'a',{goal});
+ join(r,'b',{goal});
+ leave(r,'b');
+ assert.deepEqual(snapshot(r).occupied,[goal]);
+ r.state.units.push({...a.team[0],owner:1});
+ for(const u of a.team)u.x+=1000;
+ assert.deepEqual(snapshot(r).occupied,[]);
 });
