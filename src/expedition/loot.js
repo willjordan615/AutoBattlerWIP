@@ -153,6 +153,8 @@ export function updatePotions(bag,battle){
   !(u.stasisUntil>time)&&!u.chassis.passives.includes('regen'));
  const u=eligible.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp||a.hp-b.hp||a.id-b.id)[0];
  if(!u)return;
+ const potion=bag.items.find(i=>i.kind==='potion'&&!i.consumed);
+ if(potion)potion.consumed=true;
  bag.potions--;bag.until=time+10;bag.patient=u;
  bag.patientName=label(battle.team,u);
  u.chassis={...u.chassis,passives:[...u.chassis.passives,'regen']};
@@ -163,14 +165,3 @@ export function balance(storage){
   return Number.isSafeInteger(n)&&n>=0?n:0;
  }catch{return null;}
 }
-export function settle(bag,extracted,storage){
- if(bag.result)return bag.result;
- const earned=extracted?bag.value:0;
- let total=balance(storage);
- if(earned&&total!==null){
-  try{(storage??globalThis.localStorage).setItem(key,String(total+earned));total+=earned;}
-  catch{total=null;}
- }
- return bag.result={extracted,earned,total};
-}
-

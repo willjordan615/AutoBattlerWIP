@@ -92,18 +92,6 @@ function roam(b){
   }
  }
 }
-// Arrivals leave the active simulation independently, without a death event.
-export function evacuate(b){
- if(b.directive!=='Extract')return 0;
- const {goals}=b.state.exploration;
- const out=b.team.filter(u=>u.hp>0&&goals[u.id]&&distance(u,goals[u.id])<45);
- if(!out.length)return 0;
- for(const u of out)delete goals[u.id];
- b.state.units=b.state.units.filter(u=>!out.includes(u));
- b.team=b.team.filter(u=>!out.includes(u));
- b.escaped=(b.escaped||0)+out.length;
- return out.length;
-}
 export function stepBattle(b){
  roam(b);
  const dead=b.live.step();

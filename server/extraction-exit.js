@@ -11,9 +11,10 @@ export function beginRun(p,time){
 export function removeCargo(p,u,secure){
  const risk=p.risk,bag=p.bag,items=bag.items.filter(i=>i.looterId===u.id);
  bag.items=bag.items.filter(i=>i.looterId!==u.id);
+ if(bag.patient===u){bag.patient=null;bag.until=0;}
  for(const i of items){
   bag.value-=i.value;
-  if(i.kind==='potion')bag.potions=Math.max(0,bag.potions-1);
+  if(i.kind==='potion'&&!i.consumed)bag.potions=Math.max(0,bag.potions-1);
   if(secure){
    risk.secured+=i.value;
    const name=i.name??i.kind;

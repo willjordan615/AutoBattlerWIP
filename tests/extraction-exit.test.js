@@ -7,6 +7,7 @@ import {exitTick,finishRun,gateStatus,exitSeconds} from '../server/extraction-ex
 import {openExtractionBank} from '../server/extraction-bank.js';
 import {snapshot} from '../server/extraction-stream.js';
 import {gateLabel,fighterGate} from '../src/expedition/exit-feedback.js';
+import {updatePotions} from '../src/expedition/loot.js';
 import {deploy} from '../src/expedition/travel.js';
 
 function setup(types=['bruiser','rogue','ranged']){
@@ -103,4 +104,12 @@ test('real shared combat ticks complete a quiet gate channel without local timin
  arrive(a,u);cargo(a,u,25);
  for(let i=0;i<155;i++)advance(r,i/30);
  assert.equal(a.done,'extracted');assert.equal(a.result.secured,25);
+});
+
+test('used potion is not deducted twice when carrier exits; surviving fighter can heal',()=>{
+ const {r,a}=setup(['bruiser','rogue']),[u,v]=a.team;
+ cargo(a,u,15,'potion');cargo(a,v,15,'potion');a.bag.potions=2;
+ u.hp*=.5;updatePotions(a.bag,a);assert.equal(a.bag.potions,1);
+ arrive(a,u);step(r,a,0);step(r,a,5);assert.equal(a.bag.potions,1);assert.equal(a.bag.patient,null);
+ v.hp*=.5;updatePotions(a.bag,a);assert.equal(a.bag.patient,v);assert.equal(a.bag.potions,0);
 });
