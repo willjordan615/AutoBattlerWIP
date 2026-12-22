@@ -37,6 +37,26 @@ export function drawStoryProp(g,kind,x,y,size){
  g.restore();
 }
 const colors={track:'#59492e',plant:'#c6a34d',corpse:'#646458',debris:'#8d5931'};
+function footprints(g){
+ g.fillStyle=colors.track;
+ for(const [x,y] of [[-.7,-.7],[.5,.65]]){
+  g.beginPath();g.ellipse(x,y,.36,.67,.22,0,7);g.fill();
+ }
+}
+let track;
+function drawTrack(g){
+ if(!track&&typeof document!=='undefined'){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=48;
+  const ctx=tile.getContext('2d');
+  if(ctx){
+   ctx.setTransform(12,0,0,12,24,24);
+   footprints(ctx);track=tile;
+  }
+ }
+ if(track)g.drawImage(track,-2,-2,4,4);
+ else footprints(g);
+}
 export function drawClues(g,marks,visible,scale){
  for(const m of marks){
   const p={x:m.x/scale,y:m.y/scale};
@@ -48,9 +68,7 @@ export function drawClues(g,marks,visible,scale){
    g.beginPath();g.ellipse(0,0,2.6,1.2,0,0,7);g.fill();g.stroke();
    g.beginPath();g.arc(-1.9,-.6,.85,0,7);g.fillStyle='#b7ad96';g.fill();g.stroke();
   }else if(m.kind==='track'){
-   for(const [x,y] of [[-.7,-.7],[.5,.65]]){
-    g.beginPath();g.ellipse(x,y,.36,.67,.22,0,7);g.fill();
-   }
+   drawTrack(g);
   }else if(m.kind==='plant'){
    g.strokeStyle='#d6b55b';g.lineWidth=.35;
    g.beginPath();for(const x of [-1,0,1]){g.moveTo(x,1);g.lineTo(x+1,-.85);}g.stroke();
