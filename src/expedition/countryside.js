@@ -1,11 +1,11 @@
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
 import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
-import {drawContainers} from "./props.js?v=paint1";
-import {drawLootDrops} from './loot-visual.js?v=rooms1';
-import {scale} from './travel.js?v=rooms1';
-import {X,Y,paint} from './map.js?v=travel1';
-import {W,mapWidth} from './world.js?v=rooms1';
+import {drawContainers} from "./props.js?v=settlement1";
+import {drawLootDrops} from './loot-visual.js?v=settlement1';
+import {scale} from './travel.js?v=settlement1';
+import {X,Y,paint} from './map.js?v=settlement1';
+import {W,mapWidth} from './world.js?v=settlement1';
 
 import {drawStoryProp,drawClues} from "./story-visual.js?v=travel1";
 
@@ -14,7 +14,7 @@ export function prepareCountry(w,art,base){
  // Reuse the original 10.55 MiB background allocation on phones.
  const density=base.width/mapWidth;
  const g=base.getContext('2d');g.scale(density,density);paint(g,w,art,true);
- const scenery=w.props.map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.sprite,story:p.story,size:p.size*12,variant:treeVariant(w.seed,p.id,p.sprite)}));
+ const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:p.story,size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});

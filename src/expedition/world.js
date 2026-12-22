@@ -1,3 +1,4 @@
+import {composeSettlements} from "./settlements.js?v=settlement1";
 import {buildRooms} from "./buildings.js?v=rooms1";
 import {placeStories} from "./story-sites.js?v=rooms1";
 export const W=54,H=72;
@@ -104,6 +105,7 @@ export function generateWorld(seed){
  buildRooms(world,W,open);
  world.fields=plantFields(world);
  placeStories(world,{W,H,open,randomStream,col,row});
+ composeSettlements(world,{W,H,open,col,row});
  return world;
 }
 
