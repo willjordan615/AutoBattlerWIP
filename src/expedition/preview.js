@@ -1,32 +1,32 @@
-import {archetypeAt} from './archetypes.js?v=story-art1';
+import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
-import {createLootVisual} from './loot-visual.js?v=story-art1';
+import {createLootVisual} from './loot-visual.js?v=land1';
 import {installDial} from './dial.js?v=tactics1';
-import {nearestOpen} from './orders.js?v=story-art1';
-import {applySnapshot,connectWorld} from './shared.js?v=story-art1';
-import {stocked} from './furniture.js?v=story-art1';
-import {drawRelics} from './relics.js?v=story-art1';
-import {sources,shiftSeconds,shiftClock} from './heat.js?v=story-art1';
-import {paintHeat} from './heat-overlay.js?v=story-art1';
+import {nearestOpen} from './orders.js?v=land1';
+import {applySnapshot,connectWorld} from './shared.js?v=land1';
+import {stocked} from './furniture.js?v=land1';
+import {drawRelics} from './relics.js?v=land1';
+import {sources,shiftSeconds,shiftClock} from './heat.js?v=land1';
+import {paintHeat} from './heat-overlay.js?v=land1';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
-import {pack} from './loot.js?v=story-art1';
-import {showLoot} from './loot-panel.js?v=story-art1';
-import {searchSites,knownSites} from "./story-sites.js?v=story-art1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=story-art1";
+import {pack} from './loot.js?v=land1';
+import {showLoot} from './loot-panel.js?v=land1';
+import {searchSites,knownSites} from "./story-sites.js?v=land1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=land1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=story-art1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
-import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=story-art1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=story-art1';
-import {scale,landscape,deploy} from './travel.js?v=story-art1';
-import {prepareCountry} from './countryside.js?v=story-art1';
-import {concealed,spotted} from './cover.js?v=story-art1';
-import {encounter} from './undead.js?v=story-art1';
-import {createLiveView} from './live-view.js?v=story-art1';
+import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=land1';
+import {scale,landscape,deploy} from './travel.js?v=land1';
+import {prepareCountry} from './countryside.js?v=land1';
+import {concealed,spotted} from './cover.js?v=land1';
+import {encounter} from './undead.js?v=land1';
+import {createLiveView} from './live-view.js?v=land1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -256,7 +256,7 @@ function frame(now){
 }
 function load(seed){
  world=generateWorld(seed,archetypeAt(epoch));arena=landscape(world);
- country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
+ country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
 function receive(d,baseline=false){

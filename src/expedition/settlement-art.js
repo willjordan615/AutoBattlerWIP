@@ -1,3 +1,4 @@
+import {intersects,terrainHash} from './terrain-region.js?v=land1';
 // Static country materials; baked into the original background on world load.
 const center=(id,width)=>({x:(id%width+.5)*20,y:(Math.floor(id/width)+.5)*20});
 function roadPath(g,points){
@@ -8,9 +9,10 @@ function roadPath(g,points){
  }
  const last=points.at(-1);g.lineTo(last.x,last.y);
 }
-export function paintRoads(g,w,width){
- g.save();g.lineCap=g.lineJoin='round';
- const paths=(w.roads??[]).map(r=>{
+const roadCache=new WeakMap();
+function roadGeometry(w,width){
+ if(roadCache.has(w))return roadCache.get(w);
+ const paths=(w.roads??[]).map((r,index)=>{
   const points=r.ids.map(id=>{
    const p=center(id,width);
    if(w.bridges.has(Math.floor(id/width)))return p;
@@ -21,26 +23,39 @@ export function paintRoads(g,w,width){
    const a=center(r.door.id,width),b=center(r.door.lot,width);
    points.unshift({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   }
-  return {points,wide:r.kind==='road'};
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const bounds={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+  return {points,wide:r.kind==='road',bounds,index};
  }).filter(r=>r.points.length>1);
+ roadCache.set(w,paths);return paths;
+}
+export function paintRoads(g,w,width,{detail=true,region=null}={}){
+ g.save();g.lineCap=g.lineJoin='round';
+ const paths=roadGeometry(w,width).filter(({bounds:b})=>intersects(region,(b.left+b.right)/2,(b.top+b.bottom)/2,(b.right-b.left)/2+8,(b.bottom-b.top)/2+8));
  // Paint edges first so junctions blend instead of stacking dark outlines.
- for(const pass of [0,1])for(const {points,wide} of paths){
+ for(const pass of [0,1,2])for(const {points,wide} of paths){
   roadPath(g,points);
-  g.lineWidth=(wide?[10.6,8.4]:[6.4,4.5])[pass];
-  g.strokeStyle=['#9c8a57','#b29a68'][pass];g.stroke();
+  g.lineWidth=(wide?[11.0,9.2,7.6]:[6.4,5.1,3.9])[pass];
+  g.strokeStyle=['#8f8756','#a88e5c','#bda274'][pass];g.stroke();
  }
- // Small, uneven scuffs and verge fragments break up the smooth cart track.
- // Sample along straight sections only; turns and junctions remain readable.
- let seed=(w.seed^0x3be41)>>>0;
- const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- for(const {points,wide} of paths)for(let i=1;i<points.length;i++){
+ // Wheel-worn earth, tiny pebbles and verge fragments: all once per
+ // cached raster, not a noisy repeat texture beneath the fighters.
+ if(detail)for(const {points,wide,index} of paths)for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-  if(!len)continue;
-  // Stay close to the exact painted centerline at corners.
-  const t=.42+rand()*.15,side=(rand()-.5)*(wide?3:1.5);
-  const x=a.x+dx*t-dy/len*side,y=a.y+dy*t+dx/len*side;
-  if(rand()<.35)continue;
-  oval(g,x,y,wide?1.5+rand():.8,.45+rand()*.4,rand()<.5?'#c0a876':'#a28c60');
+  if(!len||!intersects(region,(a.x+b.x)/2,(a.y+b.y)/2,Math.abs(dx)/2+6,Math.abs(dy)/2+6))continue;
+  const nx=-dy/len,ny=dx/len;
+  const h=terrainHash(w.seed^0x3be41,index*4096+i);
+  if(wide)for(const side of [-1,1]){
+   const off=side*1.8;
+   g.beginPath();g.moveTo(a.x+dx*.12+nx*off,a.y+dy*.12+ny*off);
+   g.quadraticCurveTo(a.x+dx*.52+nx*(off+.16),a.y+dy*.52+ny*(off+.16),a.x+dx*.87+nx*off,a.y+dy*.87+ny*off);
+   g.lineWidth=.36;g.strokeStyle='#96784e91';g.stroke();
+  }
+  for(let q=0;q<3;q++){
+   const n=terrainHash(h,q),t=.18+((n&255)/255)*.64,side=(((n>>>8)&255)/255-.5)*(wide?6:3);
+   const x=a.x+dx*t+nx*side,y=a.y+dy*t+ny*side;
+   oval(g,x,y,.35+(n%4)*.19,.19+(n%3)*.08,n%2?'#d0b88b':'#9d8458');
+  }
  }
  g.restore();
 }

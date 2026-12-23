@@ -34,7 +34,7 @@ test('500 seeded settlement networks link actual doors and crossings without cut
   assert.equal(w.fields.length,10);
  }
 });
-test('settlement dressing preserves authoritative landscape and original background allocation',()=>{
+test('settlement dressing preserves authoritative landscape and bounded overview allocation',()=>{
  const w=generateWorld(128),before=landscape(w);
  const plain={...w,roads:[],props:w.props.map(({settlement,...p})=>p)};
  assert.deepEqual(landscape(plain),before);
@@ -46,7 +46,7 @@ test('settlement dressing preserves authoritative landscape and original backgro
  assert(calls.some(c=>c[0]==='quadraticCurveTo'));
  const base={getContext:()=>ctx};
  const country=prepareCountry(w,{},base);
- assert.deepEqual([base.width,base.height],[1440,1920]);
+ assert.deepEqual([base.width,base.height],[720,960]);
  const low=w.props.filter(p=>p.settlement&&p.settlement!=='orchard');
  assert.equal(country.scenery.length,w.props.length-low.length+w.sites.length+w.cottages.length);
  assert.deepEqual(generateWorld(128),w);

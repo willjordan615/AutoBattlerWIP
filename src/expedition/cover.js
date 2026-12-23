@@ -1,6 +1,6 @@
 import {clearLine} from '../engine/geometry.js?v=engine-360-r16';
 import {terrainContains} from '../engine/terrain.js?v=engine-360-r16';
-import {scale} from './travel.js?v=story-art1';
+import {scale} from './travel.js?v=land1';
 
 // The combat engine blocks sight even within an obscure region. Allow vision only when both feet are in the same patch, never through walls.
 export const sightRadius=36*scale,contactRadius=24*scale;

@@ -51,17 +51,17 @@ test('cosmetic ground paint is deterministic and never mutates world, including 
   assert.equal(signature(w),before);
  }
 });
-test('country bakes grass and contact shadows into original bounded background and uses one sprite draw per visible tree',()=>{
+test('country bakes grass and contact shadows into bounded overview background and uses one sprite draw per visible tree',()=>{
  const w=generateWorld(91),baseRec=recording(),base={getContext:()=>baseRec.ctx},art={};
  const country=prepareCountry(w,art,base);
- assert.deepEqual([base.width,base.height],[1440,1920]);assert.equal(country.patches,undefined);
+ assert.deepEqual([base.width,base.height],[720,960]);assert.equal(country.patches,undefined);
  const v=recording();country.woodland={};
  const tree=country.scenery.find(p=>p.variant!=null);
  country.scenery=[tree];
- renderCountry(v.ctx,{left:tree.x-25,top:tree.y-25,z:10,width:500,height:500},country,art,[],null,null);
+ renderCountry(v.ctx,{left:tree.x-25,top:tree.y-25,z:5,width:500,height:500},country,art,[],null,null);
  const draws=v.calls.filter(c=>c[0]==='drawImage');
  assert.equal(draws.length,2);assert.equal(draws[1][1],country.woodland);
- // One background blit and one tree blit; no runtime grass strokes.
+ // At overview density: one background blit and one tree blit; no runtime grass strokes.
  assert.equal(v.calls.filter(c=>c[0]==='stroke').length,0);
 });
 test('woodland variants are stable, bounded, alpha atlas dimensions exact and fallback retains frame geometry',()=>{
