@@ -27,7 +27,7 @@ import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=story-scenes1';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=story-scenes1';
+import {createLiveView} from './live-view.js?v=patrol1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

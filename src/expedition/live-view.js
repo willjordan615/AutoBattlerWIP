@@ -18,7 +18,7 @@ import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=story-scenes1";
 
-import {eventContacts} from "./event-visual.js?v=story-scenes1";
+import {eventContacts} from "./event-visual.js?v=patrol1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
