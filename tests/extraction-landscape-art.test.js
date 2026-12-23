@@ -73,3 +73,17 @@ test('shoreline decorations use bounded deterministic atlas cells without touchi
  }
  assert.deepEqual(landscape(w),before);
 });
+
+test('illustrated road ribbons are deterministic, bounded and preserve the route network',async()=>{
+ const {paintRoads}=await import('../src/expedition/settlement-art.js');
+ const w=generateWorld(128),before=landscape(w);
+ const material={kind:'dry'},dampMaterial={kind:'damp'};
+ const a=recording(),b=recording();
+ paintRoads(a.ctx,w,54,{detail:true,material,dampMaterial});
+ paintRoads(b.ctx,w,54,{detail:true,material,dampMaterial});
+ assert.deepEqual(a.calls,b.calls);
+ assert(a.calls.some(c=>c[0]==='set'&&c[1]==='fillStyle'&&c[2]===material));
+ assert(a.calls.some(c=>c[0]==='set'&&c[1]==='fillStyle'&&c[2]===dampMaterial));
+ assert(a.calls.some(c=>c[0]==='closePath'));
+ assert.deepEqual(landscape(w),before);
+});

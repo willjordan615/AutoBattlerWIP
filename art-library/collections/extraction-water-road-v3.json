@@ -1,0 +1,9 @@
+{
+ "schemaVersion":1,"id":"extraction-water-road-v3","skillVersion":"1.3.1","stage":"delivery","status":"staging-candidate",
+ "toolCommit":"90e3969e1167af56c1e90555030ccddd872ca3db",
+ "nextAction":"Obtain live approval for grass and shoreline before promoting this successor; continue with modular architecture and ruins.",
+ "artifacts":[{"name":"Rabble-Rumble-Water-and-Road-Art-Pass.zip","libraryFileId":"libfile_fde3_f-63963265a14881919049011c0bc4d3e3_826beb44295481918d7a378811ca54de","contents":"Two source sheets, five prepared candidates including rejected deep water, pack recipe/index and source hashes, native Canvas matched renders and comparison script"}],
+ "gates":{"producerVisualReview":"Matched native Canvas review; selected quieter directional water and refined irregular road ribbons","regressionQA":"155/155 local Extraction and Expedition tests passed","phonePlaytest":"pending","ownerArtApproval":"pending","livePromotion":"not-authorized"},
+ "evidence":{"stagingBranch":"art/extraction-water-road-v3","nativeTileBuild":"39 samples each, p50 46.01 to 43.00 ms, p90 65.36 to 53.86 ms; not handset timing"},
+ "exceptions":["Static water material, no animation. Buildings unchanged.","Landscape source RGBA grows to 7.15 MiB; local raster cache allocation unchanged in matched renders. Phone FPS unmeasured."]
+}

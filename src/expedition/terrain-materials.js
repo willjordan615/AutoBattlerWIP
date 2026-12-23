@@ -1,14 +1,14 @@
 // Authored material sources. World geometry and visual placement remain separate.
 // Patterns use world-space transforms, so adjacent cached tiles share phase.
 export const landscapeFiles=Object.freeze({
- grass:'grass-meadow-2',meadow:'grass-meadow-1',dry:'grass-dry-2',road:'road-earth-2',river:'river-deep-2',
+ grass:'grass-meadow-2',meadow:'grass-meadow-1',dry:'grass-dry-2',road:'road-earth-2',roadDamp:'road-damp-v3',river:'river-deep-2',shallow:'river-shallow-v3',
  timber:'bridge-timber',stone:'bridge-stone',iron:'bridge-iron',bank:'bank-earth',shore:'shore-details'
 });
 export async function loadLandscapeArt(load,makeImage=()=>new Image()){
  const art={};
  await Promise.all(Object.entries(landscapeFiles).map(async ([key,file])=>{
   const image=makeImage();
-  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=land-art2');art[key]=image;}
+  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=land-art3');art[key]=image;}
   catch{/* Existing geometry-based art remains the fallback. */}
  }));
  return art;
@@ -16,7 +16,7 @@ export async function loadLandscapeArt(load,makeImage=()=>new Image()){
 export function landscapePatterns(g,art,Matrix=globalThis.DOMMatrix){
  const styles={};
  if(!art||!Matrix)return styles;
- for(const [key,period] of Object.entries({grass:22,meadow:22,dry:22,road:14,river:24,bank:13})){
+ for(const [key,period] of Object.entries({grass:22,meadow:22,dry:22,road:20,roadDamp:20,river:36,shallow:30,bank:13})){
   const image=art[key];
   if(!image?.naturalWidth)continue;
   try{

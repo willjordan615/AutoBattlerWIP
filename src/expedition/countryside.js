@@ -4,11 +4,11 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=land-art2';
-import {paintTerrain} from './terrain-art.js?v=land-art2';
+import {X,Y} from './map.js?v=land-art3';
+import {paintTerrain} from './terrain-art.js?v=land-art3';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=land-art2';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=land-art3';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
 

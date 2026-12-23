@@ -1,8 +1,8 @@
 import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
-import {landscapePatterns} from './terrain-materials.js?v=land-art2';
+import {landscapePatterns} from './terrain-materials.js?v=land-art3';
 import {paintBridge} from './crossing-art.js?v=land-art1';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art1";
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art3";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
 import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=land1';
 
@@ -90,9 +90,10 @@ function drawRiver(g,w,detail,region,styles,art){
   path();g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  path();fill(g,terrainPalette.water);
- if(styles.river){g.save();g.globalAlpha=.58;path();fill(g,styles.river);g.restore();}
+ if(styles.river){g.save();g.globalAlpha=.76;path();fill(g,styles.river);g.restore();}
  g.save();path();g.clip();
  path();g.strokeStyle=styles.bank?'#6aaea399':terrainPalette.shallow;g.lineWidth=styles.bank?5.8:7;g.stroke();
+ if(styles.shallow){g.save();g.globalAlpha=.7;path();g.strokeStyle=styles.shallow;g.lineWidth=7.4;g.stroke();g.restore();}
  path();g.strokeStyle=styles.bank?'#bdd4bd77':'#b4c8acaa';g.lineWidth=styles.bank?.62:1.05;g.stroke();
  // Lengthwise flow ribbons stretch through narrows and floodplains.
  if(!styles.river)for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
@@ -105,7 +106,7 @@ function drawRiver(g,w,detail,region,styles,art){
   const {left,right}=edges[r],width=right-left;
   if(!intersects(region,(left+right)/2,r*tile+10,width/2+2,13))continue;
   const n=terrainHash(w.seed^0x7c0,r);
-  const count=detail?3:1;
+  const count=styles.river?1:detail?3:1;
   for(let i=0;i<count;i++){
    const h=terrainHash(n,i),y=r*tile+3+(h%140)/10;
    const x=left+width*(.12+((h>>>8)%75)/100),l=1.5+((h>>>16)%33)/10;
@@ -206,7 +207,7 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null}
   }
  }
 
- paintRoads(g,w,W,{detail,region,material:styles.road});
+ paintRoads(g,w,W,{detail,region,material:styles.road,dampMaterial:styles.roadDamp});
  drawRiver(g,w,detail,region,styles,art);
  for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W);
 }

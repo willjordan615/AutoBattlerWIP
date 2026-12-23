@@ -12,7 +12,7 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=land1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=land-art2';
+import {renderCountry} from './countryside.js?v=land-art3';
 import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=land1";
