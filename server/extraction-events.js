@@ -6,6 +6,7 @@ import {deploy} from '../src/expedition/travel.js';
 import {W,open,col,row} from '../src/expedition/world.js';
 import {spotted} from '../src/expedition/cover.js';
 import {classifySpawn} from './extraction-spawning.js';
+import {procession} from './extraction-routes.js';
 import {sound} from './extraction-presence.js';
 
 export const guardianTypes={
@@ -23,7 +24,18 @@ export function eventPlan(seed,world,cycle){
   const settlement=(settlements.length?settlements:world.rooms)[Math.floor(random()*(settlements.length||world.rooms.length))].id;
   const start=20+Math.floor(random()*30),carrier=170+Math.floor(random()*65),bell=330+Math.floor(random()*55),cache=80+Math.floor(random()*70);
   for(const [kind,site,from,to] of [[shift%2?'oracle':'warden',primary,start,510],['carrier',secondary,carrier,carrier+130],['bell',settlement,bell,bell+65],['cache',stash.id,cache,cache+100]]){
-   plan.push({key:shift+'-'+kind,kind,site,start:base+from,end:Math.min(duration,base+to)});
+   const e={key:shift+'-'+kind,kind,site,start:base+from,end:Math.min(duration,base+to)};
+   if(!isGuard(kind)){plan.push(e);continue;}
+   const keep=world.sites.find(s=>s.sprite===7&&s.kind==='poi');
+   const garrison=keep&&shift%3===2;
+   const route=garrison?[]:procession(world,site);
+   if(!garrison&&(shift===0||shift%3!==0||route.length<4)){
+    plan.push({...e,patrol:route});continue;
+   }
+   if(garrison)e.site=keep.id;
+   for(const member of guardianEncounter(e,['warden','oracle'])){
+    plan.push({...member,title:garrison?'Fallen Garrison':'Funeral Procession',patrol:route});
+   }
   }
  }
  return plan;
@@ -44,7 +56,8 @@ const heroes=r=>r.state.units.filter(u=>u.owner!==1&&alive(u));
 const nearby=(people,p,radius)=>people.some(h=>distance(h,p)<radius);
 const active=(e,t)=>t>=e.start&&t<e.end;
 export const eventFrame=r=>r.dynamic.plan.filter(e=>active(e,r.clock)&&!r.dynamic.completed.has(e.key))
- .map(({kind,site,end})=>({kind,site,end}));
+ .filter((e,i,list)=>!e.title||list.findIndex(a=>a.encounter===e.encounter)===i)
+ .map(({kind,site,end,title})=>title?{kind,site,end,title}:{kind,site,end});
 function safePosition(r,e,people){
  const target=deploy(e.site),room=deploy(e.site-W);
  // Prefer an unseen building, then nearby walkable ground, never materialize in sight.
@@ -63,6 +76,7 @@ function addActor(r,e,people){
  const guard=isGuard(e.kind),spec=guardianTypes[e.kind],home=deploy(e.site);
  if(!nearby(people,home,2200))return;
  // Keep ordinary solo windows and carriers singletons across shift changes.
+ if(guard&&[...r.dynamic.actors.values()].some(a=>isGuard(a.kind)&&a.encounter!==e.encounter))return;
  if(!e.encounter&&[...r.dynamic.actors.values()].some(a=>!a.encounter&&isGuard(a.kind)===guard))return;
  if(!guard&&r.state.units.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler').length>=36)return;
  const pos=safePosition(r,e,people);
@@ -75,7 +89,7 @@ function addActor(r,e,people){
  unit.awarenessDistance=guard?520:300;
  // Reuse animated game bodies with distinctive original crest/portrait art.
  if(guard)unit.menuOutfitOverride=e.kind==='warden'?{head:'head-01',armor:'armor-01',outer:''}:{head:'head-03',armor:'armor-12',outer:''};
- const route=[guard?deploy(e.site-W):home];
+ const route=e.patrol?.length?e.patrol:[guard&&e.slot!==0?deploy(e.site-W):home];
  if(!guard){
   const target=r.world.stashes.map(s=>deploy(s.id)).filter(p=>distance(home,p)<2800).sort((a,b)=>distance(a,home)-distance(b,home))[0];
   if(target)route.push(target);
@@ -84,7 +98,7 @@ function addActor(r,e,people){
    if(choices.length)route.push(deploy(choices[0]));
   }
  }
- r.state.units.push(unit);r.dynamic.actors.set(unit.id,{...e,home,route,way:0,exit:guard?null:pos.exit});
+ r.state.units.push(unit);r.dynamic.actors.set(unit.id,{...e,home,route,way:0,exit:guard&&!e.patrol?.length&&e.slot!==0?null:pos.exit});
  r.dynamic.used.add(e.key);
 }
 function clearMarch(r,id){
@@ -148,16 +162,37 @@ export function updateEvents(r){
   else if(!d.used.has(e.key))addActor(r,e,people);
  }
 }
+// Wait for the slower escort at each corner. A stranded or fighting
+// escort gets a bounded grace period and can rejoin at the next corner.
+function march(r,e){
+ const group=[];
+ for(const [id,a] of r.dynamic.actors)if(a.encounter===e.encounter){
+  const u=r.state.units.find(v=>v.id===id&&alive(v));
+  if(u)group.push({a,u});
+ }
+ if(group[0]?.a!==e)return;
+ const point=e.route[e.way];
+ const arrived=group.filter(({a,u})=>!a.exit&&distance(u,point)<80);
+ if(!arrived.length){e.waitSince=null;return;}
+ e.waitSince??=r.clock;
+ if(arrived.length<group.length&&r.clock-e.waitSince<25)return;
+ const next=(e.way+1)%e.route.length;
+ for(const {a} of group){a.way=next;a.waitSince=null;}
+}
 export function eventGoals(r){
  for(const [id,e] of r.dynamic.actors){
   const u=r.state.units.find(a=>a.id===id);
   if(!u||u.hp<=0)continue;
   if(e.exit&&distance(u,e.exit)<40)e.exit=null;
+  if(e.title&&e.route.length>1)march(r,e);
   let point=e.exit??e.route[e.way];
-  if(!e.exit&&!isGuard(e.kind)&&e.route.length>1&&distance(u,point)<45){
+  if(!e.title&&!e.exit&&e.route.length>1&&distance(u,point)<45){
    e.way=(e.way+1)%e.route.length;point=e.route[e.way];
   }
-  if(isGuard(e.kind))r.state.exploration.goals[id]=point;
+  if(isGuard(e.kind)){
+   r.state.exploration.goals[id]=point;
+   u.pursuit=point;u.orderRange=760;
+  }
   else r.state.exploration.patrols[id]=point;
  }
 }

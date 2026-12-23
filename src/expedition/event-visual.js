@@ -27,6 +27,11 @@ export function eventMap(g,events,frame){
  for(const e of events){
   const x=X(e.site),y=Y(e.site);
   g.strokeStyle=eventColors[e.kind];g.lineWidth=4;g.beginPath();g.arc(x,y,23,0,7);g.stroke();
+  if(e.title){
+   g.strokeStyle='#ff6147';g.lineWidth=5;g.beginPath();g.arc(x,y,31,0,7);g.stroke();
+   g.font='bold 15px system-ui';g.textAlign='center';g.strokeStyle='#281817';g.fillStyle='#ffdb96';
+   g.strokeText(e.title,x,y-54);g.fillText(e.title,x,y-54);
+  }
   emblem(g,e.kind,x,y-24,46);
  }
  g.restore();
