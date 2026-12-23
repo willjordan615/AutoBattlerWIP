@@ -1,3 +1,4 @@
+import {selectStoryScene} from './story-scenes.js?v=story-scenes1';
 import {W} from './world.js?v=land1';
 // Presentation-only choices on existing solid lots. No rewards, navigation or
 // simulation RNG are added; both tactical and live view use the same mapping.
@@ -27,7 +28,7 @@ export function storyArtwork(w){
   const art=choose(variants[p.story],w.seed,p.id);
   used.push(p.id);
   if(p.story==='hidden'){hidden.set(p.id+width,art);continue;}
-  props.set(p.id,{kind:p.story,art});
+  props.set(p.id,{kind:p.story,art,scene:selectStoryScene(p.story,w.archetype,w.seed,p.id)});
  }
  // Up to twelve additional quiet vignettes replace ordinary solid scenery.
  // Prefer non-woodland lots, preserve settlement art and spread the finds.
@@ -40,7 +41,7 @@ export function storyArtwork(w){
   const y=Math.floor(p.id/width),nearWater=Math.abs(p.id%width-w.river[y])<7;
   const pool=quiet[w.archetype]??quiet.Riverlands;
   const choices=nearWater?[18,18,...pool]:pool;
-  props.set(p.id,{kind:'quiet',art:choose(choices,w.seed^0x279,p.id)});
+  props.set(p.id,{kind:'quiet',art:choose(choices,w.seed^0x279,p.id),scene:selectStoryScene('quiet',w.archetype,w.seed,p.id,Math.abs(p.id%width-w.river[y])<=3)});
   used.push(p.id);
   if(++count===12)break;
  }

@@ -1,3 +1,4 @@
+import {storyArtwork} from './story-art.js?v=story-scenes1';
 import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
 import {landscapePatterns} from './terrain-materials.js?v=bridge-kit5';
 import {paintBridge} from './crossing-art.js?v=bridge-depth6';
@@ -176,8 +177,12 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null,
   }
  }
  // Ground contact is baked, not rendered for every actor or frame.
+ const sceneLots=storyArtwork(w).props;
  for(const p of w.props){
   if(p.story)continue;
+  // Quiet scenes replace ordinary tree/rock lots; don't retain their giant
+  // contact oval. Consume the same visual RNG draws to keep other patches stable.
+  if(sceneLots.has(p.id)){for(let i=0;i<24;i++)rand();continue;}
   const x=xOf(p.id),y=yOf(p.id)+6,s=p.size*12;
   patch(g,x,y,s*.48,s*.20,rand,p.sprite<=2?'#6b8148':'#9e8758',region);
   if(!intersects(region,x,y,s*.6,s*.25))continue;
