@@ -14,7 +14,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=land1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=architecture7";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
@@ -22,12 +22,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=bridge-depth6';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=architecture7';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=bridge-depth6';
+import {prepareCountry} from './countryside.js?v=architecture7';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=bridge-depth6';
+import {createLiveView} from './live-view.js?v=architecture7';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -258,7 +258,7 @@ function frame(now){
 }
 function load(seed){
  world=generateWorld(seed,archetypeAt(epoch));arena=landscape(world);
- country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode(),landscapeArt);country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
+ country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode(),{...landscapeArt,construction:architecture.construction});country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
 function receive(d,baseline=false){
@@ -425,14 +425,14 @@ function start(){
 function loadArt(image,src){
  return new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=src;});
 }
-async function loadBuildingSheet(name){
+async function loadBuildingSheet(name,file=name){
  const image=new Image();
  try{
-  await loadArt(image,'./assets/art/arena-skins/expedition/'+name+'.webp?v=paint1');
+  await loadArt(image,'./assets/art/arena-skins/expedition/'+file+'.webp?v=architecture6');
   architecture[name]=image;
  }catch{ /* Keep vector fallback available on a partial download. */ }
 }
-Promise.all([loadLandscapeArt(loadArt).then(art=>{landscapeArt=art;}),loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
+Promise.all([loadLandscapeArt(loadArt).then(art=>{landscapeArt=art;}),loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadBuildingSheet('materials','architecture-materials'),loadBuildingSheet('walls','architecture-walls'),loadBuildingSheet('construction'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
  loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),
  loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt(),prepareStoryArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

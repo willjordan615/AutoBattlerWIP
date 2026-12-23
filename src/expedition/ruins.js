@@ -1,5 +1,13 @@
+import {constructionReady,constructionStamp} from './modular-architecture.js?v=architecture6';
 // Broken, staggered courses with worn faces and uneven moss.
-export function drawRuin(g,x,y,size){
+export function drawRuin(g,x,y,size,art){
+ if(constructionReady(art)){
+  g.save();g.translate(x,y);
+  constructionStamp(g,art,1,-size*.53,-size*.64,size*.81);
+  constructionStamp(g,art,2,size*.02,-size*.42,size*.60);
+  constructionStamp(g,art,3,-size*.46,-size*.12,size*.57);
+  g.restore();return;
+ }
  g.save();g.translate(x,y);g.scale(size/100,size/100);
  g.strokeStyle='#392e2b';g.lineWidth=2.9;g.lineJoin='round';
  const heights=[3,1,0,2];

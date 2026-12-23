@@ -2,7 +2,7 @@ import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
 import {landscapePatterns} from './terrain-materials.js?v=bridge-kit5';
 import {paintBridge} from './crossing-art.js?v=bridge-depth6';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art3";
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=architecture6";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
 import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=land1';
 
@@ -221,5 +221,5 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null,
 
  paintRoads(g,w,W,{detail,region,material:styles.road,dampMaterial:styles.roadDamp});
  drawRiver(g,w,detail,region,styles,art,bridgeForeground);
- for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W);
+ for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W,art?.construction);
 }

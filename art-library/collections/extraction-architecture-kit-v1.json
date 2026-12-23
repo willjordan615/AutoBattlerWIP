@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 1,
+ "id": "extraction-architecture-kit-v1",
+ "skillVersion": "1.3.1",
+ "stage": "delivery",
+ "status": "staging-candidate",
+ "toolCommit": "0c36c7b3107045ef008deb20d34f706c95c45ab6",
+ "nextAction": "Owner review of modular floor, wall, roof and constructed landscape kit; promote after approval and CI.",
+ "artifacts": [
+  {
+   "name": "Rabble-Rumble-Modular-Architecture-Kit.zip",
+   "libraryFileId": "libfile_fde3_f-5f990f6e70b48191af3e9d0ec54bf860_826beb44295481918d7a378811ca54de",
+   "contents": "Three original sheets; packed atlas masters, WebPs, recipe, hash index and native comparison"
+  },
+  {
+   "name": "Rabble-Rumble-Architecture-Review.jpg",
+   "libraryFileId": "libfile_fde3_f-18847cb4b4d881918cd9338222149cc6_826beb44295481918d7a378811ca54de",
+   "contents": "Nine landmark comparisons and constructed props rendered at small scale"
+  },
+  {
+   "name": "Rabble-Rumble-Complete-Roof-Preview.jpg",
+   "libraryFileId": "libfile_fde3_f-8d9b4b5a31b88191871b95492c41bfc0_826beb44295481918d7a378811ca54de",
+   "contents": "Native world render showing corrected exterior and uncovered interior"
+  },
+  {
+   "name": "Rabble-Rumble-Complete-Roof-Comparison.jpg",
+   "libraryFileId": "libfile_fde3_f-7ec2339c7dc0819199cda704e1e30980_826beb44295481918d7a378811ca54de",
+   "contents": "Nine landmark roof coverage revisions and interiors"
+  }
+ ],
+ "gates": {
+  "regressionQA": "163 prior targeted tests passed; revised roof coverage test passed across 9 styles, 4 orientations, and 2 zooms; architecture audit passed",
+  "phonePlaytest": "pending",
+  "ownerArtApproval": "pending",
+  "livePromotion": "not-authorized"
+ },
+ "evidence": {
+  "stagingBranch": "art/extraction-modular-architecture-v1",
+  "runtime": "Same modular silhouette at both zooms, full overhang on enclosed structures and roofed courtyard galleries; breach remains uncovered. Visible sills extend beyond eaves. No new raster assets."
+ },
+ "exceptions": [
+  "Modular roofs now cover the entire structure at both zooms; original illustrated roofs are only used when atlas loading fails. Native world preview, not actual handset performance.",
+  "Settlement fence/grave/foundation elements are baked into bounded terrain caches, not separately depth sorted.",
+  "Calibrated ImageMagick crop and existing arena packer used. Native rendering, not handset FPS measured."
+ ]
+}

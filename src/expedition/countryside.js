@@ -1,16 +1,17 @@
-import {drawBuilding} from './building-art.js?v=paint1';
-import {drawRuin} from './ruins.js?v=rooms1';
+import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
+import {drawBuilding} from './building-art.js?v=architecture7';
+import {drawRuin} from './ruins.js?v=architecture6';
 import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=bridge-depth6';
-import {prepareWaterLight,paintWaterLight} from './water-light.js?v=bridge-depth6';
+import {X,Y} from './map.js?v=architecture7';
+import {prepareWaterLight,paintWaterLight} from './water-light.js?v=architecture6';
 import {prepareBridgeForeground} from './crossing-art.js?v=bridge-depth6';
-import {paintTerrain} from './terrain-art.js?v=bridge-depth6';
+import {paintTerrain} from './terrain-art.js?v=architecture6';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=bridge-depth6';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=architecture6';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
 
@@ -26,6 +27,31 @@ export function prepareCountry(w,art,base,landscapeArt=null){
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
  return {base,density,bridges:prepareBridgeForeground(w,landscapeArt),waterLight:prepareWaterLight(w),scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt,bridgeForeground:false})})};
+}
+const insideBuilding=(p,actors,room)=>p.site===room||actors.some(a=>Math.abs(a.x-p.x)<10&&Math.abs(a.y-p.y)<10);
+export function architectureDepthItems(g,view,country,actors,room){
+ const art=country.architecture,items=[];
+ const right=view.left+view.width/view.z,bottom=view.top+view.height/view.z;
+ const visible=p=>p.x>=view.left-36&&p.x<=right+36&&p.y>=view.top-36&&p.y<=bottom+36;
+ for(const p of country.scenery){
+  if(!visible(p))continue;
+  if(p.plan&&modularReady(art)){
+   const inside=insideBuilding(p,actors,room);
+   const add=(y,id,draw)=>items.push({y,order:1,id,draw:()=>{
+    g.save();g.translate(p.x*scale,p.y*scale);draw();g.restore();
+   }});
+   if(inside)for(const [i,wall] of p.plan.walls.entries()){
+    if(!rearWall(wall))add(p.y*scale+wall.y+wall.h,p.site*100+i,()=>paintModularWall(g,wall,p.plan.style,art));
+   }
+   else add(p.y*scale+200,p.site*100,()=>drawBuilding(g,p.plan,false,art,{layer:'front',close:view.z>=7}));
+  }else if(p.ruin&&constructionReady(art?.construction)){
+   items.push({y:p.y*scale,order:1,id:p.site,draw:()=>{
+    g.save();g.translate(p.x*scale,p.y*scale);g.scale(scale,scale);
+    drawRuin(g,0,0,p.size,art.construction);g.restore();
+   }});
+  }
+ }
+ return items;
 }
 export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null){
  g.save();g.setTransform(1,0,0,1,0,0);
@@ -48,11 +74,11 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   g.save();g.translate(x,y);
   if(p.plan){
    g.scale(1/scale,1/scale);
-   drawBuilding(g,p.plan,p.site===room||actors.some(a=>Math.abs(a.x-x)<10&&Math.abs(a.y-y)<10),country.architecture);
+   drawBuilding(g,p.plan,insideBuilding(p,actors,room),country.architecture,{layer:modularReady(country.architecture)?'ground':'all'});
    g.restore();continue;
   }
   if(p.story&&drawStoryProp(g,p.story.kind,0,0,size,p.story.art)){g.restore();continue;}
-  if(p.ruin){drawRuin(g,0,0,size);g.restore();continue;}
+  if(p.ruin){if(!constructionReady(country.architecture?.construction))drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
    country.roofs.push(p);g.restore();continue;
   }
