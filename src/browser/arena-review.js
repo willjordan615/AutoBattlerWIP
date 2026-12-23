@@ -1,6 +1,6 @@
 import {ARENAS,makeChassis,spawn,tick,STEP} from '../simulation.js?v=engine-360-r16';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from './arena-renderer.js?v=bridge-depth6';
 import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
 import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';

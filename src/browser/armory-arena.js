@@ -3,7 +3,7 @@ import {ARENAS} from '../simulation.js?v=engine-360-r16';
 import {makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
 import {createArenaSkinSystem,readEquippedArena,saveEquippedArena} from './arena-skin.js?v=arena-skin-stage-4';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from './arena-renderer.js?v=bridge-depth6';
 import {fullFieldBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,saveSettings,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 const label=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());

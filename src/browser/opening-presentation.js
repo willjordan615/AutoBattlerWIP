@@ -3,7 +3,7 @@ import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,ope
 import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from '../match-intro-timing.js?v=2026-12-20-population-rate-6122';
 import {portraitBacking} from './portrait-camera.js?v=2026-12-20-population-rate-6122';
 import {resizeBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from './arena-renderer.js?v=bridge-depth6';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 // Fit the whole selected formation, including the marker and nameplate,
 // into the exposed draft area without moving simulation coordinates.
