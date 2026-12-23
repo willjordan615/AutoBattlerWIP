@@ -1,5 +1,5 @@
 import {advertised} from './story-sites.js?v=land1';
-import {drawBuilding} from './building-art.js?v=architecture6';
+import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
 import {paintTerrain} from './terrain-art.js?v=architecture6';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';

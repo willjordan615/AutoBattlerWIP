@@ -29,9 +29,6 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
  if(modular){
   if(layer!=='front')drawRoom();
   if(!inside&&layer==='front')for(const wall of walls)if(!rearWall(wall))paintModularWall(g,wall,style,art);
-  if(!inside&&layer!=='ground'){
-   if(!close&&roof)paintedRoof(g,plan,roof);else drawFallback();
-  }
  }else{
   if(!roof||['court','breach','croft','chapel'].includes(style))drawRoom();
   if(roof)paintedRoof(g,plan,roof);
@@ -40,8 +37,9 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
  if(layer!=='front')for(const d of doors){
   g.save();g.rotate(d.side*Math.PI/2);
   if(modular){
-   tileFloor(g,art,style,-74,166,148,39);
-   panel(-74,201,148,4,'#65513d',0);
+   const end=inside?205:234;
+   tileFloor(g,art,style,-74,166,148,end-166);
+   panel(-74,end-4,148,4,'#65513d',0);
    // Jambs anchor the sides; the opening stays traversible.
    const offset=style==='breach'?117:93;
    paintJamb(g,art,style,-offset,200,30);paintJamb(g,art,style,offset,200,30);
@@ -53,6 +51,9 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
   facet('#fff2a0',[-30,201],[0,173],[30,201]);
   g.restore();
  }
+ // Sills are ground-level, including on the tactical map. Roofs must
+ // composite after them so a doorway never punches a visual hole in the eave.
+ if(modular&&!inside&&layer!=='ground')drawFallback();
  g.restore();
 
  function drawRoom(){
@@ -107,7 +108,7 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
     g.moveTo(x,y);g.lineTo(x+inset,ridge);g.lineTo(x,y+h);
     g.moveTo(x+w,y);g.lineTo(x+w-inset,ridge);g.lineTo(x+w,y+h);g.stroke();
     panel(x+inset-4,ridge-4,w-2*inset+8,12,dark,4);
-    panel(x+inset,ridge-2,w-2*inset,4,light,0);return;
+    if(close)panel(x+inset,ridge-2,w-2*inset,4,light,0);return;
    }
    panel(x,y,w,h,dark,10);panel(x+5,y+5,w-10,h*.46,light,0);
    for(let i=22;i<h-6;i+=24)panel(x+4,y+i,w-8,5,'#3e23354d',0);
@@ -123,24 +124,33 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
    panel(x+inset,ridge+2,w-inset*2,4,'#ffeb9d',0);
   }
   switch(style){
-   case 'court':roof(-185,-183,370,120);roof(-186,-70,91,197);roof(95,-70,91,197);break;
+   case 'court':
+    if(modular){
+     // Deliberately open central courtyard, covered perimeter galleries.
+     roof(-216,-216,432,118);roof(-216,-98,114,196);
+     roof(102,-98,114,196);roof(-216,98,432,118);
+    }else{roof(-185,-183,370,120);roof(-186,-70,91,197);roof(95,-70,91,197);}
+    break;
    case 'breach':
     for(const x of [-152,152])for(const y of [-152,152]){
      if(modular){paintJamb(g,art,style,x,y+42,100);}else{panel(x-44,y-44,88,88,light);panel(x-25,y-25,50,50,dark);}
     }
     break;
-   case 'vault':roof(-145,-158,290,298);panel(-18,-110,36,206,light);panel(-75,-62,150,36,light);break;
+   case 'vault':if(modular)roof(-216,-216,432,432);else roof(-145,-158,290,298);panel(-18,-110,36,206,light);panel(-75,-62,150,36,light);break;
    case 'mill':
-    roof(-170,-150,340,260);disk(0,-18,114,dark);
+    if(modular)roof(-216,-216,432,432);else roof(-170,-150,340,260);disk(0,-18,114,dark);
     g.translate(0,-18);g.rotate(.38);
     for(let i=0;i<4;i++){g.rotate(Math.PI/2);panel(-14,-167,41,162,'#f9dea0');}
     disk(0,0,25,'#ce8042');break;
-   case 'loom':roof(-177,-160,354,204);
-    for(let i=0;i<7;i++)panel(-126+i*36,52,36,87,i%2?light:'#ffe2ac',4);break;
-   case 'forge':roof(-180,-145,310,276);panel(56,-180,104,126,'#876958');panel(47,-184,122,76,'#3e2a31');panel(68,-163,80,35,'#fa7932',0);break;
-   case 'barn':roof(-185,-163,370,151);roof(-185,-8,370,151);break;
-   case 'croft':roof(-177,-155,264,284);roof(48,-50,135,180);break;
-   case 'chapel':roof(-113,-175,226,315);roof(-178,-100,356,116);disk(0,-53,54,dark);disk(0,-53,28,'#ffce66');break;
+   case 'loom':if(modular)roof(-216,-216,432,432);else roof(-177,-160,354,204);
+    for(let i=0;i<7;i++)panel(-126+i*36,modular?140:52,36,87,i%2?light:'#ffe2ac',4);break;
+   case 'forge':if(modular)roof(-216,-216,432,432);else roof(-180,-145,310,276);panel(56,-180,104,126,'#876958');panel(47,-184,122,76,'#3e2a31');panel(68,-163,80,35,'#fa7932',0);break;
+   case 'barn':if(modular){roof(-216,-216,432,218);roof(-216,0,432,216);}else{roof(-185,-163,370,151);roof(-185,-8,370,151);}break;
+   case 'croft':
+    if(modular){roof(-216,-216,432,432);roof(12,-65,204,254);}
+    else{roof(-177,-155,264,284);roof(48,-50,135,180);}
+    break;
+   case 'chapel':if(modular){roof(-216,-216,432,432);roof(-216,-112,432,184);}else{roof(-113,-175,226,315);roof(-178,-100,356,116);}disk(0,-53,54,dark);disk(0,-53,28,'#ffce66');break;
   }
   g.restore();
  }
