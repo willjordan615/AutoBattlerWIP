@@ -29,7 +29,7 @@ function roadGeometry(w,width){
  }).filter(r=>r.points.length>1);
  roadCache.set(w,paths);return paths;
 }
-export function paintRoads(g,w,width,{detail=true,region=null}={}){
+export function paintRoads(g,w,width,{detail=true,region=null,material=null}={}){
  g.save();g.lineCap=g.lineJoin='round';
  const paths=roadGeometry(w,width).filter(({bounds:b})=>intersects(region,(b.left+b.right)/2,(b.top+b.bottom)/2,(b.right-b.left)/2+8,(b.bottom-b.top)/2+8));
  // Paint edges first so junctions blend instead of stacking dark outlines.
@@ -37,6 +37,7 @@ export function paintRoads(g,w,width,{detail=true,region=null}={}){
   roadPath(g,points);
   g.lineWidth=(wide?[11.0,9.2,7.6]:[6.4,5.1,3.9])[pass];
   g.strokeStyle=['#8f8756','#a88e5c','#bda274'][pass];g.stroke();
+  if(pass===2&&material){g.save();g.globalAlpha=.58;g.strokeStyle=material;g.stroke();g.restore();}
  }
  // Wheel-worn earth, tiny pebbles and verge fragments: all once per
  // cached raster, not a noisy repeat texture beneath the fighters.

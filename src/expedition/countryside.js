@@ -4,26 +4,26 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=land1';
-import {paintTerrain} from './terrain-art.js?v=land1';
+import {X,Y} from './map.js?v=land-art1';
+import {paintTerrain} from './terrain-art.js?v=land-art1';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=land1';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=land-art1';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
 
-export function prepareCountry(w,art,base){
+export function prepareCountry(w,art,base,landscapeArt=null){
  [base.width,base.height]=terrainBaseSize;
  // The overview is the stable fallback; local tiles supply gameplay detail.
  const density=base.width/mapWidth;
- const g=base.getContext('2d');g.scale(density,density);paintTerrain(g,w,{detail:true,fine:false});
+ const g=base.getContext('2d');g.scale(density,density);paintTerrain(g,w,{detail:true,fine:false,art:landscapeArt});
  const artwork=storyArtwork(w);
  const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:artwork.props.get(p.id),size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
- return {base,density,scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w)};
+ return {base,density,scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt})})};
 }
 export function renderCountry(g,view,country,art,actors,room,goal){
  g.save();g.setTransform(1,0,0,1,0,0);

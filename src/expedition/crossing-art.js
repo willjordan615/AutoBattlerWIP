@@ -16,12 +16,14 @@ function oval(g,x,y,rx,ry,color){
 export function bridgeStyle(w,row){
  return w.archetype==='Fallen Borough'?1:terrainHash(w.seed^0x4b119,row)%3;
 }
-export function paintBridge(g,w,row,detail){
+export function paintBridge(g,w,row,detail,art=null){
  const x=w.river[row]*20-10,y=row*20-1,style=bridgeStyle(w,row),stone=style===1;
  const grain=(i)=>terrainHash(w.seed^row,i);
  g.save();g.translate(x,y);
  // Contact shadow, dark supporting beams, then the uninterrupted deck.
  oval(g,30,17,32,10,'#183f3f55');
+ const sprite=art?.[['timber','stone','iron'][style]];
+ if(sprite?.naturalWidth){g.drawImage(sprite,-.6,-2,61.2,25);g.restore();return;}
  slab(g,-.6,0,61.2,23,1.5,stone?'#656058':'#65432d',ink,.75);
  slab(g,0,0,60,21.8,1.1,stone?'#a8a397':'#bd854d',ink,.6);
  if(stone){
