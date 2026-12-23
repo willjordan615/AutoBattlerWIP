@@ -60,9 +60,10 @@ function traceLine(g,points,move=true){
   g.bezierCurveTo(a.x,a.y+d,b.x,b.y-d,b.x,b.y);a=b;
  }
 }
-function trace(g,left,right){
- g.beginPath();traceLine(g,left);traceLine(g,[...right].reverse(),false);g.closePath();
+export function traceRiverPath(g,left,right){
+ traceLine(g,left);traceLine(g,[...right].reverse(),false);g.closePath();
 }
+function trace(g,left,right){g.beginPath();traceRiverPath(g,left,right);}
 function drawRiver(g,w,detail,region,styles,art){
  const edges=riverEdges(w),left=bankPoints(edges,'left'),right=bankPoints(edges,'right');
  const path=()=>trace(g,left,right);
@@ -90,10 +91,21 @@ function drawRiver(g,w,detail,region,styles,art){
   path();g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  path();fill(g,terrainPalette.water);
- if(styles.river){g.save();g.globalAlpha=.76;path();fill(g,styles.river);g.restore();}
+ if(styles.river){
+  g.save();g.globalAlpha=.84;path();fill(g,styles.river);g.restore();
+  // Broad, hand-painted looking depth contours follow the river, rather
+  // than stretching the same uniform blue texture across the shallows.
+  const channel=(fraction,phase)=>left.map((a,i)=>({
+   y:a.y,x:a.x+(right[i].x-a.x)*(fraction+(Math.sin(a.y*.035+phase)*.025+Math.sin(a.y*.11+phase)*.012))
+  }));
+  for(let i=0;i<7;i++){
+   trace(g,channel(.08+i*.035,1),channel(.92-i*.035,3));fill(g,'#144a7215');
+  }
+  trace(g,channel(.09,4),channel(.18,5));fill(g,'#72c5b913');
+ }
  g.save();path();g.clip();
- path();g.strokeStyle=styles.bank?'#6aaea399':terrainPalette.shallow;g.lineWidth=styles.bank?5.8:7;g.stroke();
- if(styles.shallow){g.save();g.globalAlpha=.7;path();g.strokeStyle=styles.shallow;g.lineWidth=7.4;g.stroke();g.restore();}
+ path();g.strokeStyle=styles.bank?'#70bdacaa':terrainPalette.shallow;g.lineWidth=styles.bank?8.8:7;g.stroke();
+ if(styles.shallow){g.save();g.globalAlpha=.8;path();g.strokeStyle=styles.shallow;g.lineWidth=8.4;g.stroke();g.restore();}
  path();g.strokeStyle=styles.bank?'#bdd4bd77':'#b4c8acaa';g.lineWidth=styles.bank?.62:1.05;g.stroke();
  // Lengthwise flow ribbons stretch through narrows and floodplains.
  if(!styles.river)for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
@@ -106,12 +118,12 @@ function drawRiver(g,w,detail,region,styles,art){
   const {left,right}=edges[r],width=right-left;
   if(!intersects(region,(left+right)/2,r*tile+10,width/2+2,13))continue;
   const n=terrainHash(w.seed^0x7c0,r);
-  const count=styles.river?1:detail?3:1;
+  const count=styles.river?(r%3===0?1:0):detail?3:1;
   for(let i=0;i<count;i++){
    const h=terrainHash(n,i),y=r*tile+3+(h%140)/10;
    const x=left+width*(.12+((h>>>8)%75)/100),l=1.5+((h>>>16)%33)/10;
    g.beginPath();g.moveTo(x-l,y+.7);g.quadraticCurveTo(x-.5,y-.4,x+l,y-.9);
-   g.strokeStyle=i===0?'#abd9c3a6':'#80b8b26d';g.lineWidth=i===0?.34:.23;g.stroke();
+   g.strokeStyle=styles.river?'#abd9c34b':i===0?'#abd9c3a6':'#80b8b26d';g.lineWidth=i===0?.34:.23;g.stroke();
   }
  }
  g.restore();
