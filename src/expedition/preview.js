@@ -22,12 +22,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=bridge-kit5';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=bridge-depth6';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=bridge-kit5';
+import {prepareCountry} from './countryside.js?v=bridge-depth6';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=bridge-kit5';
+import {createLiveView} from './live-view.js?v=bridge-depth6';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

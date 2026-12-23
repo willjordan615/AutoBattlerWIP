@@ -2,7 +2,7 @@ import {createTracks} from './tracks.js?v=travel1';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from '../browser/arena-renderer.js?v=bridge-depth6';
 import {TEAM_COLORS} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {createAnimationMotion} from '../browser/animation-motion.js?v=2026-12-20-population-rate-6122';
 import {priorFrame,presentationFrame,presentationBattle} from './presentation.js?v=smooth1';
@@ -12,7 +12,8 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=land1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=bridge-kit5';
+import {bridgeDepthItems} from './crossing-art.js?v=bridge-depth6';
+import {renderCountry} from './countryside.js?v=bridge-depth6';
 import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=land1";
@@ -67,7 +68,7 @@ export function createLiveView(ctx){
   const battle=presentationBattle(sampled,units);
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
-  drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,
+  drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,sceneDepthItems:bridgeDepthItems(ctx,view,country.bridges,scale),
    drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,actors,room,goal,animate?now/1000:null),
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{

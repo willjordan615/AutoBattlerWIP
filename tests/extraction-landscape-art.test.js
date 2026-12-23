@@ -5,7 +5,7 @@ import {landscapeFiles,landscapePatterns,loadLandscapeArt} from '../src/expediti
 import {paintTerrain} from '../src/expedition/terrain-art.js';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape} from '../src/expedition/travel.js';
-import {paintBridge,bridgeStyle,bridgeKitParts} from '../src/expedition/crossing-art.js';
+import {paintBridge,bridgeStyle,bridgeKitParts,prepareBridgeForeground,bridgeDepthItems} from '../src/expedition/crossing-art.js';
 
 const art=Object.fromEntries(Object.keys(landscapeFiles).map(key=>[key,{naturalWidth:224,key}]));
 class Matrix{constructor(values){this.values=values;}}
@@ -43,7 +43,7 @@ test('authored bridges preserve the same crossing location, variant and usable l
   const a=recording();paintBridge(a.ctx,w,r,true,atlas);
   assert(a.calls.some(c=>c[0]==='translate'&&c[1]===w.river[r]*20-10&&c[2]===r*20-1));
   const draws=a.calls.filter(c=>c[0]==='drawImage');
-  assert.equal(draws.length,15);
+  assert.equal(draws.length,17);
   assert(draws.every(c=>c[1]===atlas[['timber','stone','iron'][bridgeStyle(w,r)]]));
   const deck=draws.filter(c=>c[3]===bridgeKitParts.deck[1]);
   assert.equal(deck.length,7);
@@ -57,8 +57,21 @@ test('authored bridges preserve the same crossing location, variant and usable l
   assert.equal(far.length,3);
   assert(far.every(c=>c[7]+c[9]===1));
   assert(draws.filter(c=>c[3]===bridgeKitParts.near[1]).every(c=>c[7]>=20.8));
-  assert(draws.some(c=>c[2]===bridgeKitParts.left[0]));
-  assert(draws.some(c=>c[2]===bridgeKitParts.right[0]));
+  const piers=draws.filter(c=>[bridgeKitParts.left[0],bridgeKitParts.right[0]].includes(c[2]));
+  assert.equal(piers.length,4);
+  assert(piers.every(c=>c[5]<bridgeKitParts.left[3]&&c[7]+c[9]<=3||c[7]>=17.5));
+  assert(piers.every(c=>c[9]<10)); // no full-height threshold across east/west lane
+  const baked=recording();paintBridge(baked.ctx,w,r,true,atlas,false);
+  const bakedDraws=baked.calls.filter(c=>c[0]==='drawImage');
+  assert.equal(bakedDraws.length,12);
+  assert(bakedDraws.every(c=>c[7]<17.5||c[3]===bridgeKitParts.deck[1]));
+  const foreground=recording(),view={left:w.river[r]*20-30,top:r*20-10,z:8,width:760,height:480};
+  const items=bridgeDepthItems(foreground.ctx,view,prepareBridgeForeground(w,atlas),20);
+  assert.equal(items.length,1);assert.equal(items[0].y,(r*20-1+27)*20);
+  items[0].draw();
+  const frontDraws=foreground.calls.filter(c=>c[0]==='drawImage');
+  assert.equal(frontDraws.length,5);
+  assert(frontDraws.every(c=>c[7]>=17.5));
  }
  assert.equal(styles.size,3);
  assert.deepEqual(landscape(w),before);
