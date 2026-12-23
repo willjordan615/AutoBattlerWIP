@@ -26,10 +26,10 @@ test('nine seeded shifts schedule distinct guardian, carrier, bell and cache win
  for(let seed=0;seed<20;seed++){
   const r=createWorld(seed);
   assert.deepEqual(r.dynamic.plan,eventPlan(r.seed,r.world,r.stock.cycle));
-  assert.equal(r.dynamic.plan.length,36);
+  assert.equal(new Set(r.dynamic.plan.map(e=>e.encounter??e.key)).size,36);
   for(const e of r.dynamic.plan){assert.ok(e.start<e.end&&e.end<=5400);assert.equal(typeof e.site,'number');}
   for(const e of r.dynamic.plan.filter(e=>e.kind==='warden'||e.kind==='oracle')){
-   const shift=Number(e.key.split('-')[0]);assert.equal(e.site,r.stock.cycle[shift].id);
+   const shift=Number(e.key.split('-')[0]);assert.equal(e.site,e.title==='Fallen Garrison'?r.world.sites.find(s=>s.name==='Fallen Keep').id:r.stock.cycle[shift].id);
   }
   r.clock=r.dynamic.plan[0].start;
   assert.ok(eventFrame(r).length);
@@ -138,4 +138,46 @@ test('expired guardians retire offscreen, and carrier cannot overflow the ordina
  updateEvents(s.r);
  assert.equal(s.r.state.units.filter(u=>u.chassis.aiPolicy==='shambler').length,undeadBudget);
  assert.ok(!s.r.state.units.some(u=>u.eventKind==='carrier'));
+});
+
+test('paired encounters share one warning, admit unseen for two parties and reconcile each relic once',()=>{
+ for(const title of ['Fallen Garrison','Funeral Procession']){
+  const r=createWorld(18),e=r.dynamic.plan.find(a=>a.title===title);
+  r.clock=r.state.time=e.start+1;
+  const p=deploy(e.site);
+  for(const i of [0,1]){
+   const party=join(r,String(i),{goal:r.world.sites[i].id,types:['bruiser']});
+   Object.assign(party.team[0],{x:p.x+1450,y:p.y+i*100});
+  }
+  updateEvents(r);eventGoals(r);
+  const pair=r.state.units.filter(u=>u.eventKind);
+  assert.deepEqual(pair.map(u=>u.eventKind),['warden','oracle']);
+  assert.equal(eventFrame(r).filter(a=>a.title===title).length,1);
+  for(const a of r.parties.values())for(const u of pair){
+   assert.equal(!!spotted(r.arena,a.team,u),false);
+   assert.equal(r.state.exploration.mayPursue(u,a.team[0],r.clock),false);
+  }
+  eventDeaths(r,pair);eventDeaths(r,pair);updateEvents(r);
+  assert.equal(r.stock.drops.length,2);assert.equal(r.dynamic.actors.size,0);
+  assert.equal(eventFrame(r).length,0);
+ }
+});
+test('procession travels together with compressed ticks and retires unseen',()=>{
+ for(const seed of [18,19,20,21]){
+  const r=createWorld(seed),e=r.dynamic.plan.find(a=>a.title==='Funeral Procession');
+  const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
+  r.clock=r.state.time=e.start+1;
+  const p=deploy(e.site);
+  Object.assign(a.team[0],{x:p.x+1450,y:p.y});
+  updateEvents(r);
+  Object.assign(a.team[0],deploy(r.world.sites[0].id));
+  for(let i=0;i<300;i++){
+   r.lastSecond=Math.floor(r.clock+.1);
+   advance(r,r.clock+.1,.1);
+  }
+  const pair=[...r.dynamic.actors.values()];
+  assert.equal(pair.length,2);assert.ok(pair[0].way>0);assert.equal(pair[0].way,pair[1].way);
+  r.clock=e.end;updateEvents(r);
+  assert.equal(r.dynamic.actors.size,0);assert.equal(r.stock.drops.length,0);
+ }
 });

@@ -14,7 +14,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=story-scenes1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=patrol1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
@@ -27,7 +27,7 @@ import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=story-scenes1';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=story-scenes1';
+import {createLiveView} from './live-view.js?v=patrol1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -322,7 +322,7 @@ function receive(d,baseline=false){
  showMode('stance',d.stance);
  showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));
  $('pace').textContent=(d.dusk?'Dusk · ':'')+(d.wave?'Wave':'Quiet');
- $('pace').title=worldEvents.map(e=>encounterNames[e.kind]).join(' · ');
+ $('pace').title=worldEvents.map(e=>e.title??encounterNames[e.kind]).join(' · ');
  $('pack').textContent='Loot · '+bag.value;
  if(d.bag.caches)roomLabels(d.time);
  const status=gateLabel(gate);
@@ -349,7 +349,7 @@ function roomLabels(time){
   if(!cache)continue;
   const site=searchSites(world).find(r=>r.id===id);
   const event=worldEvents.find(e=>e.site===id);
-  const rumor=event?encounterNames[event.kind]+' · ':'';
+  const rumor=event?(event.title??encounterNames[event.kind])+' · ':'';
   if(site?.outdoor){option.textContent=rumor+site.name+' · scavenging';continue;}
   const status=!stocked(cache)?'searched':cache.cycle?'restocked':'enterable';
   option.textContent=rumor+(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
