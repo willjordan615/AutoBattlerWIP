@@ -16,13 +16,72 @@ function oval(g,x,y,rx,ry,color){
 export function bridgeStyle(w,row){
  return w.archetype==='Fallen Borough'?1:terrainHash(w.seed^0x4b119,row)%3;
 }
-export function paintBridge(g,w,row,detail,art=null){
- const x=w.river[row]*20-10,y=row*20-1,style=bridgeStyle(w,row),stone=style===1;
+// One atlas per material: five independently reusable construction tiles.
+// Coordinates are exact packed pixels; world dimensions are independent.
+export const bridgeKitParts=Object.freeze({
+ far:[0,0,352,72],deck:[0,80,352,176],near:[0,264,352,112],
+ left:[360,0,64,272],right:[432,0,64,272]
+});
+const kitImage=sprite=>sprite?.naturalWidth===512&&sprite.naturalHeight===384;
+const bridgeAsset=(w,row,art)=>art?.[['timber','stone','iron'][bridgeStyle(w,row)]];
+const bridgePosition=(w,row)=>({x:w.river[row]*20-10,y:row*20-1});
+const frontBase=27;
+function drawPart(g,sprite,key,x,y,w,h){
+ g.drawImage(sprite,...bridgeKitParts[key],x,y,w,h);
+}
+function entrancePiers(g,sprite,front){
+ // The source threshold's central upright strip is discarded. Two
+ // independent posts flank the horizontal entrance, not a wall across it.
+ for(const [key,x] of [['left',-2.4],['right',56]]){
+  const [sx,sy,sw,sh]=bridgeKitParts[key];
+  const cut=front?sh-47:0,height=front?47:54;
+  g.drawImage(sprite,sx,sy+cut,sw,height,x,front?18.5:-3.5,6.4,front?8.5:5.5);
+ }
+}
+function paintBridgeFront(g,sprite,style){
+ g.fillStyle=style===2?'#373337':'#503623';g.fillRect(0,21.5,60,4.9);
+ for(let x=0;x<60;x+=20)drawPart(g,sprite,'near',x-.24,20.8,20.48,6.2);
+ entrancePiers(g,sprite,true);
+}
+function paintBridgeKit(g,sprite,style,foreground){
+ const [sx,sy,sw,sh]=bridgeKitParts.deck;
+ // A continuous east/west walkable plane runs through both mouths.
+ // Partial end tiles are cropped, with no raised sill or gate.
+ for(let row=0;row<2;row++)for(let x=-row*10;x<60;x+=20){
+  const a=Math.max(0,x),b=Math.min(60,x+20);
+  g.drawImage(sprite,sx+(a-x)/20*sw,sy,(b-a)/20*sw,sh,a,1+row*10,b-a,10);
+ }
+ g.fillStyle=style===2?'#373337':'#503623';g.fillRect(0,-2.3,60,3.3);
+ for(let x=0;x<60;x+=20)drawPart(g,sprite,'far',x-.24,-3.5,20.48,4.5);
+ entrancePiers(g,sprite,false);
+ if(foreground)paintBridgeFront(g,sprite,style);
+}
+// The live terrain cache omits only these five front pieces. Each visible
+// bridge contributes one depth item, sorted by its physical front base.
+// No new canvas, actor scan, or change to authoritative world geometry.
+export function prepareBridgeForeground(w,art){
+ return [...w.bridges].flatMap(row=>{
+  const sprite=bridgeAsset(w,row,art);
+  return kitImage(sprite)?[{...bridgePosition(w,row),row,style:bridgeStyle(w,row),sprite}]:[];
+ });
+}
+export function bridgeDepthItems(g,view,bridges,scale){
+ if(!bridges?.length)return [];
+ const right=view.left+view.width/view.z,bottom=view.top+view.height/view.z;
+ return bridges.filter(b=>b.x+63>=view.left&&b.x-3<=right&&b.y+frontBase>=view.top&&b.y+18.5<=bottom)
+  .map(b=>({y:(b.y+frontBase)*scale,order:1,id:b.row,draw:()=>{
+   g.save();g.translate(b.x*scale,b.y*scale);g.scale(scale,scale);
+   paintBridgeFront(g,b.sprite,b.style);g.restore();
+  }}));
+}
+export function paintBridge(g,w,row,detail,art=null,foreground=true){
+ const {x,y}=bridgePosition(w,row),style=bridgeStyle(w,row),stone=style===1;
  const grain=(i)=>terrainHash(w.seed^row,i);
  g.save();g.translate(x,y);
  // Contact shadow, dark supporting beams, then the uninterrupted deck.
  oval(g,30,17,32,10,'#183f3f55');
- const sprite=art?.[['timber','stone','iron'][style]];
+ const sprite=bridgeAsset(w,row,art);
+ if(kitImage(sprite)){paintBridgeKit(g,sprite,style,foreground);g.restore();return;}
  if(sprite?.naturalWidth){g.drawImage(sprite,-.6,-2,61.2,25);g.restore();return;}
  slab(g,-.6,0,61.2,23,1.5,stone?'#656058':'#65432d',ink,.75);
  slab(g,0,0,60,21.8,1.1,stone?'#a8a397':'#bd854d',ink,.6);

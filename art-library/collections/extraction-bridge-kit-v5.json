@@ -1,0 +1,42 @@
+{
+ "schemaVersion": 1,
+ "id": "extraction-bridge-kit-v5",
+ "skillVersion": "1.3.1",
+ "stage": "delivery",
+ "status": "staging-candidate",
+ "toolCommit": "57d79b19033b69e3c85376865e2440243e4e920a",
+ "nextAction": "Review matched bridge comparisons, obtain live approval before promotion; then apply modular masonry/floor grammar to buildings.",
+ "artifacts": [
+  {
+   "name": "Rabble-Rumble-Modular-Bridge-Kit.zip",
+   "libraryFileId": "libfile_fde3_f-331fc31acde0819195bd8092800dc438_826beb44295481918d7a378811ca54de",
+   "contents": "Two source sheets, keyed extraction, 15 independent modules, 3 prepared atlas masters and WebPs, recipe and hashes, close and normal native comparison images"
+  },
+  {
+   "name": "Rabble-Rumble-Bridge-Comparison.jpg",
+   "libraryFileId": "libfile_fde3_f-7fc6de7652ac8191a910cb06568af709_826beb44295481918d7a378811ca54de",
+   "contents": "Actual renderer at 380px, all three styles, before left / after right"
+  },
+  {
+   "name": "Rabble-Rumble-Bridge-Depth-Comparison.jpg",
+   "libraryFileId": "libfile_fde3_f-bcc54d47ca588191922a97d9630cb03b_826beb44295481918d7a378811ca54de",
+   "contents": "Actual terrain and depth compositor with miniature frame for scale: rear post, behind front post, south of front post, full crossing"
+  }
+ ],
+ "gates": {
+  "producerVisualReview": "Passed revised open east/west entrances and front/rear depth comparison",
+  "regressionQA": "172/172 selected Extraction/Expedition and shared renderer tests; scene depth order verified in standee and classic",
+  "phonePlaytest": "pending",
+  "ownerArtApproval": "pending",
+  "livePromotion": "not-authorized"
+ },
+ "evidence": {
+  "stagingBranch": "art/extraction-modular-bridges-v5",
+  "runtime": "Existing 15 source parts in 3 atlases; separate rear and front post crops; five foreground draws per visible bridge within existing fighter depth sort, no new canvas or cache"
+ },
+ "exceptions": [
+  "Old full bridge assets retained for cached legacy clients, not loaded by new renderer.",
+  "No handset frame pacing measured. Procedural fallback remains baked if atlas unavailable; loaded bridges use true foreground depth.",
+  "OpenCV unavailable; calibrated ImageMagick alpha crop used, existing packer used for final WebPs."
+ ]
+}

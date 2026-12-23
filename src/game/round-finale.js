@@ -5,7 +5,7 @@ import {highFiveHandPoint} from '../standee-renderer.js?v=2026-12-20-population-
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-20-population-rate-6122';
 import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from '../browser/arena-renderer.js?v=bridge-depth6';
 export function createGameRoundFinale(game){
 function cancelFinale(){cancelAnimationFrame(game.finaleFrame);game.finaleFrame=0;game.finale=null;}
 function finishFinale(){

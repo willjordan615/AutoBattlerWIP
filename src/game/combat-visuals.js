@@ -8,7 +8,7 @@ import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-20-popu
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {drawParticles2D} from '../browser/vfx-particles.js?v=2026-12-20-population-rate-6122';
 import {liveRenderBattle} from '../browser/render-interpolation.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from '../browser/arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from '../browser/arena-renderer.js?v=bridge-depth6';
 import {draftTableau,draftSceneCamera,drawDraftSlotLabels} from '../browser/draft-scene.js?v=2026-12-20-population-rate-6122';
 export function createGameCombatVisuals(game){
 function collectEffects(flush=false){

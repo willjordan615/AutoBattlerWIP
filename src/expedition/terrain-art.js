@@ -1,6 +1,6 @@
 import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
-import {landscapePatterns} from './terrain-materials.js?v=land-art3';
-import {paintBridge} from './crossing-art.js?v=land-art1';
+import {landscapePatterns} from './terrain-materials.js?v=bridge-kit5';
+import {paintBridge} from './crossing-art.js?v=bridge-depth6';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
 import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art3";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
@@ -64,7 +64,7 @@ export function traceRiverPath(g,left,right){
  traceLine(g,left);traceLine(g,[...right].reverse(),false);g.closePath();
 }
 function trace(g,left,right){g.beginPath();traceRiverPath(g,left,right);}
-function drawRiver(g,w,detail,region,styles,art){
+function drawRiver(g,w,detail,region,styles,art,bridgeForeground){
  const edges=riverEdges(w),left=bankPoints(edges,'left'),right=bankPoints(edges,'right');
  const path=()=>trace(g,left,right);
  const min=Math.min(...edges.map(e=>e.left)),max=Math.max(...edges.map(e=>e.right));
@@ -151,9 +151,9 @@ function drawRiver(g,w,detail,region,styles,art){
    }
   }
  }
- for(const r of w.bridges)if(intersects(region,w.river[r]*tile+20,r*tile+10,35,18))paintBridge(g,w,r,detail,art);
+ for(const r of w.bridges)if(intersects(region,w.river[r]*tile+20,r*tile+10,35,18))paintBridge(g,w,r,detail,art,bridgeForeground);
 }
-export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null}={}){
+export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null,bridgeForeground=true}={}){
  const rand=randomStream(w.seed^0x7a19ce);
  const styles=landscapePatterns(g,art);
  const bounds=[region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight];
@@ -220,6 +220,6 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null}
  }
 
  paintRoads(g,w,W,{detail,region,material:styles.road,dampMaterial:styles.roadDamp});
- drawRiver(g,w,detail,region,styles,art);
+ drawRiver(g,w,detail,region,styles,art,bridgeForeground);
  for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W);
 }

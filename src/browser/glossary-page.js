@@ -9,7 +9,7 @@ import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
 import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=2026-12-20-population-rate-6122';
+import {drawArena} from './arena-renderer.js?v=bridge-depth6';
 import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
 import {sceneSummonPose} from './summoning.js?v=2026-12-20-population-rate-6122';
