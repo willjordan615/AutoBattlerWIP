@@ -1,3 +1,4 @@
+import {loadLandscapeArt} from './terrain-materials.js?v=land-art1';
 import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
@@ -21,12 +22,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=land1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=land-art1';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=land1';
+import {prepareCountry} from './countryside.js?v=land-art1';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=land1';
+import {createLiveView} from './live-view.js?v=land-art1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -34,6 +35,7 @@ const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
 const bell=createBellCue();
 const architecture={};
+let landscapeArt=null;
 const art=new Image(),detail=new Image(),harvest=new Image(),woodland=new Image();
 let world,arena,country,battle,order,room,leaving,finished,watch,gate,lastReport;
 const pending=[],camera=followCamera();
@@ -256,7 +258,7 @@ function frame(now){
 }
 function load(seed){
  world=generateWorld(seed,archetypeAt(epoch));arena=landscape(world);
- country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode());country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
+ country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode(),landscapeArt);country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
  fitField();reset();
 }
 function receive(d,baseline=false){
@@ -430,7 +432,7 @@ async function loadBuildingSheet(name){
   architecture[name]=image;
  }catch{ /* Keep vector fallback available on a partial download. */ }
 }
-Promise.all([loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
+Promise.all([loadLandscapeArt(loadArt).then(art=>{landscapeArt=art;}),loadBuildingSheet('rooftops'),loadBuildingSheet('interiors'),loadArt(harvest,'./assets/art/arena-skins/expedition/harvest.webp'),loadArt(art,'./assets/art/expedition.webp'),
  loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),
  loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt(),prepareStoryArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});

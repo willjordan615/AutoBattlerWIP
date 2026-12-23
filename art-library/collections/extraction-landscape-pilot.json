@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "extraction-landscape-pilot",
+  "skillVersion": "1.3.1",
+  "stage": "delivery",
+  "status": "staging-candidate",
+  "toolCommit": "e00689453a67ae7032b1f3031625a826dc1ce376",
+  "nextAction": "Review crossing composition and mobile play, refine grass and illustrated bank transitions before expanding the complete terrain kit.",
+  "artifacts": [
+    {"name":"Rabble-Rumble-Landscape-Art-Pilot.zip","libraryFileId":"libfile_fde3_f-3b4f95dda2148191aa06dcf62e4cdcd7_826beb44295481918d7a378811ca54de","contents":"Original generated sheets, fitted bridge crops, 30 prepared WebPs, crop and seam recipe, packed hashes and before/after composition"}
+  ],
+  "gates": {
+    "producerVisualReview":"crossing composition checked at 380px; no browser capture",
+    "regressionQA":"153 local Expedition and Extraction tests passed",
+    "phonePlaytest":"pending",
+    "ownerArtApproval":"style direction endorsed; live promotion pending explicit approval",
+    "livePromotion":"not-authorized"
+  },
+  "evidence":{"stagingBranch":"art/extraction-landscape-pilot"},
+  "exceptions":["First sample is not the full scene or a complete terrain kit. Existing procedural shorelines, roof/wall art and doodads remain.","Generated grass sheet was 724x2172, so it was calibrated into 27 separate 224px crops rather than assuming a square grid. Existing pack seam operation used; full repeat/cross-material seam QA remains.","No independent device/browser capture. Existing 4-tier cache composes authored rasters rather than four independently illustrated sets."]
+}

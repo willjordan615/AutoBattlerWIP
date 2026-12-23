@@ -1,6 +1,7 @@
-import {paintBridge} from './crossing-art.js?v=land1';
+import {landscapePatterns} from './terrain-materials.js?v=land-art1';
+import {paintBridge} from './crossing-art.js?v=land-art1';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land1";
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art1";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
 import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=land1';
 
@@ -61,7 +62,7 @@ function traceLine(g,points,move=true){
 function trace(g,left,right){
  g.beginPath();traceLine(g,left);traceLine(g,[...right].reverse(),false);g.closePath();
 }
-function drawRiver(g,w,detail,region){
+function drawRiver(g,w,detail,region,styles,art){
  const edges=riverEdges(w),left=bankPoints(edges,'left'),right=bankPoints(edges,'right');
  const path=()=>trace(g,left,right);
  const min=Math.min(...edges.map(e=>e.left)),max=Math.max(...edges.map(e=>e.right));
@@ -73,11 +74,12 @@ function drawRiver(g,w,detail,region){
   path();g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  path();fill(g,terrainPalette.water);
+ if(styles.river){g.save();g.globalAlpha=.58;path();fill(g,styles.river);g.restore();}
  g.save();path();g.clip();
  path();g.strokeStyle=terrainPalette.shallow;g.lineWidth=7;g.stroke();
  path();g.strokeStyle='#b4c8acaa';g.lineWidth=1.05;g.stroke();
  // Lengthwise flow ribbons stretch through narrows and floodplains.
- for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
+ if(!styles.river)for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
   const points=edges.map(({left,right},r)=>({x:left+(right-left)*fraction+Math.sin(r*.38+fraction*5)*2,y:r*tile+10}));
   points.unshift({...points[0],y:0});points.push({...points.at(-1),y:mapHeight});
   g.beginPath();traceLine(g,points);g.strokeStyle=color;g.lineWidth=width;g.stroke();
@@ -119,15 +121,21 @@ function drawRiver(g,w,detail,region){
    }
   }
  }
- for(const r of w.bridges)if(intersects(region,w.river[r]*tile+20,r*tile+10,35,18))paintBridge(g,w,r,detail);
+ for(const r of w.bridges)if(intersects(region,w.river[r]*tile+20,r*tile+10,35,18))paintBridge(g,w,r,detail,art);
 }
-export function paintTerrain(g,w,{detail=false,fine=detail,region=null}={}){
+export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null}={}){
  const rand=randomStream(w.seed^0x7a19ce);
- g.fillStyle=terrainPalette.grass;g.fillRect(region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight);
+ const styles=landscapePatterns(g,art);
+ const bounds=[region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight];
+ g.fillStyle=terrainPalette.grass;g.fillRect(...bounds);
+ if(styles.grass){g.save();g.globalAlpha=.52;g.fillStyle=styles.grass;g.fillRect(...bounds);g.restore();}
  // Broad, overlapping low-contrast swaths. Nothing repeats on the game grid.
  for(let i=0;i<360;i++){
+  const color=(i%4===0?styles.meadow:i%4===2?styles.dry:null);
+  if(color){g.save();g.globalAlpha=.23;}
   patch(g,rand()*mapWidth,rand()*mapHeight,24+rand()*90,17+rand()*65,rand,
-   ['#a0b16a30','#607b342c','#869c4140','#6c843b25'][i%4],region);
+   color??['#a0b16a30','#607b342c','#869c4140','#6c843b25'][i%4],region);
+  if(color)g.restore();
  }
  for(const s of w.sites.filter(s=>s.kind==='poi')){
   const color=({1:'#52753645',4:'#a1a45938',5:'#b4a24f40',6:'#77795644',7:'#607e4040'})[s.sprite];
@@ -160,7 +168,7 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null}={}){
    g.lineWidth=1.2;g.strokeStyle='#80652f56';g.stroke();
   }
  }
- if(detail){
+ if(detail&&!styles.grass){
   // Local decoration uses independent cell hashes: chunk order and LOD
   // never change the location or shape of a ground detail.
   const x0=Math.max(0,Math.floor((region?.left??0)/tile)-1),x1=Math.min(W,Math.ceil((region?.right??mapWidth)/tile)+1);
@@ -181,7 +189,7 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null}={}){
   }
  }
 
- paintRoads(g,w,W,{detail,region});
- drawRiver(g,w,detail,region);
+ paintRoads(g,w,W,{detail,region,material:styles.road});
+ drawRiver(g,w,detail,region,styles,art);
  for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W);
 }
