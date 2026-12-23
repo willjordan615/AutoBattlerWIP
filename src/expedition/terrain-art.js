@@ -1,4 +1,5 @@
-import {landscapePatterns} from './terrain-materials.js?v=land-art1';
+import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
+import {landscapePatterns} from './terrain-materials.js?v=land-art2';
 import {paintBridge} from './crossing-art.js?v=land-art1';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
 import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art1";
@@ -70,14 +71,29 @@ function drawRiver(g,w,detail,region,styles,art){
  g.lineJoin=g.lineCap='round';
  // The broad damp-earth rim signals that the bank is an approximate visual
  // boundary, not a new route around the authoritative tile obstacles.
- for(const [width,color] of [[13,'#97a36a'],[10,'#ab9360'],[6.5,'#987a52'],[3.8,'#675a43']]){
+ if(styles.bank){
+  // Variable outer rim: the water's authoritative visual boundary remains
+  // exactly the original path. Only the dry verge grows and narrows.
+  const verge=(points,side,extra=0)=>points.map((p,i)=>{
+   const r=Math.min(H-1,Math.max(0,Math.floor(p.y/tile)));
+   const h=terrainHash(w.seed^0x6a243,r*2+(side>0?1:0));
+   const width=w.bridges.has(r)?4.3:3.2+(h%37)/10;
+   return {x:p.x+side*(width+extra),y:p.y};
+  });
+  trace(g,verge(left,-1,1.4),verge(right,1,1.4));fill(g,'#98a065');
+  trace(g,verge(left,-1),verge(right,1));fill(g,'#988967');
+  g.save();g.globalAlpha=.58;
+  trace(g,verge(left,-1),verge(right,1));fill(g,styles.bank);
+  g.restore();
+  path();g.lineWidth=2.2;g.strokeStyle='#655741bb';g.stroke();
+ }else for(const [width,color] of [[13,'#97a36a'],[10,'#ab9360'],[6.5,'#987a52'],[3.8,'#675a43']]){
   path();g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  path();fill(g,terrainPalette.water);
  if(styles.river){g.save();g.globalAlpha=.58;path();fill(g,styles.river);g.restore();}
  g.save();path();g.clip();
- path();g.strokeStyle=terrainPalette.shallow;g.lineWidth=7;g.stroke();
- path();g.strokeStyle='#b4c8acaa';g.lineWidth=1.05;g.stroke();
+ path();g.strokeStyle=styles.bank?'#6aaea399':terrainPalette.shallow;g.lineWidth=styles.bank?5.8:7;g.stroke();
+ path();g.strokeStyle=styles.bank?'#bdd4bd77':'#b4c8acaa';g.lineWidth=styles.bank?.62:1.05;g.stroke();
  // Lengthwise flow ribbons stretch through narrows and floodplains.
  if(!styles.river)for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
   const points=edges.map(({left,right},r)=>({x:left+(right-left)*fraction+Math.sin(r*.38+fraction*5)*2,y:r*tile+10}));
@@ -106,6 +122,7 @@ function drawRiver(g,w,detail,region,styles,art){
    const edge=side<0?edges[r].left:edges[r].right;
    const x=edge+side*(2+(n%25)/10),y=r*tile+4+((n>>>8)%120)/10;
    if(!intersects(region,x,y,5)||!open(w,r*W+Math.floor(x/tile)))continue;
+   if(detail&&paintShoreDetail(g,art?.shore,n,x,y))continue;
    oval(g,x,y+1,2.3,1.25,'#4d5a3a55');
    if(n%3===0){
     const color=['#a29d86','#b7ad8c','#8d927e'][n%3];
@@ -128,7 +145,7 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null}
  const styles=landscapePatterns(g,art);
  const bounds=[region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight];
  g.fillStyle=terrainPalette.grass;g.fillRect(...bounds);
- if(styles.grass){g.save();g.globalAlpha=.52;g.fillStyle=styles.grass;g.fillRect(...bounds);g.restore();}
+ if(styles.grass){g.save();g.globalAlpha=.66;g.fillStyle=styles.grass;g.fillRect(...bounds);g.restore();}
  // Broad, overlapping low-contrast swaths. Nothing repeats on the game grid.
  for(let i=0;i<360;i++){
   const color=(i%4===0?styles.meadow:i%4===2?styles.dry:null);
