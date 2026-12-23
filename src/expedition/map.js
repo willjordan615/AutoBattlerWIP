@@ -1,11 +1,11 @@
-import {advertised} from './story-sites.js?v=story-art1';
+import {advertised} from './story-sites.js?v=land1';
 import {drawBuilding} from './building-art.js?v=paint1';
 import {drawRuin} from './ruins.js?v=rooms1';
-import {paintTerrain} from './terrain-art.js?v=story-art1';
-import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=story-art1';
-import {storyArtwork} from './story-art.js?v=story-art1';
-import {drawStoryProp} from "./story-visual.js?v=story-art1";
-export {prepareStoryArt} from "./story-visual.js?v=story-art1";
+import {paintTerrain} from './terrain-art.js?v=land1';
+import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';
+import {storyArtwork} from './story-art.js?v=land1';
+import {drawStoryProp} from "./story-visual.js?v=land1";
+export {prepareStoryArt} from "./story-visual.js?v=land1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){

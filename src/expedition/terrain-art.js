@@ -1,17 +1,20 @@
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=story-art1";
+import {paintBridge} from './crossing-art.js?v=land1';
+import {intersects,terrainHash} from './terrain-region.js?v=land1';
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land1";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
-import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=story-art1';
+import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=land1';
 
 const tile=20;
-export const terrainPalette=Object.freeze({grass:'#7c9044',shade:'#627c38',light:'#899c47',
- earth:'#a88b55',bank:'#856844',water:'#267d82',shallow:'#4b9c96',deep:'#236c77'});
+export const terrainPalette=Object.freeze({grass:'#82964f',shade:'#62793e',light:'#98a65b',
+ earth:'#b99a68',bank:'#8d704c',water:'#357e83',shallow:'#66a89e',deep:'#255f70'});
 const xOf=id=>col(id)*tile+10,yOf=id=>row(id)*tile+10;
 function fill(g,color){g.fillStyle=color;g.fill();}
 function oval(g,x,y,rx,ry,color){
  g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);fill(g,color);
 }
 // An irregular organic silhouette: deterministic, bounded and no tiled edges.
-function patch(g,x,y,rx,ry,rand,color){
+function patch(g,x,y,rx,ry,rand,color,region){
+ if(!intersects(region,x,y,rx,ry)){for(let i=0;i<24;i++)rand();return;}
  const p=Array.from({length:12},(_,i)=>{
   const a=i*Math.PI/6+(rand()-.5)*.14,r=.64+rand()*.36;
   return {x:x+Math.cos(a)*rx*r,y:y+Math.sin(a)*ry*r};
@@ -58,97 +61,99 @@ function traceLine(g,points,move=true){
 function trace(g,left,right){
  g.beginPath();traceLine(g,left);traceLine(g,[...right].reverse(),false);g.closePath();
 }
-function drawRiver(g,w,rand){
+function drawRiver(g,w,detail,region){
  const edges=riverEdges(w),left=bankPoints(edges,'left'),right=bankPoints(edges,'right');
  const path=()=>trace(g,left,right);
+ const min=Math.min(...edges.map(e=>e.left)),max=Math.max(...edges.map(e=>e.right));
+ if(!intersects(region,(min+max)/2,mapHeight/2,(max-min)/2+18,mapHeight/2))return;
  g.lineJoin=g.lineCap='round';
  // The broad damp-earth rim signals that the bank is an approximate visual
  // boundary, not a new route around the authoritative tile obstacles.
- for(const [width,color] of [[12,'#9a905b'],[7,terrainPalette.bank]]){
+ for(const [width,color] of [[13,'#97a36a'],[10,'#ab9360'],[6.5,'#987a52'],[3.8,'#675a43']]){
   path();g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  path();fill(g,terrainPalette.water);
  g.save();path();g.clip();
- path();g.strokeStyle=terrainPalette.shallow;g.lineWidth=6;g.stroke();
+ path();g.strokeStyle=terrainPalette.shallow;g.lineWidth=7;g.stroke();
+ path();g.strokeStyle='#b4c8acaa';g.lineWidth=1.05;g.stroke();
  // Lengthwise flow ribbons stretch through narrows and floodplains.
- for(const [fraction,width,color] of [[.50,18,'#185e7166'],[.30,5,'#61a9a32b'],[.75,8,'#1d69745c']]){
+ for(const [fraction,width,color] of [[.47,18,'#235f6f66'],[.26,7,'#7ab6a633'],[.72,8,'#23647166']]){
   const points=edges.map(({left,right},r)=>({x:left+(right-left)*fraction+Math.sin(r*.38+fraction*5)*2,y:r*tile+10}));
   points.unshift({...points[0],y:0});points.push({...points.at(-1),y:mapHeight});
   g.beginPath();traceLine(g,points);g.strokeStyle=color;g.lineWidth=width;g.stroke();
  }
+ // Small cel-shaped current and foam strokes, seeded per river row.
  for(let r=0;r<H;r++){
-  const {left,right}=edges[r],y=r*tile+10,width=right-left;
-  if(rand()<.65){
-   const x=left+width*(.2+rand()*.55);
-   g.beginPath();g.moveTo(x-3,y+2);g.quadraticCurveTo(x,y-1,x+3,y-2);
-   g.strokeStyle='#a3d8c560';g.lineWidth=.65;g.stroke();
+  const {left,right}=edges[r],width=right-left;
+  if(!intersects(region,(left+right)/2,r*tile+10,width/2+2,13))continue;
+  const n=terrainHash(w.seed^0x7c0,r);
+  const count=detail?3:1;
+  for(let i=0;i<count;i++){
+   const h=terrainHash(n,i),y=r*tile+3+(h%140)/10;
+   const x=left+width*(.12+((h>>>8)%75)/100),l=1.5+((h>>>16)%33)/10;
+   g.beginPath();g.moveTo(x-l,y+.7);g.quadraticCurveTo(x-.5,y-.4,x+l,y-.9);
+   g.strokeStyle=i===0?'#abd9c3a6':'#80b8b26d';g.lineWidth=i===0?.34:.23;g.stroke();
   }
  }
  g.restore();
- // Ground reeds and pebbles stay small and never read as collision obstacles.
+ // Low bank detail remains decorative and follows the same seeded row.
  for(let r=1;r<H-1;r++){
-  if(w.bridges.has(r-1)||w.bridges.has(r)||w.bridges.has(r+1)||rand()>.45)continue;
-  const side=rand()<.5?-1:1,x=(side<0?edges[r].left:edges[r].right)+side*3.4,y=r*tile+10;
-  if(!open(w,r*W+Math.floor(x/tile)))continue;
-  oval(g,x,y+1,2.5,1,'#4c542d50');
-  if(rand()<.5){
-   g.beginPath();g.moveTo(x-1.6,y+1);g.quadraticCurveTo(x-2,y-2,x-2.6,y-3);
-   g.moveTo(x,y+1);g.quadraticCurveTo(x+.2,y-3,x+1.2,y-4.5);
-   g.moveTo(x+.8,y+1);g.quadraticCurveTo(x+2,y-1,x+3,y-2);
-   g.strokeStyle='#536b32';g.lineWidth=1.1;g.stroke();
-  }else oval(g,x,y,1.8,1.1,'#817c65');
+  if(w.bridges.has(r-1)||w.bridges.has(r)||w.bridges.has(r+1))continue;
+  for(const side of [-1,1]){
+   const n=terrainHash(w.seed^0x72d,r*2+(side===1?1:0));
+   const edge=side<0?edges[r].left:edges[r].right;
+   const x=edge+side*(2+(n%25)/10),y=r*tile+4+((n>>>8)%120)/10;
+   if(!intersects(region,x,y,5)||!open(w,r*W+Math.floor(x/tile)))continue;
+   oval(g,x,y+1,2.3,1.25,'#4d5a3a55');
+   if(n%3===0){
+    const color=['#a29d86','#b7ad8c','#8d927e'][n%3];
+    g.beginPath();g.moveTo(x-1.8,y+.7);g.lineTo(x-1.1,y-1);g.lineTo(x+.7,y-1.5);g.lineTo(x+1.8,y-.1);g.lineTo(x+.9,y+1);g.closePath();
+    fill(g,color);g.strokeStyle='#6b6d55';g.lineWidth=.28;g.stroke();
+    if(detail){g.beginPath();g.moveTo(x-1.05,y-.85);g.lineTo(x+.65,y-1.25);g.strokeStyle='#d3c6a1';g.lineWidth=.25;g.stroke();}
+   }else{
+    g.beginPath();g.moveTo(x-1.6,y+1);g.quadraticCurveTo(x-2,y-1.4,x-2.4,y-2.6);
+    g.moveTo(x,y+1);g.quadraticCurveTo(x+.1,y-2.7,x+1.2,y-3.6);
+    g.moveTo(x+.7,y+1);g.quadraticCurveTo(x+1.7,y-1.2,x+2.4,y-2);
+    g.strokeStyle='#4e6538';g.lineWidth=.72;g.stroke();
+    if(detail){g.beginPath();g.moveTo(x+.2,y+.1);g.lineTo(x+.9,y-2.7);g.strokeStyle='#96a85f';g.lineWidth=.3;g.stroke();}
+   }
+  }
  }
- for(const r of w.bridges)drawBridge(g,w,r);
+ for(const r of w.bridges)if(intersects(region,w.river[r]*tile+20,r*tile+10,35,18))paintBridge(g,w,r,detail);
 }
-function drawBridge(g,w,r){
- const x=w.river[r]*tile-10,y=r*tile-1;
- // The walkable 20-unit lane is unbroken; posts lie outside that row.
- oval(g,x+31,y+15,32,13,'#283d3040');
- g.fillStyle='#503725';g.beginPath();g.roundRect(x,y,60,22,2);g.fill();
- const boards=['#b97c40','#c68b4b','#b78044','#d09952','#bc8246','#c18a4d'];
- for(let i=0;i<6;i++){
-  const bx=x+i*10+1;
-  g.fillStyle=boards[i];g.beginPath();g.roundRect(bx,y+1,8.5,20,1);g.fill();
-  g.fillStyle='#e6b479';g.fillRect(bx+1,y+2,6.5,1);
-  g.strokeStyle='#794b2b80';g.lineWidth=.45;
-  g.beginPath();g.moveTo(bx+2,y+8+i%3);g.quadraticCurveTo(bx+4,y+12,bx+3,y+17);g.stroke();
- }
- for(const px of [x+1,x+55])for(const py of [y-2,y+19]){
-  g.fillStyle='#513923';g.beginPath();g.roundRect(px,py,4,5,1);g.fill();
-  g.fillStyle='#ca9957';g.fillRect(px+.7,py+.6,2.6,2.1);
- }
-}
-export function paintTerrain(g,w,{detail=false}={}){
+export function paintTerrain(g,w,{detail=false,fine=detail,region=null}={}){
  const rand=randomStream(w.seed^0x7a19ce);
- g.fillStyle=terrainPalette.grass;g.fillRect(0,0,mapWidth,mapHeight);
+ g.fillStyle=terrainPalette.grass;g.fillRect(region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight);
  // Broad, overlapping low-contrast swaths. Nothing repeats on the game grid.
  for(let i=0;i<360;i++){
   patch(g,rand()*mapWidth,rand()*mapHeight,24+rand()*90,17+rand()*65,rand,
-   ['#99a85226','#607b3428','#869c4129','#6c843b25'][i%4]);
+   ['#a0b16a30','#607b342c','#869c4140','#6c843b25'][i%4],region);
  }
  for(const s of w.sites.filter(s=>s.kind==='poi')){
   const color=({1:'#52753645',4:'#a1a45938',5:'#b4a24f40',6:'#77795644',7:'#607e4040'})[s.sprite];
   if(!color)continue;
   for(let i=0;i<10;i++){
    const a=rand()*Math.PI*2,d=rand()*65;
-   patch(g,xOf(s.id)+Math.cos(a)*d,yOf(s.id)+Math.sin(a)*d,22+rand()*49,18+rand()*38,rand,color);
+   patch(g,xOf(s.id)+Math.cos(a)*d,yOf(s.id)+Math.sin(a)*d,22+rand()*49,18+rand()*38,rand,color,region);
   }
  }
  // Ground contact is baked, not rendered for every actor or frame.
  for(const p of w.props){
   if(p.story)continue;
   const x=xOf(p.id),y=yOf(p.id)+6,s=p.size*12;
-  patch(g,x,y,s*.48,s*.20,rand,p.sprite<=2?'#64783a':'#93824f');
+  patch(g,x,y,s*.48,s*.20,rand,p.sprite<=2?'#6b8148':'#9e8758',region);
+  if(!intersects(region,x,y,s*.6,s*.25))continue;
   oval(g,x+s*.10,y+s*.035,s*.43,s*.14,'#303a2447');
  }
  for(const s of [...w.sites,...w.cottages]){
   const x=xOf(s.id),y=yOf(s.id)-(w.blocked.has(s.id-W)?13:9),size=s.kind==='start'?15:28;
-  patch(g,x,y,size*.52,size*.28,rand,'#968354');
+  patch(g,x,y,size*.52,size*.28,rand,'#9d8756',region);
+  if(!intersects(region,x,y,size*.6,size*.3))continue;
   oval(g,x+size*.1,y,size*.4,size*.17,'#403a2945');
  }
  for(const f of w.fields){
-  patch(g,f.x+f.w/2,f.y+f.h/2,f.w*.55,f.h*.57,rand,'#a2884390');
-  if(!detail)continue;
+  patch(g,f.x+f.w/2,f.y+f.h/2,f.w*.55,f.h*.57,rand,'#a78c5090',region);
+  if(!detail||!intersects(region,f.x+f.w/2,f.y+f.h/2,f.w*.6,f.h*.6))continue;
   for(let i=0;i<4;i++){
    const y=f.y+5+i*10;
    g.beginPath();g.moveTo(f.x+2,y);g.quadraticCurveTo(f.x+f.w*.5,y+Math.sin(i+1)*4,f.x+f.w-2,y+1);
@@ -156,17 +161,27 @@ export function paintTerrain(g,w,{detail=false}={}){
   }
  }
  if(detail){
-  // Light tufts are static, not thousands of per-frame strokes.
-  for(let id=0;id<W*H;id++){
-   if(!open(w,id)||w.water.has(id)||rand()<.38)continue;
-   const x=xOf(id)+(rand()-.5)*16,y=yOf(id)+(rand()-.5)*16;
-   g.beginPath();g.moveTo(x-.95,y-.9);g.quadraticCurveTo(x-.1,y-.8,x,y);
-   g.moveTo(x,y);g.quadraticCurveTo(x+.25,y-1.1,x+.9,y-1.45);
-   g.lineWidth=.45;g.lineCap='round';g.strokeStyle='#526f3599';g.stroke();
-   if(rand()<.08)oval(g,x+.7,y-1.5,.35,.35,'#d9cd88');
+  // Local decoration uses independent cell hashes: chunk order and LOD
+  // never change the location or shape of a ground detail.
+  const x0=Math.max(0,Math.floor((region?.left??0)/tile)-1),x1=Math.min(W,Math.ceil((region?.right??mapWidth)/tile)+1);
+  const y0=Math.max(0,Math.floor((region?.top??0)/tile)-1),y1=Math.min(H,Math.ceil((region?.bottom??mapHeight)/tile)+1);
+  for(let cy=y0;cy<y1;cy++)for(let cx=x0;cx<x1;cx++){
+   const id=cy*W+cx,n=terrainHash(w.seed^0x63a4,id);
+   if(!open(w,id)||w.water.has(id)||n%5===0)continue;
+   for(let i=0;i<(fine?3:1);i++){
+    const h=terrainHash(n,i),x=xOf(id)+((h&255)/255-.5)*17,y=yOf(id)+(((h>>>8)&255)/255-.5)*17;
+    if(!intersects(region,x,y,2.5))continue;
+    oval(g,x,y+.25,1.05,.42,'#627b4270');
+    g.beginPath();g.moveTo(x-.85,y-.7);g.quadraticCurveTo(x-.1,y-.7,x,y);
+    g.moveTo(x,y);g.quadraticCurveTo(x+.25,y-1.15,x+.85,y-1.55);
+    g.lineWidth=.37;g.lineCap='round';g.strokeStyle='#59773d';g.stroke();
+    if(h%6===0)oval(g,x+.7,y-1.5,.24,.24,'#ddc997');
+    else if(h%7===0)oval(g,x-.25,y+.15,.7,.3,'#b5aa78');
+   }
   }
  }
- paintRoads(g,w,W);
- drawRiver(g,w,rand);
- for(const p of w.props)if(p.settlement)paintSettlementLot(g,p,W);
+
+ paintRoads(g,w,W,{detail,region});
+ drawRiver(g,w,detail,region);
+ for(const p of w.props)if(p.settlement&&intersects(region,xOf(p.id),yOf(p.id),13))paintSettlementLot(g,p,W);
 }

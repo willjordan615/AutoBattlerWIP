@@ -1,6 +1,6 @@
 import {furnishing} from './architecture-art.js?v=paint1';
-import {scale} from './travel.js?v=story-art1';
-import {containers} from './furniture.js?v=story-art1';
+import {scale} from './travel.js?v=land1';
+import {containers} from './furniture.js?v=land1';
 
 export function drawContainers(g,main,time,drawChest,image){
  for(const c of containers(main)){
