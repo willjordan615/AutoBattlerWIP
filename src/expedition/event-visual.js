@@ -1,4 +1,4 @@
-import {X,Y} from './map.js?v=bridge-depth6';
+import {X,Y} from './map.js?v=architecture6';
 import {scale} from './travel.js?v=land1';
 export const encounterNames={warden:'Iron Warden',oracle:'Mire Oracle',carrier:'Treasure bearer',bell:'Settlement bell',cache:'Rare cache'};
 const eventColors={warden:'#ffb775',oracle:'#c3afff',carrier:'#f8d25c',bell:'#a5e6ec',cache:'#f8d25c'};

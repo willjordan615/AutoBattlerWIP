@@ -1,0 +1,16 @@
+{
+ "schemaVersion":1,
+ "id":"extraction-architecture-kit-v1",
+ "skillVersion":"1.3.1",
+ "stage":"delivery",
+ "status":"staging-candidate",
+ "toolCommit":"0c36c7b3107045ef008deb20d34f706c95c45ab6",
+ "nextAction":"Owner review of modular floor, wall, roof and constructed landscape kit; promote after approval and CI.",
+ "artifacts":[
+  {"name":"Rabble-Rumble-Modular-Architecture-Kit.zip","libraryFileId":"libfile_fde3_f-5f990f6e70b48191af3e9d0ec54bf860_826beb44295481918d7a378811ca54de","contents":"Three original sheets; packed atlas masters, WebPs, recipe, hash index and native comparison"},
+  {"name":"Rabble-Rumble-Architecture-Review.jpg","libraryFileId":"libfile_fde3_f-18847cb4b4d881918cd9338222149cc6_826beb44295481918d7a378811ca54de","contents":"Nine landmark comparisons and constructed props rendered at small scale"}
+ ],
+ "gates":{"regressionQA":"161 selected regressions and 2 new geometry/depth tests passed; architecture audit passed","phonePlaytest":"pending","ownerArtApproval":"pending","livePromotion":"not-authorized"},
+ "evidence":{"stagingBranch":"art/extraction-modular-architecture-v1","runtime":"Six repeatable surface tiles, twelve wall modules, twelve constructed features; 3 shared WebP atlases; wall and roof depth sort uses the existing compositor; distant roofs reuse original landmark artwork."},
+ "exceptions":["New modular roofs remain less distinctive than illustrated landmarks, which are retained at distant scale.","Settlement fence/grave/foundation elements are baked into bounded terrain caches, not separately depth sorted.","Calibrated ImageMagick crop and existing arena packer used. Native rendering, not handset FPS measured."]
+}

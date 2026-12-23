@@ -1,3 +1,4 @@
+import {constructionReady,constructionStamp} from './modular-architecture.js?v=architecture6';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
 // Static country materials; baked into the original background on world load.
 const center=(id,width)=>({x:(id%width+.5)*20,y:(Math.floor(id/width)+.5)*20});
@@ -123,7 +124,7 @@ function face(g,points,color){
  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
  g.fillStyle=color;g.fill();g.strokeStyle='#443c2b';g.lineWidth=.6;g.stroke();
 }
-export function paintSettlementLot(g,p,width){
+export function paintSettlementLot(g,p,width,construction){
  const {x,y}=center(p.id,width);
  g.save();g.translate(x,y);
  // The planted bed or broken foundation occupies the entire solid lot.
@@ -137,17 +138,30 @@ export function paintSettlementLot(g,p,width){
   for(const dx of [-5,0,5])for(const dy of [-5,0,5]){
    oval(g,dx,dy,2.6,1.9,'#456737');oval(g,dx-.5,dy-.7,1.8,1.2,'#8aab4c');
   }
+  if(constructionReady(construction)){
+   for(const dy of [-8,8])constructionStamp(g,construction,4,-10,dy-9,20,16);
+   for(const dx of [-9,9])constructionStamp(g,construction,5,dx-7,-10,14,20);
+  }else{
   for(const dy of [-8,8]){
    face(g,[[-9,dy-3],[9,dy-3],[9,dy-1],[-9,dy-1]],'#ae8046');
    for(const dx of [-9,0,9])face(g,[[dx-1,dy+1],[dx-1,dy-5],[dx,dy-6],[dx+1,dy-5],[dx+1,dy+1]],'#be9153');
   }
   for(const dx of [-9,9])face(g,[[dx-1,-8],[dx+1,-8],[dx+1,8],[dx-1,8]],'#91683d');
+  }
  }else if(p.settlement==='grave'){
   for(const [dx,dy] of [[-4,-3],[4,3]]){
    oval(g,dx,dy+3,3.6,4.9,'#6c6a4d');
+   if(constructionReady(construction)){
+    constructionStamp(g,construction,9,dx-5,dy-1,10,10);
+    constructionStamp(g,construction,8,dx-4.5,dy-7,9,9);
+    continue;
+   }
    face(g,[[dx-2.6,dy+1],[dx-2.6,dy-4],[dx-1.5,dy-6],[dx+1.4,dy-6],[dx+2.5,dy-4],[dx+2.5,dy+1]],'#b0afa0');
    face(g,[[dx+1.5,dy-6],[dx+3.2,dy-4.6],[dx+3.2,dy+1],[dx+2.5,dy+1],[dx+2.5,dy-4]],'#777970');
   }
+ }else if(constructionReady(construction)){
+  constructionStamp(g,construction,10,-10,-10,20,20);
+  constructionStamp(g,construction,3,0,-1,10,10);
  }else{
   for(const [dx,dy,h] of [[-5,-3,5],[2,-3,6],[5,4,4],[-4,4,3]]){
    face(g,[[dx-4,dy-h],[dx+2,dy-h-1],[dx+4,dy-h+1],[dx+4,dy+2],[dx-4,dy+2]],'#838177');

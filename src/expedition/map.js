@@ -1,7 +1,7 @@
 import {advertised} from './story-sites.js?v=land1';
-import {drawBuilding} from './building-art.js?v=paint1';
-import {drawRuin} from './ruins.js?v=rooms1';
-import {paintTerrain} from './terrain-art.js?v=bridge-depth6';
+import {drawBuilding} from './building-art.js?v=architecture6';
+import {drawRuin} from './ruins.js?v=architecture6';
+import {paintTerrain} from './terrain-art.js?v=architecture6';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp} from "./story-visual.js?v=land1";
@@ -41,7 +41,7 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
  for(const s of w.rooms){
   const size=s.kind==='house'?34:52;
   g.save();g.translate(X(s.plan.lot),Y(s.plan.lot));
-  g.scale(size*sx/400,size*sy/400);drawBuilding(g,s.plan,false,architecture);g.restore();
+  g.scale(size*sx/400,size*sy/400);drawBuilding(g,s.plan,false,architecture,{close:false});g.restore();
  }
  for(const s of w.sites){
   const x=X(s.id),y=Y(s.id);

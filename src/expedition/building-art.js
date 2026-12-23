@@ -1,3 +1,4 @@
+import {modularReady,tileFloor,tileRoof,rearWall,paintModularWall,paintJamb} from './modular-architecture.js?v=architecture6';
 import {foundation,paintedRoof,stamp} from './architecture-art.js?v=paint1';
 // Draw in the same local units as collision. All fittings are flush inlays.
 const colors={
@@ -5,8 +6,9 @@ const colors={
  breach:['#746658','#c5aa82'],loom:['#2a7575','#5fc5ad'],forge:['#783c34','#da6342'],
  barn:['#a16829','#eab84c'],croft:['#537339','#a4ba50'],chapel:['#534573','#9885b1']
 };
-export function drawBuilding(g,plan,inside,art){
+export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
  const {style,doors,walls,orientation}=plan,[dark,light]=colors[style];
+ const modular=modularReady(art);
  const stone=style==='vault'||style==='breach',ink='#32232a';
  function panel(x,y,w,h,c,edge=6){
   g.fillStyle=c;g.fillRect(x,y,w,h);
@@ -22,13 +24,29 @@ export function drawBuilding(g,plan,inside,art){
   g.lineWidth=7;g.strokeStyle=ink;g.stroke();
  }
  g.save();g.lineJoin='round';
- foundation(g,plan,art);
  const roof=!inside&&art?.rooftops;
- if(!roof||['court','breach','croft','chapel'].includes(style))drawRoom();
- if(roof)paintedRoof(g,plan,roof);
- else if(!inside)drawFallback();
- for(const d of doors){
+ if(layer!=='front')foundation(g,plan,art);
+ if(modular){
+  if(layer!=='front')drawRoom();
+  if(!inside&&layer==='front')for(const wall of walls)if(!rearWall(wall))paintModularWall(g,wall,style,art);
+  if(!inside&&layer!=='ground'){
+   if(!close&&roof)paintedRoof(g,plan,roof);else drawFallback();
+  }
+ }else{
+  if(!roof||['court','breach','croft','chapel'].includes(style))drawRoom();
+  if(roof)paintedRoof(g,plan,roof);
+  else if(!inside)drawFallback();
+ }
+ if(layer!=='front')for(const d of doors){
   g.save();g.rotate(d.side*Math.PI/2);
+  if(modular){
+   tileFloor(g,art,style,-74,166,148,39);
+   panel(-74,201,148,4,'#65513d',0);
+   // Jambs anchor the sides; the opening stays traversible.
+   const offset=style==='breach'?117:93;
+   paintJamb(g,art,style,-offset,200,30);paintJamb(g,art,style,offset,200,30);
+   g.restore();continue;
+  }
   panel(-74,166,148,39,'#613722',5);
   panel(-68,171,136,6,'#d39756',0);
   for(const x of [-64,64])disk(x,183,13,'#ffde77');
@@ -39,7 +57,8 @@ export function drawBuilding(g,plan,inside,art){
 
  function drawRoom(){
  panel(-183,-183,366,366,stone?'#827a78':style==='court'?'#ae9159':'#b57d4a',0);
- if(art?.interiors){
+ if(modular)tileFloor(g,art,style,-183,-183,366,366);
+ else if(art?.interiors){
   stamp(g,art.interiors,stone?1:style==='court'?2:0,-183,-183,366,366);
   panel(-164,-164,328,328,'#35252c33',0);
  }else for(let i=-150;i<=150;i+=50){
@@ -57,6 +76,10 @@ export function drawBuilding(g,plan,inside,art){
   panel(-58,-39,116,130,dark,0);panel(-48,-28,96,108,light,0);panel(-40,-21,80,94,dark,0);
  }
  g.restore();
+ if(modular){
+  for(const wall of walls)if(layer==='all'||rearWall(wall))paintModularWall(g,wall,style,art);
+  return;
+ }
  for(const {x,y,w,h} of walls){
   panel(x,y,w,h,stone?'#625362':'#78452e');
   panel(x+3,y+3,w-6,h-13,stone?'#bdb0a1':'#d8a366',0);
@@ -72,6 +95,20 @@ export function drawBuilding(g,plan,inside,art){
   g.save();g.rotate(orientation*Math.PI/2);
   function roof(x,y,w,h){
    panel(x+4,y+10,w,h,'#36212b80',0);
+   if(modular){
+    const ridge=y+h*.46,inset=Math.min(w*.24,h*.32),edge=7;
+    panel(x,y,w,h,dark,8);
+    // Four sloped faces share a repeatable material; the end caps and
+    // ridge communicate the same raised silhouette as the legacy roof.
+    tileRoof(g,art,style,x+3,y+3,w-6,h-6);
+    facet('#f5dd8d42',[x,y],[x+inset,ridge],[x,y+h]);
+    facet('#241c2c91',[x+w,y],[x+w-inset,ridge],[x+w,y+h]);
+    g.strokeStyle='#392831';g.lineWidth=edge;g.beginPath();
+    g.moveTo(x,y);g.lineTo(x+inset,ridge);g.lineTo(x,y+h);
+    g.moveTo(x+w,y);g.lineTo(x+w-inset,ridge);g.lineTo(x+w,y+h);g.stroke();
+    panel(x+inset-4,ridge-4,w-2*inset+8,12,dark,4);
+    panel(x+inset,ridge-2,w-2*inset,4,light,0);return;
+   }
    panel(x,y,w,h,dark,10);panel(x+5,y+5,w-10,h*.46,light,0);
    for(let i=22;i<h-6;i+=24)panel(x+4,y+i,w-8,5,'#3e23354d',0);
    const ridge=y+h*.46,inset=Math.min(46,w*.27);
@@ -89,7 +126,7 @@ export function drawBuilding(g,plan,inside,art){
    case 'court':roof(-185,-183,370,120);roof(-186,-70,91,197);roof(95,-70,91,197);break;
    case 'breach':
     for(const x of [-152,152])for(const y of [-152,152]){
-     panel(x-44,y-44,88,88,light);panel(x-25,y-25,50,50,dark);
+     if(modular){paintJamb(g,art,style,x,y+42,100);}else{panel(x-44,y-44,88,88,light);panel(x-25,y-25,50,50,dark);}
     }
     break;
    case 'vault':roof(-145,-158,290,298);panel(-18,-110,36,206,light);panel(-75,-62,150,36,light);break;
