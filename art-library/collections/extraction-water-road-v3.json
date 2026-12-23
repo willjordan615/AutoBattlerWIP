@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "id": "extraction-water-road-v3",
+ "skillVersion": "1.3.1",
+ "stage": "delivery",
+ "status": "staging-candidate",
+ "toolCommit": "90e3969e1167af56c1e90555030ccddd872ca3db",
+ "nextAction": "Obtain live approval for grass and shoreline before promoting this successor; continue with modular architecture and ruins.",
+ "artifacts": [
+  {
+   "name": "Rabble-Rumble-Water-and-Road-Art-Pass.zip",
+   "libraryFileId": "libfile_fde3_f-63963265a14881919049011c0bc4d3e3_826beb44295481918d7a378811ca54de",
+   "contents": "Two source sheets, five prepared candidates including rejected deep water, pack recipe/index and source hashes, native Canvas matched renders and comparison script"
+  },
+  {
+   "name": "Rabble-Rumble-Animated-River-Preview.mp4",
+   "libraryFileId": "libfile_fde3_f-6b65d57973208191a922f6caef080169_826beb44295481918d7a378811ca54de",
+   "contents": "Six-second native Canvas actual rendered terrain and moving river reflections, miniature composited for scale"
+  }
+ ],
+ "gates": {
+  "producerVisualReview": "Matched native Canvas review: selected directional water and organic roads; refined river depth and animated light, six-second render reviewed",
+  "regressionQA": "157/157 local Extraction and Expedition tests passed; 180 native raster mask frames, 0 pixels outside river",
+  "phonePlaytest": "pending",
+  "ownerArtApproval": "pending",
+  "livePromotion": "not-authorized"
+ },
+ "evidence": {
+  "stagingBranch": "art/extraction-water-road-v3",
+  "nativeTileBuild": "39 samples each, p50 46.01 to 43.00 ms, p90 65.36 to 53.86 ms; not handset timing",
+  "nativeWaterLight": "300 isolated frames, p50 0.120 ms p90 0.165 ms; 120 full render frames with no tile rebuild; not handset timing"
+ },
+ "exceptions": [
+  "Water-light layer is client-only, disabled in Saver/reduced motion and wide overview. Buildings unchanged.",
+  "Landscape source RGBA grows to 7.15 MiB; local raster cache allocation unchanged in matched renders. Phone FPS unmeasured."
+ ]
+}

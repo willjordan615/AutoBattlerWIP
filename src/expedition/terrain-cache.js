@@ -1,7 +1,7 @@
 // Live terrain LOD. One low-resolution overview plus at most eight local
 // rasters; never allocate a world-sized high-resolution surface.
 import {mapWidth,mapHeight} from './world.js?v=land1';
-import {paintTerrain} from './terrain-art.js?v=land-art1';
+import {paintTerrain} from './terrain-art.js?v=water4';
 
 export const terrainTilePixels=480;
 export const terrainTileLimit=8;

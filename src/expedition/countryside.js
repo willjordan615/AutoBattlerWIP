@@ -4,11 +4,12 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=land-art1';
-import {paintTerrain} from './terrain-art.js?v=land-art1';
+import {X,Y} from './map.js?v=water4';
+import {prepareWaterLight,paintWaterLight} from './water-light.js?v=water4';
+import {paintTerrain} from './terrain-art.js?v=water4';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=land-art1';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=water4';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
 
@@ -23,9 +24,9 @@ export function prepareCountry(w,art,base,landscapeArt=null){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
- return {base,density,scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt})})};
+ return {base,density,waterLight:prepareWaterLight(w),scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt})})};
 }
-export function renderCountry(g,view,country,art,actors,room,goal){
+export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null){
  g.save();g.setTransform(1,0,0,1,0,0);
  const {left,top,z}=view,width=view.width/z,height=view.height/z;
  const d=country.density;
@@ -33,6 +34,7 @@ export function renderCountry(g,view,country,art,actors,room,goal){
  country.terrain?.draw(g,view);
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
  g.save();g.scale(z,z);g.translate(-left,-top);
+ if(waterTime!=null)paintWaterLight(g,country.waterLight,view,waterTime);
  if(goal!=null){
   g.strokeStyle='#fff1a7';g.lineWidth=.34;g.beginPath();g.arc(X(goal),Y(goal),5,0,7);g.stroke();
  }

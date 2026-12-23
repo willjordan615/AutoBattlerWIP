@@ -20,7 +20,7 @@ test('authored material repeats are world-aligned and safe on unsupported APIs',
  const a=recording(),b=recording();
  const left=landscapePatterns(a.ctx,art,Matrix),right=landscapePatterns(b.ctx,art,Matrix);
  assert.deepEqual(Object.values(left).map(p=>p.matrix.values),Object.values(right).map(p=>p.matrix.values));
- assert.deepEqual(left.grass.matrix.values,[16/224,0,0,16/224,0,0]);
+ assert.deepEqual(left.grass.matrix.values,[22/224,0,0,22/224,0,0]);
  assert.equal(left.river.repeat,'repeat');
  assert.deepEqual(landscapePatterns({createPattern(){throw Error('unavailable');}},art,Matrix),{});
 });
@@ -32,7 +32,7 @@ test('art package loads partial assets independently and every published asset i
   const b=readFileSync(new URL('../assets/art/arena-skins/expedition/landscape/'+file+'.webp',import.meta.url));
   assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');bytes+=b.length;
  }
- assert(bytes<240*1024);
+ assert(bytes<350*1024);
 });
 test('authored bridges preserve the same crossing location, variant and usable lane',()=>{
  const w=generateWorld(128),before=landscape(w),r=[...w.bridges][0];
@@ -45,4 +45,45 @@ test('authored bridges preserve the same crossing location, variant and usable l
  // Tactical render still uses the old simplified geometry, without loading any raster sources.
  const b=recording();paintTerrain(b.ctx,w);
  assert(!b.calls.some(c=>c[0]==='drawImage'||c[0]==='pattern'));
+});
+
+test('shoreline decorations use bounded deterministic atlas cells without touching navigation',async()=>{
+ const {shoreDetail,paintShoreDetail}=await import('../src/expedition/shoreline-art.js');
+ const image={naturalWidth:512,naturalHeight:192},a=recording();
+ const variants=new Set();
+ for(let i=0;i<1024;i++){
+  const p=shoreDetail(i*262147,100,200);variants.add(p.variant);
+  assert.deepEqual(p,shoreDetail(i*262147,100,200));
+  assert(p.width>=3.6&&p.width<=5.25&&p.height<4);
+  assert(paintShoreDetail(a.ctx,image,i*262147,100,200));
+ }
+ assert.equal(variants.size,8);
+ for(const c of a.calls.filter(c=>c[0]==='drawImage')){
+  assert(c[2]>=0&&c[2]+c[4]<=512);
+  assert(c[3]>=0&&c[3]+c[5]<=192);
+ }
+ assert(!paintShoreDetail(a.ctx,{naturalWidth:1,naturalHeight:1},1,0,0));
+ const w=generateWorld(128),before=landscape(w),r=[...w.bridges][0],x=w.river[r]*20;
+ const b=recording();paintTerrain(b.ctx,w,{detail:true,art:{shore:image},region:{left:x-20,top:r*20-60,right:x+60,bottom:r*20+80}});
+ const details=b.calls.filter(c=>c[0]==='drawImage'&&c[1]===image);
+ assert(details.length>0);
+ for(const c of details){
+  const bottom=c[7]+c[9];
+  assert(![...w.bridges].some(row=>Math.abs(bottom-(row*20+10))<20));
+ }
+ assert.deepEqual(landscape(w),before);
+});
+
+test('illustrated road ribbons are deterministic, bounded and preserve the route network',async()=>{
+ const {paintRoads}=await import('../src/expedition/settlement-art.js');
+ const w=generateWorld(128),before=landscape(w);
+ const material={kind:'dry'},dampMaterial={kind:'damp'};
+ const a=recording(),b=recording();
+ paintRoads(a.ctx,w,54,{detail:true,material,dampMaterial});
+ paintRoads(b.ctx,w,54,{detail:true,material,dampMaterial});
+ assert.deepEqual(a.calls,b.calls);
+ assert(a.calls.some(c=>c[0]==='set'&&c[1]==='fillStyle'&&c[2]===material));
+ assert(a.calls.some(c=>c[0]==='set'&&c[1]==='fillStyle'&&c[2]===dampMaterial));
+ assert(a.calls.some(c=>c[0]==='closePath'));
+ assert.deepEqual(landscape(w),before);
 });

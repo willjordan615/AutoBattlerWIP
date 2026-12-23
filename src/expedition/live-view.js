@@ -12,7 +12,7 @@ import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=land1';
 import {drawForeground} from './occlusion.js?v=rooms1';
-import {renderCountry} from './countryside.js?v=land-art1';
+import {renderCountry} from './countryside.js?v=water4';
 import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=land1";
@@ -68,7 +68,7 @@ export function createLiveView(ctx){
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
   drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,
-   drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,actors,room,goal),
+   drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,actors,room,goal,animate?now/1000:null),
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{
     if(particles.active.length&&!settings.reducedMotion)drawParticles2D(ctx,particles.active);

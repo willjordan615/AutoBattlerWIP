@@ -1,0 +1,9 @@
+{
+ "schemaVersion":1,"id":"extraction-grass-shore-v2","skillVersion":"1.3.1","stage":"delivery","status":"staging-candidate",
+ "toolCommit":"5e3c7db2db1ab3c947ec4c4e3f253ffe958c87f7",
+ "nextAction":"Review native Canvas matched comparison, obtain live approval, then improve water materials and crossings' setting before architecture pass.",
+ "artifacts":[{"name":"Rabble-Rumble-Grass-and-Shore-Art-Pass.zip","libraryFileId":"libfile_fde3_f-83711445d7c08191ac6e468bbcff597f_826beb44295481918d7a378811ca54de","contents":"Two native source sheets, 4 cropped seam-treated materials, 8 individual shore details, fitted 512x192 atlas, source and pack hashes, repeat test and 380px native Canvas matched view"}],
+ "gates":{"producerVisualReview":"Matched native Canvas render and repeat review passed; adjusted bank after first comparison","regressionQA":"154/154 local Extraction and Expedition suite passed","phonePlaytest":"pending","ownerArtApproval":"pending live approval","livePromotion":"not-authorized"},
+ "evidence":{"stagingBranch":"art/extraction-grass-shore-v2"},
+ "exceptions":["Texture repetition reduced, not eliminated. Water and architecture not changed.","No browser or phone performance capture. Decoded landscape source memory 5.47 MiB, separate from local tile cache."]
+}
