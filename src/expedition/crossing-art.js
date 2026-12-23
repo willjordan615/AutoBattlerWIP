@@ -16,6 +16,32 @@ function oval(g,x,y,rx,ry,color){
 export function bridgeStyle(w,row){
  return w.archetype==='Fallen Borough'?1:terrainHash(w.seed^0x4b119,row)%3;
 }
+// One atlas per material: five independently reusable construction tiles.
+// Coordinates are exact packed pixels; world dimensions are independent.
+export const bridgeKitParts=Object.freeze({
+ far:[0,0,352,72],deck:[0,80,352,176],near:[0,264,352,112],
+ left:[360,0,64,272],right:[432,0,64,272]
+});
+function paintBridgeKit(g,sprite,style){
+ const part=(key,x,y,w,h)=>g.drawImage(sprite,...bridgeKitParts[key],x,y,w,h);
+ // Two deck rows, staggered by half a tile. Crop partial end tiles rather
+ // than scaling the pattern to fill the span.
+ const [sx,sy,sw,sh]=bridgeKitParts.deck;
+ for(let row=0;row<2;row++)for(let x=-row*10;x<60;x+=20){
+  const a=Math.max(0,x),b=Math.min(60,x+20);
+  g.drawImage(sprite,sx+(a-x)/20*sw,sy,(b-a)/20*sw,sh,a,1+row*10,b-a,10);
+ }
+ // Separate low rear cap and raised front face; both outside the actual
+ // open row. Modular spans abut, while end piers cover the joins at banks.
+ // Continuous recessed masonry under the joints prevents water showing
+ // through the tapered ends of adjacent illustrated cap segments.
+ g.fillStyle=style===2?'#373337':'#503623';
+ g.fillRect(0,-2.3,60,3.3);g.fillRect(0,21.5,60,4.9);
+ for(let x=0;x<60;x+=20)part('far',x-.24,-3.5,20.48,4.5);
+ for(let x=0;x<60;x+=20)part('near',x-.24,20.8,20.48,6.2);
+ part('left',-2.4,-3.5,6.4,30.5);
+ part('right',56,-3.5,6.4,30.5);
+}
 export function paintBridge(g,w,row,detail,art=null){
  const x=w.river[row]*20-10,y=row*20-1,style=bridgeStyle(w,row),stone=style===1;
  const grain=(i)=>terrainHash(w.seed^row,i);
@@ -23,6 +49,7 @@ export function paintBridge(g,w,row,detail,art=null){
  // Contact shadow, dark supporting beams, then the uninterrupted deck.
  oval(g,30,17,32,10,'#183f3f55');
  const sprite=art?.[['timber','stone','iron'][style]];
+ if(sprite?.naturalWidth===512&&sprite.naturalHeight===384){paintBridgeKit(g,sprite,style);g.restore();return;}
  if(sprite?.naturalWidth){g.drawImage(sprite,-.6,-2,61.2,25);g.restore();return;}
  slab(g,-.6,0,61.2,23,1.5,stone?'#656058':'#65432d',ink,.75);
  slab(g,0,0,60,21.8,1.1,stone?'#a8a397':'#bd854d',ink,.6);

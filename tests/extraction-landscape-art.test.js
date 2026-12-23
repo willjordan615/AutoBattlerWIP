@@ -5,7 +5,7 @@ import {landscapeFiles,landscapePatterns,loadLandscapeArt} from '../src/expediti
 import {paintTerrain} from '../src/expedition/terrain-art.js';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape} from '../src/expedition/travel.js';
-import {paintBridge,bridgeStyle} from '../src/expedition/crossing-art.js';
+import {paintBridge,bridgeStyle,bridgeKitParts} from '../src/expedition/crossing-art.js';
 
 const art=Object.fromEntries(Object.keys(landscapeFiles).map(key=>[key,{naturalWidth:224,key}]));
 class Matrix{constructor(values){this.values=values;}}
@@ -35,12 +35,32 @@ test('art package loads partial assets independently and every published asset i
  assert(bytes<350*1024);
 });
 test('authored bridges preserve the same crossing location, variant and usable lane',()=>{
- const w=generateWorld(128),before=landscape(w),r=[...w.bridges][0];
- const a=recording();paintBridge(a.ctx,w,r,true,art);
- assert(a.calls.some(c=>c[0]==='translate'&&c[1]===w.river[r]*20-10&&c[2]===r*20-1));
- const sprite=a.calls.find(c=>c[0]==='drawImage');
- assert.equal(sprite[1],art[['timber','stone','iron'][bridgeStyle(w,r)]]);
- assert.deepEqual(sprite.slice(2),[-.6,-2,61.2,25]);
+ const w=generateWorld(128),before=landscape(w);
+ const atlas=Object.fromEntries(['timber','stone','iron'].map(key=>[key,{naturalWidth:512,naturalHeight:384,key}]));
+ const styles=new Set();
+ for(const r of w.bridges){
+  styles.add(bridgeStyle(w,r));
+  const a=recording();paintBridge(a.ctx,w,r,true,atlas);
+  assert(a.calls.some(c=>c[0]==='translate'&&c[1]===w.river[r]*20-10&&c[2]===r*20-1));
+  const draws=a.calls.filter(c=>c[0]==='drawImage');
+  assert.equal(draws.length,15);
+  assert(draws.every(c=>c[1]===atlas[['timber','stone','iron'][bridgeStyle(w,r)]]));
+  const deck=draws.filter(c=>c[3]===bridgeKitParts.deck[1]);
+  assert.equal(deck.length,7);
+  for(const y of [1,11]){
+   const row=deck.filter(c=>c[7]===y);
+   assert.equal(row[0][6],0);
+   assert.equal(row.reduce((sum,c)=>sum+c[8],0),60);
+   assert(row.every(c=>c[9]===10));
+  }
+  const far=draws.filter(c=>c[3]===bridgeKitParts.far[1]&&c[2]===0);
+  assert.equal(far.length,3);
+  assert(far.every(c=>c[7]+c[9]===1));
+  assert(draws.filter(c=>c[3]===bridgeKitParts.near[1]).every(c=>c[7]>=20.8));
+  assert(draws.some(c=>c[2]===bridgeKitParts.left[0]));
+  assert(draws.some(c=>c[2]===bridgeKitParts.right[0]));
+ }
+ assert.equal(styles.size,3);
  assert.deepEqual(landscape(w),before);
  // Tactical render still uses the old simplified geometry, without loading any raster sources.
  const b=recording();paintTerrain(b.ctx,w);

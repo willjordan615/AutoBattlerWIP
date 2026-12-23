@@ -4,12 +4,12 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=water4';
-import {prepareWaterLight,paintWaterLight} from './water-light.js?v=water4';
-import {paintTerrain} from './terrain-art.js?v=water4';
+import {X,Y} from './map.js?v=bridge-kit5';
+import {prepareWaterLight,paintWaterLight} from './water-light.js?v=bridge-kit5';
+import {paintTerrain} from './terrain-art.js?v=bridge-kit5';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=water4';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=bridge-kit5';
 import {storyArtwork} from './story-art.js?v=land1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
 

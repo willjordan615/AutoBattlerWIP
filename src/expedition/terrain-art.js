@@ -1,6 +1,6 @@
 import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
-import {landscapePatterns} from './terrain-materials.js?v=land-art3';
-import {paintBridge} from './crossing-art.js?v=land-art1';
+import {landscapePatterns} from './terrain-materials.js?v=bridge-kit5';
+import {paintBridge} from './crossing-art.js?v=bridge-kit5';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
 import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=land-art3";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.

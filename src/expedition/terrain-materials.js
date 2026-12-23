@@ -2,13 +2,13 @@
 // Patterns use world-space transforms, so adjacent cached tiles share phase.
 export const landscapeFiles=Object.freeze({
  grass:'grass-meadow-2',meadow:'grass-meadow-1',dry:'grass-dry-2',road:'road-earth-2',roadDamp:'road-damp-v3',river:'river-deep-2',shallow:'river-shallow-v3',
- timber:'bridge-timber',stone:'bridge-stone',iron:'bridge-iron',bank:'bank-earth',shore:'shore-details'
+ timber:'bridge-timber-kit',stone:'bridge-stone-kit',iron:'bridge-iron-kit',bank:'bank-earth',shore:'shore-details'
 });
 export async function loadLandscapeArt(load,makeImage=()=>new Image()){
  const art={};
  await Promise.all(Object.entries(landscapeFiles).map(async ([key,file])=>{
   const image=makeImage();
-  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=land-art3');art[key]=image;}
+  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=bridge-kit5');art[key]=image;}
   catch{/* Existing geometry-based art remains the fallback. */}
  }));
  return art;
