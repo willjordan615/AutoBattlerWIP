@@ -1,11 +1,12 @@
+import {drawStoryScene} from './doodad-renderer.js?v=story-scenes1';
 import {advertised} from './story-sites.js?v=land1';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
-import {paintTerrain} from './terrain-art.js?v=architecture6';
+import {paintTerrain} from './terrain-art.js?v=story-scenes1';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';
-import {storyArtwork} from './story-art.js?v=land1';
-import {drawStoryProp} from "./story-visual.js?v=land1";
-export {prepareStoryArt} from "./story-visual.js?v=land1";
+import {storyArtwork} from './story-art.js?v=story-scenes1';
+import {drawStoryProp} from "./story-visual.js?v=story-scenes1";
+export {prepareStoryArt} from "./story-visual.js?v=story-scenes1";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){
@@ -32,7 +33,7 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
  const artwork=storyArtwork(w).props;
  for(const p of w.props){
   const story=artwork.get(p.id);
-  if(story&&drawStoryProp(g,story.kind,X(p.id),Y(p.id)+10,30,story.art))continue;
+  if(story&&(drawStoryScene(g,story.scene,X(p.id),Y(p.id)+10,30)||drawStoryProp(g,story.kind,X(p.id),Y(p.id)+10,30,story.art)))continue;
   if(!p.settlement||p.settlement==='orchard')stamp(p.settlement==='orchard'?0:p.sprite,X(p.id),Y(p.id)+10,p.size*20);
  }
  for(const s of w.stashes.filter(advertised)){

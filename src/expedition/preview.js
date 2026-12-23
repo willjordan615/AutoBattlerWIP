@@ -14,7 +14,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=architecture7";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=story-scenes1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
@@ -22,12 +22,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=architecture7';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=story-scenes1';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=architecture7';
+import {prepareCountry} from './countryside.js?v=story-scenes1';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=architecture7';
+import {createLiveView} from './live-view.js?v=story-scenes1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

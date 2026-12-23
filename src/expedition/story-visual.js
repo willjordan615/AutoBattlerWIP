@@ -1,12 +1,13 @@
+import {prepareDoodadArt} from './doodad-renderer.js?v=story-scenes1';
 // Small, outlined tabletop scenery drawn with the existing canvas and scale.
 // No additional background surface, animation loop or per-actor cache.
 const names=['story','story-remnants','story-rural','story-frontier'];
 const atlases=names.map(()=>typeof Image==='function'?new Image():null);
 export function prepareStoryArt(){
- return Promise.all(atlases.map((im,i)=>im&&new Promise(resolve=>{
+ return Promise.all([prepareDoodadArt(),...atlases.map((im,i)=>im&&new Promise(resolve=>{
   im.onload=im.onerror=resolve;
   im.src='./assets/art/arena-skins/expedition/'+names[i]+'.webp?v=land1';
- })));
+ }))]);
 }
 const defaultArt={camp:0,cart:1,barricade:2,expedition:3,grave:4,vigil:5,hidden:6};
 // Calibrated opaque bounds per sprite on four 512×256 atlases.

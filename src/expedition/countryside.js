@@ -1,3 +1,4 @@
+import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=story-scenes1';
 import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
@@ -5,15 +6,15 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=land1';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=architecture7';
-import {prepareWaterLight,paintWaterLight} from './water-light.js?v=architecture6';
+import {X,Y} from './map.js?v=story-scenes1';
+import {prepareWaterLight,paintWaterLight} from './water-light.js?v=story-scenes1';
 import {prepareBridgeForeground} from './crossing-art.js?v=bridge-depth6';
-import {paintTerrain} from './terrain-art.js?v=architecture6';
+import {paintTerrain} from './terrain-art.js?v=story-scenes1';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=architecture6';
-import {storyArtwork} from './story-art.js?v=land1';
-import {drawStoryProp,drawClues} from "./story-visual.js?v=land1";
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
+import {storyArtwork} from './story-art.js?v=story-scenes1';
+import {drawStoryProp,drawClues} from "./story-visual.js?v=story-scenes1";
 
 export function prepareCountry(w,art,base,landscapeArt=null){
  [base.width,base.height]=terrainBaseSize;
@@ -21,7 +22,7 @@ export function prepareCountry(w,art,base,landscapeArt=null){
  const density=base.width/mapWidth;
  const g=base.getContext('2d');g.scale(density,density);paintTerrain(g,w,{detail:true,fine:false,art:landscapeArt,bridgeForeground:false});
  const artwork=storyArtwork(w);
- const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:artwork.props.get(p.id),size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
+ const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({id:p.id,x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:artwork.props.get(p.id),size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
@@ -35,6 +36,7 @@ export function architectureDepthItems(g,view,country,actors,room){
  const visible=p=>p.x>=view.left-36&&p.x<=right+36&&p.y>=view.top-36&&p.y<=bottom+36;
  for(const p of country.scenery){
   if(!visible(p))continue;
+  if(storySceneReady(p.story?.scene)){items.push(...doodadDepthItems(g,p,view,scale));continue;}
   if(p.plan&&modularReady(art)){
    const inside=insideBuilding(p,actors,room);
    const add=(y,id,draw)=>items.push({y,order:1,id,draw:()=>{
@@ -77,6 +79,7 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
    drawBuilding(g,p.plan,insideBuilding(p,actors,room),country.architecture,{layer:modularReady(country.architecture)?'ground':'all'});
    g.restore();continue;
   }
+  if(storySceneReady(p.story?.scene)){g.restore();continue;}
   if(p.story&&drawStoryProp(g,p.story.kind,0,0,size,p.story.art)){g.restore();continue;}
   if(p.ruin){if(!constructionReady(country.architecture?.construction))drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){

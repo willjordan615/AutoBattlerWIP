@@ -1,0 +1,19 @@
+{
+ "schemaVersion":1,
+ "id":"extraction-story-scenes-160",
+ "skillVersion":"1.3.1",
+ "stage":"delivery",
+ "status":"staging-candidate",
+ "toolCommit":"52d196c06277df9d35362ceb67139681cb2f3250",
+ "nextAction":"Owner review and CI, then live promotion. Continue independent doodad catalog toward the 480-asset target; establish incremental atlas loading before scaling much further.",
+ "artifacts":[
+  {"name":"Rabble-Rumble-Doodad-Collection-160.zip","libraryFileId":"libfile_fde3_f-d72a3466bc2c81919d4679b9beb5ac02_826beb44295481918d7a378811ca54de","sha256":"81ab29bcd4ea9d34fc81feacdfcf5d5de1ae31f9cffd6dc08abf03fb5ee89157","contents":"Ten accepted native source sheets, 160 native crops, ten atlas masters and WebPs, calibration, manifest, exact transfer, scene recipes and previews"},
+  {"name":"Rabble-Rumble-Doodad-Transfer.jsonl","libraryFileId":"libfile_fde3_f-2359f98906188191ae3c19dd92ac64de_826beb44295481918d7a378811ca54de"},
+  {"name":"Rabble-Rumble-160-Doodad-Catalog.jpg","libraryFileId":"libfile_fde3_f-a9d2a2bc71548191aba1a7019be2fe80_826beb44295481918d7a378811ca54de"},
+  {"name":"Rabble-Rumble-41-Story-Scenes.jpg","libraryFileId":"libfile_fde3_f-7ba6ea09d1ec81918421534c03c7ca85_826beb44295481918d7a378811ca54de"},
+  {"name":"Rabble-Rumble-Story-Scenes-In-World.jpg","libraryFileId":"libfile_fde3_f-f3029ac9eb50819182119506bc1cf612_826beb44295481918d7a378811ca54de"}
+ ],
+ "gates":{"producerVisualReview":"Passed: original game atlas supplied as visual reference; overly realistic first candidates excluded. Reviewed all 160 crops, all 41 scene compositions, six native in-world seed examples.","regressionQA":"167/167 targeted Extraction, Expedition and shared renderer tests; architecture audit passed","phonePlaytest":"pending","ownerArtApproval":"pending","livePromotion":"not-authorized"},
+ "evidence":{"stagingBranch":"art/extraction-story-scenes-160","spriteCount":160,"sceneCount":41,"runtimeBytes":825506,"decodedAtlasBytes":10485760,"maximumOverviewCacheBytes":2097152,"runtime":"Seed-selected 4–6-component scenes on existing solid lots, near-bank selection for boat scenes, individual footpoint depth sort near, bounded cached scene images far; legacy 32 story stamps retained for failed downloads."},
+ "exceptions":["No collision, rewards or server changes; props are visual only. Existing world lot limit preserved.","Mobile FPS, actual network startup timing and physical-device memory not measured. All ten atlases load at startup; future 480-piece expansion should use world-aware incremental loading.","OpenCV unavailable; calibrated ImageMagick alpha crops with zero opaque pixels at boundary cuts, existing arena packer generated final WebPs."]
+}
