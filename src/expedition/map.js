@@ -5,8 +5,8 @@ import {drawRuin} from './ruins.js?v=architecture6';
 import {paintTerrain} from './terrain-art.js?v=story-scenes1';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';
 import {storyArtwork} from './story-art.js?v=story-scenes1';
-import {drawStoryProp} from "./story-visual.js?v=story-scenes1";
-export {prepareStoryArt} from "./story-visual.js?v=story-scenes1";
+import {drawStoryProp} from "./story-visual.js?v=mobile15d";
+export {prepareStoryArt} from "./story-visual.js?v=mobile15d";
 export const X=i=>20*col(i)+10,Y=i=>20*row(i)+10;
 // Include the flag, name and occupied badge in one phone-sized target.
 export function watchPostAt(w,x,y,unitsPerPixel){

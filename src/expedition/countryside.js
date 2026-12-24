@@ -6,7 +6,7 @@ import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
 import {drawContainers} from "./props.js?v=land1";
 import {drawLootDrops} from './loot-visual.js?v=mobile15b';
 import {scale} from './travel.js?v=land1';
-import {X,Y} from './map.js?v=story-scenes1';
+import {X,Y} from './map.js?v=mobile15d';
 import {prepareWaterLight,paintWaterLight} from './water-light.js?v=story-scenes1';
 import {prepareBridgeForeground} from './crossing-art.js?v=bridge-depth6';
 import {paintTerrain} from './terrain-art.js?v=story-scenes1';
@@ -14,7 +14,7 @@ import {W,mapWidth} from './world.js?v=land1';
 
 import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
 import {storyArtwork} from './story-art.js?v=story-scenes1';
-import {drawStoryProp,drawClues} from "./story-visual.js?v=story-scenes1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=mobile15d";
 
 export function prepareCountry(w,art,base,landscapeArt=null){
  [base.width,base.height]=terrainBaseSize;

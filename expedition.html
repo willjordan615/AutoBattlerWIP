@@ -117,7 +117,6 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #dial .escape{color:#91e6cd}
 #parties:not([hidden]){display:flex;gap:4px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:3px;max-height:50px}
 #parties button{display:flex;flex:none;gap:3px;height:44px;background:#21160eef;border-color:currentColor;color:#85ef9a;font-size:12px}
-#parties img{width:30px;height:34px}
 #parties [data-status=Hostile]{color:#ff776e}
 #parties [data-status=Aggressor]{color:#ffc04e}
 @media(prefers-reduced-motion:no-preference){
@@ -147,9 +146,8 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  #tactics button,#health button{height:32px}
  footer{gap:2px;padding:3px}
 }
-#health button{display:grid;grid-template-columns:25px minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:3px;align-items:center;height:clamp(42px,6.7dvh,48px);padding:3px 4px 8px;background-color:#29190e}
+#health button{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:center;height:clamp(42px,6.7dvh,48px);padding:3px 4px 8px;background-color:#29190e}
 #health button[hidden]{display:none}
-#health img{grid-row:1/3;width:24px;height:29px;object-fit:contain;pointer-events:none}
 #health b,#health small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.1}
 #health small{color:#e8cc92;font-size:10px}
 #health [data-activity=Fighting] small,#health [data-activity="Exit blocked"] small{color:#ffa68b}
@@ -158,10 +156,10 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #fieldNotice[hidden],#fieldNotice i[hidden]{display:none}
 #fieldNotice i{flex:none;width:28px;height:28px;background:url("./assets/art/extraction-loot.webp?v=loot1") no-repeat;background-size:600% 400%}
 #enter:not(:disabled){color:#ffedc1;border-color:#e9be70;background:linear-gradient(#82532b,#44270f)}
-@media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}#health img{height:24px}}
+@media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1">
-<link rel="stylesheet" href="./expedition-hud.css?v=mobile15c"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=mobile15d"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -172,7 +170,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </header>
 <div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock">0:00</span><span id="pace">Live</span><span id="cover"></span></div>
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
-<div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"><img alt=""><b></b><small></small></button><button hidden id="mate1"><img alt=""><b></b><small></small></button><button hidden id="mate2"><img alt=""><b></b><small></small></button></div>
+<div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"><b></b><small></small></button><button hidden id="mate1"><b></b><small></small></button><button hidden id="mate2"><b></b><small></small></button></div>
 </div>
 <div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas><div id="fieldNotice" hidden role="status"><i hidden aria-hidden="true"></i><span></span></div></div>
 <footer data-overlay="bottom">
@@ -224,7 +222,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <p><strong>Deploy:</strong> Tap a watch post or choose one from the list. Occupied posts are selectable, but another party may be nearby.</p>
 <p><strong>Travel:</strong> Slide zoom left for the tactical map. Tap either view to replace the rally destination. Slide right to follow; pinch to change zoom and use the squad buttons to change focus. The camera stays with your fighters.</p>
 <p><strong>Orders:</strong> Hold the field, drag to an order and release (or right-click and tap). Interact changes to Enter, Loot, Recover or Leave when available. The map marks your party in blue, gate in teal, hotspots in gold, explored sites with a check, and public encounters with an exclamation.</p>
-<p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival portrait to change that squad’s relation.</p>
+<p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival squad label to change that squad’s relation.</p>
 <p><strong>Extract:</strong> Send your fighters to Crown Gate. Clear danger if an exit is interrupted. Only secured loot is banked; check Loot for your haul.</p>
 <form method="dialog"><button>Back to map</button></form>
 </dialog>
@@ -233,5 +231,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=mobile15c"></script>
+<script type="module" src="./src/expedition/preview.js?v=mobile15d"></script>
 </body></html>

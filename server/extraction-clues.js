@@ -1,7 +1,7 @@
 import {visible} from '../src/expedition/cover.js';
 import {terrainContains} from '../src/engine/terrain.js';
 
-export const clueLife={track:7,plant:12,corpse:45,debris:30};
+export const clueLife={track:7,plant:12,debris:30};
 const limit=384,frameLimit=24,quantize=n=>Math.round(n/40)*40;
 const living=u=>u.hp>0;
 export function createClues(){return {marks:[],previous:new Map(),second:-1,lootSerial:0};}
@@ -12,9 +12,8 @@ function add(r,kind,p,partyId,angle){
  marks.push({kind,x,y,partyId,angle,rawX:p.x,rawY:p.y,time:r.state.time});
  if(marks.length>limit)marks.splice(0,marks.length-limit);
 }
-export function updateClues(r,dead=[]){
+export function updateClues(r){
  const {clues:c,state:s}=r,now=s.time;
- for(const u of dead)add(r,'corpse',u);
  const second=Math.floor(now);
  if(second===c.second)return;
  c.second=second;
@@ -43,7 +42,7 @@ export function clueFrame(r,team){
  for(let i=r.clues.marks.length-1;i>=0&&marks.length<frameLimit;i--){
   const m=r.clues.marks[i],age=now-m.time;
   if(m.kind==='track'&&m.partyId&&m.partyId===team[0]?.partyId)continue;
-  if(age<2||age>=clueLife[m.kind]||!eyes.some(u=>visible(r.arena,u,m)&&visible(r.arena,u,{x:m.rawX,y:m.rawY})))continue;
+  if(!Object.hasOwn(clueLife,m.kind)||age<2||age>=clueLife[m.kind]||!eyes.some(u=>visible(r.arena,u,m)&&visible(r.arena,u,{x:m.rawX,y:m.rawY})))continue;
   marks.push({...(m.kind==='track'?{angle:m.angle}:{}),kind:m.kind,x:m.x,y:m.y,life:Math.min(1,(clueLife[m.kind]-age)/5)});
  }
  return marks.reverse();

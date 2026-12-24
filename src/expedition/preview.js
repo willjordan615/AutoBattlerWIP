@@ -1,7 +1,7 @@
 import {loadLandscapeArt} from './terrain-materials.js?v=bridge-kit5';
 import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
-import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
+import {portraits,tint,markParties} from './diplomacy.js?v=mobile15d';
 import {createLootVisual,lootCell} from './loot-visual.js?v=mobile15b';
 import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15b';
 import {mapCues,rallyFlag,drawThreatEdges} from './tactical-cues.js?v=mobile15b';
@@ -25,12 +25,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,W,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=story-scenes1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=mobile15d';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=mobile15b';
+import {prepareCountry} from './countryside.js?v=mobile15d';
 import {concealed,spotted,visible} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=mobile15b';
+import {createLiveView} from './live-view.js?v=mobile15d';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -57,11 +57,10 @@ function updateMates(){
   if(!u)return;
   const name=u.type+(battle.team.some(a=>a!==u&&a.type===u.type)?' '+(i+1):'');
   const text=name+' '+Math.max(0,Math.ceil(u.hp))+fighterGate(gate,u.id);
-  const label=button.querySelector('b'),activity=button.querySelector('small'),portrait=button.querySelector('img');
+  const label=button.querySelector('b'),activity=button.querySelector('small');
   if(label.textContent!==text)label.textContent=text;
   const state=u.activity??'';
   if(activity.textContent!==state){activity.textContent=state;button.dataset.activity=state;}
-  if(portrait.dataset.type!==u.type){portrait.dataset.type=u.type;portrait.src='./assets/art/'+u.type+'.svg';}
   const hp=Math.max(0,100*u.hp/u.maxHp)+'%';
   if(button.style.getPropertyValue('--hp')!==hp)button.style.setProperty('--hp',hp);
   button.disabled=finished||u.hp<=0;
