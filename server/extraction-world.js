@@ -108,7 +108,7 @@ export function advance(r,clock,dt=STEP){
    s.units=p.state.units;delete p.state.units;
   }
  }
- updateClues(r,dead);
+ updateClues(r);
  s.events.length=0;s.eliminations.length=0;
  return dead;
 }

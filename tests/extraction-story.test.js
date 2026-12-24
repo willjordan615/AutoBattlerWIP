@@ -15,7 +15,7 @@ import {createStaticDelivery} from '../server/static-delivery.js';
 import {applySnapshot} from '../src/expedition/shared.js';
 import {pack} from '../src/expedition/loot.js';
 import {advertised,knownSites} from '../src/expedition/story-sites.js';
-import {drawStoryProp} from '../src/expedition/story-visual.js';
+import {drawStoryProp,drawClues} from '../src/expedition/story-visual.js';
 import {markSearches} from '../src/expedition/map.js';
 import {storyArtwork} from '../src/expedition/story-art.js';
 import {rotation} from '../src/expedition/archetypes.js';
@@ -85,19 +85,25 @@ test('tracks are delayed historical samples; concealed or distant marks are not 
  r.arena.obstacles=[];r.state.time=1+clueLife.track;assert.deepEqual(clueFrame(r,[eye]),[]);
  updateClues(r);assert.ok(!r.clues.marks.some(m=>m.kind==='track'&&m.time===1));
 });
-test('corpses, plants and confirmed loot debris are bounded, reset with rotation and do not expose actor IDs',()=>{
+test('defeats leave no ambiguous corpse marks; plants and confirmed loot debris are bounded, reset with rotation and do not expose actor IDs',()=>{
  const r=scene(),eye={x:200,y:200,hp:100},u={id:1,x:200,y:200,hp:10};
  r.arena.terrain=[{x:180,y:180,w:100,h:100,tags:['obscure']}];r.state.units=[u];updateClues(r);
  u.x=400;r.state.time=1;
  r.stock.lootFeed={serial:1,events:[{id:1,x:400,y:200,time:1}]};
  updateClues(r,[{id:99,x:400,y:200,hp:0}]);
- assert.deepEqual(new Set(r.clues.marks.map(m=>m.kind)),new Set(['plant','corpse','debris']));
+ assert.deepEqual(new Set(r.clues.marks.map(m=>m.kind)),new Set(['plant','debris']));
  r.arena.terrain=[];
- for(let n=0;n<500;n++)updateClues(r,[{id:n,x:400,y:200,hp:0}]);
+ r.state.time=2;
+ r.stock.lootFeed={serial:501,events:Array.from({length:500},(_,n)=>({id:n+2,x:400,y:200,time:2}))};
+ updateClues(r);
  assert.equal(r.clues.marks.length,384);
  r.state.time=4;assert.equal(clueFrame(r,[eye]).length,24);
  r.state.time=100;updateClues(r);assert.equal(r.clues.marks.length,0);
  assert.equal(createWorld(92).clues.marks.length,0);
+});
+test('old corpse clues are ignored by the renderer even if received from a previous build',()=>{
+ const g=new Proxy({},{get(){assert.fail('corpse clue should not draw');}});
+ drawClues(g,[{kind:'corpse',x:400,y:200,life:1}],()=>true,40);
 });
 test('sound sends only delayed, local sectors without coordinates or identity',()=>{
  const r=scene(),eye={x:200,y:200,hp:100};

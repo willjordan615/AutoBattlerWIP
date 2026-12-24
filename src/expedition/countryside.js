@@ -14,7 +14,7 @@ import {W,mapWidth} from './world.js?v=land1';
 
 import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
 import {storyArtwork} from './story-art.js?v=story-scenes1';
-import {drawStoryProp,drawClues} from "./story-visual.js?v=story-scenes1";
+import {drawStoryProp,drawClues} from "./story-visual.js?v=mobile15d";
 
 export function prepareCountry(w,art,base,landscapeArt=null){
  [base.width,base.height]=terrainBaseSize;

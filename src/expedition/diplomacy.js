@@ -34,12 +34,11 @@ export function portraits(data,send){
  bar.dataset.key=key;
  bar.hidden=!rows.length;
  bar.replaceChildren(...rows.map(r=>{
-  const button=document.createElement('button'),img=new Image();
-  img.src='./assets/art/'+r.type+'.svg';img.alt='';
+  const button=document.createElement('button');
   button.dataset.status=status(r);
   button.disabled=passive;
   button.setAttribute('aria-label','Squad '+number(r)+', '+status(r)+'. '+(passive?'Passive':r.hostile?'Make peace':'Set hostile'));
-  button.append(img,document.createTextNode('#'+number(r)+' '+status(r)+(r.alert?(r.hostile?' · Hostile':' · Peace'):'')+(r.override?' •':'')));
+  button.append(document.createTextNode('#'+number(r)+' '+status(r)+(r.alert?(r.hostile?' · Hostile':' · Peace'):'')+(r.override?' •':'')));
   button.onclick=()=>send('Relation',{partyId:r.id,value:!r.hostile});
   return button;
  }));

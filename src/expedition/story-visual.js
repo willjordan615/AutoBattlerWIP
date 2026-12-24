@@ -81,7 +81,7 @@ export function drawStoryProp(g,kind,x,y,size,art=defaultArt[kind]){
  }
  g.restore();return true;
 }
-const colors={track:'#59492e',plant:'#c6a34d',corpse:'#646458',debris:'#8d5931'};
+const colors={track:'#59492e',plant:'#c6a34d',debris:'#8d5931'};
 function footprints(g){
  g.fillStyle=colors.track;
  for(const [x,y] of [[-.7,-.7],[.5,.65]]){
@@ -104,15 +104,11 @@ function drawTrack(g){
 }
 export function drawClues(g,marks,visible,scale){
  for(const m of marks){
+  if(!Object.hasOwn(colors,m.kind))continue;
   const p={x:m.x/scale,y:m.y/scale};
   if(!visible(p,5))continue;
   g.save();g.translate(p.x,p.y);g.globalAlpha=.78*m.life;g.fillStyle=colors[m.kind];
-  if(m.kind==='corpse'){
-   // A fallen tabletop silhouette, not an extra live standee.
-   g.rotate(-.5);g.strokeStyle='#372c26';g.lineWidth=.3;
-   g.beginPath();g.ellipse(0,0,2.6,1.2,0,0,7);g.fill();g.stroke();
-   g.beginPath();g.arc(-1.9,-.6,.85,0,7);g.fillStyle='#b7ad96';g.fill();g.stroke();
-  }else if(m.kind==='track'){
+  if(m.kind==='track'){
    if(m.angle)g.rotate(m.angle);
    drawTrack(g);
   }else if(m.kind==='plant'){

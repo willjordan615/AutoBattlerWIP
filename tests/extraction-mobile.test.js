@@ -105,7 +105,7 @@ test('illustrated HUD preserves native commands and offers a map-only legend',()
  const dial=readFileSync(new URL('../src/expedition/dial.js',import.meta.url),'utf8');
  const footer=html.split('<footer data-overlay="bottom">')[1].split('</footer>')[0];
  for(const id of ['stance','hostility','worldZoom','travel','hold','enter','reset','places','undo','mapKeyToggle','helpToggle','status'])assert.equal(footer.match(new RegExp('id="'+id+'"','g'))?.length,1,id);
- assert.match(html,/expedition-hud\.css\?v=mobile15c/);
+ assert.match(html,/expedition-hud\.css\?v=mobile15d/);
  assert.match(html,/<dialog id="mapLegend" aria-labelledby="mapLegendTitle">/);
  assert.match(preview,/hideKey=!!battle&&!atMap\(\)/);
  assert.match(preview,/\$\('mapKeyToggle'\).onclick=\(\)=>\$\('mapLegend'\).showModal\(\)/);
@@ -113,4 +113,17 @@ test('illustrated HUD preserves native commands and offers a map-only legend',()
  for(const color of ['#90c6ff','#ff7772','#84e6c7','#ffae53','#efd37c','#a5d1a1','#ff9671','#ffc947','#76daff','#bd3c22'])assert.ok(html.includes(color),color);
  assert.match(css,/#dial button\[data-drag=true\]/);
  assert.ok(Buffer.byteLength(css)<10240);
+});
+
+test('squad bars have no legacy chassis artwork; tactical controls use text and state color',()=>{
+ const html=readFileSync(new URL('../expedition.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../expedition-hud.css',import.meta.url),'utf8');
+ const preview=readFileSync(new URL('../src/expedition/preview.js',import.meta.url),'utf8');
+ const diplomacy=readFileSync(new URL('../src/expedition/diplomacy.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html.split('id="health"')[1].split('</div>')[0],/<img/);
+ assert.doesNotMatch(preview,/portrait\.src|u\.type\+'\.svg'/);
+ assert.doesNotMatch(diplomacy,/new Image|\.svg/);
+ assert.doesNotMatch(css,/#tactics button::after|footer nav button::before|#pack::before/);
+ assert.match(css,/#dial \[data-order=Rally\]/);
+ assert.match(css,/#tactics button\[data-mode=Hostile\]/);
 });
