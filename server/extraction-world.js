@@ -10,6 +10,7 @@ import {createMenuEncounter} from '../src/browser/menu-encounter.js';
 import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
+import {carryLimit} from '../src/expedition/cargo.js';
 import {marchPace} from './extraction-autonomy.js';
 import {patrols} from './extraction-pressure.js';
 import {roomLots} from './extraction-spawning.js';
@@ -63,7 +64,7 @@ export function join(r,key,c){
  for(const u of team){u.id=r.nextId++;u.owner=owner;}
  const state=Object.create(r.state);
  state.exploration={goals:{},partyOwner:owner};
- const bag={...r.stock,items:[]};
+ const bag={...r.stock,items:[],carryLimit};
  const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:''};
  r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
  beginRun(p,r.state.time);register(r,p);

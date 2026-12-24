@@ -1,3 +1,4 @@
+import {cargoFrame} from '../src/expedition/cargo.js';
 import {fighterActivity} from './extraction-status.js';
 import {gateStatus} from './extraction-exit.js';
 import {hostile,defending} from './extraction-diplomacy.js';
@@ -54,7 +55,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const projectiles=state.projectiles.filter(local).map(({source,...q})=>({...q,owner:q.owner===owner?0:q.owner===1?1:2,source:source&&actor(source,owner)}));
  const {value,potions,until,patientName}=bag;
  const drops=bag.drops.filter(d=>d.owner===p.runId||spotted(r.arena,team,d));
- const payload={value,potions,until,patientName,patient:bag.patient?{hp:bag.patient.hp}:null,
+ const payload={value,potions,until,patientName,cargo:cargoFrame(bag,team),patient:bag.patient?{hp:bag.patient.hp}:null,
   droppedValue:drops.reduce((n,d)=>n+(d.owner===p.runId?d.value:0),0),
   drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
  if(inventory){

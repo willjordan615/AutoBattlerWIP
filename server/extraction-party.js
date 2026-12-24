@@ -1,3 +1,4 @@
+import {canImprove} from '../src/expedition/cargo.js';
 import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
 import {casualties,exitTick,finishRun} from './extraction-exit.js';
@@ -131,6 +132,9 @@ export function resolveParty(p,dead){
  }
  if(p.directive==='Extract')return;
  if(p.drop&&!bag.drops.includes(p.drop)){const resume=p.autoDrop;p.drop=null;move(p,'Hold');if(resume){stop(p);directive(p,'Rally');p.autoAt=p.state.time+2;}}
+ if(p.drop&&p.team.some(u=>distance(u,p.drop)<65)&&!p.team.some(u=>distance(u,p.drop)<65&&p.drop.items.some(i=>canImprove(bag,p,i,u)))){
+  stop(p);directive(p,'Rally');p.autoAt=p.state.time+3;p.message='Keeping the more useful cargo.';
+ }
  if(p.autoDrop&&p.state.time>=(p.autoAt??Infinity)){stop(p);directive(p,'Rally');}
  if(p.room){
   if(p.autoRoom&&p.state.time>=p.autoAt){
@@ -138,8 +142,8 @@ export function resolveParty(p,dead){
    if(overwhelming(p,threats)){const goal=escapePoint(p,world,p.team[0],threats);if(valid(world,goal)){move(p,'Avoid',goal);p.order.auto=true;p.order.started=p.state.time;p.message='Abandoning unsafe search.';return;}}
   }
   const finds=sweep(bag,p,p.room);
-  if(finds.length)p.message='Found '+finds.length+' items in '+p.room.name;
-  if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',approach(p,p.room));
+  if(finds.length)p.message=bag.lastSwap===p.state.time?'Repacked with better loot.':'Found '+finds.length+' items in '+p.room.name;
+  if(!stocked(bag.caches.get(p.room.id))){const notice=p.message;move(p,'Rally',approach(p,p.room));if(finds.length)p.message=notice;}
   return;
  }
  const goals=p.state.exploration.goals;

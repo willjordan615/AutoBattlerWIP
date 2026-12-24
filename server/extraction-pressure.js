@@ -1,3 +1,4 @@
+import {nearbySettlement,settlementPlan,findSettlementPatrol} from './extraction-settlement-pressure.js';
 import {distance} from '../src/simulation.js';
 import {findPack,findLargePatrol,markVisited,offset} from './extraction-spawning.js';
 import {choosePatrol,recentNoise,startPatrol} from './extraction-presence.js';
@@ -62,13 +63,15 @@ export function patrols(run){
   const free=undeadBudget-zombies.length;
   const ambient=wanderingPlan(group.length,clock,run.seed,key,Math.max(0,free-2*(cells.length-1)),nearby);
   const wavePlan=wave(group.length,clock,heatAt(hot,anchor));
-  const w=ambient.large?ambient:wavePlan??ambient;
+  const settlement=nearbySettlement(run,anchor);
+  const w=ambient.large?ambient:settlement?settlementPlan(group.length,clock):wavePlan??ambient;
   if(group.every(u=>u.nextPack>clock))continue;
-  const count=Math.min(w.size,w.cap-nearby,free);
+  const count=Math.min(w.size,w.cap-nearby,free,w.settlement?Math.max(0,free-2*(cells.length-1)):free);
   if(count<=0)continue;
   // A dense patrol uses small subformations so individual spawn points are
   // still checked against all players, geometry and already placed members.
-  const points=w.large?findLargePatrol(run,anchor,count,heroes,zombies,hot):findPack(run,anchor,count,heroes,zombies,hot);
+  let points=w.large?findLargePatrol(run,anchor,count,heroes,zombies,hot):w.settlement?findSettlementPatrol(run,settlement,anchor,count,heroes,zombies):findPack(run,anchor,count,heroes,zombies,hot);
+  if(w.settlement&&!points.length)points=findPack(run,anchor,Math.min(3,count),heroes,zombies,hot);
   const patrolGoal=points.patrolGoal??(!wavePlan?offset(anchor,random()*Math.PI*2,500):null);
   let added=0;
   for(const pos of points){
@@ -79,6 +82,7 @@ export function patrols(run){
    u.id=run.nextId++;delete u.menuSpawnTime;
    u.patrolHome={x:u.x,y:u.y};
    if(pos.exit)u.patrolExit=pos.exit;
+   if(pos.resident){u.settlementResident=settlement.id;u.residentUntil=state.time+8+random()*10;}
    state.units.push(u);zombies.push(u);added++;
    startPatrol(run,u,anchor,patrolGoal);
   }

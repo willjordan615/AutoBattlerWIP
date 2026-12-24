@@ -1,3 +1,4 @@
+import {itemWeight} from './cargo.js?v=settlement1';
 import {balance} from './loot.js?v=land1';
 import {outcomeTitle} from './exit-feedback.js?v=rooms1';
 const byId=id=>document.getElementById(id);
@@ -26,8 +27,10 @@ export function showLoot(bag,time){
   row('Relics recovered',result.recovered+' Crowns');
   for(const [name,value] of result.items)row(name,value+' Crowns');
  }else{
-  for(const item of bag.items)row(item.name+' · '+item.looter,item.value);
+  for(const c of bag.cargo??[])row(c.type+' pack',c.used+'/'+c.limit+' weight');
+  for(const item of bag.items)row(item.name+' · '+item.looter,item.value+(itemWeight(item)?' · '+itemWeight(item)+' wt':''));
   row('Carried',bag.value+' Crowns');
+  if(bag.value>=150&&bag.cargo?.length&&bag.cargo.reduce((n,c)=>n+c.used,0)>=.8*bag.cargo.reduce((n,c)=>n+c.limit,0))row('Pack nearly full','Consider Crown Gate');
   if(dropped)row('On the ground',dropped+' Crowns');
   if(bag.risk?.secured)row('Already secured',bag.risk.secured+' Crowns');
  }
