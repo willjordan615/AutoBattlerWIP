@@ -1,3 +1,4 @@
+import {assemble,advanceFiles,station} from './extraction-formations.js';
 // Seeded world-clock events. Combat and movement are still the shared engine;
 // presentation gets only landmark rumors, never a hidden actor's coordinates.
 import {initializeUnit} from '../src/engine/round.js';
@@ -72,25 +73,29 @@ function safePosition(r,e,people){
  }
  return null;
 }
-function addActor(r,e,people){
+function addActor(r,e,people,position){
  const guard=isGuard(e.kind),spec=guardianTypes[e.kind],home=deploy(e.site);
  if(!nearby(people,home,2200))return;
  // Keep ordinary solo windows and carriers singletons across shift changes.
  if(guard&&[...r.dynamic.actors.values()].some(a=>isGuard(a.kind)&&a.encounter!==e.encounter))return;
  if(!e.encounter&&[...r.dynamic.actors.values()].some(a=>!a.encounter&&isGuard(a.kind)===guard))return;
  if(!guard&&r.state.units.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler').length>=36)return;
- const pos=safePosition(r,e,people);
+ const pos=position??safePosition(r,e,people);
  if(!pos)return;
  const c=makeChassis(guard?spec.type:'rogue');
  if(guard){Object.assign(c.mods,spec.mods);c.passives=[...spec.passives];}
  else {c.aiPolicy='shambler';Object.assign(c.mods,{hp:-1,damage:-6,speed:-2.4,rate:-2});}
  const unit=initializeUnit(c,1,r.nextId++,1,pos,r.arena,rng(r.seed^Math.imul(e.start,0x85ebca6b)^Math.imul(e.slot??0,0x9e3779b1)));
  unit.bodyModOverride=guard?spec.body:'skeletal';unit.eventKind=e.kind;
+ if(e.escort){
+  unit.bodyModOverride=['wreath','urn','coffin'].includes(e.kind)?'withered':'skeletal';
+  unit.menuOutfitOverride=e.patrol.length?{head:'head-03',armor:'armor-12',outer:''}:{head:'head-01',armor:'armor-01',outer:''};
+ }
  unit.awarenessDistance=guard?520:300;
  // Reuse animated game bodies with distinctive original crest/portrait art.
  if(guard)unit.menuOutfitOverride=e.kind==='warden'?{head:'head-01',armor:'armor-01',outer:''}:{head:'head-03',armor:'armor-12',outer:''};
  const route=e.patrol?.length?e.patrol:[guard&&e.slot!==0?deploy(e.site-W):home];
- if(!guard){
+ if(!guard&&!e.escort){
   const target=r.world.stashes.map(s=>deploy(s.id)).filter(p=>distance(home,p)<2800).sort((a,b)=>distance(a,home)-distance(b,home))[0];
   if(target)route.push(target);
   else {
@@ -159,33 +164,17 @@ export function updateEvents(r){
   if(!active(e,now)||d.completed.has(e.key))continue;
   if(e.kind==='cache')cacheEvent(r,e);
   else if(e.kind==='bell')bellEvent(r,e,people);
+  else if(e.title&&!d.used.has(e.key))assemble(r,e,people,addActor);
   else if(!d.used.has(e.key))addActor(r,e,people);
  }
 }
-// Wait for the slower escort at each corner. A stranded or fighting
-// escort gets a bounded grace period and can rejoin at the next corner.
-function march(r,e){
- const group=[];
- for(const [id,a] of r.dynamic.actors)if(a.encounter===e.encounter){
-  const u=r.state.units.find(v=>v.id===id&&alive(v));
-  if(u)group.push({a,u});
- }
- if(group[0]?.a!==e)return;
- const point=e.route[e.way];
- const arrived=group.filter(({a,u})=>!a.exit&&distance(u,point)<80);
- if(!arrived.length){e.waitSince=null;return;}
- e.waitSince??=r.clock;
- if(arrived.length<group.length&&r.clock-e.waitSince<25)return;
- const next=(e.way+1)%e.route.length;
- for(const {a} of group){a.way=next;a.waitSince=null;}
-}
 export function eventGoals(r){
+ advanceFiles(r);
  for(const [id,e] of r.dynamic.actors){
   const u=r.state.units.find(a=>a.id===id);
   if(!u||u.hp<=0)continue;
   if(e.exit&&distance(u,e.exit)<40)e.exit=null;
-  if(e.title&&e.route.length>1)march(r,e);
-  let point=e.exit??e.route[e.way];
+  let point=e.formation?station(e):e.exit??e.route[e.way];
   if(!e.title&&!e.exit&&e.route.length>1&&distance(u,point)<45){
    e.way=(e.way+1)%e.route.length;point=e.route[e.way];
   }
@@ -193,7 +182,10 @@ export function eventGoals(r){
    r.state.exploration.goals[id]=point;
    u.pursuit=point;u.orderRange=760;
   }
-  else r.state.exploration.patrols[id]=point;
+  else {
+   if(e.escort){u.pursuit=point;u.orderRange=520;}
+   r.state.exploration.patrols[id]=point;
+  }
  }
 }
 export function eventDeaths(r,dead){
@@ -201,6 +193,7 @@ export function eventDeaths(r,dead){
   const e=r.dynamic.actors.get(u.id);
   if(!e)continue;
   r.dynamic.actors.delete(u.id);r.dynamic.completed.add(e.key);clearMarch(r,u.id);
+  if(e.escort)continue;
   const value=isGuard(e.kind)?guardianTypes[e.kind].reward:85;
   r.stock.drops.push({x:u.x,y:u.y,value,items:[{name:e.kind==='oracle'?'Moon dial':e.kind==='warden'?'Royal signet':'Silver astrolabe',kind:'relic',value}],
    ready:r.state.time+1,eventUntil:r.clock+120});

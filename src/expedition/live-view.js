@@ -18,7 +18,7 @@ import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=story-scenes1";
 
-import {eventContacts} from "./event-visual.js?v=patrol1";
+import {eventContacts,escortProps} from "./event-visual.js?v=formation1";
 
 export function createLiveView(ctx){
  const settings=loadSettings(),profile={...renderProfile(settings),grid:false,scale:1};
@@ -68,7 +68,7 @@ export function createLiveView(ctx){
   const battle=presentationBattle(sampled,units);
   const args={ctx,profile,battle,standees,standeeActive:illustrated,settings,appearance,effects,camera,
    COLORS:TEAM_COLORS,animate,reducedMotion:settings.reducedMotion};
-  drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,sceneDepthItems:[...bridgeDepthItems(ctx,view,country.bridges,scale),...architectureDepthItems(ctx,view,country,actors,room)],
+  drawArena({...args,localSeat:-1,showLabels:false,overviewLOD:'full',defeats:effects,sceneDepthItems:[...escortProps(ctx,units),...bridgeDepthItems(ctx,view,country.bridges,scale),...architectureDepthItems(ctx,view,country,actors,room)],
    drawGroundTerrain:()=>renderCountry(ctx,view,country,detail,actors,room,goal,animate?now/1000:null),
    drawMovementEffects:()=>drawMovementEffects(args),
    drawEffects:()=>{

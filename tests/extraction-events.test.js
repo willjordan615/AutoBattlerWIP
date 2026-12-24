@@ -140,7 +140,7 @@ test('expired guardians retire offscreen, and carrier cannot overflow the ordina
  assert.ok(!s.r.state.units.some(u=>u.eventKind==='carrier'));
 });
 
-test('paired encounters share one warning, admit unseen for two parties and reconcile each relic once',()=>{
+test('themed encounters share one warning, admit unseen for two parties and reconcile each relic once',()=>{
  for(const title of ['Fallen Garrison','Funeral Procession']){
   const r=createWorld(18),e=r.dynamic.plan.find(a=>a.title===title);
   r.clock=r.state.time=e.start+1;
@@ -151,7 +151,10 @@ test('paired encounters share one warning, admit unseen for two parties and reco
   }
   updateEvents(r);eventGoals(r);
   const pair=r.state.units.filter(u=>u.eventKind);
-  assert.deepEqual(pair.map(u=>u.eventKind),['warden','oracle']);
+  assert.deepEqual(pair.map(u=>u.eventKind),title==='Fallen Garrison'?
+   ['warden','oracle','banner','shield','shield','banner']:
+   ['warden','candle','wreath','coffin','candle','oracle','wreath','candle']);
+  assert.equal(pair.filter(u=>u.chassis.aiPolicy==='shambler').length,pair.length-2);
   assert.equal(eventFrame(r).filter(a=>a.title===title).length,1);
   for(const a of r.parties.values())for(const u of pair){
    assert.equal(!!spotted(r.arena,a.team,u),false);
@@ -175,9 +178,31 @@ test('procession travels together with compressed ticks and retires unseen',()=>
    r.lastSecond=Math.floor(r.clock+.1);
    advance(r,r.clock+.1,.1);
   }
-  const pair=[...r.dynamic.actors.values()];
-  assert.equal(pair.length,2);assert.ok(pair[0].way>0);assert.equal(pair[0].way,pair[1].way);
+  const file=[...r.dynamic.actors.values()];
+  assert.equal(file.length,8);
+  const f=file[0].formation;
+  assert.ok(f.lead>14);
+  for(const [id,actor] of r.dynamic.actors){
+   const u=r.state.units.find(a=>a.id===id),goal=f.path[f.lead-2*actor.rank];
+   assert.ok(Math.hypot(u.x-goal.x,u.y-goal.y)<70);
+  }
   r.clock=e.end;updateEvents(r);
   assert.equal(r.dynamic.actors.size,0);assert.equal(r.stock.drops.length,0);
  }
+});
+
+test('urn procession waits for six free undead slots and never replenishes fallen escorts',()=>{
+ const r=createWorld(19),e=r.dynamic.plan.find(a=>a.title==='Funeral Procession'&&a.start>3000);
+ const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
+ const home=deploy(e.site);
+ Object.assign(a.team[0],{x:home.x+1600,y:home.y});
+ r.clock=r.state.time=e.start+1;
+ for(let i=0;i<31;i++)r.state.units.push({id:i,hp:1,x:0,y:0,owner:1,chassis:{aiPolicy:'shambler'}});
+ updateEvents(r);assert.equal(r.dynamic.actors.size,0);
+ r.state.units.pop();updateEvents(r);
+ assert.equal(r.dynamic.actors.size,8);
+ assert.equal(r.state.units.filter(u=>u.chassis.aiPolicy==='shambler').length,undeadBudget);
+ const urn=r.state.units.find(u=>u.eventKind==='urn');
+ assert.ok(urn);eventDeaths(r,[urn]);updateEvents(r);
+ assert.equal(r.dynamic.actors.size,7);assert.equal(r.stock.drops.length,0);
 });
