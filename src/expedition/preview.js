@@ -23,7 +23,7 @@ import {showLoot} from './loot-panel.js?v=mobile15g';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=field2';
-import {createOrderVoice} from './order-voice.js?v=mobile15e';
+import {createOrderVoice} from './order-voice.js?v=voices1';
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
@@ -237,10 +237,10 @@ function command(key,target){
  if(key==='Rally'&&point&&target.goal!=null){
   const request=rally.request(target.goal,point,performance.now());
   if(!send(key,{goal:target.goal,x:point.x,y:point.y,request}))rally.clear();
-  else{const team=living(),lead=team.find(u=>u.id===watch)??team[0];if(lead)voice.play(lead.type);}
+  else voice.command(key,living(),watch);
   draw();return;
  }
- send(key,{goal:target?.goal,x:point?.x,y:point?.y});
+ if(send(key,{goal:target?.goal,x:point?.x,y:point?.y}))voice.command(key,living(),watch);
 }
 function showMode(id,value){
  const button=$(id);
@@ -272,7 +272,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.stop();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.dusk=false;country.doorMotion=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.dusk=false;country.doorMotion=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -365,7 +365,8 @@ function receive(d,baseline=false){
  const observed=observeScene({d,units:battle.state.units,world,arena,country,bag,materials,team:living(),watch,discovery,enteredRooms,fieldCues,scene,gateView,now:performance.now(),baseline:first||baseline||document.hidden,close:!atMap(),finds});
  const {arrival,announcement,context,sound}=observed;searches=observed.searches;pressure=observed.pressure;
  if(announcement)notice.show(announcement.title,announcement.kind,announcement.rank,null,announcement.detail);
- if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,cue:sound.cue,context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
+ const voiced=voice.observe({team:living(),watch,context,finds,baseline:first||baseline,done:d.done});
+ if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);
  showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));
@@ -380,7 +381,7 @@ function receive(d,baseline=false){
  last=performance.now();
  if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
  if(d.done){
-  finished=true;fieldAudio.finish(context);fieldCues.clear();voice.stop();rally.clear();notice.clear();
+  finished=true;fieldAudio.finish(voiced?null:context);fieldCues.clear();if(!voiced)voice.stop();rally.clear();notice.clear();
   bag.result=d.result;
   lastReport=d.result?.receipt;
   gate=gateView=null;
@@ -400,7 +401,7 @@ function start(){
  document.addEventListener('pointerdown',fieldAudio.unlock,{passive:true});
  document.addEventListener('keydown',fieldAudio.unlock,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){voice.stop();fieldCues.clear();scene.clear();}fieldAudio.visibility();});
- window.addEventListener('pagehide',fieldAudio.stop);
+ window.addEventListener('pagehide',()=>{fieldAudio.stop();voice.stop();});
  function cycle(id,action,modes){
   $(id).onclick=()=>{
    const values=Object.keys(modes);
