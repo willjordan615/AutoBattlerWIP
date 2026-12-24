@@ -159,7 +159,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1">
-<link rel="stylesheet" href="./expedition-hud.css?v=mobile15d"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=mobile15f"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -179,10 +179,9 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button id="hostility" data-label="HOSTILITY" data-mode="Neutral" title="Cycle player hostility">Neutral</button>
 <label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label>
 </div>
-<nav><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="enter" disabled>Interact</button><button id="reset">Reset</button></nav>
-<div class="orders">
+<nav><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="enter" disabled>Interact</button><button id="moreToggle" type="button" aria-haspopup="dialog">More</button></nav>
+<div class="orders" id="deployment">
 <select id="places" aria-label="Choose a landmark"><option value="">Choose watch post</option></select>
-<button id="undo" disabled>Undo</button><button id="mapKeyToggle" type="button" aria-label="Tactical map key" aria-haspopup="dialog">Key</button><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">?</button>
 </div>
 <div class="status-row"><p id="status" role="status">Preparing terrain…</p></div>
 </footer>
@@ -199,6 +198,12 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button data-order="Back" data-page="1" style="--x:50%;--y:90%" hidden>Back</button>
 <button data-order="Priority" data-page="1" style="--x:16%;--y:70%" hidden>Priority</button>
 <button class="dismiss"><small></small>Cancel</button>
+</dialog>
+<dialog id="more" aria-labelledby="moreTitle">
+<h2 id="moreTitle">Squad orders</h2>
+<div id="moreLandmark" hidden></div>
+<div class="more-actions"><button id="undo" disabled>Undo order</button><button id="mapKeyToggle" type="button" aria-label="Tactical map key" aria-haspopup="dialog">Map key</button><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">Help</button><button id="reset">Reset run</button></div>
+<form method="dialog"><button>Back</button></form>
 </dialog>
 <dialog id="mapLegend" aria-labelledby="mapLegendTitle">
 <h2 id="mapLegendTitle">Tactical map key</h2>
@@ -230,5 +235,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=mobile15e"></script>
+<script type="module" src="./src/expedition/preview.js?v=mobile15f"></script>
 </body></html>

@@ -5,7 +5,7 @@ import {containers} from './furniture.js?v=land1';
 export function drawContainers(g,main,time,drawChest,image){
  for(const c of containers(main)){
   const empty=c.refillAt!=null;
-  const progress=c.search?Math.min(1,(time-c.search.start)/3):0;
+  const progress=c.search?Math.max(0,Math.min(1,(time-c.search.start)/3)):0;
   const x=c.center.x/scale,y=c.center.y/scale;
   g.save();g.translate(x,y);
   if(!empty&&c.items.some(item=>item.value>=50)){
@@ -45,3 +45,4 @@ export function drawContainers(g,main,time,drawChest,image){
   g.restore();
  }
 }
+

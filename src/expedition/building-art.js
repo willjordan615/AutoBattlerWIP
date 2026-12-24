@@ -6,7 +6,7 @@ const colors={
  breach:['#746658','#c5aa82'],loom:['#2a7575','#5fc5ad'],forge:['#783c34','#da6342'],
  barn:['#a16829','#eab84c'],croft:['#537339','#a4ba50'],chapel:['#534573','#9885b1']
 };
-export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
+export function drawBuilding(g,plan,inside,art,{layer='all',close=true,swing=null}={}){
  const {style,doors,walls,orientation}=plan,[dark,light]=colors[style];
  const modular=modularReady(art);
  const stone=style==='vault'||style==='breach',ink='#32232a';
@@ -36,6 +36,14 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
  }
  if(layer!=='front')for(const d of doors){
   g.save();g.rotate(d.side*Math.PI/2);
+  function leaf(){
+   if(style==='breach'||!swing||swing.side!==d.side||swing.progress>=1)return;
+   // A short, cosmetic leaf swing inside the jamb; collision is unchanged.
+   const motion=Math.sin(swing.progress*Math.PI);
+   g.save();g.translate(-79,180);g.rotate(-1.42-motion*.45);
+   panel(0,-7,92,14,'#825432',4);
+   panel(8,-5,77,4,'#c69a5f',0);g.restore();
+  }
   if(modular){
    const end=inside?205:234;
    tileFloor(g,art,style,-74,166,148,end-166);
@@ -43,13 +51,13 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
    // Jambs anchor the sides; the opening stays traversible.
    const offset=style==='breach'?117:93;
    paintJamb(g,art,style,-offset,200,30);paintJamb(g,art,style,offset,200,30);
-   g.restore();continue;
+   leaf();g.restore();continue;
   }
   panel(-74,166,148,39,'#613722',5);
   panel(-68,171,136,6,'#d39756',0);
   for(const x of [-64,64])disk(x,183,13,'#ffde77');
   facet('#fff2a0',[-30,201],[0,173],[30,201]);
-  g.restore();
+  leaf();g.restore();
  }
  // Sills are ground-level, including on the tactical map. Roofs must
  // composite after them so a doorway never punches a visual hole in the eave.
@@ -155,3 +163,4 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true}={}){
   g.restore();
  }
 }
+
