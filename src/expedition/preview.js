@@ -3,7 +3,9 @@ import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=tactics1';
 import {createLootVisual} from './loot-visual.js?v=land1';
-import {installDial} from './dial.js?v=tactics1';
+import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
+import {fillWatchPosts} from './watch-posts.js?v=mobile15';
+import {installDial} from './dial.js?v=mobile15';
 import {nearestOpen} from './orders.js?v=land1';
 import {applySnapshot,connectWorld} from './shared.js?v=land1';
 import {stocked} from './furniture.js?v=land1';
@@ -14,10 +16,10 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=roster1";
+import {encounterNames,eventMap,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
-import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
+import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
@@ -123,7 +125,7 @@ function fitField(){
  const {width,height}=fieldSize(b.width,b.height);
  resizeBacking(canvas,width,height);
  const hud=$('health').parentElement.getBoundingClientRect();
- const footer=$('status').parentElement.getBoundingClientRect();
+ const footer=$('status').closest('footer').getBoundingClientRect();
  sheet=mapFrame(width,height,(hud.bottom-b.top)*height/b.height,
   (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
  resizeBacking(ground,Math.round(mapWidth*sheet.zoom),Math.round(mapHeight*sheet.zoom));
@@ -160,7 +162,12 @@ function draw(){
    country.chest=bag.caches.get(country.visualRoom);
    country.lootVisual=lootVisual;
    country.time=state.time;liveView={left,top,z};
-   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.goal,contacts,alpha,sampled);
+   live.draw({z,left,top,width,height},country,detail,country.visualRoom,order?.point?null:order?.goal,contacts,alpha,sampled);
+   if(order?.point){
+    const p=screenPoint({x:order.point.x/scale,y:order.point.y/scale},liveView);
+    g.save();g.setTransform(1,0,0,1,0,0);
+    g.strokeStyle='#ffdf83';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,7,0,Math.PI*2);g.stroke();g.restore();
+   }
    markParties(g,sampled.units.filter(u=>u.relation&&contacts.some(c=>c.id===u.id)),liveView,scale,live.reducedMotion);
    return;
   }catch(error){liveView=null;fallback(error);}
@@ -174,9 +181,10 @@ function draw(){
  }
  if(order){
   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 23px system-ui';
-  [order,...pending].forEach(({goal},i)=>{
-   dot(X(goal),Y(goal),17,i?'#fff1bf':'#ffbd32');
-   g.fillStyle='#352317';g.fillText(String(i+1),X(goal),Y(goal),30);
+  [order,...pending].forEach(({goal,point},i)=>{
+   const x=point?point.x/scale:X(goal),y=point?point.y/scale:Y(goal);
+   dot(x,y,17,i?'#fff1bf':'#ffbd32');
+   g.fillStyle='#352317';g.fillText(String(i+1),x,y,30);
   });
   g.restore();
  }
@@ -190,18 +198,18 @@ let liveView=null;
 function dialContext(cx,cy){
  if(!battle||finished)return null;
  const rect=canvas.getBoundingClientRect();
- const px=(cx-rect.left)*canvas.width/rect.width,py=(cy-rect.top)*canvas.height/rect.height;
- const p=atMap()||!liveView?mapPoint(sheet,px,py):
-  {x:liveView.left+px/liveView.z,y:liveView.top+py/liveView.z};
+ const p=fieldPoint(cx,cy,rect,canvas,sheet,atMap()?null:liveView);
+ if(!p||p.x<0||p.y<0||p.x>=mapWidth||p.y>=mapHeight)return null;
  const point={x:p.x*scale,y:p.y*scale};
  const site=knownSites(world,country.stashes).find(s=>distance(point,deploy(s.outdoor?s.id:s.id-W))<450||entrances(s).some(id=>distance(point,deploy(id))<260));
  const goal=nearestOpen(world,point);
  const radius=24*canvas.width/rect.width*scale/(atMap()||!liveView?sheet.zoom:liveView.z);
+ const drop=bag.drops.find(d=>distance(d,point)<radius);
  const relation=battle.state.units.filter(u=>u.relation&&distance(u,point)<radius)
   .sort((a,b)=>distance(a,point)-distance(b,point))[0]?.relation;
- return {point,site,goal,relation:battle.hostility==='Passive'?null:relation,priority:battle.priority,
-  name:relation?'Squad #'+relation.id.split('-').at(-1):site?.name??battle.stance,
-  action:room?'Leave':site?'Loot':'Search',canLoot:!!room||!!site||!!doorway()};
+ return {point,site,goal,drop,relation:battle.hostility==='Passive'?null:relation,priority:battle.priority,
+  name:relation?'Squad #'+relation.id.split('-').at(-1):drop?'Dropped relic':site?.name??battle.stance,
+  action:drop?'Recover':room?'Leave':site?'Loot':'Search',canLoot:!!drop||!!room||!!site||!!doorway()};
 }
 function command(key,target){
  if(!battle||finished)return;
@@ -211,8 +219,11 @@ function command(key,target){
   const modes=['Nearest','Value','Healing','Gear'];
   return send(key,{value:modes[(modes.indexOf(target.priority)+1)%modes.length]});
  }
- if(key==='Investigate'&&target.site)return send(key,{goal:target.site.id});
- if(key==='Loot')return send('Loot',{goal:(target?.site??doorway())?.id});
+ if(key==='Investigate'&&target?.site)return send(key,{goal:target.site.id});
+ if(key==='Loot'){
+  if(target?.drop)return send('Recover',{x:target.drop.x,y:target.drop.y});
+  return send('Loot',{goal:(target?.site??doorway())?.id});
+ }
  const point=target?.point;
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
 }
@@ -236,17 +247,20 @@ function controls(){
  $('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillPlaces($('places'),world);roomLabels(mapTime);$('pack').textContent='Loot · 0';
+ lootVisual.clear();country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
  $('clock').textContent='0:00';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
- say(world.archetype+' · Choose a watch post. Red +150 · Gold +50 next.');
+ say(world.archetype+' · Tap a watch post or choose one below.');
  $('places').value='';controls();draw();
 }
 function issue(id){
  if(!world||finished)return;
- if(!battle)return send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
+ if(!battle){
+  if(world.sites.some(s=>s.id===id&&s.kind==='start'))send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
+  return;
+ }
  const site=world.rooms.find(s=>s.id===id);
  send('Queue',{goal:site?.plan.doors[0].id??id});
 }
@@ -268,8 +282,8 @@ function receive(d,baseline=false){
  if(epoch!==d.epoch){
   const expired=epoch!=null;
   epoch=d.epoch;
-  for(const id of ['dial','inventory'])if($(id).open)$(id).close();
-  load(d.seed);
+  for(const id of ['dial','inventory','help'])if($(id).open)$(id).close();
+  occupied=[];load(d.seed);
   if(expired)say(world.archetype+' · Map rotated. Choose a new watch post.');
  }
  const priorEvents=JSON.stringify(worldEvents);
@@ -282,6 +296,7 @@ function receive(d,baseline=false){
   const changed=next.join()!==occupied.join();
   occupied=next;
   if(battle)reset();
+  else if(changed)fillWatchPosts($('places'),world,occupied);
   bag.bankTotal=d.bankTotal;
   bag.result=d.result??null;
   if(d.result&&lastReport!==d.result.receipt){lastReport=d.result.receipt;showLoot(bag,mapTime);}
@@ -301,6 +316,7 @@ function receive(d,baseline=false){
   bag.result=null;
   battle=encounter(arena,deploy(world.sites[0].id),world.seed,globalThis.localStorage,bag.cycle);
   paintedShift=null;needsReset=true;zoom.value=squadZoom;
+  fillPlaces($('places'),world);
  }
  const dead=applySnapshot(battle,bag,d);
  gate=d.gate;bag.bankTotal=d.bankTotal;bag.risk=d.risk;
@@ -327,6 +343,7 @@ function receive(d,baseline=false){
  if(d.bag.caches)roomLabels(d.time);
  const status=gateLabel(gate);
  if(status)say(status+' · '+d.risk.secured+' secured · '+d.risk.dead+' fallen. '+(gate.contested?'Cancel to clear threats.':'Hold cancels exit.'));
+ else if(first&&!baseline)say('Tap to rally · Hold and drag for orders.');
  else if(d.message&&$('status').textContent!==d.message)say(d.message);
  last=performance.now();
  if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
@@ -371,9 +388,10 @@ function start(){
  cycle('stance','Stance',{Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage at long range and contest guarded loot.'});
  cycle('hostility','Default',{Neutral:'Defend the squad if attacked.',Passive:'Never engage players, even when attacked.',Hostile:'Attack players on sight within engagement range.'});
  $('pack').onclick=()=>bag&&showLoot(bag,battle?.state.time??mapTime);
+ $('helpToggle').onclick=()=>$('help').showModal();
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
-  for(const node of [canvas,$('health').parentElement,$('status').parentElement])resize.observe(node);
+  for(const node of [canvas,$('health').parentElement,$('status').closest('footer')])resize.observe(node);
  }
  const fullscreen=$('fullscreenToggle');
  if(document.fullscreenEnabled){
@@ -395,24 +413,15 @@ function start(){
  canvas.onclick=e=>{
   if(!world||finished)return;
   const b=canvas.getBoundingClientRect();
-  const {x,y}=mapPoint(sheet,(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height);
-  if(!atMap()){
-   selectMate(nextFighter(battle.team,watch));return;
-  }
-  if(x<0||x>=mapWidth||y<0||y>=mapHeight)return;
-  const drop=bag.drops.find(d=>Math.hypot(x-d.x/scale,y-d.y/scale)<19);
-  if(drop&&battle)return send('Recover',{x:drop.x,y:drop.y});
-  const unit=battle&&living().find(u=>Math.hypot(x-u.x/scale,y-u.y/scale)<17);
-  if(unit){selectMate(unit);return;}
+  const p=fieldPoint(e.clientX,e.clientY,b,canvas,sheet,atMap()?null:liveView);
+  if(!p||p.x<0||p.x>=mapWidth||p.y<0||p.y>=mapHeight)return;
   if(!battle){
-   const post=watchPostAt(world,x,y,canvas.width/b.width/sheet.zoom);
+   const post=watchPostAt(world,p.x,p.y,canvas.width/b.width/sheet.zoom);
    if(post)issue(post.id);
    return;
   }
-  const event=eventAt(worldEvents,{x,y});
-  if(event){issue(event.site);return;}
-  const site=knownSites(world,country.stashes).find(s=>s.outdoor&&Math.hypot(X(s.id)-x,Y(s.id)-y)<17)??world.cottages.find(s=>Math.abs(X(s.id)-x)<20&&y>=Y(s.id)-36&&y<=Y(s.id)+6)??world.sites.find(s=>Math.abs(X(s.id)-x)<(battle?30:50)&&y>=Y(s.id)-62&&y<=Y(s.id)+(battle?6:34));
-  issue(site?.id??Math.floor(y/20)*W+Math.floor(x/20));
+  const point={x:p.x*scale,y:p.y*scale},goal=nearestOpen(world,point);
+  if(goal!=null)command('Rally',{goal,point});
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';};
  zoom.oninput=()=>{if(world&&!zoom.disabled)draw();};
