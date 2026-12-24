@@ -1,3 +1,4 @@
+import {doodadCatalog} from "./doodad-catalog.js?v=story-scenes1";
 import {X,Y} from './map.js?v=story-scenes1';
 import {scale} from './travel.js?v=land1';
 export const encounterNames={warden:'Iron Warden',oracle:'Mire Oracle',carrier:'Treasure bearer',bell:'Settlement bell',cache:'Rare cache'};
@@ -44,7 +45,7 @@ export function eventContacts(g,view,units){
  g.save();g.setTransform(1,0,0,1,0,0);
  const size=Math.max(19,Math.min(30,z*3.5));
  for(const u of units){
-  if(!u.eventKind||u.hp<=0)continue;
+  if(!Object.hasOwn(encounterNames,u.eventKind)||u.hp<=0)continue;
   const x=(u.x/scale-left)*z,y=(u.y/scale-top)*z-40;
   if(x<0||x>width||y<-20||y>height)continue;
   const fraction=Math.max(0,Math.min(1,u.hp/u.maxHp)),bar=44;
@@ -56,4 +57,36 @@ export function eventContacts(g,view,units){
   g.fillStyle=eventColors[u.eventKind];g.fillRect(x-bar/2+1,y+12,(bar-2)*fraction,3);
  }
  g.restore();
+}
+
+// Reuse the landscape atlases and calibrated crop bounds. Only the visible
+// standees supplied by live-view can contribute equipment to the depth sort.
+const carried={
+ candle:['memorial','candle-cluster',30],wreath:['memorial','wilted-wreath',36],
+ coffin:['memorial','coffin',69],urn:['memorial','urn',42],
+ banner:['garrison','banner',76],shield:['garrison','cracked-shield',40]
+};
+const sheets=new Map();
+export function escortProps(ctx,units){
+ const items=[];
+ for(const u of units){
+  if(u.hp<=0||!Object.hasOwn(carried,u.eventKind))continue;
+  const [kit,name,size]=carried[u.eventKind];
+  if(!sheets.has(kit)){
+   const sheet=new Image();
+   sheet.src='./assets/art/arena-skins/expedition/doodads-'+kit+'.webp?v=story-scenes1';
+   sheets.set(kit,sheet);
+  }
+  const sheet=sheets.get(kit);
+  if(!sheet.complete||!sheet.naturalWidth)continue;
+  const [sx,sy,w,h]=doodadCatalog[kit].find(a=>a.id===kit+'-'+name).rect;
+  const s=size/Math.max(w,h),behind=u.eventKind==='banner';
+  const x=u.x+(behind?-16:16),y=u.y-(behind?4:2);
+  items.push({y:u.y+(behind?-1:1),order:1,id:u.id,draw(){
+   ctx.save();ctx.globalAlpha*=u.menuOpacity??1;
+   ctx.drawImage(sheet,sx,sy,w,h,x-w*s/2,y-h*s,w*s,h*s);
+   ctx.restore();
+  }});
+ }
+ return items;
 }
