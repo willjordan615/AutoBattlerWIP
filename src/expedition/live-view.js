@@ -13,7 +13,7 @@ import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-
 import {createContactReveal} from './contact-reveal.js?v=land1';
 import {drawForeground} from './occlusion.js?v=rooms1';
 import {bridgeDepthItems} from './crossing-art.js?v=bridge-depth6';
-import {renderCountry,architectureDepthItems} from './countryside.js?v=mobile15f';
+import {renderCountry,architectureDepthItems} from './countryside.js?v=mobile15g';
 import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=mobile15d";

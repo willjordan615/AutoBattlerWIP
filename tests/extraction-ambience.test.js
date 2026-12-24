@@ -48,14 +48,14 @@ test('audio starts only after unlock, limits sources and stops on mute, hidden a
  muted=true;a.sync({active:true,zoomed:true});assert.equal(sources[3].stopped,true);
  muted=false;a.sync({active:true,zoomed:true});a.stop();assert.equal(sources.at(-1).stopped,true);
 });
-test('eight original compact Ogg assets are explicitly served and bounded',()=>{
+test('thirteen original compact Ogg assets are explicitly served and bounded',()=>{
  const route=readFileSync(new URL('../server/static-delivery.js',import.meta.url),'utf8');
- assert.ok(route.includes('extraction-(?:field|grass|road|wheat|door|chest|undead|stone)'));
+ assert.ok(route.includes('extraction-(?:field|grass|road|wheat|door|chest|undead|stone|discovery|danger|channel|blocked|banked)'));
  let bytes=0;
  for(const clip of fieldClips){
   const url=new URL('../assets/audio/extraction-'+clip+'.ogg',import.meta.url);
   assert.equal(readFileSync(url).subarray(0,4).toString(),'OggS');
   bytes+=statSync(url).size;
  }
- assert.ok(bytes<150000,bytes);
+ assert.ok(bytes<200000,bytes);
 });

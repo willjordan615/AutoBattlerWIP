@@ -61,6 +61,8 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
  const d=country.density;
  g.drawImage(country.base,left*d,top*d,width*d,height*d,0,0,view.width,view.height);
  country.terrain?.draw(g,view);
+ // Authoritative dusk shades ground only. Combatants and cues stay crisp.
+ if(country.dusk){g.fillStyle="#292d5080";g.globalAlpha=.24;g.fillRect(0,0,view.width,view.height);g.globalAlpha=1;}
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
  g.save();g.scale(z,z);g.translate(-left,-top);
  if(waterTime!=null)paintWaterLight(g,country.waterLight,view,waterTime);

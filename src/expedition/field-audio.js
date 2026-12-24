@@ -1,6 +1,23 @@
 import {loadSettings} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 
-export const fieldClips=['field','grass','road','wheat','door','chest','undead','stone'];
+export const contextClips=['discovery','danger','channel','blocked','banked'];
+export const fieldClips=['field','grass','road','wheat','door','chest','undead','stone',...contextClips];
+// Literal asset paths keep the selective CI dependency graph accurate.
+const audioURLs={
+ field:'../../assets/audio/extraction-field.ogg?v=field1',
+ grass:'../../assets/audio/extraction-grass.ogg?v=field1',
+ road:'../../assets/audio/extraction-road.ogg?v=field1',
+ wheat:'../../assets/audio/extraction-wheat.ogg?v=field1',
+ door:'../../assets/audio/extraction-door.ogg?v=field1',
+ chest:'../../assets/audio/extraction-chest.ogg?v=field1',
+ undead:'../../assets/audio/extraction-undead.ogg?v=field1',
+ stone:'../../assets/audio/extraction-stone.ogg?v=field1',
+ discovery:'../../assets/audio/extraction-discovery.ogg?v=field1',
+ danger:'../../assets/audio/extraction-danger.ogg?v=field1',
+ channel:'../../assets/audio/extraction-channel.ogg?v=field1',
+ blocked:'../../assets/audio/extraction-blocked.ogg?v=field1',
+ banked:'../../assets/audio/extraction-banked.ogg?v=field1'
+};
 const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function segmentDistance(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -57,17 +74,17 @@ export function fieldCueTracker(){
 // AudioContext is opened only after a real gesture; failed loads are silent.
 export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.document?.hidden,
  makeContext=()=>{const Type=globalThis.AudioContext??globalThis.webkitAudioContext;return Type?new Type():null;},
- getClip=async(name,ctx)=>{const res=await fetch(new URL('../../assets/audio/extraction-'+name+'.ogg?v=field1',import.meta.url));if(!res.ok)throw Error('audio unavailable');return ctx.decodeAudioData(await res.arrayBuffer());}
+ getClip=async(name,ctx)=>{const res=await fetch(new URL(audioURLs[name],import.meta.url));if(!res.ok)throw Error('audio unavailable');return ctx.decodeAudioData(await res.arrayBuffer());}
 }={}){
- let ctx,ambientGain,cueGain,ambient,activeCue,enabled=false,close=false,inside=false;
+ let ctx,ambientGain,cueGain,ambient,activeCue,cueRank=0,enabled=false,close=false,inside=false,tense=false;
  const buffers=new Map();
  const prefs=()=>{const p=settings();return p.soundEnabled?Math.max(0,Math.min(1,p.combatVolume/100)):0;};
  const end=s=>{if(s)try{s.stop();s.disconnect();}catch{}};
- function stop(){end(ambient);end(activeCue);ambient=activeCue=null;}
+ function stop(){end(ambient);end(activeCue);ambient=activeCue=null;cueRank=0;}
  function refresh(){
   const volume=prefs();
   if(!ctx||!enabled||hidden()||!volume){stop();return;}
-  ambientGain.gain.value=volume*(inside?.22:close?.65:.32);
+  ambientGain.gain.value=volume*(inside?.22:close?.65:.32)*(tense?.72:1);
   if(!ambient&&buffers.has('field')&&ctx.state==='running'){
    ambient=ctx.createBufferSource();ambient.buffer=buffers.get('field');ambient.loop=true;ambient.connect(ambientGain);ambient.start();
   }
@@ -84,20 +101,26 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
    if(ctx.state==='running')refresh();else Promise.resolve(ctx.resume()).then(refresh).catch(()=>{});
   }catch{}
  }
- function sync({active,zoomed,indoors=false,cue=null}){
-  enabled=active;close=zoomed;inside=indoors;refresh();
-  if(!ctx||!enabled||!close||hidden()||!prefs()||ctx.state!=='running'){end(activeCue);activeCue=null;return;}
-  if(!cue||!buffers.has(cue))return;
-  // Interactions interrupt footsteps, but routine steps never stack up.
-  if(activeCue&&cue!=='chest'&&cue!=='door')return;
+ function play(cue,rank=0,map=false){
+  if(!ctx||hidden()||!prefs()||ctx.state!=='running'||!cue||!buffers.has(cue))return;
+  if(activeCue&&rank<=cueRank)return;
   end(activeCue);
   try{
    const source=ctx.createBufferSource();source.buffer=buffers.get(cue);
-   cueGain.gain.value=prefs()*({grass:.85,road:.65,wheat:1,stone:1,door:1,chest:1,undead:.65}[cue]??.7);
-   source.connect(cueGain);activeCue=source;
-   source.onended=()=>{if(activeCue===source)activeCue=null;try{source.disconnect();}catch{}};
+   cueGain.gain.value=prefs()*(map?.72:1)*({grass:.85,road:.65,wheat:1,stone:1,door:1,chest:1,undead:.65}[cue]??1);
+   source.connect(cueGain);activeCue=source;cueRank=rank;
+   source.onended=()=>{if(activeCue===source){activeCue=null;cueRank=0;}try{source.disconnect();}catch{}};
    source.start();
-  }catch{activeCue=null;}
+  }catch{activeCue=null;cueRank=0;}
  }
- return {unlock,sync,stop(){enabled=false;stop();},visibility(){if(hidden())stop();else{refresh();if(ctx)Promise.resolve(ctx.resume()).then(refresh).catch(()=>{});}}};
+ function sync({active,zoomed,indoors=false,cue=null,context=null,tension=false}){
+  enabled=active;close=zoomed;inside=indoors;tense=tension;refresh();
+  if(!ctx||!enabled||hidden()||!prefs()||ctx.state!=='running')return;
+  if(!close&&cueRank<3){end(activeCue);activeCue=null;cueRank=0;}
+  const ranks={discovery:2,danger:3,channel:3,blocked:4,banked:5};
+  if(context&&ranks[context])play(context,ranks[context],!close);
+  else if(close&&cue)play(cue,cue==='door'||cue==='chest'?1:0);
+ }
+ function finish(cue){enabled=false;stop();if(cue==='banked')play(cue,5);}
+ return {unlock,sync,finish,stop(){enabled=false;stop();},visibility(){if(hidden())stop();else{refresh();if(ctx)Promise.resolve(ctx.resume()).then(refresh).catch(()=>{});}}};
 }

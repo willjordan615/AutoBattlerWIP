@@ -107,7 +107,7 @@ test('illustrated HUD preserves native commands and offers a map-only legend',()
  const more=html.split('<dialog id="more"')[1].split('</dialog>')[0];
  for(const id of ['reset','undo','mapKeyToggle','helpToggle'])assert.equal(more.match(new RegExp('id="'+id+'"','g'))?.length,1,id);
  for(const id of ['stance','hostility','worldZoom','travel','hold','enter','moreToggle','places','status'])assert.equal(footer.match(new RegExp('id="'+id+'"','g'))?.length,1,id);
- assert.match(html,/expedition-hud\.css\?v=mobile15f/);
+ assert.match(html,/expedition-hud\.css\?v=mobile15g/);
  assert.match(html,/<dialog id="mapLegend" aria-labelledby="mapLegendTitle">/);
  assert.match(preview,/hideKey=!!battle&&!atMap\(\)/);
  assert.match(preview,/\$\('mapKeyToggle'\).onclick=\(\)=>\{closeMore\(\);\$\('mapLegend'\).showModal\(\)/);
