@@ -106,3 +106,20 @@ footer #deployment[hidden],#more [hidden]{display:none}
 #more .more-actions button{min-height:44px}
 #more #reset{color:#ffbb9c;border-color:#a86d50}
 #fieldNotice[data-kind=place]{background:#241a10b8;border:0;box-shadow:none;color:#fff1cd}
+
+#pace[data-pressure=danger]{color:#ff9b84;font-weight:800}
+#pace[data-pressure=wave],#pace[data-pressure=watch]{color:#f8cd7c;font-weight:750}
+#pace[data-pressure=cover]{color:#a6d7a4}
+#fieldNotice small{display:block;font:700 10px system-ui;color:#d6c29b;margin-bottom:2px}
+#fieldNotice small[hidden]{display:none}
+#fieldNotice[data-kind=place]{background:linear-gradient(90deg,#21180fda,#21180f86);border-left:2px solid #d2b47b;max-width:min(280px,var(--notice-width))}
+#fieldNotice[data-kind=place] span{font-size:15px;color:#fff1cd}
+#fieldNotice:is([data-kind=danger],[data-kind=blocked]){border-color:#cc7559;color:#ffbc9e}
+#fieldNotice:is([data-kind=channel],[data-kind=banked]){border-color:#80c8a7;color:#b0efd0}
+#haulSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0;background:#1d130d88;border:1px solid #ab88544d;border-radius:7px;padding:8px}
+#haulSummary[hidden]{display:none}
+#haulSummary div{display:grid;gap:3px;text-align:center}
+#haulSummary small{font-size:11px;color:#d8c5a3}
+#haulSummary b{font-size:19px;color:#b6e9bc}
+#lostHaul{color:#edaa91!important}
+#escapedHaul{color:#fff1cd!important}

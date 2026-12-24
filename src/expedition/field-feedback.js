@@ -42,8 +42,8 @@ export function discoveries(){
    let first=null;
    for(const site of sites){
     if(visited.has(site.id))continue;
-    const p=position(site);
-    if(team.some(u=>Math.hypot(u.x-p.x,u.y-p.y)<650&&canSee(u,p))){
+    const points=[position(site)].flat();
+    if(points.some(p=>team.some(u=>Math.hypot(u.x-p.x,u.y-p.y)<650&&canSee(u,p)))){
      visited.add(site.id);first??=site;
     }
    }
@@ -55,16 +55,16 @@ export function discoveries(){
 // Brief local plaque, independent of server status and the frame scheduler.
 export function noticeController(element){
  let timer,priority=-1;
- const text=element.querySelector('span'),icon=element.querySelector('i');
+ const text=element.querySelector('span'),icon=element.querySelector('i'),detail=element.querySelector('small');
  return {
-  show(label,kind,rank=0,cell=null){
+  show(label,kind,rank=0,cell=null,subtitle=''){
    if(!element.hidden&&rank<priority)return;
    clearTimeout(timer);priority=rank;
    element.dataset.kind=kind;
    icon.hidden=cell==null;
    if(cell!=null)icon.style.backgroundPosition=(cell%6)*20+'% '+Math.floor(cell/6)*100/3+'%';
-   text.textContent=label;element.hidden=false;
-   timer=setTimeout(()=>{element.hidden=true;priority=-1;},2400);
+   text.textContent=label;if(detail){detail.textContent=subtitle;detail.hidden=!subtitle;}element.hidden=false;
+   timer=setTimeout(()=>{element.hidden=true;priority=-1;},rank>=3?3000:2400);
   },
   clear(){clearTimeout(timer);element.hidden=true;priority=-1;}
  };

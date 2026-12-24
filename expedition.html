@@ -159,7 +159,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1">
-<link rel="stylesheet" href="./expedition-hud.css?v=mobile15f"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=mobile15g"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -172,7 +172,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"><b></b><small></small></button><button hidden id="mate1"><b></b><small></small></button><button hidden id="mate2"><b></b><small></small></button></div>
 </div>
-<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas><div id="fieldNotice" hidden role="status"><i hidden aria-hidden="true"></i><span></span></div></div>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas><div id="fieldNotice" hidden role="status"><i hidden aria-hidden="true"></i><div><small hidden></small><span></span></div></div></div>
 <footer data-overlay="bottom">
 <div id="tactics" role="group" aria-label="Squad tactics">
 <button id="stance" data-label="AGGRESSION" data-mode="Normal" title="Cycle engagement distance">Normal</button>
@@ -227,13 +227,13 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <p><strong>Travel:</strong> Slide zoom left for the tactical map. Tap either view to replace the rally destination. Slide right to follow; pinch to change zoom and use the squad buttons to change focus. The camera stays with your fighters.</p>
 <p><strong>Orders:</strong> Hold the field, drag to an order and release (or right-click and tap). Interact changes to Enter, Loot, Recover or Leave when available. The map marks your party in blue, gate in teal, hotspots in gold, explored sites with a check, and public encounters with an exclamation.</p>
 <p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival squad label to change that squad’s relation.</p>
-<p><strong>Extract:</strong> Send your fighters to Crown Gate. Clear danger if an exit is interrupted. Only secured loot is banked; check Loot for your haul.</p>
+<p><strong>Extract:</strong> Send your fighters to Crown Gate. Clear danger if an exit is interrupted. A teal ring shows each fighter’s exit progress; a red ring means it was interrupted. Only secured loot is banked; check Loot for your haul.</p>
 <form method="dialog"><button>Back to map</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
-<h2 id="lootTitle"></h2><p id="bank"></p><p id="rules"></p>
+<h2 id="lootTitle"></h2><p id="bank"></p><div id="haulSummary" hidden><div><small>Crowns secured</small><b id="securedHaul"></b></div><div><small>Crowns lost</small><b id="lostHaul"></b></div><div><small>Escaped</small><b id="escapedHaul"></b></div></div><p id="rules"></p>
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=mobile15f"></script>
+<script type="module" src="./src/expedition/preview.js?v=mobile15g"></script>
 </body></html>

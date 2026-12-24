@@ -54,3 +54,15 @@ test('eight exact compact original rally voice assets are served as audio/ogg',a
  }
  assert.ok(bytes<100*1024);
 });
+
+
+test('contextual sound clips are delivered byte-identically as audio/ogg',async()=>{
+ const {createStaticDelivery}=await import('../server/static-delivery.js');
+ const serve=createStaticDelivery();
+ for(const name of ['discovery','danger','channel','blocked','banked']){
+  const path='/assets/audio/extraction-'+name+'.ogg',expected=readFileSync(new URL('..'+path,import.meta.url));
+  let status,headers,body;
+  await serve({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
+  assert.equal(status,200);assert.equal(headers['Content-Type'],'audio/ogg');assert.deepEqual(body,expected);
+ }
+});

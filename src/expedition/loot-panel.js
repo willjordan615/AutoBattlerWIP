@@ -9,19 +9,22 @@ export function showLoot(bag,time){
  const legacy=balance();
  byId('rules').textContent=result?'Secured loot remains banked. Unsecured loot and fighters left behind are lost.':
   'Reach Crown Gate and remain uninterrupted for 5 seconds per fighter. Nearby enemies, damage, movement or stuns reset the timer. Cancel to resume combat. Fallen fighters drop relics; recover purple markers before leaving.';
+ const summary=byId('haulSummary');summary.hidden=!result;
+ if(result){
+  byId('securedHaul').textContent='+'+result.secured;
+  byId('lostHaul').textContent=result.lost;
+  byId('escapedHaul').textContent=result.escaped+'/'+result.initial;
+ }
  const rows=byId('finds');rows.replaceChildren();
  function row(name,value){
   const line=document.createElement('li'),amount=document.createElement('b');
   amount.textContent=value;line.append(name,amount);rows.append(line);
  }
  if(result){
-  row('Fighters escaped',result.escaped+' / '+result.initial);
   row('Fallen',result.dead);row('Left behind',result.stranded);
   row('Time in world',Math.floor(result.seconds/60)+'m '+result.seconds%60+'s');
   row('Relics recovered',result.recovered+' Crowns');
   for(const [name,value] of result.items)row(name,value+' Crowns');
-  row('Lost haul',result.lost+' Crowns');
-  row('Secured', '+'+result.secured+' Crowns');
  }else{
   for(const item of bag.items)row(item.name+' · '+item.looter,item.value);
   row('Carried',bag.value+' Crowns');
@@ -42,3 +45,4 @@ export function showLoot(bag,time){
  byId('closePack').textContent=result?'Close':'Back';
  if(!dialog.open)dialog.showModal();
 }
+
