@@ -66,3 +66,66 @@ test('contextual sound clips are delivered byte-identically as audio/ogg',async(
   assert.equal(status,200);assert.equal(headers['Content-Type'],'audio/ogg');assert.deepEqual(body,expected);
  }
 });
+
+test('Armory voice choice is per chassis, independent and backward compatible',async()=>{
+ const {readVoiceStyle,saveVoiceStyle,resolveVoiceStyle}=await import('../src/armory-voice-style.js');
+ const state=new Map(),storage={getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)};
+ assert.equal(readVoiceStyle('bruiser',storage),'auto');
+ assert.equal(resolveVoiceStyle('bruiser','auto'),'heavy');
+ assert.equal(resolveVoiceStyle('rogue','auto'),'scout');
+ assert.ok(saveVoiceStyle('bruiser','female',storage));
+ assert.ok(saveVoiceStyle('ranged','heavy',storage));
+ assert.equal(readVoiceStyle('bruiser',storage),'female');
+ assert.equal(readVoiceStyle('rogue',storage),'auto');
+ assert.equal(readVoiceStyle('ranged',storage),'heavy');
+ assert.equal(saveVoiceStyle('rogue','invalid',storage),false);
+ assert.equal(resolveVoiceStyle('bruiser',readVoiceStyle('bruiser',storage)),'female');
+});
+
+test('context speech is local, baseline silent, sparse, and respects the chosen profile',()=>{
+ let time=0;const urls=[];
+ const voice=createOrderVoice({now:()=>time,settings:()=>({soundEnabled:true,interfaceVolume:50}),roleFor:t=>t==='bruiser'?'heavy':t==='rogue'?'female':'scout',
+  makeMedia:url=>{urls.push(url);return {paused:true,ended:true,play(){return Promise.resolve();},pause(){}};}});
+ const team=[{id:1,type:'bruiser',hp:30},{id:2,type:'rogue',hp:30}];
+ const scene={team,context:'discovery',finds:[],baseline:true,done:false};
+ assert.equal(voice.observe(scene),false);assert.equal(urls.length,0);
+ assert.equal(voice.observe({...scene,baseline:false}),true);assert.match(urls.at(-1),/heavy-discovery/);
+ time=2000;assert.equal(voice.observe({...scene,baseline:false,context:'danger'}),false);
+ assert.ok(voice.command('Hold',team));assert.match(urls.at(-1),/female-hold/);
+ time=10000;assert.equal(voice.observe({...scene,baseline:false}),false);
+ assert.ok(voice.observe({...scene,baseline:false,context:'danger'}));assert.match(urls.at(-1),/heavy-danger/);
+ time=19000;assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
+ time=28000;assert.equal(voice.command('Hold',[{id:3,type:'ranged',hp:30}]),false);
+ assert.ok(voice.command('Rally',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/rally-scout/);
+ voice.clear();
+ assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
+});
+
+test('rallies rotate among living speakers and cycle each voice’s own lines',()=>{
+ let time=0;const clips=[];
+ const voice=createOrderVoice({now:()=>time,settings:()=>({soundEnabled:true,interfaceVolume:50}),
+  roleFor:t=>({bruiser:'heavy',rogue:'scout',ranged:'female'})[t],
+  makeMedia:url=>{const a={url,paused:false,ended:false,play(){return Promise.resolve();},pause(){this.paused=true;}};clips.push(a);return a;}});
+ const team=[{id:1,type:'bruiser',hp:30},{id:2,type:'rogue',hp:20},{id:3,type:'ranged',hp:10}];
+ const rally=()=>{if(clips.length)clips.at(-1).ended=true;time+=2000;assert.ok(voice.command('Rally',team,1));};
+ for(let i=0;i<6;i++)rally();
+ assert.deepEqual(clips.map(c=>c.url.split('/').at(-1).split('?')[0]),[
+  'rally-heavy-1.ogg','rally-scout-1.ogg','extraction-voice-female-rally-1.ogg',
+  'rally-heavy-2.ogg','rally-scout-2.ogg','extraction-voice-female-rally-2.ogg']);
+ team[2].hp=0;clips.at(-1).ended=false;
+ assert.equal(voice.observe({team,finds:[],baseline:false}),false);assert.equal(clips.at(-1).paused,true);
+ team[0].hp=0;rally();assert.match(clips.at(-1).url,/rally-scout-3/);
+ rally();assert.match(clips.at(-1).url,/rally-scout-4/);
+ rally();assert.match(clips.at(-1).url,/rally-scout-1/);
+ team[1].hp=0;time+=2000;assert.equal(voice.command('Rally',team),false);
+ assert.equal(clips.at(-1).paused,true);
+});
+
+test('21 contextual and female voice files are compact Ogg assets',()=>{
+ let bytes=0;
+ for(const role of ['heavy','female'])for(const cue of ['hold','flee','extract','discovery','danger','loot','channel','blocked','banked',...(role==='female'?['rally-1','rally-2','rally-3']:[])]){
+  const path='../assets/audio/extraction-voice-'+role+'-'+cue+'.ogg';
+  const clip=readFileSync(new URL(path,import.meta.url));assert.equal(clip.toString('ascii',0,4),'OggS');bytes+=clip.length;
+ }
+ assert.ok(bytes<200*1024);
+});

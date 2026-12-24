@@ -1,3 +1,4 @@
+import {bindArmoryVoice} from './browser-armory-voice.js?v=voices2';
 import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-20-population-rate-6122';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-20-population-rate-6122';
@@ -22,6 +23,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),...Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit)))]);
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
  const lifetime=new AbortController(),clock=createSceneClock();let playing=false,start=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
+ const voiceStyle=bindArmoryVoice(root,()=>role,status);
  const outfit=()=>profile[role];
  const facial=()=>FACE_SLOTS.includes(slot);
  const selected=()=>facial()?outfit().face?.[slot]||'':outfit()[slot];
@@ -43,7 +45,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
   try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);onDraw();}
  }
- function stop(){playing=false;clock.cancel();$('play').textContent='Play clip';onPlaybackChange();}
+ function stop(){voiceStyle.stop();playing=false;clock.cancel();$('play').textContent='Play clip';onPlaybackChange();}
  function portraits(){
   for(const b of roles){const type=b.dataset.art,art=renderer.frame(profile[type],color,sampleArmoryClip(type+'Idle',0),type);if(art)b.style.setProperty('--portrait-'+type,'url("'+art.toDataURL('image/png')+'")');b.setAttribute('aria-pressed',String(type===role));}
  }
@@ -63,7 +65,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function updateWeapons(){$('rangedEquipment').hidden=role!=='ranged';for(const b of weapons)b.setAttribute('aria-pressed',String(b.dataset.weapon===armoryRangedWeapon(outfit())));}
  function updateSkin(){const classic=bodyModId(outfit())==='default',tone=skinToneFor(outfit());$('skinTonePanel').hidden=!classic;$('skinToneName').textContent=tone.name;$('skinToneSwatch').style.backgroundColor=tone.color;for(const id of ['skinTonePrev','skinToneNext'])$(id).disabled=!classic;}
  function draw(save=false){
-  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();updateEmotes();$('bodyMod').value=bodyModId(outfit());updateCycles();
+  render($('pose').value);portraits();markGear();updateNudge();updateWeapons();updatePersonal();updateSkin();updateEmotes();$('bodyMod').value=bodyModId(outfit());updateCycles();voiceStyle.update();
   const combined=armoryItem(outfit().outer)?.occupies.includes('head');
   const saved=!save||persist();
   status.textContent=!saved?'Changes could not be saved on this device.':combined?'Hood mantle replaces separate headwear.':'Outfit saved on this device.';
@@ -128,3 +130,4 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
 }
 if(typeof document!=='undefined'&&document.querySelector('.armory-page')){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-20-population-rate-6122').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});
+
