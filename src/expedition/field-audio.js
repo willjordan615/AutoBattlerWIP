@@ -18,6 +18,11 @@ const audioURLs={
  blocked:'../../assets/audio/extraction-blocked.ogg?v=field1',
  banked:'../../assets/audio/extraction-banked.ogg?v=field1'
 };
+// Source levels are measured from the shipped Ogg clips; gentler volume
+// curves retain audible ambience at the default 30% with bounded peak levels.
+const cueLevels={grass:.9,road:.9,wheat:1.0,stone:2.2,door:1.12,chest:.95,undead:1.05,discovery:1.8,danger:1.2,channel:.8,blocked:.75,banked:.8};
+export const fieldMix=(volume,{indoors=false,zoomed=true,tension=false,cue=null}={})=>
+ Math.sqrt(Math.max(0,Math.min(1,volume)))*(cue?(cueLevels[cue]??1)*(zoomed?1:.86):(indoors?.86:zoomed?1.25:1.0)*(tension?.86:1));
 const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function segmentDistance(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -84,7 +89,7 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
  function refresh(){
   const volume=prefs();
   if(!ctx||!enabled||hidden()||!volume){stop();return;}
-  ambientGain.gain.value=volume*(inside?.22:close?.65:.32)*(tense?.72:1);
+  ambientGain.gain.value=fieldMix(volume,{indoors:inside,zoomed:close,tension:tense});
   if(!ambient&&buffers.has('field')&&ctx.state==='running'){
    ambient=ctx.createBufferSource();ambient.buffer=buffers.get('field');ambient.loop=true;ambient.connect(ambientGain);ambient.start();
   }
@@ -107,7 +112,7 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
   end(activeCue);
   try{
    const source=ctx.createBufferSource();source.buffer=buffers.get(cue);
-   cueGain.gain.value=prefs()*(map?.72:1)*({grass:.85,road:.65,wheat:1,stone:1,door:1,chest:1,undead:.65}[cue]??1);
+   cueGain.gain.value=fieldMix(prefs(),{zoomed:!map,cue});
    source.connect(cueGain);activeCue=source;cueRank=rank;
    source.onended=()=>{if(activeCue===source){activeCue=null;cueRank=0;}try{source.disconnect();}catch{}};
    source.start();

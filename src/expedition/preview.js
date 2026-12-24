@@ -22,8 +22,8 @@ import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=mobile15g';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
-import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=field2';
-import {createOrderVoice} from './order-voice.js?v=voices1';
+import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=field3';
+import {createOrderVoice} from './order-voice.js?v=voices2';
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
@@ -237,10 +237,10 @@ function command(key,target){
  if(key==='Rally'&&point&&target.goal!=null){
   const request=rally.request(target.goal,point,performance.now());
   if(!send(key,{goal:target.goal,x:point.x,y:point.y,request}))rally.clear();
-  else voice.command(key,living(),watch);
+  else voice.command(key,living());
   draw();return;
  }
- if(send(key,{goal:target?.goal,x:point?.x,y:point?.y}))voice.command(key,living(),watch);
+ if(send(key,{goal:target?.goal,x:point?.x,y:point?.y}))voice.command(key,living());
 }
 function showMode(id,value){
  const button=$(id);
@@ -365,7 +365,7 @@ function receive(d,baseline=false){
  const observed=observeScene({d,units:battle.state.units,world,arena,country,bag,materials,team:living(),watch,discovery,enteredRooms,fieldCues,scene,gateView,now:performance.now(),baseline:first||baseline||document.hidden,close:!atMap(),finds});
  const {arrival,announcement,context,sound}=observed;searches=observed.searches;pressure=observed.pressure;
  if(announcement)notice.show(announcement.title,announcement.kind,announcement.rank,null,announcement.detail);
- const voiced=voice.observe({team:living(),watch,context,finds,baseline:first||baseline,done:d.done});
+ const voiced=voice.observe({team:living(),context,finds,baseline:first||baseline,done:d.done});
  if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);
@@ -398,7 +398,7 @@ function start(){
  installDial(canvas,dialContext,command,{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;draw();}}});
  canvas.addEventListener('pointerdown',bell.unlock);
  $('places').addEventListener('pointerdown',bell.unlock);
- document.addEventListener('pointerdown',fieldAudio.unlock,{passive:true});
+ document.addEventListener('pointerup',fieldAudio.unlock,{passive:true});
  document.addEventListener('keydown',fieldAudio.unlock,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){voice.stop();fieldCues.clear();scene.clear();}fieldAudio.visibility();});
  window.addEventListener('pagehide',()=>{fieldAudio.stop();voice.stop();});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
-import {fieldClips,fieldMaterials,fieldCueTracker,createFieldAudio} from '../src/expedition/field-audio.js';
+import {fieldClips,fieldMaterials,fieldCueTracker,createFieldAudio,fieldMix} from '../src/expedition/field-audio.js';
 
 const position=id=>({x:(id%10+.5)*400,y:(Math.floor(id/10)+.5)*400});
 const world={rooms:[{id:11,plan:{lot:11,doors:[{id:21,side:0}]}}],roads:[{kind:'road',ids:[32,33]}]};
@@ -58,4 +58,16 @@ test('thirteen original compact Ogg assets are explicitly served and bounded',()
   bytes+=statSync(url).size;
  }
  assert.ok(bytes<200000,bytes);
+});
+
+test('default ambience and quiet surfaces are audible on both map and live views; mute stays silent',()=>{
+ const v=.3;
+ assert.ok(fieldMix(v,{zoomed:true})>v*.65*3);
+ assert.ok(fieldMix(v,{zoomed:false})>v*.32*4);
+ assert.ok(fieldMix(v,{indoors:true})>v*.22*5);
+ for(const cue of ['grass','wheat','stone','door','chest','undead'])assert.ok(fieldMix(v,{cue})>v);
+ for(const cue of fieldClips)assert.equal(fieldMix(0,{cue}),0);
+ assert.equal(fieldMix(0),0);
+ assert.ok(fieldMix(v,{zoomed:false})<fieldMix(v,{zoomed:true}));
+ assert.ok(fieldMix(v,{indoors:true})<fieldMix(v,{zoomed:true}));
 });

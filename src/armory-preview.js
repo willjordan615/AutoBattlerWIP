@@ -1,4 +1,4 @@
-import {bindArmoryVoice} from './browser-armory-voice.js?v=voices1';
+import {bindArmoryVoice} from './browser-armory-voice.js?v=voices2';
 import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-20-population-rate-6122';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-20-population-rate-6122';

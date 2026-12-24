@@ -34,10 +34,10 @@ const explicit={Rally:'rally',Hold:'hold',Flee:'flee',Extract:'extract'};
 export function createOrderVoice({settings=loadSettings,now=()=>performance.now(),hidden=()=>!!globalThis.document?.hidden,
  roleFor=resolveVoiceStyle,makeMedia=url=>typeof Audio==='function'?new Audio(url):null}={}){
  const next={heavy:0,scout:0,female:0},lastKind=new Map();
- let active=null,last=-Infinity,lastContext=-Infinity,lastType=null;
- function stop(){if(active){active.pause();active=null;}}
- function clear(){stop();last=lastContext=-Infinity;lastKind.clear();lastType=null;}
- function play(type,event='rally',automatic=false){
+ let active=null,activeSpeaker=null,last=-Infinity,lastContext=-Infinity,lastSpeaker=null;
+ function stop(){if(active){active.pause();active=null;}activeSpeaker=null;}
+ function clear(){stop();last=lastContext=-Infinity;lastKind.clear();lastSpeaker=null;}
+ function play(type,event='rally',automatic=false,speaker=null){
   const prefs=settings(),time=now();
   if(hidden()||!prefs.soundEnabled||!prefs.interfaceVolume){stop();return false;}
   if(!type||time-last<1450||active&&!active.paused&&!active.ended)return false;
@@ -48,21 +48,34 @@ export function createOrderVoice({settings=loadSettings,now=()=>performance.now(
    const clip=makeMedia(new URL(path+'?v=voices1',import.meta.url).href);
    if(!clip)return false;
    clip.volume=Math.min(1,prefs.interfaceVolume/100*.85);clip.preload='auto';
-   active=clip;last=time;
+   active=clip;activeSpeaker=speaker;last=time;
    if(event==='rally')next[role]=(index+1)%list.length;
    if(automatic){lastContext=time;lastKind.set(event,time);}
-   clip.play()?.catch(()=>{if(active===clip)active=null;});
+   clip.play()?.catch(()=>{if(active===clip){active=null;activeSpeaker=null;}});
    return true;
-  }catch{active=null;return false;}
+  }catch{active=null;activeSpeaker=null;return false;}
  }
- const leader=(team,watch)=>team.find(u=>u.id===watch)??team[0];
- function command(key,team,watch){const event=explicit[key],lead=leader(team,watch);return !!event&&!!lead&&play(lead.type,event);}
- function observe({team,watch,context,finds,baseline,done}){
-  const lead=leader(team,watch),type=lead?.type??(context==='banked'?lastType:null);
-  if(lead)lastType=lead.type;
+ // The server snapshot defines the eligible roster. Never retain a departed
+ // speaker for the final banked cue; the nonverbal confirmation covers it.
+ function survivors(team){
+  const live=team.filter(u=>u.hp>0);
+  if(activeSpeaker!=null&&!live.some(u=>u.id===activeSpeaker))stop();
+  return live;
+ }
+ function respond(event,live,automatic=false){
+  const eligible=live.filter(u=>event==='rally'?rally[roleFor(u.type)]?.length:contextual[roleFor(u.type)]?.[event]);
+  if(!eligible.length)return false;
+  const index=eligible.findIndex(u=>u.id===lastSpeaker);
+  const fighter=eligible[(index+1)%eligible.length];
+  if(!play(fighter.type,event,automatic,fighter.id))return false;
+  lastSpeaker=fighter.id;return true;
+ }
+ function command(key,team){const live=survivors(team),event=explicit[key];return !!event&&respond(event,live);}
+ function observe({team,context,finds,baseline,done}){
+  const live=survivors(team);
   if(baseline||hidden())return false;
   const event=context??(finds.length?'loot':null);
-  return !!event&&(!done||event==='banked')&&play(type,event,true);
+  return !!event&&(!done||event==='banked')&&respond(event,live,true);
  }
  return {play,command,observe,stop,clear};
 }
