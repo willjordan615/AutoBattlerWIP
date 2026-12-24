@@ -61,7 +61,8 @@ export function choosePatrol(run,u,heroes){
  // A noise attracts existing nearby idle shamblers, never creates new ones.
  // Limit reconsideration and travel so a fight cannot pull the whole map.
  if((u.noiseAt??0)<=now){
-  const heard=[...run.noise.values()].filter(e=>distance(e,u)<=noiseRadius&&distance(e,u.patrolHome)<1200)
+  // Event bells have their own bounded recruitment queue.
+  const heard=[...run.noise.values()].filter(e=>e.kind!=='bell'&&distance(e,u)<=noiseRadius&&distance(e,u.patrolHome)<1200)
    .sort((a,b)=>distance(a,u)-distance(b,u)||b.time-a.time)[0];
   if(heard){
    const goal=shortGoal(run,u,heard);

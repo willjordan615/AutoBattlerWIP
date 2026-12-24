@@ -14,7 +14,7 @@ import {eventFrame,dusk} from "./extraction-events.js";
 
 function actor(u,seat){
  const {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition}=u;
- return {id,type,x,y,hp,maxHp,bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,eventKind:u.eventKind,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
+ return {id,type,x,y,hp,maxHp,bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,eventKind:u.eventKind,eventLabel:u.eventLabel,propSite:u.propSite,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
   owner:u.owner===seat?0:u.owner===1?1:2,range:u.chassis.mods.range,damage:u.chassis.mods.damage,speed:u.chassis.mods.speed};
 }
 const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
