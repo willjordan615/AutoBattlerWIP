@@ -24,7 +24,7 @@ export function paintedRoof(g,plan,image){
 }
 export function furnishing(g,c,progress,image){
  const empty=c.refillAt!=null;
- const index=c.slot?c.slot+3:empty||progress>.87?7:3;
+ const index=c.slot?c.slot+3:empty||progress>.24?7:3;
  const h=[0,0,0,3,3.6,3.3,3.9,3.6][index];
  g.fillStyle='#25172173';g.beginPath();g.ellipse(0,1.14,1.96,.53,0,0,Math.PI*2);g.fill();
  if(empty&&c.slot)g.globalAlpha*=.45;
@@ -34,3 +34,4 @@ export function furnishing(g,c,progress,image){
   g.fillStyle='#ffda76';g.fillRect(-1.9,1.6,3.8*progress,.35);
  }
 }
+

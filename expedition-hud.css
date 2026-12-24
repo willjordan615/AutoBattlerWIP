@@ -95,3 +95,14 @@ footer .status-row{display:block;padding:1px 5px 0;border-top:1px solid #cba46d4
 #dial [data-action=Recover]{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:17.31px;--icon-pos:-69.79px -49.05px;--icon-size:92.33px 92.33px}
 #dial [data-order=Flee]{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:18.21px;--icon-pos:-46.70px -48.51px;--icon-size:92.33px 92.33px}
 main[data-screen=expedition] footer :is(#reset,#undo,#helpToggle,#mapKeyToggle){background:#2d1d13;border-color:#765337;box-shadow:none;color:#e5cba0}
+
+footer #deployment{grid-template-columns:minmax(0,1fr)}
+footer #deployment[hidden],#more [hidden]{display:none}
+#more{width:min(90vw,340px);max-height:calc(100dvh - 24px);overflow:auto;background:var(--rail);border:2px solid #c69a60;border-radius:10px;color:#fff1cf;padding:12px}
+#more::backdrop{background:#10090599}
+#more h2{font-size:17px;margin:0 0 10px;color:#ffe0a4}
+#moreLandmark select,#more form button{width:100%;min-height:44px}
+#more .more-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#more .more-actions button{min-height:44px}
+#more #reset{color:#ffbb9c;border-color:#a86d50}
+#fieldNotice[data-kind=place]{background:#241a10b8;border:0;box-shadow:none;color:#fff1cd}

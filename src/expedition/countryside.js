@@ -76,7 +76,9 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   g.save();g.translate(x,y);
   if(p.plan){
    g.scale(1/scale,1/scale);
-   drawBuilding(g,p.plan,insideBuilding(p,actors,room),country.architecture,{layer:modularReady(country.architecture)?'ground':'all'});
+   const motion=country.doorMotion;
+   const swing=waterTime!=null&&motion?.room===p.site?{side:motion.side,progress:Math.max(0,Math.min(1,(waterTime*1000-motion.born)/650))}:null;
+   drawBuilding(g,p.plan,insideBuilding(p,actors,room),country.architecture,{layer:modularReady(country.architecture)?'ground':'all',swing});
    g.restore();continue;
   }
   if(storySceneReady(p.story?.scene)){g.restore();continue;}
@@ -102,7 +104,7 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
 
 function drawChest(g,{center,refillAt},progress){
  const empty=refillAt!=null;
- const lift=empty?1:Math.max(0,(progress-.65)/.35);
+ const lift=empty?1:Math.max(0,Math.min(1,progress/.32));
  const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
  const ink='#321909',gold=empty?'#ad7744':'#fac751';
  g.save();g.translate(center.x/scale,center.y/scale);
