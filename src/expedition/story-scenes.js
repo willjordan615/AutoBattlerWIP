@@ -5,6 +5,11 @@
 const part=(kit,items)=>items.map(p=>[kit,...p]);
 const mix=(...parts)=>parts.flat();
 export const storyScenes={
+ // Low-profile roadside debris: visibly nonblocking, unlike full solid lots.
+ 'trail-remnants':part('caravan',[[5,-4,0,5],[6,2,1,5],[7,5,-2,4]]),
+ 'trail-camp':part('camp',[[2,-4,0,5],[4,2,-1,5],[13,5,2,3]]),
+ 'trail-arms':part('garrison',[[6,-4,-1,4],[8,1,2,4],[9,5,-2,5]]),
+ 'trail-harvest':part('caravan',[[7,-5,-1,4],[13,1,2,4],[12,5,-1,4]]),
  'hay-delivery':mix(part('caravan',[[0,-4,-3,11],[8,5,-7,6],[12,5,2,5],[14,-5,4,6]]),part('harvest',[[6,3,0,4]])),
  'wrecked-horse-caravan':part('caravan',[[1,-4,-3,11],[2,4,0,9],[7,3,-5,5],[5,-5,2,4],[9,0,4,4],[6,0,-1,5]]),
  'wrecked-donkey-caravan':part('caravan',[[1,-4,-3,11],[3,4,1,9],[4,-5,1,4],[10,1,4,4],[11,5,-5,5],[13,0,-2,4]]),
@@ -70,3 +75,4 @@ export function selectStoryScene(kind,archetype,seed,id,nearWater=false){
  const a=Math.imul((seed^Math.imul(id,0x45d9f3b))>>>0,0x27d4eb2d)>>>0;
  return pool[((a^(a>>>16))>>>0)%pool.length];
 }
+

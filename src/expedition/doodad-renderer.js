@@ -1,5 +1,5 @@
 import {doodadCatalog} from './doodad-catalog.js?v=story-scenes1';
-import {storyScenes} from './story-scenes.js?v=story-scenes1';
+import {storyScenes} from './story-scenes.js?v=roadside1';
 
 // Ten small atlases are shared across all rotations and archetypes. No
 // individual prop URLs or simulation records. Old art survives failed loads.
@@ -73,3 +73,4 @@ export function doodadDepthItems(g,p,view,scale){
 export function doodadCacheStats(){
  return {atlases:[...images.values()].filter(ready).length,scenes:cache.size,sceneBytes:cache.size*128*128*4};
 }
+

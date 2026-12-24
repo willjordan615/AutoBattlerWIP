@@ -1,6 +1,6 @@
 import {profiles} from "./archetypes.js?v=land1";
 import {composeSettlements} from "./settlements.js?v=land1";
-import {buildRooms} from "./buildings.js?v=rooms1";
+import {buildRooms,addSettlementRooms} from "./buildings.js?v=settlements2";
 import {placeStories} from "./story-sites.js?v=land1";
 export const W=54,H=72;
 export const mapWidth=W*20,mapHeight=H*20;
@@ -126,6 +126,7 @@ export function generateWorld(seed,archetype='Riverlands'){
  buildRooms(world,W,open);
  world.fields=plantFields(world);
  placeStories(world,{W,H,open,randomStream,col,row});
+ addSettlementRooms(world,W,H,open);
  composeSettlements(world,{W,H,open,col,row});
  return world;
 }
@@ -190,3 +191,4 @@ function plantFields(w){
  }
  return fields;
 }
+

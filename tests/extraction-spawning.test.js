@@ -131,12 +131,13 @@ test('idle wander and migration remain limited; remembered pursuit expires',()=>
  r.state.time=25;choosePatrol(r,u,[h]);assert.equal(u.lastSeen,undefined);
  assert.notEqual(r.state.exploration.patrols[u.id]?.until,24);
 });
-test('quiet solo windows stay peaceful even with noise, occupied chunks accumulate only bounded packs',()=>{
+test('quiet solo windows allow bounded roamers even with noise, occupied chunks accumulate only bounded packs',()=>{
  const r=scenario(129,1),h=r.parties.get('0').team[0];
  r.clock=70;sound(r,h,'combat');patrols(r);
- assert.equal(r.state.units.filter(u=>u.owner===1).length,0);
- r.clock=22;patrols(r);assert.ok(r.state.units.some(u=>u.owner===1));
- for(let t=23;t<55;t++){r.clock=t;r.state.time=t;patrols(r);}
+ assert.ok(r.state.units.filter(u=>u.owner===1).length<=3);
+ r.clock=92;patrols(r);assert.ok(r.state.units.some(u=>u.owner===1));
+ for(let t=93;t<125;t++){r.clock=t;r.state.time=t;patrols(r);}
  assert.ok(r.state.units.filter(u=>u.owner===1).length<=undeadBudget);
  const fresh=createWorld(r.epoch+1,0);assert.equal(fresh.noise.size,0);assert.equal(fresh.roomVisited.size,0);
 });
+

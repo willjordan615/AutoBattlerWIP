@@ -1,4 +1,4 @@
-import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=story-scenes1';
+import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=roadside1';
 import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
@@ -13,7 +13,7 @@ import {paintTerrain} from './terrain-art.js?v=story-scenes1';
 import {W,mapWidth} from './world.js?v=land1';
 
 import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
-import {storyArtwork} from './story-art.js?v=story-scenes1';
+import {storyArtwork} from './story-art.js?v=roadside1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=mobile15d";
 
 export function prepareCountry(w,art,base,landscapeArt=null){
@@ -23,6 +23,7 @@ export function prepareCountry(w,art,base,landscapeArt=null){
  const g=base.getContext('2d');g.scale(density,density);paintTerrain(g,w,{detail:true,fine:false,art:landscapeArt,bridgeForeground:false});
  const artwork=storyArtwork(w);
  const scenery=w.props.filter(p=>!p.settlement||p.settlement==='orchard').map(p=>({id:p.id,x:X(p.id),y:Y(p.id)+6,sprite:p.settlement==='orchard'?0:p.sprite,story:artwork.props.get(p.id),size:p.size*12,variant:treeVariant(w.seed,p.id,p.settlement==='orchard'?0:p.sprite)}));
+ for(const t of artwork.trails)scenery.push({id:t.id,x:X(t.id),y:Y(t.id)+4,story:{scene:t.scene},decorative:true});
  for(const s of [...w.sites,...w.cottages]){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
@@ -83,7 +84,7 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
    drawBuilding(g,p.plan,insideBuilding(p,actors,room),country.architecture,{layer:modularReady(country.architecture)?'ground':'all',swing});
    g.restore();continue;
   }
-  if(storySceneReady(p.story?.scene)){g.restore();continue;}
+  if(p.decorative||storySceneReady(p.story?.scene)){g.restore();continue;}
   if(p.story&&drawStoryProp(g,p.story.kind,0,0,size,p.story.art)){g.restore();continue;}
   if(p.ruin){if(!constructionReady(country.architecture?.construction))drawRuin(g,0,0,size);g.restore();continue;}
   if(actors.some(a=>a.y<y&&y-a.y<size&&Math.abs(a.x-x)<size*.55)){
@@ -136,3 +137,4 @@ function drawChest(g,{center,refillAt},progress){
  }
  g.restore();
 }
+

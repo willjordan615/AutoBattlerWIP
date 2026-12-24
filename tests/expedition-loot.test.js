@@ -16,7 +16,7 @@ function setup(room){
 test('every room supports a timed search with personal gear and shared value',()=>{
  const bag=pack(w);
  assert.deepEqual(bag,pack(generateWorld(617)));
- for(const room of w.rooms){
+ for(const room of w.rooms.filter(r=>!r.secondary)){
   const b=setup(room),before=b.team.map(stats);
   assert.equal(collect(bag,b,room),undefined);
   assert.equal(bag.search,null);
@@ -153,3 +153,4 @@ test('reserve potion targets only the lowest health fraction, then rechecks afte
  c.hp=0;updatePotions(bag,b);
  assert.equal(bag.patient,a);assert.equal(bag.potions,0);
 });
+

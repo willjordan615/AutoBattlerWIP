@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateWorld,open,W,H,col,row} from '../src/expedition/world.js';
 import {landscape} from '../src/expedition/travel.js';
 import {prepareCountry} from '../src/expedition/countryside.js';
+import {storyArtwork} from '../src/expedition/story-art.js';
 import {paintRoads} from '../src/expedition/settlement-art.js';
 
 test('500 seeded settlement networks link actual doors and crossings without cutting cover or solid lots',()=>{
@@ -48,6 +49,7 @@ test('settlement dressing preserves authoritative landscape and bounded overview
  const country=prepareCountry(w,{},base);
  assert.deepEqual([base.width,base.height],[720,960]);
  const low=w.props.filter(p=>p.settlement&&p.settlement!=='orchard');
- assert.equal(country.scenery.length,w.props.length-low.length+w.sites.length+w.cottages.length);
+ assert.equal(country.scenery.length,w.props.length-low.length+w.sites.length+w.cottages.length+storyArtwork(w).trails.length);
  assert.deepEqual(generateWorld(128),w);
 });
+

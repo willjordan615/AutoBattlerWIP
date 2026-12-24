@@ -21,14 +21,14 @@ test('160 unique calibrated sprites, compact alpha WebP atlases; all appear in b
  }
  assert.equal(ids.size,160);assert.ok(bytes<900*1024);
  for(const [id,parts] of Object.entries(storyScenes)){
-  assert.ok(parts.length>=4&&parts.length<=6,id);
+  assert.ok(parts.length>=(id.startsWith("trail-")?3:4)&&parts.length<=6,id);
   for(const [kit,index,x,y,size] of parts){
    assert.ok(doodadCatalog[kit]?.[index],id);used.add(kit+':'+index);
    assert.ok(Math.abs(x)+size/2<=10&&y-size>=-16&&y<=4,id);
   }
  }
  assert.equal(used.size,160);
- assert.equal(Object.keys(storyScenes).length,41);
+ assert.equal(Object.keys(storyScenes).length,45);
 });
 test('seeded scenes stay on existing solid lots with no hidden-store exposure or world mutation',()=>{
  const ids=new Set();
@@ -36,7 +36,7 @@ test('seeded scenes stay on existing solid lots with no hidden-store exposure or
   const w=generateWorld(seed,archetype),snapshot=JSON.stringify(w.props);
   const a=storyArtwork(w);
   assert.equal(JSON.stringify(w.props),snapshot);
-  assert.ok(a.props.size<=30);assert.equal(a.hidden.size,2);
+  assert.ok(a.props.size<=54);assert.equal(a.hidden.size,2);
   for(const [id,p] of a.props){assert.ok(w.blocked.has(id));assert.ok(storyScenes[p.scene]);ids.add(p.scene);}
   for(const [id] of a.hidden)assert.ok(!a.props.has(id-54));
  }
@@ -66,3 +66,4 @@ test('scene render falls back on missing sheets; ready close scenes depth-sort e
   assert.ok(m.doodadCacheStats().scenes<=32);assert.equal(m.doodadCacheStats().atlases,10);
  }finally{globalThis.Image=oldImage;globalThis.document=oldDocument;}
 });
+

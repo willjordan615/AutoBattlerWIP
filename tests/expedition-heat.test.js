@@ -11,7 +11,7 @@ test('two seeded sources rotate through every room and add treasure only once pe
  for(let seed=0;seed<30;seed++){
   const w=generateWorld(seed),bag=pack(w),cycle=heatCycle(w);
   assert.deepEqual(bag.cycle,cycle);
-  assert.equal(new Set(cycle.map(p=>p.id)).size,w.rooms.length);
+  assert.equal(new Set(cycle.map(p=>p.id)).size,w.rooms.filter(r=>!r.secondary).length);
   for(let i=0;i<2*cycle.length;i++){
    const time=i*shiftSeconds,active=sources(cycle,time);
    assert.equal(sources(cycle,time+shiftSeconds)[0],active[1]);
@@ -82,3 +82,4 @@ test('gold chest refill takes 90 seconds',()=>{
  assert.equal(restock(bag,w,90)[0].id,gold.id);
  assert.equal(bag.caches.get(gold.id).items.at(-1).value,50);
 });
+

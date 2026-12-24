@@ -31,12 +31,12 @@ function shortGoal(run,u,target,max=420){
  }
  return null;
 }
-export function startPatrol(run,u,anchor){
+export function startPatrol(run,u,anchor,patrolGoal=null){
  const paths=run.state.exploration.patrols;
  // A wave walks toward the vicinity where it originated, then wanders.
  // This is a fixed waypoint, never a hidden live player tracking order.
  const bearing=run.random()*Math.PI*2;
- const vicinity=offset(anchor,bearing,160+run.random()*180);
+ const vicinity=patrolGoal??offset(anchor,bearing,160+run.random()*180);
  const goal=u.patrolExit??shortGoal(run,u,vicinity,440);
  if(goal)paths[u.id]=goal;
 }
@@ -91,3 +91,4 @@ export function choosePatrol(run,u,heroes){
  }
  delete paths[u.id];
 }
+
