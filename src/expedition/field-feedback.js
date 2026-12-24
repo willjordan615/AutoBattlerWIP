@@ -1,0 +1,64 @@
+// All positions are already projected from own orders, public map landmarks
+// or the current visibility-filtered contact frame. No live hidden actor data.
+export function rallyFeedback(){
+ let pending=null,serial=0;
+ return {
+  request(goal,point,now,stamp=Date.now()){
+   serial=Math.max(serial+1,stamp);pending={goal,point,request:serial,until:now+1800};
+   return serial;
+  },
+  receive(receipt,baseline){if(baseline||receipt===pending?.request)pending=null;},
+  current(now){if(pending&&now>=pending.until)pending=null;return pending;},
+  clear(){pending=null;}
+ };
+}
+export function nearbyAction({room,team,drops,sites,doors,position,forced}){
+ if(room)return {label:'Leave',site:room};
+ const closest=(items,points,limit)=>{
+  let best=null,min=limit;
+  for(const item of items)for(const p of points(item))for(const u of team){
+   const d=Math.hypot(p.x-u.x,p.y-u.y);
+   if(d<min){best=item;min=d;}
+  }
+  return best;
+ };
+ const drop=!forced&&closest(drops,d=>[d],480);
+ if(drop)return {label:'Recover',drop};
+ const site=closest(sites,s=>doors(s).map(position),245);
+ return site?{label:site.outdoor?'Loot':'Enter',site}:null;
+}
+export function discoveries(){
+ const visited=new Set();
+ return {
+  visited,
+  update(sites,team,position,canSee){
+   let first=null;
+   for(const site of sites){
+    if(visited.has(site.id))continue;
+    const p=position(site);
+    if(team.some(u=>Math.hypot(u.x-p.x,u.y-p.y)<650&&canSee(u,p))){
+     visited.add(site.id);first??=site;
+    }
+   }
+   return first;
+  },
+  clear(){visited.clear();}
+ };
+}
+// Brief local plaque, independent of server status and the frame scheduler.
+export function noticeController(element){
+ let timer,priority=-1;
+ const text=element.querySelector('span'),icon=element.querySelector('i');
+ return {
+  show(label,kind,rank=0,cell=null){
+   if(!element.hidden&&rank<priority)return;
+   clearTimeout(timer);priority=rank;
+   element.dataset.kind=kind;
+   icon.hidden=cell==null;
+   if(cell!=null)icon.style.backgroundPosition=(cell%6)*20+'% '+Math.floor(cell/6)*100/3+'%';
+   text.textContent=label;element.hidden=false;
+   timer=setTimeout(()=>{element.hidden=true;priority=-1;},2400);
+  },
+  clear(){clearTimeout(timer);element.hidden=true;priority=-1;}
+ };
+}

@@ -106,7 +106,10 @@ export function command(p,c){
   p.message='Recovering relics.';
  }else if(['Queue','Rally'].includes(c.action)&&valid(w,c.goal)){
   p.queue=[];move(p,'Rally',c.goal,point);
-  if(c.action==='Rally'&&point)p.order.direct=true;
+  if(c.action==='Rally'&&point){
+   p.order.direct=true;
+   if(Number.isSafeInteger(c.request)&&c.request>=0)p.rallyReceipt=c.request;
+  }
  }
 }
 export function prepare(p){
