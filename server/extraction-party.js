@@ -1,3 +1,4 @@
+import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
 import {casualties,exitTick,finishRun} from './extraction-exit.js';
 import {diplomacy} from './extraction-diplomacy.js';
@@ -25,11 +26,11 @@ function approach(p,site){
 const stance=s=>['Defensive','Normal','Aggressive'].includes(s);
 function stop(p){
  for(const u of p.team)delete u.pursuit;
- p.risk.channels.clear();cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;
+ p.risk.channels.clear();cancelSweep(p.bag);p.room=null;p.order=null;p.drop=null;p.autoDrop=false;p.autoRoom=false;
  assignPoint(p,null);
 }
 function move(p,mode,goal,point){
- stop(p);directive(p,mode);
+ stop(p);directive(p,mode);p.autoAt=p.state.time+4;
  if(mode==='Hold'){
   for(const u of p.team)p.state.exploration.goals[u.id]={x:u.x,y:u.y};
  }else{
@@ -45,9 +46,9 @@ function move(p,mode,goal,point){
  p.message=mode==='Extract'?'Extracting independently at Crown Gate.':mode+' ordered.';
 }
 const discoverable=(p,s)=>advertised(s)||spotted(p.arena,p.team,p.bag.caches.get(s.id).center);
-function enter(p,room){
+function enter(p,room,automatic=false){
  if(!room||!discoverable(p,room)||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
- stop(p);p.room=room;directive(p,'Loot');assignPoint(p,searchLot(room,W));
+ stop(p);p.room=room;p.autoRoom=automatic;p.autoAt=p.state.time+2;directive(p,'Loot');assignPoint(p,searchLot(room,W));
  p.message='Searching '+room.name;
 }
 export function command(p,c){
@@ -97,7 +98,7 @@ export function command(p,c){
   if(!site||!discoverable(p,site)||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
   if(p.team.some(u=>nearDoor(u,site)))enter(p,site);
-  else move(p,'Rally',approach(p,site));
+  else move(p,'Investigate',approach(p,site));
  }else if(c.action==='Recover'&&point){
   const drop=p.bag.drops.find(d=>distance(d,point)<5);
   if(!drop||p.order?.extract||p.directive==='Flee')return;
@@ -129,8 +130,13 @@ export function resolveParty(p,dead){
   if(!p.team.length){finishRun(p,p.risk.dead?'partial':'extracted');stop(p);return;}
  }
  if(p.directive==='Extract')return;
- if(p.drop&&!bag.drops.includes(p.drop)){p.drop=null;move(p,'Hold');}
+ if(p.drop&&!bag.drops.includes(p.drop)){const resume=p.autoDrop;p.drop=null;move(p,'Hold');if(resume){stop(p);directive(p,'Rally');p.autoAt=p.state.time+2;}}
+ if(p.autoDrop&&p.state.time>=(p.autoAt??Infinity)){stop(p);directive(p,'Rally');}
  if(p.room){
+  if(p.autoRoom&&p.state.time>=p.autoAt){
+   p.autoAt=p.state.time+2;const threats=visibleThreats(p);
+   if(overwhelming(p,threats)){const goal=escapePoint(p,world,p.team[0],threats);if(valid(world,goal)){move(p,'Avoid',goal);p.order.auto=true;p.order.started=p.state.time;p.message='Abandoning unsafe search.';return;}}
+  }
   const finds=sweep(bag,p,p.room);
   if(finds.length)p.message='Found '+finds.length+' items in '+p.room.name;
   if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',approach(p,p.room));
@@ -142,16 +148,43 @@ export function resolveParty(p,dead){
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
    const site=searchSites(world).find(r=>entrances(r).includes(p.order.goal));
-   if(site&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site);return;}
+   if(site&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site,!!p.order.auto);return;}
   }
-  if(p.directive!=='Rally'){move(p,'Hold');return;}
-  p.order=null;p.message='At rally point.';
+  const auto=p.order.auto;remember(p,p.order.goal);
+  if(p.directive!=='Rally'){if(!auto&&p.directive!=='Investigate'){move(p,'Hold');return;}stop(p);directive(p,'Rally');}
+  p.order=null;p.autoAt=p.state.time+(auto?1.5:4);p.message='At rally point.';
  }
- if(p.directive!=='Rally'||p.drop||p.order?.direct||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
- const room=searchSites(world).find(r=>discoverable(p,r)&&stocked(bag.caches.get(r.id))&&
-  p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&nearDoor(u,r)));
- if(room){
-  if(p.order&&!entrances(room).includes(p.order.goal))p.queue.unshift(p.order);
-  enter(p,room);
+ // Autonomous intentions have a bounded deliberation cadence. Standing
+ // orders, queued waypoints, explicit rallies, searches and extraction win.
+ const now=p.state.time;
+ if(now<(p.autoAt??(p.autoAt=now+3))||p.drop||p.queue.length)return;
+ if(p.order){
+  if(!p.order.auto)return;
+  if(p.directive!=='Avoid'){
+   const threats=visibleThreats(p);
+   if(overwhelming(p,threats)){const goal=escapePoint(p,world,p.team[0],threats);if(valid(world,goal)){move(p,'Avoid',goal);p.order.auto=true;p.order.started=now;p.message='Avoiding undead or hostile patrol.';return;}}
+  }
+  if(now-(p.order.started??now)<22){p.autoAt=now+2;return;}
+  remember(p,p.order.goal);stop(p);directive(p,'Rally');
  }
+ if(p.directive!=='Rally')return;
+ p.autoAt=now+2;
+ const choice=idleChoice(p);
+ if(!choice)return;
+ if(choice.kind==='avoid'){
+  const goal=escapePoint(p,world,p.team[0],choice.threats);
+  if(!valid(world,goal))return;
+  move(p,'Avoid',goal);p.message='Avoiding hostile patrol.';
+ }else if(choice.kind==='recover'){
+  command(p,{action:'Recover',x:choice.drop.x,y:choice.drop.y});
+  p.autoDrop=!!p.drop;p.autoAt=now+22;return;
+ }else if(choice.kind==='search'){
+  if(p.team.some(u=>nearDoor(u,choice.site))){enter(p,choice.site,true);return;}
+  move(p,'Investigate',choice.goal);p.message='Investigating '+choice.site.name+'.';
+ }else if(choice.kind==='regroup'){
+  move(p,'Regroup',choice.goal);p.message='Regrouping scattered fighters.';
+ }else{
+  move(p,'Rally',choice.goal);p.message='Exploring nearby terrain.';
+ }
+ if(p.order){p.order.auto=true;p.order.started=now;}
 }

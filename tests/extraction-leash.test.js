@@ -14,6 +14,8 @@ function setup(stance='Normal'){
  const [u]=p.team,[v]=b.team;
  const home={x:u.x,y:u.y};
  r.lastSecond=0;
+ // Isolate combat pursuit from the new idle objective policy.
+ p.autoAt=b.autoAt=Infinity;
  function place(d){
   v.x=home.x;v.y=home.y+d;
   command(b,{action:'Hold'});
@@ -71,3 +73,4 @@ test('an interrupted march resumes its original route once the enemy leaves',()=
  assert.ok(u.y>home.y+120);
  assert.equal(p.order.goal,goal+3*W);
 });
+

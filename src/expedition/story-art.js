@@ -1,5 +1,5 @@
 import {selectStoryScene} from './story-scenes.js?v=story-scenes1';
-import {W} from './world.js?v=land1';
+import {W,H,open} from './world.js?v=land1';
 // Presentation-only choices on existing solid lots. No rewards, navigation or
 // simulation RNG are added; both tactical and live view use the same mapping.
 const variants={
@@ -30,7 +30,7 @@ export function storyArtwork(w){
   if(p.story==='hidden'){hidden.set(p.id+width,art);continue;}
   props.set(p.id,{kind:p.story,art,scene:selectStoryScene(p.story,w.archetype,w.seed,p.id)});
  }
- // Up to twelve additional quiet vignettes replace ordinary solid scenery.
+ // Up to thirty-six additional quiet vignettes replace ordinary solid scenery.
  // Prefer non-woodland lots, preserve settlement art and spread the finds.
  const candidates=w.props.filter(p=>!p.story&&!p.settlement&&w.blocked.has(p.id)&&
   [...w.sites,...w.cottages].every(s=>distance(s.id,p.id)>3))
@@ -43,7 +43,27 @@ export function storyArtwork(w){
   const choices=nearWater?[18,18,...pool]:pool;
   props.set(p.id,{kind:'quiet',art:choose(choices,w.seed^0x279,p.id),scene:selectStoryScene('quiet',w.archetype,w.seed,p.id,Math.abs(p.id%width-w.river[y])<=3)});
   used.push(p.id);
-  if(++count===12)break;
+  if(++count===36)break;
  }
- const result={props,hidden};artwork.set(w,result);return result;
+ // Dress open ground beside established routes, with an independent seed.
+ // Low-profile debris is decorative only; never alter navigation or wheat.
+ const road=new Set((w.roads??[]).flatMap(r=>r.ids)),fields=new Set(w.fields.flatMap(f=>f.patches.map(p=>p.id)));
+ const occupied=new Set([...w.sites,...w.cottages,...w.stashes].map(s=>s.id));
+ const trials=[];
+ for(let id=0;id<W*H;id++){
+  const x=id%W,y=Math.floor(id/W);
+  if(x<2||x>=W-2||y<2||y>=H-2||!open(w,id)||road.has(id)||fields.has(id)||occupied.has(id)||w.bridges.has(y))continue;
+  const near=[id-1,id+1,id-W,id+W,id-W-1,id-W+1,id+W-1,id+W+1].some(n=>road.has(n));
+  trials.push({id,near,rank:hash(w.seed^0x524f,id)});
+ }
+ trials.sort((a,b)=>Number(b.near)-Number(a.near)||a.rank-b.rank);
+ const trails=[],picked=new Set(),pool=['trail-remnants','trail-camp','trail-arms','trail-harvest'];
+ for(const {id,near} of trials){
+  if(used.some(v=>distance(v,id)<1.5)||[...picked].some(v=>distance(v,id)<2.1)||[...occupied].some(v=>distance(v,id)<1.5))continue;
+  if(!near&&trails.length>=80)break;
+  trails.push({id,scene:pool[hash(w.seed^0x746c,id)%pool.length],near});
+  picked.add(id);if(trails.length>=96)break;
+ }
+ const result={props,hidden,trails};artwork.set(w,result);return result;
 }
+

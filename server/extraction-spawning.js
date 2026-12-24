@@ -94,3 +94,27 @@ export function findPack(run,anchor,count,heroes,zombies,hot){
  for(const r of run.roomLots.values())if(distance(anchor,r.center)<1350&&offer(r.center,Math.PI/2,3))return best;
  return best;
 }
+
+
+// Seed one broad patrol corridor, placing ranks of at most five. Every
+// individual still uses the standard hidden-spawn classifier.
+export function findLargePatrol(run,anchor,count,heroes,zombies,hot){
+ let best=[],bestGoal=null;
+ for(let attempt=0;attempt<5;attempt++){
+  const points=[],bearing=run.random()*Math.PI*2;
+  const center=offset(anchor,bearing,sightRadius+clearance+280);
+  const goal=offset(anchor,bearing+Math.PI/4,450);
+  for(let row=0;row<4&&points.length<count;row++){
+   for(let rank=0;rank<5&&points.length<count;rank++){
+    const p=offset(offset(center,bearing,row*70),bearing+Math.PI/2,(rank-2)*70);
+    const safe=classifySpawn(run,p,heroes,[...zombies,...points]);
+    if(safe&&safe.tier===0)points.push({...p,...safe});
+   }
+  }
+  if(points.length>best.length){best=points;bestGoal=goal;}
+  if(best.length===count)break;
+ }
+ if(best.length<Math.min(6,count))return findPack(run,anchor,Math.min(count,3),heroes,zombies,hot);
+ best.patrolGoal=bestGoal;
+ return best;
+}

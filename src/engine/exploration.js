@@ -160,7 +160,7 @@ function travelSpeed(state,u,goal,speed){
   lead=Math.max(lead,distance(a,dest)-remaining);
  }
  // Ease off progressively. Keep moving even on opposite sides of a wall.
- return Math.min(speed,slowest*(group?1:.8)* Math.max(.12,1-Math.max(0,lead-24)/120));
+ return (group?.pace??1)*Math.min(speed,slowest*(group?1:.8)* Math.max(.12,1-Math.max(0,lead-24)/120));
 }
 export function exploreWithoutTarget(state,u,st,dt){
  if(!state.exploration)return;
@@ -180,5 +180,6 @@ export function exploreWithoutTarget(state,u,st,dt){
  }
  if(goal&&!u.attack)moveTowardGoal(state,u,goal,travelSpeed(state,u,goal,st.speed),dt);
 }
+
 
 

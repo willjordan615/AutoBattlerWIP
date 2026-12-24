@@ -22,7 +22,7 @@ test('expanded rotations preserve all entrances, bridge decks and nine hotspot t
   const w=generateWorld(seed);
   assert.equal(w.sites.filter(s=>s.kind==='start').length,5);
   assert.equal(w.sites.filter(s=>s.kind==='ruin').length,2);
-  assert.equal(w.rooms.length,9);
+  assert.equal(w.rooms.filter(r=>!r.secondary).length,9);
   const cycle=heatCycle(w);
   assert.equal(new Set(w.rooms.map((_,i)=>sources(cycle,i*shiftSeconds)[0].id)).size,9);
   for(const s of [...w.sites,...w.cottages])assert.ok(open(w,s.id));
@@ -68,3 +68,4 @@ test('touch projection reaches the five posts and far corner in both orientation
   assert.deepEqual([Math.floor(p.x/20),Math.floor(p.y/20)],[col(last),row(last)]);
  }
 });
+

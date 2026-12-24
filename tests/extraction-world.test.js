@@ -49,15 +49,14 @@ test('nearby parties share one fight, positions and casualties',()=>{
  const one=snapshot(r,a),two=snapshot(r,b);
  assert.deepEqual(one.units.map(u=>[u.id,u.hp]),two.units.map(u=>[u.id,u.hp]));
 });
-test('empty and quiet chunks do not spawn; active players draw packs',()=>{
+test('unoccupied chunks do not spawn; quiet windows permit bounded wandering patrols',()=>{
  const {r,a}=setup();leave(r,'two');
  advance(r,7);
- assert.equal(r.state.units.length,3);
+ assert.ok(r.state.units.filter(u=>u.owner===1).length<=3);
  advance(r,22);
  assert.ok(r.state.units.some(u=>u.owner===1));
- const n=r.state.units.length;
  advance(r,70);
- assert.equal(r.state.units.length,n);
+ assert.ok(r.state.units.filter(u=>u.owner===1).length<=36);
  leave(r,'one');advance(r,120);assert.equal(r.state.units.length,0);
 });
 
@@ -121,3 +120,4 @@ test('watch post warnings follow live players and ignore undead',()=>{
  for(const u of a.team)u.x+=1000;
  assert.deepEqual(snapshot(r).occupied,[]);
 });
+

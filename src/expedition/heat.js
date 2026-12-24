@@ -10,7 +10,7 @@ export function shiftClock(time){
 export const radius=8*20*scale;
 export function heatCycle(world){
  const rand=randomStream(world.seed^0x1af67c);
- const remaining=world.rooms.map(room=>deploy(room.id)),cycle=[];
+ const remaining=world.rooms.filter(room=>!room.secondary).map(room=>deploy(room.id)),cycle=[];
  while(remaining.length){
   const prev=cycle.at(-1);
   const distant=remaining.filter(p=>!prev||Math.hypot(p.x-prev.x,p.y-prev.y)>=radius);
@@ -38,3 +38,4 @@ export function heatAt(active,point){
  }
  return heat;
 }
+

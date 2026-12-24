@@ -16,7 +16,7 @@ function setup(id,types){
 test('idle parties navigate to all four containers per room and split the work',()=>{
  for(const types of [['bruiser'],['rogue','bruiser','ranged']]){
   const bag=pack(w);
-  for(const room of w.rooms){
+  for(const room of w.rooms.filter(r=>!r.secondary)){
    const b=setup(room.plan.doors[0].id,types),main=bag.caches.get(room.id);
    assignPoint(b,room.id-W);
    const expected=containers(main).flatMap(c=>c.items);
@@ -82,3 +82,4 @@ test('abandoning a search clears progress and never awards unfinished loot',()=>
  assert(!job.search&&!job.worker&&job.items.length);
  assert.equal(bag.value,0);
 });
+

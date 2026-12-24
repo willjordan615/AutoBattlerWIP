@@ -73,3 +73,4 @@ export function doodadDepthItems(g,p,view,scale){
 export function doodadCacheStats(){
  return {atlases:[...images.values()].filter(ready).length,scenes:cache.size,sceneBytes:cache.size*128*128*4};
 }
+

@@ -10,6 +10,7 @@ import {createMenuEncounter} from '../src/browser/menu-encounter.js';
 import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
+import {marchPace} from './extraction-autonomy.js';
 import {patrols} from './extraction-pressure.js';
 import {roomLots} from './extraction-spawning.js';
 import {combatNoise} from './extraction-presence.js';
@@ -87,7 +88,7 @@ export function advance(r,clock,dt=STEP){
  for(const p of active){
   prepare(p);
   const {march}=p.state.exploration;
-  if(march&&["Rally","Regroup","Investigate"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team});
+  if(march&&["Rally","Regroup","Investigate"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team,pace:marchPace(p)});
   Object.assign(s.exploration.goals,p.state.exploration.goals);
   prepareLeash(p,s.exploration.goals);
  }
@@ -112,3 +113,4 @@ export function advance(r,clock,dt=STEP){
  s.events.length=0;s.eliminations.length=0;
  return dead;
 }
+

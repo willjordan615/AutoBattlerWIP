@@ -77,3 +77,4 @@ export function fillPlaces(select,world){
  for(const s of world.stashes.filter(advertised))select.add(new Option(s.name+' · scavenging',String(s.id)));
  world.fields.forEach((f,i)=>select.add(new Option('Wheat field '+(i+1),String(f.id))));
 }
+

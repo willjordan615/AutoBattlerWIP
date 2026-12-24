@@ -30,7 +30,7 @@ export function pack(world){
  const rand=randomStream(world.seed^0x10ad),names=shuffled(relics,rand);
  const caches=new Map(),cycle=heatCycle(world),active=sources(cycle,0);
  // Seed initial gear toward the two hot rooms, with two finds elsewhere.
- const order=shuffled(world.rooms,rand).sort((a,b)=>heatAt(active,deploy(b.id))-heatAt(active,deploy(a.id)));
+ const order=shuffled(world.rooms.filter(r=>!r.secondary),rand).sort((a,b)=>heatAt(active,deploy(b.id))-heatAt(active,deploy(a.id)));
  const gear=shuffled(extras,rand);
  order.forEach((room,i)=>{
   const items=[{kind:'relic',name:names[i],value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
@@ -40,6 +40,12 @@ export function pack(world){
   furnish(main,room,world.seed);
   caches.set(room.id,main);
  });
+ for(const room of world.rooms.filter(r=>r.secondary)){
+  const main={center:deploy(room.id-W),items:[],cycle:0,refillAt:null};
+  furnish(main,room,world.seed);
+  main.side=main.side.slice(0,1); // one shelf and one modest chest, no gear or Crown
+  caches.set(room.id,main);
+ }
  for(const site of world.stashes??[]){
   const center=deploy(site.id);center.y-=110;
   const cache={center,items:[],cycle:0,slot:0,type:'Chest',side:[],refillAt:null};
@@ -57,7 +63,7 @@ export function restock(bag,world,time,occupied){
  const ready=[],active=sources(bag.cycle,time);
  for(const room of searchSites(world)){
   const cache=bag.caches.get(room.id);
-  const heat=room.outdoor?0:heatAt(active,deploy(room.id));
+  const heat=room.outdoor||room.secondary?0:heatAt(active,deploy(room.id));
   if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
   if(cache.refillAt!=null){
    // An incoming hotspot can bring a refill forward, never postpone it.
@@ -65,8 +71,8 @@ export function restock(bag,world,time,occupied){
    if(time<cache.refillAt||(occupied instanceof Set?occupied.has(room.id):room.id===occupied))continue;
    const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
    const name=relics[Math.floor(rand()*relics.length)];
-   cache.items=room.outdoor?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
-   if(!room.outdoor&&rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
+   cache.items=room.outdoor||room.secondary?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
+   if(!room.outdoor&&!room.secondary&&rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
    fillSmall(cache,bag.seed);
    cache.refillAt=null;
    if(!ready.includes(room))ready.push(room);
@@ -162,3 +168,4 @@ export function balance(storage){
   return Number.isSafeInteger(n)&&n>=0?n:0;
  }catch{return null;}
 }
+

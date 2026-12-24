@@ -1,5 +1,5 @@
 import {distance} from '../src/simulation.js';
-import {findPack,markVisited} from './extraction-spawning.js';
+import {findPack,findLargePatrol,markVisited,offset} from './extraction-spawning.js';
 import {choosePatrol,recentNoise,startPatrol} from './extraction-presence.js';
 import {heatAt,sources} from '../src/expedition/heat.js';
 
@@ -28,6 +28,16 @@ export function wave(n,time,heat=0){
  return {interval:Math.max(5,16-3*(n-1)-4*heat),size:Math.min(6,n+1+Math.round(heat*2)),cap:Math.min(24,5*n+2)};
 }
 export const undeadBudget=36;
+// Ambient encounters are separate from the wave signal. Keep a quiet minimum
+// with one to three roamers; occasionally a large coherent patrol forms.
+// No additional global budget: crowded regions reserve slots for other squads.
+export function wanderingPlan(n,clock,seed,key,free,nearby){
+ const phase=clock%90,epoch=Math.floor(clock/90);
+ const hash=(Math.imul((seed^key^Math.imul(epoch+1,0x45d9f3b))>>>0,0x9e3779b1)>>>0);
+ const large=epoch>0&&phase>=65&&phase<82&&hash%4===0&&free>=12&&nearby<=3;
+ if(large)return {size:Math.min(20,free),cap:20,interval:45,large:true};
+ return {size:Math.min(3,Math.max(1,n+1)),cap:Math.min(8,Math.max(3,2*n+1)),interval:9,large:false};
+}
 export function patrols(run){
  const {state,random,factory,clock,cooldown}=run;
  const heroes=state.units.filter(u=>u.owner!==1&&u.hp>0);
@@ -48,12 +58,18 @@ export function patrols(run){
   const [key,group]=cells[(first+i)%cells.length];
   if(zombies.length>=undeadBudget||clock<(cooldown.get(key)??0))continue;
   const anchor=group[Math.floor(random()*group.length)];
-  const w=wave(group.length,clock,heatAt(hot,anchor));
-  if(!w||group.every(u=>u.nextPack>clock))continue;
   const nearby=zombies.filter(u=>distance(u,anchor)<1500).length;
-  const count=Math.min(w.size,w.cap-nearby,undeadBudget-zombies.length);
+  const free=undeadBudget-zombies.length;
+  const ambient=wanderingPlan(group.length,clock,run.seed,key,Math.max(0,free-2*(cells.length-1)),nearby);
+  const wavePlan=wave(group.length,clock,heatAt(hot,anchor));
+  const w=ambient.large?ambient:wavePlan??ambient;
+  if(group.every(u=>u.nextPack>clock))continue;
+  const count=Math.min(w.size,w.cap-nearby,free);
   if(count<=0)continue;
-  const points=findPack(run,anchor,count,heroes,zombies,hot);
+  // A dense patrol uses small subformations so individual spawn points are
+  // still checked against all players, geometry and already placed members.
+  const points=w.large?findLargePatrol(run,anchor,count,heroes,zombies,hot):findPack(run,anchor,count,heroes,zombies,hot);
+  const patrolGoal=points.patrolGoal??(!wavePlan?offset(anchor,random()*Math.PI*2,500):null);
   let added=0;
   for(const pos of points){
    factory.state.time=Math.min(95,clock%600);
@@ -64,10 +80,11 @@ export function patrols(run){
    u.patrolHome={x:u.x,y:u.y};
    if(pos.exit)u.patrolExit=pos.exit;
    state.units.push(u);zombies.push(u);added++;
-   startPatrol(run,u,anchor);
+   startPatrol(run,u,anchor,patrolGoal);
   }
   // Failed placement is deferred, not retried every simulation tick.
   cooldown.set(key,clock+(added?w.interval:3));
   if(added)for(const u of group)u.nextPack=clock+w.interval;
  }
 }
+

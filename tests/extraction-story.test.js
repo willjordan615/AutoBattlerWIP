@@ -31,7 +31,7 @@ test('seeded discoveries and quiet scenes reuse existing geometry and never rota
   assert.equal(w.props.filter(p=>p.story==='grave').length,5);
   assert.equal(w.stashes.filter(s=>!advertised(s)).length,2);
   assert.deepEqual(new Set(w.stashes.map(s=>s.kind)),new Set(['camp','cart','expedition','grave','hidden']));
-  assert.equal(r.stock.caches.size,17);
+  assert.equal(r.stock.caches.size,17+w.rooms.filter(r=>r.secondary).length);
   assert.ok(w.props.filter(p=>p.story).every(p=>w.blocked.has(p.id)));
   assert.equal(r.stock.cycle.length,9);
   for(const s of w.stashes){
@@ -129,10 +129,12 @@ test('four compact story atlases are exact delivered alpha WebPs',async()=>{
 test('all 32 discovery designs occur across seeded maps without exposing hidden stores or changing lots',()=>{
  const all=new Set();
  for(const archetype of rotation)for(let seed=0;seed<12;seed++){
-  const w=generateWorld(seed,archetype),{props,hidden}=storyArtwork(w);
-  assert.deepEqual(storyArtwork(generateWorld(seed,archetype)),{props,hidden});
+  const w=generateWorld(seed,archetype),{props,hidden,trails}=storyArtwork(w);
+  assert.deepEqual(storyArtwork(generateWorld(seed,archetype)),{props,hidden,trails});
   assert.equal(hidden.size,2);
-  assert.ok(props.size<=30);
+  assert.ok(props.size<=54);
+  assert.ok(trails.length>=70&&trails.length<=96);
+  assert.ok(trails.every(t=>open(w,t.id)));
   assert.ok(props.size>=18);
   for(const [id,{kind,art}] of props){
    all.add(art);
@@ -208,3 +210,4 @@ test('discovery motifs and sight-filtered stock markers draw with balanced canva
  marks=0;markSearches(g,[]);assert.equal(marks,0);
  markSearches(g,[{center:{id:200},refillAt:null},{center:{id:300},refillAt:1}]);assert.equal(marks,2);
 });
+
