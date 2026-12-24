@@ -17,6 +17,8 @@ Start with the relevant row. Search for a selector with `git grep -l -F '#dungeo
 | Armory | `presentation/armory.css`, root `armory-layout.css`, `interface-polish/workbench.css` |
 | Options, settings and tutorial shortcuts | `interface-polish/options.css`, `header.css`, `index.html` |
 | Base layout and match defaults | `style/base.css`, `menus.css`, `match.css` |
+| Extraction command rail, radial, squad cards, tactical key | Root `expedition-hud.css`, `expedition.html` |
 | Dungeon-specific layout | Root `dungeon-lab.html` |
 
 Static hosts follow the CSS imports. Railway assembles them on cache misses through `server/stylesheet.js`. Use the existing single-line import syntax and double-quoted `url("../../assets/…")` for art. Keep imports in the root manifests only. Run `node --test tests/stylesheet.test.js tests/presentation.test.js` after changes.
+

@@ -50,6 +50,7 @@ export function installDial(canvas,context,command,zoom=null){
   dial.style.top=Math.max(pad,Math.min(innerHeight-pad,y))+'px';
   const loot=dial.querySelector('[data-order=Loot]');
   loot.textContent=target.action;
+  loot.dataset.action=target.action;
   loot.disabled=!target.canLoot;
   dial.querySelector('[data-order=Investigate]').disabled=target.canInvestigate===false;
   dial.querySelector('[data-order=Rally]').disabled=target.canRally===false;

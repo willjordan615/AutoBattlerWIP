@@ -160,7 +160,8 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #enter:not(:disabled){color:#ffedc1;border-color:#e9be70;background:linear-gradient(#82532b,#44270f)}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}#health img{height:24px}}
 </style>
-<link rel="stylesheet" href="./viewport.css?v=screen1"></head>
+<link rel="stylesheet" href="./viewport.css?v=screen1">
+<link rel="stylesheet" href="./expedition-hud.css?v=mobile15c"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -177,14 +178,15 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <footer data-overlay="bottom">
 <div id="tactics" role="group" aria-label="Squad tactics">
 <button id="stance" data-label="AGGRESSION" data-mode="Normal" title="Cycle engagement distance">Normal</button>
-<button id="hostility" data-label="PLAYER HOSTILITY" data-mode="Neutral" title="Cycle player hostility">Neutral</button>
+<button id="hostility" data-label="HOSTILITY" data-mode="Neutral" title="Cycle player hostility">Neutral</button>
+<label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label>
 </div>
-<div class="status-row"><p id="status" role="status">Preparing terrain…</p><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">?</button></div>
-<nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
+<nav><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="enter" disabled>Interact</button><button id="reset">Reset</button></nav>
 <div class="orders">
 <select id="places" aria-label="Choose a landmark"><option value="">Choose watch post</option></select>
-<button id="undo" disabled>Undo</button><button id="enter" disabled>Interact</button>
+<button id="undo" disabled>Undo</button><button id="mapKeyToggle" type="button" aria-label="Tactical map key" aria-haspopup="dialog">Key</button><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">?</button>
 </div>
+<div class="status-row"><p id="status" role="status">Preparing terrain…</p></div>
 </footer>
 <dialog id="dial" aria-label="Party orders">
 <button data-order="Rally" data-page="0" style="--x:50%;--y:10%">Rally</button>
@@ -200,6 +202,23 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button data-order="Priority" data-page="1" style="--x:16%;--y:70%" hidden>Priority</button>
 <button class="dismiss"><small></small>Cancel</button>
 </dialog>
+<dialog id="mapLegend" aria-labelledby="mapLegendTitle">
+<h2 id="mapLegendTitle">Tactical map key</h2>
+<ul>
+<li><i style="--mark:#90c6ff" aria-hidden="true">⚑</i>Watch post</li>
+<li><i style="--mark:#ff7772" aria-hidden="true">⚑</i>Occupied post</li>
+<li><i style="--mark:#84e6c7" aria-hidden="true">↗</i>Extraction gate</li>
+<li><i style="--mark:#ffae53" aria-hidden="true">1</i>Primary hotspot</li>
+<li><i style="--mark:#efd37c" aria-hidden="true">2</i>Secondary hotspot</li>
+<li><i style="--mark:#a5d1a1" aria-hidden="true">✓</i>Explored site</li>
+<li><i style="--mark:#ff9671" aria-hidden="true">!</i>Public encounter</li>
+<li><i style="--mark:#ffc947" aria-hidden="true">⚑</i>Rally destination</li>
+<li><i class="pending" aria-hidden="true">⚑</i>Pending rally</li>
+<li><i style="--mark:#76daff" aria-hidden="true">●</i>Your party</li>
+<li><i style="--mark:#bd3c22" aria-hidden="true">●</i>Visible enemy</li>
+</ul>
+<form method="dialog"><button>Back to map</button></form>
+</dialog>
 <dialog id="help" aria-labelledby="helpTitle">
 <h2 id="helpTitle">How to extract</h2>
 <p><strong>Deploy:</strong> Tap a watch post or choose one from the list. Occupied posts are selectable, but another party may be nearby.</p>
@@ -214,5 +233,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=mobile15b"></script>
+<script type="module" src="./src/expedition/preview.js?v=mobile15c"></script>
 </body></html>
