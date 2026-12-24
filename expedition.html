@@ -9,7 +9,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#201510;color:#fff2cc;font:14px system-ui,sans-serif}
 main{
- --tap:clamp(36px,5.4dvh,46px);
+ --tap:44px;
  height:100vh;height:100dvh;width:100%;margin:auto;
  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
  display:block;gap:0
@@ -92,7 +92,8 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
  -webkit-tap-highlight-color:transparent;touch-action:none
 }
-#tactics:not([hidden]){display:flex;position:absolute;bottom:calc(100% + 7px);left:0;gap:6px}
+#tactics:not([hidden]){display:flex;gap:6px}
+#tactics button{flex:1}
 #tactics button{height:44px;width:96px;padding:0 5px;font-size:13px;color:#ffe5a2;
  border-color:#dbab65;border-radius:7px;text-shadow:0 1px 2px #190d04;
  box-shadow:inset 0 1px #fff3,inset 0 0 0 2px #30190d77,0 2px #1c0e08}
@@ -102,19 +103,20 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #tactics [data-mode=Defensive]{background:linear-gradient(#295575,#112f48);color:#ddf5ff;border-color:#81becd}
 #tactics [data-mode=Passive]{background:linear-gradient(#236254,#103c36);color:#d9ffe7;border-color:#7ec6a2}
 @media(orientation:landscape) and (min-width:480px){
- #tactics:not([hidden]){position:fixed;bottom:var(--south);left:var(--west)}
- #tactics button{width:80px}
- #tactics #hostility{width:103px}
+  #tactics:not([hidden]){position:relative}
+ #tactics button{width:auto}
+ #tactics #hostility{width:auto}
  #tactics button::before{font-size:8px;letter-spacing:0}
 }
 #dial{position:fixed;inset:auto;margin:0;transform:translate(-50%,-50%);width:min(272px,96vw,96dvh);height:min(272px,96vw,96dvh);padding:0;border:2px solid #e7b66c;border-radius:50%;overflow:visible;color:#ffeaca;background:radial-gradient(#25170ff5 38%,#533321fa 39%,#21140afc 72%);box-shadow:0 6px 20px #0009,inset 0 0 0 5px #190f0a}
 #dial::backdrop{background:#10080366}
 #dial button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:29%;height:17%;border-radius:14px;padding:0;font-size:clamp(10px,3.3vw,13px);white-space:normal;line-height:1.05}
 #dial button:disabled{opacity:.65}
+#dial button[data-drag=true]{border:2px solid #ffe18b;background:#865627;color:white;box-shadow:0 0 0 2px #1f130a}
 #dial .dismiss{width:34%;height:32%;border-radius:50%;--x:50%;--y:50%;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #dial small{font-size:11px;color:#ffdb8a}
 #dial .escape{color:#91e6cd}
-#parties:not([hidden]){position:absolute;top:100%;left:0;right:0;display:flex;gap:4px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:3px}
+#parties:not([hidden]){display:flex;gap:4px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:3px;max-height:50px}
 #parties button{display:flex;flex:none;gap:3px;height:44px;background:#21160eef;border-color:currentColor;color:#85ef9a;font-size:12px}
 #parties img{width:30px;height:34px}
 #parties [data-status=Hostile]{color:#ff776e}
@@ -127,6 +129,25 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #dial small{overflow-wrap:anywhere}
 #dial button[data-order=Relation]{color:#91efa4}
 #dial button[data-order][data-hot=true]{color:#ff9380}
+.status-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+#helpToggle{height:36px;min-width:44px;padding:0 8px}
+#help{width:min(92vw,380px);max-height:calc(100dvh - 24px);overflow:auto;background:#27190f;color:#fff2cc;border:2px solid #be8c51;border-radius:12px;padding:14px}
+#help::backdrop{background:#100905b8}
+#help h2{margin:0;color:#ffdc8d;font-size:18px}
+#help p{margin:10px 0;line-height:1.4}
+#help button{width:100%}
+@media(orientation:landscape) and (max-height:440px){
+ main{--tap:36px}
+ #tactics button{height:36px}
+ #health button{height:36px}
+ #helpToggle{height:32px}
+ #status{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:330px){
+ main{--tap:32px}
+ #tactics button,#health button{height:32px}
+ footer{gap:2px;padding:3px}
+}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1"></head>
 <body>
@@ -141,16 +162,16 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"></button><button hidden id="mate1"></button><button hidden id="mate2"></button></div>
 </div>
-<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap open ground to queue rally points."></canvas></div>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas></div>
 <footer data-overlay="bottom">
 <div id="tactics" role="group" aria-label="Squad tactics">
 <button id="stance" data-label="AGGRESSION" data-mode="Normal" title="Cycle engagement distance">Normal</button>
 <button id="hostility" data-label="PLAYER HOSTILITY" data-mode="Neutral" title="Cycle player hostility">Neutral</button>
 </div>
-<p id="status" role="status">Preparing terrain…</p>
+<div class="status-row"><p id="status" role="status">Preparing terrain…</p><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">?</button></div>
 <nav><label class="zoom">Map<input id="worldZoom" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Squad zoom, slide left for tactical map"><span aria-hidden="true">＋</span></label><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="reset">Reset</button></nav>
 <div class="orders">
-<select id="places" aria-label="Choose a landmark"><option value="">Landmark</option></select>
+<select id="places" aria-label="Choose a landmark"><option value="">Choose watch post</option></select>
 <button id="undo" disabled>Undo</button><button id="enter" disabled>Enter</button>
 </div>
 </footer>
@@ -168,10 +189,19 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <button data-order="Priority" data-page="1" style="--x:16%;--y:70%" hidden>Priority</button>
 <button class="dismiss"><small></small>Cancel</button>
 </dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle">How to extract</h2>
+<p><strong>Deploy:</strong> Tap a watch post or choose one from the list. Occupied posts are selectable, but another party may be nearby.</p>
+<p><strong>Travel:</strong> Slide zoom left for the tactical map. Tap either view to replace the rally destination. Slide right to follow; use the squad buttons to change focus.</p>
+<p><strong>Orders:</strong> Hold the field, drag to an order and release (or right-click and tap). Enter lights up at a nearby door; search nearby containers for loot.</p>
+<p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival portrait to change that squad’s relation.</p>
+<p><strong>Extract:</strong> Send your fighters to Crown Gate. Clear danger if an exit is interrupted. Only secured loot is banked; check Loot for your haul.</p>
+<form method="dialog"><button>Back to map</button></form>
+</dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
 <h2 id="lootTitle"></h2><p id="bank"></p><p id="rules"></p>
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=roster1"></script>
+<script type="module" src="./src/expedition/preview.js?v=mobile15"></script>
 </body></html>

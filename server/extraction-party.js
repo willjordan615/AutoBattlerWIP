@@ -4,6 +4,7 @@ import {diplomacy} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {distance} from '../src/simulation.js';
+import {preciseRally} from './extraction-rally.js';
 import {physicalLineClear} from '../src/engine/navigation.js';
 import {nearestOpen,directive,defended,escapePoint,respondToPressure} from '../src/expedition/orders.js';
 import {assignPoint} from '../src/expedition/undead.js';
@@ -34,8 +35,11 @@ function move(p,mode,goal,point){
  }else{
   assignPoint(p,goal);
   p.order={goal,extract:mode==='Extract'};
-  if(point&&distance(point,deploy(goal))<145&&physicalLineClear(point,point,p.arena,25)){
-   p.team.forEach((u,i)=>p.state.exploration.goals[u.id]={x:point.x+(i-(p.team.length-1)/2)*42,y:point.y});
+  const precise=preciseRally(point,deploy(goal),p.team,p.arena.bounds,x=>physicalLineClear(x,x,p.arena,25));
+  if(precise){
+   p.order.point=point;
+   p.state.exploration.march=point;
+   precise.forEach(({id,target})=>p.state.exploration.goals[id]=target);
   }
  }
  p.message=mode==='Extract'?'Extracting independently at Crown Gate.':mode+' ordered.';
@@ -102,6 +106,7 @@ export function command(p,c){
   p.message='Recovering relics.';
  }else if(['Queue','Rally'].includes(c.action)&&valid(w,c.goal)){
   p.queue=[];move(p,'Rally',c.goal,point);
+  if(c.action==='Rally'&&point)p.order.direct=true;
  }
 }
 export function prepare(p){
@@ -139,7 +144,7 @@ export function resolveParty(p,dead){
   if(p.directive!=='Rally'){move(p,'Hold');return;}
   p.order=null;p.message='At rally point.';
  }
- if(p.directive!=='Rally'||p.drop||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
+ if(p.directive!=='Rally'||p.drop||p.order?.direct||(p.state.extractionQuanta??p.state.tick)%6||defended(p))return;
  const room=searchSites(world).find(r=>discoverable(p,r)&&stocked(bag.caches.get(r.id))&&
   p.team.some(u=>u.focus==null&&!u.attack&&!u.cast&&nearDoor(u,r)));
  if(room){
