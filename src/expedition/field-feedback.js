@@ -1,15 +1,22 @@
 // All positions are already projected from own orders, public map landmarks
 // or the current visibility-filtered contact frame. No live hidden actor data.
+export const RALLY_PULSE_MS=720;
 export function rallyFeedback(){
- let pending=null,serial=0;
+ let pending=null,flash=null,serial=0;
  return {
   request(goal,point,now,stamp=Date.now()){
    serial=Math.max(serial+1,stamp);pending={goal,point,request:serial,until:now+1800};
+   flash={point,born:now};
    return serial;
   },
-  receive(receipt,baseline){if(baseline||receipt===pending?.request)pending=null;},
+  receive(receipt,baseline){if(baseline||receipt===pending?.request)pending=null;if(baseline)flash=null;},
   current(now){if(pending&&now>=pending.until)pending=null;return pending;},
-  clear(){pending=null;}
+  pulse(now){
+   if(pending&&now>=pending.until)pending=null;
+   if(flash&&now-flash.born>=RALLY_PULSE_MS)flash=null;
+   return flash?{point:flash.point,progress:Math.max(0,(now-flash.born)/RALLY_PULSE_MS)}:null;
+  },
+  clear(){pending=flash=null;}
  };
 }
 export function nearbyAction({room,team,drops,sites,doors,position,forced}){

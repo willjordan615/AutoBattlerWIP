@@ -3,8 +3,8 @@ import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=mobile15d';
 import {createLootVisual,lootCell} from './loot-visual.js?v=mobile15b';
-import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15b';
-import {mapCues,rallyFlag,drawThreatEdges} from './tactical-cues.js?v=mobile15b';
+import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15e';
+import {mapCues,drawRallyPulse,drawThreatEdges} from './tactical-cues.js?v=mobile15e';
 import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
 import {fillWatchPosts} from './watch-posts.js?v=mobile15';
 import {installDial} from './dial.js?v=mobile15c';
@@ -18,6 +18,7 @@ import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
+import {createOrderVoice} from './order-voice.js?v=mobile15e';
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
@@ -36,7 +37,7 @@ import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
-const bell=createBellCue(),rally=rallyFeedback(),discovery=discoveries(),notice=noticeController($('fieldNotice'));
+const bell=createBellCue(),voice=createOrderVoice(),rally=rallyFeedback(),discovery=discoveries(),notice=noticeController($('fieldNotice'));
 let action=null,directive='Rally',pixelRatio=1,safeField;
 const architecture={};
 let landscapeArt=null;
@@ -175,8 +176,8 @@ function draw(){
    country.time=state.time;liveView={left,top,z};
    live.draw({z,left,top,width,height},country,detail,country.visualRoom,null,contacts,alpha,sampled);
    const project=u=>screenPoint({x:u.x/scale,y:u.y/scale},liveView);
-   const requested=rally.current(performance.now()),flag=requested??order;
-   if(flag)rallyFlag(g,project(flag.point??deploy(flag.goal)),pixelRatio,!!requested);
+   const pulse=rally.pulse(performance.now());
+   if(pulse)drawRallyPulse(g,project(pulse.point),pixelRatio,pulse.progress,live.reducedMotion);
    if(safeField)drawThreatEdges(g,contacts,project,safeField,pixelRatio);
    markParties(g,sampled.units.filter(u=>u.relation&&contacts.some(c=>c.id===u.id)),liveView,scale,live.reducedMotion);
    return;
@@ -196,8 +197,8 @@ function draw(){
  for(const t of contacts)dot(t.x/scale,t.y/scale,2.8*markerSize,t.owner===1?'#bd3c22':tint(t.relation,live.reducedMotion));
  for(const u of team)dot(u.x/scale,u.y/scale,3.5*markerSize,'#76daff');
  g.restore();
- const requested=rally.current(performance.now()),flag=requested??order;
- if(flag){const p=flag.point??deploy(flag.goal);rallyFlag(g,{x:sheet.x+p.x/scale*sheet.zoom,y:sheet.y+p.y/scale*sheet.zoom},pixelRatio,!!requested);}
+ const pulse=rally.pulse(performance.now());
+ if(pulse){const p=pulse.point;drawRallyPulse(g,{x:sheet.x+p.x/scale*sheet.zoom,y:sheet.y+p.y/scale*sheet.zoom},pixelRatio,pulse.progress,live.reducedMotion);}
 }
 let liveView=null;
 function dialContext(cx,cy){
@@ -237,6 +238,7 @@ function command(key,target){
  if(key==='Rally'&&point&&target.goal!=null){
   const request=rally.request(target.goal,point,performance.now());
   if(!send(key,{goal:target.goal,x:point.x,y:point.y,request}))rally.clear();
+  else{const team=living(),lead=team.find(u=>u.id===watch)??team[0];if(lead)voice.play(lead.type);}
   draw();return;
  }
  send(key,{goal:target?.goal,x:point?.x,y:point?.y});
@@ -260,7 +262,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ voice.stop();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -369,7 +371,7 @@ function receive(d,baseline=false){
  last=performance.now();
  if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
  if(d.done){
-  finished=true;rally.clear();notice.clear();
+  finished=true;voice.stop();rally.clear();notice.clear();
   bag.result=d.result;
   lastReport=d.result?.receipt;
   gate=null;
@@ -397,6 +399,7 @@ function start(){
  installDial(canvas,dialContext,command,{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;draw();}}});
  canvas.addEventListener('pointerdown',bell.unlock);
  $('places').addEventListener('pointerdown',bell.unlock);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.stop();});
  function cycle(id,action,modes){
   $(id).onclick=()=>{
    const values=Object.keys(modes);

@@ -20,15 +20,24 @@ export function mapCues(g,frame,px,{sites,events,hot,visited,occupied,joining,xy
  }
  g.restore();
 }
-export function rallyFlag(g,p,px,pending){
+// One short world-anchored tap response, with no persistent waypoint prop.
+export function drawRallyPulse(g,p,px,progress,reducedMotion=false){
+ if(progress>=1)return;
+ const t=Math.max(0,progress),ease=1-(1-t)**2;
+ const radius=reducedMotion?10:5+17*ease;
  g.save();g.setTransform(1,0,0,1,0,0);g.translate(p.x,p.y);g.scale(px,px);
- g.strokeStyle='#2c1b13';g.lineWidth=4;
- g.beginPath();g.moveTo(0,4);g.lineTo(0,-15);g.lineTo(12,-12);g.lineTo(0,-7);g.stroke();
- g.fillStyle=pending?'#e0cc9d':'#ffc947';g.strokeStyle=g.fillStyle;g.lineWidth=1.7;
- if(pending)g.setLineDash([3,2]);
- g.beginPath();g.moveTo(0,4);g.lineTo(0,-15);g.lineTo(12,-12);g.lineTo(0,-7);g.stroke();
- if(!pending){g.closePath();g.fill();}
- g.beginPath();g.ellipse(0,5,5,2.5,0,0,7);g.stroke();g.restore();
+ g.globalAlpha=(1-t)*.94;
+ g.beginPath();g.ellipse(0,0,radius,radius*.63,0,0,Math.PI*2);
+ g.strokeStyle='#322213';g.lineWidth=3;g.stroke();
+ g.strokeStyle='#ffc947';g.lineWidth=1.5;g.stroke();
+ if(!reducedMotion){
+  g.fillStyle='#ffe5a1';
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3+.28,d=5+25*ease;
+   g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d*.63,Math.max(.4,1.65*(1-t)),0,Math.PI*2);g.fill();
+  }
+ }
+ g.restore();
 }
 export function threatSectors(contacts,project,rect){
  const center={x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2},out=new Set();
