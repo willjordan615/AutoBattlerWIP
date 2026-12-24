@@ -14,7 +14,7 @@ import {STEP,rng} from '../src/simulation.js';
 test('settlements add connected low-value cottages and roadside scenes without adding Crown sites',()=>{
  for(const geography of rotation)for(let seed=0;seed<5;seed++){
   const w=generateWorld(seed,geography),secondaries=w.rooms.filter(r=>r.secondary),art=storyArtwork(w);
-  assert.ok(secondaries.length>=8&&secondaries.length<=12);
+  assert.ok(secondaries.length>=15&&secondaries.length<=22);
   assert.equal(w.rooms.filter(r=>!r.secondary).length,9);
   assert.equal(w.stashes.length,8);
   assert.ok(secondaries.every(r=>w.blocked.has(r.plan.lot)&&r.plan.doors.every(d=>open(w,d.id))));

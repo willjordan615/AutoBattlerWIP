@@ -75,10 +75,10 @@ export function addSettlementRooms(w,width,height,open){
  }
  const used=new Set([...w.sites,...w.cottages,...w.stashes].map(s=>s.id));
  const names=['Farmhouse','Storehouse','Abandoned home','Workshop'];
- for(const [index,anchor] of w.sites.filter(s=>[4,5,6,7].includes(s.sprite)).entries()){
+ for(const [index,anchor] of w.sites.filter(s=>[4,5,6,7].includes(s.sprite)||s.kind==='start').entries()){
   let added=0;
   const candidates=w.props.filter(p=>!p.story&&!p.settlement&&w.blocked.has(p.id)&&
-    gap(anchor.id,p.id)<=8).sort((a,b)=>gap(a.id,anchor.id)-gap(b.id,anchor.id)||a.id-b.id);
+    gap(anchor.id,p.id)<=(anchor.kind==='start'?6:8)).sort((a,b)=>gap(a.id,anchor.id)-gap(b.id,anchor.id)||a.id-b.id);
   for(const p of candidates){
    const lot=p.id,id=lot+width,y=Math.floor(lot/width),x=lot%width;
    if(y<2||y>=height-2||x<2||x>=width-2||!reached.has(id)||w.bridges.has(y)||w.water.has(lot)||
@@ -90,7 +90,7 @@ export function addSettlementRooms(w,width,height,open){
    room.plan=planBuilding([7,6,4,5][(index+added)%4],lot,0,second?[door,second]:[door]);
    w.rooms.push(room);w.cottages.push(room);used.add(id);
    w.props.splice(w.props.indexOf(p),1);
-   if(++added===3)break;
+   if(++added===(anchor.kind==='start'?2:3))break;
   }
  }
 }
