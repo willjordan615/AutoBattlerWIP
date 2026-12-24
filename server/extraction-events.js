@@ -22,8 +22,9 @@ export function eventPlan(seed,world,cycle){
  for(let shift=0;shift<9;shift++){
   const base=shift*600,primary=cycle[shift].id,secondary=cycle[(shift+1)%cycle.length].id;
   const stash=world.stashes[Math.floor(random()*world.stashes.length)];
-  const settlements=world.rooms.filter(s=>s.sprite===4&&s.id!==primary&&s.id!==secondary);
-  const settlement=(settlements.length?settlements:world.rooms)[Math.floor(random()*(settlements.length||world.rooms.length))].id;
+  const settlements=world.rooms.filter(s=>!s.secondary&&s.sprite===4&&s.id!==primary&&s.id!==secondary);
+  const choices=settlements.length?settlements:world.rooms.filter(s=>!s.secondary);
+  const settlement=choices[Math.floor(random()*choices.length)].id;
   const start=20+Math.floor(random()*30),carrier=170+Math.floor(random()*65),bell=330+Math.floor(random()*55),cache=80+Math.floor(random()*70);
   for(const [kind,site,from,to] of [[shift%2?'oracle':'warden',primary,start,510],['carrier',secondary,carrier,carrier+130],['bell',settlement,bell,bell+65],['cache',stash.id,cache,cache+100]]){
    const e={key:shift+'-'+kind,kind,site,start:base+from,end:Math.min(duration,base+to)};
@@ -224,3 +225,4 @@ export function eventDeaths(r,dead){
    ready:r.state.time+1,eventUntil:r.clock+120});
  }
 }
+

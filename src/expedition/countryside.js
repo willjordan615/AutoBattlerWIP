@@ -1,4 +1,4 @@
-import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=roadside1';
+import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=story-scenes1';
 import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
@@ -13,7 +13,7 @@ import {paintTerrain} from './terrain-art.js?v=story-scenes1';
 import {W,mapWidth} from './world.js?v=land1';
 
 import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
-import {storyArtwork} from './story-art.js?v=roadside1';
+import {storyArtwork} from './story-art.js?v=story-scenes1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=mobile15d";
 
 export function prepareCountry(w,art,base,landscapeArt=null){

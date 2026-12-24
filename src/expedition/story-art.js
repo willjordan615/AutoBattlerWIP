@@ -1,4 +1,4 @@
-import {selectStoryScene} from './story-scenes.js?v=roadside1';
+import {selectStoryScene} from './story-scenes.js?v=story-scenes1';
 import {W,H,open} from './world.js?v=land1';
 // Presentation-only choices on existing solid lots. No rewards, navigation or
 // simulation RNG are added; both tactical and live view use the same mapping.

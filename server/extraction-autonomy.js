@@ -54,7 +54,7 @@ export function idleChoice(p,threats=visibleThreats(p)){
  if(x<0||x>=W||y<0||y>=H)return null;
  const recent=p.autoRecent??[];
  const destinations=[...world.sites,...world.cottages,...world.stashes.filter(advertised)]
-  .filter(s=>s.kind!=='start'&&s.kind!=='exit'&&!recent.includes(s.id)&&distance(lead,deploy(s.id))<1800&&
+  .filter(s=>s.kind!=='start'&&s.kind!=='exit'&&!recent.includes(s.id)&&distance(lead,deploy(s.id))<4800&&
    (!spotted(arena,team,deploy(s.id))||!bag.caches.has(s.id)||stocked(bag.caches.get(s.id))))
   .sort((a,b)=>distance(lead,deploy(a.id))-distance(lead,deploy(b.id))||a.id-b.id);
  const target=destinations[0]?deploy(destinations[0].id):null;
@@ -67,7 +67,7 @@ export function idleChoice(p,threats=visibleThreats(p)){
   const progress=target?distance(lead,target)-distance(point,target):0;
   const cover=arena.terrain.some(t=>t.tags?.includes('obscure')&&point.x>=t.x&&point.x<=t.x+t.w&&point.y>=t.y&&point.y<=t.y+t.h);
   const hash=(Math.imul(goal^p.team[0].id,0x9e3779b1)>>>0)%100;
-  candidates.push({goal,score:(last<0?500:-(last+1)*30)+progress*.5+hash+(p.stance==='Defensive'&&cover?200:0)});
+  candidates.push({goal,score:(last<0?500:-(last+1)*30)+progress*2.5+hash+(p.stance==='Defensive'&&cover?200:0)});
  }
  candidates.sort((a,b)=>b.score-a.score||a.goal-b.goal);
  if(candidates.length)return {kind:'explore',goal:candidates[0].goal};
