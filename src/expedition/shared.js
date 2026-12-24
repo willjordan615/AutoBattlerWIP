@@ -29,13 +29,14 @@ export function connectWorld(receive,say){
  open();
  let queue=Promise.resolve();
  return (action,data={})=>{
-  if(channel?.readyState!==1||epoch==null){say('Waiting for the shared map…');return;}
+  if(channel?.readyState!==1||epoch==null){say('Waiting for the shared map…');return false;}
   if(action==='Join')data.types=readMenuRun(globalThis.localStorage).squad.map(u=>u.type);
   const cmd={...data,action,epoch};
   queue=queue.then(async()=>{
    const res=await post(endpoint,cmd);
    if(!res.ok)throw Error();
   }).catch(()=>say('Order not sent. Try again.'));
+  return true;
  };
 }
 function fighter(raw){
