@@ -45,7 +45,7 @@ const rules=[
  [/^src\/character-motion\/clips\/emotes\/(?:arrival|grand-entrance|late-arrival)\.js$/,['arena','presentation']],
  [/^scripts\/(?:browser-menu-readiness|browser-qa-traffic)\.js$/,['match','presentation','arena','shared-render','resources']]
 ];
-export const isExtraction=p=>/^(?:expedition\.html$|src\/expedition\/|server\/extraction-[\w-]+\.js$|assets\/art\/(?:expedition|extraction-loot)\.webp$)/.test(p);
+export const isExtraction=p=>/^(?:expedition(?:\.html|-hud\.css)$|src\/expedition\/|server\/extraction-[\w-]+\.js$|assets\/art\/(?:expedition|extraction-loot)\.webp$)/.test(p);
 export const isRuntime=p=>/^(?:src\/|server\/|assets\/)|\.(?:html|css)$|^(?:build\.json|package(?:-lock)?\.json|railway\.json|_config\.yml|robots\.txt)$/.test(p);
 export function selectBrowser(changed){
  const selected=new Set(),unclassified=[];

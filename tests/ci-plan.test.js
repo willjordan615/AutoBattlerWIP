@@ -84,8 +84,8 @@ test('automatic CI disables browser runners without dropping affected or fallbac
 });
 
 test('Extraction runtime paths select the Extraction and Expedition checks without a global fallback',()=>{
- const files=['expedition.html','src/expedition/preview.js','server/extraction-spawning.js','tests/extraction-spawning.test.js','tests/expedition-world.test.js','tests/match-hud.test.js'];
- const changed=['expedition.html','src/expedition/preview.js','server/extraction-spawning.js'];
+ const files=['expedition.html','expedition-hud.css','src/expedition/preview.js','server/extraction-spawning.js','tests/extraction-spawning.test.js','tests/expedition-world.test.js','tests/match-hud.test.js'];
+ const changed=['expedition.html','expedition-hud.css','src/expedition/preview.js','server/extraction-spawning.js'];
  const p=selectPlan({files,changed,graph:new Map(),browserEnabled:false});
  assert.deepEqual(p.tests,['tests/expedition-world.test.js','tests/extraction-spawning.test.js']);
  assert.deepEqual(p.browser,[]);assert.deepEqual(p.unclassified,[]);
