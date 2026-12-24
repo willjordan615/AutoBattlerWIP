@@ -14,7 +14,7 @@ import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=land1';
 import {searchSites,knownSites} from "./story-sites.js?v=land1";
-import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=formation1";
+import {encounterNames,eventMap,eventAt,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame,mapPoint} from './viewport.js?v=land1';
@@ -27,7 +27,7 @@ import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=story-scenes1';
 import {concealed,spotted} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=formation1';
+import {createLiveView} from './live-view.js?v=roster1';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

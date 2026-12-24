@@ -15,7 +15,7 @@ import {defended} from '../src/expedition/orders.js';
 import {makeChassis} from '../src/simulation.js';
 
 function setup(seed=18,kind='warden'){
- const r=createWorld(seed),e=r.dynamic.plan.find(e=>e.kind===kind),a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser','rogue','ranged']});
+ const r=createWorld(seed),e=r.dynamic.plan.find(e=>e.kind===kind&&!e.theme),a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser','rogue','ranged']});
  r.clock=r.state.time=e.start+1;
  const home=deploy(e.site);
  // A bounded approach, not a teleport into the guardian's immediate view.
@@ -26,14 +26,15 @@ test('nine seeded shifts schedule distinct guardian, carrier, bell and cache win
  for(let seed=0;seed<20;seed++){
   const r=createWorld(seed);
   assert.deepEqual(r.dynamic.plan,eventPlan(r.seed,r.world,r.stock.cycle));
-  assert.equal(new Set(r.dynamic.plan.map(e=>e.encounter??e.key)).size,36);
+  assert.equal(new Set(r.dynamic.plan.map(e=>e.encounter??e.key)).size,r.dynamic.plan.some(e=>e.theme==='tower')?35:36);
   for(const e of r.dynamic.plan){assert.ok(e.start<e.end&&e.end<=5400);assert.equal(typeof e.site,'number');}
   for(const e of r.dynamic.plan.filter(e=>e.kind==='warden'||e.kind==='oracle')){
-   const shift=Number(e.key.split('-')[0]);assert.equal(e.site,e.title==='Fallen Garrison'?r.world.sites.find(s=>s.name==='Fallen Keep').id:r.stock.cycle[shift].id);
+   const shift=Number(e.key.split('-')[0]);if(e.theme==='tower'){assert.ok(r.world.rooms.some(s=>s.id===e.site));continue;}
+   assert.equal(e.site,['king','garrison'].includes(e.theme)?r.world.sites.find(s=>s.name==='Fallen Keep').id:r.stock.cycle[shift].id);
   }
   r.clock=r.dynamic.plan[0].start;
   assert.ok(eventFrame(r).length);
-  assert.ok(eventFrame(r).every(e=>Object.keys(e).sort().join()==='end,kind,site'));
+  assert.ok(eventFrame(r).every(e=>Object.keys(e).sort().join()===(e.title?'end,kind,site,title':'end,kind,site')));
  }
 });
 test('both guardians are real standard AI with distinct shared utilities, unseen admission and one active elite',()=>{
@@ -141,8 +142,8 @@ test('expired guardians retire offscreen, and carrier cannot overflow the ordina
 });
 
 test('themed encounters share one warning, admit unseen for two parties and reconcile each relic once',()=>{
- for(const title of ['Fallen Garrison','Funeral Procession']){
-  const r=createWorld(18),e=r.dynamic.plan.find(a=>a.title===title);
+ for(const [seed,title] of [[4,'Fallen Garrison'],[1,'Funeral Procession · Vigil']]){
+  const r=createWorld(seed),e=r.dynamic.plan.find(a=>a.title===title);
   r.clock=r.state.time=e.start+1;
   const p=deploy(e.site);
   for(const i of [0,1]){
@@ -166,8 +167,8 @@ test('themed encounters share one warning, admit unseen for two parties and reco
  }
 });
 test('procession travels together with compressed ticks and retires unseen',()=>{
- for(const seed of [18,19,20,21]){
-  const r=createWorld(seed),e=r.dynamic.plan.find(a=>a.title==='Funeral Procession');
+ for(const seed of [1,19,26,41]){
+  const r=createWorld(seed),e=r.dynamic.plan.find(a=>a.theme==='vigil');
   const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
   r.clock=r.state.time=e.start+1;
   const p=deploy(e.site);
@@ -192,7 +193,7 @@ test('procession travels together with compressed ticks and retires unseen',()=>
 });
 
 test('urn procession waits for six free undead slots and never replenishes fallen escorts',()=>{
- const r=createWorld(19),e=r.dynamic.plan.find(a=>a.title==='Funeral Procession'&&a.start>3000);
+ const r=createWorld(2),e=r.dynamic.plan.find(a=>a.theme==='ashes');
  const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
  const home=deploy(e.site);
  Object.assign(a.team[0],{x:home.x+1600,y:home.y});
@@ -205,4 +206,55 @@ test('urn procession waits for six free undead slots and never replenishes falle
  const urn=r.state.units.find(u=>u.eventKind==='urn');
  assert.ok(urn);eventDeaths(r,[urn]);updateEvents(r);
  assert.equal(r.dynamic.actors.size,7);assert.equal(r.stock.drops.length,0);
+});
+
+import {roster,drawRoster} from '../server/extraction-roster.js';
+import {mapSeed} from '../server/extraction-world.js';
+
+test('one to three different set pieces per map, each roster has a live formation and a named relic',()=>{
+ const sizes=new Set(),seen=new Set();
+ for(let i=0;i<300;i++){
+  const chosen=drawRoster(mapSeed(i));
+  assert.deepEqual(chosen,drawRoster(mapSeed(i)));
+  sizes.add(chosen.size);
+  assert.equal(new Set(chosen.values()).size,chosen.size);
+  for(const theme of chosen.values()){
+   if(seen.has(theme))continue;
+   const r=createWorld(i),e=r.dynamic.plan.find(a=>a.theme===theme);
+   const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
+   const home=deploy(e.site);
+   Object.assign(a.team[0],{x:home.x+1800,y:home.y});
+   r.clock=r.state.time=e.start+1;updateEvents(r);eventGoals(r);
+   const units=r.state.units.filter(u=>u.eventKind);
+   assert.equal(units.map(u=>u.eventKind).join(' '),roster[theme].ranks);
+   assert.equal(!!e.patrol.length,!!roster[theme].road);
+   eventDeaths(r,units);
+   assert.equal(r.stock.drops.length,2);
+   assert.ok(r.stock.drops.some(d=>d.items[0].name===roster[theme].relic));
+   seen.add(theme);
+  }
+ }
+ assert.deepEqual(sizes,new Set([1,2,3]));assert.equal(seen.size,12);
+});
+
+test('bell-ringer draws two existing idle undead per toll and death releases the entire group',()=>{
+ const r=createWorld(9),e=r.dynamic.plan.find(a=>a.theme==='tower');
+ const a=join(r,'a',{goal:r.world.sites[0].id,types:['bruiser']});
+ const home=deploy(e.site);
+ Object.assign(a.team[0],{x:home.x+1450,y:home.y});
+ for(let i=0;i<9;i++)r.state.units.push({id:3000+i,owner:1,hp:1,x:home.x+400+i*70,y:home.y,chassis:{aiPolicy:'shambler'},focus:i===0?1:null});
+ for(const [elapsed,count] of [[0,2],[1,2],[5,4],[10,6],[15,6]]){
+  r.clock=r.state.time=e.start+elapsed;updateEvents(r);
+  assert.equal(r.dynamic.migrants.size,count);
+  assert.equal(r.dynamic.migrants.has(3000),false);
+ }
+ const u=r.state.units.find(a=>a.eventKind==='ringer');
+ assert.ok(u);assert.equal(r.state.units.length,16);
+ const ids=[...r.dynamic.migrants];
+ u.hp=0;eventDeaths(r,[u]);
+ assert.equal(r.dynamic.bell,null);
+ for(const id of ids)assert.equal(r.state.exploration.patrols[id],undefined);
+ r.clock=r.state.time=e.start+360;updateEvents(r);
+ assert.equal(r.dynamic.migrants.size,0);
+ assert.equal(r.stock.drops.length,0);
 });

@@ -1,11 +1,7 @@
+import {roster,postsFor} from './extraction-roster.js';
 import {classifySpawn} from './extraction-spawning.js';
 import {deploy} from '../src/expedition/travel.js';
 import {distance} from '../src/simulation.js';
-
-const vigil=['warden','candle','wreath','coffin','candle','oracle','wreath','candle'];
-const ashes=['warden','banner','candle','urn','wreath','oracle','candle','banner'];
-const guard=['warden','oracle','banner','shield','shield','banner'];
-const posts=[[0,66],[0,-104],[-135,-50],[-94,116],[94,116],[135,-50]];
 
 // Offset the outbound and return files so the head can pass the tail.
 // Sample by arc length to preserve spacing through corners.
@@ -33,13 +29,13 @@ export function assemble(r,e,people,spawn){
  const home=deploy(e.site),moving=e.patrol.length>0;
  if(e.slot!==0||!people.some(u=>distance(u,home)<2200))return;
  if([...r.dynamic.actors.values()].some(a=>a.kind==='warden'||a.kind==='oracle'||a.formation))return;
- const roles=moving?(e.start<3000?vigil:ashes):guard;
+ const roles=roster[e.theme].ranks.split(' ');
  const occupied=r.state.units;
  if(occupied.filter(u=>u.owner===1&&u.chassis.aiPolicy==='shambler').length+roles.length-2>36)return;
  const partner=r.dynamic.plan.find(a=>a.encounter===e.encounter&&a.slot===1);
- const path=moving?circuit(e.patrol):posts.map(([x,y])=>({x:home.x+x,y:home.y+y}));
+ const path=moving?circuit(e.patrol):postsFor(e.theme).map(([x,y])=>({x:home.x+x,y:home.y+y}));
  // Admit a complete tableau out of sight or defer the whole group.
- for(let lead=moving?14:0;lead<path.length;lead+=moving?4:path.length){
+ for(let lead=moving?2*(roles.length-1):0;lead<path.length;lead+=moving?4:path.length){
   const slots=roles.map((role,i)=>moving?lead-2*i:i);
   if(!slots.every(j=>classifySpawn(r,path[j],people,occupied)))continue;
   const formation={path,moving,lead,wait:r.clock};
