@@ -1,0 +1,119 @@
+/* Extraction command rail: existing approved scene sprites, shared with the world renderer.
+   Each native button retains its visible label and existing command behavior. */
+main[data-screen=expedition]{
+ --rail:linear-gradient(#281609ec,#150c07ef),url("./assets/art/menu/rail.webp") center/100% 100%;
+ --ink:#fff0cc;
+ --atlas-garrison:url("./assets/art/arena-skins/expedition/doodads-garrison.webp?v=story-scenes1");
+ --atlas-wayfarer:url("./assets/art/arena-skins/expedition/doodads-wayfarer.webp?v=story-scenes1");
+ --atlas-caravan:url("./assets/art/arena-skins/expedition/doodads-caravan.webp?v=story-scenes1");
+ --atlas-camp:url("./assets/art/arena-skins/expedition/doodads-camp.webp?v=story-scenes1");
+ --atlas-trade:url("./assets/art/arena-skins/expedition/doodads-trade.webp?v=story-scenes1")
+}
+main[data-screen=expedition] .hud,main[data-screen=expedition] footer{
+ border:1px solid #a67b4b;border-radius:8px;box-shadow:inset 0 0 0 1px #ddad7040,0 3px 8px #120b0790;
+ background:var(--rail)
+}
+main[data-screen=expedition] footer{padding:4px;gap:3px}
+main[data-screen=expedition] footer button,#dial button,#mapLegend button{
+ color:var(--ink);border-color:#ad824c;
+ background:linear-gradient(#765132,#422714 48%,#301a0d);
+ box-shadow:inset 0 1px #f7d6a655,inset 0 -2px #140900aa,0 1px 2px #120a05;
+ text-shadow:0 1px 2px #110700;border-radius:7px
+}
+#tactics:not([hidden]){display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:3px}
+#tactics button,#tactics #hostility{
+ width:100%;height:var(--tap);display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:12px 1fr;
+ align-items:center;justify-items:start;column-gap:3px;padding:4px 3px;font-size:12px;line-height:1
+}
+#tactics button::before{grid-column:2;grid-row:1;font-size:8px;letter-spacing:0;line-height:1}
+#tactics button::after{
+ content:"";grid-column:1;grid-row:1/3;align-self:center;justify-self:center;
+ width:var(--icon-w,0px);height:var(--icon-h,0px);background:var(--icon) var(--icon-pos) / var(--icon-size) no-repeat;
+ pointer-events:none
+}
+#tactics button[data-mode=Normal]{background:linear-gradient(#785329,#48301b)}
+#tactics button[data-mode=Defensive]{background:linear-gradient(#355c77,#162d43)}
+#tactics button[data-mode=Aggressive]{background:linear-gradient(#9b5128,#572615)}
+#tactics button[data-mode=Neutral]{background:linear-gradient(#665a44,#3a2e22)}
+#tactics button[data-mode=Passive]{background:linear-gradient(#3b695a,#193d33)}
+#tactics button[data-mode=Hostile]{background:linear-gradient(#94372d,#481917)}
+.zoom{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px;align-items:center;justify-content:stretch;font:700 10px system-ui;color:#f4dbac;padding:0 3px}
+#worldZoom{height:var(--tap);min-width:0}
+footer nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+footer nav button{
+ height:var(--tap);padding:2px 1px;font-size:11px;line-height:1;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:1px
+}
+footer nav button::before,#dial button:not(.dismiss)::before,#pack::before{
+ content:"";display:block;flex:none;width:var(--icon-w,0px);height:var(--icon-h,0px);
+ background:var(--icon) var(--icon-pos) / var(--icon-size) no-repeat;pointer-events:none
+}
+#travel:enabled{background:linear-gradient(#387f68,#17483d);border-color:#9cd8b1}
+#travel[data-action=Cancel]:enabled{background:linear-gradient(#84502c,#4a2917);border-color:#dbb077}
+#travel[data-action=Cancel]::before{content:"×";background:none;width:auto;height:21px;font:bold 24px/21px Georgia;color:#ffd8a1}
+#enter:not(:disabled){background:linear-gradient(#ac7538,#593014);border-color:#ffd58b}
+main[data-screen=expedition] footer button:disabled{opacity:.57;color:#c9b18e;background:linear-gradient(#493527,#312319);border-color:#796044}
+footer .orders{grid-template-columns:minmax(0,1fr) auto auto auto;gap:3px}
+footer .orders :is(select,button){height:var(--tap);font-size:12px;padding:0 6px}
+footer .orders select{border-color:#a77b48;color:#ffe8bd;background:#29190fed}
+footer .orders button{min-width:44px}
+footer .orders button[hidden]{display:none}
+footer .status-row{display:block;padding:1px 5px 0;border-top:1px solid #cba46d40}
+#status{height:2.3em;font-size:11px;color:#ffe3a8;line-height:1.15}
+#pack{display:flex;gap:3px;align-items:center;padding:0 6px}
+#health{padding:3px;gap:3px}
+#health button{grid-template-columns:29px minmax(0,1fr);column-gap:4px;border-color:#9b773c66;border-radius:6px;
+ background:linear-gradient(90deg,#80c6fb var(--hp),#0e0a06 var(--hp)) left 4px bottom 4px / calc(100% - 8px) 4px no-repeat,#26180f;
+ box-shadow:inset 0 0 0 1px #140b06
+}
+#health button[aria-pressed=true]{background-color:#233b4c;border-color:#ebcc81;box-shadow:inset 0 0 0 1px #f5d98a66}
+#health img{width:29px;height:31px;filter:drop-shadow(0 1px 1px #140b05)}
+#health b{color:#fff0d0;font-size:12px}
+#health small{font-size:10px;color:#dbcb9a}
+#dial{border-color:#d8ae72;background:radial-gradient(circle,#24160e 0 34%,#be9259 35% 36%,transparent 37%),radial-gradient(#835936,#28180e 75%);box-shadow:inset 0 0 0 5px #26160f,inset 0 0 0 7px #bd905555,0 6px 18px #000a}
+#dial button:not(.dismiss){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(9px,2.8vw,12px);height:18.5%;border-radius:9px}
+#dial button[hidden]{display:none}
+#dial button[data-drag=true]{border:2px solid #fff0a2;background:linear-gradient(#ba873f,#674322);box-shadow:0 0 0 2px #2b190d,0 0 8px #ffe19b88}
+#dial .dismiss{border-radius:50%;background:radial-gradient(#59402a,#25160e);border:2px solid #b68c56}
+#dial .dismiss small{font-size:10px;line-height:1.05;max-width:90%}
+#dial [data-order=More]::before,#dial [data-order=Back]::before{content:"⋯";background:none;width:auto;height:20px;font:bold 23px/16px Georgia;color:#ffe2a0}
+#dial [data-order=Back]::before{content:"‹"}
+#dial button[data-order=Extract]{color:#a5efcf;border-color:#7daf8c}
+#dial button[data-order=Relation]{color:#a1eeb2}
+#dial button[data-order][data-hot=true]{color:#ffac94}
+#mapLegend{width:min(92vw,340px);max-height:calc(100dvh - 24px);overflow:auto;background:var(--rail);border:2px solid #c69a60;border-radius:10px;color:#fff1cf;padding:13px}
+#mapLegend::backdrop{background:#10090599}
+#mapLegend h2{font-size:17px;margin:0 0 10px;color:#ffe0a4}
+#mapLegend ul{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 6px}
+#mapLegend li{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.15}
+#mapLegend i{display:grid;place-items:center;flex:none;width:23px;height:23px;border:1px solid #382418;background:var(--mark);border-radius:5px;color:#27190f;font:bold 15px system-ui;font-style:normal}
+#mapLegend i.pending{border:1px dashed #e0cc9d;color:#e0cc9d;background:none}
+#mapLegend button{width:100%}
+@media(max-width:340px), (orientation:landscape) and (max-width:850px){
+ #tactics button,#tactics #hostility{grid-template-columns:18px minmax(0,1fr);font-size:11px;column-gap:1px}
+ #tactics button::before{font-size:7px}
+ .zoom{font-size:9px;padding:0 1px}
+}
+@media(orientation:landscape) and (max-height:440px){
+ #tactics button,#tactics #hostility{grid-template-rows:9px 1fr;padding:1px 2px}
+ footer nav button{flex-direction:row;font-size:10px;gap:2px}
+ footer .orders :is(select,button){font-size:11px}
+ #health img{width:25px;height:23px}
+ #status{font-size:10px;height:2.2em}
+}
+@media(max-height:285px){#dial button:not(.dismiss){flex-direction:row;gap:1px}}
+#dial [data-order=Rally]{--icon:var(--atlas-garrison);--icon-w:13.52px;--icon-h:22.00px;--icon-pos:-50.85px -46.70px;--icon-size:92.33px 92.33px}
+#travel:not([data-action=Cancel]),#dial [data-order=Extract]{--icon:var(--atlas-wayfarer);--icon-w:18.39px;--icon-h:22.00px;--icon-pos:-25.43px -0.54px;--icon-size:92.33px 92.33px}
+#hold,#dial [data-order=Hold],#stance[data-mode=Defensive]{--icon:var(--atlas-garrison);--icon-w:22.00px;--icon-h:17.67px;--icon-pos:-23.62px -48.87px;--icon-size:92.33px 92.33px}
+#enter,#dial [data-order=Loot]{--icon:var(--atlas-caravan);--icon-w:22.00px;--icon-h:18.21px;--icon-pos:-69.79px -48.51px;--icon-size:92.33px 92.33px}
+#enter[data-action=Enter],#enter[data-action=Leave],#dial [data-action=Enter],#dial [data-action=Leave]{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:18.57px;--icon-pos:-69.79px -71.41px;--icon-size:92.33px 92.33px}
+#enter[data-action=Recover],#dial [data-action=Recover],#reset{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:17.31px;--icon-pos:-69.79px -49.05px;--icon-size:92.33px 92.33px}
+#dial [data-order=Flee]{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:18.21px;--icon-pos:-46.70px -48.51px;--icon-size:92.33px 92.33px}
+#dial [data-order=Investigate]{--icon:var(--atlas-camp);--icon-w:12.98px;--icon-h:22.00px;--icon-pos:-5.05px -69.79px;--icon-size:92.33px 92.33px}
+#dial [data-order=Regroup],#stance[data-mode=Normal]{--icon:var(--atlas-garrison);--icon-w:13.52px;--icon-h:22.00px;--icon-pos:-50.85px -46.70px;--icon-size:92.33px 92.33px}
+#stance[data-mode=Aggressive],#hostility[data-mode=Hostile],#dial [data-order=Relation][data-hot=true]{--icon:var(--atlas-garrison);--icon-w:22.00px;--icon-h:21.46px;--icon-pos:-0.54px -23.80px;--icon-size:92.33px 92.33px}
+#hostility[data-mode=Neutral],#dial [data-order=Relation]{--icon:var(--atlas-trade);--icon-w:21.82px;--icon-h:22.00px;--icon-pos:-46.70px -23.62px;--icon-size:92.33px 92.33px}
+#hostility[data-mode=Passive],#dial [data-order=Avoid]{--icon:var(--atlas-garrison);--icon-w:22.00px;--icon-h:16.59px;--icon-pos:-46.70px -3.25px;--icon-size:92.33px 92.33px}
+#dial [data-order=Inherit],#dial [data-order=Priority]{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:21.46px;--icon-pos:-0.54px -46.89px;--icon-size:92.33px 92.33px}
+#pack{--icon:var(--atlas-wayfarer);--icon-w:22.00px;--icon-h:17.31px;--icon-pos:-69.79px -49.05px;--icon-size:92.33px 92.33px}
+

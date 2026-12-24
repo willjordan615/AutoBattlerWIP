@@ -7,7 +7,7 @@ import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-f
 import {mapCues,rallyFlag,drawThreatEdges} from './tactical-cues.js?v=mobile15b';
 import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
 import {fillWatchPosts} from './watch-posts.js?v=mobile15';
-import {installDial} from './dial.js?v=mobile15b';
+import {installDial} from './dial.js?v=mobile15c';
 import {nearestOpen} from './orders.js?v=land1';
 import {applySnapshot,connectWorld} from './shared.js?v=mobile15b';
 import {drawRelics} from './relics.js?v=land1';
@@ -145,6 +145,8 @@ function fitField(){
 }
 function draw(){
  if(lost)return;
+ const key=$('mapKeyToggle'),hideKey=!!battle&&!atMap();
+ if(key.hidden!==hideKey)key.hidden=hideKey;
  if(!battle){showMap();return;}
  const team=living(),state=battle.state;
  const time=Math.floor(state.time);
@@ -250,13 +252,13 @@ function controls(){
  $('tactics').hidden=!!finished;
  action=battle&&!finished?nearbyAction({room,team:living(),drops:bag.drops,sites:knownSites(world,country.stashes),doors:entrances,position:deploy,forced:directive==='Extract'||directive==='Flee'}):null;
  $('enter').disabled=!!(finished||leaving||!action);
- $('enter').textContent=action?.label??'Interact';
+ $('enter').dataset.action=$('enter').textContent=action?.label??'Interact';
  $('enter').title=action?.site?.name??(action?.drop?'Recover dropped relic':'No nearby interaction');
  zoom.disabled=!battle||finished;
  $('hold').disabled=finished||!battle; $('undo').disabled=finished||!order;
  $('places').disabled=finished||(!!room&&!leaving);
  $('travel').disabled=!battle||finished;
- $('travel').textContent=order?.extract?'Cancel':'Extract';
+ $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
  lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
@@ -294,7 +296,7 @@ function receive(d,baseline=false){
  if(epoch!==d.epoch){
   const expired=epoch!=null;
   epoch=d.epoch;
-  for(const id of ['dial','inventory','help'])if($(id).open)$(id).close();
+  for(const id of ['dial','inventory','help','mapLegend'])if($(id).open)$(id).close();
   occupied=[];load(d.seed);
   if(expired)say(world.archetype+' · Map rotated. Choose a new watch post.');
  }
@@ -409,6 +411,7 @@ function start(){
  cycle('hostility','Default',{Neutral:'Defend the squad if attacked.',Passive:'Never engage players, even when attacked.',Hostile:'Attack players on sight within engagement range.'});
  $('pack').onclick=()=>bag&&showLoot(bag,battle?.state.time??mapTime);
  $('helpToggle').onclick=()=>$('help').showModal();
+ $('mapKeyToggle').onclick=()=>$('mapLegend').showModal();
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
   for(const node of [canvas,$('health').parentElement,$('status').closest('footer')])resize.observe(node);
