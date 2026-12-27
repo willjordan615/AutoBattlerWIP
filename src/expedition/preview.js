@@ -366,7 +366,7 @@ function receive(d,baseline=false){
  const observed=observeScene({d,units:battle.state.units,world,arena,country,bag,materials,team:living(),watch,discovery,enteredRooms,fieldCues,scene,gateView,now:performance.now(),baseline:first||baseline||document.hidden,close:!atMap(),finds});
  const {arrival,announcement,context,sound}=observed;searches=observed.searches;pressure=observed.pressure;
  if(announcement)notice.show(announcement.title,announcement.kind,announcement.rank,null,announcement.detail);
- const voiced=voice.observe({team:living(),context,finds,baseline:first||baseline,done:d.done});
+ const voiced=voice.observe({team:living(),context,finds,signals:observed.signals,baseline:first||baseline||document.hidden,done:d.done});
  if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,region:sound.region,pan:sound.pan,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);

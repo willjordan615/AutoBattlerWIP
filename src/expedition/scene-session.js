@@ -20,7 +20,8 @@ export function observeScene({d,units,world,arena,country,bag,materials,team,wat
  const entered=world.rooms.find(s=>team.some(u=>materials.inside(u)===s.id)&&!enteredRooms.has(s.id));
  if(entered){enteredRooms.add(entered.id);discovery.visited.add(entered.id);}
  const arrival=entered??discovered;
- const localUndead=!!lead&&units.some(u=>u.owner===1&&u.hp>0&&distance(u,lead)<300&&spotted(arena,team,u));
+ const nearbyUndead=units.filter(u=>u.owner===1&&u.hp>0&&team.some(t=>distance(u,t)<480)&&spotted(arena,team,u));
+ const localUndead=!!lead&&nearbyUndead.some(u=>distance(u,lead)<300);
  // Relations on the client units are already resolved from the local stream.
  const hostile=units.some(u=>{
   const r=u.relation;
@@ -36,7 +37,9 @@ export function observeScene({d,units,world,arena,country,bag,materials,team,wat
  const regular=scene.receive({runId:d.runId,baseline,now,gate:gateView,risk:d.risk,wave:d.wave,dusk:d.dusk,hostile,discovery:discovered,entered,done:d.done});
  const localEvent=environmentNotice(country,d,baseline,!!regular),announcement=regular??localEvent;
  const context=announcement?.kind==='place'?(announcement.detail!=='Entered'&&close&&!finds.length?'discovery':null):announcement?.kind;
- return {arrival,searches,pressure,announcement,context,sound};
+ const signals={horde:nearbyUndead.length>=5,heard:!hostile&&country.sounds.some(e=>e.kind==='combat'),
+  bell:country.stashes.some(c=>['calling','wave'].includes(c.bellPhase)&&team.some(t=>distance(t,c.center)<760))};
+ return {arrival,searches,pressure,announcement,context,sound,signals};
 }
 export function paintLocalScene(g,{gateView,sampled,project,safeField,pixelRatio,watch,directive,searches,team,lead,time,action,arena}){
  if(gateView)drawExitChannels(g,gateView,sampled.units,project,safeField,pixelRatio,watch);
