@@ -1,3 +1,4 @@
+import {elapsedDay,daylightAt,paintDaylight} from './daylight.js?v=cycle16h';
 import {loadLandscapeArt} from './terrain-materials.js?v=bridge-kit5';
 import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
@@ -129,6 +130,7 @@ function showMap(){
  g.fillStyle='#26190f';
  g.fillRect(0,0,canvas.width,canvas.height);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+ paintDaylight(g,country.light,sheet.x,sheet.y,ground.width,ground.height,.45);
  mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,time),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
  if(!battle&&occupied.length)markOccupied();
 }
@@ -273,7 +275,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.dusk=false;country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -299,12 +301,12 @@ function frame(now){
 function load(seed){
  world=generateWorld(seed,archetypeAt(epoch));arena=landscape(world);materials=fieldMaterials(world,arena,deploy);
  country?.terrain.clear();country=prepareCountry(world,art,country?.base??canvas.cloneNode(),{...landscapeArt,construction:architecture.construction});country.architecture=architecture;country.harvest=harvest;country.woodland=woodland.naturalWidth?woodland:null;country.occlusion=prepareOcclusion(harvest,world.seed);
- fitField();reset();
+ country.light=daylightAt(mapTime);fitField();reset();
 }
 function receive(d,baseline=false){
- mapTime=5400-d.left;
+ const priorLightBucket=Math.floor(mapTime/15);
+ mapTime=elapsedDay(d.left);
  $('population').textContent=d.count+' player'+(d.count===1?'':'s')+' · shared';
- $('remaining').textContent=Math.floor(d.left/60)+':'+String(d.left%60).padStart(2,'0')+' left';
  if(epoch!==d.epoch){
   const expired=epoch!=null;
   epoch=d.epoch;
@@ -312,6 +314,10 @@ function receive(d,baseline=false){
   occupied=[];load(d.seed);
   if(expired)say(world.archetype+' · Map rotated. Choose a new watch post.');
  }
+ country.light=daylightAt(mapTime);
+ const phaseName=country.light.phase[0].toUpperCase()+country.light.phase.slice(1);
+ $('remaining').textContent=phaseName+' · '+Math.floor(d.left/60)+':'+String(d.left%60).padStart(2,'0');
+ $('remaining').title=phaseName+' · Shared world time remaining';
  const priorEvents=JSON.stringify(worldEvents);
  worldEvents=[...(d.events??[]),...(d.environment??[])];
  const eventChange=JSON.stringify(worldEvents)!==priorEvents;
@@ -326,7 +332,7 @@ function receive(d,baseline=false){
   bag.bankTotal=d.bankTotal;
   bag.result=d.result??null;
   if(d.result&&lastReport!==d.result.receipt){lastReport=d.result.receipt;showLoot(bag,mapTime);}
-  if(changed||eventChange)draw();
+  if(changed||eventChange||Math.floor(mapTime/15)!==priorLightBucket)draw();
   $('pace').textContent=d.dusk?'Dusk':'Live';
   if(paintedShift!==Math.floor(mapTime/shiftSeconds)){roomLabels(mapTime);draw();}
   return;
@@ -353,7 +359,7 @@ function receive(d,baseline=false){
  const fresh=lootVisual.receive(d.runId,d.loot,first||baseline,performance.now());
  const finds=fresh.filter(e=>battle.team.some(u=>u.id===e.looterId)).flatMap(e=>e.items);
  if(finds.length){const top=finds.reduce((a,b)=>a.value>=b.value?a:b);notice.show(top.name+(finds.length>1?' +'+(finds.length-1):'')+' · +'+finds.reduce((n,i)=>n+i.value,0)+' Crowns','loot',2,lootCell(top.name));}
- country.visualRoom=d.furnitureRoom;country.dusk=!!d.dusk;
+ country.visualRoom=d.furnitureRoom;
  country.clues=d.clues??[];country.sounds=d.sounds??[];country.environment=d.environment??[];
  bell.receive(country.sounds);
  country.stashes=(d.stashes??[]).map(({id,empty,start,value,bellReward,bellPhase,bellRemaining})=>{
@@ -364,10 +370,10 @@ function receive(d,baseline=false){
  });
  room=searchSites(world).find(r=>r.id===d.room);
  const observed=observeScene({d,units:battle.state.units,world,arena,country,bag,materials,team:living(),watch,discovery,enteredRooms,fieldCues,scene,gateView,now:performance.now(),baseline:first||baseline||document.hidden,close:!atMap(),finds});
- const {arrival,announcement,context,sound}=observed;searches=observed.searches;pressure=observed.pressure;
+ const {arrival,announcement,context,sound}=observed;country.region=sound.region;searches=observed.searches;pressure=observed.pressure;
  if(announcement)notice.show(announcement.title,announcement.kind,announcement.rank,null,announcement.detail);
  const voiced=voice.observe({team:living(),context,finds,signals:observed.signals,baseline:first||baseline||document.hidden,done:d.done});
- if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,region:sound.region,pan:sound.pan,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
+ if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,region:sound.region,phase:country.light.phase,pan:sound.pan,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);
  showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));

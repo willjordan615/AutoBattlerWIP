@@ -2,6 +2,7 @@ import {loadSettings} from '../performance-settings.js?v=2026-12-20-population-r
 
 export const contextClips=['discovery','danger','channel','blocked','banked'];
 export const regionClips=['woodland','river','settlement','farmland','ruins','interior'];
+export const timeClips=['twilight','night'];
 export const sceneClips=['rummage','distant-combat'];
 export const fieldClips=['field','grass','road','wheat','door','chest','undead','stone',...contextClips,...sceneClips];
 // Literal asset paths keep the selective CI dependency graph accurate.
@@ -26,13 +27,21 @@ const audioURLs={
  ruins:'../../assets/audio/extraction-ruins.ogg?v=field1',
  interior:'../../assets/audio/extraction-interior.ogg?v=field1',
  rummage:'../../assets/audio/extraction-rummage.ogg?v=field1',
- 'distant-combat':'../../assets/audio/extraction-distant-combat.ogg?v=field1'
+ 'distant-combat':'../../assets/audio/extraction-distant-combat.ogg?v=field1',
+ twilight:'../../assets/audio/extraction-twilight.ogg?v=cycle16h',
+ night:'../../assets/audio/extraction-night.ogg?v=cycle16h'
 };
 // Source levels are measured from the shipped Ogg clips; gentler volume
 // curves retain audible ambience at the default 30% with bounded peak levels.
 const cueLevels={grass:.9,road:.9,wheat:1.0,stone:2.2,door:1.12,chest:.95,undead:1.05,discovery:1.8,danger:1.2,channel:.8,blocked:.75,banked:.8,rummage:.9,'distant-combat':.82};
 export const fieldMix=(volume,{indoors=false,zoomed=true,tension=false,cue=null}={})=>
  Math.sqrt(Math.max(0,Math.min(1,volume)))*(cue?(cueLevels[cue]??1)*(zoomed?1:.86):(indoors?.86:zoomed?1.25:1.0)*(tension?.86:1));
+// Water and shelter retain their distinctive sound at night; open terrain
+// uses a nocturnal soundscape without another simultaneous looping source.
+export function ambientTarget(region,phase){
+ if(region==='river'||region==='interior')return region;
+ return phase==='night'?'night':phase==='dusk'?'twilight':region;
+}
 const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function segmentDistance(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -126,7 +135,7 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
  makeContext=()=>{const Type=globalThis.AudioContext??globalThis.webkitAudioContext;return Type?new Type():null;},
  getClip=async(name,ctx)=>{const res=await fetch(new URL(audioURLs[name],import.meta.url));if(!res.ok)throw Error('audio unavailable');return ctx.decodeAudioData(await res.arrayBuffer());}
 }={}){
- let ctx,ambientGain,cueGain,panner,ambient,fading,activeCue,cueRank=0,enabled=false,close=false,inside=false,tense=false,region='field';
+ let ctx,ambientGain,cueGain,panner,ambient,fading,activeCue,cueRank=0,enabled=false,close=false,inside=false,tense=false,region='field',phase='morning';
  const buffers=new Map(),requested=new Set();
  const prefs=()=>{const p=settings();return p.soundEnabled?Math.max(0,Math.min(1,p.combatVolume/100)):0;};
  const end=s=>{if(s)try{s.stop();s.disconnect();}catch{}};
@@ -134,7 +143,7 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
  function stop(){endLoop(ambient);endLoop(fading);end(activeCue);ambient=fading=activeCue=null;cueRank=0;}
  function load(name){
   if(requested.has(name))return;
-  requested.add(name);Promise.resolve(getClip(name,ctx)).then(b=>{buffers.set(name,b);if(name==='field'||regionClips.includes(name))refresh();}).catch(()=>{});
+  requested.add(name);Promise.resolve(getClip(name,ctx)).then(b=>{buffers.set(name,b);if(name==='field'||regionClips.includes(name)||timeClips.includes(name))refresh();}).catch(()=>{});
  }
  function fade(param,from,to){
   if(typeof param.setValueAtTime==='function'&&typeof param.linearRampToValueAtTime==='function'){
@@ -145,8 +154,9 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
   const volume=prefs();
   if(!ctx||!enabled||hidden()||!volume){stop();return;}
   ambientGain.gain.value=fieldMix(volume,{indoors:inside,zoomed:close,tension:tense});
-  if(region!=='field')load(region);
-  const name=buffers.has(region)?region:ambient?.name??'field';
+  const target=ambientTarget(region,phase);
+  if(target!=='field')load(target);
+  const name=buffers.has(target)?target:ambient?.name??'field';
   if(ambient?.name!==name&&buffers.has(name)&&ctx.state==='running'){
    endLoop(fading);fading=null;
    const source=ctx.createBufferSource(),gain=ctx.createGain();
@@ -187,8 +197,8 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
    source.start();
   }catch{activeCue=null;cueRank=0;}
  }
- function sync({active,zoomed,indoors=inside,cue=null,context=null,tension=false,region:nextRegion=region,pan=0}){
-  enabled=active;close=zoomed;inside=indoors;tense=tension;region=regionClips.includes(nextRegion)?nextRegion:'field';refresh();
+ function sync({active,zoomed,indoors=inside,cue=null,context=null,tension=false,region:nextRegion=region,phase:nextPhase=phase,pan=0}){
+  enabled=active;close=zoomed;inside=indoors;tense=tension;region=regionClips.includes(nextRegion)?nextRegion:'field';phase=nextPhase;refresh();
   if(!ctx||!enabled||hidden()||!prefs()||ctx.state!=='running')return;
   if(!close&&cueRank<3&&activeCue?.buffer!==buffers.get('distant-combat')){end(activeCue);activeCue=null;cueRank=0;}
   const ranks={discovery:2,danger:3,channel:3,blocked:4,banked:5};
