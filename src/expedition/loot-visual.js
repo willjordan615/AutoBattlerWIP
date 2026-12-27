@@ -8,6 +8,15 @@ const names=['Copper clasp','Bone comb','Tin cup','Brass key','Worn brooch','Qua
 const cells=new Map(names.map((name,i)=>[name,i]));
 // New value/weight variants reuse recognizable existing relic silhouettes.
 cells.set('Ruby',cells.get('Amber bead'));cells.set('Iron idol',cells.get('Clay idol'));
+// A small thematic salvage vocabulary uses the existing bounded loot atlas.
+for(const [name,shape] of Object.entries({
+ 'Travel journal':'Bone comb','Merchant token':'Copper clasp','Fabric scrap':'Worn brooch',
+ 'Bent arrowheads':'Brass key','Iron buckle':'Copper clasp','Shield fitting':'Clay idol',
+ 'Grain sack':'Tin cup','Farm tool':'Brass key','Burial token':'Amber bead',
+ 'Fishing tackle':'Bone comb','Coiled rope':'Bone comb','Scrap iron':'Quartz chip',
+ 'Broken clasp':'Copper clasp','Pottery shard':'Clay idol','Funerary medallion':'Gilded locket',
+ 'Caravan manifest':'Bone comb','Mint token':'Amber bead','Scale weights':'Clay idol','Hunting bow':'Bone comb'
+}))cells.set(name,cells.get(shape));
 export const lootCell=name=>cells.get(name)??null;
 let atlas;
 function prepareAtlas(){

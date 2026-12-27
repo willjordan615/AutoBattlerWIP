@@ -98,7 +98,13 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5)){
    const art=country.hiddenArt?.get(cache.center.id);
    if(art!=null)drawStoryProp(g,'hidden',cache.center.x/scale,cache.center.y/scale,6,art);
-   if(cache.fixture&&!cache.bellReward){
+   if(cache.scavenge){
+    // Existing scene art is the container. A tiny, local highlight indicates
+    // available stock; the muted mark after searching avoids a phantom chest.
+    const x=cache.source.x/scale,y=cache.source.y/scale;
+    g.fillStyle=cache.refillAt!=null?'#81776480':'#e5c989';
+    g.beginPath();g.ellipse(x,y,.8,.42,0,7);g.fill();
+   }else if(cache.fixture&&!cache.bellReward){
     const x=cache.center.x/scale,y=cache.center.y/scale;
     g.fillStyle=cache.refillAt!=null?'#817764':'#e5c989';g.strokeStyle='#483728';g.lineWidth=.25;
     g.beginPath();g.ellipse(x,y,1.15,.65,0,7);g.fill();g.stroke();

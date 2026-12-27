@@ -1,3 +1,4 @@
+import {escortSalvage} from '../src/expedition/scenery-loot.js';
 import {roster,drawRoster} from './extraction-roster.js';
 import {assemble,advanceFiles,station} from './extraction-formations.js';
 // Seeded world-clock events. Combat and movement are still the shared engine;
@@ -219,7 +220,11 @@ export function eventDeaths(r,dead){
   if(!e)continue;
   r.dynamic.actors.delete(u.id);r.dynamic.completed.add(e.key);clearMarch(r,u.id);
   if(e.kind==='ringer'&&r.dynamic.bell===e.key)silence(r);
-  if(e.escort)continue;
+  if(e.escort){
+   const item=escortSalvage(e.kind);
+   if(item)r.stock.drops.push({x:u.x,y:u.y,value:item.value,items:[item],ready:r.state.time+1,eventUntil:r.clock+120});
+   continue;
+  }
   const value=isGuard(e.kind)?guardianTypes[e.kind].reward:85;
   r.stock.drops.push({x:u.x,y:u.y,value,items:[{name:e.theme&&e.kind==='warden'?roster[e.theme].relic:e.kind==='oracle'?'Moon dial':e.kind==='warden'?'Royal signet':'Silver astrolabe',kind:'relic',value}],
    ready:r.state.time+1,eventUntil:r.clock+120});

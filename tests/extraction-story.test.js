@@ -14,6 +14,7 @@ import {command} from '../server/extraction-party.js';
 import {createStaticDelivery} from '../server/static-delivery.js';
 import {applySnapshot} from '../src/expedition/shared.js';
 import {pack} from '../src/expedition/loot.js';
+import {scenerySources} from '../src/expedition/scenery-loot.js';
 import {advertised,knownSites} from '../src/expedition/story-sites.js';
 import {drawStoryProp,drawClues} from '../src/expedition/story-visual.js';
 import {markSearches} from '../src/expedition/map.js';
@@ -31,7 +32,7 @@ test('seeded discoveries and quiet scenes reuse existing geometry and never rota
   assert.equal(w.props.filter(p=>p.story==='grave').length,5);
   assert.equal(w.stashes.filter(s=>!advertised(s)).length,2);
   assert.deepEqual(new Set(w.stashes.map(s=>s.kind)),new Set(['camp','cart','expedition','grave','hidden']));
-  assert.equal(r.stock.caches.size,17+w.rooms.filter(r=>r.secondary).length+w.fixtures.length);
+  assert.equal(r.stock.caches.size,17+w.rooms.filter(r=>r.secondary).length+w.fixtures.length+scenerySources(w).sites.length);
   assert.ok(w.props.filter(p=>p.story).every(p=>w.blocked.has(p.id)));
   assert.equal(r.stock.cycle.length,9);
   for(const s of w.stashes){
