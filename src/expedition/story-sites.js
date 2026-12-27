@@ -1,14 +1,19 @@
 // Outdoor caches are not hotspot rooms. Their props occupy the edge of an
 // existing solid lot, while the search point is in the adjacent clearing.
-export const searchSites=w=>[...w.rooms,...(w.stashes??[])];
+export const outdoorSites=w=>[...(w.stashes??[]),...(w.fixtures??[])];
+export const searchSites=w=>[...w.rooms,...outdoorSites(w)];
 export const searchLot=(site,width)=>site.outdoor?site.id:site.id-width;
 // Eight existing reward slots: discoveries change the setting, not the economy.
 const discoveries=[['camp','Abandoned camp'],['cart','Supply cart'],
  ['expedition','Lost expedition'],['hidden','Hidden store'],
  ['camp','Abandoned camp'],['cart','Supply cart'],
  ['grave','Disturbed grave'],['hidden','Hidden store']];
-export const advertised=site=>site.kind!=='hidden';
-export const knownSites=(w,caches)=>searchSites(w).filter(s=>advertised(s)||caches.some(c=>c.center.id===s.id));
+export const advertised=site=>site.kind!=='hidden'&&site.kind!=='fixture';
+export const knownSites=(w,caches)=>searchSites(w).flatMap(s=>{
+ if(advertised(s))return [s];
+ const c=caches.find(c=>c.center.id===s.id);
+ return c?[s.fixture==='bell'?{...s,bellReward:c.bellReward,bellPhase:c.bellPhase,bellRemaining:c.bellRemaining}:s]:[];
+});
 export function placeStories(w,{W,H,open,randomStream,col,row}){
  const rand=randomStream(w.seed^0x5ca71e),fields=new Set(w.fields.flatMap(f=>f.patches.map(p=>p.id)));
  const candidates=w.props.filter(p=>{
@@ -28,3 +33,4 @@ export function placeStories(w,{W,H,open,randomStream,col,row}){
  for(const [i,{p}] of candidates.filter(({p})=>!p.story).slice(0,12).entries())
   p.story=['barricade','grave','vigil'][i%3];
 }
+

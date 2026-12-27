@@ -28,7 +28,7 @@ test('160 unique calibrated sprites, compact alpha WebP atlases; all appear in b
   }
  }
  assert.equal(used.size,160);
- assert.equal(Object.keys(storyScenes).length,45);
+ assert.equal(Object.keys(storyScenes).length,49);
 });
 test('seeded scenes stay on existing solid lots with no hidden-store exposure or world mutation',()=>{
  const ids=new Set();
@@ -36,8 +36,8 @@ test('seeded scenes stay on existing solid lots with no hidden-store exposure or
   const w=generateWorld(seed,archetype),snapshot=JSON.stringify(w.props);
   const a=storyArtwork(w);
   assert.equal(JSON.stringify(w.props),snapshot);
-  assert.ok(a.props.size<=54);assert.equal(a.hidden.size,2);
-  for(const [id,p] of a.props){assert.ok(w.blocked.has(id));assert.ok(storyScenes[p.scene]);ids.add(p.scene);}
+  assert.ok(a.props.size<=54+w.fixtures.length);assert.equal(a.hidden.size,2);
+  for(const [id,p] of a.props){assert.ok(w.blocked.has(id));assert.ok(p.kind==='bell'||storyScenes[p.scene]);if(p.scene)ids.add(p.scene);}
   for(const [id] of a.hidden)assert.ok(!a.props.has(id-54));
  }
  assert.equal(selectStoryScene('hidden','Riverlands',1,1),null);

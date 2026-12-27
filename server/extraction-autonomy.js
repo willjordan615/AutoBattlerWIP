@@ -1,3 +1,4 @@
+import {fixtureUseful} from '../src/expedition/fixture-effects.js';
 import {canImprove} from '../src/expedition/cargo.js';
 // Squad-level idle objectives, not another combat AI. All goals go through
 // existing orders, navigation, and the shared fighter engine.
@@ -42,7 +43,7 @@ export function idleChoice(p,threats=visibleThreats(p)){
  }
  const doors=searchSites(world).flatMap(site=>{
   const cache=bag.caches.get(site.id);
-  if(!cache||!stocked(cache)||(!advertised(site)&&!spotted(arena,team,cache.center)))return [];
+  if(!cache||!stocked(cache)||!fixtureUseful(p,site,cache,true)||(!advertised(site)&&!spotted(arena,team,cache.center)))return [];
   return entrances(site).map(goal=>({site,goal,point:deploy(goal)})).filter(q=>spotted(arena,team,q.point));
  }).sort((a,b)=>minDist(team,a.point)-minDist(team,b.point)||a.goal-b.goal);
  const drops=bag.drops.filter(d=>d.ready<=state.time&&spotted(arena,team,d)&&

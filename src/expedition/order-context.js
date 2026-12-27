@@ -1,4 +1,5 @@
 // Resolve radial orders from the same tactical/live projection and local frame.
+import {fixtureAction} from './fixtures.js?v=mobile16f';
 import {fieldPoint} from './field-input.js?v=mobile15';
 import {nearestOpen} from './orders.js?v=land1';
 import {knownSites} from './story-sites.js?v=land1';
@@ -23,5 +24,5 @@ export function resolveOrderContext(cx,cy,{battle,finished,canvas,sheet,liveView
   .sort((a,b)=>distance(a,point)-distance(b,point))[0]?.relation;
  return {point,site,goal,drop,relation:battle.hostility==='Passive'?null:relation,priority:battle.priority,
   name:relation?'Squad #'+relation.id.split('-').at(-1):drop?'Dropped relic':worldEvents.find(e=>e.site===site?.id)?.title??site?.name??'Open ground',
-  action:drop?'Recover':room?roomLabel():spentSite(site)?'Searched':site?.outdoor?'Loot':site?'Enter':'Loot',canLoot:!!drop||!!room||!!site&&!spentSite(site),canInvestigate:!!site,canRally:goal!=null};
+  action:drop?'Recover':room?roomLabel():spentSite(site)?(site?.bellPhase?'Defend':site?.fixture?'Depleted':'Searched'):(fixtureAction(site)??(site?.outdoor?'Loot':site?'Enter':'Loot')),canLoot:!!drop||!!room||!!site&&!spentSite(site),canInvestigate:!!site,canRally:goal!=null};
 }

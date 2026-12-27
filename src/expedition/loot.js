@@ -1,3 +1,5 @@
+import {fixtureStock,fixtureTypes} from './fixtures.js?v=mobile16f';
+import {applyFixture,fixtureCooldown} from './fixture-effects.js?v=mobile16f';
 import {takeCargo} from './cargo.js?v=settlement1';
 import {recordLoot} from './loot-events.js?v=rooms1';
 import {furnish,fillSmall,refillSides} from './furniture.js?v=land1';
@@ -53,6 +55,10 @@ export function pack(world){
   const cache={center,items:[],cycle:0,slot:0,type:'Chest',side:[],refillAt:null};
   fillSmall(cache,world.seed);caches.set(site.id,cache);
  }
+ for(const site of world.fixtures??[]){
+  const center=deploy(site.id);center.y-=120;
+  caches.set(site.id,{center,stand:{x:center.x,y:center.y+35},items:fixtureStock(site,0),cycle:0,slot:0,type:fixtureTypes[site.fixture].name,fixture:site.fixture,side:[],refillAt:null});
+ }
  const bag={seed:world.seed,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
  return bag;
@@ -74,6 +80,12 @@ export function restock(bag,world,time,occupied){
  const ready=[],active=sources(bag.cycle,time);
  for(const room of searchSites(world)){
   const cache=bag.caches.get(room.id);
+  if(room.fixture){
+   if(!cache.bellPhase&&cache.refillAt!=null&&time>=cache.refillAt&&!(occupied instanceof Set?occupied.has(room.id):room.id===occupied)){
+    cache.cycle++;cache.items=fixtureStock(room,cache.cycle);cache.refillAt=null;ready.push(room);
+   }
+   continue;
+  }
   const heat=room.outdoor||room.secondary?0:heatAt(active,deploy(room.id));
   if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
   if(cache.refillAt!=null){
@@ -134,8 +146,12 @@ export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.i
  if(time-previous.start+1e-8<searchSeconds){
   previous.hp=u.hp;slot.search=previous;return;
  }
- cache.openedAt=time;
- cache.refillAt=time+refillSeconds;
+ if(room.fixture&&room.fixture!=='rack'&&!cache.bellReward){
+  if(!applyFixture(battle,room,cache,u))return [];
+ }
+ cache.openedAt=room.fixture?(battle.fixtureClock?.()??time):time;
+ cache.refillAt=cache.openedAt+fixtureCooldown(room);
+ if(cache.bellReward){cache.bellReward=false;cache.bellPhase=null;}
  const stock=cache.items;
  cache.items=[];
  const {accepted:finds}=takeCargo(bag,battle,u,stock,{x:u.x,y:u.y});

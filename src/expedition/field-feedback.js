@@ -1,3 +1,4 @@
+import {fixtureAction} from './fixtures.js?v=mobile16f';
 // All positions are already projected from own orders, public map landmarks
 // or the current visibility-filtered contact frame. No live hidden actor data.
 export const RALLY_PULSE_MS=720;
@@ -32,7 +33,7 @@ export function nearbyAction({room,team,drops,sites,doors,position,forced}){
  const drop=!forced&&closest(drops,d=>[d],480);
  if(drop)return {label:'Recover',drop};
  const site=closest(sites,s=>doors(s).map(position),245);
- return site?{label:site.outdoor?'Loot':'Enter',site}:null;
+ return site?{label:fixtureAction(site)??(site.outdoor?'Loot':'Enter'),site}:null;
 }
 export function discoveries(){
  const visited=new Set();

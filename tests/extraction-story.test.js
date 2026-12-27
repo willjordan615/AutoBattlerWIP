@@ -31,7 +31,7 @@ test('seeded discoveries and quiet scenes reuse existing geometry and never rota
   assert.equal(w.props.filter(p=>p.story==='grave').length,5);
   assert.equal(w.stashes.filter(s=>!advertised(s)).length,2);
   assert.deepEqual(new Set(w.stashes.map(s=>s.kind)),new Set(['camp','cart','expedition','grave','hidden']));
-  assert.equal(r.stock.caches.size,17+w.rooms.filter(r=>r.secondary).length);
+  assert.equal(r.stock.caches.size,17+w.rooms.filter(r=>r.secondary).length+w.fixtures.length);
   assert.ok(w.props.filter(p=>p.story).every(p=>w.blocked.has(p.id)));
   assert.equal(r.stock.cycle.length,9);
   for(const s of w.stashes){
@@ -132,12 +132,12 @@ test('all 32 discovery designs occur across seeded maps without exposing hidden 
   const w=generateWorld(seed,archetype),{props,hidden,trails}=storyArtwork(w);
   assert.deepEqual(storyArtwork(generateWorld(seed,archetype)),{props,hidden,trails});
   assert.equal(hidden.size,2);
-  assert.ok(props.size<=54);
+  assert.ok(props.size<=54+w.fixtures.length);
   assert.ok(trails.length>=70&&trails.length<=96);
   assert.ok(trails.every(t=>open(w,t.id)));
   assert.ok(props.size>=18);
   for(const [id,{kind,art}] of props){
-   all.add(art);
+   if(art!=null)all.add(art);
    assert.ok(w.blocked.has(id));
    assert.ok(!w.props.find(p=>p.id===id).settlement);
    if(kind==='quiet')assert.ok(!w.stashes.some(s=>s.lot===id));

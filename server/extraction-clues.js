@@ -55,7 +55,7 @@ export function soundFrame(r,team){
   const age=now-e.time,dx=e.x-eye.x,dy=e.y-eye.y;
   if(age<.5||age>4||Math.hypot(dx,dy)>900)continue;
   const sector=(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
-  if(!sectors.has(sector)||e.kind==='combat')sectors.set(sector,e.kind);
+  if(!sectors.has(sector)||e.kind==='combat')sectors.set(sector,e.kind==='field-bell'?'bell':e.kind);
  }
  return [...sectors].slice(0,3).map(([sector,kind])=>({sector,kind}));
 }

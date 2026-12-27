@@ -5,6 +5,10 @@
 const part=(kit,items)=>items.map(p=>[kit,...p]);
 const mix=(...parts)=>parts.flat();
 export const storyScenes={
+ 'fixture-well':mix(part('wayfarer',[[6,-2,-2,13],[4,5,4,6],[14,-5,3,4]]),part('camp',[[14,3,4,4]])),
+ 'fixture-campfire':part('camp',[[4,0,1,9],[3,-5,4,7],[6,5,-3,6],[5,-2,-5,6]]),
+ 'fixture-shrine':part('wayfarer',[[3,0,-2,14],[4,-5,3,6],[12,5,3,5]]),
+ 'fixture-rack':part('garrison',[[4,0,-2,13],[6,-5,3,6],[8,5,4,6]]),
  // Low-profile roadside debris: visibly nonblocking, unlike full solid lots.
  'trail-remnants':part('caravan',[[5,-4,0,5],[6,2,1,5],[7,5,-2,4]]),
  'trail-camp':part('camp',[[2,-4,0,5],[4,2,-1,5],[13,5,2,3]]),

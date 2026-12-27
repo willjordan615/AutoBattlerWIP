@@ -1,3 +1,4 @@
+import {outdoorSites} from '../src/expedition/story-sites.js';
 import {environmentFrame} from './extraction-environment.js';
 import {idleExitAdvice} from './extraction-idle-exit.js';
 import {cargoFrame} from '../src/expedition/cargo.js';
@@ -17,8 +18,8 @@ import {clueFrame,soundFrame} from "./extraction-clues.js";
 import {eventFrame,dusk} from "./extraction-events.js";
 
 function actor(u,seat){
- const {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition}=u;
- return {id,type,x,y,hp,maxHp,bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,eventKind:u.eventKind,eventLabel:u.eventLabel,propSite:u.propSite,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,cast,holdingPosition,
+ const {id,type,x,y,hp,maxHp,bodyModOverride,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,shieldUntil,cast,holdingPosition}=u;
+ return {id,type,x,y,hp,maxHp,bodyModOverride,menuOutfitOverride:u.menuOutfitOverride,eventKind:u.eventKind,eventLabel:u.eventLabel,propSite:u.propSite,menuSpawnTime,facing,move,intent,attack,focus,cd,shield,shieldUntil,cast,holdingPosition,
   owner:u.owner===seat?0:u.owner===1?1:2,range:u.chassis.mods.range,damage:u.chassis.mods.damage,speed:u.chassis.mods.speed};
 }
 const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value),0);
@@ -61,9 +62,10 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const payload={value,potions,until,patientName,cargo,autoExtract,patient:bag.patient?{hp:bag.patient.hp}:null,
   droppedValue:drops.reduce((n,d)=>n+(d.owner===p.runId?d.value:0),0),
   drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
+ const outdoor=outdoorSites(r.world);
  if(inventory){
   payload.items=bag.items;
-  payload.caches=[...bag.caches].filter(([id])=>!r.world.stashes.some(s=>s.id===id)).map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
+  payload.caches=[...bag.caches].filter(([id])=>!outdoor.some(s=>s.id===id)).map(([id,c])=>[id,c.cycle,...containers(c).map(cacheValue)]);
  }
  // Keep the interior visible while a party is walking out after the last search.
  const interior=(!p.room?.outdoor?p.room:null)??r.world.rooms.find(room=>{
@@ -72,9 +74,9 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  });
  const current=interior&&bag.caches.get(interior.id);
  const furniture=current&&containers(current).map(c=>({value:cacheValue(c),start:c.search?.start??null}));
- const stashes=r.world.stashes.filter(s=>!done&&spotted(r.arena,team,bag.caches.get(s.id).center)).map(s=>{
+ const stashes=outdoor.filter(s=>!done&&spotted(r.arena,team,bag.caches.get(s.id).center)).map(s=>{
   const c=bag.caches.get(s.id);
-  return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c)};
+  return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c),...(s.fixture==='bell'?{bellReward:!!c.bellReward,bellPhase:c.bellPhase??null,bellRemaining:c.bellRemaining??0}:{})};
  });
  return {...data,environment:done?[]:environmentFrame(r,team),clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,rallyReceipt:p.rallyReceipt,runId:p.runId,done,message:autoExtract?message+' · Auto exit '+Math.floor(autoExtract.seconds/60)+':'+String(autoExtract.seconds%60).padStart(2,'0')+' if idle':message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,...(u.owner===owner?{activity:fighterActivity(p,u)}:{}),wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,

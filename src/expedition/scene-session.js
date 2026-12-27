@@ -7,14 +7,15 @@ import {concealed,spotted,visible} from './cover.js?v=land1';
 import {distance} from '../simulation.js?v=engine-360-r16';
 import {containers} from './furniture.js?v=land1';
 import {sources} from './heat.js?v=land1';
-import {searchSites} from './story-sites.js?v=land1';
+import {fixtureAction} from './fixtures.js?v=mobile16f';
+import {searchSites,outdoorSites} from './story-sites.js?v=land1';
 import {encounterNames} from './event-visual.js?v=roster1';
 import {pressureStatus,activeSearchCue,interactionPoint} from './scene-feedback.js?v=mobile15g';
 import {drawInteractionCue,drawSearchCue,drawExitChannels} from './scene-cues.js?v=mobile15g';
 
 export function observeScene({d,units,world,arena,country,bag,materials,team,watch,discovery,enteredRooms,fieldCues,scene,gateView,now,baseline,close,finds}){
  const lead=team.find(u=>u.id===watch)??team[0];
- const sites=[...country.stashes.map(c=>world.stashes.find(s=>s.id===c.center.id)).filter(Boolean),...world.sites.filter(s=>s.kind!=='start'),...world.cottages];
+ const sites=[...country.stashes.map(c=>outdoorSites(world).find(s=>s.id===c.center.id)).filter(Boolean),...world.sites.filter(s=>s.kind!=='start'),...world.cottages];
  const discovered=discovery.update(sites,team,site=>entrances(site).map(deploy),(u,p)=>visible(arena,u,p));
  const entered=world.rooms.find(s=>team.some(u=>materials.inside(u)===s.id)&&!enteredRooms.has(s.id));
  if(entered){enteredRooms.add(entered.id);discovery.visited.add(entered.id);}
@@ -61,7 +62,7 @@ export function updateLandmarks(select,world,bag,worldEvents,discovery,time){
   const site=searchSites(world).find(r=>r.id===id);
   const event=worldEvents.find(e=>e.site===id);
   const rumor=event?(event.title??encounterNames[event.kind])+' · ':'';
-  if(site?.outdoor){option.textContent=rumor+site.name+' · scavenging';continue;}
+  if(site?.outdoor){option.textContent=rumor+site.name+' · '+(fixtureAction(site)??'scavenging');continue;}
   const status=discovery.visited.has(id)?'explored':'enterable';
   option.textContent=rumor+(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
  }
