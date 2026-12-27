@@ -4,7 +4,7 @@ export const fixtureTypes={
  well:{name:'Well',action:'Drink',cooldown:150,scene:'fixture-well'},
  campfire:{name:'Campfire',action:'Rest',cooldown:180,scene:'fixture-campfire'},
  shrine:{name:'Shrine',action:'Bless',cooldown:240,scene:'fixture-shrine'},
- bell:{name:'Bell',action:'Ring',cooldown:240},
+ bell:{name:'Challenge bell',action:'Ring: 3 waves',cooldown:240},
  rack:{name:'Equipment rack',action:'Equip',cooldown:300,scene:'fixture-rack'}
 };
 export const fixtureAction=site=>site?.bellReward?'Claim':fixtureTypes[site?.fixture]?.action;

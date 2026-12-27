@@ -10,9 +10,9 @@ import {deploy} from '../src/expedition/travel.js';
 import {storyArtwork} from '../src/expedition/story-art.js';
 import {snapshot} from '../server/extraction-stream.js';
 import {idleChoice} from '../server/extraction-autonomy.js';
-import {bellDeaths,updateBellChallenges} from '../server/extraction-fixture-bell.js';
+import {bellDeaths,updateBellChallenges,bellWaves} from '../server/extraction-fixture-bell.js';
 import {undeadBudget} from '../server/extraction-pressure.js';
-import {makeChassis} from '../src/simulation.js';
+import {stats} from '../src/simulation.js';
 import {nearbyAction} from '../src/expedition/field-feedback.js';
 import {knownSites} from '../src/expedition/story-sites.js';
 
@@ -79,6 +79,7 @@ test('shrine ward is bounded and rack awards ordinary finite equipment, not a ne
 test('bell is manual only, uses existing local noise, and interaction orders can be canceled',()=>{
  const {r,a,site,cache,u}=setup('bell');
  assert.equal(fixtureUseful(a,site,cache,true),false);
+ assert.match(fixtureAction(site),/3 waves/);
  assert.notEqual(idleChoice(a,[])?.site?.id,site.id);
  command(a,{action:'Investigate',goal:site.id},100);
  for(const q of a.team)Object.assign(q,a.state.exploration.goals[q.id]);resolveParty(a,[],101);
@@ -101,29 +102,32 @@ test('fixture frame is local and UI actions reuse the existing interaction comma
  const deadline=1000;cache.refillAt=deadline;leave(r,'a');assert.equal(r.stock.caches.get(site.id).refillAt,deadline);
 });
 
-test('two real bell waves unlock one shared relic chest, never exceed the ordinary budget, and cannot be claimed twice',()=>{
+test('three dense bell waves unlock one shared relic chest, never exceed the ordinary budget, and cannot be claimed twice',()=>{
  const {r,a,site,cache,u}=setup('bell');finish(r,a,site,cache,u);
  const c=r.bellChallenges.get(site.id);assert.ok(c);assert.equal(cache.bellReward,undefined);
- for(let wave=1;wave<=2;wave++){
-  for(let i=0;i<12&&c.spawned<wave*4;i++){r.clock+=3;r.state.time+=3;updateBellChallenges(r,undeadBudget);}
-  assert.equal(c.spawned,wave*4);
+ let count=0;
+ for(const [wave,size] of bellWaves.entries()){
+  count+=size;
+  for(let i=0;i<12&&c.spawned<count;i++){r.clock+=3;r.state.time+=3;updateBellChallenges(r,undeadBudget);}
+  assert.equal(c.spawned,count);
   const enemies=r.state.units.filter(x=>c.ids.has(x.id));
-  assert.equal(enemies.length,4);
+  assert.equal(enemies.length,size);
   assert.ok(r.state.units.filter(x=>x.owner===1&&x.chassis.aiPolicy==='shambler').length<=undeadBudget);
   assert.ok(enemies.every(x=>x.fixtureBell===site.id));
+  r.clock+=3;updateBellChallenges(r);assert.equal(c.spawned,count);
   enemies.forEach(x=>{x.hp=0;});bellDeaths(r,enemies);bellDeaths(r,enemies);
   r.state.units=r.state.units.filter(x=>x.hp>0);
   r.clock+=1;updateBellChallenges(r);
-  assert.equal(c.killed,wave*4);
-  if(wave===1)assert.ok(!cache.bellReward);
+  assert.equal(c.killed,count);
+  if(wave<bellWaves.length-1){assert.ok(!cache.bellReward);assert.equal(cache.bellPhase,'calling');}
  }
- assert.equal(cache.bellReward,true);assert.equal(cache.refillAt,null);assert.equal(cache.items.reduce((n,i)=>n+i.value,0),70);
+ assert.equal(cache.bellReward,true);assert.equal(cache.refillAt,null);assert.equal(cache.items.reduce((n,i)=>n+i.value,0),220);
  const frame=snapshot(r,a).stashes.find(x=>x.id===site.id);assert.equal(frame.bellReward,true);
  assert.equal(fixtureAction(knownSites(r.world,[cache]).find(x=>x.id===site.id)),'Claim');
- const finds=finish(r,a,site,cache,u);assert.equal(finds.reduce((n,i)=>n+i.value,0),70);
- assert.equal(a.bag.value,70);assert.equal(cache.bellReward,false);assert.equal(cache.items.length,0);
+ const finds=finish(r,a,site,cache,u);assert.equal(finds.reduce((n,i)=>n+i.value,0),220);
+ assert.equal(a.bag.value,220);assert.equal(cache.bellReward,false);assert.equal(cache.items.length,0);
  updateBellChallenges(r);assert.equal(r.bellChallenges.size,0);
- assert.equal(finish(r,a,site,cache,u),undefined);assert.equal(a.bag.value,70);
+ assert.equal(finish(r,a,site,cache,u),undefined);assert.equal(a.bag.value,220);
 });
 test('bell abandonment or vanished enemies do not unlock a chest; full budget is respected',()=>{
  const {r,a,site,cache,u}=setup('bell');finish(r,a,site,cache,u);
@@ -139,12 +143,18 @@ test('bell abandonment or vanished enemies do not unlock a chest; full budget is
  assert.equal(t.r.bellChallenges.size,0);assert.ok(!t.cache.bellReward);
 });
 
-test('bell waves are defeatable in an actual shared-engine encounter with compressed simulation steps',()=>{
+test('three dense bell waves are defeatable by an area-clear build in an actual shared-engine encounter',()=>{
  const {r,a,site,cache,u}=setup('bell',['bruiser','rogue','ranged']);
  a.team.forEach((q,i)=>Object.assign(q,{x:cache.center.x+(i-1)*50,y:cache.center.y}));Object.assign(u,cache.center);
- finish(r,a,site,cache,u);const start=r.clock;
+ Object.assign(a.team[0].chassis.mods,{whirlwind:2,area:3,damage:3,hp:3,siphon:2});
+ Object.assign(a.team[1].chassis.mods,{quake:2,area:3,damage:3,hp:2,siphon:2});
+ Object.assign(a.team[2].chassis.mods,{projectiles:3,piercing:4,damage:3,hp:2,siphon:2});
+ a.team[0].chassis.passives.push('whirlwind');a.team[1].chassis.passives.push('quake');
+ for(const q of a.team){q.maxHp=stats(q).hp;q.hp=q.maxHp;}
+ finish(r,a,site,cache,u);const start=r.clock,fighters=a.team.slice();
  command(a,{action:'Stance',value:'Aggressive'},start);command(a,{action:'Hold'},start);
- for(let i=1;i<=1500&&!cache.bellReward&&!a.done;i++)advance(r,start+i*.1,.1);
- assert.ok(cache.bellReward);assert.equal(r.bellChallenges.get(site.id).killed,8);
+ for(let i=1;i<=3000&&!cache.bellReward&&!a.done;i++)advance(r,start+i*.1,.1);
+ assert.ok(cache.bellReward);assert.equal(r.bellChallenges.get(site.id).killed,42);
  assert.ok(a.team.length>0);
+ assert.ok(fighters[2].combatStats.moduleHits.piercing>0&&fighters[2].combatStats.moduleHits.projectiles>0);
 });

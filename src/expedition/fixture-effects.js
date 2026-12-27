@@ -37,7 +37,7 @@ export function applyFixture(b,site,cache,worker){
   if(targets.length)message='Shrine · warded '+targets.length+' fighter'+(targets.length===1?'':'s')+' for 25s.';
  }else if(site.fixture==='bell'){
   if(!b.signalFixture?.(cache)){cache.refillAt=(b.fixtureClock?.()??time)+10;b.message='Bell challenge unavailable · try again shortly.';return false;}
-  message='Bell rung · defeat two waves to unlock a relic chest.';
+  message='Bell rung · three large waves incoming. Defeat all 42 undead to unlock a relic chest.';
  }
  if(!message)return false;
  b.message=message;
