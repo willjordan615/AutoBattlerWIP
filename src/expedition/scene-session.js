@@ -26,10 +26,12 @@ export function observeScene({d,units,world,arena,country,bag,materials,team,wat
   const r=u.relation;
   return u.owner!==0&&u.hp>0&&(u.owner===1||r?.hostile||r?.alert)&&team.some(t=>distance(u,t)<480)&&spotted(arena,team,u);
  });
- const sound=fieldCues.observe({lead,materials,now,baseline,close,loot:finds.length>0,undead:close&&localUndead});
- if(sound.door)country.doorMotion={...sound.door,born:now};
  const interior=country.visualRoom!=null?bag.caches.get(country.visualRoom):null;
  const searches=[...(interior&&d.furniture?containers(interior):[]),...country.stashes].filter(c=>c.search);
+ const activeSearch=searches.find(c=>team.some(u=>u.activity==='Searching'&&distance(u,c.center)<180));
+ const search=activeSearch&&(!activeSearch.fixture||activeSearch.fixture==='rack'||activeSearch.bellReward)?activeSearch.center.x+':'+activeSearch.center.y+':'+activeSearch.search.start:null;
+ const sound=fieldCues.observe({lead,materials,now,baseline,close,loot:finds.length>0,undead:close&&localUndead,search,sounds:country.sounds,hostile});
+ if(sound.door)country.doorMotion={...sound.door,born:now};
  const pressure=pressureStatus({gate:gateView,hostile,wave:d.wave,dusk:d.dusk,concealed:concealed(arena,team),heard:country.sounds.length>0});
  const regular=scene.receive({runId:d.runId,baseline,now,gate:gateView,risk:d.risk,wave:d.wave,dusk:d.dusk,hostile,discovery:discovered,entered,done:d.done});
  const localEvent=environmentNotice(country,d,baseline,!!regular),announcement=regular??localEvent;

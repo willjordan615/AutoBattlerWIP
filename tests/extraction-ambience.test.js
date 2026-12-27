@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
-import {fieldClips,fieldMaterials,fieldCueTracker,createFieldAudio,fieldMix} from '../src/expedition/field-audio.js';
+import {fieldClips,regionClips,fieldMaterials,fieldCueTracker,createFieldAudio,fieldMix} from '../src/expedition/field-audio.js';
 
 const position=id=>({x:(id%10+.5)*400,y:(Math.floor(id/10)+.5)*400});
 const world={rooms:[{id:11,plan:{lot:11,doors:[{id:21,side:0}]}}],roads:[{kind:'road',ids:[32,33]}]};
@@ -48,16 +48,17 @@ test('audio starts only after unlock, limits sources and stops on mute, hidden a
  muted=true;a.sync({active:true,zoomed:true});assert.equal(sources[3].stopped,true);
  muted=false;a.sync({active:true,zoomed:true});a.stop();assert.equal(sources.at(-1).stopped,true);
 });
-test('thirteen original compact Ogg assets are explicitly served and bounded',()=>{
+test('compact Ogg assets are explicitly served and bounded',()=>{
  const route=readFileSync(new URL('../server/static-delivery.js',import.meta.url),'utf8');
  assert.ok(route.includes('extraction-(?:field|grass|road|wheat|door|chest|undead|stone|discovery|danger|channel|blocked|banked)'));
  let bytes=0;
- for(const clip of fieldClips){
+ for(const clip of [...fieldClips,...regionClips]){
   const url=new URL('../assets/audio/extraction-'+clip+'.ogg',import.meta.url);
   assert.equal(readFileSync(url).subarray(0,4).toString(),'OggS');
   bytes+=statSync(url).size;
  }
- assert.ok(bytes<200000,bytes);
+ assert.ok(bytes<600000,bytes);
+ assert.ok(route.includes('extraction-(?:woodland|river|settlement|farmland|ruins|interior|rummage|distant-combat)'));
 });
 
 test('default ambience and quiet surfaces are audible on both map and live views; mute stays silent',()=>{
@@ -70,4 +71,50 @@ test('default ambience and quiet surfaces are audible on both map and live views
  assert.equal(fieldMix(0),0);
  assert.ok(fieldMix(v,{zoomed:false})<fieldMix(v,{zoomed:true}));
  assert.ok(fieldMix(v,{indoors:true})<fieldMix(v,{zoomed:true}));
+});
+
+test('regional ambience follows actual map geometry and the party even on tactical view',()=>{
+ const pos=id=>({x:(id%54+.5)*400,y:(Math.floor(id/54)+.5)*400});
+ const w={rooms:[{id:55,plan:{lot:55,doors:[]}}],water:new Set([10]),sites:[
+  {id:20,sprite:1},{id:40,sprite:4},{id:54*18+35,sprite:6}],props:[]};
+ const m=fieldMaterials(w,{routeGrid:{width:54,size:400},terrain:[{x:4000,y:4000,w:400,h:400}]},pos);
+ assert.equal(m.region(pos(55)),'interior');
+ assert.equal(m.region(pos(10)),'river');
+ assert.equal(m.region(pos(20)),'woodland');
+ assert.equal(m.region(pos(40)),'settlement');
+ assert.equal(m.region({x:4200,y:4200}),'farmland');
+ assert.equal(m.region(pos(54*18+35)),'ruins');
+ const t=fieldCueTracker(),step=(now,id)=>t.observe({lead:{id:1,...pos(id)},materials:m,now,close:false});
+ assert.equal(step(0,20).region,'woodland');
+ assert.equal(step(1000,10).region,'woodland');
+ assert.equal(step(2300,10).region,'river');
+ assert.equal(step(2400,55).region,'interior');
+});
+test('search and coarse sounds are edge-triggered, direction-limited and do not reveal identities',()=>{
+ const t=fieldCueTracker(),lead={id:1,x:600,y:900};
+ const step=(now,extra={})=>t.observe({lead,materials,now,...extra});
+ assert.equal(step(0,{search:'initial',baseline:true}).cue,null);
+ assert.equal(step(1000,{search:'initial'}).cue,null);
+ assert.equal(step(2000,{search:'next'}).cue,'rummage');
+ assert.equal(step(3000,{search:'next'}).cue,null);
+ assert.equal(step(20000,{sounds:[{kind:'combat',sector:0}],hostile:true}).cue,null);
+ const right=step(21000,{sounds:[{kind:'combat',sector:0}],close:false});
+ assert.equal(right.cue,'distant-combat');assert.ok(right.pan>0);
+ assert.equal(step(22000,{sounds:[{kind:'combat',sector:4}]}).cue,null);
+ assert.equal(step(40000,{sounds:[{kind:'combat',sector:9},{kind:'bell',sector:4}]}).cue,null);
+ const left=step(41000,{sounds:[{kind:'combat',sector:4}]});
+ assert.equal(left.cue,'distant-combat');assert.ok(left.pan<0);
+});
+test('regional loops load lazily and rapid transitions keep only two looping sources',async()=>{
+ const sources=[],loads=[],panner={pan:{value:0},connect(){}};
+ const ctx={state:'running',currentTime:0,destination:{},resume:async()=>{},createStereoPanner:()=>panner,
+ createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),createBufferSource(){const s={connect(){},disconnect(){},start(){},stop(t){if(t==null)this.ended=true;else this.scheduled=t;}};sources.push(s);return s;}};
+ const a=createFieldAudio({settings:()=>({soundEnabled:true,combatVolume:40}),makeContext:()=>ctx,getClip:async n=>{loads.push(n);return n;}});
+ const sync=async region=>{a.sync({active:true,zoomed:true,region});await Promise.resolve();await Promise.resolve();};
+ a.unlock();await sync('field');assert.ok(!loads.includes('river'));
+ await sync('river');await sync('woodland');await sync('interior');
+ assert.equal(sources.filter(s=>s.loop&&!s.ended).length,2);
+ assert.equal(sources.at(-1).buffer,'interior');
+ a.sync({active:true,zoomed:false,cue:'distant-combat',pan:-.7});assert.equal(panner.pan.value,-.7);
+ a.stop();assert.ok(sources.every(s=>s.ended));
 });

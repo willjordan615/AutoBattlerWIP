@@ -367,7 +367,7 @@ function receive(d,baseline=false){
  const {arrival,announcement,context,sound}=observed;searches=observed.searches;pressure=observed.pressure;
  if(announcement)notice.show(announcement.title,announcement.kind,announcement.rank,null,announcement.detail);
  const voiced=voice.observe({team:living(),context,finds,baseline:first||baseline,done:d.done});
- if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
+ if(!d.done)fieldAudio.sync({active:true,zoomed:!atMap(),indoors:sound.inside,region:sound.region,pan:sound.pan,cue:sound.cue,context:voiced?null:context,tension:pressure.kind==='danger'||pressure.kind==='wave'});
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);
  showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));
