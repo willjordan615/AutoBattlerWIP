@@ -11,6 +11,7 @@ import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
 import {carryLimit} from '../src/expedition/cargo.js';
+import {createEnvironment,updateEnvironment} from './extraction-environment.js';
 import {marchPace} from './extraction-autonomy.js';
 import {patrols} from './extraction-pressure.js';
 import {roomLots} from './extraction-spawning.js';
@@ -31,7 +32,7 @@ export function createWorld(epoch,clock=0){
  const roster=new Map(),stock=pack(world);
  Object.assign(state.exploration,rules(roster));
  state.exploration.mayPursue=mayPursue;
- return {roster,epoch,clock,world,arena,state,seed,stock,dynamic:createEvents(seed,world,stock.cycle),factory:encounter(arena,origin,seed),
+ return {roster,epoch,clock,world,arena,state,seed,stock,dynamic:createEvents(seed,world,stock.cycle),environment:createEnvironment(seed,world),factory:encounter(arena,origin,seed),
   clues:createClues(),parties:new Map(),cooldown:new Map(),roomLots:roomLots(world),roomVisited:new Map(),noise:new Map(),lastLootNoise:0,nextId:1000,random:rng(seed),lastSecond:-1};
 }
 export function leave(r,key){
@@ -77,10 +78,11 @@ export function join(r,key,c){
 export function advance(r,clock,dt=STEP){
  const s=r.state,active=[...r.parties.values()].filter(p=>!p.done);
  r.clock=clock;
- if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);return;}
+ if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);updateEnvironment(r);return;}
  if(Math.floor(clock)!==r.lastSecond){
   r.lastSecond=Math.floor(clock);
   restock(r.stock,r.world,clock,new Set(active.map(p=>p.room?.id)));
+  updateEnvironment(r);
   patrols(r);
   updateEvents(r);
  }

@@ -1,4 +1,5 @@
 import {nearbySettlement,settlementPlan,findSettlementPatrol} from './extraction-settlement-pressure.js';
+import {environmentPressure} from './extraction-environment.js';
 import {distance} from '../src/simulation.js';
 import {findPack,findLargePatrol,markVisited,offset} from './extraction-spawning.js';
 import {choosePatrol,recentNoise,startPatrol} from './extraction-presence.js';
@@ -64,7 +65,8 @@ export function patrols(run){
   const ambient=wanderingPlan(group.length,clock,run.seed,key,Math.max(0,free-2*(cells.length-1)),nearby);
   const wavePlan=wave(group.length,clock,heatAt(hot,anchor));
   const settlement=nearbySettlement(run,anchor);
-  const w=ambient.large?ambient:settlement?settlementPlan(group.length,clock):wavePlan??ambient;
+  let w=ambient.large?ambient:settlement?settlementPlan(group.length,clock):wavePlan??ambient;
+  if(wavePlan&&!w.large&&environmentPressure(run,anchor))w={...w,size:Math.min(6,w.size+2),cap:Math.min(24,w.cap+3)};
   if(group.every(u=>u.nextPack>clock))continue;
   const count=Math.min(w.size,w.cap-nearby,free,w.settlement?Math.max(0,free-2*(cells.length-1)):free);
   if(count<=0)continue;
