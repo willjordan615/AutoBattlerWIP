@@ -162,8 +162,6 @@ function draw(){
  if(!battle){showMap();return;}
  const team=living(),state=battle.state;
  const time=Math.floor(state.time);
- const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
- if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
  const label=gateView?.text||(atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':action?.site?action.site.bellPhase&&action.site.bellPhase!=='reward'?'Bell siege · '+(action.site.bellRemaining??0)+' left':action.label+' · '+action.site.name:country.sounds?.length?'Sounds nearby':'');
@@ -281,7 +279,7 @@ function reset(){
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
- $('clock').textContent='0:00';$('pace').dataset.pressure='quiet';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
+ $('pace').dataset.pressure='quiet';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say(world.archetype+' · Tap a watch post or choose one below.');
  $('places').value='';controls();draw();
 }

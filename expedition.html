@@ -16,8 +16,7 @@ main{
 }
 header,nav,.orders,.phase{display:grid;align-items:center;gap:4px}
 header{grid-template-columns:auto minmax(0,1fr) auto auto;background:#22140e;padding:2px;border-bottom:1px solid #986b42}
-.phase{grid-template-columns:auto auto auto 1fr;background:linear-gradient(#372519,#26160e);padding:2px 5px;color:#f6d797;gap:8px}
-#clock{font-weight:800;color:#fff4df;font-size:17px;font-variant-numeric:tabular-nums}
+.phase{grid-template-columns:auto auto minmax(0,1fr);background:linear-gradient(#372519,#26160e);padding:2px 5px;color:#f6d797;gap:8px}
 #population,#remaining,#pace{font: bold 12px system-ui;color:#ffe2a1;text-align:center}
 #pace{display:grid;align-items:center;min-width:36px;height:clamp(32px,4.5dvh,40px)}
 #cover{text-align:right;font-size:12px;font-weight:700;overflow-wrap:anywhere}
@@ -159,7 +158,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1">
-<link rel="stylesheet" href="./expedition-hud.css?v=polish16i"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=polish16j"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -168,7 +167,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <strong id="population">Connecting…</strong><span id="remaining" aria-label="Map time remaining">—</span>
 <button id="fullscreenToggle" hidden aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </header>
-<div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="clock" title="Time in this run" aria-label="Time in this run">0:00</span><span id="pace">Live</span><span id="cover"></span></div>
+<div class="phase"><button id="pack" aria-label="View loot and banked Crowns">Loot · 0</button><span id="pace">Live</span><span id="cover"></span></div>
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"><b></b><small></small></button><button hidden id="mate1"><b></b><small></small></button><button hidden id="mate2"><b></b><small></small></button></div>
 </div>
@@ -235,5 +234,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=polish16i"></script>
+<script type="module" src="./src/expedition/preview.js?v=polish16j"></script>
 </body></html>
