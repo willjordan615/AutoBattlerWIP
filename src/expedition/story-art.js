@@ -1,3 +1,4 @@
+import {fixtureTypes} from './fixtures.js?v=mobile16f';
 import {selectStoryScene} from './story-scenes.js?v=story-scenes1';
 import {W,H,open} from './world.js?v=land1';
 // Presentation-only choices on existing solid lots. No rewards, navigation or
@@ -24,6 +25,7 @@ export function storyArtwork(w){
  const width=W;
  const distance=(a,b)=>Math.hypot(a%width-b%width,Math.floor(a/width)-Math.floor(b/width));
  for(const p of w.props){
+  if(p.fixture){props.set(p.id,{kind:p.fixture,scene:fixtureTypes[p.fixture].scene});used.push(p.id);continue;}
   if(!variants[p.story])continue;
   const art=choose(variants[p.story],w.seed,p.id);
   used.push(p.id);
@@ -32,7 +34,7 @@ export function storyArtwork(w){
  }
  // Up to thirty-six additional quiet vignettes replace ordinary solid scenery.
  // Prefer non-woodland lots, preserve settlement art and spread the finds.
- const candidates=w.props.filter(p=>!p.story&&!p.settlement&&w.blocked.has(p.id)&&
+ const candidates=w.props.filter(p=>!p.fixture&&!p.story&&!p.settlement&&w.blocked.has(p.id)&&
   [...w.sites,...w.cottages].every(s=>distance(s.id,p.id)>3))
   .sort((a,b)=>(a.sprite<2)-(b.sprite<2)||hash(w.seed^0x381,a.id)-hash(w.seed^0x381,b.id));
  let count=0;
@@ -48,7 +50,7 @@ export function storyArtwork(w){
  // Dress open ground beside established routes, with an independent seed.
  // Low-profile debris is decorative only; never alter navigation or wheat.
  const road=new Set((w.roads??[]).flatMap(r=>r.ids)),fields=new Set(w.fields.flatMap(f=>f.patches.map(p=>p.id)));
- const occupied=new Set([...w.sites,...w.cottages,...w.stashes].map(s=>s.id));
+ const occupied=new Set([...w.sites,...w.cottages,...w.stashes,...(w.fixtures??[])].map(s=>s.id));
  const trials=[];
  for(let id=0;id<W*H;id++){
   const x=id%W,y=Math.floor(id/W);

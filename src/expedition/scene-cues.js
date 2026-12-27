@@ -27,7 +27,7 @@ export function drawSearchCue(g,search,project,rect,px){
  const p=project(search.point);if(!fits(p,rect,30*px))return;
  screen(g,()=>{
   const y=p.y-20*px;
-  label(g,{x:p.x,y},'Searching '+search.name,'#f0cf85',px,rect);
+  label(g,{x:p.x,y},(search.action??'Searching')+' '+search.name,'#f0cf85',px,rect);
   g.fillStyle='#201811';g.fillRect(p.x-17*px,y+12*px,34*px,4*px);
   g.fillStyle='#f5c66a';g.fillRect(p.x-16*px,y+13*px,32*px*clamp(search.progress,0,1),2*px);
  });

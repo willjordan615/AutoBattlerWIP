@@ -1,4 +1,5 @@
 import {playerActivity,idleExitDue,autonomyPaused} from './extraction-idle-exit.js';
+import {fixtureUseful} from '../src/expedition/fixture-effects.js';
 import {canImprove} from '../src/expedition/cargo.js';
 import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
@@ -50,8 +51,9 @@ function move(p,mode,goal,point){
 const discoverable=(p,s)=>advertised(s)||spotted(p.arena,p.team,p.bag.caches.get(s.id).center);
 function enter(p,room,automatic=false){
  if(!room||!discoverable(p,room)||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
+ if(room.fixture&&!fixtureUseful(p,room,p.bag.caches.get(room.id))){p.message=room.name+' · unavailable or not needed.';return;}
  stop(p);p.room=room;p.autoRoom=automatic;p.autoAt=p.state.time+2;directive(p,'Loot');assignPoint(p,searchLot(room,W));
- p.message='Searching '+room.name;
+ p.message=(room.fixture?'Using ':'Searching ')+room.name;
 }
 export function command(p,c,activityClock=p.state.time){
  const w=p.world;
@@ -102,7 +104,7 @@ export function command(p,c,activityClock=p.state.time){
   if(!site||!discoverable(p,site)||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
   if(p.team.some(u=>nearDoor(u,site)))enter(p,site);
-  else move(p,'Investigate',approach(p,site));
+  else {move(p,'Investigate',approach(p,site));if(site.fixture)p.order.fixtureUse=true;}
  }else if(c.action==='Recover'&&point){
   const drop=p.bag.drops.find(d=>distance(d,point)<5);
   if(!drop||p.order?.extract||p.directive==='Flee')return;
@@ -147,7 +149,7 @@ export function resolveParty(p,dead,clock=p.state.time){
   }
   const finds=sweep(bag,p,p.room);
   if(finds.length)p.message=bag.lastSwap===p.state.time?'Repacked with better loot.':'Found '+finds.length+' items in '+p.room.name;
-  if(!stocked(bag.caches.get(p.room.id))){const notice=p.message;move(p,'Rally',approach(p,p.room));if(finds.length)p.message=notice;}
+  if(!stocked(bag.caches.get(p.room.id))||!fixtureUseful(p,p.room,bag.caches.get(p.room.id),p.autoRoom)){const notice=p.message,isFixture=!!p.room.fixture;move(p,'Rally',approach(p,p.room));if(finds.length||isFixture)p.message=notice;}
   return;
  }
  const goals=p.state.exploration.goals;
@@ -156,7 +158,7 @@ export function resolveParty(p,dead,clock=p.state.time){
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
    const site=searchSites(world).find(r=>entrances(r).includes(p.order.goal));
-   if(site&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&!defended(p)){enter(p,site,!!p.order.auto);return;}
+   if(site&&(site.fixture!=='bell'||p.order.fixtureUse||bag.caches.get(site.id)?.bellReward)&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&fixtureUseful(p,site,bag.caches.get(site.id),!!p.order.auto)&&!defended(p)){enter(p,site,!!p.order.auto);return;}
   }
   const auto=p.order.auto;remember(p,p.order.goal);
   if(p.directive!=='Rally'){if(!auto&&p.directive!=='Investigate'){move(p,'Hold');return;}stop(p);directive(p,'Rally');}

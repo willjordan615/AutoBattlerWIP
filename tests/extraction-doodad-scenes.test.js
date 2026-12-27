@@ -21,14 +21,14 @@ test('160 unique calibrated sprites, compact alpha WebP atlases; all appear in b
  }
  assert.equal(ids.size,160);assert.ok(bytes<900*1024);
  for(const [id,parts] of Object.entries(storyScenes)){
-  assert.ok(parts.length>=(id.startsWith("trail-")?3:4)&&parts.length<=6,id);
+  assert.ok(parts.length>=(/^(trail|fixture)-/.test(id)?3:4)&&parts.length<=6,id);
   for(const [kit,index,x,y,size] of parts){
    assert.ok(doodadCatalog[kit]?.[index],id);used.add(kit+':'+index);
    assert.ok(Math.abs(x)+size/2<=10&&y-size>=-16&&y<=4,id);
   }
  }
  assert.equal(used.size,160);
- assert.equal(Object.keys(storyScenes).length,45);
+ assert.equal(Object.keys(storyScenes).length,49);
 });
 test('seeded scenes stay on existing solid lots with no hidden-store exposure or world mutation',()=>{
  const ids=new Set();
@@ -36,8 +36,8 @@ test('seeded scenes stay on existing solid lots with no hidden-store exposure or
   const w=generateWorld(seed,archetype),snapshot=JSON.stringify(w.props);
   const a=storyArtwork(w);
   assert.equal(JSON.stringify(w.props),snapshot);
-  assert.ok(a.props.size<=54);assert.equal(a.hidden.size,2);
-  for(const [id,p] of a.props){assert.ok(w.blocked.has(id));assert.ok(storyScenes[p.scene]);ids.add(p.scene);}
+  assert.ok(a.props.size<=54+w.fixtures.length);assert.equal(a.hidden.size,2);
+  for(const [id,p] of a.props){assert.ok(w.blocked.has(id));assert.ok(p.kind==='bell'||storyScenes[p.scene]);if(p.scene)ids.add(p.scene);}
   for(const [id] of a.hidden)assert.ok(!a.props.has(id-54));
  }
  assert.equal(selectStoryScene('hidden','Riverlands',1,1),null);

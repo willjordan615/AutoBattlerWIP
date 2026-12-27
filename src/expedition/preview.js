@@ -20,7 +20,7 @@ import {paintHeat} from './heat-overlay.js?v=land1';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=mobile16b';
-import {searchSites,knownSites} from "./story-sites.js?v=land1";
+import {searchSites,knownSites,outdoorSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=field3';
 import {createOrderVoice} from './order-voice.js?v=voices2';
@@ -129,7 +129,7 @@ function showMap(){
  g.fillStyle='#26190f';
  g.fillRect(0,0,canvas.width,canvas.height);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
- mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...world.stashes.filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,time),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
+ mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,time),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
  if(!battle&&occupied.length)markOccupied();
 }
 function fitField(){
@@ -249,6 +249,7 @@ function showMode(id,value){
  if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
 }
 function roomLabel(){
+ if(room?.fixture)return 'Cancel use';
  return room?.outdoor||!living().some(u=>materials.inside(u)===room?.id)?'Stop loot':'Leave';
 }
 const spentSite=site=>!!site?.outdoor&&country.stashes.some(c=>c.center.id===site.id&&c.refillAt!=null);
@@ -260,7 +261,7 @@ function controls(){
  $('moreToggle').textContent=finished?'New run':'More';
  action=battle&&!finished?nearbyAction({room,team:living(),drops:bag.drops,sites:knownSites(world,country.stashes),doors:entrances,position:deploy,forced:directive==='Extract'||directive==='Flee'}):null;
  if(action&&room)action.label=roomLabel();
- if(action?.label==='Loot'&&spentSite(action.site))action={...action,label:'Searched',spent:true};
+ if(!room&&spentSite(action?.site))action={...action,label:action.site.bellPhase?'Defend '+(action.site.bellRemaining??''):action.site.fixture?'Depleted':'Searched',spent:true};
  $('enter').disabled=!!(finished||leaving||!action||action.spent);
  $('enter').dataset.action=$('enter').textContent=action?.label??'Interact';
  $('enter').title=action?.site?.name??(action?.drop?'Recover dropped relic':'No nearby interaction');
@@ -355,9 +356,9 @@ function receive(d,baseline=false){
  country.visualRoom=d.furnitureRoom;country.dusk=!!d.dusk;
  country.clues=d.clues??[];country.sounds=d.sounds??[];country.environment=d.environment??[];
  bell.receive(country.sounds);
- country.stashes=(d.stashes??[]).map(({id,empty,start,value})=>{
+ country.stashes=(d.stashes??[]).map(({id,empty,start,value,bellReward,bellPhase,bellRemaining})=>{
   const cache=bag.caches.get(id);
-  cache.refillAt=empty?1:null;cache.items=empty?[]:[{value:value??2}];
+  cache.refillAt=empty?1:null;cache.items=empty?[]:[{value:value??2}];Object.assign(cache,{bellReward,bellPhase,bellRemaining});
   cache.search=start==null?null:{start};
   return cache;
  });

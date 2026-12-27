@@ -20,6 +20,25 @@ export function drawStoryProp(g,kind,x,y,size,art=defaultArt[kind]){
   return true;
  }
  if(kind==='quiet'||kind==='hidden')return false;
+ if(['well','campfire','shrine','bell','rack'].includes(kind)){
+  g.save();g.translate(x,y);g.scale(size/24,size/24);
+  const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);g.strokeStyle='#39281f';g.lineWidth=.7;g.strokeRect(x,y,w,h);};
+  const oval=(x,y,rx,ry,color)=>{g.fillStyle=color;g.strokeStyle='#39281f';g.lineWidth=.7;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();g.stroke();};
+  if(kind==='bell'){
+   box(-7,-16,2,17,'#926039');box(5,-16,2,17,'#926039');box(-8,-17,16,2,'#a8743d');
+   g.fillStyle='#f4bd62';g.strokeStyle='#59381c';g.beginPath();g.moveTo(-4,-6);g.quadraticCurveTo(-2,-8,-3,-12);g.quadraticCurveTo(0,-16,3,-12);g.quadraticCurveTo(2,-8,4,-6);g.closePath();g.fill();g.stroke();oval(0,-5,1,1,'#d48c3a');
+  }else if(kind==='well'){
+   oval(0,0,7,3,'#777b74');box(-6,-5,12,5,'#9d9c89');oval(0,-5,6,3,'#6e99a2');box(-6,-15,1.5,9,'#8f623d');box(4.5,-15,1.5,9,'#8f623d');box(-7,-16,14,2,'#c19b65');
+  }else if(kind==='campfire'){
+   oval(0,0,6,3,'#968b73');box(-3,-1,6,1.8,'#7b4c2b');g.fillStyle='#ffb653';g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-4,-5,0,-9);g.quadraticCurveTo(4,-3,2,0);g.fill();
+  }else if(kind==='shrine'){
+   box(-6,-1,12,2,'#808b88');box(-4,-11,8,10,'#a3aaa1');oval(0,-11,4,3,'#94d4bf');box(-.6,-10,1.2,5,'#f6e8b2');
+  }else{
+   box(-6,-11,1.5,12,'#97613a');box(4.5,-11,1.5,12,'#97613a');box(-6,-7,12,1.5,'#ad7848');
+   for(const dx of [-3,0,3]){box(dx-.4,-13,.8,13,'#b4c4c8');box(dx-1,-15,2,3,'#ccd7d3');}
+  }
+  g.restore();return true;
+ }
  // Keep the existing low-cost vector fallback if a sheet could not load.
  if(['expedition','grave','vigil'].includes(kind)){
   g.save();g.translate(x,y);g.scale(size/24,size/24);

@@ -98,7 +98,11 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5)){
    const art=country.hiddenArt?.get(cache.center.id);
    if(art!=null)drawStoryProp(g,'hidden',cache.center.x/scale,cache.center.y/scale,6,art);
-   drawContainers(g,cache,country.time,drawChest);
+   if(cache.fixture&&!cache.bellReward){
+    const x=cache.center.x/scale,y=cache.center.y/scale;
+    g.fillStyle=cache.refillAt!=null?'#817764':'#e5c989';g.strokeStyle='#483728';g.lineWidth=.25;
+    g.beginPath();g.ellipse(x,y,1.15,.65,0,7);g.fill();g.stroke();
+   }else drawContainers(g,cache,country.time,drawChest);
   }
  }
  if(country.chest)drawContainers(g,country.chest,country.time,drawChest,country.architecture?.interiors);

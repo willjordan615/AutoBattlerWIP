@@ -9,7 +9,7 @@ const cell=(p,arena)=>Math.floor(p.x/1600)+Math.ceil(arena.bounds.right/1600)*Ma
 export function sound(run,p,kind){
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>=run.arena.bounds.right||p.y>=run.arena.bounds.bottom)return;
  const time=run.state.time,key=cell(p,run.arena),old=run.noise.get(key);
- if(old&&time-old.time<1)return;
+ if(old&&time-old.time<1&&kind!=='field-bell')return;
  run.noise.set(key,{x:p.x,y:p.y,time,kind});
 }
 export function combatNoise(run,events){
@@ -59,6 +59,8 @@ export function choosePatrol(run,u,heroes){
   if(distance(u,u.patrolExit)>30){paths[u.id]=u.patrolExit;return;}
   delete u.patrolExit;delete paths[u.id];
  }
+ const bell=run.bellChallenges?.get(u.fixtureBell);
+ if(bell&&!bell.reward&&distance(u,bell.point)>80){paths[u.id]=bell.point;return;}
  u.patrolHome??={x:u.x,y:u.y};
  // A noise attracts existing nearby idle shamblers, never creates new ones.
  // Limit reconsideration and travel so a fight cannot pull the whole map.

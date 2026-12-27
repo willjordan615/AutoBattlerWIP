@@ -52,7 +52,7 @@ export function sceneFeedback(){
 // A public entrance is highlighted at the actual threshold, not at the
 // adjacent navigation cell. Recover only refers to an already-known drop.
 export function interactionPoint(action,lead,doors,position){
- if(!action||!lead||!['Enter','Loot','Recover','Searched'].includes(action.label))return null;
+ if(!action||!lead||(!action.site?.fixture&&!['Enter','Loot','Recover','Searched'].includes(action.label)))return null;
  if(action.drop)return {point:action.drop,label:'Recover relic',kind:'recover'};
  const site=action.site;if(!site)return null;
  const points=doors(site).map(id=>{
@@ -74,7 +74,7 @@ export function activeSearchCue(searches,team,lead,time){
   if(!c.search||!team.some(u=>u.activity==='Searching'&&Math.hypot(u.x-c.center.x,u.y-c.center.y)<180))continue;
   const d=Math.hypot(lead.x-c.center.x,lead.y-c.center.y);
   if(d>=min)continue;min=d;
-  best={point:c.center,name:(c.type??'cache').toLowerCase(),progress:Math.max(0,Math.min(1,(time-c.search.start)/3))};
+  best={point:c.center,...(c.fixture&&!c.bellReward?{action:'Using'}:{}),name:(c.type??'cache').toLowerCase(),progress:Math.max(0,Math.min(1,(time-c.search.start)/3))};
  }
  return best;
 }
