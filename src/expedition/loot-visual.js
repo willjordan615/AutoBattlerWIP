@@ -6,6 +6,8 @@ const names=['Copper clasp','Bone comb','Tin cup','Brass key','Worn brooch','Qua
  'Sunstone seal','Ivory rook','Amber scarab','Silver astrolabe','Gilded locket','Glass rose','Moon dial','Jade fox','Royal signet',
  'Health potion','Iron gauntlets','Wayfarer boots','Sunfire crown','Ember crown'];
 const cells=new Map(names.map((name,i)=>[name,i]));
+// New value/weight variants reuse recognizable existing relic silhouettes.
+cells.set('Ruby',cells.get('Amber bead'));cells.set('Iron idol',cells.get('Clay idol'));
 export const lootCell=name=>cells.get(name)??null;
 let atlas;
 function prepareAtlas(){

@@ -1,3 +1,5 @@
+import {playerActivity,idleExitDue,autonomyPaused} from './extraction-idle-exit.js';
+import {canImprove} from '../src/expedition/cargo.js';
 import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
 import {casualties,exitTick,finishRun} from './extraction-exit.js';
@@ -51,9 +53,11 @@ function enter(p,room,automatic=false){
  stop(p);p.room=room;p.autoRoom=automatic;p.autoAt=p.state.time+2;directive(p,'Loot');assignPoint(p,searchLot(room,W));
  p.message='Searching '+room.name;
 }
-export function command(p,c){
+export function command(p,c,activityClock=p.state.time){
  const w=p.world;
  if(p.done)return;
+ if(activityClock!==null)playerActivity(p,activityClock);
+ if(c.action==='Activity')return;
  if(c.action==='Default'||c.action==='Relation')return diplomacy(p,c);
  if(c.action==='Priority'){
   if(['Nearest','Value','Healing','Gear'].includes(c.value)){
@@ -76,7 +80,7 @@ export function command(p,c){
   return;
  }
  if(c.action==='Undo'){
-  if(!p.queue.pop())command(p,{action:'Hold'});
+  if(!p.queue.pop())command(p,{action:'Hold'},null);
   return;
  }
  if(c.action==='Queue'&&valid(w,c.goal)&&p.order&&!p.order.extract){
@@ -117,7 +121,7 @@ export function prepare(p){
  respondToPressure(p,p.world);updatePotions(p.bag,p);
  for(const u of p.team)u.extractionRun=p.directive==='Extract'||p.directive==='Flee';
 }
-export function resolveParty(p,dead){
+export function resolveParty(p,dead,clock=p.state.time){
  const {bag,world}=p;
  const notice=updateRelics(bag,p,dead);
  if(notice)p.message=notice;
@@ -130,7 +134,11 @@ export function resolveParty(p,dead){
   if(!p.team.length){finishRun(p,p.risk.dead?'partial':'extracted');stop(p);return;}
  }
  if(p.directive==='Extract')return;
+ if(idleExitDue(p,clock)){command(p,{action:'Extract'},null);p.message='Auto-extracting after five minutes without input.';return;}
  if(p.drop&&!bag.drops.includes(p.drop)){const resume=p.autoDrop;p.drop=null;move(p,'Hold');if(resume){stop(p);directive(p,'Rally');p.autoAt=p.state.time+2;}}
+ if(p.drop&&p.team.some(u=>distance(u,p.drop)<65)&&!p.team.some(u=>distance(u,p.drop)<65&&p.drop.items.some(i=>canImprove(bag,p,i,u)))){
+  stop(p);directive(p,'Rally');p.autoAt=p.state.time+3;p.message='Keeping the more useful cargo.';
+ }
  if(p.autoDrop&&p.state.time>=(p.autoAt??Infinity)){stop(p);directive(p,'Rally');}
  if(p.room){
   if(p.autoRoom&&p.state.time>=p.autoAt){
@@ -138,8 +146,8 @@ export function resolveParty(p,dead){
    if(overwhelming(p,threats)){const goal=escapePoint(p,world,p.team[0],threats);if(valid(world,goal)){move(p,'Avoid',goal);p.order.auto=true;p.order.started=p.state.time;p.message='Abandoning unsafe search.';return;}}
   }
   const finds=sweep(bag,p,p.room);
-  if(finds.length)p.message='Found '+finds.length+' items in '+p.room.name;
-  if(!stocked(bag.caches.get(p.room.id)))move(p,'Rally',approach(p,p.room));
+  if(finds.length)p.message=bag.lastSwap===p.state.time?'Repacked with better loot.':'Found '+finds.length+' items in '+p.room.name;
+  if(!stocked(bag.caches.get(p.room.id))){const notice=p.message;move(p,'Rally',approach(p,p.room));if(finds.length)p.message=notice;}
   return;
  }
  const goals=p.state.exploration.goals;
@@ -164,10 +172,10 @@ export function resolveParty(p,dead){
    const threats=visibleThreats(p);
    if(overwhelming(p,threats)){const goal=escapePoint(p,world,p.team[0],threats);if(valid(world,goal)){move(p,'Avoid',goal);p.order.auto=true;p.order.started=now;p.message='Avoiding undead or hostile patrol.';return;}}
   }
-  if(now-(p.order.started??now)<22){p.autoAt=now+2;return;}
+  if(autonomyPaused(p,clock)||now-(p.order.started??now)<22){p.autoAt=now+2;return;}
   remember(p,p.order.goal);stop(p);directive(p,'Rally');
  }
- if(p.directive!=='Rally')return;
+ if(p.directive!=='Rally'||autonomyPaused(p,clock))return;
  p.autoAt=now+2;
  const choice=idleChoice(p);
  if(!choice)return;
@@ -176,7 +184,7 @@ export function resolveParty(p,dead){
   if(!valid(world,goal))return;
   move(p,'Avoid',goal);p.message='Avoiding hostile patrol.';
  }else if(choice.kind==='recover'){
-  command(p,{action:'Recover',x:choice.drop.x,y:choice.drop.y});
+  command(p,{action:'Recover',x:choice.drop.x,y:choice.drop.y},null);
   p.autoDrop=!!p.drop;p.autoAt=now+22;return;
  }else if(choice.kind==='search'){
   if(p.team.some(u=>nearDoor(u,choice.site))){enter(p,choice.site,true);return;}

@@ -10,6 +10,7 @@ import {createMenuEncounter} from '../src/browser/menu-encounter.js';
 import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
+import {carryLimit} from '../src/expedition/cargo.js';
 import {marchPace} from './extraction-autonomy.js';
 import {patrols} from './extraction-pressure.js';
 import {roomLots} from './extraction-spawning.js';
@@ -63,13 +64,13 @@ export function join(r,key,c){
  for(const u of team){u.id=r.nextId++;u.owner=owner;}
  const state=Object.create(r.state);
  state.exploration={goals:{},partyOwner:owner};
- const bag={...r.stock,items:[]};
- const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:''};
+ const bag={...r.stock,items:[],carryLimit};
+ const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
  r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
  beginRun(p,r.state.time);register(r,p);
  r.state.units.push(...team);r.parties.set(key,p);
- command(p,{action:'Stance',value:c.stance??'Normal'});
- command(p,{action:'Default',value:c.hostility??'Neutral'});
+ command(p,{action:'Stance',value:c.stance??'Normal'},null);
+ command(p,{action:'Default',value:c.hostility??'Neutral'},null);
  p.message='Deployed at '+site.name+'. Long-press for orders.';
  return p;
 }
@@ -103,7 +104,7 @@ export function advance(r,clock,dt=STEP){
  for(const u of dead)delete s.exploration.patrols[u.id];
  s.units=s.units.filter(u=>u.hp>0);
  for(const p of active){
-  resolveParty(p,dead);
+  resolveParty(p,dead,clock);
   if(p.done)retire(r,p);
   if(Object.hasOwn(p.state,'units')){
    s.units=p.state.units;delete p.state.units;

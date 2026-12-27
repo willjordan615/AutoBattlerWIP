@@ -59,12 +59,11 @@ export function buildRooms(w,width,open){
 export const entrances=r=>r.plan?.doors.map(d=>d.id)??[r.id];
 
 
-// Secondary houses occupy existing solid scenery lots. Their connected
-// outside clearing already exists, so they cannot sever strategic routes.
+// Distinct clusters surround existing landmark hubs. Public streets remain
+// connected, and added open-ground lots require a fully open bypass ring.
 export function addSettlementRooms(w,width,height,open){
  const gap=(a,b)=>Math.hypot(a%width-b%width,Math.floor(a/width)-Math.floor(b/width));
  const fields=new Set(w.fields.flatMap(f=>f.patches.map(p=>p.id)));
- // Only convert lots whose doorway belongs to the field-free road network.
  const walk=id=>open(w,id)&&!fields.has(id);
  const first=w.sites.find(s=>s.plan)?.plan.doors[0].id;
  const reached=new Set([first]),queue=[first];
@@ -74,23 +73,50 @@ export function addSettlementRooms(w,width,height,open){
   reached.add(next);queue.push(next);
  }
  const used=new Set([...w.sites,...w.cottages,...w.stashes].map(s=>s.id));
- const names=['Farmhouse','Storehouse','Abandoned home','Workshop'];
- for(const [index,anchor] of w.sites.filter(s=>[4,5,6,7].includes(s.sprite)||s.kind==='start').entries()){
+ const doors=new Set(w.rooms.flatMap(r=>r.plan.doors.map(d=>d.id)));
+ for(const s of [...w.sites,...w.stashes])doors.add(s.id);
+ const roles=['Farmhouse','Storehouse','Market','Workshop','Inn','Infirmary','Abandoned home','Shrine','Storehouse','Farmhouse'];
+ const styles=[7,6,4,5,7,8,4,8,6,7];
+ const hub=s=>[4,5,6,7].includes(s.sprite);
+ w.settlements=[];
+ // Keep the two familiar watch-post cottages; use the remaining lots for hubs.
+ for(const [index,anchor] of w.sites.filter(s=>hub(s)||s.kind==='start').entries()){
+  const isHub=hub(anchor),cluster=isHub?{id:anchor.id,name:anchor.name,rooms:[anchor.id]}:null;
   let added=0;
-  const candidates=w.props.filter(p=>!p.story&&!p.settlement&&w.blocked.has(p.id)&&
-    gap(anchor.id,p.id)<=(anchor.kind==='start'?6:8)).sort((a,b)=>gap(a.id,anchor.id)-gap(b.id,anchor.id)||a.id-b.id);
+  const radius=isHub?7.2:6,limit=isHub?9:2;
+  const candidates=w.props.filter(p=>!p.story&&!p.settlement&&w.blocked.has(p.id)&&gap(anchor.id,p.id)<=radius)
+   .sort((a,b)=>gap(a.id,anchor.id)-gap(b.id,anchor.id)||a.id-b.id);
+  if(isHub){
+   // A sparse landscape gets infill where removing one traversable cell
+   // leaves all eight neighboring cells connected around it.
+   const ax=anchor.id%width,ay=Math.floor(anchor.id/width);
+   for(let y=Math.max(2,ay-7);y<=Math.min(height-3,ay+7);y++)for(let x=Math.max(2,ax-7);x<=Math.min(width-3,ax+7);x++){
+    const id=y*width+x;
+    if(gap(anchor.id,id)<=radius&&reached.has(id)&&!doors.has(id))candidates.push({id,infill:true});
+   }
+   // Prefer close lots over remote props, but favor conversion on ties.
+   candidates.sort((a,b)=>gap(a.id,anchor.id)-gap(b.id,anchor.id)+.7*(Number(!!a.infill)-Number(!!b.infill))||a.id-b.id);
+  }
   for(const p of candidates){
    const lot=p.id,id=lot+width,y=Math.floor(lot/width),x=lot%width;
-   if(y<2||y>=height-2||x<2||x>=width-2||!reached.has(id)||w.bridges.has(y)||w.water.has(lot)||
+   if(y<2||y>=height-2||x<2||x>=width-2||!reached.has(id)||w.bridges.has(y)||w.water.has(lot)||doors.has(lot)||
     [...used].some(v=>gap(v,id)<1.5))continue;
+   if(p.infill){
+    if(!reached.has(lot)||fields.has(lot)||w.blocked.has(lot)||w.bridges.has(y-1)||w.bridges.has(y+1))continue;
+    if([-width-1,-width,-width+1,-1,1,width-1,width,width+1].some(d=>!reached.has(lot+d)))continue;
+   }else if(!w.props.includes(p))continue;
    const sides=[width,-1,-width,1].map((d,side)=>({side,id:lot+d})).filter(d=>reached.has(d.id));
    const door=sides.find(d=>d.side===0);if(!door)continue;
    const second=sides.find(d=>d.side!==0&&((lot^w.seed)&3)===0);
-   const room={id,name:anchor.name+' · '+names[added],sprite:4,kind:'house',secondary:true};
-   room.plan=planBuilding([7,6,4,5][(index+added)%4],lot,0,second?[door,second]:[door]);
+   const role=roles[added];
+   const room={id,name:anchor.name+' · '+role+(added>=8?' II':''),sprite:4,kind:'house',secondary:true,role,...(cluster?{settlement:cluster.id}:{})};
+   room.plan=planBuilding(isHub?styles[added]:[7,6,4,5][(index+added)%4],lot,0,second?[door,second]:[door]);
+   if(p.infill){w.blocked.add(lot);reached.delete(lot);}else w.props.splice(w.props.indexOf(p),1);
    w.rooms.push(room);w.cottages.push(room);used.add(id);
-   w.props.splice(w.props.indexOf(p),1);
-   if(++added===(anchor.kind==='start'?2:3))break;
+   for(const d of room.plan.doors)doors.add(d.id);
+   if(cluster)cluster.rooms.push(room.id);
+   if(++added===limit)break;
   }
+  if(cluster)w.settlements.push(cluster);
  }
 }

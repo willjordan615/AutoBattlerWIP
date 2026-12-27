@@ -1,3 +1,4 @@
+import {canImprove} from '../src/expedition/cargo.js';
 // Squad-level idle objectives, not another combat AI. All goals go through
 // existing orders, navigation, and the shared fighter engine.
 import {W,H,open,col,row} from '../src/expedition/world.js';
@@ -45,7 +46,7 @@ export function idleChoice(p,threats=visibleThreats(p)){
   return entrances(site).map(goal=>({site,goal,point:deploy(goal)})).filter(q=>spotted(arena,team,q.point));
  }).sort((a,b)=>minDist(team,a.point)-minDist(team,b.point)||a.goal-b.goal);
  const drops=bag.drops.filter(d=>d.ready<=state.time&&spotted(arena,team,d)&&
-  team.some(u=>physicalLineClear(u,d,arena,22))).sort((a,b)=>minDist(team,a)-minDist(team,b));
+  team.some(u=>physicalLineClear(u,d,arena,22)&&d.items.some(i=>canImprove(bag,p,i,u)))).sort((a,b)=>minDist(team,a)-minDist(team,b));
  if(drops[0]&&(!doors[0]||minDist(team,drops[0])<minDist(team,doors[0].point)))return {kind:'recover',drop:drops[0]};
  if(doors[0])return {kind:'search',...doors[0]};
  // Explore only visible, physically reachable local cells. Favor fresh

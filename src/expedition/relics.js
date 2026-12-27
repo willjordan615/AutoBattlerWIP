@@ -1,3 +1,4 @@
+import {takeCargo,canImprove} from './cargo.js?v=settlement1';
 import {recordLoot} from './loot-events.js?v=rooms1';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {label} from './loot.js?v=land1';
@@ -21,23 +22,25 @@ export function updateRelics(bag,battle,dead){
  }
  for(let i=bag.drops.length-1;i>=0;i--){
   const drop=bag.drops[i];
+  if(drop.expires!=null&&time>=drop.expires){bag.drops.splice(i,1);continue;}
   if(time<drop.ready)continue;
   const range=u=>Math.hypot(u.x-drop.x,u.y-drop.y);
   const survivor=battle.team.filter(u=>u.hp>0&&!(u.stasisUntil>time)&&range(u)<=65&&
-   physicalLineClear(u,drop,battle.arena,1)).sort((a,b)=>range(a)-range(b)||a.id-b.id)[0];
+   physicalLineClear(u,drop,battle.arena,1)&&(!bag.carryLimit||drop.items.some(item=>canImprove(bag,battle,item,u)))).sort((a,b)=>range(a)-range(b)||a.id-b.id)[0];
   if(!survivor)continue;
   const name=label(battle.team,survivor);
-  for(const item of drop.items){
-   item.looter=name;item.looterId=survivor.id;bag.items.push(item);
-  }
-  bag.value+=drop.value;
+  const {accepted,rejected}=takeCargo(bag,battle,survivor,drop.items,drop,{floor:true});
+  if(!accepted.length)continue;
+  const value=accepted.reduce((n,item)=>n+item.value,0);
   if(battle.risk){
-   battle.risk.recovered+=drop.value;
-   if(drop.owner===battle.runId)battle.risk.dropped-=drop.value;
+   battle.risk.recovered+=value;
+   if(drop.owner===battle.runId)battle.risk.dropped=Math.max(0,battle.risk.dropped-value);
   }
-  recordLoot(bag,battle,drop,survivor,drop.items);
-  bag.drops.splice(i,1);
-  message=name+' recovered '+drop.value+' Crowns in relics.';
+  for(const recipient of battle.team)recordLoot(bag,battle,drop,recipient,accepted.filter(i=>i.looterId===recipient.id));
+  const index=bag.drops.indexOf(drop);
+  if(!rejected.length){if(index>=0)bag.drops.splice(index,1);}
+  else{drop.items=rejected;drop.value=rejected.reduce((n,item)=>n+item.value,0);}
+  message=name+' recovered '+value+' Crowns in relics.';
  }
  return message;
 }
@@ -53,3 +56,4 @@ export function drawRelics(g,drops,size){
   g.restore();
  }
 }
+

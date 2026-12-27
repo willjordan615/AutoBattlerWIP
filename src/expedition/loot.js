@@ -1,3 +1,4 @@
+import {takeCargo} from './cargo.js?v=settlement1';
 import {recordLoot} from './loot-events.js?v=rooms1';
 import {furnish,fillSmall,refillSides} from './furniture.js?v=land1';
 import {heatCycle,sources,heatAt} from './heat.js?v=land1';
@@ -43,7 +44,8 @@ export function pack(world){
  for(const room of world.rooms.filter(r=>r.secondary)){
   const main={center:deploy(room.id-W),items:[],cycle:0,refillAt:null};
   furnish(main,room,world.seed);
-  main.side=main.side.slice(0,1); // one shelf and one modest chest, no gear or Crown
+  main.side=main.side.slice(0,room.settlement?2:1);
+  fillSettlement(main,room,world.seed);
   caches.set(room.id,main);
  }
  for(const site of world.stashes??[]){
@@ -54,6 +56,15 @@ export function pack(world){
  const bag={seed:world.seed,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
  restock(bag,world,0);
  return bag;
+}
+// A room has a purpose. Specialist finds are scarce and seeded per refill.
+function fillSettlement(cache,room,seed){
+ if(!room.settlement)return;
+ const rand=randomStream(seed^Math.imul(room.id,1297)^Math.imul(cache.cycle,8191));
+ if(room.role==='Infirmary'||room.role==='Inn'&&rand()<.5)cache.items.push({...extras[0]});
+ else if(room.role==='Market'&&rand()<.65)cache.items.push({name:'Ruby',kind:'relic',weight:1,value:22});
+ else if(room.role==='Workshop'&&rand()<.35)cache.items.push({...extras[rand()<.5?2:3]});
+ else if(room.role==='Storehouse')cache.items.push({name:'Iron idol',kind:'relic',weight:8,value:24});
 }
 export const searchSeconds=3,refillSeconds=120;
 
@@ -74,6 +85,7 @@ export function restock(bag,world,time,occupied){
    cache.items=room.outdoor||room.secondary?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
    if(!room.outdoor&&!room.secondary&&rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
    fillSmall(cache,bag.seed);
+   if(room.secondary)fillSettlement(cache,room,bag.seed);
    cache.refillAt=null;
    if(!ready.includes(room))ready.push(room);
   }
@@ -124,21 +136,13 @@ export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.i
  }
  cache.openedAt=time;
  cache.refillAt=time+refillSeconds;
- const finds=cache.items;
+ const stock=cache.items;
  cache.items=[];
- for(const item of finds){
-  item.looter=previous.name;
-  item.looterId=u.id;
-  bag.items.push(item);
-  bag.value+=item.value;
-  if(item.kind==='potion')bag.potions++;
-  if(item.kind==='damage'||item.kind==='speed'){
-   const mods={...u.chassis.mods};
-   mods[item.kind]++;
-   u.chassis={...u.chassis,mods};
-  }
+ const {accepted:finds}=takeCargo(bag,battle,u,stock,{x:u.x,y:u.y});
+ for(const recipient of battle.team){
+  const own=finds.filter(i=>i.looterId===recipient.id);
+  recordLoot(bag,battle,cache.center,recipient,own,{room:room.id,slot:cache.slot});
  }
- recordLoot(bag,battle,cache.center,u,finds,{room:room.id,slot:cache.slot});
  return finds;
 }
 // Keep the potion in reserve until someone needs it. The pack is shared,

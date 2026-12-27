@@ -37,7 +37,7 @@ export function startPatrol(run,u,anchor,patrolGoal=null){
  // This is a fixed waypoint, never a hidden live player tracking order.
  const bearing=run.random()*Math.PI*2;
  const vicinity=patrolGoal??offset(anchor,bearing,160+run.random()*180);
- const goal=u.patrolExit??shortGoal(run,u,vicinity,440);
+ const goal=u.residentUntil?{x:u.x,y:u.y}:u.patrolExit??shortGoal(run,u,vicinity,440);
  if(goal)paths[u.id]=goal;
 }
 export function choosePatrol(run,u,heroes){
@@ -52,6 +52,8 @@ export function choosePatrol(run,u,heroes){
   if(paths[u.id]===u.lastSeen)delete paths[u.id];
   delete u.lastSeen;
  }
+ // Residents wait inside / near their room before taking to the street.
+ if(u.residentUntil>now&&!u.attack&&!target&&!([...run.noise.values()].some(e=>distance(e,u)<500))){paths[u.id]={x:u.x,y:u.y};return;}
  // An interior spawn gets an actual exit, not a direct order through a wall.
  if(u.patrolExit){
   if(distance(u,u.patrolExit)>30){paths[u.id]=u.patrolExit;return;}
@@ -73,7 +75,7 @@ export function choosePatrol(run,u,heroes){
  if(paths[u.id]&&distance(u,paths[u.id])>=12)return;
  // Slow, bounded migration between adjacent occupied regions. No pursuit
  // of an unseen specific fighter; only a coarse occupied region center.
- if((u.migrateAt??0)<=now){
+ if(!u.settlementResident&&(u.migrateAt??0)<=now){
   u.migrateAt=now+18+random()*12;
   const near=heroes.reduce((best,h)=>!best||distance(u,h)<distance(u,best)?h:best,null);
   if(near&&distance(u,near)>1100&&distance(u,near)<2100){

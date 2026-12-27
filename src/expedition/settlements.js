@@ -44,7 +44,7 @@ export function composeSettlements(w,{W,H,open,col,row}){
   if(s.plan)for(const d of s.plan.doors)connect(d.id,'road',{lot:s.plan.lot,id:d.id});
   else connect(s.id,s.kind==='ruin'||s.sprite===1?'trail':'road');
  }
- for(const s of w.cottages)for(const d of s.plan.doors)connect(d.id,'trail',{lot:s.plan.lot,id:d.id});
+ for(const s of w.cottages)for(const d of s.plan.doors)connect(d.id,s.settlement&&['Market','Inn','Infirmary'].includes(s.role)?'road':'trail',{lot:s.plan.lot,id:d.id});
  w.roads=roads;
 
  // Dress existing solid lots instead of placing new blockers on open ground.
@@ -65,4 +65,9 @@ export function composeSettlements(w,{W,H,open,col,row}){
  dress('ruin',[keep.id,...ruins.map(s=>s.id)],3,5);
  dress('orchard',[village.id,mill.id],4,6);
  dress('garden',[village.id,...w.cottages.slice(0,3).map(s=>s.id)],2,5);
+ for(const town of w.settlements??[]){
+  const homes=w.rooms.filter(r=>r.settlement===town.id&&['Market','Inn','Infirmary'].includes(r.role));
+  dress('garden',homes.map(r=>r.id),1,3);
+ }
 }
+

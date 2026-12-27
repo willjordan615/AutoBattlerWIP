@@ -14,7 +14,7 @@ import {STEP,rng} from '../src/simulation.js';
 test('settlements add connected low-value cottages and roadside scenes without adding Crown sites',()=>{
  for(const geography of rotation)for(let seed=0;seed<5;seed++){
   const w=generateWorld(seed,geography),secondaries=w.rooms.filter(r=>r.secondary),art=storyArtwork(w);
-  assert.ok(secondaries.length>=15&&secondaries.length<=22);
+  assert.ok(secondaries.length>=38&&secondaries.length<=46);
   assert.equal(w.rooms.filter(r=>!r.secondary).length,9);
   assert.equal(w.stashes.length,8);
   assert.ok(secondaries.every(r=>w.blocked.has(r.plan.lot)&&r.plan.doors.every(d=>open(w,d.id))));
@@ -26,8 +26,9 @@ test('settlements add connected low-value cottages and roadside scenes without a
  assert.equal(r.stock.cycle.length,9);
  for(const s of r.world.rooms.filter(s=>s.secondary)){
   const c=r.stock.caches.get(s.id);
-  assert.equal(c.side.length,1);
-  assert.ok([c,...c.side].every(a=>a.items.every(i=>i.kind==='relic'&&i.value<=8)));
+  assert.equal(c.side.length,s.settlement?2:1);
+  assert.ok([c,...c.side].every(a=>a.items.every(i=>i.kind!=='treasure')));
+  if(!s.settlement)assert.ok([c,...c.side].every(a=>a.items.every(i=>i.kind==='relic'&&i.value<=8)));
  }
 });
 

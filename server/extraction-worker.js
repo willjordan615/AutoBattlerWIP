@@ -51,8 +51,11 @@ parentPort.on('message',({key,kind,cmd})=>{
    if(run.parties.get(key)?.done||!run.parties.has(key))parentPort.postMessage({key,clear:true});
    depart(key,'abandoned');
   }
-  else if(run.parties.has(key))command(run.parties.get(key),cmd);
-  send(key);
+  else if(run.parties.has(key)){
+   const p=run.parties.get(key);
+   if(cmd.action!=='Activity'||cmd.runId===p.runId)command(p,cmd,run.clock);
+  }
+  if(cmd.action!=='Activity')send(key);
  }catch(error){
   parentPort.postMessage({key,text:JSON.stringify({error:error.message})});
  }
@@ -90,3 +93,4 @@ setInterval(()=>{
  }
  if(playing)observeRate(rate,elapsed,performance.now()-started,simulated);
 },16);
+
