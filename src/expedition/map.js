@@ -53,7 +53,7 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
   const post=s.kind==='start';
   if(!s.plan)stamp(s.sprite,x,y,post?82:72);
   if(joining&&!post)continue;
-  g.font=post?'bold 32px Georgia,serif':'bold 26px Georgia,serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=5.5;
+  g.font=post?'bold 36px system-ui,sans-serif':'bold 30px system-ui,sans-serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=6;g.lineJoin='round';
   const tx=Math.max(110,Math.min(mapWidth-110,x));
   g.save();g.translate(tx,y+30);g.scale(sx,sy);
   g.strokeText(s.name,0,0,212);g.fillText(s.name,0,0,212);g.restore();

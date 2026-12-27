@@ -152,7 +152,13 @@ export function drawBuilding(g,plan,inside,art,{layer='all',close=true,swing=nul
     disk(0,0,25,'#ce8042');break;
    case 'loom':if(modular)roof(-216,-216,432,432);else roof(-177,-160,354,204);
     for(let i=0;i<7;i++)panel(-126+i*36,modular?140:52,36,87,i%2?light:'#ffe2ac',4);break;
-   case 'forge':if(modular)roof(-216,-216,432,432);else roof(-180,-145,310,276);panel(56,-180,104,126,'#876958');panel(47,-184,122,76,'#3e2a31');panel(68,-163,80,35,'#fa7932',0);break;
+   case 'forge':if(modular)roof(-216,-216,432,432);else roof(-180,-145,310,276);// A soot-dark masonry flue rather than a luminous flat roof badge.
+    panel(65,-160,84,102,'#8c705a',5);
+    facet('#5e483d',[125,-160],[149,-160],[149,-58],[125,-58]);
+    for(const y of [-114,-87])panel(68,y,58,3,'#665044',0);
+    panel(57,-176,101,48,'#48382f',5);
+    panel(67,-167,81,29,'#251e1b',0);
+    panel(69,-165,77,4,'#9b7858',0);break;
    case 'barn':if(modular){roof(-216,-216,432,218);roof(-216,0,432,216);}else{roof(-185,-163,370,151);roof(-185,-8,370,151);}break;
    case 'croft':
     if(modular){roof(-216,-216,432,432);roof(12,-65,204,254);}

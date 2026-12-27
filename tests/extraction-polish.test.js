@@ -34,11 +34,13 @@ test('six world styles reuse one deterministic material system with distinctive 
 test('polish preserves the existing camera, tap controls, world clock and small HUD module',()=>{
  const html=read('expedition.html'),css=read('expedition-hud.css');
  assert.ok(Buffer.byteLength(css)<10000);
- for(const id of ['stance','hostility','travel','hold','enter','moreToggle','remaining','clock','worldZoom','mate0'])
+ for(const id of ['stance','hostility','travel','hold','enter','moreToggle','remaining','worldZoom','mate0'])
   assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/expedition-hud\.css\?v=polish16i/);
- assert.match(html,/preview\.js\?v=polish16i/);
+ assert.match(html,/expedition-hud\.css\?v=polish16j/);
+ assert.match(html,/preview\.js\?v=polish16j/);
+ assert.doesNotMatch(html,/id="clock"|Time in this run/);
  const preview=read('src/expedition/preview.js');
+ assert.doesNotMatch(preview,/\$\('clock'\)/);
  assert.match(preview,/camera\.frame\(watch,cameraBounds/);
  assert.match(preview,/command\('Rally',\{goal,point\}\)/);
  assert.match(preview,/paintDaylight\(g,country\.light,sheet\.x/);

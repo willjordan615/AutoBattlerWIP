@@ -120,3 +120,32 @@ test('illustrated road ribbons are deterministic, bounded and preserve the route
  assert(a.calls.some(c=>c[0]==='closePath'));
  assert.deepEqual(landscape(w),before);
 });
+
+test('the actual static server delivers every landscape image requested by the browser',async()=>{
+ const {createStaticDelivery}=await import('../server/static-delivery.js');
+ const serve=createStaticDelivery({version:'test-release',cacheVersioned:true});
+ async function request(url,method='GET'){
+  const parsed=new URL(url,'https://example.test/');
+  const result={};
+  await serve({method,url:parsed.pathname+parsed.search,headers:{}},{
+   writeHead(status,headers){Object.assign(result,{status,headers});},
+   end(data){result.data=data;},setHeader(){}
+  },parsed.pathname);
+  return result;
+ }
+ const loaded=await loadLandscapeArt(async(image,url)=>{
+  const result=await request(url);
+  assert.equal(result.status,200,url);
+  assert.equal(result.headers['Content-Type'],'image/webp');
+  assert.equal(result.headers['Cache-Control'],'no-cache');
+  assert.deepEqual(result.data,readFileSync(new URL('../'+url.split('?')[0].slice(2),import.meta.url)));
+  const head=await request(url,'HEAD');
+  assert.equal(head.status,200);
+  assert.equal(head.headers['Content-Length'],result.data.length);
+  assert.equal(head.data,undefined);
+  image.url=url;
+ },()=>({}));
+ // Loader intentionally catches individual errors; verify no fallback occurred.
+ assert.deepEqual(Object.keys(loaded).sort(),Object.keys(landscapeFiles).sort());
+ assert.equal((await request('./assets/art/arena-skins/expedition/landscape/unlisted.webp')).status,404);
+});

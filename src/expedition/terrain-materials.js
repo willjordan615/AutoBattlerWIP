@@ -8,7 +8,7 @@ export async function loadLandscapeArt(load,makeImage=()=>new Image()){
  const art={};
  await Promise.all(Object.entries(landscapeFiles).map(async ([key,file])=>{
   const image=makeImage();
-  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=bridge-kit5');art[key]=image;}
+  try{await load(image,'./assets/art/arena-skins/expedition/landscape/'+file+'.webp?v=delivery16j');art[key]=image;}
   catch{/* Existing geometry-based art remains the fallback. */}
  }));
  return art;
