@@ -149,10 +149,12 @@ test('three dense bell waves are defeatable by an area-clear build in an actual 
  Object.assign(a.team[0].chassis.mods,{whirlwind:2,area:3,damage:3,hp:3,siphon:2});
  Object.assign(a.team[1].chassis.mods,{quake:2,area:3,damage:3,hp:2,siphon:2});
  Object.assign(a.team[2].chassis.mods,{projectiles:3,piercing:4,damage:3,hp:2,siphon:2});
+ a.team[0].chassis.passives.push('whirlwind');a.team[1].chassis.passives.push('quake');
  for(const q of a.team){q.maxHp=stats(q).hp;q.hp=q.maxHp;}
- finish(r,a,site,cache,u);const start=r.clock;
+ finish(r,a,site,cache,u);const start=r.clock,fighters=a.team.slice();
  command(a,{action:'Stance',value:'Aggressive'},start);command(a,{action:'Hold'},start);
  for(let i=1;i<=3000&&!cache.bellReward&&!a.done;i++)advance(r,start+i*.1,.1);
  assert.ok(cache.bellReward);assert.equal(r.bellChallenges.get(site.id).killed,42);
  assert.ok(a.team.length>0);
+ assert.ok(fighters[2].combatStats.moduleHits.piercing>0&&fighters[2].combatStats.moduleHits.projectiles>0);
 });
