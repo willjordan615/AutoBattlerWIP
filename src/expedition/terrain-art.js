@@ -3,13 +3,22 @@ import {paintShoreDetail} from './shoreline-art.js?v=land-art2';
 import {landscapePatterns} from './terrain-materials.js?v=bridge-kit5';
 import {paintBridge} from './crossing-art.js?v=bridge-depth6';
 import {intersects,terrainHash} from './terrain-region.js?v=land1';
-import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=architecture6";
+import {paintRoads,paintSettlementLot} from "./settlement-art.js?v=polish16i";
 // Cosmetic material palette and seeded country ground. Never feeds navigation.
 import {W,H,mapWidth,mapHeight,randomStream,open,col,row} from './world.js?v=land1';
 
 const tile=20;
 export const terrainPalette=Object.freeze({grass:'#82964f',shade:'#62793e',light:'#98a65b',
  earth:'#b99a68',bank:'#8d704c',water:'#357e83',shallow:'#66a89e',deep:'#255f70'});
+const groundPalettes=Object.freeze({
+ Riverlands:['#80924f','#a1b27536','#607b3830','#91a65a39','#707f4430'],
+ Farmland:['#9a9c5b','#c0b47538','#777c4030','#ab9d5c45','#8b844831'],
+ Blackwood:['#657e4b','#8da36b40','#495e3838','#78944e42','#506d4238'],
+ Floodplain:['#7b9565','#a8b98a35','#597d5f35','#8aa77d40','#64846434'],
+ 'Fallen Borough':['#8c8b6b','#aba3823a','#696b5634','#98936c3c','#79735b36'],
+ Borderlands:['#93945c','#b6ae7138','#717b4733','#a39d5e43','#7d834934']
+});
+export const groundPalette=archetype=>groundPalettes[archetype]??groundPalettes.Riverlands;
 const xOf=id=>col(id)*tile+10,yOf=id=>row(id)*tile+10;
 function fill(g,color){g.fillStyle=color;g.fill();}
 function oval(g,x,y,rx,ry,color){
@@ -158,14 +167,15 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null,
  const rand=randomStream(w.seed^0x7a19ce);
  const styles=landscapePatterns(g,art);
  const bounds=[region?.left??0,region?.top??0,region?region.right-region.left:mapWidth,region?region.bottom-region.top:mapHeight];
- g.fillStyle=terrainPalette.grass;g.fillRect(...bounds);
- if(styles.grass){g.save();g.globalAlpha=.66;g.fillStyle=styles.grass;g.fillRect(...bounds);g.restore();}
+ const colors=groundPalette(w.archetype);
+ g.fillStyle=colors[0];g.fillRect(...bounds);
+ if(styles.grass){g.save();g.globalAlpha=.47;g.fillStyle=styles.grass;g.fillRect(...bounds);g.restore();}
  // Broad, overlapping low-contrast swaths. Nothing repeats on the game grid.
  for(let i=0;i<360;i++){
   const color=(i%4===0?styles.meadow:i%4===2?styles.dry:null);
   if(color){g.save();g.globalAlpha=.23;}
   patch(g,rand()*mapWidth,rand()*mapHeight,24+rand()*90,17+rand()*65,rand,
-   color??['#a0b16a30','#607b342c','#869c4140','#6c843b25'][i%4],region);
+   color??colors[1+i%4],region);
   if(color)g.restore();
  }
  for(const s of w.sites.filter(s=>s.kind==='poi')){
@@ -187,6 +197,19 @@ export function paintTerrain(g,w,{detail=false,fine=detail,region=null,art=null,
   patch(g,x,y,s*.48,s*.20,rand,p.sprite<=2?'#6b8148':'#9e8758',region);
   if(!intersects(region,x,y,s*.6,s*.25))continue;
   oval(g,x+s*.10,y+s*.035,s*.43,s*.14,'#303a2447');
+  // Small, static vegetation/litter clusters at existing prop contacts.
+  // Never scatter foreground-scale marks across navigable open ground.
+  if(fine&&p.sprite<=2){
+   const n=terrainHash(w.seed,p.id),side=n%2?1:-1;
+   const bx=x+side*s*.38,by=y+s*.08;
+   oval(g,bx,by,1.55,.48,'#57693e55');
+   g.strokeStyle='#536f42';g.lineWidth=.29;g.beginPath();
+   for(let k=0;k<3;k++){
+    const xx=bx+(k-1)*.55;
+    g.moveTo(xx,by);g.quadraticCurveTo(xx+side*.35,by-.55,xx+side*.48,by-1.15-(n%3)*.22);
+   }
+   g.stroke();
+  }
  }
  for(const s of [...w.sites,...w.cottages]){
   const x=xOf(s.id),y=yOf(s.id)-(w.blocked.has(s.id-W)?13:9),size=s.kind==='start'?15:28;

@@ -8,14 +8,14 @@ main[data-screen=expedition]{
  --atlas-caravan:url("./assets/art/arena-skins/expedition/doodads-caravan.webp?v=story-scenes1");
 }
 main[data-screen=expedition] .hud,main[data-screen=expedition] footer{
- border:1px solid #a67b4b;border-radius:8px;box-shadow:inset 0 0 0 1px #ddad7040,0 3px 8px #120b0790;
+ border:1px solid #8f7049;border-radius:8px;box-shadow:0 2px 5px #120b0780;
  background:var(--rail)
 }
 main[data-screen=expedition] footer{padding:4px;gap:3px}
 main[data-screen=expedition] footer button,#dial button,#mapLegend button{
- color:var(--ink);border-color:#ad824c;
- background:linear-gradient(#765132,#422714 48%,#301a0d);
- box-shadow:inset 0 1px #f7d6a655,inset 0 -2px #140900aa,0 1px 2px #120a05;
+ color:var(--ink);border-color:#8d6d46;
+ background:linear-gradient(#553b26,#322117);
+ box-shadow:inset 0 1px #f7d6a633;
  text-shadow:0 1px 2px #110700;border-radius:7px
 }
 #tactics:not([hidden]){display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:3px}
@@ -43,7 +43,7 @@ footer nav button{
 #travel:enabled{background:linear-gradient(#387f68,#17483d);border-color:#9cd8b1}
 #travel[data-action=Cancel]:enabled{background:linear-gradient(#84502c,#4a2917);border-color:#dbb077}
 #enter:not(:disabled){background:linear-gradient(#ac7538,#593014);border-color:#ffd58b}
-main[data-screen=expedition] footer button:disabled{opacity:.57;color:#c9b18e;background:linear-gradient(#493527,#312319);border-color:#796044}
+main[data-screen=expedition] footer button:disabled{opacity:.57;color:#c9b18e;background:#32271d;border-color:#67543c}
 footer .orders{grid-template-columns:minmax(0,1fr) auto auto auto;gap:3px}
 footer .orders :is(select,button){height:var(--tap);font-size:12px;padding:0 6px}
 footer .orders select{border-color:#a77b48;color:#ffe8bd;background:#29190fed}
@@ -51,12 +51,15 @@ footer .orders button{min-width:44px}
 footer .orders button[hidden]{display:none}
 footer .status-row{display:block;padding:1px 5px 0;border-top:1px solid #cba46d40}
 #status{height:2.3em;font-size:11px;color:#ffe3a8;line-height:1.15}
+main[data-screen=expedition] header,main[data-screen=expedition] .phase{background:none}
+#remaining{color:#ffe5ae;white-space:nowrap;font-variant-numeric:tabular-nums}
+#clock{font-size:12px;color:#d3bf9b}
 #health{padding:3px;gap:3px}
-#health button{grid-template-columns:minmax(0,1fr);justify-items:center;border-color:#9b773c66;border-radius:6px;
+#health button{grid-template-columns:minmax(0,1fr);justify-items:center;border-color:#9b773c33;border-radius:5px;
  background:linear-gradient(90deg,#80c6fb var(--hp),#0e0a06 var(--hp)) left 4px bottom 4px / calc(100% - 8px) 4px no-repeat,#26180f;
- box-shadow:inset 0 0 0 1px #140b06
+ box-shadow:none
 }
-#health button[aria-pressed=true]{background-color:#233b4c;border-color:#ebcc81;box-shadow:inset 0 0 0 1px #f5d98a66}
+#health button[aria-pressed=true]{background-color:#233b4c;border-color:#ebcc81;box-shadow:inset 0 0 0 1px #f5d98a33}
 #health b{color:#fff0d0;font-size:12px}
 #health small{font-size:10px;color:#dbcb9a}
 #dial{border-color:#d8ae72;background:radial-gradient(circle,#24160e 0 34%,#be9259 35% 36%,transparent 37%),radial-gradient(#835936,#28180e 75%);box-shadow:inset 0 0 0 5px #26160f,inset 0 0 0 7px #bd905555,0 6px 18px #000a}

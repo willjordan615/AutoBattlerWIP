@@ -1,3 +1,4 @@
+import {paintSceneDaylight} from './daylight.js?v=polish16i';
 import {createTracks} from './tracks.js?v=travel1';
 import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
 import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
@@ -11,9 +12,9 @@ import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer
 import {visualCue} from '../browser/visual-cues.js?v=2026-12-20-population-rate-6122';
 import {defeatVariant,DEFEAT_DURATION} from '../browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createContactReveal} from './contact-reveal.js?v=land1';
-import {drawForeground} from './occlusion.js?v=rooms1';
+import {drawForeground} from './occlusion.js?v=polish16i';
 import {bridgeDepthItems} from './crossing-art.js?v=bridge-depth6';
-import {renderCountry,architectureDepthItems} from './countryside.js?v=mobile15g';
+import {renderCountry,architectureDepthItems} from './countryside.js?v=polish16i';
 import {drawEnvironment} from './environment-visual.js?v=mobile16c';
 import {scale} from './travel.js?v=land1';
 
@@ -77,6 +78,7 @@ export function createLiveView(ctx){
     effects=drawCombatEffects(args);
    }});
   drawForeground(ctx,view,country,actors,movers);
+  paintSceneDaylight(ctx,country.light,view.width,view.height);
   drawStoryCues(ctx,view,units,country.sounds??[],scale);
   drawEnvironment(ctx,view,country.environment,now/1000,animate);
   eventContacts(ctx,view,units);

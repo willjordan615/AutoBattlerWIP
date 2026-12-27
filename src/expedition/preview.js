@@ -1,9 +1,9 @@
-import {elapsedDay,daylightAt,paintDaylight} from './daylight.js?v=cycle16h';
+import {elapsedDay,daylightAt,paintDaylight} from './daylight.js?v=polish16i';
 import {loadLandscapeArt} from './terrain-materials.js?v=bridge-kit5';
 import {archetypeAt} from './archetypes.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=mobile15d';
-import {createLootVisual,lootCell} from './loot-visual.js?v=mobile15b';
+import {createLootVisual,lootCell} from './loot-visual.js?v=polish16i';
 import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15g';
 import {gatePresentation,sceneFeedback} from './scene-feedback.js?v=mobile15g';
 import {drawGateMarker} from './scene-cues.js?v=mobile15g';
@@ -17,13 +17,13 @@ import {nearestOpen} from './orders.js?v=land1';
 import {applySnapshot,connectWorld} from './shared.js?v=mobile16b';
 import {drawRelics} from './relics.js?v=land1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=land1';
-import {paintHeat} from './heat-overlay.js?v=land1';
+import {paintHeat} from './heat-overlay.js?v=polish16i';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=mobile16b';
 import {searchSites,knownSites,outdoorSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
-import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=field3';
+import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=polish16i';
 import {createOrderVoice} from './order-voice.js?v=voices2';
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
@@ -32,12 +32,12 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=rooms1';
 import {generateWorld,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=story-scenes1';
+import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=polish16i';
 import {scale,landscape,deploy} from './travel.js?v=land1';
-import {prepareCountry} from './countryside.js?v=mobile15g';
+import {prepareCountry} from './countryside.js?v=polish16i';
 import {concealed,spotted,visible} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=mobile16c';
+import {createLiveView} from './live-view.js?v=polish16i';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -127,8 +127,10 @@ function showMap(){
   paintHeat(bg,bag.cycle,time);
   paintedShift=Math.floor(time/shiftSeconds);
  }
- g.fillStyle='#26190f';
+ g.fillStyle='#211810';
  g.fillRect(0,0,canvas.width,canvas.height);
+ // A restrained map-sheet edge frames the fitted geography without changing projection.
+ g.fillStyle='#493826';g.fillRect(sheet.x-2,sheet.y-2,ground.width+4,ground.height+4);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
  paintDaylight(g,country.light,sheet.x,sheet.y,ground.width,ground.height,.45);
  mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,time),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
@@ -164,7 +166,7 @@ function draw(){
  if($('clock').textContent!==clock)$('clock').textContent=clock;
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=gateView?.text||(atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':action?.site?action.label+' · '+action.site.name:country.sounds?.length?'Sounds nearby':'');
+ const label=gateView?.text||(atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':action?.site?action.site.bellPhase&&action.site.bellPhase!=='reward'?'Bell siege · '+(action.site.bellRemaining??0)+' left':action.label+' · '+action.site.name:country.sounds?.length?'Sounds nearby':'');
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -263,7 +265,7 @@ function controls(){
  $('moreToggle').textContent=finished?'New run':'More';
  action=battle&&!finished?nearbyAction({room,team:living(),drops:bag.drops,sites:knownSites(world,country.stashes),doors:entrances,position:deploy,forced:directive==='Extract'||directive==='Flee'}):null;
  if(action&&room)action.label=roomLabel();
- if(!room&&spentSite(action?.site))action={...action,label:action.site.bellPhase?'Defend '+(action.site.bellRemaining??''):action.site.fixture?'Depleted':'Searched',spent:true};
+ if(!room&&spentSite(action?.site))action={...action,label:action.site.bellPhase?'Defend '+(action.site.bellRemaining??0):action.site.fixture?'Depleted':'Searched',spent:true};
  $('enter').disabled=!!(finished||leaving||!action||action.spent);
  $('enter').dataset.action=$('enter').textContent=action?.label??'Interact';
  $('enter').title=action?.site?.name??(action?.drop?'Recover dropped relic':'No nearby interaction');

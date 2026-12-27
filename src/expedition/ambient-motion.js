@@ -7,7 +7,7 @@ const hash=(seed,id)=>terrainHash(seed,id);
 const wrap=(v,n)=>((v%n)+n)%n;
 const pos=id=>({x:(id%W+.5)*20,y:(Math.floor(id/W)+.5)*20});
 export const ambientBudget=Object.freeze({drift:18,cloud:3,lights:8,fires:4,flags:3});
-export function windShear(id,time,strength=.035){
+export function windShear(id,time,strength=.019){
  return Number.isFinite(time)?Math.sin(time*1.45+id*.73)*strength+Math.sin(time*.48+id*.19)*strength*.35:0;
 }
 function inView(p,v,pad=0){
@@ -100,9 +100,12 @@ export function paintAmbientProps(g,view,country,time){
  // Small warm pools at real entrances, never a marker for a hidden actor.
  if(light.lantern>.02)for(const p of lamps){
   const power=light.lantern*(.9+.1*Math.sin(t*3+p.id));
-  g.fillStyle='#ffbf62';g.globalAlpha=.12*power;ellipse(g,p.x,p.y,4.4,2.6);
-  g.globalAlpha=.19*power;ellipse(g,p.x,p.y,2.6,1.5);
-  g.globalAlpha=.85*power;g.fillStyle='#ffd994';g.fillRect(p.x-.24,p.y-.65,.48,.8);
+  g.fillStyle='#ffb866';g.globalAlpha=.07*power;ellipse(g,p.x,p.y,5.8,3.5);
+  g.globalAlpha=.13*power;ellipse(g,p.x,p.y,4.1,2.45);
+  g.globalAlpha=.21*power;ellipse(g,p.x,p.y,2.25,1.3);
+  // A tiny framed warm light, not an oversized bright floating rectangle.
+  g.globalAlpha=.8*power;g.fillStyle='#4d3324';g.fillRect(p.x-.42,p.y-.9,.84,1.05);
+  g.fillStyle='#ffe2aa';g.fillRect(p.x-.25,p.y-.72,.5,.69);
  }
  for(const p of fires){
   // Existing campfire prop owns the location. Tiny flames and smoke are

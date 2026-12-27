@@ -2,7 +2,7 @@ import {drawStoryScene} from './doodad-renderer.js?v=story-scenes1';
 import {advertised} from './story-sites.js?v=land1';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
-import {paintTerrain} from './terrain-art.js?v=story-scenes1';
+import {paintTerrain} from './terrain-art.js?v=polish16i';
 import {col,row,W,H,mapWidth,mapHeight} from './world.js?v=land1';
 import {storyArtwork} from './story-art.js?v=story-scenes1';
 import {drawStoryProp} from "./story-visual.js?v=mobile15d";
@@ -51,9 +51,9 @@ export function paint(g,w,art,baseOnly=false,joining=false,architecture){
   oval(x,y,36,13,'#503527');oval(x,y,32,10,s.kind==='exit'?'#33c2b2':s.kind==='start'?'#7cb2e8':'#ffce54');
   }
   const post=s.kind==='start';
-  if(!s.plan)stamp(s.sprite,x,y,post?96:80);
+  if(!s.plan)stamp(s.sprite,x,y,post?82:72);
   if(joining&&!post)continue;
-  g.font=post?'bold 35px system-ui':'bold 27px Georgia,serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=7;
+  g.font=post?'bold 32px Georgia,serif':'bold 26px Georgia,serif';g.textAlign='center';g.fillStyle='#fff4cf';g.strokeStyle='#352317';g.lineWidth=5.5;
   const tx=Math.max(110,Math.min(mapWidth-110,x));
   g.save();g.translate(tx,y+30);g.scale(sx,sy);
   g.strokeText(s.name,0,0,212);g.fillText(s.name,0,0,212);g.restore();

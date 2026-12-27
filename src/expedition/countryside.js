@@ -1,20 +1,19 @@
-import {paintDaylight} from './daylight.js?v=cycle16h';
-import {prepareAmbient,paintGroundAir,paintAmbientProps,paintDrift} from './ambient-motion.js?v=cycle16h';
+import {prepareAmbient,paintGroundAir,paintAmbientProps,paintDrift} from './ambient-motion.js?v=polish16i';
 import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=story-scenes1';
 import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
 import {drawBuilding} from './building-art.js?v=architecture7';
 import {drawRuin} from './ruins.js?v=architecture6';
-import {treeVariant,drawScenerySprite} from './woodland-art.js?v=rooms1';
+import {treeVariant,drawScenerySprite} from './woodland-art.js?v=polish16i';
 import {drawContainers} from "./props.js?v=land1";
-import {drawLootDrops} from './loot-visual.js?v=mobile15b';
+import {drawLootDrops} from './loot-visual.js?v=polish16i';
 import {scale} from './travel.js?v=land1';
 import {X,Y} from './map.js?v=story-scenes1';
 import {prepareWaterLight,paintWaterLight} from './water-light.js?v=story-scenes1';
 import {prepareBridgeForeground} from './crossing-art.js?v=bridge-depth6';
-import {paintTerrain} from './terrain-art.js?v=story-scenes1';
+import {paintTerrain} from './terrain-art.js?v=polish16i';
 import {W,mapWidth} from './world.js?v=land1';
 
-import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=story-scenes1';
+import {createTerrainCache,terrainBaseSize} from './terrain-cache.js?v=polish16i';
 import {storyArtwork} from './story-art.js?v=story-scenes1';
 import {drawStoryProp,drawClues} from "./story-visual.js?v=mobile15d";
 
@@ -94,8 +93,6 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   drawScenerySprite(g,country,p,0,0);
   g.restore();
  }
- // Shade static scenery and ground together before loot, actors and cues.
- paintDaylight(g,country.light,left,top,width,height);
  paintAmbientProps(g,view,country,waterTime);
  paintDrift(g,view,country,waterTime);
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);

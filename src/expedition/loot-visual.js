@@ -90,7 +90,7 @@ export function createLootVisual(){
     const gear=e.items.filter(i=>i.kind==='damage'||i.kind==='speed'||i.kind==='potion').map(i=>i.kind==='damage'?'+2 damage':i.kind==='speed'?'+18 speed':'Potion');
     const font=Math.max(2,15/z);
     g.globalAlpha=clamp((1.8-t)/.32);g.font='bold '+font+'px system-ui';g.textAlign='center';g.textBaseline='bottom';
-    g.lineWidth=font*.22;g.strokeStyle='#301f21';g.fillStyle='#ffe5a2';
+    g.lineWidth=font*.22;g.strokeStyle='#301f21';g.fillStyle=e.items.some(i=>i.kind==='treasure')?'#ffdc75':e.items.some(i=>i.value>=50)?'#e3c8ff':'#ffe5a2';
     const text='+'+value+' Crowns',labelY=y-5-(reducedMotion?0:Math.min(1,t)*2);
     g.strokeText(text,x,labelY);g.fillText(text,x,labelY);
     if(gear.length){g.fillStyle='#d9ffd0';g.strokeText(gear.join(' · '),x,labelY-font*1.1);g.fillText(gear.join(' · '),x,labelY-font*1.1);}

@@ -22,9 +22,19 @@ export function daylightAt(seconds){
  const rgb=a[1].map((n,c)=>Math.round(mix(n,b[1][c],t)));
  return {phase,color:'rgb('+rgb.join(',')+')',opacity:mix(a[2],b[2],t),lantern:mix(a[3],b[3],t),mist:mix(a[4],b[4],t),cloud:mix(a[5],b[5],t)};
 }
-// One inexpensive tint; callers paint this before actors/markers. A weaker
-// tint keeps the tactical heatmap and terrain labels readable.
+// One inexpensive tint. The tactical sheet uses a weaker treatment.
+// Close view shades the composed scene once, before screen-space cues.
 export function paintDaylight(g,light,x,y,width,height,strength=1){
  if(!light?.opacity)return;
  g.save();g.globalAlpha=light.opacity*strength;g.fillStyle=light.color;g.fillRect(x,y,width,height);g.restore();
+}
+
+// All depth-sorted roofs, props, grain and miniatures receive the same light.
+// Keep the night treatment gentler than the original terrain-only wash, so
+// team colors and combat poses remain recognizable on a small display.
+export function paintSceneDaylight(g,light,width,height){
+ if(!light?.opacity)return;
+ g.save();g.setTransform(1,0,0,1,0,0);
+ paintDaylight(g,light,0,0,width,height,.78);
+ g.restore();
 }
