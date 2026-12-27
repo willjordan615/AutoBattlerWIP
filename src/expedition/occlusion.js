@@ -1,3 +1,4 @@
+import {windShear} from './ambient-motion.js?v=cycle16h';
 import {drawScenerySprite} from './woodland-art.js?v=rooms1';
 // Build static art once. Only the foreground buffer changes as actors move.
 function surface(width,height){
@@ -93,7 +94,11 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
  }
  for(const f of country.fields){
   if(f.x>left+width/z+4||f.x+f.w+4<left||f.y>top+height/z+8||f.y+f.h+2<top)continue;
-  begin();g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
+  begin();
+  if(Number.isFinite(country.windTime)){
+   g.save();g.translate(f.x+30,f.y+40);g.transform(1,0,windShear(f.id??f.x,country.windTime,.021),1,0,0);
+   g.drawImage(grain,-33.33,-47.5,800/12,50);g.restore();
+  }else g.drawImage(grain,f.x-3.33,f.y-7.5,800/12,50);
   // Old, server-visible disturbances bend a small patch of stems even
   // after the mover has left. No live hidden actor participates.
   for(const m of country.clues??[]){
@@ -111,6 +116,10 @@ export function drawForeground(ctx,view,country,actors,movers=[]){
  }
  if(!active)return;
  g.restore();
+ if(country.light?.opacity){
+  g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=country.light.opacity;
+  g.fillStyle=country.light.color;g.fillRect(0,0,width,height);g.restore();
+ }
  // Preserve one faint copy of the actual foreground before punching out
  // the reveals. Overlapping fighters cannot erase this shared texture.
  let retained=false;

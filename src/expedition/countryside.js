@@ -1,3 +1,5 @@
+import {paintDaylight} from './daylight.js?v=cycle16h';
+import {prepareAmbient,paintGroundAir,paintAmbientProps,paintDrift} from './ambient-motion.js?v=cycle16h';
 import {storySceneReady,doodadDepthItems} from './doodad-renderer.js?v=story-scenes1';
 import {modularReady,constructionReady,rearWall,paintModularWall} from './modular-architecture.js?v=architecture6';
 import {drawBuilding} from './building-art.js?v=architecture7';
@@ -28,7 +30,7 @@ export function prepareCountry(w,art,base,landscapeArt=null){
   const lot=w.blocked.has(s.id-W);
   scenery.push({plan:s.plan,site:s.id,ruin:s.kind==='ruin',x:X(s.id),y:s.plan?Y(s.plan.lot):Y(s.id)-(lot?13:9),sprite:s.sprite,size:s.kind==='start'?15:28,variant:treeVariant(w.seed,s.id,s.sprite)});
  }
- return {base,density,bridges:prepareBridgeForeground(w,landscapeArt),waterLight:prepareWaterLight(w),scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt,bridgeForeground:false})})};
+ return {base,density,ambient:prepareAmbient(w),bridges:prepareBridgeForeground(w,landscapeArt),waterLight:prepareWaterLight(w),scenery,fields:w.fields,roofs:[],hiddenArt:artwork.hidden,terrain:createTerrainCache(w,{paint:(ctx,world,opts)=>paintTerrain(ctx,world,{...opts,art:landscapeArt,bridgeForeground:false})})};
 }
 const insideBuilding=(p,actors,room)=>p.site===room||actors.some(a=>Math.abs(a.x-p.x)<10&&Math.abs(a.y-p.y)<10);
 export function architectureDepthItems(g,view,country,actors,room){
@@ -62,11 +64,10 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
  const d=country.density;
  g.drawImage(country.base,left*d,top*d,width*d,height*d,0,0,view.width,view.height);
  country.terrain?.draw(g,view);
- // Authoritative dusk shades ground only. Combatants and cues stay crisp.
- if(country.dusk){g.fillStyle="#292d5080";g.globalAlpha=.24;g.fillRect(0,0,view.width,view.height);g.globalAlpha=1;}
+ country.windTime=waterTime;
  const visible=(p,pad)=>p.x>left-pad&&p.x<left+width+pad&&p.y>top-pad&&p.y<top+height+pad;
  g.save();g.scale(z,z);g.translate(-left,-top);
- if(waterTime!=null)paintWaterLight(g,country.waterLight,view,waterTime);
+ if(waterTime!=null){paintWaterLight(g,country.waterLight,view,waterTime);paintGroundAir(g,view,country,waterTime);}
  if(goal!=null){
   g.strokeStyle='#fff1a7';g.lineWidth=.34;g.beginPath();g.arc(X(goal),Y(goal),5,0,7);g.stroke();
  }
@@ -93,6 +94,10 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
   drawScenerySprite(g,country,p,0,0);
   g.restore();
  }
+ // Shade static scenery and ground together before loot, actors and cues.
+ paintDaylight(g,country.light,left,top,width,height);
+ paintAmbientProps(g,view,country,waterTime);
+ paintDrift(g,view,country,waterTime);
  if(country.drops?.length)drawLootDrops(g,country.drops,visible);
  for(const cache of country.stashes??[]){
   if(visible({x:cache.center.x/scale,y:cache.center.y/scale},5)){
