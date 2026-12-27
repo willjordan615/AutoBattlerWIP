@@ -109,6 +109,15 @@ export function paintRoads(g,w,width,{detail=true,region=null,material=null,damp
    g.quadraticCurveTo(a.x+dx*.52+nx*(off+.16),a.y+dy*.52+ny*(off+.16),a.x+dx*.87+nx*off,a.y+dy*.87+ny*off);
    g.lineWidth=.36;g.strokeStyle=material?'#96784e55':'#96784e91';g.stroke();
   }
+  // Sparse verge fragments hug the irregular road ribbon; not a new prop.
+  if(h%3===0){
+   const side=h%2?1:-1,off=side*(wide?4.7:2.9);
+   const x=a.x+dx*.62+nx*off,y=a.y+dy*.62+ny*off;
+   oval(g,x,y,.95,.39,'#78834b80');
+   g.strokeStyle='#687b49';g.lineWidth=.30;g.beginPath();
+   g.moveTo(x-.4,y);g.quadraticCurveTo(x-.45,y-.6,x-.75,y-1);
+   g.moveTo(x+.2,y);g.quadraticCurveTo(x+.35,y-.7,x+.64,y-.86);g.stroke();
+  }
   for(let q=0;q<(material?1:3);q++){
    const n=terrainHash(h,q),t=.18+((n&255)/255)*.64,side=(((n>>>8)&255)/255-.5)*(wide?6:3);
    const x=a.x+dx*t+nx*side,y=a.y+dy*t+ny*side;

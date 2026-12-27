@@ -1,4 +1,4 @@
-import {windShear} from './ambient-motion.js?v=cycle16h';
+import {windShear} from './ambient-motion.js?v=polish16i';
 // Eight alpha-packed trees (four deciduous, four conifers); no layout changes.
 export const woodlandCell=Object.freeze({width:192,height:176});
 export function treeVariant(seed,id,sprite){
