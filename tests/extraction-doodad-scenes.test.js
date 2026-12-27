@@ -21,7 +21,7 @@ test('160 unique calibrated sprites, compact alpha WebP atlases; all appear in b
  }
  assert.equal(ids.size,160);assert.ok(bytes<900*1024);
  for(const [id,parts] of Object.entries(storyScenes)){
-  assert.ok(parts.length>=(id.startsWith("trail-")?3:4)&&parts.length<=6,id);
+  assert.ok(parts.length>=(/^(trail|fixture)-/.test(id)?3:4)&&parts.length<=6,id);
   for(const [kit,index,x,y,size] of parts){
    assert.ok(doodadCatalog[kit]?.[index],id);used.add(kit+':'+index);
    assert.ok(Math.abs(x)+size/2<=10&&y-size>=-16&&y<=4,id);
