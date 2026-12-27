@@ -1,7 +1,7 @@
 import {profiles} from "./archetypes.js?v=land1";
 import {composeSettlements} from "./settlements.js?v=land1";
 import {buildRooms,addSettlementRooms} from "./buildings.js?v=rooms1";
-import {placeFixtures} from './fixtures.js?v=mobile16f';
+import {placeFixtures} from './fixtures.js?v=mobile16f-bell';
 import {placeStories} from "./story-sites.js?v=land1";
 export const W=54,H=72;
 export const mapWidth=W*20,mapHeight=H*20;

@@ -49,7 +49,7 @@ export function patrols(run){
  state.units=state.units.filter(u=>{
   if(u.owner!==1||u.eventKind&&u.chassis.aiPolicy!=='shambler')return true;
   if(u.eventKind){zombies.push(u);return true;}
-  if(!u.attack&&u.focus==null&&!heroes.some(h=>distance(u,h)<2100)){delete paths[u.id];return false;}
+  if(u.fixtureBell==null&&!u.attack&&u.focus==null&&!heroes.some(h=>distance(u,h)<2100)){delete paths[u.id];return false;}
   zombies.push(u);choosePatrol(run,u,heroes);return true;
  });
  const hot=sources(run.stock.cycle,clock);
@@ -61,7 +61,10 @@ export function patrols(run){
   if(zombies.length>=undeadBudget||clock<(cooldown.get(key)??0))continue;
   const anchor=group[Math.floor(random()*group.length)];
   const nearby=zombies.filter(u=>distance(u,anchor)<1500).length;
-  const free=undeadBudget-zombies.length;
+  // A manually invoked bell reserves only its next unfinished wave.
+  // Existing patrols are never evicted; other regions can use spare slots.
+  const reserved=[...(run.bellChallenges?.values()??[])].reduce((n,c)=>n+(c.reward?0:Math.max(0,c.target-c.spawned)),0);
+  const free=Math.max(0,undeadBudget-zombies.length-reserved);
   const ambient=wanderingPlan(group.length,clock,run.seed,key,Math.max(0,free-2*(cells.length-1)),nearby);
   const wavePlan=wave(group.length,clock,heatAt(hot,anchor));
   const settlement=nearbySettlement(run,anchor);

@@ -1,4 +1,4 @@
-import {fixtureAction} from './fixtures.js?v=mobile16f';
+import {fixtureAction} from './fixtures.js?v=mobile16f-bell';
 // All positions are already projected from own orders, public map landmarks
 // or the current visibility-filtered contact frame. No live hidden actor data.
 export const RALLY_PULSE_MS=720;
