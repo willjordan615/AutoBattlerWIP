@@ -1,3 +1,4 @@
+import {activityReporter,bindPlayerActivity} from './player-activity.js?v=idle2';
 import {makeChassis} from '../simulation.js?v=engine-360-r16';
 import {containers} from './furniture.js?v=land1';
 import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
@@ -5,6 +6,8 @@ import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-20-population-
 const endpoint='/api/extraction';
 export function connectWorld(receive,say){
  let channel,epoch,stopped=false;
+ const activity=activityReporter(runId=>send('Activity',{runId}));
+ bindPlayerActivity(activity);
  const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  async function open(){
   try{
@@ -15,29 +18,30 @@ export function connectWorld(receive,say){
    channel.onmessage=e=>{
     const d=JSON.parse(e.data);
     if(d.error){say(d.error);return;}
-    epoch=d.epoch;receive(d,baseline);baseline=false;
+    epoch=d.epoch;activity.setRun(d.active&&!d.done?d.runId:null);receive(d,baseline);baseline=false;
    };
    channel.onerror=()=>{
     say('Reconnecting to the shared map…');
     if(channel.readyState===2&&!stopped)setTimeout(open,4000);
    };
    channel.addEventListener('replaced',()=>{
-    stopped=true;channel.close();say('Map open in another tab. Reload to reconnect.');
+    stopped=true;activity.setRun(null);channel.close();say('Map open in another tab. Reload to reconnect.');
    });
   }catch{say('Shared map unavailable. Retrying…');if(!stopped)setTimeout(open,5000);}
  }
  open();
  let queue=Promise.resolve();
- return (action,data={})=>{
-  if(channel?.readyState!==1||epoch==null){say('Waiting for the shared map…');return false;}
+ function send(action,data={}){
+  if(channel?.readyState!==1||epoch==null){if(action!=='Activity')say('Waiting for the shared map…');return false;}
   if(action==='Join')data.types=readMenuRun(globalThis.localStorage).squad.map(u=>u.type);
   const cmd={...data,action,epoch};
   queue=queue.then(async()=>{
    const res=await post(endpoint,cmd);
    if(!res.ok)throw Error();
-  }).catch(()=>say('Order not sent. Try again.'));
+  }).catch(()=>{if(action!=='Activity')say('Order not sent. Try again.');});
   return true;
- };
+ }
+ return send;
 }
 function fighter(raw){
  const chassis=makeChassis(raw.type);

@@ -1,3 +1,4 @@
+import {idleExitAdvice} from './extraction-idle-exit.js';
 import {cargoFrame} from '../src/expedition/cargo.js';
 import {fighterActivity} from './extraction-status.js';
 import {gateStatus} from './extraction-exit.js';
@@ -55,7 +56,8 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  const projectiles=state.projectiles.filter(local).map(({source,...q})=>({...q,owner:q.owner===owner?0:q.owner===1?1:2,source:source&&actor(source,owner)}));
  const {value,potions,until,patientName}=bag;
  const drops=bag.drops.filter(d=>d.owner===p.runId||spotted(r.arena,team,d));
- const payload={value,potions,until,patientName,cargo:cargoFrame(bag,team),patient:bag.patient?{hp:bag.patient.hp}:null,
+ const cargo=cargoFrame(bag,team),autoExtract=idleExitAdvice(p,r.clock,cargo);
+ const payload={value,potions,until,patientName,cargo,autoExtract,patient:bag.patient?{hp:bag.patient.hp}:null,
   droppedValue:drops.reduce((n,d)=>n+(d.owner===p.runId?d.value:0),0),
   drops:drops.map(({x,y,value,items})=>({x,y,value,items:items.slice().sort((a,b)=>b.value-a.value).slice(0,4).map(itemVisual)}))};
  if(inventory){
@@ -73,7 +75,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
   const c=bag.caches.get(s.id);
   return {id:s.id,empty:c.refillAt!=null,start:c.search?.start??null,value:cacheValue(c)};
  });
- return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,rallyReceipt:p.rallyReceipt,runId:p.runId,done,message,stance,order,queue,room:p.room?.id,bag:payload,
+ return {...data,clues:done?[]:clueFrame(r,team),sounds:done?[]:soundFrame(r,team),stashes,loot:lootFrame(bag,state.time,e=>e.owner===p.runId||spotted(r.arena,team,e)&&spotted(r.arena,team,{x:e.tx,y:e.ty})),furnitureRoom:interior?.id,furniture,active:true,gate:gateStatus(p),risk:{secured:p.risk.secured,escaped:p.risk.escaped,dead:p.risk.dead,recovered:p.risk.recovered},result:p.result,relations,hostile:p.hostile,hostility:p.hostility,priority:p.priority,directive:p.directive,rallyReceipt:p.rallyReceipt,runId:p.runId,done,message:autoExtract?message+' · Auto exit '+Math.floor(autoExtract.seconds/60)+':'+String(autoExtract.seconds%60).padStart(2,'0')+' if idle':message,stance,order,queue,room:p.room?.id,bag:payload,
   wave:!!wave(n,r.clock),units:units.map(u=>({...actor(u,owner),partyId:u.partyId,...(u.owner===owner?{activity:fighterActivity(p,u)}:{}),wealth:Math.min(3,Math.ceil((wealth.get(u.id)??0)/75))})),tick:state.tick,time:state.time,
   dead:dead.filter(u=>u.owner===owner||team.some(h=>h.hp>0&&visible(r.arena,h,u))).map(u=>actor(u,owner)),
   projectiles,visualEvents:shown,zones:state.zones.filter(local)};

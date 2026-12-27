@@ -89,3 +89,8 @@ export function takeCargo(bag,b,opener,items,source,{floor=false}={}){
 export function cargoFrame(bag,team){
  return team.map(u=>({id:u.id,type:u.type,used:loadOf(bag,u.id),limit:bag.carryLimit||carryLimit}));
 }
+
+// Shared recommendation used by the authoritative idle order and pack UI.
+export function extractionSuggested(bag,cargo){
+ return bag.value>=150&&cargo.length>0&&cargo.reduce((n,c)=>n+c.used,0)>=.8*cargo.reduce((n,c)=>n+c.limit,0);
+}
