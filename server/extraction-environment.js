@@ -9,8 +9,8 @@ import {sound} from './extraction-presence.js';
 
 const types={
  fire:{title:'Burning cottage',items:[{name:'Silver pin',kind:'relic',value:22}],danger:true},
- wreck:{title:'Wrecked caravan',items:[{name:'Amber bead',kind:'relic',value:26},{name:'Health potion',kind:'potion',value:15}]},
- grave:{title:'Grave awakening',items:[{name:'Moon dial',kind:'relic',value:35}],danger:true},
+ wreck:{title:'Wrecked caravan',items:[{name:'Caravan manifest',kind:'relic',value:26,weight:2},{name:'Health potion',kind:'potion',value:15}]},
+ grave:{title:'Grave awakening',items:[{name:'Funerary medallion',kind:'relic',value:35,weight:1}],danger:true},
  distress:{title:'Distressed settlement',items:[{name:'Health potion',kind:'potion',value:15},{name:'Brass key',kind:'relic',value:12}],danger:true}
 };
 const kinds=Object.keys(types),window=150;

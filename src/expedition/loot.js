@@ -7,6 +7,7 @@ import {heatCycle,sources,heatAt} from './heat.js?v=land1';
 import {randomStream,W} from './world.js?v=land1';
 import {deploy} from './travel.js?v=land1';
 
+import {scenerySources,fillScenery,scavengerRefill} from './scenery-loot.js?v=scavenge1';
 import {searchSites,searchLot} from "./story-sites.js?v=land1";
 
 const key='rabble.expedition.crowns.v1';
@@ -50,10 +51,15 @@ export function pack(world){
   fillSettlement(main,room,world.seed);
   caches.set(room.id,main);
  }
- for(const site of world.stashes??[]){
-  const center=deploy(site.id);center.y-=110;
-  const cache={center,items:[],cycle:0,slot:0,type:'Chest',side:[],refillAt:null};
-  fillSmall(cache,world.seed);caches.set(site.id,cache);
+ const scenery=scenerySources(world);
+ for(const site of [...(world.stashes??[]),...scenery.sites]){
+  const scavenge=site.scavenge??scenery.existing.get(site.id);
+  const center=deploy(site.id);
+  if(scavenge){center.x+=scavenge.offset.x;center.y+=scavenge.offset.y;}else center.y-=110;
+  const source=scavenge?{x:deploy(site.id).x+scavenge.visual.x,y:deploy(site.id).y+scavenge.visual.y}:null;
+  const cache={center,items:[],cycle:0,slot:0,type:scavenge?.label??'Chest',side:[],refillAt:null,...(scavenge?{scavenge,source,stand:{x:center.x,y:center.y+35}}:{})};
+  if(scavenge)fillScenery(cache,world.seed,!site.scavenge);else fillSmall(cache,world.seed);
+  caches.set(site.id,cache);
  }
  for(const site of world.fixtures??[]){
   const center=deploy(site.id);center.y-=120;
@@ -86,6 +92,12 @@ export function restock(bag,world,time,occupied){
    }
    continue;
   }
+  if(room.scavenge){
+   if(cache.refillAt!=null&&time>=cache.refillAt&&!(occupied instanceof Set?occupied.has(room.id):room.id===occupied)){
+    cache.cycle++;cache.items=[];fillScenery(cache,bag.seed);cache.refillAt=null;ready.push(room);
+   }
+   continue;
+  }
   const heat=room.outdoor||room.secondary?0:heatAt(active,deploy(room.id));
   if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
   if(cache.refillAt!=null){
@@ -96,7 +108,7 @@ export function restock(bag,world,time,occupied){
    const name=relics[Math.floor(rand()*relics.length)];
    cache.items=room.outdoor||room.secondary?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
    if(!room.outdoor&&!room.secondary&&rand()<.25+.65*heat)cache.items.push({...extras[Math.floor(rand()*extras.length)]});
-   fillSmall(cache,bag.seed);
+   if(cache.scavenge)fillScenery(cache,bag.seed,true);else fillSmall(cache,bag.seed);
    if(room.secondary)fillSettlement(cache,room,bag.seed);
    cache.refillAt=null;
    if(!ready.includes(room))ready.push(room);
@@ -149,15 +161,15 @@ export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.i
  if(room.fixture&&room.fixture!=='rack'&&!cache.bellReward){
   if(!applyFixture(battle,room,cache,u))return [];
  }
- cache.openedAt=room.fixture?(battle.fixtureClock?.()??time):time;
- cache.refillAt=cache.openedAt+fixtureCooldown(room);
+ cache.openedAt=room.fixture||room.scavenge?(battle.fixtureClock?.()??time):time;
+ cache.refillAt=cache.openedAt+(room.scavenge?scavengerRefill:fixtureCooldown(room));
  if(cache.bellReward){cache.bellReward=false;cache.bellPhase=null;}
  const stock=cache.items;
  cache.items=[];
  const {accepted:finds}=takeCargo(bag,battle,u,stock,{x:u.x,y:u.y});
  for(const recipient of battle.team){
   const own=finds.filter(i=>i.looterId===recipient.id);
-  recordLoot(bag,battle,cache.center,recipient,own,{room:room.id,slot:cache.slot});
+  recordLoot(bag,battle,cache.source??cache.center,recipient,own,{room:room.id,slot:cache.slot});
  }
  return finds;
 }

@@ -12,7 +12,7 @@ export function mapCues(g,frame,px,{sites,events,hot,visited,occupied,joining,xy
  for(const s of sites){
   if(s.kind==='start')mark(s.id,occupied.includes(s.id)?'#ff7772':'#90c6ff','⚑',7);
   else if(!joining&&s.kind==='exit')mark(s.id,'#84e6c7','↗',8);
-  else if(!joining&&visited.has(s.id))mark(s.id,'#a5d1a1','✓',5);
+  else if(!joining&&s.kind!=='scavenge'&&visited.has(s.id))mark(s.id,'#a5d1a1','✓',5);
  }
  if(!joining){
   hot.forEach((p,i)=>mark(p.id,i?'#efd37c':'#ffae53',i?'2':'1',7));

@@ -44,6 +44,7 @@ export function idleChoice(p,threats=visibleThreats(p)){
  const doors=searchSites(world).flatMap(site=>{
   const cache=bag.caches.get(site.id);
   if(!cache||!stocked(cache)||!fixtureUseful(p,site,cache,true)||(!advertised(site)&&!spotted(arena,team,cache.center)))return [];
+  if(site.scavenge&&!team.some(u=>cache.items.some(i=>canImprove(bag,p,i,u))))return [];
   return entrances(site).map(goal=>({site,goal,point:deploy(goal)})).filter(q=>spotted(arena,team,q.point));
  }).sort((a,b)=>minDist(team,a.point)-minDist(team,b.point)||a.goal-b.goal);
  const drops=bag.drops.filter(d=>d.ready<=state.time&&spotted(arena,team,d)&&

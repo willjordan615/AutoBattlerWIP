@@ -57,6 +57,7 @@ export function interactionPoint(action,lead,doors,position){
  const site=action.site;if(!site)return null;
  const points=doors(site).map(id=>{
   const p=position(id);
+  if(site.scavenge)return {x:p.x+site.scavenge.offset.x,y:p.y+site.scavenge.offset.y};
   if(!site.plan)return p;
   const lot=position(site.plan.lot);
   return {x:(p.x+lot.x)/2,y:(p.y+lot.y)/2};

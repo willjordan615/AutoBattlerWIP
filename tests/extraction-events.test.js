@@ -1,3 +1,4 @@
+import {escortSalvage} from '../src/expedition/scenery-loot.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -162,7 +163,7 @@ test('themed encounters share one warning, admit unseen for two parties and reco
    assert.equal(r.state.exploration.mayPursue(u,a.team[0],r.clock),false);
   }
   eventDeaths(r,pair);eventDeaths(r,pair);updateEvents(r);
-  assert.equal(r.stock.drops.length,2);assert.equal(r.dynamic.actors.size,0);
+  assert.equal(r.stock.drops.length,2+pair.filter(u=>escortSalvage(u.eventKind)).length);assert.equal(r.stock.drops.filter(d=>d.value>=85).length,2);assert.equal(r.dynamic.actors.size,0);
   assert.equal(eventFrame(r).length,0);
  }
 });
@@ -205,7 +206,8 @@ test('urn procession waits for six free undead slots and never replenishes falle
  assert.equal(r.state.units.filter(u=>u.chassis.aiPolicy==='shambler').length,undeadBudget);
  const urn=r.state.units.find(u=>u.eventKind==='urn');
  assert.ok(urn);eventDeaths(r,[urn]);updateEvents(r);
- assert.equal(r.dynamic.actors.size,7);assert.equal(r.stock.drops.length,0);
+ assert.equal(r.dynamic.actors.size,7);assert.equal(r.stock.drops.length,1);assert.equal(r.stock.drops[0].items[0].name,'Funerary medallion');
+ eventDeaths(r,[urn]);assert.equal(r.stock.drops.length,1);
 });
 
 import {roster,drawRoster} from '../server/extraction-roster.js';
@@ -229,7 +231,8 @@ test('one to three different set pieces per map, each roster has a live formatio
    assert.equal(units.map(u=>u.eventKind).join(' '),roster[theme].ranks);
    assert.equal(!!e.patrol.length,!!roster[theme].road);
    eventDeaths(r,units);
-   assert.equal(r.stock.drops.length,2);
+   assert.equal(r.stock.drops.length,2+units.filter(u=>escortSalvage(u.eventKind)).length);
+   assert.equal(r.stock.drops.filter(d=>d.value>=85).length,2);
    assert.ok(r.stock.drops.some(d=>d.items[0].name===roster[theme].relic));
    seen.add(theme);
   }
@@ -258,3 +261,4 @@ test('bell-ringer draws two existing idle undead per toll and death releases the
  assert.equal(r.dynamic.migrants.size,0);
  assert.equal(r.stock.drops.length,0);
 });
+
