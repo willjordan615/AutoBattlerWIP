@@ -30,7 +30,7 @@ let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
 import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
-import {prepareOcclusion} from './occlusion.js?v=rooms1';
+import {prepareOcclusion} from './occlusion.js?v=polish16i';
 import {generateWorld,mapWidth,mapHeight} from './world.js?v=land1';
 import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=polish16i';
 import {scale,landscape,deploy} from './travel.js?v=land1';

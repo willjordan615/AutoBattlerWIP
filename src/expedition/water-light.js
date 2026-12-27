@@ -1,6 +1,6 @@
 // Client-only river light. World-seeded, camera-independent, no sim clock,
 // no offscreen surfaces, and no terrain-cache invalidation.
-import {riverEdges,bankPoints,traceRiverPath} from './terrain-art.js?v=story-scenes1';
+import {riverEdges,bankPoints,traceRiverPath} from './terrain-art.js?v=polish16i';
 import {terrainHash} from './terrain-region.js?v=land1';
 import {H,mapHeight} from './world.js?v=land1';
 
@@ -103,3 +103,4 @@ export function paintWaterLight(g,field,view,seconds){
  g.restore();
  return marks.length;
 }
+
