@@ -1,5 +1,5 @@
 // Resolve radial orders from the same tactical/live projection and local frame.
-import {fixtureAction} from './fixtures.js?v=mobile16f-bell';
+import {fixtureAction} from './fixtures.js?v=mobile16f';
 import {fieldPoint} from './field-input.js?v=mobile15';
 import {nearestOpen} from './orders.js?v=land1';
 import {knownSites} from './story-sites.js?v=land1';
