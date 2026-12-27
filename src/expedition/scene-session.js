@@ -1,5 +1,6 @@
 // Adapter from the current authorized snapshot into local presentation cues.
 // No commands, authoritative state changes, or separate frame loop.
+import {environmentNotice} from './environment-visual.js?v=mobile16c';
 import {entrances} from './buildings.js?v=rooms1';
 import {deploy} from './travel.js?v=land1';
 import {concealed,spotted,visible} from './cover.js?v=land1';
@@ -29,7 +30,8 @@ export function observeScene({d,units,world,arena,country,bag,materials,team,wat
  const interior=country.visualRoom!=null?bag.caches.get(country.visualRoom):null;
  const searches=[...(interior&&d.furniture?containers(interior):[]),...country.stashes].filter(c=>c.search);
  const pressure=pressureStatus({gate:gateView,hostile,wave:d.wave,dusk:d.dusk,concealed:concealed(arena,team),heard:country.sounds.length>0});
- const announcement=scene.receive({runId:d.runId,baseline,now,gate:gateView,risk:d.risk,wave:d.wave,dusk:d.dusk,hostile,discovery:discovered,entered,done:d.done});
+ const regular=scene.receive({runId:d.runId,baseline,now,gate:gateView,risk:d.risk,wave:d.wave,dusk:d.dusk,hostile,discovery:discovered,entered,done:d.done});
+ const localEvent=environmentNotice(country,d,baseline,!!regular),announcement=regular??localEvent;
  const context=announcement?.kind==='place'?(announcement.detail!=='Entered'&&close&&!finds.length?'discovery':null):announcement?.kind;
  return {arrival,searches,pressure,announcement,context,sound};
 }

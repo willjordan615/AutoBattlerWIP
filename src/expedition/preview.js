@@ -6,7 +6,7 @@ import {createLootVisual,lootCell} from './loot-visual.js?v=mobile15b';
 import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15g';
 import {gatePresentation,sceneFeedback} from './scene-feedback.js?v=mobile15g';
 import {drawGateMarker} from './scene-cues.js?v=mobile15g';
-import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=mobile15g';
+import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=mobile16c';
 import {mapCues,drawRallyPulse,drawThreatEdges} from './tactical-cues.js?v=mobile15e';
 import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
 import {fillWatchPosts} from './watch-posts.js?v=mobile15';
@@ -36,7 +36,7 @@ import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=mobile15g';
 import {concealed,spotted,visible} from './cover.js?v=land1';
 import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=mobile15g';
+import {createLiveView} from './live-view.js?v=mobile16c';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
@@ -272,7 +272,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.dusk=false;country.doorMotion=null;country.clues=[];country.sounds=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.dusk=false;country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -312,7 +312,7 @@ function receive(d,baseline=false){
   if(expired)say(world.archetype+' · Map rotated. Choose a new watch post.');
  }
  const priorEvents=JSON.stringify(worldEvents);
- worldEvents=d.events??[];
+ worldEvents=[...(d.events??[]),...(d.environment??[])];
  const eventChange=JSON.stringify(worldEvents)!==priorEvents;
  if(eventChange)roomLabels(mapTime);
  portraits(d,send);
@@ -353,7 +353,7 @@ function receive(d,baseline=false){
  const finds=fresh.filter(e=>battle.team.some(u=>u.id===e.looterId)).flatMap(e=>e.items);
  if(finds.length){const top=finds.reduce((a,b)=>a.value>=b.value?a:b);notice.show(top.name+(finds.length>1?' +'+(finds.length-1):'')+' · +'+finds.reduce((n,i)=>n+i.value,0)+' Crowns','loot',2,lootCell(top.name));}
  country.visualRoom=d.furnitureRoom;country.dusk=!!d.dusk;
- country.clues=d.clues??[];country.sounds=d.sounds??[];
+ country.clues=d.clues??[];country.sounds=d.sounds??[];country.environment=d.environment??[];
  bell.receive(country.sounds);
  country.stashes=(d.stashes??[]).map(({id,empty,start,value})=>{
   const cache=bag.caches.get(id);

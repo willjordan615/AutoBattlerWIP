@@ -14,6 +14,7 @@ import {createContactReveal} from './contact-reveal.js?v=land1';
 import {drawForeground} from './occlusion.js?v=rooms1';
 import {bridgeDepthItems} from './crossing-art.js?v=bridge-depth6';
 import {renderCountry,architectureDepthItems} from './countryside.js?v=mobile15g';
+import {drawEnvironment} from './environment-visual.js?v=mobile16c';
 import {scale} from './travel.js?v=land1';
 
 import {drawStoryCues} from "./story-visual.js?v=mobile15d";
@@ -77,6 +78,7 @@ export function createLiveView(ctx){
    }});
   drawForeground(ctx,view,country,actors,movers);
   drawStoryCues(ctx,view,units,country.sounds??[],scale);
+  drawEnvironment(ctx,view,country.environment,now/1000,animate);
   eventContacts(ctx,view,units);
   const {z,left,top,width,height}=view;
   ctx.save();ctx.setTransform(z,0,0,z,-left*z,-top*z);
