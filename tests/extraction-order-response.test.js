@@ -95,8 +95,8 @@ test('context speech is local, baseline silent, sparse, and respects the chosen 
  time=10000;assert.equal(voice.observe({...scene,baseline:false}),false);
  assert.ok(voice.observe({...scene,baseline:false,context:'danger'}));assert.match(urls.at(-1),/heavy-danger/);
  time=19000;assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
- time=28000;assert.equal(voice.command('Hold',[{id:3,type:'ranged',hp:30}]),false);
- assert.ok(voice.command('Rally',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/rally-scout/);
+ time=28000;assert.ok(voice.command('Hold',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/scout-hold/);
+ time=30000;assert.ok(voice.command('Rally',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/rally-scout/);
  voice.clear();
  assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
 });
@@ -128,4 +128,56 @@ test('21 contextual and female voice files are compact Ogg assets',()=>{
   const clip=readFileSync(new URL(path,import.meta.url));assert.equal(clip.toString('ascii',0,4),'OggS');bytes+=clip.length;
  }
  assert.ok(bytes<200*1024);
+});
+
+test('each profile rotates its distinct contextual takes without borrowing another voice',()=>{
+ for(const role of ['heavy','scout','female']){
+  let time=0;const urls=[];
+  const v=createOrderVoice({now:()=>time,roleFor:()=>role,settings:()=>({soundEnabled:true,interfaceVolume:50}),
+   makeMedia:url=>{urls.push(url);return {paused:true,ended:true,play(){return Promise.resolve();},pause(){}};}});
+  const team=[{id:1,type:'bruiser',hp:100,maxHp:100}];
+  for(let i=0;i<3;i++){assert.ok(v.observe({team,context:'discovery',finds:[]}));time+=26000;}
+  const files=urls.map(u=>u.split('/').at(-1).split('?')[0]);
+  assert.ok(files.every(f=>f.startsWith('extraction-voice-'+role+'-discovery')));
+  assert.equal(new Set(files).size,role==='scout'?2:3);
+  for(let i=0;i<3;i++){assert.ok(v.command('Extract',team));time+=3000;}
+  assert.ok(urls.slice(3).every(u=>u.includes(role+'-extract')));
+ }
+});
+
+test('new local callouts use rising signals, valuable loot and living teammates only',()=>{
+ let time=0;const urls=[],team=[{id:1,type:'bruiser',hp:100,maxHp:100},{id:2,type:'rogue',hp:100,maxHp:100}];
+ const v=createOrderVoice({now:()=>time,roleFor:t=>t==='bruiser'?'heavy':'scout',settings:()=>({soundEnabled:true,interfaceVolume:50}),
+  makeMedia:url=>{urls.push(url);return {paused:true,ended:true,play(){return Promise.resolve();},pause(){}};}});
+ const step=(extra={})=>v.observe({team,finds:[],signals:{},...extra});
+ assert.equal(step({baseline:true,signals:{heard:true}}),false);time=30000;
+ assert.equal(step({signals:{heard:true}}),false);step();
+ assert.ok(step({signals:{heard:true}}));assert.match(urls.at(-1),/heavy-heard-1/);
+ time+=30000;assert.equal(step({signals:{heard:true}}),false);
+ assert.ok(step({signals:{horde:true},context:'danger'}));assert.match(urls.at(-1),/scout-horde-1/);
+ time+=30000;team[1].hp=30;assert.ok(step());assert.match(urls.at(-1),/heavy-injured-1/);
+ time+=30000;team[1].hp=0;assert.ok(step({finds:[{value:60}]}));assert.match(urls.at(-1),/heavy-valuable-1/);
+ time+=30000;assert.ok(step({signals:{bell:true}}));assert.match(urls.at(-1),/heavy-bell-1/);
+ time+=30000;assert.equal(step({signals:{bell:true}}),false);
+ team[0].hp=0;assert.equal(step({context:'danger'}),false);
+});
+
+test('49 new callouts are compact, distinct and served as Ogg',async()=>{
+ const {createStaticDelivery}=await import('../server/static-delivery.js');
+ const {createHash}=await import('node:crypto');
+ const serve=createStaticDelivery(),hashes=new Set();let bytes=0;
+ for(const role of ['heavy','scout','female']){
+  const cues=['discovery','heard','horde','valuable','injured','bell','extract'].flatMap(c=>[c+'-1',c+'-2']);
+  if(role==='scout')cues.push(...['hold','flee','danger','loot','channel','blocked','banked'].map(c=>c+'-1'));
+  for(const cue of cues){
+   const path='/assets/audio/extraction-voice-'+role+'-'+cue+'.ogg';
+   const expected=readFileSync(new URL('..'+path,import.meta.url));bytes+=expected.length;
+   assert.equal(expected.toString('ascii',0,4),'OggS');
+   hashes.add(createHash('sha256').update(expected).digest('hex'));
+   let status,headers,body;
+   await serve({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h;},end(b){body=b;}},path);
+   assert.equal(status,200);assert.equal(headers['Content-Type'],'audio/ogg');assert.deepEqual(body,expected);
+  }
+ }
+ assert.equal(hashes.size,49);assert.ok(bytes<750*1024,bytes);
 });
