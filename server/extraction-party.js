@@ -156,7 +156,6 @@ function evadePlayerFire(p){
 export function prepare(p){
  evadePlayerFire(p);
  respondToPressure(p,p.world);updatePotions(p.bag,p);
- for(const u of p.team)u.extractionRun=p.directive==='Extract'||p.directive==='Flee';
 }
 export function resolveParty(p,dead,clock=p.state.time){
  const {bag,world}=p;

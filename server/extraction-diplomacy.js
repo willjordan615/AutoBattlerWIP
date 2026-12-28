@@ -39,14 +39,22 @@ export function diplomacy(p,c){
 export function rules(roster){
  function canAttack(u,e){
   if(u.extractionRun)return false;
-  if(u.owner===1||e.owner===1)return true;
+  if(u.owner===1)return true;
   const p=roster.get(u.partyId);
+  // Gate defense responds to attacks on the squad, never proximity alone.
+  if(p?.directive==='Extract'){
+   if(!p.risk.channels.has(u.id))return false;
+   if(e.owner===1)return p.team.some(ally=>e.attack?.targetId===ally.id||
+    (ally.lastAttacker===e.id&&ally.guardUntil>p.state.time));
+   return p.hostility!=='Passive'&&defending(p,e.partyId);
+  }
+  if(e.owner===1)return true;
   return !!p&&p.hostility!=='Passive'&&(hostile(p,e.partyId)||defending(p,e.partyId));
  }
  function aggression(u,e){
   const p=roster.get(u.partyId),victim=roster.get(e.partyId);
   if(u.owner===1&&victim){e.lastAttacker=u.id;e.guardUntil=victim.state.time+2;}
-  if(!p||!victim||!hostile(p,e.partyId))return;
+  if(!p||!victim||p.directive==='Extract'||!hostile(p,e.partyId))return;
   victim.alerts.set(p.runId,p.state.time+3);
   e.guardUntil=p.state.time+3;
   e.lastAttacker=u.id;

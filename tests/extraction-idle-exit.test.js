@@ -87,7 +87,7 @@ test('manual rally and queued movement remain available during the grace period'
  assert.equal(p.manualUntil,111);
 });
 
-test('idle carrier extracts after 30 seconds while a living undead attacker keeps hitting',()=>{
+test('idle carrier retaliates and extracts after 30 seconds of sustained undead attacks',()=>{
  const {r,p,pack}=setup();pack();
  command(p,{action:'Hold'},100);
  r.clock=400;resolveParty(p,[],400);
@@ -95,6 +95,8 @@ test('idle carrier extracts after 30 seconds while a living undead attacker keep
  const u=p.team[0],hp=u.hp;
  Object.assign(u,p.state.exploration.goals[u.id]);
  const z=r.factory.live.spawnAt({x:u.x,y:u.y+70,type:'bruiser',bodyMod:'skeletal'});
+ // Keep the attacker alive for the full countdown even under return fire.
+ z.maxHp=z.hp=1000;
  z.id=r.nextId++;r.state.units.push(z);
  for(let i=0;i<=900;i++){
   // Run real combat without spawning unrelated patrols or rivals.
@@ -102,6 +104,7 @@ test('idle carrier extracts after 30 seconds while a living undead attacker keep
   r.lastSecond=Math.floor(clock);advance(r,clock);
   if(i===899)assert.equal(p.risk.secured,0);
  }
- assert.ok(z.hp>0&&u.hp<hp&&u.hp>0);
+ assert.ok(z.hp>0&&z.hp<z.maxHp);
+ assert.ok(u.hp<hp&&u.hp>0);
  assert.equal(p.done,'extracted');assert.equal(p.risk.secured,150);
 });

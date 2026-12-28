@@ -28,6 +28,8 @@ export function directive(b,mode){
   delete b.priorPolicy;
  }
  for(const u of b.team){
+  // A stance change must not cancel a counterattack already in progress.
+  if(mode==='Extract'&&b.risk?.channels.has(u.id))continue;
   const range=engagement[b.stance]??engagement.Normal;
   u.orderRange=u.awarenessDistance=forced?0:mode==="Hold"||mode==="Avoid"?Math.min(115,range):range;
   if(forced){
@@ -70,12 +72,16 @@ export function escapePoint(b,world,preferred,seen=contacts(b)){
 // outside defensive sight. Travel orders never acquire combat targets.
 export function respondToPressure(b,world){
  const {time,units,exploration:{goals}}=b.state;
- const forced=b.directive==='Extract'||b.directive==='Flee';
  for(const u of b.team){
   if(u.hp<=0)continue;
+  // Each arrival releases just that fighter from forced travel. Keep the
+  // gate waypoint so normal combat steering brings them back after a fight.
+  const atGate=b.directive==='Extract'&&b.risk?.channels.has(u.id);
+  u.extractionRun=b.directive==='Flee'||(b.directive==='Extract'&&!atGate);
+  if(atGate)u.orderRange=engagement[b.stance]??engagement.Normal;
   const hurt=u.lastFieldHp>u.hp;
   u.lastFieldHp=u.hp;
-  if(!forced){
+  if(!u.extractionRun){
    if(hurt||units.some(e=>e.owner!==u.owner&&e.hp>0&&e.attack?.targetId===u.id)){
     u.guardUntil=time+2;
    }

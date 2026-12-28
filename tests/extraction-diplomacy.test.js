@@ -142,3 +142,47 @@ test('hostility selection applies on deployment and invalid modes are ignored',(
  assert.equal(snapshot(r,p).hostility,'Passive');
  assert.equal(p.stance,'Aggressive');
 });
+
+function gateFight(types=['bruiser'],camper='bruiser',gap=38){
+ const r=createWorld(128),goal=r.world.sites.find(s=>s.kind==='start').id;
+ const a=join(r,'carrier',{goal,types}),b=join(r,'camper',{goal,types:[camper]});
+ const [u,w]=a.team,[v]=b.team;
+ loaded(a);command(a,{action:'Extract'});
+ Object.assign(u,a.state.exploration.goals[u.id]);
+ Object.assign(v,{x:u.x,y:u.y+gap});
+ command(b,{action:'Hold'});
+ r.lastSecond=0;
+ const run=n=>{for(let i=0;i<n;i++)advance(r,0);};
+ return {r,a,b,u,v,w,run};
+}
+test('a gate arrival defends against campers while a late teammate keeps running',()=>{
+ const {r,a,b,u,v,w,run}=gateFight(['bruiser','rogue']);
+ Object.assign(w,{x:u.x-800,y:u.y});
+ command(b,{action:'Default',value:'Hostile'});
+ run(91);
+ assert.ok(u.hp<u.maxHp&&v.hp<v.maxHp);
+ assert.ok(Math.abs(a.risk.channels.get(u.id).progress-3)<1e-8);
+ assert.equal(a.risk.channels.has(w.id),false);
+ assert.equal(r.state.exploration.canAttack(w,v),false);
+ assert.equal(w.focus,null);assert.ok(w.x>u.x-800);
+});
+test('a ranged camper can be answered beyond the defensive stance radius',()=>{
+ const {a,b,u,v,run}=gateFight(['ranged'],'ranged',160);
+ command(a,{action:'Stance',value:'Defensive'});
+ command(b,{action:'Rally',goal:a.order.goal});
+ command(b,{action:'Default',value:'Hostile'});
+ run(91);
+ assert.ok(u.hp<u.maxHp&&v.hp<v.maxHp);
+ assert.equal(a.directive,'Extract');
+});
+test('gate defense never starts a fight and Passive still permits a lethal ambush',()=>{
+ const {a,b,u,v,run}=gateFight();
+ command(a,{action:'Default',value:'Hostile'});
+ run(60);
+ assert.equal(u.hp,u.maxHp);assert.equal(v.hp,v.maxHp);
+ command(a,{action:'Default',value:'Passive'});
+ command(b,{action:'Default',value:'Hostile'});
+ u.hp=1;run(60);
+ assert.equal(v.hp,v.maxHp);assert.equal(a.done,'defeat');
+ assert.equal(a.risk.secured,0);
+});
