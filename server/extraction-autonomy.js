@@ -61,11 +61,17 @@ export function idleChoice(p,threats=visibleThreats(p)){
    (!spotted(arena,team,deploy(s.id))||!bag.caches.has(s.id)||stocked(bag.caches.get(s.id))))
   .sort((a,b)=>distance(lead,deploy(a.id))-distance(lead,deploy(b.id))||a.id-b.id);
  const target=destinations[0]?deploy(destinations[0].id):null;
- const candidates=[];
+ const candidates=[],covered=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy||x+dx<1||x+dx>=W-1||y+dy<1||y+dy>=H-1)continue;
   const goal=current+dy*W+dx,point=deploy(goal);
-  if(!open(world,goal)||!spotted(arena,team,point)||!physicalLineClear(lead,point,arena,25))continue;
+  if(!open(world,goal)||!physicalLineClear(lead,point,arena,25))continue;
+  // If every neighbor is obscured, navigate by public ground geometry and
+  // travel history alone. Never inspect unseen stock, actors or threats.
+  if(!spotted(arena,team,point)){
+   if(!dx||!dy)covered.push({goal,last:recent.lastIndexOf(goal),distance:distance(lead,point)});
+   continue;
+  }
   const last=recent.lastIndexOf(goal);
   const progress=target?distance(lead,target)-distance(point,target):0;
   const cover=arena.terrain.some(t=>t.tags?.includes('obscure')&&point.x>=t.x&&point.x<=t.x+t.w&&point.y>=t.y&&point.y<=t.y+t.h);
@@ -74,6 +80,8 @@ export function idleChoice(p,threats=visibleThreats(p)){
  }
  candidates.sort((a,b)=>b.score-a.score||a.goal-b.goal);
  if(candidates.length)return {kind:'explore',goal:candidates[0].goal};
+ covered.sort((a,b)=>a.last-b.last||a.distance-b.distance||a.goal-b.goal);
+ if(covered.length)return {kind:'explore',goal:covered[0].goal};
  return null;
 }
 // Pace is an opt-in march property, not a modifier to combat stats.

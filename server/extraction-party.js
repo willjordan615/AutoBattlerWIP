@@ -4,7 +4,7 @@ import {canImprove} from '../src/expedition/cargo.js';
 import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
 import {casualties,exitTick,finishRun} from './extraction-exit.js';
-import {diplomacy} from './extraction-diplomacy.js';
+import {diplomacy,defending} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
 import {distance} from '../src/simulation.js';
@@ -48,6 +48,12 @@ function move(p,mode,goal,point){
  }
  p.message=mode==='Extract'?'Extracting independently at Crown Gate.':mode+' ordered.';
 }
+// An approach tile can serve multiple buildings. Keep the requested
+// destination through the walk and recheck that same site on arrival.
+function investigate(p,site,goal){
+ move(p,'Investigate',goal);
+ if(site)p.order.siteId=site.id;
+}
 const discoverable=(p,s)=>advertised(s)||spotted(p.arena,p.team,p.bag.caches.get(s.id).center);
 function enter(p,room,automatic=false){
  if(!room||!discoverable(p,room)||defended(p)){p.message='Guarded area. Choose Aggressive to contest it.';return;}
@@ -75,7 +81,7 @@ export function command(p,c,activityClock=p.state.time){
  }
  if(c.action==='Investigate'&&valid(w,c.goal)){
   const site=searchSites(w).find(s=>s.id===c.goal);
-  p.queue=[];move(p,'Investigate',site?approach(p,site):c.goal);return;
+  p.queue=[];investigate(p,site,site?approach(p,site):c.goal);return;
  }
  if(c.action==='Stance'){
   if(stance(c.value)){p.stance=c.value;directive(p,p.directive);p.message=({Defensive:'Engage close threats.',Normal:'Engage at medium range.',Aggressive:'Engage at long range and contest guarded loot.'})[p.stance];}
@@ -85,7 +91,11 @@ export function command(p,c,activityClock=p.state.time){
   if(!p.queue.pop())command(p,{action:'Hold'},null);
   return;
  }
- if(c.action==='Queue'&&valid(w,c.goal)&&p.order&&!p.order.extract){
+ if(c.action==='Queue'&&(p.directive==='Extract'||p.directive==='Flee')){
+  p.message='Finish or cancel the current run before queuing a waypoint.';
+  return;
+ }
+ if(c.action==='Queue'&&valid(w,c.goal)&&p.order){
   if(p.queue.length<12)p.queue.push({goal:c.goal});
   return;
  }
@@ -94,7 +104,7 @@ export function command(p,c,activityClock=p.state.time){
   if(p.directive==='Extract')return;
   p.queue=[];move(p,'Extract',w.sites.find(s=>s.kind==='exit').id);
  }else if((c.action==='Flee'||c.action==='Avoid')&&point){
-  const goal=escapePoint(p,w,point,c.action==='Avoid'?[point]:undefined);
+  const goal=escapePoint(p,w,point,c.action==='Avoid'?[point]:visibleThreats(p));
   if(valid(w,goal)){p.queue=[];move(p,c.action,goal);}
  }else if(c.action==='Hold'){
   p.queue=[];move(p,'Hold');
@@ -104,7 +114,7 @@ export function command(p,c,activityClock=p.state.time){
   if(!site||!discoverable(p,site)||defended(p)){p.message='Cannot loot here. Check stance and nearby threats.';return;}
   p.queue=[];
   if(p.team.some(u=>nearDoor(u,site)))enter(p,site);
-  else {move(p,'Investigate',approach(p,site));if(site.fixture)p.order.fixtureUse=true;}
+  else {investigate(p,site,approach(p,site));if(site.fixture)p.order.fixtureUse=true;}
  }else if(c.action==='Recover'&&point){
   const drop=p.bag.drops.find(d=>distance(d,point)<5);
   if(!drop||p.order?.extract||p.directive==='Flee')return;
@@ -119,7 +129,26 @@ export function command(p,c,activityClock=p.state.time){
   }
  }
 }
+// Passive forbids player retaliation. If the victim has no onward
+// movement, break contact instead of standing still through repeated hits.
+function evadePlayerFire(p){
+ if(p.hostility!=='Passive'||!p.alerts.size||p.directive==='Extract'||p.directive==='Flee')return;
+ const {time,units,exploration:{goals}}=p.state;
+ for(const u of p.team){
+  if(!(u.guardUntil>time)||u.hp<=0||goals[u.id]&&distance(u,goals[u.id])>45)continue;
+  const attacker=units.find(v=>v.id===u.lastAttacker&&v.hp>0&&v.partyId&&defending(p,v.partyId));
+  if(!attacker||!spotted(p.arena,p.team,attacker))continue;
+  const goal=escapePoint(p,p.world,u,[attacker]);
+  if(!valid(p.world,goal))continue;
+  const hold=p.directive==='Hold';
+  move(p,'Avoid',goal);
+  if(!hold){p.order.auto=true;p.order.started=time;}
+  p.message='Breaking contact with an attacking party.';
+  return;
+ }
+}
 export function prepare(p){
+ evadePlayerFire(p);
  respondToPressure(p,p.world);updatePotions(p.bag,p);
  for(const u of p.team)u.extractionRun=p.directive==='Extract'||p.directive==='Flee';
 }
@@ -157,7 +186,7 @@ export function resolveParty(p,dead,clock=p.state.time){
   if(p.directive==='Flee'){move(p,'Hold');return;}
   if(p.queue.length){move(p,'Rally',p.queue.shift().goal);return;}
   if(p.directive==='Investigate'){
-   const site=searchSites(world).find(r=>entrances(r).includes(p.order.goal));
+   const site=searchSites(world).find(r=>r.id===p.order.siteId);
    if(site&&(site.fixture!=='bell'||p.order.fixtureUse||bag.caches.get(site.id)?.bellReward)&&discoverable(p,site)&&stocked(bag.caches.get(site.id))&&fixtureUseful(p,site,bag.caches.get(site.id),!!p.order.auto)&&!defended(p)){enter(p,site,!!p.order.auto);return;}
   }
   const auto=p.order.auto;remember(p,p.order.goal);
@@ -190,7 +219,7 @@ export function resolveParty(p,dead,clock=p.state.time){
   p.autoDrop=!!p.drop;p.autoAt=now+22;return;
  }else if(choice.kind==='search'){
   if(p.team.some(u=>nearDoor(u,choice.site))){enter(p,choice.site,true);return;}
-  move(p,'Investigate',choice.goal);p.message='Investigating '+choice.site.name+'.';
+  investigate(p,choice.site,choice.goal);p.message='Investigating '+choice.site.name+'.';
  }else if(choice.kind==='regroup'){
   move(p,'Regroup',choice.goal);p.message='Regrouping scattered fighters.';
  }else{
