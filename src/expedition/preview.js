@@ -1,3 +1,4 @@
+import {allowedDuringExit} from './exit-rules.js?v=gate30';
 import {elapsedDay,daylightAt,paintDaylight} from './daylight.js?v=polish16i';
 import {loadLandscapeArt} from './terrain-materials.js?v=bridge-kit5';
 import {archetypeAt} from './archetypes.js?v=land1';
@@ -5,9 +6,9 @@ import {entrances} from './buildings.js?v=rooms1';
 import {portraits,tint,markParties} from './diplomacy.js?v=mobile15d';
 import {createLootVisual,lootCell} from './loot-visual.js?v=polish16i';
 import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15g';
-import {gatePresentation,sceneFeedback} from './scene-feedback.js?v=mobile15g';
-import {drawGateMarker} from './scene-cues.js?v=mobile15g';
-import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=wave16';
+import {gatePresentation,sceneFeedback} from './scene-feedback.js?v=gate30';
+import {drawGateMarker} from './scene-cues.js?v=gate30';
+import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=gate30';
 import {mapCues,drawRallyPulse,drawThreatEdges} from './tactical-cues.js?v=mobile15e';
 import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
 import {fillWatchPosts} from './watch-posts.js?v=mobile15';
@@ -18,9 +19,9 @@ import {applySnapshot,connectWorld} from './shared.js?v=roster16';
 import {drawRelics} from './relics.js?v=land1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=land1';
 import {paintHeat} from './heat-overlay.js?v=wave16';
-import {gateLabel,fighterGate} from './exit-feedback.js?v=roster16';
+import {gateLabel,fighterGate} from './exit-feedback.js?v=gate30';
 import {pack} from './loot.js?v=land1';
-import {showLoot} from './loot-panel.js?v=roster16';
+import {showLoot} from './loot-panel.js?v=gate30';
 import {searchSites,knownSites,outdoorSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=polish16i';
@@ -221,6 +222,7 @@ function dialContext(cx,cy){
 }
 function command(key,target){
  if(!battle||finished)return;
+ if(gate?.channels.length&&!allowedDuringExit(key))return notice.show('Extraction underway','channel',3);
  if(key==='Extract'&&!bag.value&&!bag.risk.secured)return notice.show('Collect loot first','loot',3);
  if(!['Stance','Default','Relation','Inherit','Priority'].includes(key))rally.clear();
  if(key==='Relation'||key==='Inherit')return send('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
@@ -268,10 +270,11 @@ function controls(){
  $('enter').title=action?.site?.name??(action?.drop?'Recover dropped relic':'No nearby interaction');
  $('enter').setAttribute('aria-label',action?(action.label+(action.site?' '+action.site.name:' dropped relic')):'No nearby interaction');
  zoom.disabled=!battle||finished;
- $('hold').disabled=finished||!battle; $('undo').disabled=finished||!order;
- $('places').disabled=finished||(!!room&&!leaving);
- $('travel').disabled=!battle||finished;
- $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
+ const committed=!!gate?.channels.length;
+ $('hold').disabled=finished||!battle||committed; $('undo').disabled=finished||!order||committed;
+ $('places').disabled=finished||committed||(!!room&&!leaving);
+ $('travel').disabled=!battle||finished||committed;
+ $('travel').dataset.action=$('travel').textContent=committed?'Locked':order?.extract?'Cancel':'Extract';
 }
 function reset(){
  fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedHeat=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
@@ -373,12 +376,12 @@ function receive(d,baseline=false){
  order=d.order;pending.splice(0,pending.length,...d.queue);
  showMode('stance',d.stance);
  showMode('hostility',d.hostility??(d.hostile?'Hostile':'Neutral'));
- updatePressure($('pace'),pressure,{dusk:d.dusk,gateView,events:worldEvents.map(e=>e.title??encounterNames[e.kind])});
+ updatePressure($('pace'),pressure,{dusk:d.dusk,events:worldEvents.map(e=>e.title??encounterNames[e.kind])});
  $('pack').textContent='Loot · '+bag.value;
  $('pack').setAttribute('aria-label','Carried '+bag.value+' Crowns, secured '+d.risk.secured+' Crowns. Open pack.');
  if(d.bag.caches||arrival)roomLabels();
  const status=gateLabel(gate);
- if(status)say((gateView?.blocked?gateView.text+' · Cancel to regroup':status)+' · '+d.risk.secured+' secured · '+d.risk.dead+' fallen.');
+ if(status)say(status+' · '+d.risk.secured+' secured · '+d.risk.dead+' fallen.');
  else if(first&&!baseline)say('Tap to rally · Hold and drag for orders.');
  else if(d.message&&$('status').textContent!==d.message)say(d.message);
  last=performance.now();

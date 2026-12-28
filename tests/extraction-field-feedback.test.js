@@ -41,7 +41,7 @@ test('activity is derived from own movement, combat, search and exit channels',(
  assert.equal(fighterActivity(p,u),'Travelling');
  assert.equal(fighterActivity(p,{...u,focus:5}),'Fighting');
  p.room={};p.bag.jobs=[{worker:u,search:{}}];assert.equal(fighterActivity(p,u),'Searching');
- p.directive='Extract';p.risk.channels.set(1,{blocked:'contested'});assert.equal(fighterActivity(p,u),'Exit blocked');
+ p.directive='Extract';assert.equal(fighterActivity(p,u),'To gate');
  p.risk.channels.set(1,{});assert.equal(fighterActivity(p,u),'Extracting');
  p.directive='Flee';assert.equal(fighterActivity(p,{...u,focus:4}),'Fleeing');
 });

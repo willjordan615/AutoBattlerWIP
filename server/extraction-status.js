@@ -3,7 +3,7 @@ export function fighterActivity(p,u){
  if(u.hp<=0)return 'Fallen';
  if(p.directive==='Extract'){
   const channel=p.risk.channels?.get(u.id);
-  return channel?.blocked?'Exit blocked':channel?'Extracting':'To gate';
+  return channel?'Extracting':'To gate';
  }
  if(p.directive==='Flee')return 'Fleeing';
  if(u.stasisUntil>p.state.time||u.ricochetStunUntil>p.state.time)return 'Stunned';

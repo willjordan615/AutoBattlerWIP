@@ -1,3 +1,4 @@
+import {allowedDuringExit} from '../src/expedition/exit-rules.js';
 import {playerActivity,idleExitDue,autonomyPaused} from './extraction-idle-exit.js';
 import {fixtureUseful} from '../src/expedition/fixture-effects.js';
 import {canImprove} from '../src/expedition/cargo.js';
@@ -67,6 +68,10 @@ export function command(p,c,activityClock=p.state.time){
  if(c.action==='Extract'&&!canExtract(p)){p.message='Collect loot before extracting.';return;}
  if(activityClock!==null)playerActivity(p,activityClock);
  if(c.action==='Activity')return;
+ if(p.risk.channels.size&&!allowedDuringExit(c.action)){
+  p.message='Extraction underway. Survive the countdown.';
+  return;
+ }
  if(c.action==='Default'||c.action==='Relation')return diplomacy(p,c);
  if(c.action==='Priority'){
   if(['Nearest','Value','Healing','Gear'].includes(c.value)){

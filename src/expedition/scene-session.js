@@ -10,8 +10,8 @@ import {sources} from './heat.js?v=land1';
 import {fixtureAction} from './fixtures.js?v=mobile16f';
 import {searchSites,outdoorSites} from './story-sites.js?v=land1';
 import {encounterNames} from './event-visual.js?v=roster1';
-import {pressureStatus,activeSearchCue,interactionPoint} from './scene-feedback.js?v=mobile15g';
-import {drawInteractionCue,drawSearchCue,drawExitChannels} from './scene-cues.js?v=mobile15g';
+import {pressureStatus,activeSearchCue,interactionPoint} from './scene-feedback.js?v=gate30';
+import {drawInteractionCue,drawSearchCue,drawExitChannels} from './scene-cues.js?v=gate30';
 
 export function observeScene({d,units,world,arena,country,bag,materials,team,watch,discovery,enteredRooms,fieldCues,scene,gateView,now,baseline,close,finds}){
  const lead=team.find(u=>u.id===watch)??team[0];
@@ -33,7 +33,7 @@ export function observeScene({d,units,world,arena,country,bag,materials,team,wat
  const search=activeSearch&&(!activeSearch.fixture||activeSearch.fixture==='rack'||activeSearch.bellReward)?activeSearch.center.x+':'+activeSearch.center.y+':'+activeSearch.search.start:null;
  const sound=fieldCues.observe({lead,materials,now,baseline,close,loot:finds.length>0,undead:close&&localUndead,search,sounds:country.sounds,hostile});
  if(sound.door)country.doorMotion={...sound.door,born:now};
- const pressure=pressureStatus({gate:gateView,hostile,wave:d.wave,dusk:d.dusk,concealed:concealed(arena,team),heard:country.sounds.length>0});
+ const pressure=pressureStatus({hostile,wave:d.wave,dusk:d.dusk,concealed:concealed(arena,team),heard:country.sounds.length>0});
  const regular=scene.receive({runId:d.runId,baseline,now,gate:gateView,risk:d.risk,wave:d.wave,dusk:d.dusk,hostile,discovery:discovered,entered,done:d.done});
  const localEvent=environmentNotice(country,d,baseline,!!regular),announcement=regular??localEvent;
  const context=announcement?.kind==='place'?(announcement.detail!=='Entered'&&close&&!finds.length?'discovery':null):announcement?.kind;
@@ -52,8 +52,8 @@ export function paintLocalScene(g,{gateView,sampled,project,safeField,pixelRatio
   }
  }
 }
-export function updatePressure(element,pressure,{dusk,gateView,events}){
- const text=({danger:gateView?.blocked?'Blocked':'Threat',wave:dusk?'Dusk wave':'Wave',watch:dusk?'Dusk':'Sounds',cover:'Cover',quiet:'Quiet'})[pressure.kind];
+export function updatePressure(element,pressure,{dusk,events}){
+ const text=({danger:'Threat',wave:dusk?'Dusk wave':'Wave',watch:dusk?'Dusk':'Sounds',cover:'Cover',quiet:'Quiet'})[pressure.kind];
  if(element.textContent!==text)element.textContent=text;
  if(element.dataset.pressure!==pressure.kind)element.dataset.pressure=pressure.kind;
  const title=[pressure.text,...events].join(' · ');

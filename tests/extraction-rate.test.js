@@ -51,7 +51,7 @@ test('worker saturation alone downshifts and insufficient headroom holds the low
  assert.equal(rate.hz,15);
 });
 
-test('changing step size during extraction preserves five seconds and seeded outcomes',()=>{
+test('changing step size during extraction preserves 30 seconds and seeded outcomes',()=>{
  function run(){
   const r=createWorld(128),p=join(r,'one',{goal:r.world.sites[0].id});
   loaded(p);command(p,{action:'Extract'});
@@ -62,13 +62,13 @@ test('changing step size during extraction preserves five seconds and seeded out
   };
   step(1/30);
   for(const hz of [30,15,10,15,30]){
-   for(let i=0;i<hz;i++){
+   for(let i=0;i<6*hz;i++){
     assert.ok(!p.done);
     step(1/hz);
    }
   }
   assert.equal(p.risk.escaped,3);
-  assert.ok(Math.abs(r.state.time-5-1/30)<1e-8);
+  assert.ok(Math.abs(r.state.time-30-1/30)<1e-8);
   return p.result;
  }
  assert.deepEqual(run(),run());

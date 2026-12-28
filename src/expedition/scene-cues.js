@@ -38,17 +38,17 @@ export function drawExitChannels(g,gate,team,project,rect,px,watch){
   for(const c of gate.channels){
    const u=team.find(u=>u.id===c.id);if(!u)continue;
    const p=project(u);if(!fits(p,rect,17*px))continue;
-   const radius=12*px,color=c.blocked?'#ff8a72':'#98ebc5';
+   const radius=12*px,color='#98ebc5';
    g.lineWidth=4*px;g.strokeStyle='#261b16';
    g.beginPath();g.arc(p.x,p.y+3*px,radius,0,Math.PI*2);g.stroke();
    g.lineWidth=2*px;g.strokeStyle=color;
-   g.beginPath();g.arc(p.x,p.y+3*px,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*(c.blocked?1:Math.max(.025,c.progress)));g.stroke();
+   g.beginPath();g.arc(p.x,p.y+3*px,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.025,c.progress));g.stroke();
    if((u.id===watch||gate.channels.length===1)&&fits({x:p.x,y:p.y+28*px},rect,12*px))
-    label(g,{x:p.x,y:p.y+28*px},c.blocked?'Blocked':c.seconds+'s',color,px,rect);
+    label(g,{x:p.x,y:p.y+28*px},c.seconds?c.seconds+'s':'Waiting',color,px,rect);
   }
  });
 }
 export function drawGateMarker(g,gate,point,rect,px){
  if(!gate||!rect||!fits(point,rect,24*px))return;
- screen(g,()=>label(g,{x:point.x,y:point.y-20*px},gate.text,gate.blocked?'#ff8a72':'#98ebc5',px,rect));
+ screen(g,()=>label(g,{x:point.x,y:point.y-20*px},gate.text,'#98ebc5',px,rect));
 }
