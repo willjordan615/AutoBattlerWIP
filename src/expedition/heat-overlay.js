@@ -1,8 +1,8 @@
 import {heatRadius,sources} from './heat.js?v=land1';
 import {scale} from './travel.js?v=land1';
 
-// Draw into the cached tactical sheet only on resize or a shift.
-export function paintHeat(g,cycle,time){
+// Draw into the cached tactical sheet on resize, a shift or a claim.
+export function paintHeat(g,cycle,time,claimed=0){
  g.save();
  const active=sources(cycle,time),radius=heatRadius(active);
  for(const i of [1,0]){
@@ -21,7 +21,7 @@ export function paintHeat(g,cycle,time){
   g.beginPath();g.roundRect(x-30,y-57,60,25,6);g.fill();
   g.font='bold 20px system-ui';g.textAlign='center';
   g.fillStyle=primary?'#fff4e9':'#ffe071';
-  g.fillText(primary?'+150':'+50',x,y-37);
+  g.fillText(claimed&(1<<i)?'Taken':primary?'+150':'+50',x,y-37,56);
  }
  g.restore();
 }

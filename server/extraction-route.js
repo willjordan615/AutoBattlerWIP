@@ -1,9 +1,18 @@
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
-export function extractionRoute({extractionBank:bank,extractionEntries:entries}){
+export function extractionRoute({extractionBank:bank,extractionEntries:entries,extractionStock:stock}){
  const streams=new Map(),pending=new Map(),joining=new Map();
- let worker,retry;
+ let worker,retry,latest,stockRetry;
+ function saveStock(){
+  if(!latest)return;
+  try{stock.save(latest);latest=null;}
+  catch(error){
+   console.error('Extraction stock save failed',error);
+   stockRetry??=setTimeout(()=>{stockRetry=null;saveStock();},2000);
+   stockRetry.unref();
+  }
+ }
  function flush(key){
   const queue=pending.get(key);
   if(!queue)return;
@@ -25,8 +34,9 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries})
   }
  }
  function start(){
-  const w=new Worker(new URL('./extraction-worker.js',import.meta.url));
-  w.on('message',({key,text,award,clear,posts,accepted,rejected})=>{
+  const w=new Worker(new URL('./extraction-worker.js',import.meta.url),{workerData:{stock:latest??stock.read()}});
+  w.on('message',({key,text,award,clear,posts,accepted,rejected,checkpoint})=>{
+   if(checkpoint){latest=checkpoint;saveStock();return;}
    const entry=joining.get(key);
    if(entry&&(accepted||rejected)===entry.ticket){
     joining.delete(key);
@@ -100,6 +110,6 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries})
   worker.postMessage({kind:'command',key,cmd,deployment});
   return json(res,202,{ok:true});
  }
- handle.close=()=>{clearTimeout(retry);for(const res of streams.values())res.end();worker?.terminate();};
+ handle.close=()=>{clearTimeout(retry);clearTimeout(stockRetry);for(const res of streams.values())res.end();worker?.terminate();};
  return handle;
 }

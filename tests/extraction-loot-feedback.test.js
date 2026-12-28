@@ -53,10 +53,11 @@ test('confirmed collection has an exact source and reward; concurrent observers 
   b.team[0].x+=1500;
   assert.equal(snapshot(r,b).loot.events.length,0);
   cancelSweep(a.bag);cancelSweep(b.bag);
-  restock(r.stock,r.world,140,new Set([room.id]));assert.notEqual(cache.refillAt,null);
-  restock(r.stock,r.world,141);assert.equal(cache.refillAt,null);
+  restock(r.stock,r.world,600,new Set([room.id]));assert.notEqual(cache.refillAt,null);
+  restock(r.stock,r.world,601);assert.notEqual(cache.refillAt,null);
+  restock(r.stock,r.world,1200);assert.equal(cache.refillAt,null);
   assert.equal(snapshot(r,a).furniture[0].start,null);
-  r.state.time=141;assert.equal(snapshot(r,a).loot.events.length,0);
+  r.state.time=1200;assert.equal(snapshot(r,a).loot.events.length,0);
  }
 });
 test('interrupted or superseded reservations cannot produce feedback or cancel another worker',()=>{

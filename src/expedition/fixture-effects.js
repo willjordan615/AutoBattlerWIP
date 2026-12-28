@@ -1,6 +1,5 @@
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {canImprove} from './cargo.js?v=settlement1';
-import {fixtureTypes} from './fixtures.js?v=mobile16f';
 
 const wounded=u=>u.hp>0&&u.hp<u.maxHp*.95;
 const protectedNow=(u,time)=>u.shield>0&&u.shieldUntil>time;
@@ -36,11 +35,10 @@ export function applyFixture(b,site,cache,worker){
   for(const u of targets){u.shield=15;u.shieldUntil=time+25;delete u.shieldSource;}
   if(targets.length)message='Shrine · warded '+targets.length+' fighter'+(targets.length===1?'':'s')+' for 25s.';
  }else if(site.fixture==='bell'){
-  if(!b.signalFixture?.(cache)){cache.refillAt=(b.fixtureClock?.()??time)+10;b.message='Bell challenge unavailable · try again shortly.';return false;}
+  if(!b.signalFixture?.(cache)){b.message='Bell challenge unavailable · try again shortly.';return false;}
   message='Bell rung · three large waves incoming. Defeat all 42 undead to unlock a relic chest.';
  }
  if(!message)return false;
  b.message=message;
  return true;
 }
-export const fixtureCooldown=site=>fixtureTypes[site.fixture]?.cooldown??120;

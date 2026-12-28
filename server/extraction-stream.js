@@ -1,3 +1,4 @@
+import {sources} from '../src/expedition/heat.js';
 import {outdoorSites} from '../src/expedition/story-sites.js';
 import {environmentFrame} from './extraction-environment.js';
 import {idleExitAdvice} from './extraction-idle-exit.js';
@@ -27,6 +28,9 @@ const itemVisual=({name,kind,value})=>({name,kind,value});
 export function snapshot(r,p,events=[],dead=[],inventory=true){
  const cells=occupancy(r.parties.values());
  const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
+ // Only availability of the two advertised prizes is public.
+ data.claimed=sources(r.stock.cycle,r.clock).reduce((bits,site,i)=>
+  r.stock.caches.get(site.id).refillAt==null?bits:bits|(1<<i),0);
  if(!p){
   data.occupied=r.world.sites.filter(site=>{
    if(site.kind!=='start')return false;

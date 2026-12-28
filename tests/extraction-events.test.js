@@ -93,7 +93,7 @@ test('cache bonus uses shared stock and does not duplicate after collection or r
  assert.equal(c.items.filter(i=>i.eventKey===e.key).length,1);
  Object.assign(a.team[0],c.center);collect(a.bag,a,site,a.team[0],c);r.state.time+=3;
  const items=collect(a.bag,a,site,a.team[0],c);assert.ok(items.some(i=>i.eventKey===e.key&&i.value===80));
- updateEvents(r);restock(r.stock,r.world,r.state.time+121);updateEvents(r);
+ updateEvents(r);restock(r.stock,r.world,Math.ceil((r.state.time+1)/600)*600);updateEvents(r);
  assert.ok(!c.items.some(i=>i.eventKey===e.key));assert.ok(r.dynamic.completed.has(e.key));
  const second=setup(19,'cache');updateEvents(second.r);
  second.r.clock=second.e.end;updateEvents(second.r);

@@ -51,7 +51,7 @@ test('event cache grants once to shared stock, is collected once, survives resto
   Object.assign(p.team[0],deploy(e.site));
   assert.equal(environmentFrame(r,p.team).find(x=>x.key===e.key)?.available,false);
   assert.equal((collect(b.bag,b,site,b.team[0],grant.cache)??[]).length,0);
-  restock(r.stock,r.world,r.state.time+121);updateEnvironment(r);
+  restock(r.stock,r.world,Math.ceil((r.state.time+1)/600)*600);updateEnvironment(r);
   assert.ok(!containers(main).some(c=>c.items.some(i=>i.eventKey===e.key)));
   assert.equal(p.bag.items.filter(i=>i.eventKey===e.key).length,items.length);
   const trial=fixture(kind);updateEnvironment(trial.r);

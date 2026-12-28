@@ -1,13 +1,13 @@
 import {fixtureStock,fixtureTypes} from './fixtures.js?v=mobile16f';
-import {applyFixture,fixtureCooldown} from './fixture-effects.js?v=mobile16f';
+import {applyFixture} from './fixture-effects.js?v=mobile16f';
 import {takeCargo} from './cargo.js?v=settlement1';
 import {recordLoot} from './loot-events.js?v=rooms1';
 import {furnish,fillSmall,refillSides} from './furniture.js?v=land1';
-import {heatCycle,sources,heatAt} from './heat.js?v=land1';
+import {heatCycle,sources,heatAt,shiftSeconds} from './heat.js?v=land1';
 import {randomStream,W} from './world.js?v=land1';
 import {deploy} from './travel.js?v=land1';
 
-import {scenerySources,fillScenery,scavengerRefill} from './scenery-loot.js?v=scavenge1';
+import {scenerySources,fillScenery} from './scenery-loot.js?v=scavenge1';
 import {searchSites,searchLot} from "./story-sites.js?v=land1";
 
 const key='rabble.expedition.crowns.v1';
@@ -30,7 +30,7 @@ function shuffled(items,rand){
  }
  return result;
 }
-export function pack(world){
+export function pack(world,clock=0){
  const rand=randomStream(world.seed^0x10ad),names=shuffled(relics,rand);
  const caches=new Map(),cycle=heatCycle(world),active=sources(cycle,0);
  // Seed initial gear toward the two hot rooms, with two finds elsewhere.
@@ -65,8 +65,8 @@ export function pack(world){
   const center=deploy(site.id);center.y-=120;
   caches.set(site.id,{center,stand:{x:center.x,y:center.y+35},items:fixtureStock(site,0),cycle:0,slot:0,type:fixtureTypes[site.fixture].name,fixture:site.fixture,side:[],refillAt:null});
  }
- const bag={seed:world.seed,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
- restock(bag,world,0);
+ const bag={seed:world.seed,wave:-1,cycle,caches,search:null,lootFeed:{serial:0,events:[]},drops:[],items:[],value:0,potions:0,until:0,patient:null,result:null};
+ restock(bag,world,clock);
  return bag;
 }
 // A room has a purpose. Specialist finds are scarce and seeded per refill.
@@ -78,32 +78,35 @@ function fillSettlement(cache,room,seed){
  else if(room.role==='Workshop'&&rand()<.35)cache.items.push({...extras[rand()<.5?2:3]});
  else if(room.role==='Storehouse')cache.items.push({name:'Iron idol',kind:'relic',weight:8,value:24});
 }
-export const searchSeconds=3,refillSeconds=120;
+export const searchSeconds=3;
+export const nextWave=time=>(Math.floor(time/shiftSeconds)+1)*shiftSeconds;
 
-// Each chest has an independent stream. Skipping several cycles never piles up loot.
+// Advance the whole map once. A skipped container stays empty until another
+// wave, even when the last squad leaves its region a moment later.
 export function restock(bag,world,time,occupied){
- if(bag.result)return [];
+ const wave=Math.floor(time/shiftSeconds);
+ if(bag.result||wave<=bag.wave)return [];
+ bag.wave=wave;
  const ready=[],active=sources(bag.cycle,time);
  for(const room of searchSites(world)){
   const cache=bag.caches.get(room.id);
+  const blocked=occupied instanceof Set?occupied.has(room.id):room.id===occupied;
+  const due=!blocked&&cache.refillAt!=null&&time>=cache.refillAt;
   if(room.fixture){
-   if(!cache.bellPhase&&cache.refillAt!=null&&time>=cache.refillAt&&!(occupied instanceof Set?occupied.has(room.id):room.id===occupied)){
+   if(due&&!cache.bellPhase&&!cache.bellSpent){
     cache.cycle++;cache.items=fixtureStock(room,cache.cycle);cache.refillAt=null;ready.push(room);
    }
    continue;
   }
   if(room.scavenge){
-   if(cache.refillAt!=null&&time>=cache.refillAt&&!(occupied instanceof Set?occupied.has(room.id):room.id===occupied)){
+   if(due){
     cache.cycle++;cache.items=[];fillScenery(cache,bag.seed);cache.refillAt=null;ready.push(room);
    }
    continue;
   }
-  const heat=room.outdoor||room.secondary?0:heatAt(active,deploy(room.id));
-  if(refillSides(cache,bag.seed,time,heat,(occupied instanceof Set?occupied.has(room.id):room.id===occupied)))ready.push(room);
-  if(cache.refillAt!=null){
-   // An incoming hotspot can bring a refill forward, never postpone it.
-   cache.refillAt=Math.min(cache.refillAt,cache.openedAt+refillSeconds*(1-.5*heat));
-   if(time<cache.refillAt||(occupied instanceof Set?occupied.has(room.id):room.id===occupied))continue;
+  const sides=!blocked&&refillSides(cache,bag.seed,time);
+  if(due){
+   const heat=room.outdoor||room.secondary?0:heatAt(active,deploy(room.id));
    const rand=randomStream(bag.seed^Math.imul(room.id,0x9e3779b1)^Math.imul(++cache.cycle,0x85ebca6b));
    const name=relics[Math.floor(rand()*relics.length)];
    cache.items=room.outdoor||room.secondary?[]:[{kind:'relic',name,value:(room.kind==='house'?25:60)+5*Math.floor(rand()*5)}];
@@ -111,14 +114,14 @@ export function restock(bag,world,time,occupied){
    if(cache.scavenge)fillScenery(cache,bag.seed,true);else fillSmall(cache,bag.seed);
    if(room.secondary)fillSettlement(cache,room,bag.seed);
    cache.refillAt=null;
-   if(!ready.includes(room))ready.push(room);
   }
-  // Only unclaimed hotspot prizes rotate. Chest contents and carried finds persist.
+  if(due||sides)ready.push(room);
+  // Rotate the bonus on unopened stock. Never reopen an occupied chest.
   const prize=prizes[active.findIndex(p=>p.id===room.id)];
   const current=cache.items.find(item=>item.kind==='treasure');
   if(current?.name!==prize?.name){
    if(current)cache.items.splice(cache.items.indexOf(current),1);
-   if(prize)cache.items.push({...prize});
+   if(prize&&cache.refillAt==null)cache.items.push({...prize});
   }
  }
  return ready;
@@ -161,8 +164,8 @@ export function collect(bag,battle,room,worker=null,cache=bag.caches.get(room?.i
  if(room.fixture&&room.fixture!=='rack'&&!cache.bellReward){
   if(!applyFixture(battle,room,cache,u))return [];
  }
- cache.openedAt=room.fixture||room.scavenge?(battle.fixtureClock?.()??time):time;
- cache.refillAt=cache.openedAt+(room.scavenge?scavengerRefill:fixtureCooldown(room));
+ cache.refillAt=nextWave(battle.fixtureClock?.()??time);
+ bag.onChange?.();
  if(cache.bellReward){cache.bellReward=false;cache.bellPhase=null;}
  const stock=cache.items;
  cache.items=[];

@@ -9,12 +9,13 @@ import {landscape,deploy} from '../src/expedition/travel.js';
 import {encounter} from '../src/expedition/undead.js';
 import {initializeUnit} from '../src/engine/round.js';
 import {outfitForChassis} from '../src/armory-outfit.js';
-import {pack,restock} from '../src/expedition/loot.js';
+import {pack} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
 import {carryLimit} from '../src/expedition/cargo.js';
 import {createEnvironment,updateEnvironment} from './extraction-environment.js';
 import {marchPace} from './extraction-autonomy.js';
+import {refreshStock} from './extraction-stock.js';
 import {patrols} from './extraction-pressure.js';
 import {roomLots} from './extraction-spawning.js';
 import {ringFixture,updateBellChallenges,bellDeaths} from './extraction-fixture-bell.js';
@@ -32,7 +33,7 @@ export function createWorld(epoch,clock=0){
  const origin=deploy(world.sites.find(s=>s.kind==='start').id);
  const {state}=encounter(arena,origin,seed);
  state.units=[];state.time=clock;state.exploration.partyOwner=-1;
- const roster=new Map(),stock=pack(world);
+ const roster=new Map(),stock=pack(world,clock);
  Object.assign(state.exploration,rules(roster));
  state.exploration.mayPursue=mayPursue;
  return {roster,epoch,clock,world,arena,state,seed,stock,dynamic:createEvents(seed,world,stock.cycle),environment:createEnvironment(seed,world),factory:encounter(arena,origin,seed),
@@ -87,7 +88,7 @@ export function join(r,key,c,rival=null,deployment=null){
 }
 export function advance(r,clock,dt=STEP){
  const s=r.state;
- r.clock=clock;
+ r.clock=clock;refreshStock(r);
  const second=Math.floor(clock);
  let active=[...r.parties.values()].filter(p=>!p.done);
  if(second!==r.lastSecond||!active.some(p=>!p.rival)){
@@ -97,7 +98,6 @@ export function advance(r,clock,dt=STEP){
  if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);updateEnvironment(r);updateBellChallenges(r);return;}
  if(second!==r.lastSecond){
   r.lastSecond=second;
-  restock(r.stock,r.world,clock,new Set(active.map(p=>p.room?.id)));
   updateEnvironment(r);
   patrols(r);
   updateEvents(r);

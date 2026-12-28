@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createWorld,join,leave} from '../server/extraction-world.js';
 import {command} from '../server/extraction-party.js';
 import {snapshot} from '../server/extraction-stream.js';
-import {scenerySources,scavengerRefill,escortSalvage} from '../src/expedition/scenery-loot.js';
+import {scenerySources,escortSalvage} from '../src/expedition/scenery-loot.js';
 import {storyArtwork} from '../src/expedition/story-art.js';
 import {storyScenes} from '../src/expedition/story-scenes.js';
 import {knownSites,outdoorSites} from '../src/expedition/story-sites.js';
@@ -59,10 +59,11 @@ test('new scenery is a local, shared, interruptible search with slow restock and
  const count=cache.items.length;assert.equal(sweep(a.bag,a,site).length,count);assert.equal(sweep(b.bag,b,site).length,0);
  assert.ok(snapshot(r,b).stashes.find(s=>s.id===site.id).empty);
  const e=r.stock.lootFeed.events.at(-1);assert.deepEqual({x:e.x,y:e.y},cache.source);
- leave(r,'a');cancelSweep(b.bag);assert.equal(cache.refillAt,6+scavengerRefill);
- restock(r.stock,r.world,6+scavengerRefill-1);assert.equal(cache.items.length,0);
- restock(r.stock,r.world,6+scavengerRefill,new Set([site.id]));assert.equal(cache.items.length,0);
- restock(r.stock,r.world,6+scavengerRefill+1);assert.ok(cache.items.length>0);assert.equal(cache.cycle,1);
+ leave(r,'a');cancelSweep(b.bag);assert.equal(cache.refillAt,600);
+ restock(r.stock,r.world,599);assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,600,new Set([site.id]));assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,601);assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,1200);assert.ok(cache.items.length>0);assert.equal(cache.cycle,1);
  assert.equal(join(r,'a',{goal:r.world.sites[0].id}).bag.caches.get(site.id),cache);
 });
 

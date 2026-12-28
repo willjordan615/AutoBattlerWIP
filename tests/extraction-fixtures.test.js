@@ -53,7 +53,7 @@ test('well restores the most wounded nearby fighter once, leaves full-health res
  const hp=u.hp,vhp=v.hp,other=join(r,'b',{goal:r.world.sites[1].id,types:['bruiser']});
  Object.assign(other.team[0],cache.center);other.team[0].hp*=.5;
  finish(r,a,site,cache,u);assert.ok(Math.abs(u.hp-hp-u.maxHp*.25)<1e-6);assert.equal(v.hp,vhp);
- const deadline=cache.refillAt;assert.equal(deadline-r.clock,150);
+ const deadline=cache.refillAt;assert.equal(deadline,600);
  const before=other.team[0].hp;finish(r,other,site,cache,other.team[0]);assert.equal(other.team[0].hp,before);
  restock(r.stock,r.world,deadline-1);assert.equal(cache.refillAt,deadline);
  restock(r.stock,r.world,deadline);assert.equal(cache.refillAt,null);
@@ -64,14 +64,14 @@ test('campfire heals only nearby survivors and an interrupted search never spend
  collect(a.bag,a,site,u,cache);u.hp-=1;r.state.time+=3;r.clock+=3;
  assert.equal(collect(a.bag,a,site,u,cache),undefined);assert.equal(cache.refillAt,null);
  const before=a.team.map(v=>v.hp);finish(r,a,site,cache,u);
- assert.ok(a.team[0].hp>before[0]&&a.team[1].hp>before[1]);assert.equal(a.team[2].hp,before[2]);assert.equal(cache.refillAt-r.clock,180);
+ assert.ok(a.team[0].hp>before[0]&&a.team[1].hp>before[1]);assert.equal(a.team[2].hp,before[2]);assert.equal(cache.refillAt,600);
 });
 test('shrine ward is bounded and rack awards ordinary finite equipment, not a new currency source',()=>{
  const s=setup('shrine');finish(s.r,s.a,s.site,s.cache,s.u);
  assert.equal(s.u.shield,15);assert.equal(s.u.shieldUntil-s.r.state.time,25);assert.equal(s.a.bag.value,0);
  const t=setup('rack');const item=t.cache.items[0];
  assert.equal(finish(t.r,t.a,t.site,t.cache,t.u)[0],item);
- assert.equal(t.u.chassis.mods[item.kind],1);assert.equal(t.cache.refillAt-t.r.clock,300);
+ assert.equal(t.u.chassis.mods[item.kind],1);assert.equal(t.cache.refillAt,600);
  const deadline=t.cache.refillAt;restock(t.r.stock,t.r.world,deadline-1);assert.equal(t.cache.refillAt,deadline);
  restock(t.r.stock,t.r.world,deadline);assert.equal(t.cache.items.length,1);
  assert.notEqual(t.cache.items[0].kind,item.kind);
@@ -88,7 +88,7 @@ test('bell is manual only, uses existing local noise, and interaction orders can
  resolveParty(a,[],102);
  command(a,{action:'Hold'},103);assert.equal(cache.search,null);assert.equal(cache.refillAt,null);
  Object.assign(u,cache.center);finish(r,a,site,cache,u);
- assert.ok([...r.noise.values()].some(e=>e.kind==='field-bell'));assert.equal(cache.refillAt-r.clock,240);
+ assert.ok([...r.noise.values()].some(e=>e.kind==='field-bell'));assert.equal(cache.refillAt,600);
  const before=r.state.units.length;assert.equal(before,1);assert.equal(a.bag.value,0);
 });
 test('fixture frame is local and UI actions reuse the existing interaction command',()=>{
@@ -127,7 +127,12 @@ test('three dense bell waves unlock one shared relic chest, never exceed the ord
  const finds=finish(r,a,site,cache,u);assert.equal(finds.reduce((n,i)=>n+i.value,0),220);
  assert.equal(a.bag.value,220);assert.equal(cache.bellReward,false);assert.equal(cache.items.length,0);
  updateBellChallenges(r);assert.equal(r.bellChallenges.size,0);
- assert.equal(finish(r,a,site,cache,u),undefined);assert.equal(a.bag.value,220);
+ for(const time of [600,1200,4800]){
+  r.clock=r.state.time=time;restock(r.stock,r.world,time);
+  assert.equal(fixtureUseful(a,site,cache),false);
+  assert.equal(a.signalFixture(cache),false);
+  assert.equal(finish(r,a,site,cache,u),undefined);assert.equal(a.bag.value,220);
+ }
 });
 test('bell abandonment or vanished enemies do not unlock a chest; full budget is respected',()=>{
  const {r,a,site,cache,u}=setup('bell');finish(r,a,site,cache,u);

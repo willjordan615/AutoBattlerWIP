@@ -64,8 +64,9 @@ test('outdoor search is shared, visible only nearby, interruptible, and refills 
  assert.equal(snapshot(r,b).bag.value,0);
  const local=pack(r.world);applySnapshot({state:{}},local,frame);
  leave(r,'a');cancelSweep(b.bag);
- restock(r.stock,r.world,150,new Set([site.id]));assert.equal(cache.items.length,0);
- restock(r.stock,r.world,151);assert.ok(cache.items.length>0);assert.ok(cache.items.every(i=>i.value<=8));
+ restock(r.stock,r.world,600,new Set([site.id]));assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,601);assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,1200);assert.ok(cache.items.length>0);assert.ok(cache.items.every(i=>i.value<=8));
 });
 function scene(){
  return {clues:createClues(),arena:{bounds:{right:5000,bottom:5000},obstacles:[],terrain:[]},
@@ -195,8 +196,9 @@ test('hidden stores are local discoveries; reconnect, depletion and restock reus
  const rejoined=join(r,'a',{goal,types:['bruiser']});
  assert.equal(rejoined.bag.value,0);assert.equal(rejoined.bag.caches.get(site.id),cache);
  assert.ok(!snapshot(r,rejoined).stashes.some(s=>s.id===site.id));
- restock(r.stock,r.world,123,new Set([site.id]));assert.equal(cache.items.length,0);
- restock(r.stock,r.world,124);assert.ok(cache.items.length>0);
+ restock(r.stock,r.world,600,new Set([site.id]));assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,601);assert.equal(cache.items.length,0);
+ restock(r.stock,r.world,1200);assert.ok(cache.items.length>0);
  assert.ok(cache.items.every(i=>i.kind==='relic'&&i.value<=8));
  assert.equal(snapshot(r,b).stashes.find(s=>s.id===site.id).empty,false);
 });
