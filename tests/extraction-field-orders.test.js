@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,join,advance} from '../server/extraction-world.js';
@@ -77,6 +78,7 @@ test('avoidance keeps a traveling trio together while forced runs stay independe
  run(240);
  assert.ok(Math.hypot(u.x-v.x,u.y-v.y)<250);
  assert.ok(r.state.exploration.marches.has(p.owner));
+ loaded(p);
  for(const action of ['Flee','Extract']){
   command(p,{action,x:u.x+900,y:u.y});run(1);
   assert.ok(!r.state.exploration.marches.has(p.owner));
@@ -85,6 +87,7 @@ test('avoidance keeps a traveling trio together while forced runs stay independe
 test('a map waypoint cannot accidentally replace a gate run or queue behind Flee',()=>{
  const {p,r,goal}=setup(128);
  const other=r.world.sites.find(s=>s.kind==='start'&&s.id!==goal);
+ loaded(p);
  for(const action of ['Flee','Extract']){
   command(p,{action,...deploy(other.id)});
   const saved=p.order;

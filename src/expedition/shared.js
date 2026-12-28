@@ -1,11 +1,12 @@
 import {activityReporter,bindPlayerActivity} from './player-activity.js?v=idle2';
 import {makeChassis} from '../simulation.js?v=engine-360-r16';
 import {containers} from './furniture.js?v=land1';
-import {readMenuRun} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {deploymentPicker} from './deployment.js?v=roster16';
 
 const endpoint='/api/extraction';
 export function connectWorld(receive,say){
  let channel,epoch,stopped=false;
+ const picker=deploymentPicker(data=>send('Join',data),say);
  const activity=activityReporter(runId=>send('Activity',{runId}));
  bindPlayerActivity(activity);
  const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -18,7 +19,7 @@ export function connectWorld(receive,say){
    channel.onmessage=e=>{
     const d=JSON.parse(e.data);
     if(d.error){say(d.error);return;}
-    epoch=d.epoch;activity.setRun(d.active&&!d.done?d.runId:null);receive(d,baseline);baseline=false;
+    epoch=d.epoch;activity.setRun(d.active&&!d.done?d.runId:null);receive(d,baseline);picker.refresh(d);baseline=false;
    };
    channel.onerror=()=>{
     say('Reconnecting to the shared map…');
@@ -33,11 +34,12 @@ export function connectWorld(receive,say){
  let queue=Promise.resolve();
  function send(action,data={}){
   if(channel?.readyState!==1||epoch==null){if(action!=='Activity')say('Waiting for the shared map…');return false;}
-  if(action==='Join')data.types=readMenuRun(globalThis.localStorage).squad.map(u=>u.type);
+  if(action==='Join'&&!data.squadId)return picker.confirm(data);
   const cmd={...data,action,epoch};
   queue=queue.then(async()=>{
    const res=await post(endpoint,cmd);
-   if(!res.ok)throw Error();
+   if(res.status===409&&action==='Join')say((await res.json()).error);
+   else if(!res.ok)throw Error();
   }).catch(()=>{if(action!=='Activity')say('Order not sent. Try again.');});
   return true;
  }

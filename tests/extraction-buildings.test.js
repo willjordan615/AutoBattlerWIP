@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWorld,open} from '../src/expedition/world.js';
@@ -61,7 +62,7 @@ test('opposing trios, undead, reconnect and forced escape in each facing',()=>{
   for(let i=0;i<6;i++)advance(r,0);
   assert.equal(join(r,'a',{}),a);
   assert.equal(snapshot(r,a).furnitureRoom,room.id);
-  command(a,{action:'Extract'});
+  loaded(a);command(a,{action:'Extract'});
   command(b,{action:'Flee',x:center.x,y:center.y});
   const outside=u=>Math.max(Math.abs(u.x-center.x),Math.abs(u.y-center.y))>215;
   for(let i=0;i<420&&![...a.team,...b.team].every(outside);i++)advance(r,0);

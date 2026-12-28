@@ -1,3 +1,4 @@
+import {starter} from './extraction-fixtures.js';
 import {archetypeAt} from '../src/expedition/archetypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ test('worker settles occupied world once and rejoins the same client after rotat
      assert.equal(d.count,0);
      const goal=generateWorld(d.seed,archetypeAt(d.epoch)).sites.find(s=>s.kind==='start').id;
      phase++;
-     worker.postMessage({key:'one',kind:'command',cmd:{action:'Join',epoch:d.epoch,goal}});
+     worker.postMessage({key:'one',kind:'command',deployment:starter(d.epoch),cmd:{action:'Join',epoch:d.epoch,goal}});
     }else if(d.active){
      assert.equal(d.count,1);
      if(phase===1){

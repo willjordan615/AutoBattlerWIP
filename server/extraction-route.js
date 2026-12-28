@@ -1,8 +1,8 @@
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
-export function extractionRoute(bank){
- const streams=new Map(),pending=new Map();
+export function extractionRoute({extractionBank:bank,extractionEntries:entries}){
+ const streams=new Map(),pending=new Map(),joining=new Map();
  let worker,retry;
  function flush(key){
   const queue=pending.get(key);
@@ -26,7 +26,14 @@ export function extractionRoute(bank){
  }
  function start(){
   const w=new Worker(new URL('./extraction-worker.js',import.meta.url));
-  w.on('message',({key,text,award,clear})=>{
+  w.on('message',({key,text,award,clear,posts,accepted,rejected})=>{
+   const entry=joining.get(key);
+   if(entry&&(accepted||rejected)===entry.ticket){
+    joining.delete(key);
+    if(rejected)entries.reject(key,entry);
+    else if(streams.has(key))streams.get(key).admission=null;
+   }
+   if(rejected)return;
    // Persist awards even when the client has disconnected. FIFO messages
    // guarantee the bank update precedes the corresponding result frame.
    if(award||clear){
@@ -40,6 +47,8 @@ export function extractionRoute(bank){
    if(res.writableLength>256000){res.destroy();return;}
    const frame=JSON.parse(text);
    if(!frame.error){
+    res.admission=posts?{epoch:frame.epoch,posts}:null;
+    if(posts)frame.squads=entries.list(key,frame.epoch);
     const saved=bank.read(key);frame.bankTotal=pending.has(key)?null:saved.total;
     if(!frame.active||frame.done)frame.result=pending.has(key)?frame.result:saved.result??frame.result;
    }
@@ -49,6 +58,7 @@ export function extractionRoute(bank){
   w.on('exit',()=>{
    if(worker!==w)return;
    worker=null;
+   joining.clear();
    for(const res of streams.values())res.end();
    streams.clear();
   });
@@ -78,7 +88,16 @@ export function extractionRoute(bank){
   if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
   const cmd=await body(req);
   if(!streams.has(key)||!worker||identity(req)?.id!==key)return json(res,409,{error:'Reconnect to the map'});
-  worker.postMessage({kind:'command',key,cmd});
+  let deployment;
+  if(cmd?.action==='Join'){
+   const admission=streams.get(key).admission;
+   if(!admission||joining.has(key)||admission.epoch!==cmd.epoch||!admission.posts.includes(cmd.goal))
+    return json(res,409,{error:'Check the current map and choose a watch post.'});
+   deployment=entries.reserve(key,admission.epoch,cmd.squadId);
+   if(!deployment)return json(res,409,{error:'Squad unavailable. Choose another or win Quick Play.'});
+   joining.set(key,deployment);
+  }
+  worker.postMessage({kind:'command',key,cmd,deployment});
   return json(res,202,{ok:true});
  }
  handle.close=()=>{clearTimeout(retry);for(const res of streams.values())res.end();worker?.terminate();};

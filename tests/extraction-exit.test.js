@@ -12,10 +12,12 @@ import {deploy} from '../src/expedition/travel.js';
 
 function setup(types=['bruiser','rogue','ranged']){
  const r=createWorld(128),a=join(r,'a',{goal:r.world.sites[0].id,types});
- command(a,{action:'Extract'});
  return {r,a};
 }
-const arrive=(a,u)=>Object.assign(u,a.state.exploration.goals[u.id]);
+function arrive(a,u){
+ if(a.directive!=='Extract')command(a,{action:'Extract'});
+ Object.assign(u,a.state.exploration.goals[u.id]);
+}
 function cargo(a,u,value,kind='relic'){
  a.bag.items.push({name:kind,kind,value,looterId:u.id});a.bag.value+=value;
 }
@@ -43,7 +45,7 @@ test('five seconds, staggered independent arrivals, repeat Extract does not rest
 });
 test('damage, motion, stasis, leaving and cancelling reset a gate channel',()=>{
  const {r,a}=setup(['bruiser']),[u]=a.team;
- arrive(a,u);step(r,a,0);step(r,a,3);
+ cargo(a,u,10);arrive(a,u);step(r,a,0);step(r,a,3);
  u.hp--;step(r,a,4);assert.equal(gateStatus(a).channels[0].blocked,'hit');
  step(r,a,5);u.x+=4;step(r,a,6);assert.equal(gateStatus(a).channels[0].blocked,'moved');
  u.stasisUntil=10;step(r,a,7);assert.equal(gateStatus(a).channels[0].blocked,'stunned');
@@ -54,7 +56,7 @@ test('damage, motion, stasis, leaving and cancelling reset a gate channel',()=>{
 });
 test('simultaneous neutral exits do not contest; asymmetric hostile squad does',()=>{
  const {r,a}=setup(['bruiser']),b=join(r,'b',{goal:r.world.sites[1].id,types:['rogue']});
- const [u]=a.team,[v]=b.team;arrive(a,u);Object.assign(v,{x:u.x+60,y:u.y});
+ const [u]=a.team,[v]=b.team;cargo(a,u,10);cargo(b,v,10);arrive(a,u);Object.assign(v,{x:u.x+60,y:u.y});
  step(r,a,1);assert.equal(gateStatus(a).contested,false);
  command(b,{action:'Default',value:true});step(r,a,2);
  assert.equal(gateStatus(a).contested,true);assert.equal(gateLabel(gateStatus(a)),'Gate contested');
@@ -101,7 +103,7 @@ test('durable account bank is cumulative, idempotent, isolated and cascades acco
 
 test('real shared combat ticks complete a quiet gate channel without local timing',()=>{
  const {r,a}=setup(['bruiser']),u=a.team[0];
- arrive(a,u);cargo(a,u,25);
+ cargo(a,u,25);arrive(a,u);
  for(let i=0;i<155;i++)advance(r,i/30);
  assert.equal(a.done,'extracted');assert.equal(a.result.secured,25);
 });
@@ -112,4 +114,26 @@ test('used potion is not deducted twice when carrier exits; surviving fighter ca
  u.hp*=.5;updatePotions(a.bag,a);assert.equal(a.bag.potions,1);
  arrive(a,u);step(r,a,0);step(r,a,5);assert.equal(a.bag.potions,1);assert.equal(a.bag.patient,null);
  v.hp*=.5;updatePotions(a.bag,a);assert.equal(a.bag.patient,v);assert.equal(a.bag.potions,0);
+});
+
+test('empty orders preserve the search and losing all cargo closes the gate until recovery',()=>{
+ const {r,a}=setup(['bruiser','rogue']),[u,v]=a.team;
+ command(a,{action:'Rally',goal:r.world.sites[1].id});
+ const order=a.order;
+ command(a,{action:'Extract'});
+ assert.equal(a.order,order);assert.match(a.message,/Collect loot/);
+ cargo(a,v,20);arrive(a,u);step(r,a,1);step(r,a,6);
+ assert.equal(a.risk.escaped,0);assert.match(gateLabel(gateStatus(a)),/carrier/);
+ v.hp=0;step(r,a,7,[v]);
+ assert.equal(a.directive,'Rally');assert.equal(a.risk.channels.size,0);
+ assert.equal(a.bag.value,0);assert.equal(a.risk.secured,0);
+ cargo(a,u,15);arrive(a,u);step(r,a,8);step(r,a,13);
+ assert.equal(a.done,'partial');assert.equal(a.risk.secured,15);
+});
+test('the rest of a squad can follow its carrier after loot is secured',()=>{
+ const {r,a}=setup(['bruiser','rogue']),[u,v]=a.team;
+ cargo(a,u,20);arrive(a,u);step(r,a,0);step(r,a,5);
+ assert.equal(a.risk.secured,20);assert.equal(a.bag.value,0);
+ arrive(a,v);step(r,a,6);step(r,a,11);
+ assert.equal(a.done,'extracted');assert.equal(a.result.escaped,2);
 });

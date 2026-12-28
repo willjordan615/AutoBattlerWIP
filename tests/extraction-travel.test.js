@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,join,advance} from '../server/extraction-world.js';
@@ -19,7 +20,7 @@ test('shared Rally paces two rogues with a bruiser while another party travels f
  assert.ok(Math.min(...progress)>700);
  assert.ok(Math.max(...progress)-Math.min(...progress)<10);
  assert.ok(q.team[0].y-other>900);
- command(p,{action:'Extract'});advance(r,0);
+ loaded(p);command(p,{action:'Extract'});advance(r,0);
  assert.equal(r.state.exploration.marches.has(p.owner),false);
 });
 test('local tracks follow actual steps, turn and expire, ignoring rivals and jumps',()=>{

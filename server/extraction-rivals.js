@@ -3,6 +3,7 @@
 import {deploy} from '../src/expedition/travel.js';
 import {sightRadius} from '../src/expedition/cover.js';
 import {walkable} from './extraction-spawning.js';
+import {canExtract} from './extraction-exit.js';
 import {command} from './extraction-party.js';
 
 const crews=[
@@ -45,7 +46,7 @@ export function updateRivals(r,join,leave,lifetime){
  for(const p of live){
   if(p.directive==='Extract')continue;
   const hurt=p.team.reduce((n,u)=>n+u.hp/u.maxHp,0)<p.risk.initial*.5;
-  if(remaining<=recall||hurt||p.bag.value>=p.rival.goal||r.clock-p.rival.arrived>=240||staying>=target){
+  if(canExtract(p)&&(remaining<=recall||hurt||p.bag.value>=p.rival.goal||r.clock-p.rival.arrived>=240||staying>=target)){
    command(p,{action:'Extract'},null);
   }else staying++;
  }

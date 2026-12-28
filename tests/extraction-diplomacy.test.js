@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,join,advance,leave} from '../server/extraction-world.js';
@@ -59,7 +60,7 @@ test('both parties can fight a shared undead target without harming each other',
 for(const action of ['Flee','Extract'])test(action+' overrides a hostile order under fire',()=>{
  const {a,b,u,v,run}=pair();
  relation(a,b,true);relation(b,a,true);
- run(3);command(a,{action,x:u.x+1200,y:u.y});
+ loaded(a);run(3);command(a,{action,x:u.x+1200,y:u.y});
  const {x,y}=u;run(18);
  assert.ok(!u.attack&&u.focus==null&&v.hp===v.maxHp);
  assert.ok(Math.hypot(u.x-x,u.y-y)>1);

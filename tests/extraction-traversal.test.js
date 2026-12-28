@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,join,advance} from '../server/extraction-world.js';
@@ -46,7 +47,7 @@ test('idle party moves with no input, explicit hold overrides indefinitely and m
  command(p,{action:'Rally',goal:next,...deploy(next),request:44});
  r.state.time+=10;resolveParty(p,[]);
  assert.equal(p.order.goal,next);assert.equal(p.order.direct,true);assert.equal(p.rallyReceipt,44);
- command(p,{action:'Extract'});r.state.time+=10;resolveParty(p,[]);
+ loaded(p);command(p,{action:'Extract'});r.state.time+=10;resolveParty(p,[]);
  assert.equal(p.directive,'Extract');assert.equal(p.order.extract,true);
 });
 

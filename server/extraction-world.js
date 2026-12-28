@@ -7,7 +7,8 @@ import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
 import {generateWorld} from '../src/expedition/world.js';
 import {landscape,deploy} from '../src/expedition/travel.js';
 import {encounter} from '../src/expedition/undead.js';
-import {createMenuEncounter} from '../src/browser/menu-encounter.js';
+import {initializeUnit} from '../src/engine/round.js';
+import {outfitForChassis} from '../src/armory-outfit.js';
 import {pack,restock} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
 import {command,prepare,resolveParty} from './extraction-party.js';
@@ -44,7 +45,7 @@ export function leave(r,key){
  if(p.team.length){const ids=new Set(p.team.map(u=>u.id));r.state.units=r.state.units.filter(u=>!ids.has(u.id));}
  r.parties.delete(key);
 }
-export function join(r,key,c,rival=null){
+export function join(r,key,c,rival=null,deployment=null){
  if(r.parties.has(key))return r.parties.get(key);
  const site=r.world.sites.find(s=>s.kind==='start'&&s.id===c.goal);
  if(!site)throw Error('Choose a blue watch post.');
@@ -61,17 +62,21 @@ export function join(r,key,c,rival=null){
   pos.y+=150*Math.sin(angle);
  }
  const types=Array.isArray(c.types)&&c.types.length&&c.types.length<=3&&c.types.every(t=>['bruiser','rogue','ranged'].includes(t))?c.types:['bruiser','rogue','ranged'];
- const startsAt=types.map((_,i)=>({x:pos.x+(i-(types.length-1)/2)*64,y:pos.y}));
- const template=createMenuEncounter(types.map(t=>makeChassis(t)),r.seed+owner,null,{arena:r.arena,starts:startsAt});
- const team=template.battle.units;
- for(const u of team){u.id=r.nextId++;u.owner=owner;}
+ const squad=deployment?structuredClone(deployment.squad):types.map(makeChassis),random=rng(r.seed+owner);
+ const team=squad.map((chassis,i)=>{
+  const point={x:pos.x+(i-(squad.length-1)/2)*64,y:pos.y};
+  const u=initializeUnit(chassis,owner,r.nextId++,squad.length,point,r.arena,random);
+  const fit=outfitForChassis(deployment?.outfit,u.type);
+  if(fit)u.menuOutfitOverride=fit;
+  return u;
+ });
  const state=Object.create(r.state);
  state.exploration={goals:{},partyOwner:owner};
  const bag={...r.stock,items:[],carryLimit};
  // The existing contact label displays the suffix of the run ID.
  const runId=r.epoch+'-'+(rival?'AI':'')+team[0].id;
  const p={runId,rival,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
- r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
+ r.state.players[owner]={name:'Your squad',hp:100,squad};r.state.damageDealt[owner]=0;
  p.signalFixture=cache=>ringFixture(r,cache);p.fixtureClock=()=>r.clock;
  beginRun(p,r.state.time);register(r,p);
  r.state.units.push(...team);r.parties.set(key,p);

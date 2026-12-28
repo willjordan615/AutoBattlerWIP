@@ -14,13 +14,13 @@ import {fillWatchPosts} from './watch-posts.js?v=mobile15';
 import {installDial} from './dial.js?v=mobile15c';
 import {resolveOrderContext} from './order-context.js?v=mobile15g';
 import {nearestOpen} from './orders.js?v=land1';
-import {applySnapshot,connectWorld} from './shared.js?v=mobile16b';
+import {applySnapshot,connectWorld} from './shared.js?v=roster16';
 import {drawRelics} from './relics.js?v=land1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=land1';
 import {paintHeat} from './heat-overlay.js?v=polish16i';
-import {gateLabel,fighterGate} from './exit-feedback.js?v=rooms1';
+import {gateLabel,fighterGate} from './exit-feedback.js?v=roster16';
 import {pack} from './loot.js?v=land1';
-import {showLoot} from './loot-panel.js?v=mobile16b';
+import {showLoot} from './loot-panel.js?v=roster16';
 import {searchSites,knownSites,outdoorSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
 import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=polish16i';
@@ -223,6 +223,7 @@ function dialContext(cx,cy){
 }
 function command(key,target){
  if(!battle||finished)return;
+ if(key==='Extract'&&!bag.value&&!bag.risk.secured)return notice.show('Collect loot first','loot',3);
  if(!['Stance','Default','Relation','Inherit','Priority'].includes(key))rally.clear();
  if(key==='Relation'||key==='Inherit')return send('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
  if(key==='Regroup')return send(key,{leader:watch});
@@ -280,17 +281,13 @@ function reset(){
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
  $('pace').dataset.pressure='quiet';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
- say(world.archetype+' · Tap a watch post or choose one below.');
+ say(world.archetype+' · Choose a watch post.');
  $('places').value='';controls();draw();
 }
 function issue(id){
  if(!world||finished)return;
- if(!battle){
-  if(world.sites.some(s=>s.id===id&&s.kind==='start'))send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
-  return;
- }
- const site=world.rooms.find(s=>s.id===id);
- send('Queue',{goal:site?.plan.doors[0].id??id});
+ if(!battle)return send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
+ send('Queue',{goal:world.rooms.find(s=>s.id===id)?.plan.doors[0].id??id});
 }
 function frame(now){
  if(!battle||finished)return;
@@ -346,7 +343,7 @@ function receive(d,baseline=false){
  const first=!battle;
  if(first){
   bag.result=null;
-  battle=encounter(arena,deploy(world.sites[0].id),world.seed,globalThis.localStorage,bag.cycle);
+  battle=encounter(arena,deploy(world.sites[0].id),world.seed,null,bag.cycle);
   paintedShift=null;needsReset=true;zoom.value=squadZoom;
   fillPlaces($('places'),world);
  }

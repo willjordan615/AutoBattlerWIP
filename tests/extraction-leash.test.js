@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,join,advance} from '../server/extraction-world.js';
@@ -49,7 +50,7 @@ test('return waypoints preserve the rally queue and forced orders release pursui
  assert.ok(u.pursuit.returning);
  assert.equal(p.state.exploration.goals[u.id],saved);
  assert.equal(p.queue[0].goal,goal);
- command(p,{action:'Extract'});run(1);
+ loaded(p);command(p,{action:'Extract'});run(1);
  assert.equal(u.pursuit,undefined);assert.equal(u.focus,null);
 });
 test('retaliation beyond the normal radius only permits the attacker, never bypassing passive',()=>{
