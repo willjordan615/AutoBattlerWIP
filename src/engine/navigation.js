@@ -1,4 +1,4 @@
-import {gridRoute} from './grid-route.js?v=rooms1';
+import {gridRoute} from './grid-route.js?v=rooms2';
 import {actionClearanceCandidates} from './action-movement-index.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Engine subsystem: navigation. See AGENTS.md for ownership and test routes.
@@ -92,18 +92,22 @@ function terrainGraph(arena,r){
  entry.radii.set(r,graph);
  return graph;
 }
-// A large, unweighted map can reuse the same exact graph with only the
-// obstacles that cut the proposed path. Every leg must pass full-map
-// clearance. If another obstacle cuts a detour, include it and solve again.
 function mapPath(start,end,arena,r,options){
- if(arena.routeGrid){
-  const clear=(a,b)=>physicalLineClear(a,b,arena,r,true);
-  if(clear(start,end))return [end];
-  if(distance(start,end)>arena.routeGrid.size*2){
-   const route=gridRoute(arena.routeGrid,start,end,clear);
-   if(route)return route;
-  }
+ const grid=arena.routeGrid;
+ if(!grid)return partitionPath(start,end,arena,r,options);
+ const clear=(a,b)=>physicalLineClear(a,b,arena,r,true);
+ if(clear(start,end))return [end];
+ const connect=(a,b)=>partitionPath(a,b,arena,r,options);
+ if(distance(start,end)<=grid.size*2){
+  const local=connect(start,end);
+  if(local)return local;
  }
+ return gridRoute(grid,start,end,clear,connect);
+}
+// Solve only for obstacles that cut the proposed path, checking every leg
+// against the full map. Tiled worlds must never build a global visibility graph.
+const MAX_LOCAL_WALLS=32;
+function partitionPath(start,end,arena,r,options){
  const walls=terrainLayer(arena,'voluntary'),included=new Set();
  let path=[end];
  for(let pass=0;pass<16;pass++){
@@ -126,9 +130,11 @@ function mapPath(start,end,arena,r,options){
    }
    return path;
   }
+  if(arena.routeGrid&&included.size>MAX_LOCAL_WALLS)return null;
   path=navigationPath(start,end,{bounds:arena.bounds,obstacles:walls.filter(o=>included.has(o)),navigationMode:'exact'},r,options);
   if(!path)return null;
  }
+ if(arena.routeGrid)return null;
  return navigationPath(start,end,{...arena,partitionNavigation:false},r,options);
 }
 // Deterministic Dijkstra on a cached visibility graph. Moving actors stay

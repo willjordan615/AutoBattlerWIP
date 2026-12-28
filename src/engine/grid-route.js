@@ -1,7 +1,7 @@
 // Unweighted tiled arenas only. Rooms only connect through declared doors.
 // Every shortcut, including the start and end connectors, must clear the
 // full obstacle set at the caller's radius.
-export function gridRoute(grid,start,end,clear){
+export function gridRoute(grid,start,end,clear,connect){
  const {width,size,cells}=grid;
  const cell=p=>Math.floor(p.y/size)*width+Math.floor(p.x/size);
  const center=i=>({x:(i%width+.5)*size,y:(Math.floor(i/width)+.5)*size});
@@ -31,7 +31,17 @@ export function gridRoute(grid,start,end,clear){
  const path=[];
  let origin=start;
  for(let i=reverse.length-1;i>=0;){
-  if(!clear(origin,reverse[i]))return null;
+  if(!clear(origin,reverse[i])){
+   // A room divider can separate a search spot from its own tile center.
+   // Keep inter-tile travel on the door graph, even when a connector fails.
+   const target=reverse[i];
+   if(cell(origin)!==cell(target))return null;
+   const detour=connect?.(origin,target);
+   if(!detour)return null;
+   path.push(...detour);
+   origin=target;i--;
+   continue;
+  }
   while(i>0&&clear(origin,reverse[i-1]))i--;
   origin=reverse[i--];path.push(origin);
  }
