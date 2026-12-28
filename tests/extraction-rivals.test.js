@@ -4,6 +4,7 @@ import {createWorld,advance,join,leave,lifetime} from '../server/extraction-worl
 import {command,resolveParty} from '../server/extraction-party.js';
 import {snapshot} from '../server/extraction-stream.js';
 import {rivalTarget,updateRivals} from '../server/extraction-rivals.js';
+import {occupancy,patrolCells,patrols} from '../server/extraction-pressure.js';
 import {choosePatrol,sound} from '../server/extraction-presence.js';
 import {deploy} from '../src/expedition/travel.js';
 
@@ -43,6 +44,26 @@ test('rival arrivals are staggered, hidden, seeded, and never inflate player cou
  advance(r,59.1);
  assert.equal(r.parties.size,0);assert.equal(r.state.units.length,0);assert.equal(r.roster.size,0);
 });
+test('only humans scale waves and distant rivals never call hordes or spawn along exit paths',()=>{
+ const {r,a,manage}=setup();manage(12);
+ const [b]=bots(r);
+ assert.equal(patrolCells(r).length,2);
+ assert.equal(occupancy(r.parties.values()).size,1);
+ let peak=0;
+ for(let i=0;i<100;i++){
+  r.clock=90+i;r.state.time=r.clock;patrols(r);
+  const local=r.state.units.filter(u=>u.owner===1&&Math.hypot(u.x-b.team[1].x,u.y-b.team[1].y)<1500);
+  peak=Math.max(peak,local.length);
+ }
+ assert.ok(peak>0&&peak<=3);
+ command(b,{action:'Extract'},null);assert.equal(patrolCells(r).length,1);
+ command(b,{action:'Hold'},null);
+ b.team.forEach((u,i)=>Object.assign(u,{x:a.team[i].x,y:a.team[i].y+75}));
+ r.clock=10;
+ assert.equal(patrolCells(r).length,1);
+ assert.equal(snapshot(r,a).wave,false);
+});
+
 test('occupied posts defer deployment and late worlds do not backfill',()=>{
  const {r,posts,manage}=setup();
  for(const post of posts)r.state.units.push({...deploy(post.id),owner:1,hp:10});

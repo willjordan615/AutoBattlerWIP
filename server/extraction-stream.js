@@ -26,7 +26,7 @@ const cacheValue=c=>c.refillAt!=null?-1:c.items.reduce((n,i)=>Math.max(n,i.value
 const itemVisual=({name,kind,value})=>({name,kind,value});
 export function snapshot(r,p,events=[],dead=[],inventory=true){
  const cells=occupancy(r.parties.values());
- const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...r.parties.values()].filter(q=>!q.done&&!q.rival&&q.team.some(u=>u.hp>0)).length};
+ const data={epoch:r.epoch,seed:r.seed,left:Math.ceil(lifetime-r.clock),events:eventFrame(r),dusk:dusk(r.clock)>0,count:[...cells.values()].reduce((n,a)=>n+a.length,0)};
  if(!p){
   data.occupied=r.world.sites.filter(site=>{
    if(site.kind!=='start')return false;
