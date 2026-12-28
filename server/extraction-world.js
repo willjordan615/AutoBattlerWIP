@@ -103,7 +103,7 @@ export function advance(r,clock,dt=STEP){
  for(const p of active){
   prepare(p);
   const {march}=p.state.exploration;
-  if(march&&["Rally","Regroup","Investigate"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team,pace:marchPace(p)});
+  if(march&&["Rally","Regroup","Investigate","Avoid"].includes(p.directive))s.exploration.marches.set(p.owner,{march,team:p.team,pace:marchPace(p)});
   Object.assign(s.exploration.goals,p.state.exploration.goals);
   prepareLeash(p,s.exploration.goals);
  }
