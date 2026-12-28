@@ -1,3 +1,4 @@
+import {openNominations,weeklyChampionWindow} from './champions-nominations.js';
 import {createChampionBatch} from './champions-batch.js';
 import {createHash} from 'node:crypto';
 import {createChampionRewards} from './champion-rewards.js';
@@ -29,10 +30,6 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const q=s=>db.prepare(s);
  const addActivity=q('INSERT INTO champion_activity VALUES(?,?,1) ON CONFLICT(account_id,day) DO UPDATE SET matches=matches+1');
  const prune=q('DELETE FROM champion_activity WHERE day<?');
- const nominateQ=q('INSERT INTO champion_nomination VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET entry_id=excluded.entry_id');
- const clear=q('DELETE FROM champion_nomination WHERE account_id=?');
- const nominee=q("SELECT n.entry_id FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id WHERE n.account_id=? AND s.account_id=n.account_id AND s.state='eligible'");
- const eligible=q("SELECT s.id,s.account_id,s.squad,s.outfit,a.name,COALESCE(SUM(t.matches),0) AS activity FROM champion_nomination n JOIN champion_stable s ON s.id=n.entry_id AND s.account_id=n.account_id JOIN accounts a ON a.id=s.account_id LEFT JOIN champion_activity t ON t.account_id=a.id AND t.day>=? WHERE s.state='eligible' AND NOT EXISTS(SELECT 1 FROM champion_rewards r WHERE r.entry_id=s.id AND r.claimed=0) GROUP BY s.id HAVING activity>0 ORDER BY CASE WHEN a.id LIKE 'agent:%' THEN 1 ELSE 0 END,activity DESC,s.earned_at ASC,s.id ASC LIMIT 100");
  const getEvent=q('SELECT * FROM champion_events WHERE id=?');
  const current=q("SELECT * FROM champion_events WHERE status IN('ready','settled') AND starts<=? AND ends>? ORDER BY starts DESC LIMIT 1");
  const unfinished=q("SELECT id FROM champion_events WHERE status IN('building','ready') LIMIT 1");
@@ -64,14 +61,20 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const expireEvents=q("DELETE FROM champion_events WHERE status='settled' AND ends<?");
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
- function nomination(id){return nominee.get(id)?.entry_id||null;}
- function nominate(id,entry){return tx(()=>{if(entry===null){clear.run(id);return true;}if(!q("SELECT 1 FROM champion_stable WHERE account_id=? AND id=? AND state='eligible'").get(id,entry))return false;nominateQ.run(id,entry);return true;});}
+ const {nomination,nominate,nominees,clear}=openNominations({db,q,tx,now});
  function prepare(id,starts,advanceCount,{fieldSize=null,weekly=false}={}){
-  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(id)||!Number.isSafeInteger(starts)||starts<=now()||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>100)throw Error('Invalid event configuration');
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(id)||!Number.isSafeInteger(starts)||(!weekly&&starts<=now())||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>100)throw Error('Invalid event configuration');
+  const window=weekly?weeklyChampionWindow(starts,advanceCount):null;
+  if(weekly&&(window?.id!==id||window.startAt!==starts||now()<window.batchAt))throw Error('Invalid weekly capture time');
+  const cutoff=window?.batchAt??now();
+  // Do any opponent construction in the worker, outside the SQLite write lock.
+  if(weekly&&bots.stats().ready===0&&nominees(cutoff,true,externalAgentsEnabled).length===1)bots.trainOne();
   return tx(()=>{
    const old=getEvent.get(id);if(old){if(old.status!=='building'||old.starts!==starts||old.advance_count!==advanceCount||old.ruleset!==CHAMPION_RULESET)throw Error('Existing event configuration differs');return old;}
    if(unfinished.get())throw Error('An event is already pending or active');
-   const candidates=eligible.all(Math.floor(now()/DAY)-29),humans=candidates.filter(e=>!e.account_id.startsWith('agent:')),external=externalAgentsEnabled?candidates.filter(e=>e.account_id.startsWith('agent:')).slice(0,2):[],field=[...humans,...external].slice(0,100);
+   const field=nominees(cutoff,weekly,externalAgentsEnabled);
+   if(weekly&&!field.length)return null;
+   if(weekly)fieldSize??=100;
    if(fieldSize!==null){
     if(!Number.isInteger(fieldSize)||fieldSize<2||fieldSize>100)throw Error('Invalid target field size');
     for(const b of bots.select(Math.max(0,fieldSize-field.length)))field.push({...b,account_id:null});
