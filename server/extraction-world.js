@@ -1,3 +1,4 @@
+import {updateRivals} from './extraction-rivals.js';
 import {archetypeAt} from '../src/expedition/archetypes.js';
 import {prepareLeash,mayPursue} from './extraction-leash.js';
 import {beginRun} from './extraction-exit.js';
@@ -43,7 +44,7 @@ export function leave(r,key){
  if(p.team.length){const ids=new Set(p.team.map(u=>u.id));r.state.units=r.state.units.filter(u=>!ids.has(u.id));}
  r.parties.delete(key);
 }
-export function join(r,key,c){
+export function join(r,key,c,rival=null){
  if(r.parties.has(key))return r.parties.get(key);
  const site=r.world.sites.find(s=>s.kind==='start'&&s.id===c.goal);
  if(!site)throw Error('Choose a blue watch post.');
@@ -67,7 +68,9 @@ export function join(r,key,c){
  const state=Object.create(r.state);
  state.exploration={goals:{},partyOwner:owner};
  const bag={...r.stock,items:[],carryLimit};
- const p={runId:r.epoch+'-'+team[0].id,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
+ // The existing contact label displays the suffix of the run ID.
+ const runId=r.epoch+'-'+(rival?'AI':'')+team[0].id;
+ const p={runId,rival,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
  r.state.players[owner]=template.battle.players[0];r.state.damageDealt[owner]=0;
  p.signalFixture=cache=>ringFixture(r,cache);p.fixtureClock=()=>r.clock;
  beginRun(p,r.state.time);register(r,p);
@@ -78,11 +81,17 @@ export function join(r,key,c){
  return p;
 }
 export function advance(r,clock,dt=STEP){
- const s=r.state,active=[...r.parties.values()].filter(p=>!p.done);
+ const s=r.state;
  r.clock=clock;
+ const second=Math.floor(clock);
+ let active=[...r.parties.values()].filter(p=>!p.done);
+ if(second!==r.lastSecond||!active.some(p=>!p.rival)){
+  updateRivals(r,join,leave,lifetime);
+  active=[...r.parties.values()].filter(p=>!p.done);
+ }
  if(!active.length){s.units=[];s.projectiles=[];s.zones=[];s.exploration.patrols={};r.noise.clear();r.clues.previous.clear();idleEvents(r);updateEnvironment(r);updateBellChallenges(r);return;}
- if(Math.floor(clock)!==r.lastSecond){
-  r.lastSecond=Math.floor(clock);
+ if(second!==r.lastSecond){
+  r.lastSecond=second;
   restock(r.stock,r.world,clock,new Set(active.map(p=>p.room?.id)));
   updateEnvironment(r);
   patrols(r);

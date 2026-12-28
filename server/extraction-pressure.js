@@ -50,7 +50,7 @@ export function patrols(run){
   if(u.owner!==1||u.eventKind&&u.chassis.aiPolicy!=='shambler')return true;
   if(u.eventKind){zombies.push(u);return true;}
   if(u.fixtureBell==null&&!u.attack&&u.focus==null&&!heroes.some(h=>distance(u,h)<2100)){delete paths[u.id];return false;}
-  zombies.push(u);choosePatrol(run,u,heroes);return true;
+  choosePatrol(run,u,heroes,zombies);zombies.push(u);return true;
  });
  const hot=sources(run.stock.cycle,clock);
  const cells=[...occupancy(run.parties.values())];
