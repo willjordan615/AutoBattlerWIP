@@ -1,11 +1,11 @@
 // Interactive scenery uses an existing solid prop lot and a legal adjacent
 // clearing. No new collision, heat sites, loot stashes or simulation RNG.
 export const fixtureTypes={
- well:{name:'Well',action:'Drink',cooldown:150,scene:'fixture-well'},
- campfire:{name:'Campfire',action:'Rest',cooldown:180,scene:'fixture-campfire'},
- shrine:{name:'Shrine',action:'Bless',cooldown:240,scene:'fixture-shrine'},
- bell:{name:'Challenge bell',action:'Ring: 3 waves',cooldown:240},
- rack:{name:'Equipment rack',action:'Equip',cooldown:300,scene:'fixture-rack'}
+ well:{name:'Well',action:'Drink',scene:'fixture-well'},
+ campfire:{name:'Campfire',action:'Rest',scene:'fixture-campfire'},
+ shrine:{name:'Shrine',action:'Bless',scene:'fixture-shrine'},
+ bell:{name:'Challenge bell',action:'Ring: 3 waves'},
+ rack:{name:'Equipment rack',action:'Equip',scene:'fixture-rack'}
 };
 export const fixtureAction=site=>site?.bellReward?'Claim':fixtureTypes[site?.fixture]?.action;
 export function placeFixtures(w,{W,H,open,col,row,randomStream}){

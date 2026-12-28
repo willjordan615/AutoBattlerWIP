@@ -7,7 +7,7 @@ import {createLootVisual,lootCell} from './loot-visual.js?v=polish16i';
 import {rallyFeedback,nearbyAction,discoveries,noticeController} from './field-feedback.js?v=mobile15g';
 import {gatePresentation,sceneFeedback} from './scene-feedback.js?v=mobile15g';
 import {drawGateMarker} from './scene-cues.js?v=mobile15g';
-import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=mobile16c';
+import {observeScene,paintLocalScene,updatePressure,updateLandmarks} from './scene-session.js?v=wave16';
 import {mapCues,drawRallyPulse,drawThreatEdges} from './tactical-cues.js?v=mobile15e';
 import {fieldPoint,screenPoint} from './field-input.js?v=mobile15';
 import {fillWatchPosts} from './watch-posts.js?v=mobile15';
@@ -17,7 +17,7 @@ import {nearestOpen} from './orders.js?v=land1';
 import {applySnapshot,connectWorld} from './shared.js?v=roster16';
 import {drawRelics} from './relics.js?v=land1';
 import {sources,shiftSeconds,shiftClock} from './heat.js?v=land1';
-import {paintHeat} from './heat-overlay.js?v=polish16i';
+import {paintHeat} from './heat-overlay.js?v=wave16';
 import {gateLabel,fighterGate} from './exit-feedback.js?v=roster16';
 import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=roster16';
@@ -101,7 +101,7 @@ canvas.oncontextrestored=()=>{
  fitField();needsReset=true;zoom.value=0;controls();draw();
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
-let sheet,paintedShift,occupied=[];
+let sheet,paintedHeat,heatKey,claimed=0,occupied=[];
 function markOccupied(){
  g.save();
  g.translate(sheet.x,sheet.y);
@@ -119,13 +119,12 @@ function markOccupied(){
 }
 function showMap(){
  g.setTransform(1,0,0,1,0,0);
- const time=battle?.state.time??mapTime;
- if(paintedShift!==Math.floor(time/shiftSeconds)){
+ if(paintedHeat!==heatKey){
   const bg=ground.getContext('2d');
   bg.setTransform(ground.width/mapWidth,0,0,ground.height/mapHeight,0,0);
   paint(bg,world,art,false,!battle,architecture);
-  paintHeat(bg,bag.cycle,time);
-  paintedShift=Math.floor(time/shiftSeconds);
+  paintHeat(bg,bag.cycle,mapTime,claimed);
+  paintedHeat=heatKey;
  }
  g.fillStyle='#211810';
  g.fillRect(0,0,canvas.width,canvas.height);
@@ -133,7 +132,7 @@ function showMap(){
  g.fillStyle='#493826';g.fillRect(sheet.x-2,sheet.y-2,ground.width+4,ground.height+4);
  g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
  paintDaylight(g,country.light,sheet.x,sheet.y,ground.width,ground.height,.45);
- mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,time),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
+ mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,mapTime),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
  if(!battle&&occupied.length)markOccupied();
 }
 function fitField(){
@@ -152,7 +151,7 @@ function fitField(){
   (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
  resizeBacking(ground,Math.round(mapWidth*sheet.zoom),Math.round(mapHeight*sheet.zoom));
  resizeBacking(country.occlusion.layer,width,height);
- paintedShift=null;
+ paintedHeat=null;
  camera.reset();
 }
 function draw(){
@@ -161,10 +160,9 @@ function draw(){
  if(key.hidden!==hideKey)key.hidden=hideKey;
  if(!battle){showMap();return;}
  const team=living(),state=battle.state;
- const time=Math.floor(state.time);
  const contacts=state.units.filter(u=>u.owner!==0&&spotted(arena,team,u));
  const count=concealed(arena,team);
- const label=gateView?.text||(atMap()?'Shift '+shiftClock(time)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':action?.site?action.site.bellPhase&&action.site.bellPhase!=='reward'?'Bell siege · '+(action.site.bellRemaining??0)+' left':action.label+' · '+action.site.name:country.sounds?.length?'Sounds nearby':'');
+ const label=gateView?.text||(atMap()?'Shift '+shiftClock(mapTime)+(worldEvents.length?' · '+worldEvents.length+' events':''):contacts.length?contacts.length+' nearby':count?count+' in cover':action?.site?action.site.bellPhase&&action.site.bellPhase!=='reward'?'Bell siege · '+(action.site.bellRemaining??0)+' left':action.label+' · '+action.site.name:country.sounds?.length?'Sounds nearby':'');
  if($('cover').textContent!==label)$('cover').textContent=label;
  const lead=team.find(u=>u.id===watch)??nextFighter(battle.team,watch);
  watch=lead?.id??null;
@@ -276,7 +274,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=order?.extract?'Cancel':'Extract';
 }
 function reset(){
- fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedShift=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedHeat=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -303,6 +301,8 @@ function load(seed){
 function receive(d,baseline=false){
  const priorLightBucket=Math.floor(mapTime/15);
  mapTime=elapsedDay(d.left);
+ claimed=d.claimed??0;
+ heatKey=Math.floor(mapTime/shiftSeconds)+'/'+claimed;
  $('population').textContent=d.count+' player'+(d.count===1?'':'s')+' · shared';
  if(epoch!==d.epoch){
   const expired=epoch!=null;
@@ -318,7 +318,7 @@ function receive(d,baseline=false){
  const priorEvents=JSON.stringify(worldEvents);
  worldEvents=[...(d.events??[]),...(d.environment??[])];
  const eventChange=JSON.stringify(worldEvents)!==priorEvents;
- if(eventChange)roomLabels(mapTime);
+ if(eventChange)roomLabels();
  portraits(d,send);
  if(!d.active){
   const next=d.occupied??[];
@@ -329,9 +329,8 @@ function receive(d,baseline=false){
   bag.bankTotal=d.bankTotal;
   bag.result=d.result??null;
   if(d.result&&lastReport!==d.result.receipt){lastReport=d.result.receipt;showLoot(bag,mapTime);}
-  if(changed||eventChange||Math.floor(mapTime/15)!==priorLightBucket)draw();
+  if(changed||eventChange||paintedHeat!==heatKey||Math.floor(mapTime/15)!==priorLightBucket)draw();
   $('pace').textContent=d.dusk?'Dusk':'Live';
-  if(paintedShift!==Math.floor(mapTime/shiftSeconds)){roomLabels(mapTime);draw();}
   return;
  }
  if(finished){
@@ -344,7 +343,7 @@ function receive(d,baseline=false){
  if(first){
   bag.result=null;
   battle=encounter(arena,deploy(world.sites[0].id),world.seed,null,bag.cycle);
-  paintedShift=null;needsReset=true;zoom.value=squadZoom;
+  paintedHeat=null;needsReset=true;zoom.value=squadZoom;
   fillPlaces($('places'),world);
  }
  const dead=applySnapshot(battle,bag,d);
@@ -377,7 +376,7 @@ function receive(d,baseline=false){
  updatePressure($('pace'),pressure,{dusk:d.dusk,gateView,events:worldEvents.map(e=>e.title??encounterNames[e.kind])});
  $('pack').textContent='Loot · '+bag.value;
  $('pack').setAttribute('aria-label','Carried '+bag.value+' Crowns, secured '+d.risk.secured+' Crowns. Open pack.');
- if(d.bag.caches||arrival)roomLabels(d.time);
+ if(d.bag.caches||arrival)roomLabels();
  const status=gateLabel(gate);
  if(status)say((gateView?.blocked?gateView.text+' · Cancel to regroup':status)+' · '+d.risk.secured+' secured · '+d.risk.dead+' fallen.');
  else if(first&&!baseline)say('Tap to rally · Hold and drag for orders.');
@@ -397,7 +396,7 @@ function receive(d,baseline=false){
  controls();
  if(first)timer=requestAnimationFrame(frame);
 }
-function roomLabels(time){updateLandmarks($('places'),world,bag,worldEvents,discovery,time);}
+function roomLabels(){updateLandmarks($('places'),world,bag,worldEvents,discovery,mapTime,claimed);}
 function start(){
  installDial(canvas,dialContext,command,{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;draw();}}});
  canvas.addEventListener('pointerdown',bell.unlock);

@@ -16,7 +16,6 @@ const rules={
  woodland:{1:['Woodcutter tools','farm'],5:['Hunting bow','arms'],6:['Tanning frame','travel'],8:['Hunter lantern','travel'],12:['Mushroom patch','farm'],13:['Berry basket','farm'],14:['Hunting shelter','travel'],15:['Collapsed shelter','travel']},
  siege:{1:['Wrecked siege engine','arms'],8:['Siege debris','salvage'],9:['Siege salvage','salvage'],10:['Burnt beam','salvage'],11:['Extinguished brazier','salvage'],12:['Chain coil','salvage'],13:['Broken chain','salvage']}
 };
-export const scavengerRefill=360;
 const rank=(seed,id)=>Math.imul(seed^id,0x9e3779b1)>>>0;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const memo=new WeakMap();

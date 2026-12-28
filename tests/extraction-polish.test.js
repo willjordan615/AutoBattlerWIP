@@ -37,7 +37,7 @@ test('polish preserves the existing camera, tap controls, world clock and small 
  for(const id of ['stance','hostility','travel','hold','enter','moreToggle','remaining','worldZoom','mate0'])
   assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/expedition-hud\.css\?v=roster16/);
- assert.match(html,/preview\.js\?v=roster16/);
+ assert.match(html,/preview\.js\?v=wave16/);
  assert.doesNotMatch(html,/id="clock"|Time in this run/);
  const preview=read('src/expedition/preview.js');
  assert.doesNotMatch(preview,/\$\('clock'\)/);

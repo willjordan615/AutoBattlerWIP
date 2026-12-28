@@ -59,7 +59,7 @@ export function updatePressure(element,pressure,{dusk,gateView,events}){
  const title=[pressure.text,...events].join(' · ');
  if(element.title!==title)element.title=title;
 }
-export function updateLandmarks(select,world,bag,worldEvents,discovery,time){
+export function updateLandmarks(select,world,bag,worldEvents,discovery,time,claimed=0){
  const hot=sources(bag.cycle,time);
  for(const option of select.options){
   const id=Number(option.value),cache=bag.caches.get(id);
@@ -69,6 +69,8 @@ export function updateLandmarks(select,world,bag,worldEvents,discovery,time){
   const rumor=event?(event.title??encounterNames[event.kind])+' · ':'';
   if(site?.outdoor){option.textContent=rumor+site.name+' · '+(fixtureAction(site)??'scavenging');continue;}
   const status=discovery.visited.has(id)?'explored':'enterable';
-  option.textContent=rumor+(hot[0].id===id?'Primary +150 · ':hot[1].id===id?'Next +50 · ':'')+site.name+' · '+status;
+  const rank=hot.findIndex(s=>s.id===id);
+  const prize=rank<0?'':(rank?'Next ':'Primary ')+(claimed&(1<<rank)?'taken':rank?'+50':'+150')+' · ';
+  option.textContent=rumor+prize+site.name+' · '+status;
  }
 }

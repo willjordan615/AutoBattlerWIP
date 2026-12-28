@@ -2,6 +2,7 @@
 // placement. Three escalating mass-clearing waves; missing actors are never kills.
 import {distance} from '../src/simulation.js';
 import {findLargePatrol} from './extraction-spawning.js';
+import {nextWave} from '../src/expedition/loot.js';
 import {sources} from '../src/expedition/heat.js';
 import {undeadBudget} from './extraction-pressure.js';
 import {sound,startPatrol} from './extraction-presence.js';
@@ -15,7 +16,7 @@ function announce(r,c,text){
  for(const p of r.parties.values())if(!p.done&&p.team.some(u=>u.hp>0&&distance(u,c.point)<900))p.message=text;
 }
 export function ringFixture(r,cache){
- if(r.bellChallenges.has(cache.center.id)||[...r.bellChallenges.values()].filter(c=>!c.reward).length>=2)return false;
+ if(cache.bellSpent||cache.refillAt!=null||r.bellChallenges.has(cache.center.id)||[...r.bellChallenges.values()].filter(c=>!c.reward).length>=2)return false;
  const c={site:cache.center.id,point:cache.center,cache,ids:new Set(),spawned:0,killed:0,wave:0,target:bellWaves[0],next:r.clock+3,end:r.clock+challengeLife};
  r.bellChallenges.set(c.site,c);
  cache.bellPhase='calling';cache.bellRemaining=total;
@@ -25,7 +26,7 @@ function cancel(r,c){
  for(const u of r.state.units)if(u.fixtureBell===c.site)delete u.fixtureBell;
  c.cache.bellPhase=null;c.cache.bellRemaining=0;c.cache.bellReward=false;
  if(c.reward)c.cache.items=[];
- c.cache.refillAt=r.clock+240;
+ c.cache.refillAt=nextWave(r.clock);r.stock.onChange?.();
  r.bellChallenges.delete(c.site);
 }
 function addWave(r,c,cap){
@@ -58,6 +59,14 @@ function addWave(r,c,cap){
  if(recruits.length){c.cache.bellPhase='wave';sound(r,c.point,'field-bell');announce(r,c,'Bell wave '+(c.wave+1)+'/'+bellWaves.length+' · '+(c.target-c.killed)+' in this wave.');}
  c.next=r.clock+3;
 }
+// One shared reward per tower, even if the chest expires unclaimed.
+export function unlockBell(r,c,end){
+ r.bellChallenges.set(c.site,c);
+ c.reward=true;c.end=end;
+ Object.assign(c.cache,{bellSpent:true,bellPhase:'reward',bellReward:true,bellRemaining:0,refillAt:null});
+ c.cache.items=[{name:'Royal signet',kind:'relic',value:75},{name:'Amber scarab',kind:'relic',value:65},{name:'Silver astrolabe',kind:'relic',value:80}];
+ r.stock.onChange?.();
+}
 export function updateBellChallenges(r,cap=undeadBudget){
  for(const c of r.bellChallenges.values()){
   if(c.reward){
@@ -67,8 +76,7 @@ export function updateBellChallenges(r,cap=undeadBudget){
   }
   if(r.clock>=c.end||!nearby(r,c.point)||[...c.ids].some(id=>!r.state.units.some(u=>u.id===id&&u.hp>0))){announce(r,c,'Bell challenge ended · no relic chest.');cancel(r,c);continue;}
   if(c.killed===total){
-   c.reward=true;c.end=r.clock+rewardLife;c.cache.bellPhase='reward';c.cache.bellReward=true;c.cache.bellRemaining=0;c.cache.refillAt=null;
-   c.cache.items=[{name:'Royal signet',kind:'relic',value:75},{name:'Amber scarab',kind:'relic',value:65},{name:'Silver astrolabe',kind:'relic',value:80}];
+   unlockBell(r,c,r.clock+rewardLife);
    announce(r,c,'Bell challenge complete · relic chest unlocked.');continue;
   }
   if(r.clock<c.next)continue;

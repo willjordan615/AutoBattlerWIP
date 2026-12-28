@@ -27,12 +27,11 @@ export function furnish(main,room,seed){
 }
 export const containers=main=>[main,...main.side];
 export const stocked=main=>main.refillAt==null||main.side.some(c=>c.refillAt==null);
-export function refillSides(main,seed,time,heat,occupied){
+export function refillSides(main,seed,time){
  let changed=false;
  for(const c of main.side){
   if(c.refillAt==null)continue;
-  c.refillAt=Math.min(c.refillAt,c.openedAt+120*(1-.5*heat));
-  if(occupied||time<c.refillAt)continue;
+  if(time<c.refillAt)continue;
   c.cycle++;c.refillAt=null;fillSmall(c,seed);changed=true;
  }
  return changed;

@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {finishRun} from './extraction-exit.js';
-import {parentPort} from 'node:worker_threads';
+import {refreshStock,restoreStock,stockCheckpoint} from './extraction-stock.js';
+import {parentPort,workerData} from 'node:worker_threads';
 import {extractionRate,pump,observeRate} from './extraction-rate.js';
 import {rotation,lifetime,createWorld,advance,join,leave} from './extraction-world.js';
 import {snapshot} from './extraction-stream.js';
@@ -17,15 +18,25 @@ function end(key,p,reason){
  finishRun(p,reason);publish(key,p);
 }
 function depart(key,reason){end(key,run.parties.get(key),reason);leave(run,key);}
+let dirty=false;
+function flushStock(){
+ if(!dirty)return;
+ parentPort.postMessage({checkpoint:stockCheckpoint(run)});
+ dirty=false;
+}
 let rate,run,previous=Date.now(),lastSend=0,dead=[],events=[];
 function clock(now){
  const epoch=rotation(now),seconds=now/1000-epoch*lifetime;
  if(run?.epoch!==epoch){
   if(run)for(const [key,p] of run.parties)end(key,p,'rotation');
-  rate=extractionRate();run=createWorld(epoch,seconds);idleAt=0;
+  rate=extractionRate();run=createWorld(epoch,seconds);idleAt=0;dirty=false;
+  restoreStock(run,workerData?.stock);
+  run.stock.onChange=()=>{dirty=true;};
   dead=[];events=[];expires.clear();
  }
  run.clock=seconds;
+ refreshStock(run);
+ flushStock();
 }
 function send(key,full=true){
  const p=run.parties.get(key);
@@ -82,6 +93,7 @@ setInterval(()=>{
  if(playing){
   simulated=pump(rate,run.state,elapsed,dt=>{
    dead.push(...(advance(run,run.clock,dt)||[]));
+   flushStock();
    events.push(...run.state.visualEvents);
    for(const [key,p] of run.parties)publish(key,p);
   });
@@ -90,6 +102,7 @@ setInterval(()=>{
   run.state.time=run.clock;
   if(run.state.units.length||run.state.projectiles.length)advance(run,run.clock);
  }
+ flushStock();
  previous=now;
  if(now-lastSend>=125){
   for(const key of clients){
