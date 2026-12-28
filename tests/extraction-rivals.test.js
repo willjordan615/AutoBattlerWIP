@@ -1,3 +1,4 @@
+import {loaded,starter} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,advance,join,leave,lifetime} from '../server/extraction-world.js';
@@ -35,7 +36,7 @@ test('rival arrivals are staggered, hidden, seeded, and never inflate player cou
  assert.equal(rel.npc,true);assert.match(rel.id,/-AI/);
  command(a,{action:'Relation',partyId:rel.id,value:true});
  assert.ok(r.state.exploration.canAttack(a.team[0],b.team[0]));
- enter(1);manage(58);
+ loaded(b);loaded(c);enter(1);manage(58);
  assert.equal(c.directive,'Extract');assert.equal(b.directive,'Rally');
  enter(2);manage(59);
  assert.equal(b.directive,'Extract');assert.equal(snapshot(r).count,3);
@@ -56,7 +57,7 @@ test('only humans scale waves and distant rivals never call hordes or spawn alon
   peak=Math.max(peak,local.length);
  }
  assert.ok(peak>0&&peak<=3);
- command(b,{action:'Extract'},null);assert.equal(patrolCells(r).length,1);
+ loaded(b);command(b,{action:'Extract'},null);assert.equal(patrolCells(r).length,1);
  command(b,{action:'Hold'},null);
  b.team.forEach((u,i)=>Object.assign(u,{x:a.team[i].x,y:a.team[i].y+75}));
  r.clock=10;
@@ -71,7 +72,7 @@ test('occupied posts defer deployment and late worlds do not backfill',()=>{
  r.state.units=r.state.units.filter(u=>u.owner!==1);
  manage(22);assert.equal(bots(r).length,1);
  manage(lifetime-600);assert.equal(bots(r).length,1);
- manage(lifetime-480);assert.equal(bots(r)[0].directive,'Extract');
+ loaded(bots(r)[0]);manage(lifetime-480);assert.equal(bots(r)[0].directive,'Extract');
  const late=setup();late.manage(lifetime-600);assert.equal(bots(late.r).length,0);
  assert.equal(bots(r).length,1);
 });
@@ -85,7 +86,8 @@ test('satisfied crews walk out through real channels, wounded crews retreat and 
  assert.equal(a.bag.drops.length,1);assert.equal(a.bag.drops[0].value,25);
  for(const u of c.team)u.hp=1;
  manage(58);
- assert.equal(b.directive,'Extract');assert.equal(c.directive,'Extract');
+ assert.equal(b.directive,'Extract');assert.notEqual(c.directive,'Extract');
+ loaded(c);manage(58.5);assert.equal(c.directive,'Extract');
  assert.equal(b.risk.secured,0);
  for(const u of b.team)Object.assign(u,b.state.exploration.goals[u.id]);
  resolveParty(b,[]);assert.equal(b.risk.secured,0);
@@ -144,7 +146,7 @@ test('the real worker settles only the human account on rotation with rivals pre
    try{
     if(m.ready){
      worker.postMessage({key,kind:'connect'});
-     worker.postMessage({key,kind:'command',cmd:{action:'Join',goal,epoch:128}});
+     worker.postMessage({key,kind:'command',deployment:starter(128),cmd:{action:'Join',goal,epoch:128}});
      for(const step of [250,12000,45000])worker.postMessage({kind:'pulse',step});
      worker.postMessage({key,kind:'connect',step:5400000});
     }else{

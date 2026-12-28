@@ -30,9 +30,10 @@ function clock(now){
 function send(key,full=true){
  const p=run.parties.get(key);
  const data=snapshot(run,p,events,dead,full||!!p?.done);
- parentPort.postMessage({key,text:JSON.stringify(data)});
+ const posts=p?undefined:run.world.sites.filter(s=>s.kind==='start').map(s=>s.id);
+ parentPort.postMessage({key,text:JSON.stringify(data),posts});
 }
-parentPort.on('message',({key,kind,cmd})=>{
+parentPort.on('message',({key,kind,cmd,deployment})=>{
  clock(Date.now());
  if(kind==='disconnect'){
   clients.delete(key);
@@ -42,11 +43,20 @@ parentPort.on('message',({key,kind,cmd})=>{
  if(kind==='connect'){
   clients.add(key);expires.delete(key);send(key);return;
  }
+ let admitted=false;
+ if(deployment&&(!clients.has(key)||deployment.epoch!==run.epoch||run.parties.has(key))){
+  parentPort.postMessage({key,rejected:deployment.ticket});
+  if(clients.has(key))send(key);
+  return;
+ }
  if(!clients.has(key))return;
  try{
   if(cmd.epoch!==run.epoch)return send(key);
   if(cmd.action==='Join'){
-   if(!run.parties.has(key)){const p=join(run,key,cmd);p.published=0;parentPort.postMessage({key,clear:true});}
+   if(!deployment)throw Error('Choose an available squad.');
+   const p=join(run,key,cmd,null,deployment);
+   p.published=0;admitted=true;
+   parentPort.postMessage({key,clear:true,accepted:deployment.ticket});
   }else if(cmd.action==='Reset'){
    if(run.parties.get(key)?.done||!run.parties.has(key))parentPort.postMessage({key,clear:true});
    depart(key,'abandoned');
@@ -57,6 +67,7 @@ parentPort.on('message',({key,kind,cmd})=>{
   }
   if(cmd.action!=='Activity')send(key);
  }catch(error){
+  if(deployment&&!admitted)parentPort.postMessage({key,rejected:deployment.ticket});
   parentPort.postMessage({key,text:JSON.stringify({error:error.message})});
  }
 });

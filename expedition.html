@@ -158,7 +158,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=screen1">
-<link rel="stylesheet" href="./expedition-hud.css?v=polish16j"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=roster16"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -180,10 +180,17 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </div>
 <nav><button id="travel" disabled>Extract</button><button id="hold">Hold</button><button id="enter" disabled>Interact</button><button id="moreToggle" type="button" aria-haspopup="dialog">More</button></nav>
 <div class="orders" id="deployment">
+<select id="squads" aria-label="Extraction squad" disabled><option>Loading squads…</option></select>
 <select id="places" aria-label="Choose a landmark"><option value="">Choose watch post</option></select>
 </div>
 <div class="status-row"><p id="status" role="status">Preparing terrain…</p></div>
 </footer>
+<dialog id="confirmRun" aria-labelledby="deployTitle">
+<h2 id="deployTitle"></h2>
+<p id="lineup"></p>
+<p>Each squad gets one run per map. You spend it when you deploy, even if you fall or leave. Collect loot before heading to Crown Gate.</p>
+<form method="dialog"><button autofocus>Cancel</button><button type="button" id="deployNow">Deploy</button></form>
+</dialog>
 <dialog id="dial" aria-label="Party orders">
 <button data-order="Rally" data-page="0" style="--x:50%;--y:10%">Rally</button>
 <button data-order="Loot" data-page="0" style="--x:84%;--y:30%">Loot</button>
@@ -222,11 +229,11 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 </dialog>
 <dialog id="help" aria-labelledby="helpTitle">
 <h2 id="helpTitle">How to extract</h2>
-<p><strong>Deploy:</strong> Tap a watch post or choose one from the list. Occupied posts are selectable, but another party may be nearby.</p>
+<p><strong>Deploy:</strong> Pick a champion or your latest Quick Play winner, then choose a watch post. Occupied posts may have company. Each squad can deploy once per map. Before your first win, you get one starter run per map. A new winner can enter right away.</p>
 <p><strong>Travel:</strong> Slide zoom left for the tactical map. Tap either view to replace the rally destination. Slide right to follow; pinch to change zoom and use the squad buttons to change focus. The camera stays with your fighters.</p>
 <p><strong>Orders:</strong> Hold the field, drag to an order and release (or right-click and tap). Interact changes to Enter, Loot, Recover or Leave when available. The map marks your party in blue, gate in teal, hotspots in gold, explored sites with a check, and public encounters with an exclamation.</p>
 <p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival squad label to change that squad’s relation.</p>
-<p><strong>Extract:</strong> Send your fighters to Crown Gate. Clear danger if an exit is interrupted. A teal ring shows each fighter’s exit progress; a red ring means it was interrupted. Only secured loot is banked; check Loot for your haul.</p>
+<p><strong>Extract:</strong> Collect loot first. At Crown Gate, fighters wait for the first loot carrier to get through. Clear danger if an exit is interrupted. A teal ring shows each fighter’s exit progress; a red ring means it was interrupted. Only secured loot is banked; check Loot for your haul.</p>
 <form method="dialog"><button>Back to map</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
@@ -234,5 +241,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=polish16j"></script>
+<script type="module" src="./src/expedition/preview.js?v=roster16"></script>
 </body></html>

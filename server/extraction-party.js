@@ -3,7 +3,7 @@ import {fixtureUseful} from '../src/expedition/fixture-effects.js';
 import {canImprove} from '../src/expedition/cargo.js';
 import {idleChoice,remember,visibleThreats,overwhelming} from './extraction-autonomy.js';
 import {entrances} from '../src/expedition/buildings.js';
-import {casualties,exitTick,finishRun} from './extraction-exit.js';
+import {casualties,canExtract,exitTick,finishRun} from './extraction-exit.js';
 import {diplomacy,defending} from './extraction-diplomacy.js';
 import {W,H,open} from '../src/expedition/world.js';
 import {deploy} from '../src/expedition/travel.js';
@@ -64,6 +64,7 @@ function enter(p,room,automatic=false){
 export function command(p,c,activityClock=p.state.time){
  const w=p.world;
  if(p.done)return;
+ if(c.action==='Extract'&&!canExtract(p)){p.message='Collect loot before extracting.';return;}
  if(activityClock!==null)playerActivity(p,activityClock);
  if(c.action==='Activity')return;
  if(c.action==='Default'||c.action==='Relation')return diplomacy(p,c);
@@ -160,6 +161,11 @@ export function resolveParty(p,dead,clock=p.state.time){
  casualties(p,dead);
  p.team=p.team.filter(u=>u.hp>0);
  if(!p.team.length){finishRun(p,p.risk.escaped?'partial':'defeat');p.message='No fighters remain in the field.';stop(p);return;}
+ if(p.directive==='Extract'&&!canExtract(p)){
+  stop(p);directive(p,'Rally');p.autoAt=p.state.time;
+  p.message='Cargo lost. Collect loot before extracting.';
+  return;
+ }
  if(exitTick(p)){
   p.message=p.risk.escaped+' safe at Crown Gate · '+p.risk.secured+' Crowns secured.';
   if(!p.team.length){finishRun(p,p.risk.dead?'partial':'extracted');stop(p);return;}

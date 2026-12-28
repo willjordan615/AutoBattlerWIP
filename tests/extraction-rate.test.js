@@ -1,3 +1,4 @@
+import {loaded} from './extraction-fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {extractionRate,pump,observeRate} from '../server/extraction-rate.js';
@@ -53,7 +54,7 @@ test('worker saturation alone downshifts and insufficient headroom holds the low
 test('changing step size during extraction preserves five seconds and seeded outcomes',()=>{
  function run(){
   const r=createWorld(128),p=join(r,'one',{goal:r.world.sites[0].id});
-  command(p,{action:'Extract'});
+  loaded(p);command(p,{action:'Extract'});
   for(const u of p.team)Object.assign(u,p.state.exploration.goals[u.id]);
   const step=dt=>{
    r.lastSecond=Math.floor(r.state.time);

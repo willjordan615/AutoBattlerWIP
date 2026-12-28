@@ -1,6 +1,6 @@
 import {itemWeight,extractionSuggested} from './cargo.js?v=settlement1';
 import {balance} from './loot.js?v=land1';
-import {outcomeTitle} from './exit-feedback.js?v=rooms1';
+import {outcomeTitle} from './exit-feedback.js?v=roster16';
 const byId=id=>document.getElementById(id);
 export function showLoot(bag,time){
  const dialog=byId('inventory'),result=bag.result;
@@ -9,7 +9,7 @@ export function showLoot(bag,time){
  byId('bank').textContent=bag.bankTotal==null?'Bank confirmation pending':'Banked · '+bag.bankTotal+' Crowns';
  const legacy=balance();
  byId('rules').textContent=result?'Secured loot remains banked. Unsecured loot and fighters left behind are lost.':
-  'Reach Crown Gate and remain uninterrupted for 5 seconds per fighter. Nearby enemies, damage, movement or stuns reset the timer. Cancel to resume combat. Fallen fighters drop relics; recover purple markers before leaving.';
+  'Collect loot first. Each fighter needs 5 uninterrupted seconds at Crown Gate. The first group through must carry loot. Nearby enemies, damage, movement or stuns reset the timer. Cancel to resume combat. Recover fallen relics at purple markers.';
  const summary=byId('haulSummary');summary.hidden=!result;
  if(result){
   byId('securedHaul').textContent='+'+result.secured;

@@ -34,17 +34,18 @@ export function gateStatus(p){
  const risk=p.risk;
  if(p.directive!=='Extract'||p.done)return null;
  const channels=[...risk.channels.values()];
- return {escaped:risk.escaped,remaining:p.team.length,channels:channels.map(({id,progress,blocked})=>({id,progress,blocked})),
+ return {waiting:!risk.secured&&channels.some(c=>c.progress>=exitSeconds-1e-8),escaped:risk.escaped,remaining:p.team.length,channels:channels.map(({id,progress,blocked})=>({id,progress,blocked})),
   contested:channels.some(c=>c.blocked==='contested')};
 }
 function isEnemy(p,e){
  const enemy=p.roster.get(e.partyId);
  return enemy&&enemy.hostility!=='Passive'&&!e.extractionRun&&(hostile(enemy,p.runId)||defending(enemy,p.runId));
 }
+export const canExtract=p=>p.bag.value>0||p.risk.secured>0;
 export function exitTick(p){
  const {risk,state,team}=p;
  const time=state.time;
- if(p.directive!=='Extract'){risk.channels.clear();return 0;}
+ if(p.directive!=='Extract'||!canExtract(p)){risk.channels.clear();return 0;}
  const gate=deploy(p.world.sites.find(s=>s.kind==='exit').id),goals=state.exploration.goals;
  const escaped=[];
  for(const u of team){
@@ -62,6 +63,8 @@ export function exitTick(p){
   risk.channels.set(u.id,{id:u.id,x:u.x,y:u.y,hp:u.hp,damage:u.combatStats?.damageTaken??0,start,progress,blocked});
   if(progress+1e-8>=exitSeconds)escaped.push(u);
  }
+ // Keep empty-handed fighters at the gate until the first carrier gets through.
+ if(escaped.length&&!risk.secured&&!p.bag.items.some(i=>i.value>0&&escaped.some(u=>u.id===i.looterId)))return 0;
  for(const u of escaped){
   removeCargo(p,u,true);delete goals[u.id];risk.channels.delete(u.id);risk.escaped++;risk.revision++;
  }

@@ -1,3 +1,4 @@
+import {createWorld,join as deploySquad,advance} from '../server/extraction-world.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -72,6 +73,14 @@ test('a real completed Quick Play match qualifies exactly its winning human and 
    assert.equal(entries.length,i===winner?1:0);
    if(i===winner)assert.deepEqual(entries[0].squad,s.match.players[i].squad);
   }
+  const id=profiles[winner].id,entry=h.extractionEntries.list(id,128)[0];
+  const deployment=h.extractionEntries.reserve(id,128,entry.id),world=createWorld(128);
+  const party=deploySquad(world,id,{goal:world.world.sites[0].id,types:['rogue']},null,deployment);
+  assert.deepEqual(party.team.map(u=>u.chassis),s.match.players[winner].squad);
+  const carrier=party.team[0];carrier.chassis.mods.damage++;
+  assert.deepEqual(h.champions.read(id).entries[0].squad,s.match.players[winner].squad);
+  for(let i=0;i<60;i++)advance(world,i/30);
+  assert.ok(party.team.every(u=>Number.isFinite(u.hp)&&u.hp>0));
   read();read();assert.equal(h.champions.read(profiles[winner].id).entries.length,1);
  }finally{h.close();}
 });
@@ -99,4 +108,33 @@ test('full stable retains only the latest candidate, permits explicit promotion 
   assert.equal(h.champions.discard(p.id,after.entries[0].id),true);
   assert.equal(h.champions.accept(p.id,latest.id),200);assert.equal(h.champions.read(p.id).entries.length,3);
  }finally{h.close();}
+});
+
+test('Extraction spends each win once per rotation, including promoted and replacement winners',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'rr-roster-')),path=join(dir,'db.sqlite');
+ let h=openHistory(path);
+ try{
+  const guest=createGuests({key}).issue().profile,id=guest.id;h.accounts.ensureDevice(guest);
+  const list=()=>h.extractionEntries.list(id,128),take=s=>h.extractionEntries.reserve(id,128,s);
+  assert.deepEqual(list().map(s=>s.id),['starter']);
+  const refused=take('starter');h.extractionEntries.reject(id,refused);
+  assert.ok(take('starter'));h.extractionEntries.reject(id,refused);
+  assert.equal(take('starter'),null);
+  for(let i=1;i<=4;i++)assert.ok(h.champions.record(id,'win'+i,match(),0));
+  const first=list();assert.equal(first.length,4);assert.equal(first[0].label,'Latest win');
+  assert.equal(take('starter'),null);
+  for(const s of first){assert.equal(s.modules,1);assert.ok(take(s.id));assert.equal(take(s.id),null);}
+  h.close();h=openHistory(path);
+  assert.ok(list().every(s=>s.used));
+  assert.ok(h.champions.record(id,'fresh',match(),0));
+  const fresh=list().filter(s=>!s.used);
+  assert.equal(fresh.length,1);assert.equal(take(first[0].id),null);
+  assert.ok(take(fresh[0].id));
+  assert.equal(h.champions.accept(id,fresh[0].id,first[1].id),200);
+  assert.equal(take(fresh[0].id),null);assert.ok(list().every(s=>s.used));
+  assert.ok(h.extractionEntries.list(id,129).every(s=>!s.used));
+  assert.ok(h.extractionEntries.reserve(id,129,fresh[0].id));
+  for(const s of list())assert.ok(h.champions.discard(id,s.id));
+  assert.deepEqual(list(),[]);assert.equal(h.extractionEntries.reserve(id,129,'starter'),null);
+ }finally{h.close();rmSync(dir,{recursive:true,force:true});}
 });
