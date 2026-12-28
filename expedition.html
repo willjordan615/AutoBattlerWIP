@@ -149,7 +149,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 #health button[hidden]{display:none}
 #health b,#health small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.1}
 #health small{color:#e8cc92;font-size:10px}
-#health [data-activity=Fighting] small,#health [data-activity="Exit blocked"] small{color:#ffa68b}
+#health [data-activity=Fighting] small{color:#ffa68b}
 #health [data-activity=Searching] small,#health [data-activity=Extracting] small{color:#a7e9b6}
 #fieldNotice{position:absolute;z-index:1;top:var(--notice-top,120px);left:8px;max-width:min(280px,var(--notice-width,calc(100% - 16px)));display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #d5a768;border-radius:7px;background:#29190eeb;color:#ffe5ad;box-shadow:0 2px 3px #1c100abb;font:bold 13px system-ui;pointer-events:none}
 #fieldNotice[hidden],#fieldNotice i[hidden]{display:none}
@@ -234,7 +234,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <p><strong>Orders:</strong> Hold the field, drag to an order and release (or right-click and tap). Interact changes to Enter, Loot, Recover or Leave when available. The map marks your party in blue, gate in teal, hotspots in gold, explored sites with a check, and public encounters with an exclamation.</p>
 <p><strong>Tactics:</strong> Aggression changes engagement distance. Neutral retaliates against players, Passive never engages them, and Hostile attacks on sight. Tap a rival squad label to change that squad’s relation.</p>
 <p><strong>Loot</strong> refills every 10 minutes in regions clear of squads. Each hotspot prize is shared and can be taken once per shift. An empty secondary chest can refill when it becomes primary. Each bell tower awards one chest per map.</p>
-<p><strong>Extract:</strong> Collect loot first. At Crown Gate, fighters wait for the first loot carrier to get through. Clear danger if an exit is interrupted. A teal ring shows each fighter’s exit progress; a red ring means it was interrupted. Only secured loot is banked; check Loot for your haul.</p>
+<p><strong>Extract:</strong> Collect loot first. You can cancel until the first fighter reaches Crown Gate. Each fighter must survive their own 30-second countdown. The teal ring keeps filling even under attack. Empty-handed fighters wait for a loot carrier to escape. Only secured loot is banked.</p>
 <form method="dialog"><button>Back to map</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="lootTitle">
@@ -242,5 +242,5 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=wave16"></script>
+<script type="module" src="./src/expedition/preview.js?v=gate30"></script>
 </body></html>

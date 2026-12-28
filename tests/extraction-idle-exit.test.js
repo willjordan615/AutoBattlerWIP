@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorld,join} from '../server/extraction-world.js';
+import {createWorld,join,advance} from '../server/extraction-world.js';
 import {command,resolveParty} from '../server/extraction-party.js';
 import {idleExitAdvice} from '../server/extraction-idle-exit.js';
 import {snapshot} from '../server/extraction-stream.js';
@@ -85,4 +85,23 @@ test('manual rally and queued movement remain available during the grace period'
  resolveParty(p,[],103);
  assert.equal(p.order.goal,next);
  assert.equal(p.manualUntil,111);
+});
+
+test('idle carrier extracts after 30 seconds while a living undead attacker keeps hitting',()=>{
+ const {r,p,pack}=setup();pack();
+ command(p,{action:'Hold'},100);
+ r.clock=400;resolveParty(p,[],400);
+ assert.equal(p.directive,'Extract');
+ const u=p.team[0],hp=u.hp;
+ Object.assign(u,p.state.exploration.goals[u.id]);
+ const z=r.factory.live.spawnAt({x:u.x,y:u.y+70,type:'bruiser',bodyMod:'skeletal'});
+ z.id=r.nextId++;r.state.units.push(z);
+ for(let i=0;i<=900;i++){
+  // Run real combat without spawning unrelated patrols or rivals.
+  const clock=400+i/30;
+  r.lastSecond=Math.floor(clock);advance(r,clock);
+  if(i===899)assert.equal(p.risk.secured,0);
+ }
+ assert.ok(z.hp>0&&u.hp<hp&&u.hp>0);
+ assert.equal(p.done,'extracted');assert.equal(p.risk.secured,150);
 });

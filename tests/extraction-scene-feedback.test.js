@@ -5,17 +5,16 @@ import {drawExitChannels,drawGateMarker,drawInteractionCue,drawSearchCue} from '
 import {discoveries} from '../src/expedition/field-feedback.js';
 import {createFieldAudio} from '../src/expedition/field-audio.js';
 
-test('each exit channel reports only its authoritative duration and reason',()=>{
- const view=gatePresentation({escaped:1,remaining:2,channels:[{id:1,progress:3.2},{id:2,progress:3,blocked:'hit'}]});
- assert.equal(view.text,'Taking damage');assert.equal(view.escaped,1);assert.equal(view.remaining,2);
- assert.equal(view.channels[0].seconds,2);assert.equal(view.channels[0].progress,.64);
- assert.equal(view.channels[1].progress,0);assert.equal(view.channels[1].blocked,'hit');
+test('each fighter shows server progress over 30 seconds and waits for a loot carrier',()=>{
+ const view=gatePresentation({escaped:1,remaining:2,channels:[{id:1,progress:15},{id:2,progress:29.9}]});
+ assert.equal(view.text,'Exit 1s');assert.equal(view.escaped,1);assert.equal(view.remaining,2);
+ assert.equal(view.channels[0].seconds,15);assert.equal(view.channels[0].progress,.5);
+ assert.equal(view.channels[1].seconds,1);
  assert.equal(gatePresentation({remaining:2,channels:[]}).text,'To Crown Gate');
- assert.equal(gatePresentation({channels:[{id:2,progress:0,blocked:'contested'}]}).text,'Hostiles nearby');
+ assert.equal(gatePresentation({waiting:true,channels:[{id:2,progress:30}]}).text,'Waiting for carrier');
  assert.equal(gatePresentation(null),null);
 });
 test('pressure labels distinguish visible danger, pressure, audible clues and cover',()=>{
- assert.deepEqual(pressureStatus({gate:{blocked:'moved'},hostile:false}),{kind:'danger',text:'Exit blocked'});
  assert.equal(pressureStatus({hostile:true,concealed:1}).kind,'danger');
  assert.equal(pressureStatus({wave:true,dusk:true}).text,'Dusk wave');
  assert.equal(pressureStatus({heard:true}).kind,'watch');
@@ -31,9 +30,8 @@ test('announcements are edge-triggered, prioritize confirmed escapes and suppres
  assert.equal(observe(500,{hostile:true}).kind,'danger');
  assert.equal(observe(600,{hostile:false}),null);
  assert.equal(observe(700,{hostile:true}),null);
- assert.equal(observe(1500,{gate:{running:1}}).kind,'channel');
- assert.equal(observe(1900,{gate:{blocked:'hit'}}).detail,'Taking damage');
- assert.equal(observe(2000,{gate:{blocked:'hit'}}),null);
+ assert.equal(observe(1500,{gate:{running:1}}).detail,'Survive for 30 seconds');
+ assert.equal(observe(1900,{gate:{running:1}}),null);
  const bank=observe(3000,{risk:{escaped:1,secured:40},done:true});
  assert.equal(bank.kind,'banked');assert.equal(bank.title,'+40 Crowns secured');
  assert.equal(observe(3100,{risk:{escaped:1,secured:40},done:true}),null);
@@ -62,7 +60,7 @@ test('interaction highlights real doors and current local search workers only',(
 test('world cues draw only on-screen, own channel positions, and no permanent clutter',()=>{
  const calls=[],g={save(){},restore(){},setTransform(){},beginPath(){},ellipse(){calls.push('ellipse')},stroke(){},fill(){},arc(){calls.push('arc')},roundRect(){},fillRect(){},measureText(t){return {width:t.length*6}},fillText(t){calls.push(t)}};
  const rect={left:0,right:200,top:0,bottom:200},project=p=>p;
- drawExitChannels(g,{channels:[{id:1,progress:.5,seconds:3},{id:2,progress:0,blocked:'hit'},{id:3,progress:.9,seconds:1}]},[{id:1,x:50,y:50},{id:2,x:500,y:500}],project,rect,1,1);
+ drawExitChannels(g,{channels:[{id:1,progress:.9,seconds:3},{id:2,progress:0,seconds:30},{id:3,progress:.99,seconds:1}]},[{id:1,x:50,y:50},{id:2,x:500,y:500}],project,rect,1,1);
  assert.deepEqual(calls,['arc','arc','3s']);
  drawInteractionCue(g,{point:{x:300,y:300},label:'Enter',kind:'door'},project,rect,1);
  drawSearchCue(g,null,project,rect,1);

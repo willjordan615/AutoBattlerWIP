@@ -1,17 +1,14 @@
 // Server-owned observations only. Never query hidden contacts or predict results.
-export const exitDuration=5;
-const seconds=p=>Math.max(1,Math.ceil(exitDuration-Math.max(0,Math.min(exitDuration,p??0))));
-export const blockedReason=reason=>({contested:'Hostiles nearby',hit:'Taking damage',stunned:'Stunned',moved:'Moved'})[reason]??'Interrupted';
+import {exitSeconds,exitTimeLeft} from './exit-rules.js?v=gate30';
 export function gatePresentation(gate){
  if(!gate)return null;
- const channels=(gate.channels??[]).map(c=>({id:c.id,progress:c.blocked?0:Math.max(0,Math.min(1,(c.progress??0)/exitDuration)),seconds:seconds(c.progress),blocked:c.blocked??null}));
- const blocked=channels.find(c=>c.blocked==='contested')??channels.find(c=>c.blocked);
- const running=channels.filter(c=>!c.blocked);
- const text=blocked?blockedReason(blocked.blocked):running.length?'Exit '+Math.min(...running.map(c=>c.seconds))+'s':'To Crown Gate';
- return {channels,text,blocked:blocked?.blocked??null,escaped:gate.escaped??0,remaining:gate.remaining??0,running:running.length};
+ const channels=(gate.channels??[]).map(c=>({
+  id:c.id,progress:Math.max(0,Math.min(1,c.progress/exitSeconds)),seconds:exitTimeLeft(c.progress)
+ }));
+ const text=gate.waiting?'Waiting for carrier':channels.length?'Exit '+Math.min(...channels.map(c=>c.seconds))+'s':'To Crown Gate';
+ return {channels,text,escaped:gate.escaped??0,remaining:gate.remaining??0,running:channels.length};
 }
-export function pressureStatus({gate,hostile=0,wave=false,dusk=false,concealed=0,heard=false}){
- if(gate?.blocked)return {kind:'danger',text:'Exit blocked'};
+export function pressureStatus({hostile=0,wave=false,dusk=false,concealed=0,heard=false}){
  if(hostile)return {kind:'danger',text:'Threat nearby'};
  if(wave)return {kind:'wave',text:dusk?'Dusk wave':'Undead wave'};
  if(heard)return {kind:'watch',text:'Sounds nearby'};
@@ -22,10 +19,10 @@ export function pressureStatus({gate,hostile=0,wave=false,dusk=false,concealed=0
 // Announcements are edge-triggered; rejoining or a snapshot baseline is silent.
 // No replay of missed alerts, polling duplicates or hidden enemy sightings.
 export function sceneFeedback(){
- let prior=null,lastDanger=-Infinity,lastBlocked=-Infinity,lastChannel=-Infinity;
- return {clear(){prior=null;lastDanger=lastBlocked=lastChannel=-Infinity;},
+ let prior=null,lastDanger=-Infinity,lastChannel=-Infinity;
+ return {clear(){prior=null;lastDanger=lastChannel=-Infinity;},
   receive({runId,baseline,now,gate,risk={},wave,dusk,hostile,discovery,entered,done}){
-   const state={runId,escaped:risk.escaped??0,secured:risk.secured??0,blocked:gate?.blocked??null,running:!!gate?.running,wave:!!wave,dusk:!!dusk,hostile:!!hostile};
+   const state={runId,escaped:risk.escaped??0,secured:risk.secured??0,running:!!gate?.running,wave:!!wave,dusk:!!dusk,hostile:!!hostile};
    const old=prior;prior=state;
    if(baseline||!old||old.runId!==runId)return null;
    if(state.escaped>old.escaped||state.secured>old.secured){
@@ -33,15 +30,12 @@ export function sceneFeedback(){
     return {kind:'banked',title:gain?'+'+gain+' Crowns secured':n===1?'Fighter escaped':n+' fighters escaped',detail:'Safely extracted',rank:5};
    }
    if(done)return null;
-   if(state.blocked&&!old.blocked&&now-lastBlocked>=3500){
-    lastBlocked=now;return {kind:'blocked',title:'Extraction interrupted',detail:blockedReason(state.blocked),rank:4};
-   }
    if(((state.hostile&&!old.hostile)||(state.wave&&!old.wave)||(state.dusk&&!old.dusk))&&now-lastDanger>=15000){
     lastDanger=now;
     return {kind:'danger',title:state.hostile?'Hostile contact':state.wave?'Undead pressure rising':'Dusk falls',detail:state.hostile?'Stay with your squad':state.wave?'Stay alert for nearby undead':'The world is growing more dangerous',rank:3};
    }
    if(state.running&&!old.running&&now-lastChannel>=4000){
-    lastChannel=now;return {kind:'channel',title:'Extraction underway',detail:'Hold position for 5 seconds',rank:3};
+    lastChannel=now;return {kind:'channel',title:'Extraction underway',detail:'Survive for '+exitSeconds+' seconds',rank:3};
    }
    if(entered)return {kind:'place',title:entered.name,detail:'Entered',rank:1};
    if(discovery&&discovery.kind!=='start')return {kind:'place',title:discovery.name,detail:discovery.kind==='hidden'?'Hidden store discovered':'Discovered',rank:1};

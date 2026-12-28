@@ -91,7 +91,7 @@ test('satisfied crews walk out through real channels, wounded crews retreat and 
  assert.equal(b.risk.secured,0);
  for(const u of b.team)Object.assign(u,b.state.exploration.goals[u.id]);
  resolveParty(b,[]);assert.equal(b.risk.secured,0);
- r.state.time+=5;resolveParty(b,[]);
+ r.state.time+=30;resolveParty(b,[]);
  assert.equal(b.done,'extracted');assert.equal(b.risk.secured,b.rival.goal);
  manage(59);assert.ok(!r.roster.has(b.runId));assert.ok(!r.parties.has(b.rival.key));
  assert.equal(a.risk.secured,0);
