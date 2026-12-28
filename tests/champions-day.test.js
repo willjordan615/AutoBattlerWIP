@@ -112,17 +112,60 @@ test('optional scheduler is disabled by default and launches exactly one worker 
  const stop3=startChampionScheduler({status:()=>null},{config,now:()=>config.startAt,launch});stop3();assert.equal(calls,1);
 });
 
-test('weekly Champions capture is Sunday 10:00 UTC, presentation 11:00 UTC, and requires explicit opt-in',()=>{
- const config=championSchedule({CHAMPIONS_WEEKLY:'true',CHAMPIONS_ADVANCE_COUNT:'10'});
+test('weekly Champions capture is Sunday 08:00 UTC with playback from 11:00 UTC',()=>{
+ const config=championSchedule({CHAMPIONS_WEEKLY:'true',CHAMPIONS_ADVANCE_COUNT:'10',CHAMPIONS_START_AT:'',CHAMPIONS_BATCH_AT:''});
  assert.deepEqual(config,{weekly:true,advanceCount:10});
  assert.throws(()=>championSchedule({CHAMPIONS_WEEKLY:'true'}));
- const sunday=Date.parse('2026-12-13T10:00:00Z'),window=weeklyChampionWindow(sunday,10);
- assert.equal(window.batchAt,sunday);assert.equal(window.start,'2026-12-13T11:00:00.000Z');
- assert.equal(weeklyChampionWindow(Date.parse('2026-12-14T10:00:00Z'),10),null);
+ assert.throws(()=>championSchedule({CHAMPIONS_WEEKLY:'true',CHAMPIONS_ADVANCE_COUNT:'10',CHAMPIONS_START_AT:'2027-01-03T11:00:00Z'}));
+ const sunday=Date.parse('2027-01-03T08:00:00Z'),window=weeklyChampionWindow(sunday,10);
+ assert.equal(window.batchAt,sunday);assert.equal(window.start,'2027-01-03T11:00:00.000Z');
+ assert.equal(weeklyChampionWindow(Date.parse('2027-01-04T08:00:00Z'),10),null);
  assert.equal(weeklyChampionWindow(Date.parse('2027-07-04T10:00:00Z'),10).start,'2027-07-04T11:00:00.000Z');
- let calls=0;const launch=args=>{calls++;assert.equal(args[0],'2026-12-13');const c=new EventEmitter();c.kill=()=>{};return c;};
- startChampionScheduler({status:()=>null},{config,now:()=>sunday-1,launch})();
- startChampionScheduler({status:()=>null},{config,now:()=>sunday+10000,launch})();assert.equal(calls,1);
- startChampionScheduler({status:()=>null},{config,now:()=>sunday+120000,launch})();assert.equal(calls,1);
- startChampionScheduler({status:()=> 'building'},{config,now:()=>sunday+120000,launch})();assert.equal(calls,2);
+ const calls=[],launch=args=>{calls.push(args);const c=new EventEmitter();c.kill=()=>{};return c;};
+ function check(t,status=null){
+  const store={status:()=>status,pendingWeekly:()=>status==='building'?window.id:null};
+  startChampionScheduler(store,{config,now:()=>t,launch})();
+ }
+ check(sunday-1);check(sunday+10000);check(sunday+120000);check(sunday+20000,'ready');
+ assert.deepEqual(calls,[[window.id,window.start,'10','weekly']]);
+ check(window.startAt+3600000,'building');
+ check(sunday+86400000,'building');
+ assert.deepEqual(calls.slice(1),[['resume-weekly',window.id],['resume-weekly',window.id]]);
+});
+
+for(const late of [false,true])test('weekly field persists and plays in full after '+(late?'a late restart':'early completion'),()=>{
+ const dir=mkdtempSync(join(tmpdir(),'weekly-')),path=join(dir,'history.sqlite');
+ let t=Date.parse('2027-01-03T08:00:00Z'),h=openHistory(path,{now:()=>t});
+ const {id,startAt}=weeklyChampionWindow(t,1);
+ try{
+  const issuer=createGuests({key});
+  function nominate(i){
+   const p=issuer.issue().profile;
+   h.accounts.ensureDevice(p);
+   h.champions.record(p.id,'weekly-'+i,victory(['rogue','bruiser','ranged','rogue'][i]),0);
+   h.championsDay.activity(p.id);
+   assert.equal(h.championsDay.nominate(p.id,h.champions.read(p.id).entries[0].id),true);
+   return p.id;
+  }
+  for(let i=0;i<3;i++)nominate(i);
+  const day=h.championsDay,event=day.prepare(id,startAt,1,{weekly:true});
+  assert.equal(day.pendingWeekly(),id);
+  assert.equal(day.batch(id,{limit:1}).complete,false);
+  t+=600000;
+  const nextWeek=nominate(3);
+  h.close();t=startAt+(late?4500000:-60000);
+  h=openHistory(path,{now:()=>t});
+  const resumed=h.championsDay;
+  assert.equal(resumed.pendingWeekly(),id);assert.equal(resumed.view(null).active,false);
+  assert.deepEqual(resumed.batch(id),{simulated:2,complete:true,published:true});
+  assert.equal(resumed.pendingWeekly(),null);
+  if(!late){assert.equal(resumed.view(null).active,false);t=startAt;}
+  const v=resumed.view(nextWeek);
+  assert.equal(v.active,true);assert.equal(v.own,null);assert.equal(v.standings.length,3);
+  assert.ok(resumed.nomination(nextWeek));
+  assert.equal(v.playback.starts,t);assert.equal(v.playback.round.number,1);
+  assert.equal(v.ends-t,event.ends-event.starts);
+  t=v.ends-1;assert.equal(resumed.settleDue(),false);
+  t++;assert.equal(resumed.settleDue(),true);assert.equal(resumed.settleDue(),false);
+ }finally{h.close();rmSync(dir,{recursive:true,force:true});}
 });

@@ -25,24 +25,48 @@ export function championSchedule(env=process.env){
 }
 export function weeklyChampionWindow(time,advanceCount){
  const d=new Date(time);if(d.getUTCDay()!==0)return null;
- d.setUTCHours(10,0,0,0);const batchAt=d.getTime(),startAt=batchAt+3600000;
+ // Fixed UTC: 03:00 EST snapshot, earliest playback at 06:00 EST.
+ d.setUTCHours(8,0,0,0);const batchAt=d.getTime();
+ d.setUTCHours(11,0,0,0);const startAt=d.getTime();
  return {id:new Date(startAt).toISOString().slice(0,10),batchAt,startAt,start:new Date(startAt).toISOString(),advanceCount};
 }
 export function startChampionScheduler(store,{config=championSchedule(),now=Date.now,launch=launchWorker}={}){
  if(!config)return ()=>{};
- let attempted=null,child=null;
- function pump(){
-  const t=now(),event=config.weekly?weeklyChampionWindow(t,config.advanceCount):config;
-  if(!event||child||attempted===event.id||t<event.batchAt||t>=event.startAt)return;
-  const status=store.status(event.id);
-  if(status&&status!=='building'){attempted=event.id;return;}
-  // Weekly capture must not silently select a different field after an outage.
-  // A previously captured building event can resume until presentation time.
-  if(config.weekly&&!status&&t>=event.batchAt+60000){attempted=event.id;console.error('Champions weekly capture missed; event not started');return;}
-  attempted=event.id;
-  child=launch([event.id,event.start,String(event.advanceCount)]);
+ if(config.weekly)console.info('Champions weekly scheduler enabled: Sunday 08:00 UTC capture, playback from 11:00 UTC');
+ let attempted=null,child=null,retryAt=0;
+ function run(args){
+  child=launch(args);
   child.once('error',()=>console.error('Champions batch worker launch failed'));
-  child.once('exit',code=>{child=null;if(code!==0)console.error('Champions batch failed or missed its publication window; use operator recovery');});
+  child.once('close',code=>{
+   child=null;
+   if(code!==0){
+    // Retry a failed launch within the capture minute, then only a saved field.
+    const capturing=args[3]==='weekly'&&!store.pendingWeekly();
+    if(capturing)attempted=null;
+    retryAt=now()+(capturing?10000:60000);
+    console.error('Champions batch failed',args[0],code);
+   }
+  });
+ }
+ function pump(){
+  const t=now();
+  if(child||t<retryAt)return;
+  // A captured field survives restarts, including after the intended start
+  // and across midnight. Resume only unplayed series from the saved field.
+  const pending=config.weekly&&store.pendingWeekly();
+  if(pending){run(['resume-weekly',pending]);return;}
+  const event=config.weekly?weeklyChampionWindow(t,config.advanceCount):config;
+  if(!event||attempted===event.id||t<event.batchAt||(!config.weekly&&t>=event.startAt))return;
+  const status=store.status(event.id);
+  attempted=event.id;
+  if(status&&(config.weekly||status!=='building'))return;
+  // An outage must never substitute later nominations for a missed snapshot.
+  if(config.weekly&&t>=event.batchAt+60000){
+   console.error('Champions weekly capture missed; event not started',event.id);return;
+  }
+  const args=[event.id,event.start,String(event.advanceCount)];
+  if(config.weekly)args.push('weekly');
+  run(args);
  }
  const timer=setInterval(pump,10000);timer.unref();pump();
  return ()=>{clearInterval(timer);child?.kill();};
@@ -54,7 +78,7 @@ export function startChampionScheduler(store,{config=championSchedule(),now=Date
   let child=null,last=-Infinity;
   function pump(){
    const t=now(),event=config?.weekly?weeklyChampionWindow(t,config.advanceCount):config;
-   if(event&&t>=event.batchAt-3600000&&t<event.startAt){child?.kill();return;}
+   if((event&&t>=event.batchAt-3600000&&t<event.startAt)||(config?.weekly&&store.pendingWeekly())){child?.kill();return;}
    if(child||t-last<300000||store.bots.stats().ready>=AI_READY_TARGET)return;
    last=t;child=launch(['train','4']);
    child.once('error',()=>{child=null;console.error('Champion build worker launch failed');});

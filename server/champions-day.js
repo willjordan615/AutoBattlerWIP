@@ -1,7 +1,8 @@
+import {createChampionBatch} from './champions-batch.js';
 import {createHash} from 'node:crypto';
 import {createChampionRewards} from './champion-rewards.js';
 import {openChampionBots} from './champions-bots.js';
-import {CHAMPION_RULESET,roundRobin,simulateChampionSeries,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../src/champions-match.js';
+import {CHAMPION_RULESET,roundRobin,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../src/champions-match.js';
 const DAY=86400000;
 const hash=(id,index)=>createHash('sha256').update(id+':'+index).digest().readUInt32LE(0);
 export function openChampionsDay(db,{now=Date.now}={}){
@@ -48,9 +49,6 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const nextOwnQ=q('SELECT offset_ms FROM champion_series WHERE event_id=? AND offset_ms>? AND (a=? OR b=?) ORDER BY offset_ms LIMIT 1');
  let standingsCache=null,finalCache=null,externalAgentsEnabled=false;
  const lastEvent=q("SELECT * FROM champion_events WHERE status='settled' AND ends>? ORDER BY ends DESC LIMIT 1");
- const nextQ=q('SELECT * FROM champion_series WHERE event_id=? AND result IS NULL ORDER BY idx LIMIT 1');
- const setResult=q('UPDATE champion_series SET result=? WHERE event_id=? AND idx=? AND result IS NULL');
- const markReady=q("UPDATE champion_events SET status='ready' WHERE id=? AND status='building'");
  const markSettled=q("UPDATE champion_events SET status='settled' WHERE id=? AND status='ready'");
  const release=q("UPDATE champion_stable SET state='eligible' WHERE id=? AND state='entered'");
  const saveHonorEvent=q('INSERT OR IGNORE INTO champion_honor_events VALUES(?)');
@@ -68,7 +66,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
  function nomination(id){return nominee.get(id)?.entry_id||null;}
  function nominate(id,entry){return tx(()=>{if(entry===null){clear.run(id);return true;}if(!q("SELECT 1 FROM champion_stable WHERE account_id=? AND id=? AND state='eligible'").get(id,entry))return false;nominateQ.run(id,entry);return true;});}
- function prepare(id,starts,advanceCount,{fieldSize=null}={}){
+ function prepare(id,starts,advanceCount,{fieldSize=null,weekly=false}={}){
   if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(id)||!Number.isSafeInteger(starts)||starts<=now()||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>100)throw Error('Invalid event configuration');
   return tx(()=>{
    const old=getEvent.get(id);if(old){if(old.status!=='building'||old.starts!==starts||old.advance_count!==advanceCount||old.ruleset!==CHAMPION_RULESET)throw Error('Existing event configuration differs');return old;}
@@ -82,6 +80,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
    const schedule=roundRobin(field.length);
    // A smaller field can still award its configured top placements.
    insertEvent.run(id,starts,starts+schedule.durationMs,CHAMPION_RULESET,advanceCount);
+   if(weekly)markWeekly(id);
    for(const [seat,e] of field.entries()){
     if(e.bot_id!=null){
      if(!bots.enter(e.id))throw Error('Computer entry changed');
@@ -97,18 +96,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  }
  const displayName=e=>e.account_id||e.bot_id!=null?e.name:'Former champion';
  const decode=e=>({seat:e.seat,name:displayName(e),squad:JSON.parse(e.squad),outfit:e.outfit?JSON.parse(e.outfit):null});
- function batch(id,{limit=Infinity}={}){
-  const event=getEvent.get(id);if(!event||event.status!=='building'||event.ruleset!==CHAMPION_RULESET)throw Error('No compatible pending event');
-  const field=entrantsQ.all(id).map(decode);let simulated=0,s;
-  while(simulated<limit&&(s=nextQ.get(id))){
-   const result=simulateChampionSeries([field[s.a],field[s.b]],hash(id,s.idx));
-   setResult.run(JSON.stringify(result),id,s.idx);simulated++;
-  }
-  const complete=!nextQ.get(id);
-  // Fail closed if the precompute missed its planned publication time.
-  if(complete&&now()<event.starts)markReady.run(id);
-  return {simulated,complete,published:complete&&getEvent.get(id).status==='ready'};
- }
+ const {batch,markWeekly,pendingWeekly}=createChampionBatch({db,q,now,hash,getEvent,entrantsQ,decode});
  function ranked(field,series,elapsed){
   const rows=field.map(e=>({seat:e.seat,name:displayName(e),played:0,wins:0,roundWins:0,roundLosses:0}));
   for(const s of series){
@@ -186,5 +174,5 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function accountHonors(id){const latest=accountLastHonor.get(id);if(!latest)return null;const totals={gold:0,silver:0,bronze:0,participant:0};for(const {tier,n} of accountHonorCounts.all(id))totals[['','gold','silver','bronze','participant'][tier]]=n;return {latest:{...latest},totals,records:accountHonorRecords.all(id).map(r=>({...r}))};}
  function latestContestPlacement(id){return latestContestHonor.get(id)?.placement||null;}
  backfillBadges();
- return {setExternalAgentsEnabled:v=>{externalAgentsEnabled=v===true;},accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
+ return {setExternalAgentsEnabled:v=>{externalAgentsEnabled=v===true;},accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,pendingWeekly,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
 }
