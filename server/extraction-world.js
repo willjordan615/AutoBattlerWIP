@@ -26,6 +26,7 @@ import {createClues,updateClues} from "./extraction-clues.js";
 import {createEvents,idleEvents,updateEvents,eventGoals,eventDeaths} from "./extraction-events.js";
 
 export const lifetime=90*60;
+const playerSquadLimit=16;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
 export const mapSeed=epoch=>Math.imul(epoch,0x9e3779b1)>>>0;
 export function createWorld(epoch,clock=0){
@@ -51,7 +52,15 @@ export function join(r,key,c,rival=null,deployment=null){
  const site=r.world.sites.find(s=>s.kind==='start'&&s.id===c.goal);
  if(!site)throw Error('Choose a blue watch post.');
  const taken=new Set([1]); // Undead
- for(const p of r.parties.values())if(!p.done)taken.add(p.owner);
+ // Admission is serialized here. Disconnected squads still play during reconnect grace.
+ let players=0;
+ for(const p of r.parties.values()){
+  if(p.done)continue;
+  taken.add(p.owner);
+  if(!p.rival)players++;
+ }
+ if(!rival&&players>=playerSquadLimit)
+  throw Error('Map full ('+playerSquadLimit+' squads). Try again soon. Your entry is safe.');
  let owner=0;
  while(taken.has(owner))owner++;
  const pos=deploy(site.id);
