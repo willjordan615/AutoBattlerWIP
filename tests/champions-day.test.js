@@ -126,11 +126,14 @@ test('weekly Champions capture is Sunday 08:00 UTC with playback from 11:00 UTC'
   const store={status:()=>status,pendingWeekly:()=>status==='building'?window.id:null};
   startChampionScheduler(store,{config,now:()=>t,launch})();
  }
- check(sunday-1);check(sunday+10000);check(sunday+120000);check(sunday+20000,'ready');
+ check(sunday-1);check(sunday+10000);check(sunday+20000,'ready');
  assert.deepEqual(calls,[[window.id,window.start,'10','weekly']]);
+ // A restart can launch a missed capture using the same timestamped cutoff.
+ check(window.startAt+3600000);
+ assert.deepEqual(calls[1],calls[0]);
  check(window.startAt+3600000,'building');
  check(sunday+86400000,'building');
- assert.deepEqual(calls.slice(1),[['resume-weekly',window.id],['resume-weekly',window.id]]);
+ assert.deepEqual(calls.slice(2),[['resume-weekly',window.id],['resume-weekly',window.id]]);
 });
 
 for(const late of [false,true])test('weekly field persists and plays in full after '+(late?'a late restart':'early completion'),()=>{
@@ -168,4 +171,54 @@ for(const late of [false,true])test('weekly field persists and plays in full aft
   t=v.ends-1;assert.equal(resumed.settleDue(),false);
   t++;assert.equal(resumed.settleDue(),true);assert.equal(resumed.settleDue(),false);
  }finally{h.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('weekly skips even a stocked AI field and retains a late nomination across restart',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'champ-skip-')),path=join(dir,'history.sqlite');
+ let t=Date.parse('2027-01-03T08:00:00Z'),h=openHistory(path,{now:()=>t});
+ const w=weeklyChampionWindow(t,3),weekly={weekly:true};
+ try{
+  const day=h.championsDay;
+  for(let i=0;i<2;i++)day.bots.trainOne();
+  assert.equal(day.prepare(w.id,w.startAt,3,weekly),null);
+  assert.equal(day.status(w.id),null);assert.equal(day.bots.stats().ready,2);
+  t+=1;
+  const p=createGuests({key}).issue().profile;h.accounts.ensureDevice(p);
+  h.champions.record(p.id,'late',victory('rogue'),0);
+  const entry=h.champions.read(p.id).entries[0].id;
+  assert.ok(day.nominate(p.id,entry));
+  h.close();t=w.startAt+3600000;h=openHistory(path,{now:()=>t});
+  assert.equal(h.championsDay.prepare(w.id,w.startAt,3,weekly),null);
+  assert.equal(h.championsDay.nomination(p.id),entry);
+  t=w.batchAt+7*86400000;
+  const next=weeklyChampionWindow(t,3);
+  const e=h.championsDay.prepare(next.id,next.startAt,3,weekly);
+  assert.equal(e.ends-e.starts,roundRobin(3).durationMs);
+  assert.equal(h.champions.read(p.id).entries[0].state,'entered');
+  assert.equal(h.championsDay.nomination(p.id),null);
+ }finally{h.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('one nomination runs without recent activity or ready bots, even on late startup',()=>{
+ let t=Date.parse('2027-01-03T07:59:59Z');
+ const h=openHistory(':memory:',{now:()=>t}),w=weeklyChampionWindow(t,3);
+ try{
+  const p=createGuests({key}).issue().profile,day=h.championsDay;
+  h.accounts.ensureDevice(p);h.champions.record(p.id,'one',victory('bruiser'),0);
+  const entry=h.champions.read(p.id).entries[0].id;
+  assert.ok(day.nominate(p.id,entry));assert.equal(day.bots.stats().ready,0);
+  t=w.startAt+600000;
+  const e=day.prepare(w.id,w.startAt,3,{weekly:true});
+  assert.equal(e.ends-e.starts,SERIES_SLOT_MS);
+  assert.equal(day.batch(w.id).published,true);
+  const live=day.view(p.id);
+  assert.equal(live.own,0);assert.equal(live.standings.length,2);
+  t=live.ends;assert.ok(day.settleDue());
+  assert.equal(day.rewards(p.id).length,1);
+  assert.ok(day.nominate(p.id,entry));
+  t=w.batchAt+7*86400000;
+  const next=weeklyChampionWindow(t,3);
+  assert.ok(day.prepare(next.id,next.startAt,3,{weekly:true}));
+  assert.equal(day.rewards(p.id)[0].locked,true);
+ }finally{h.close();}
 });

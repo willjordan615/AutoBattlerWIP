@@ -21,11 +21,17 @@ try{
    eventId=start;
   }else{
    if(!start?.endsWith('Z'))throw Error('Specify UTC start ending in Z');
-   day.prepare(id,Date.parse(start),Number(advance),{fieldSize:100,weekly:mode==='weekly'});
-   console.log(JSON.stringify({event:id,captured:true,start}));
+   const event=day.prepare(id,Date.parse(start),Number(advance),{fieldSize:100,weekly:mode==='weekly'});
+   if(event)console.log(JSON.stringify({event:id,captured:true,start}));
+   else{
+    eventId=null;
+    console.log(JSON.stringify({event:id,skipped:'No nominations at cutoff'}));
+   }
   }
-  const t=performance.now(),result=day.batch(eventId);
-  console.log(JSON.stringify({event:eventId,...result,elapsedMs:Math.round(performance.now()-t)}));
-  if(!result.published)process.exitCode=1;
+  if(eventId){
+   const t=performance.now(),result=day.batch(eventId);
+   console.log(JSON.stringify({event:eventId,...result,elapsedMs:Math.round(performance.now()-t)}));
+   if(!result.published)process.exitCode=1;
+  }
  }
 }finally{history.close();}

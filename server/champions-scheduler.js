@@ -1,5 +1,7 @@
 // Opt-in weekly Sunday Arena Day or explicit one-off. No hidden registration.
 // Batch runs in a separate process, not in the Quick Play simulation loop.
+import {weeklyChampionWindow} from './champions-nominations.js';
+export {weeklyChampionWindow};
 import {spawn} from 'node:child_process';
 import {setPriority} from 'node:os';
 import {AI_READY_TARGET} from './champions-bots.js';
@@ -23,13 +25,6 @@ export function championSchedule(env=process.env){
  if(!batch?.endsWith('Z')||!start?.endsWith('Z')||!Number.isSafeInteger(batchAt)||!Number.isSafeInteger(startAt)||batchAt>=startAt||!Number.isInteger(advanceCount)||advanceCount<1||advanceCount>99)throw Error('Invalid Champions Day UTC batch/start/advance configuration');
  return {id:new Date(startAt).toISOString().slice(0,10),batchAt,startAt,advanceCount,start};
 }
-export function weeklyChampionWindow(time,advanceCount){
- const d=new Date(time);if(d.getUTCDay()!==0)return null;
- // Fixed UTC: 03:00 EST snapshot, earliest playback at 06:00 EST.
- d.setUTCHours(8,0,0,0);const batchAt=d.getTime();
- d.setUTCHours(11,0,0,0);const startAt=d.getTime();
- return {id:new Date(startAt).toISOString().slice(0,10),batchAt,startAt,start:new Date(startAt).toISOString(),advanceCount};
-}
 export function startChampionScheduler(store,{config=championSchedule(),now=Date.now,launch=launchWorker}={}){
  if(!config)return ()=>{};
  if(config.weekly)console.info('Champions weekly scheduler enabled: Sunday 08:00 UTC capture, playback from 11:00 UTC');
@@ -40,10 +35,9 @@ export function startChampionScheduler(store,{config=championSchedule(),now=Date
   child.once('close',code=>{
    child=null;
    if(code!==0){
-    // Retry a failed launch within the capture minute, then only a saved field.
-    const capturing=args[3]==='weekly'&&!store.pendingWeekly();
-    if(capturing)attempted=null;
-    retryAt=now()+(capturing?10000:60000);
+    // Failed captures can retry with the original nomination cutoff.
+    if(args[3]==='weekly')attempted=null;
+    retryAt=now()+60000;
     console.error('Champions batch failed',args[0],code);
    }
   });
@@ -60,10 +54,6 @@ export function startChampionScheduler(store,{config=championSchedule(),now=Date
   const status=store.status(event.id);
   attempted=event.id;
   if(status&&(config.weekly||status!=='building'))return;
-  // An outage must never substitute later nominations for a missed snapshot.
-  if(config.weekly&&t>=event.batchAt+60000){
-   console.error('Champions weekly capture missed; event not started',event.id);return;
-  }
   const args=[event.id,event.start,String(event.advanceCount)];
   if(config.weekly)args.push('weekly');
   run(args);
