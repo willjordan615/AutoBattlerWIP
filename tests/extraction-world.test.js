@@ -6,6 +6,7 @@ import {snapshot} from '../server/extraction-stream.js';
 import {command} from '../server/extraction-party.js';
 import {applySnapshot} from '../src/expedition/shared.js';
 import {pack} from '../src/expedition/loot.js';
+import {finishRun} from '../server/extraction-exit.js';
 
 function setup(){
  const r=createWorld(128,0);
@@ -14,6 +15,25 @@ function setup(){
  const b=join(r,'two',{goal:starts[1].id});
  return {r,a,b};
 }
+test('16 active player squads share the map across posts, excluding rivals and completed runs',()=>{
+ const r=createWorld(128),posts=r.world.sites.filter(s=>s.kind==='start');
+ const enter=i=>join(r,'p'+i,{goal:posts[i%posts.length].id});
+ join(r,'rival',{goal:posts[0].id},{key:'rival'});
+ const first=enter(0);
+ for(let i=1;i<16;i++)enter(i);
+ const next=r.nextId;
+ assert.equal(enter(0),first);
+ assert.throws(()=>enter(16),/Map full/);
+ assert.equal(r.nextId,next);
+ assert.ok(!r.parties.has('p16'));
+ assert.equal(snapshot(r).count,16);
+ finishRun(first,'eliminated');
+ assert.equal(enter(16).owner,first.owner);
+ assert.throws(()=>enter(17),/Map full/);
+ leave(r,'p1');
+ assert.ok(enter(17));
+ assert.equal(snapshot(r).count,16);
+});
 test('hour and a half boundary, quiet periods and distinct squad counts',()=>{
  assert.equal(lifetime,5400);
  assert.equal(rotation(5399999),0);assert.equal(rotation(5400000),1);
