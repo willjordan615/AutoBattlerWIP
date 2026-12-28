@@ -35,3 +35,34 @@ test('two frames of fading tracks reuse one raster with no retained mark history
   assert.equal(alpha[47],alpha[0]/4);
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });
+
+for(const [kind,radii] of [['scavenge',[.8,.42]],['fixture',[1.15,.65]]]){
+ test('follow view draws '+kind+' markers with the real Canvas ellipse signature, including depleted stock',async()=>{
+  const {renderCountry}=await import('../src/expedition/countryside.js');
+  const {scale}=await import('../src/expedition/travel.js');
+  const calls=[];
+  const g=new Proxy({},{
+   get(target,key){
+    if(key in target)return target[key];
+    if(key==='ellipse')return (...args)=>{
+     assert.ok(args.length>=7,'CanvasRenderingContext2D.ellipse requires seven arguments');
+     assert.ok(args.slice(0,7).every(Number.isFinite));
+     calls.push({args,fill:target.fillStyle});
+    };
+    return ()=>{};
+   }
+  });
+  const view={left:0,top:0,z:5,width:500,height:500};
+  const center={id:1,x:30*scale,y:40*scale},source={x:32*scale,y:42*scale};
+  const cache={center,source,[kind]:true,refillAt:null};
+  const country={base:{},density:1,scenery:[],roofs:[],stashes:[cache]};
+  for(const refillAt of [null,60]){
+   cache.refillAt=refillAt;
+   renderCountry(g,view,country,{},[],null,null);
+  }
+  const p=kind==='scavenge'?source:center;
+  assert.deepEqual(calls.map(c=>c.args),Array(2).fill([p.x/scale,p.y/scale,...radii,0,0,Math.PI*2]));
+  assert.equal(calls[0].fill,'#e5c989');
+  assert.equal(calls[1].fill,kind==='scavenge'?'#81776480':'#817764');
+ });
+}

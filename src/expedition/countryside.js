@@ -105,11 +105,11 @@ export function renderCountry(g,view,country,art,actors,room,goal,waterTime=null
     // available stock; the muted mark after searching avoids a phantom chest.
     const x=cache.source.x/scale,y=cache.source.y/scale;
     g.fillStyle=cache.refillAt!=null?'#81776480':'#e5c989';
-    g.beginPath();g.ellipse(x,y,.8,.42,0,7);g.fill();
+    g.beginPath();g.ellipse(x,y,.8,.42,0,0,Math.PI*2);g.fill();
    }else if(cache.fixture&&!cache.bellReward){
     const x=cache.center.x/scale,y=cache.center.y/scale;
     g.fillStyle=cache.refillAt!=null?'#817764':'#e5c989';g.strokeStyle='#483728';g.lineWidth=.25;
-    g.beginPath();g.ellipse(x,y,1.15,.65,0,7);g.fill();g.stroke();
+    g.beginPath();g.ellipse(x,y,1.15,.65,0,0,Math.PI*2);g.fill();g.stroke();
    }else drawContainers(g,cache,country.time,drawChest);
   }
  }
