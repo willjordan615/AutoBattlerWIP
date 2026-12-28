@@ -25,14 +25,18 @@ test('two seeded sources rotate through every room and add treasure only once pe
   }
  }
 });
-test('heat accelerates vacant refills and keeps occupied rooms empty',()=>{
+test('hot and cold rooms refill only on a vacant wave, never on departure',()=>{
  const w=generateWorld(617),bag=pack(w),active=sources(bag.cycle,60);
  const hot=active[0],cold=bag.cycle.find(p=>heatAt(active,p)===0);
- for(const p of [hot,cold])Object.assign(bag.caches.get(p.id),{items:[],openedAt:0,refillAt:120});
- assert.deepEqual(restock(bag,w,60,hot.id),[]);
- assert.deepEqual(restock(bag,w,61).map(r=>r.id),[hot.id]);
- assert.equal(bag.caches.get(cold.id).refillAt,120);
- assert.equal(bag.caches.get(hot.id).items.at(-1).kind,'treasure');
+ for(const p of [hot,cold])Object.assign(bag.caches.get(p.id),{items:[],refillAt:shiftSeconds});
+ for(const t of [60,61,120,599.99])assert.deepEqual(restock(bag,w,t),[]);
+ assert.deepEqual(restock(bag,w,600,hot.id).map(r=>r.id),[cold.id]);
+ assert.equal(bag.caches.get(cold.id).refillAt,null);
+ assert.deepEqual(restock(bag,w,601),[]);
+ assert.deepEqual(bag.caches.get(hot.id).items,[]);
+ assert.deepEqual(restock(bag,w,1200).map(r=>r.id),[hot.id]);
+ assert.ok(bag.caches.get(hot.id).items.length);
+ assert.ok(!bag.caches.get(hot.id).items.some(i=>i.kind==='treasure'));
 });
 test('hot patrols are larger and more frequent while staying outside vision',()=>{
  const w=generateWorld(617),arena=landscape(w),cycle=heatCycle(w);
@@ -75,11 +79,13 @@ test('ten-minute shifts promote the gold room over two hours without changing co
   assert.equal(carried.value,50);
  }
 });
-test('gold chest refill takes 90 seconds',()=>{
- const w=generateWorld(617),bag=pack(w),gold=bag.cycle[1];
- Object.assign(bag.caches.get(gold.id),{items:[],openedAt:0,refillAt:120});
- assert.deepEqual(restock(bag,w,89.99),[]);
- assert.equal(restock(bag,w,90)[0].id,gold.id);
- assert.equal(bag.caches.get(gold.id).items.at(-1).value,50);
+test('a claimed gold chest waits until promotion for its one primary prize',()=>{
+ const w=generateWorld(617),bag=pack(w),gold=bag.cycle[1],cache=bag.caches.get(gold.id);
+ Object.assign(cache,{items:[],refillAt:shiftSeconds});
+ for(const t of [89.99,90,599.99])assert.deepEqual(restock(bag,w,t),[]);
+ assert.deepEqual(cache.items,[]);
+ assert.deepEqual(restock(bag,w,600).map(r=>r.id),[gold.id]);
+ assert.deepEqual(cache.items.filter(i=>i.kind==='treasure').map(i=>i.value),[150]);
+ assert.deepEqual(restock(bag,w,690),[]);
+ assert.equal(cache.cycle,1);
 });
-

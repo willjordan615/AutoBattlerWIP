@@ -78,26 +78,27 @@ test('legacy device balance remains readable but unavailable storage is explicit
  assert.equal(balance({getItem:()=>-10}),0);
  assert.equal(balance({getItem(){throw Error();}}),null);
 });
-test('chests remain open until vacant and due, then restock once per visit',()=>{
+test('chests stay empty through occupied waves and refill once per clear wave',()=>{
  const room=w.rooms[0],b=setup(room),bag=pack(w);
  const cache=bag.caches.get(room.id),{x,y}=cache.center;
  Object.assign(b.team[0],{x,y});
  collect(bag,b,room);b.state.time=3;
  const first=collect(bag,b,room);
  assert.equal(cache.items.length,0);
- assert.equal(cache.refillAt,123);
- assert.deepEqual(restock(bag,w,62.99),[]);
- assert.deepEqual(restock(bag,w,130,room.id),[]);
- b.state.time=130;assert.equal(collect(bag,b,room),undefined);
+ assert.equal(cache.refillAt,600);
+ assert.deepEqual(restock(bag,w,599.99),[]);
+ assert.deepEqual(restock(bag,w,600,room.id),[]);
+ b.state.time=601;assert.equal(collect(bag,b,room),undefined);
  assert.equal(bag.search,null);
- assert.deepEqual(restock(bag,w,131),[room]);
- assert.deepEqual(restock(bag,w,500),[]);
+ assert.deepEqual(restock(bag,w,601),[]);
+ assert.deepEqual(restock(bag,w,1200),[room]);
+ assert.deepEqual(restock(bag,w,1201),[]);
  assert.equal(cache.cycle,1);
  assert.notEqual(cache.items[0],first[0]);
- b.state.time=501;collect(bag,b,room);
- b.state.time=504;const second=collect(bag,b,room);
+ b.state.time=1201;collect(bag,b,room);
+ b.state.time=1204;const second=collect(bag,b,room);
  assert.equal(bag.value,[...first,...second].reduce((v,i)=>v+i.value,0));
- assert.deepEqual(restock(bag,w,624),[room]);
+ assert.deepEqual(restock(bag,w,1800),[room]);
  assert.equal(cache.cycle,2);
 });
 
