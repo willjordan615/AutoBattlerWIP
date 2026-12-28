@@ -8,7 +8,7 @@ import {command} from './extraction-party.js';
 
 const clients=new Set(),expires=new Map(),boot=randomUUID();
 function publish(key,p){
- if(p.published===p.risk.revision)return;
+ if(p.rival||p.published===p.risk.revision)return;
  p.published=p.risk.revision;
  parentPort.postMessage({key,award:{receipt:boot+'/'+p.runId,secured:p.risk.secured,result:p.result}});
 }
@@ -67,7 +67,7 @@ setInterval(()=>{
  if(!clients.size&&!expires.size){previous=now;return;}
  clock(now);
  for(const [key,end] of expires)if(now>=end){depart(key,'disconnect');expires.delete(key);}
- const playing=[...run.parties.values()].some(p=>!p.done);
+ const playing=[...run.parties.values()].some(p=>!p.done&&!p.rival);
  if(playing){
   simulated=pump(rate,run.state,elapsed,dt=>{
    dead.push(...(advance(run,run.clock,dt)||[]));

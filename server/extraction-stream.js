@@ -44,7 +44,7 @@ export function snapshot(r,p,events=[],dead=[],inventory=true){
  for(const u of units){
   if(!u.partyId||u.owner===owner||known.has(u.partyId))continue;
   known.add(u.partyId);
-  relations.push({id:u.partyId,type:u.type,hostile:hostile(p,u.partyId),
+  relations.push({id:u.partyId,...(r.roster.get(u.partyId)?.rival?{npc:true}:{}),type:u.type,hostile:hostile(p,u.partyId),
    override:p.overrides.has(u.partyId),alert:defending(p,u.partyId)});
  }
  // Show only coarse carried wealth on currently visible contacts.

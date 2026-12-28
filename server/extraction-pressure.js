@@ -13,6 +13,7 @@ export const chunkOf=u=>Math.floor(u.x/1600)+Math.ceil(W/4)*Math.floor(u.y/1600)
 export function occupancy(parties){
  const cells=new Map();
  for(const p of parties){
+  if(p.rival)continue;
   const alive=p.team.filter(u=>u.hp>0);
   if(!alive.length||p.done)continue;
   const anchor=alive[Math.floor(alive.length/2)],key=chunkOf(anchor);
@@ -40,6 +41,19 @@ export function wanderingPlan(n,clock,seed,key,free,nearby){
  if(large)return {size:Math.min(20,free),cap:20,interval:45,large:true};
  return {size:Math.min(3,Math.max(1,n+1)),cap:Math.min(8,Math.max(3,2*n+1)),interval:9,large:false};
 }
+// Only people set wave intensity and quiet windows. A distant AI crew can
+// encounter a few locals, but never generate hordes or waves on its exit path.
+export function patrolCells(run){
+ const cells=occupancy(run.parties.values());
+ const humans=[...cells.values()].flat();
+ for(const p of run.parties.values()){
+  if(!p.rival||p.done||p.directive==='Extract'||!p.team.length)continue;
+  const anchor=p.team[Math.floor(p.team.length/2)],key=chunkOf(anchor);
+  if(cells.has(key)||humans.some(h=>distance(h,anchor)<3200))continue;
+  cells.set(key,[anchor]);
+ }
+ return [...cells];
+}
 export function patrols(run){
  const {state,random,factory,clock,cooldown}=run;
  const heroes=state.units.filter(u=>u.owner!==1&&u.hp>0);
@@ -50,10 +64,10 @@ export function patrols(run){
   if(u.owner!==1||u.eventKind&&u.chassis.aiPolicy!=='shambler')return true;
   if(u.eventKind){zombies.push(u);return true;}
   if(u.fixtureBell==null&&!u.attack&&u.focus==null&&!heroes.some(h=>distance(u,h)<2100)){delete paths[u.id];return false;}
-  zombies.push(u);choosePatrol(run,u,heroes);return true;
+  choosePatrol(run,u,heroes,zombies);zombies.push(u);return true;
  });
  const hot=sources(run.stock.cycle,clock);
- const cells=[...occupancy(run.parties.values())];
+ const cells=patrolCells(run);
  // Rotate admission priority to avoid starving the same region at the shared undead budget.
  const first=cells.length?Math.floor(clock)%cells.length:0;
  for(let i=0;i<cells.length;i++){
@@ -65,10 +79,14 @@ export function patrols(run){
   // Existing patrols are never evicted; other regions can use spare slots.
   const reserved=[...(run.bellChallenges?.values()??[])].reduce((n,c)=>n+(c.reward?0:Math.max(0,c.target-c.spawned)),0);
   const free=Math.max(0,undeadBudget-zombies.length-reserved);
-  const ambient=wanderingPlan(group.length,clock,run.seed,key,Math.max(0,free-2*(cells.length-1)),nearby);
-  const wavePlan=wave(group.length,clock,heatAt(hot,anchor));
+  const remote=!!run.roster?.get(anchor.partyId)?.rival;
+  const ambient=wanderingPlan(group.length,clock,run.seed,key,remote?0:Math.max(0,free-2*(cells.length-1)),nearby);
+  const wavePlan=!remote&&wave(group.length,clock,heatAt(hot,anchor));
   const settlement=nearbySettlement(run,anchor);
-  let w=ambient.large?ambient:settlement?settlementPlan(group.length,clock):wavePlan??ambient;
+  let w=wavePlan??ambient;
+  if(remote)w={...ambient,settlement:!!settlement};
+  else if(ambient.large)w=ambient;
+  else if(settlement)w=settlementPlan(group.length,clock);
   if(wavePlan&&!w.large&&environmentPressure(run,anchor))w={...w,size:Math.min(6,w.size+2),cap:Math.min(24,w.cap+3)};
   if(group.every(u=>u.nextPack>clock))continue;
   const count=Math.min(w.size,w.cap-nearby,free,w.settlement?Math.max(0,free-2*(cells.length-1)):free);
