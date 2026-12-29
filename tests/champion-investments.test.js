@@ -17,6 +17,7 @@ import {createMenuEncounter} from '../src/browser/menu-encounter.js';
 
 const card=key=>catalog.find(c=>c.key===key);
 function pick(squad,key,slot=0,utility=0){
+ assert.ok(card(key),'Unknown test card '+key);
  const item={...card(key),uid:'pick'};
  assign({phase:'draft',players:[{hp:100,squad,stableDraft:true}],
   draft:{pool:[item],picks:[],order:[0],turn:0}},0,'pick',slot,utility);
@@ -29,7 +30,7 @@ function fixture(t,appOwnsHistory=false){
  const a=guests.issue(),b=guests.issue(),id=a.profile.id;
  h.accounts.ensureDevice(a.profile);h.accounts.ensureDevice(b.profile);
  const squad=['bruiser','ranged','rogue'].map(makeChassis);
- for(let i=0;i<8;i++)pick(squad,'damage');
+ for(let i=0;i<8;i++)pick(squad,'piercing');
  const match={phase:'finished',players:[{hp:5,squad},{hp:0},{hp:0},{hp:0}],
   history:[{ranking:[0,1,2,3],remaining:[5,0,0,0],combatReport:[]}]};
  assert.ok(h.champions.record(id,'first',match,0));
@@ -40,7 +41,7 @@ test('only currently active stacks, morphology and recruits determine the price'
  assert.deepEqual([8,10,12,14,16,18,20,24,30].map(drawCost),[32,40,57,69,80,89,97,109,125].map(n=>n*1000));
  const s=[makeChassis('rogue')];
  assert.equal(activePicks(s),0);assert.ok(drawCost(0)>0);
- for(const key of ['dash','dash','dodge','growth','shrink','damage','damage','bruiser'])pick(s,key);
+ for(const key of ['dash','dash','dodge','growth','shrink','piercing','piercing','bruiser'])pick(s,key);
  assert.equal(activePicks(s),7);
  pick(s,'hook',0,1);assert.equal(activePicks(s),7);
  pick(s,'intercept',0,0);assert.equal(activePicks(s),6);
@@ -125,4 +126,28 @@ test('the stable API rejects forged prices and concurrent duplicate purchases',a
   const [status,next]=await request({eventId:r.eventId,entryId:entry.id,module:o.key,slot,passiveSlot});
   assert.equal(status,200);assert.equal(next.crowns,40000);assert.deepEqual(next.rewards,[]);
  }finally{await new Promise(resolve=>server.close(resolve));}
+});
+test('a paid fourth fighter can equip a replacement without increasing the price or reusing a quote',t=>{
+ const f=fixture(t),{id,entry}=f,e=entry.id;
+ f.h.extractionBank.record(id,'loot',500000,{});
+ const db=new DatabaseSync(f.file);
+ t.after(()=>db.close());
+ const current=()=>f.h.champions.read(id).entries[0];
+ function buyAndPick(key,slot){
+  const {draftRevision,drawCost}=current();
+  assert.ok(f.h.championsDay.buyDraw(id,e,draftRevision,drawCost));
+  const [{eventId}]=f.h.championsDay.rewards(id);
+  // Make the selected board reproducible without changing production randomness.
+  db.prepare('UPDATE champion_rewards SET offers=? WHERE entry_id=? AND event_id=?')
+   .run(JSON.stringify([key,'piercing','range','burning']),e,eventId);
+  assert.ok(f.h.championsDay.claim(id,eventId,e,key,slot,0));
+  assert.equal(f.h.championsDay.buyDraw(id,e,draftRevision,drawCost),false);
+ }
+ buyAndPick('rogue',0);
+ assert.equal(current().squad.length,4);
+ buyAndPick('dash',3);buyAndPick('dodge',3);
+ const quote=current().drawCost;
+ buyAndPick('hook',3);
+ assert.deepEqual(current().squad[3].passives,['hook','dodge']);
+ assert.equal(current().drawCost,quote);
 });

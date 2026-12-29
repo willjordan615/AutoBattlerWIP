@@ -21,7 +21,8 @@ export function renderStableDraft({row,el,current,reward,fighter,chosen,showDeta
  // No opponent turn, timer or skip on a permanent, resumable pick.
  renderDraftView({view:'draft',match:{draft,players:[player],round:1},localSeat:0,
   status:el('span',''),phase:el('span',''),info:el('span',''),COLORS:['currentColor'],
-  root:grid,button,choose:card=>choose(card.key),chosen,showDetails,selection,
+  root:grid,button,choose:card=>choose(card.key,card.kind==='unit'?null:reward.offers.find(o=>o.key===card.key).targets),
+  chosen,showDetails,selection,
   advance:el('button',''),skip:el('button',''),prefix:'stable-',
   recruitCopy:{
    summary:'Adds a fighter and lowers base HP and damage for everyone.',
