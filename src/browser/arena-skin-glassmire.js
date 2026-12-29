@@ -172,25 +172,15 @@ export default {
     "surface": "sandstone",
     "tileWidth": 64,
     "top": "obstacle-jade-square",
-    "topCrop": [
-      0,
-      0,
-      1,
-      0.82
-    ],
+    "topCrop": [0, 0, 1, 1],
     "insets": {
       "stone": "face-pillar-stone",
       "lotus": "face-pillar-lotus"
     },
-    "insetCrop": [
-      0.18,
-      0.22,
-      0.64,
-      0.6
-    ],
+    "insetCrop": [0, 0, 1, 1],
     "trim": "face-pillar-block",
     "color": "#655437",
-    "stroke": "#615136",
+    "stroke": "#23312e",
     "shade": "34,28,15"
   },
   "placements": [

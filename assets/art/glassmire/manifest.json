@@ -88,13 +88,11 @@
         1080,
         168
       ],
-      "bytes": 35348,
-      "sha256": "c57275484cd96e543cbd94d5f94cdd47e4566af4be775db3882b4d086c1a728d",
-      "git_blob_sha1": "9204ebb484afe53d0f04cccfc8ba792f22a813ad",
+      "bytes": 47346,
+      "sha256": "97a95bd0ee2d92bab64cf5e3c20d87dd7e69914cf07f3bbc9c89325f28a4e823",
+      "git_blob_sha1": "00636cac33fd145965b92918e0fc897fcd1a0ad2",
       "sources": [
-        "glasshouse-wall",
-        "glasshouse-pier",
-        "stone-rail-a"
+        "b2-glassmire-architecture"
       ]
     },
     {
@@ -104,13 +102,11 @@
         1080,
         168
       ],
-      "bytes": 43694,
-      "sha256": "6af8b4624e0598557e5b26c217c5120dfca8e7c880e37d0d995aba1539450212",
-      "git_blob_sha1": "a284c0ece2839b01df6c8835c075c8ff692e5377",
+      "bytes": 45914,
+      "sha256": "d53db5a608ea6ce2055e95c079a20dbce2aeea632fac6fa6853657cd15a61c15",
+      "git_blob_sha1": "98fafab2aac4b5a50cc81a68398aab716cfefe74",
       "sources": [
-        "moonvine-wall",
-        "moonvine-pier",
-        "stone-rail-a"
+        "b2-glassmire-architecture"
       ]
     },
     {
@@ -243,81 +239,77 @@
       "id": "sandstone",
       "file": "assets/art/glassmire/sandstone.webp",
       "dimensions": [
-        256,
-        256
+        144,
+        144
       ],
-      "bytes": 3494,
-      "sha256": "3c260fde1723cb77e81259bf014121bddfc16934ad034e9e5de521eb9309c8e7",
-      "git_blob_sha1": "023de6d36773c1399a4b2c6b105bd169525fc0e2",
+      "bytes": 6010,
+      "sha256": "81f45261a37bfbb429f7fa89e467be5df430ec59c83f3036f15fea8006cf6892",
+      "git_blob_sha1": "f8f4841e0e5bb75506e841c4674ce94afcd45f6a",
       "sources": [
-        "sandstone"
+        "b2-glassmire-architecture"
       ]
     },
     {
       "id": "obstacle-jade-square",
       "file": "assets/art/glassmire/obstacle-jade-square.webp",
       "dimensions": [
-        149,
-        145
+        144,
+        144
       ],
-      "bytes": 3548,
-      "sha256": "894ac52e4562ed0cdd36a1595312caeb52dbc3c96f98dc8f158d95c83e12af2b",
-      "git_blob_sha1": "cdd76f45220b0a2d5fad87718840cc85b494ed88",
+      "bytes": 4228,
+      "sha256": "9a041ec2a079016105ed58d525189c24c1fb17580b267b59e23a34b73efb532b",
+      "git_blob_sha1": "8f5ae27e4c0fdd38ee7667f644e14e8f7a890571",
       "sources": [
-        "obstacle-jade-square"
+        "b2-glassmire-architecture"
       ]
     },
     {
       "id": "face-pillar-lotus",
       "file": "assets/art/glassmire/face-pillar-lotus.webp",
       "dimensions": [
-        139,
-        101
+        144,
+        144
       ],
-      "bytes": 2734,
-      "sha256": "084cd96922868f9adb9c42e16a7b1eba40634e6424c5ae4e7b13d483dc3738af",
-      "git_blob_sha1": "c6445dbf1ca927fbe4c7ef164f81bb511b476a83",
+      "bytes": 6612,
+      "sha256": "48b1e9c7f9bad4f8baaf40d773cd3550de6e5d431e37f97b235edc3848020e94",
+      "git_blob_sha1": "934545a5ea2b12e48bd2ae2faaf1bfa6c6b0483e",
       "sources": [
-        "face-pillar-lotus"
+        "b2-glassmire-architecture"
       ]
     },
     {
       "id": "face-pillar-stone",
       "file": "assets/art/glassmire/face-pillar-stone.webp",
       "dimensions": [
-        134,
-        101
+        144,
+        144
       ],
-      "bytes": 2112,
-      "sha256": "cb671df1489d3443c368ce38a58601165e9657ce95bd218d4ba68c833d3f63f4",
-      "git_blob_sha1": "5ac9838d2d76451d4b82d8c1e136d6747ce8fc28",
+      "bytes": 6032,
+      "sha256": "c9c6b7b91dae6053af7e0079bef28972d5351d426e36f036fc36cbdd974c470c",
+      "git_blob_sha1": "e7a929b1fc5afd9c418abb688856ebcffbbb6628",
       "sources": [
-        "face-pillar-stone"
+        "b2-glassmire-architecture"
       ]
     },
     {
       "id": "face-pillar-block",
       "file": "assets/art/glassmire/face-pillar-block.webp",
       "dimensions": [
-        148,
-        98
+        144,
+        144
       ],
-      "bytes": 2208,
-      "sha256": "14bac536270d8feceed575052defa54144d1af809e6928011264d9d6dc7e3e6e",
-      "git_blob_sha1": "71c44c6c5c5b4e6da305be99d3a64bbe19cdaf17",
+      "bytes": 2858,
+      "sha256": "665d211995a22d8abba432ac2b39df60d0d3753764e9f00778765d9795ca6443",
+      "git_blob_sha1": "3f0419a74eb0c2b442b8d77db41717f7c8f75a73",
       "sources": [
-        "face-pillar-block"
+        "b2-glassmire-architecture"
       ]
     }
   ],
   "source_selection": [
-    "face-pillar-block",
-    "face-pillar-lotus",
-    "face-pillar-stone",
+    "b2-glassmire-architecture",
     "glass-rail-a",
     "glass-rail-b",
-    "glasshouse-pier",
-    "glasshouse-wall",
     "globe-lantern",
     "greenhouse-cloche",
     "hanging-wisteria",
@@ -326,13 +318,9 @@
     "jade-ceramic",
     "lily-planter",
     "limestone",
-    "moonvine-pier",
-    "moonvine-wall",
     "moss-limestone",
     "obstacle-jade-square",
     "orchid-cloche",
-    "sandstone",
-    "stone-rail-a",
     "violet-planter",
     "white-lily-urn"
   ]

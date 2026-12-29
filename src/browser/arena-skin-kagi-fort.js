@@ -255,27 +255,17 @@ export default {
     "surface": "face-wood",
     "tileWidth": 64,
     "top": "cap-stone",
-    "topCrop": [
-      0.01,
-      0.03,
-      0.98,
-      0.85
-    ],
+    "topCrop": [0, 0, 1, 1],
     "insets": {
       "wood": "face-wood",
       "plaster": "face-plaster",
       "jade": "face-jade",
       "stone": "face-stone"
     },
-    "insetCrop": [
-      0.07,
-      0.22,
-      0.86,
-      0.56
-    ],
+    "insetCrop": [0, 0, 1, 1],
     "trim": "face-wood",
     "color": "#65412b",
-    "stroke": "#342219",
+    "stroke": "#201725",
     "shade": "32,23,16"
   },
   "placements": [

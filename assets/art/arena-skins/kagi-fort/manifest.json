@@ -52,23 +52,23 @@
     {
       "id": "wall-dojo",
       "dimensions": [
-        1440,
-        234
+        1080,
+        168
       ],
-      "bytes": 91378,
-      "sha256": "a9a10b5ab54764efc48be9148fc1a2dfe5b4a320ca4a24e9522d64ffa6bce652",
-      "git_blob_sha1": "aca988fdb685ecedd394cae5e6831032e5e97212",
+      "bytes": 49558,
+      "sha256": "fe02b9a24f17a7471a98444904cdd383cbc7bf3b382e1306b5ec9593f15867d4",
+      "git_blob_sha1": "3e8aa6b87f2c8c7b64fbe1c78dbcf376883af41f",
       "file": "assets/art/arena-skins/kagi-fort/wall-dojo.webp"
     },
     {
       "id": "wall-fort",
       "dimensions": [
-        1440,
-        215
+        1080,
+        168
       ],
-      "bytes": 79708,
-      "sha256": "d86d2e3cf42d8f43443777a19233fd1e02855009d960b848171e96499c564246",
-      "git_blob_sha1": "3db33718b253f3877edb645b4f3ec86af9654201",
+      "bytes": 47766,
+      "sha256": "5fec876b7cb66c461a44601b0e57a23ce5bdccb6d5b0348e76e2b3470dca30fa",
+      "git_blob_sha1": "93aea61020ead84ce30da8d8e549f8f27e67c2d5",
       "file": "assets/art/arena-skins/kagi-fort/wall-fort.webp"
     },
     {
@@ -107,56 +107,56 @@
     {
       "id": "face-wood",
       "dimensions": [
-        256,
-        164
+        144,
+        144
       ],
-      "bytes": 7220,
-      "sha256": "316b88be1c674d5b378524f785e9b7fd31dccc67b38c6374e3157ce609b22d10",
-      "git_blob_sha1": "ea6faf47add2e89ad2f8fb226ea091845b3eab0a",
+      "bytes": 4966,
+      "sha256": "159ab7dfc05061bc75ccd55b47891b43587b90bb45a6de830264987a7c63b5bb",
+      "git_blob_sha1": "31aac77f8175fe87b5a431a4acd0b68afe2ff619",
       "file": "assets/art/arena-skins/kagi-fort/face-wood.webp"
     },
     {
       "id": "face-plaster",
       "dimensions": [
-        256,
-        165
+        144,
+        144
       ],
-      "bytes": 8004,
-      "sha256": "525f9840e9a47fff85792951915e0a8c0a0c9667048895293d3aa6291d7d9aae",
-      "git_blob_sha1": "725ed172cd77bbbd183a4facf3e16d0208cc2705",
+      "bytes": 4782,
+      "sha256": "e954a7d6ed480c547283cdf8d7d1d0253217a7e4840a9c1bc1a66f7d5739bd7c",
+      "git_blob_sha1": "64191952845a3633033b18381577f29d6111049d",
       "file": "assets/art/arena-skins/kagi-fort/face-plaster.webp"
     },
     {
       "id": "face-jade",
       "dimensions": [
-        256,
-        160
+        144,
+        144
       ],
-      "bytes": 6946,
-      "sha256": "c460acf71143c90516dba2bb90a06094808b1114d4e1502ea1e43302023d754a",
-      "git_blob_sha1": "0422d94618c03d5f389e2ca37ba042f93167ecd5",
+      "bytes": 7218,
+      "sha256": "16c6f094ca676b7cbf6881357985ec61f6105400b16fec8c85fac1302e6dbbc4",
+      "git_blob_sha1": "3476a6d7259c67ea19485f1b373846a1b5442e25",
       "file": "assets/art/arena-skins/kagi-fort/face-jade.webp"
     },
     {
       "id": "face-stone",
       "dimensions": [
-        256,
-        154
+        144,
+        144
       ],
-      "bytes": 7504,
-      "sha256": "d0534139ffff499653392454c17ead4bd75db370e27479957347e901ab036816",
-      "git_blob_sha1": "dc434b906cbccea42e8551cd61def0a4ccad8d6f",
+      "bytes": 4942,
+      "sha256": "8b74e47547d260285aea2b26032fe28d1bec3a6dbcbedc0f4693b83ce229676b",
+      "git_blob_sha1": "cb0c805cd822f317900395aecfa884f1fecc46ee",
       "file": "assets/art/arena-skins/kagi-fort/face-stone.webp"
     },
     {
       "id": "cap-stone",
       "dimensions": [
-        256,
-        97
+        144,
+        144
       ],
-      "bytes": 5042,
-      "sha256": "f4c51882be2234c1e4405aede6866e655083526f6634b4dff0a8028bc65fcb47",
-      "git_blob_sha1": "4469db8274f8606651048f6bbfb4baae7d36c786",
+      "bytes": 4940,
+      "sha256": "c80eaac6aac570f2523bd154f417a579b2956f4016214fc897a4a53e2b89f385",
+      "git_blob_sha1": "d8064a79d0583962ebb1cd7d2a18232addc50844",
       "file": "assets/art/arena-skins/kagi-fort/cap-stone.webp"
     },
     {

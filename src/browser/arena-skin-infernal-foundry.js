@@ -187,7 +187,8 @@ export default {
       "parts": [
         {
           "mode": "image",
-          "asset": "wall-furnace-bay",
+          "asset": "wall-blank-wide",
+          "crop": [0, 0, 0.5, 1],
           "rect": [
             0,
             -112,
@@ -227,7 +228,8 @@ export default {
         },
         {
           "mode": "image",
-          "asset": "wall-furnace-bay",
+          "asset": "wall-blank-wide",
+          "crop": [0, 0, 0.5, 1],
           "rect": [
             576,
             -112,
@@ -386,24 +388,14 @@ export default {
     "surface": "face-iron",
     "tileWidth": 64,
     "top": "cap-iron",
-    "topCrop": [
-      0,
-      0,
-      1,
-      1
-    ],
+    "topCrop": [0, 0, 1, 1],
     "insets": {
       "iron": "face-iron",
       "steel": "face-steel",
       "stone": "face-stone",
       "brick": "face-brick"
     },
-    "insetCrop": [
-      0.04,
-      0.14,
-      0.92,
-      0.72
-    ],
+    "insetCrop": [0, 0, 1, 1],
     "trim": "face-iron",
     "color": "#4f3830",
     "stroke": "#251b17",

@@ -1,7 +1,7 @@
 import {obstacleProjection} from './obstacle-art.js?v=2026-12-20-population-rate-6122';
-import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=arena-skin-stage-4';
+import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=b2-architecture';
 import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-4';
-const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='arena-skin-stage-4';
+const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='b2-architecture';
 const getStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export function readEquippedArena(storage=getStorage(),catalog=makeArenaCatalog()){
  let v;try{v=JSON.parse(storage?.getItem(KEY)||storage?.getItem(OLD_KEY)||'null');}catch{}
@@ -34,6 +34,8 @@ function obstacle(c,o,m,images,selection){
  const bays=Math.max(1,Math.floor(w/Math.max(44,cw*1.12)));
  if(ch>10)for(let i=0;i<bays;i++){
   const center=x+(i+.5)*w/bays;
+  c.fillStyle="#211a20";
+  c.fillRect(center-cw/2-1,tb+(H-ch)/2-1,cw+2,ch+2);
   crop(c,images,id,v.insetCrop,center-cw/2,tb+(H-ch)/2,cw,ch);
  }
  crop(c,images,v.trim,[0,0,1,.17],x,tb,w,Math.min(5,H));crop(c,images,v.trim,[0,.84,1,.16],x,b-5,w,5);

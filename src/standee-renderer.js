@@ -1,7 +1,7 @@
 import {courtyardStone,stoneBarrier} from "./browser/courtyard-stone.js";
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {createArenaSkin} from './browser/arena-skin.js?v=b2-stone';
+import {createArenaSkin} from './browser/arena-skin.js?v=b2-architecture';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-20-population-rate-6122';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './character-motion.js?v=2026-12-20-population-rate-6122';
