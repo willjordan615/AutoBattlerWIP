@@ -12,6 +12,9 @@ Before accepting each source, compare silhouette, construction and distinctive f
 Novel shapes remain desirable only if their occlusion works in the current renderer. Apply wearable-occlusion.md; do not confuse an isolated hat silhouette with a usable headFront overlay.
 
 
+## Owner override: audited artwork wins over redundant originals
+If a fitted, visually accepted new piece overlaps a legacy piece, prefer the newer audited artwork. Treat similarity as a reason to retire/remaster the old design, not to reject the new one. Replace the old descriptor under its stable ID where slots and equipment behavior match, preserving ownership, existing prices, starter access, and saved selections. Count this as a remaster, not a new collectible. If replacement would silently alter occupancy or function, keep it separate until an explicit migration preserves ownership. Still reject genuinely bad fit, occlusion, weak readability, or duplicate designs within the same accepted modern wave.
+
 ## Recognizable object first; originality second
 A new collectible must be an identifiable, desirable object before it is an unusual silhouette. Novelty is a comparison against the current inventory, not an instruction to invent abstract geometry. Familiar garment families are allowed when their construction, function and silhouette are substantially different from existing entries. Do not force angular folds, architectural forms, ornamental crests or strange head shapes merely to avoid duplicates.
 

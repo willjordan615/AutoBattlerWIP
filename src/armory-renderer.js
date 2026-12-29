@@ -56,6 +56,12 @@ export const HEADWEAR_OCCLUSION=Object.freeze({
  // New open brims pass behind the face; the upper brim stays in front.
  'head-21':{rear:[[[.81,.48],[1,.45],[1,1],[.72,1],[.78,.79],[.83,.61]]]},
  'head-27':{rear:[[[.79,.55],[1,.49],[1,1],[.71,1],[.79,.77],[.81,.65]]]},
+ 'head-28':{head:[[.19,.08],[1,.08],[1,1],[.18,1],[.18,.72],[.24,.60],[.20,.45]]},
+ 'head-29':{},'head-31':{},'head-34':{},'head-35':{},'head-36':{},'head-37':{},'head-38':{},'head-40':{},'head-41':{},'head-42':{},'head-43':{},
+ 'head-30':{rear:[[[.80,.50],[1,.43],[1,1],[.74,1],[.79,.76]]]},
+ 'head-32':{rear:[[[.82,.55],[1,.49],[1,1],[.76,1],[.81,.76]]]},
+ 'head-33':{rear:[[[.80,.52],[1,.47],[1,1],[.72,1],[.78,.78]]]},
+ 'head-39':{rear:[[[.81,.57],[1,.50],[1,1],[.75,1],[.81,.77]]]},
  'outer-01':{omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
  'outer-02':{}
 });
@@ -135,7 +141,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
  function effectiveOutfit(value){
   let result=value;const id=bodyModId(value);
   if(id!=='default'&&!bodyAssets.has(id)){prepareBody(id);result={...result,bodyMod:'default'};}
-  for(const slot of ARMORY_GROUPS){const item=armoryItem(result?.[slot]);if(item?.page&&!expansion.ready(slot)){expansion.prepare(slot);result={...result,[slot]:slot==='armor'?'armor-02':''};}}
+  for(const slot of ARMORY_GROUPS){const item=armoryItem(result?.[slot]);if(item?.page&&!expansion.ready(slot,item.page)){expansion.prepare(slot,item.page);result={...result,[slot]:slot==='armor'?'armor-02':''};}}
   return result;
  }
  function remember(map,key,value,limit){map.set(key,value);while(map.size>Math.max(1,limit))map.delete(map.keys().next().value);return value;}

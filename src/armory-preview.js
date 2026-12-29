@@ -72,14 +72,14 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   shop.update();
  }
  function choose(id){
-  if(!facial()&&armoryItem(id)?.page&&!renderer.expansionReady(slot)){status.textContent='Artwork unavailable; existing outfit retained.';return;}
+  if(!facial()&&armoryItem(id)?.page&&!renderer.expansionReady(slot,armoryItem(id).page)){status.textContent='Artwork unavailable; existing outfit retained.';return;}
   stop();if(facial())setFace({id});else profile[role]=equipArmoryItem(outfit(),slot,id);draw();
  }
  function gear(){
   $('gear').replaceChildren();
   const items=slotItems(slot);
   for(const item of items){
-   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=[item.name,item.collection,item.rarity].filter(Boolean).join(' ').toLowerCase();if(item.page&&!renderer.expansionReady(slot))b.disabled=true;
+   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=[item.name,item.collection,item.rarity].filter(Boolean).join(' ').toLowerCase();if(item.page&&!renderer.expansionReady(slot,item.page))b.disabled=true;
    const art=facial()?renderer.faceThumbnail(item.id,outfit()):renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
    const title=document.createElement('span');title.textContent=shop.price(item.id)+item.name;b.append(title);b.onclick=()=>choose(item.id);$('gear').append(b);
   }
@@ -140,7 +140,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   }
  });
  $('random').disabled=$('reset').disabled=false;
- $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g&&(!x.page||renderer.expansionReady(g)));return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw();};
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g&&(!x.page||renderer.expansionReady(g,x.page)));return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw();};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw();};
  clips();gear();draw();if(!external)shop.open();
  return {openShop:shop.open,frame:tick,draw:()=>render($('pose').value),get targetFps(){return previewFps;},get playing(){return playing;},dispose(){lifetime.abort();bodyRequest++;stop();}};

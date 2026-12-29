@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-wearables-wave2",
+  "skillVersion": "1.4.0",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
+  "toolCommit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+  "nextAction": "Verify production deployment and physical handset acceptance; then continue remaining cosmetics.",
+  "artifacts": [
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave2-Headwear.png",
+      "libraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+      "bytes": 1821615,
+      "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+      "gitBlobSha": "e78674a439ebe17610929d4963e6decf7d7f3a19"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave2-Apparel.png",
+      "libraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+      "bytes": 2109750,
+      "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+      "gitBlobSha": "5b30a22e600fd7a1e830895f6070693ad799a657"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-3-mask.png",
+      "bytes": 15251,
+      "sha256": "9db01a16a12b342ce62e4cc7ec72598c685354721cae3b5bb184c9d24c1fba61",
+      "gitBlobSha": "1666cefacd2b4ff28c63de31b9de8f23b74cb7ee"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-3.webp",
+      "bytes": 42954,
+      "sha256": "ea2f03d1cb026f5019fbb1517a6fa5efe79e6522af3ead25c3f9f8b982d2c425",
+      "gitBlobSha": "5bc0ce71836fc2fdd276907faf628245d6a61e6b"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-3-mask.png",
+      "bytes": 16144,
+      "sha256": "f728cd82099024e0180ba6bb1c1d0a920b36d905e718d71b814452685e610fe0",
+      "gitBlobSha": "eab4c0c79d3ece998ffc4812cd56f56b656fb041"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-3.webp",
+      "bytes": 73538,
+      "sha256": "26e1f6fb1a0060a7a21ad8cf80d0eee98a13e18a59644c58e43c2a3937dd6653",
+      "gitBlobSha": "3c8dfe231c54825a08918277662dac49f9089201"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-4-mask.png",
+      "bytes": 7186,
+      "sha256": "7e802dd494dd75dd362d1eb836a613c5fd6dc7316f2ae9b22c0b9e8d754e32d4",
+      "gitBlobSha": "944034a7966b4a8d857bde15e2e48a89c4381560"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-4.webp",
+      "bytes": 24630,
+      "sha256": "d33258427f3f5f0e3f8f356dae4564209b616cf7a55b0e9ed71944cd3fed76fb",
+      "gitBlobSha": "9c2f8c6d57e291c3fbe059aaec34f036abd049a3"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-3-mask.png",
+      "bytes": 15987,
+      "sha256": "47e568ffd7516b05d8fcc7875f22e6684291c00ed6990127cef2d9703880e947",
+      "gitBlobSha": "b947cc756189bb456f6f9dfa2e08cf6b2f37b016"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-3.webp",
+      "bytes": 66422,
+      "sha256": "be16603bbbda3803e2802919d35aa081d2fb45e0700b76cf4ea974d7d83a82cc",
+      "gitBlobSha": "af566d7a484e02e866f6572db2fc4c0423c4d8c1"
+    }
+  ],
+  "gates": {
+    "producerVisualReview": "44 fitted items reviewed via shared CPU canvas renderer; idle, authored attack and mirrored frame checks; 12 stable-ID remasters",
+    "manifestPreflight": "passed page-local rectangle, price and entitlement checks",
+    "byteVerification": "all eight runtime page blob hashes verified",
+    "browserQA": "not run; user requests no automatic browser QA",
+    "regressionQA": "59 focused Node tests passed; architecture audit passed",
+    "deployment": "pending",
+    "phonePlaytest": "pending",
+    "ownerArtApproval": "owner authorized ongoing direct merge in conversation",
+    "livePromotion": "authorized"
+  },
+  "exceptions": [
+    "32 new collectible IDs, 12 original artwork replacements under existing IDs; all remain same ownership semantics and prices.",
+    "One item-specific blue plume tint mask and yellow fabric mask; no duplicate team-color assets.",
+    "Four additional 384x384 optional pages; 4.5 MiB decoded sources if all loaded, piece tint cache stays 2 MiB.",
+    "No new engine behavior; no physical phone test."
+  ],
+  "blockers": []
+}

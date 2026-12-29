@@ -8,34 +8,40 @@
       "name": "Plumed knight helm",
       "kind": "cosmetic",
       "slot": "head",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "knightly"
+        "reforged-classics"
       ],
       "materials": [
-        "metal",
-        "cloth"
+        "cloth",
+        "metal"
       ],
       "tags": [
-        "plumed",
-        "knight",
-        "helm"
+        "starter",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-head.webp",
+        "atlas": "assets/art/armory-head-3.webp",
         "rect": [
-          6,
-          3,
-          83,
-          90
+          1,
+          1,
+          94,
+          93
         ],
-        "tintMask": "assets/art/armory-head-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          6,
+          8,
+          308,
+          307
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "headFront",
         "dest": [
           40,
@@ -45,11 +51,25 @@
         ],
         "occupies": [
           "head"
-        ]
+        ],
+        "page": 2,
+        "price": 0
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-head.webp",
+          "rect": [
+            6,
+            3,
+            83,
+            90
+          ]
+        }
       }
     },
     {
@@ -297,34 +317,40 @@
       "name": "Plague mask hood",
       "kind": "cosmetic",
       "slot": "head",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "occult"
+        "reforged-classics"
       ],
       "materials": [
         "cloth",
-        "leather"
+        "metal"
       ],
       "tags": [
-        "plague",
-        "mask",
-        "hood"
+        "common",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-head.webp",
+        "atlas": "assets/art/armory-head-3.webp",
         "rect": [
-          195,
-          100,
-          90,
-          88
+          193,
+          1,
+          94,
+          93
         ],
-        "tintMask": "assets/art/armory-head-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          13,
+          323,
+          311,
+          616
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "headFront",
         "dest": [
           44,
@@ -334,11 +360,25 @@
         ],
         "occupies": [
           "head"
-        ]
+        ],
+        "page": 2,
+        "price": 500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-head.webp",
+          "rect": [
+            195,
+            100,
+            90,
+            88
+          ]
+        }
       }
     },
     {
@@ -441,34 +481,40 @@
       "name": "Artificer goggles",
       "kind": "cosmetic",
       "slot": "head",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "artificer"
+        "reforged-classics"
       ],
       "materials": [
         "cloth",
-        "metal",
-        "glass"
+        "metal"
       ],
       "tags": [
-        "artificer",
-        "goggles"
+        "premium",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-head.webp",
+        "atlas": "assets/art/armory-head-3.webp",
         "rect": [
-          99,
-          195,
-          89,
-          90
+          291,
+          1,
+          90,
+          94
         ],
-        "tintMask": "assets/art/armory-head-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          338,
+          334,
+          604,
+          612
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "headFront",
         "dest": [
           45,
@@ -478,61 +524,94 @@
         ],
         "occupies": [
           "head"
-        ]
+        ],
+        "page": 2,
+        "price": 1500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-head.webp",
+          "rect": [
+            99,
+            195,
+            89,
+            90
+          ]
+        }
       }
     },
     {
       "id": "head-11",
-      "name": "Horned fur helm",
+      "name": "Ram-horn helm",
       "kind": "cosmetic",
       "slot": "head",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "winter"
+        "reforged-classics"
       ],
       "materials": [
-        "metal",
-        "fur",
-        "horn"
+        "cloth",
+        "metal"
       ],
       "tags": [
-        "horned",
-        "fur",
-        "helm"
+        "premium",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-head.webp",
+        "atlas": "assets/art/armory-head-3.webp",
         "rect": [
-          195,
-          196,
-          90,
-          87
+          289,
+          201,
+          94,
+          78
         ],
-        "tintMask": "assets/art/armory-head-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          632,
+          359,
+          918,
+          596
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "headFront",
         "dest": [
-          32,
-          -13,
-          184,
-          155
+          27,
+          -12,
+          188,
+          158
         ],
         "occupies": [
           "head"
-        ]
+        ],
+        "page": 2,
+        "price": 1500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-head.webp",
+          "rect": [
+            195,
+            196,
+            90,
+            87
+          ]
+        }
       }
     },
     {
@@ -682,33 +761,40 @@
       "name": "Feathered cap",
       "kind": "cosmetic",
       "slot": "head",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "travel"
+        "reforged-classics"
       ],
       "materials": [
         "cloth",
-        "feather"
+        "metal"
       ],
       "tags": [
-        "feathered",
-        "cap"
+        "prestige",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-head.webp",
+        "atlas": "assets/art/armory-head-3.webp",
         "rect": [
-          195,
-          297,
-          90,
-          77
+          97,
+          8,
+          94,
+          79
         ],
-        "tintMask": "assets/art/armory-head-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          632,
+          33,
+          944,
+          296
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "headFront",
         "dest": [
           30,
@@ -718,11 +804,25 @@
         ],
         "occupies": [
           "head"
-        ]
+        ],
+        "page": 2,
+        "price": 3000
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-head.webp",
+          "rect": [
+            195,
+            297,
+            90,
+            77
+          ]
+        }
       }
     },
     {
@@ -1690,34 +1790,39 @@
       "name": "High collar cape",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "royal"
+        "reforged-classics"
       ],
       "materials": [
-        "cloth",
-        "gem"
+        "cloth"
       ],
       "tags": [
-        "high",
-        "collar",
-        "cape"
+        "starter",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          291,
-          9,
-          90,
-          78
+          193,
+          5,
+          94,
+          86
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          22,
+          341,
+          314,
+          607
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -1727,11 +1832,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 0
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            291,
+            9,
+            90,
+            78
+          ]
+        }
       }
     },
     {
@@ -1739,33 +1858,39 @@
       "name": "Layered mantle",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "royal"
+        "reforged-classics"
       ],
       "materials": [
-        "cloth",
-        "metal"
+        "cloth"
       ],
       "tags": [
-        "layered",
-        "mantle"
+        "common",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          3,
+          193,
           104,
-          90,
+          94,
           80
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 13,
+        "sourceCrop": [
+          21,
+          962,
+          311,
+          1210
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -1775,11 +1900,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            3,
+            104,
+            90,
+            80
+          ]
+        }
       }
     },
     {
@@ -1884,33 +2023,39 @@
       "name": "Leaf mantle",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "woodland"
+        "reforged-classics"
       ],
       "materials": [
-        "leaf",
         "cloth"
       ],
       "tags": [
-        "leaf",
-        "mantle"
+        "common",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          291,
-          100,
-          90,
-          87
+          97,
+          99,
+          94,
+          90
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          25,
+          647,
+          309,
+          919
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -1920,11 +2065,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            291,
+            100,
+            90,
+            87
+          ]
+        }
       }
     },
     {
@@ -1932,32 +2091,39 @@
       "name": "Tattered cloak",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "occult"
+        "reforged-classics"
       ],
       "materials": [
         "cloth"
       ],
       "tags": [
-        "tattered",
-        "cloak"
+        "premium",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
+          97,
           4,
-          195,
-          88,
-          90
+          94,
+          87
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          642,
+          45,
+          926,
+          307
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -1967,11 +2133,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 1500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            4,
+            195,
+            88,
+            90
+          ]
+        }
       }
     },
     {
@@ -1979,33 +2159,39 @@
       "name": "Embroidered cape",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "arcane"
+        "reforged-classics"
       ],
       "materials": [
-        "cloth",
-        "metal"
+        "cloth"
       ],
       "tags": [
-        "embroidered",
-        "cape"
+        "premium",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          99,
-          198,
-          90,
+          1,
+          6,
+          94,
           83
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          20,
+          42,
+          314,
+          302
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -2015,11 +2201,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 1500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            99,
+            198,
+            90,
+            83
+          ]
+        }
       }
     },
     {
@@ -2027,33 +2227,39 @@
       "name": "Coin scarf",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "desert"
+        "reforged-classics"
       ],
       "materials": [
-        "cloth",
-        "metal"
+        "cloth"
       ],
       "tags": [
-        "coin",
-        "scarf"
+        "premium",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          195,
-          195,
-          90,
-          90
+          1,
+          103,
+          94,
+          81
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          640,
+          356,
+          932,
+          608
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -2063,11 +2269,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 1500
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            195,
+            195,
+            90,
+            90
+          ]
+        }
       }
     },
     {
@@ -2171,34 +2391,39 @@
       "name": "Leather lamellar mantle",
       "kind": "cosmetic",
       "slot": "outer",
-      "collection": "legacy-armory",
+      "collection": "reforged-classics",
       "themes": [
-        "knightly"
+        "reforged-classics"
       ],
       "materials": [
-        "leather",
         "cloth"
       ],
       "tags": [
-        "leather",
-        "lamellar",
-        "mantle"
+        "prestige",
+        "stable-id-remaster"
       ],
-      "status": "legacy-live",
-      "review": "not-recertified",
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
       "art": {
-        "atlas": "assets/art/armory-outer.webp",
+        "atlas": "assets/art/armory-outer-3.webp",
         "rect": [
-          99,
-          298,
-          90,
-          75
+          289,
+          7,
+          94,
+          81
         ],
-        "tintMask": "assets/art/armory-outer-mask.png",
-        "teamTint": true
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          333,
+          353,
+          624,
+          602
+        ]
       },
       "runtime": {
-        "catalog": "src/armory-data.js",
+        "catalog": "src/armory-wave2-data.js",
         "layer": "outerFront",
         "dest": [
           49,
@@ -2208,11 +2433,25 @@
         ],
         "occupies": [
           "outer"
-        ]
+        ],
+        "page": 2,
+        "price": 3000
       },
       "provenance": {
-        "source": "existing repository armory catalog",
-        "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+        "source": "outerwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json",
+        "supersedesArtwork": {
+          "commit": "d59ccc3b35922cdbe6eae1158637b2d2dc0d7c0b",
+          "atlas": "assets/art/armory-outer.webp",
+          "rect": [
+            99,
+            298,
+            90,
+            75
+          ]
+        }
       }
     },
     {
@@ -4288,6 +4527,1846 @@
         "source": "Original ChatGPT-generated source master outerwear.png",
         "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
         "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-28",
+      "name": "Bandit eye wrap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "highwaymen",
+      "themes": [
+        "highwaymen"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          1,
+          106,
+          94,
+          75
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          945,
+          69,
+          1245,
+          311
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          38,
+          15,
+          169,
+          135
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-29",
+      "name": "Gladiator shark helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "gladiators",
+      "themes": [
+        "gladiators"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          101,
+          97,
+          85,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          26,
+          17,
+          292,
+          309
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          43,
+          -26,
+          167,
+          181
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-30",
+      "name": "Mycologist mushroom hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "mycologists",
+      "themes": [
+        "mycologists"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          193,
+          100,
+          94,
+          88
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          328,
+          31,
+          609,
+          295
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          27,
+          -26,
+          194,
+          174
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-31",
+      "name": "Raven beak mask",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "night-watch",
+      "themes": [
+        "night-watch"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          289,
+          101,
+          94,
+          85
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          642,
+          58,
+          916,
+          305
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          37,
+          -1,
+          177,
+          159
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-32",
+      "name": "Chimney sweep hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "foundry-workers",
+      "themes": [
+        "foundry-workers"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          1,
+          196,
+          94,
+          88
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          935,
+          14,
+          1239,
+          300
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          27,
+          -28,
+          191,
+          166
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-33",
+      "name": "Kettle helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "royal-guard",
+      "themes": [
+        "royal-guard"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          97,
+          202,
+          94,
+          76
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          17,
+          353,
+          307,
+          589
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          29,
+          -23,
+          185,
+          158
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-34",
+      "name": "Coral pearl crown",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          193,
+          201,
+          94,
+          78
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          328,
+          351,
+          613,
+          587
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          32,
+          -30,
+          182,
+          161
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-35",
+      "name": "Opera half mask",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "court-players",
+      "themes": [
+        "court-players"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          1,
+          289,
+          94,
+          93
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          938,
+          324,
+          1232,
+          615
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          31,
+          -8,
+          180,
+          177
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-36",
+      "name": "Copper aviator cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "clockmakers",
+      "themes": [
+        "clockmakers"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          102,
+          289,
+          84,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          37,
+          640,
+          287,
+          918
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          41,
+          -4,
+          163,
+          166
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-37",
+      "name": "Copper grille helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "foundry-workers",
+      "themes": [
+        "foundry-workers"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          198,
+          289,
+          84,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          344,
+          640,
+          586,
+          909
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          44,
+          -4,
+          159,
+          169
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-38",
+      "name": "Serpent diadem",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "serpent-court",
+      "themes": [
+        "serpent-court"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-3.webp",
+        "rect": [
+          289,
+          294,
+          94,
+          84
+        ],
+        "tintMask": "assets/art/armory-head-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          635,
+          645,
+          918,
+          896
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          30,
+          -28,
+          184,
+          164
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-39",
+      "name": "Folded paper hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "court-players",
+      "themes": [
+        "court-players"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-4.webp",
+        "rect": [
+          1,
+          11,
+          94,
+          73
+        ],
+        "tintMask": "assets/art/armory-head-4-mask.png",
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          950,
+          659,
+          1238,
+          884
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          26,
+          -19,
+          193,
+          153
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 3,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-40",
+      "name": "Flower petal cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-4.webp",
+        "rect": [
+          97,
+          6,
+          94,
+          83
+        ],
+        "tintMask": "assets/art/armory-head-4-mask.png",
+        "teamTint": true,
+        "sourceCell": 13,
+        "sourceCrop": [
+          15,
+          952,
+          300,
+          1206
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          25,
+          -19,
+          192,
+          164
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 3,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-41",
+      "name": "Lacquered horn helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "eastern-guard",
+      "themes": [
+        "eastern-guard"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-4.webp",
+        "rect": [
+          194,
+          1,
+          92,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-4-mask.png",
+        "teamTint": true,
+        "sourceCell": 14,
+        "sourceCrop": [
+          322,
+          943,
+          612,
+          1239
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          26,
+          -29,
+          192,
+          192
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 3,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-42",
+      "name": "Beaded nomad headwrap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "traveling-merchants",
+      "themes": [
+        "traveling-merchants"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-4.webp",
+        "rect": [
+          289,
+          3,
+          94,
+          90
+        ],
+        "tintMask": "assets/art/armory-head-4-mask.png",
+        "teamTint": true,
+        "sourceCell": 15,
+        "sourceCrop": [
+          646,
+          966,
+          914,
+          1225
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          42,
+          -3,
+          163,
+          162
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 3,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "head-43",
+      "name": "Temple mitre",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "temple-order",
+      "themes": [
+        "temple-order"
+      ],
+      "materials": [
+        "cloth",
+        "metal"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-head-4.webp",
+        "rect": [
+          10,
+          97,
+          75,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-4-mask.png",
+        "teamTint": true,
+        "sourceCell": 16,
+        "sourceCrop": [
+          961,
+          921,
+          1215,
+          1239
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "headFront",
+        "dest": [
+          47,
+          -27,
+          155,
+          187
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 3,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Headwear.png",
+        "sourceLibraryFileId": "libfile_fde3_f-25ffe09a13b48191a23539da7d19c5bc_826beb44295481918d7a378811ca54de",
+        "sha256": "c3a6f4a228a7f375835f25c0d447259b2d31db7910fec4ec3ef00a4d02479120",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-33",
+      "name": "Silverfin cuirass",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          1,
+          1,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          21,
+          28,
+          303,
+          309
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-34",
+      "name": "Sailor jacket",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          97,
+          2,
+          94,
+          92
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          328,
+          28,
+          615,
+          307
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-35",
+      "name": "Clockmaker harness",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "clockmakers",
+      "themes": [
+        "clockmakers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          193,
+          1,
+          94,
+          93
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          645,
+          28,
+          929,
+          308
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-36",
+      "name": "Mycologist vest",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "mycologists",
+      "themes": [
+        "mycologists"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          289,
+          1,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          956,
+          28,
+          1238,
+          308
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-37",
+      "name": "Lacquered lamellar",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "eastern-guard",
+      "themes": [
+        "eastern-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          1,
+          101,
+          94,
+          86
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          7,
+          339,
+          315,
+          622
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-38",
+      "name": "Pearl diver cuirass",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          97,
+          98,
+          94,
+          91
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          330,
+          340,
+          615,
+          619
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-39",
+      "name": "Apiarist vest",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          193,
+          99,
+          94,
+          89
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          641,
+          340,
+          933,
+          618
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "armor-40",
+      "name": "Raven heraldry coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "night-watch",
+      "themes": [
+        "night-watch"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-armor-3.webp",
+        "rect": [
+          289,
+          100,
+          94,
+          87
+        ],
+        "tintMask": "assets/art/armory-armor-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          947,
+          339,
+          1245,
+          617
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-26",
+      "name": "Coral pearl collar",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          289,
+          103,
+          94,
+          81
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          8,
+          657,
+          307,
+          915
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-27",
+      "name": "Mariner rope sash",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "tidefarers",
+      "themes": [
+        "tidefarers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          1,
+          198,
+          94,
+          84
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          321,
+          657,
+          614,
+          919
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-28",
+      "name": "Lantern watch mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "night-watch",
+      "themes": [
+        "night-watch"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          97,
+          198,
+          94,
+          84
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          635,
+          658,
+          931,
+          920
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-29",
+      "name": "Lacquered shoulder guards",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "eastern-guard",
+      "themes": [
+        "eastern-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          193,
+          200,
+          94,
+          80
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          949,
+          658,
+          1247,
+          912
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-30",
+      "name": "Butterfly collar cape",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          289,
+          197,
+          94,
+          85
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 13,
+        "sourceCrop": [
+          7,
+          965,
+          302,
+          1231
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-31",
+      "name": "Mycologist stole",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "mycologists",
+      "themes": [
+        "mycologists"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          1,
+          295,
+          94,
+          81
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 14,
+        "sourceCrop": [
+          317,
+          966,
+          622,
+          1231
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-32",
+      "name": "Chain medallion mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "royal-guard",
+      "themes": [
+        "royal-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          97,
+          293,
+          94,
+          85
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 15,
+        "sourceCrop": [
+          635,
+          965,
+          932,
+          1235
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
+      }
+    },
+    {
+      "id": "outer-33",
+      "name": "Patchwork tassel scarf",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "adventuring-peasantry",
+      "themes": [
+        "adventuring-peasantry"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-outer-3.webp",
+        "rect": [
+          193,
+          292,
+          94,
+          88
+        ],
+        "tintMask": "assets/art/armory-outer-3-mask.png",
+        "teamTint": true,
+        "sourceCell": 16,
+        "sourceCrop": [
+          949,
+          965,
+          1245,
+          1242
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-wave2-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Wave2-Apparel.png",
+        "sourceLibraryFileId": "libfile_fde3_f-f200ac985460819182bcc7ee0035e8fe_826beb44295481918d7a378811ca54de",
+        "sha256": "0417917748df6d5c7e995169987fb0e7d8cd4ec0a9e90a41a7d2121bdf75886c",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave2.json"
       }
     }
   ]
