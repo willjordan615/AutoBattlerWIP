@@ -8,7 +8,7 @@ import {attachRandom,saveSolo,loadSolo,clearSolo,recordSolo} from '../solo-stora
 import {renderProfile} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {renderRoundResults} from '../browser/results-view.js?v=2026-12-20-population-rate-6122';
 import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-20-population-rate-6122';
-import {saveMenuSquad} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {saveMenuSquad} from '../browser/menu-encounter.js?v=crowns1';
 export function createGameMatchLifecycle(game){
 function checkpoint(){if(!game.online&&game.mode==='solo'&&game.match&&['draft','combat'].includes(game.match.phase))saveSolo(game.match,game.initialTypes,game.draftArchive);}
 function resumeSolo(){const saved=loadSolo();if(!saved||game.view!=='mode')return;game.mode='solo';game.match=saved.match;game.initialTypes=saved.initialTypes;game.draftArchive=saved.draftArchive;game.view='draft';game.chosen=null;try{processBots();game.render();}catch{clearSolo();reset();game.$('historyStatus').textContent='Saved match could not be restored.';}}

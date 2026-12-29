@@ -1,5 +1,6 @@
 // A stable entry keeps its identity when nominated, promoted or upgraded.
 // Only the account database can supply an arena build to the world worker.
+import {activePicks} from './champion-investments.js';
 import {randomUUID} from 'node:crypto';
 import {makeChassis} from '../src/simulation.js?v=engine-360-r16';
 
@@ -31,7 +32,7 @@ export function openExtractionEntries(db){
  function list(key,epoch){
   const spent=new Set(used.all(key,epoch).map(r=>r.squad_id));
   return choices(key).map(({id,label,squad})=>({id,label,used:spent.has(id),
-   types:squad.map(c=>c.type),modules:squad.reduce((sum,c)=>sum+(c.modules?.length??0),0)}));
+   types:squad.map(c=>c.type),modules:activePicks(squad)-(squad.length-1)}));
  }
  function reserve(key,epoch,id){
   db.exec('BEGIN IMMEDIATE');

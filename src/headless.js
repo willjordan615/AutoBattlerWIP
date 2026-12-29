@@ -28,7 +28,7 @@ export function canEquip(unit,card){
 }
 export function legal(player,card){
  if(player.hp<=0)return false;
- if(card.kind==='unit')return player.squad.length<3;
+ if(card.kind==='unit')return player.stableDraft===true||player.squad.length<3;
  return player.squad.some(unit=>canEquip(unit,card));
 }
 // A shared offer can be unusable by an advanced squad. Preserve contested

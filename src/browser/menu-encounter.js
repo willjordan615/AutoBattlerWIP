@@ -81,14 +81,14 @@ function mook(type,d=menuDifficulty(0)){
  if(type==='ranged')c.mods.range=-5;
  return c;
 }
-export function createMenuEncounter(squad,seed=1,outfit=null,world=null){
- const random=rng(seed),heroes=menuSquad(squad);
+export function createMenuEncounter(squad,seed=1,outfit=null,world=null,stablePreview=false){
+ const random=rng(seed),heroes=stablePreview&&squad.length>3?structuredClone(squad):menuSquad(squad);
  const players=[{name:'Your squad',hp:100,squad:heroes},{name:'Challengers',hp:100,squad:[mook('bruiser')]}];
  const battle=spawn(players,ARENAS[0],seed,1),terrain=world?null:createMenuTerrain(battle);
  if(world)battle.arena=world.arena;
  battle.units=battle.units.filter(u=>u.owner===0);
  for(const [i,u] of battle.units.entries()){
-  u.x=360+(i-(heroes.length-1)/2)*64;u.y=270;
+  if(heroes.length<=3){u.x=360+(i-(heroes.length-1)/2)*64;u.y=270;}
   if(world)Object.assign(u,world.starts[i]);
   bound(u,battle.arena);
   const fit=outfitForChassis(outfit,u.type);if(fit)u.menuOutfitOverride=fit;
@@ -98,7 +98,7 @@ export function createMenuEncounter(squad,seed=1,outfit=null,world=null){
   const opening=openingIndex!==null;
   const difficulty=menuDifficulty(battle.time);
   if(battle.units.filter(u=>u.owner===1&&u.hp>0).length>=difficulty.cap)return false;
-  const slot=Array.from({length:MENU_ENEMY_CAP},(_,i)=>100+i).find(id=>
+  const slot=Array.from({length:MENU_ENEMY_CAP},(_,i)=>Math.max(100,heroes.length)+i).find(id=>
    !battle.units.some(u=>u.id===id)&&!(retired.get(id)>battle.time)&&
    !battle.projectiles.some(p=>p.source?.id===id||p.targetId===id));
   if(slot===undefined)return false;

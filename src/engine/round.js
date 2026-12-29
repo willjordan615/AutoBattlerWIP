@@ -18,7 +18,36 @@ function permutations(values){
  if(!values.length)return [[]];
  return values.flatMap((v,i)=>permutations(values.filter((_,j)=>j!==i)).map(p=>[v,...p]));
 }
+// Keep the normal three-fighter front line. Expand larger stables in rings
+// around each starting center, taking turns to reserve the nearest clear space.
+function extendedFormation(players,arena,seed,previousSlots){
+ const formation=spawnFormation(players.map(p=>({...p,squad:p.squad.slice(0,3)})),arena,seed,previousSlots);
+ const taken=[];
+ for(const [seat,points] of formation.points.entries()){
+  points?.forEach((point,j)=>taken.push({...point,r:radiusOf(players[seat].squad[j])}));
+ }
+ const size=Math.max(...players.map(p=>p.squad.length));
+ for(let j=3;j<size;j++)for(const [seat,p] of players.entries()){
+  const base=formation.centers[seat],chassis=p.squad[j];
+  if(!base||!chassis)continue;
+  const r=radiusOf(chassis),angle=Math.atan2(base.y-260,base.x-360);
+  let point;
+  for(let ring=1;ring<=20&&!point;ring++)for(let i=0;i<6*ring;i++){
+   const a=angle+Math.PI*i/(3*ring),x=base.x+ring*42*Math.cos(a),y=base.y+ring*42*Math.sin(a);
+   const probe={x,y,type:chassis.type,chassis};
+   bound(probe,arena);
+   if(probe.x!==x||probe.y!==y||taken.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+3))continue;
+   point={x,y};break;
+  }
+  // Even if the arena is physically packed, admit every fighter and let
+  // normal collision separation resolve overlaps at a legal spawn.
+  if(!point){const probe={...base,type:chassis.type,chassis};bound(probe,arena);point={x:probe.x,y:probe.y};}
+  formation.points[seat].push(point);taken.push({...point,r});
+ }
+ return formation;
+}
 export function spawnFormation(players,arena=ARENAS[0],seed=1,previousSlots=null){
+ if(players.some(p=>p.hp>0&&p.squad.length>3))return extendedFormation(players,arena,seed,previousSlots);
  const active=players.map((p,i)=>p.hp>0&&p.squad.length?i:-1).filter(i=>i>=0),n=active.length;
  const random=rng(seed),empty=()=>Array(players.length).fill(null);
  if(!n)return {slots:empty(),centers:empty(),points:empty()};
@@ -60,7 +89,7 @@ export function spawnFormation(players,arena=ARENAS[0],seed=1,previousSlots=null
  throw Error('Arena cannot accommodate symmetric starting formation');
 }
 export function initializeUnit(chassis,owner,id,squadSize,point,arena,random){const type=chassis.type,u={id,owner,type,chassis,squadSize,livingAllies:squadSize-1,x:point.x,y:point.y,cd:random()*.25,motion:[],effects:{},lastAttacked:null,lastAttackAt:-100,retaliationReady:0,effectActivations:{},disengageUntil:0,followthroughAt:0,followthroughCommit:null,focus:null,tauntedBy:null,tauntedUntil:0,facing:0,attack:null,mobilityCd:{},reactionCd:{},stateTime:0,hasteUntil:0,focusUntil:0,bulwarkUntil:0,combatStats:{damage:0,damageTaken:0,moduleDamage:{},moduleHits:{},attacks:0,shots:0,hits:0,wallHits:0,interceptions:0,dodges:0,evaded:0,prevented:0,haste:0,focus:0,bulwark:0},evadingUntil:0,phasingUntil:0,hp:1,maxHp:1,attacker:null};const st=stats(u);u.hp=u.maxHp=st.hp;bound(u,arena);return u}
-export function spawn(players,arena=ARENAS[0],seed=1,round=1,previousSlots=null,positions=null){const random=rng(seed),formation=positions?{slots:players.map((p,i)=>p.hp>0&&p.squad.length?i:null),points:positions}:spawnFormation(players,arena,seed+round*37,previousSlots),slots=formation.slots;return {phase:'fight',round,time:0,tick:0,events:[],visualEvents:[],arena,spawnSlots:slots.slice(),units:players.flatMap((p,i)=>p.hp<=0?[]:p.squad.map((chassis,j)=>{return initializeUnit(chassis,i,i*100+j,p.squad.length,formation.points[i][j],arena,random)})),players,eliminations:[],damageDealt:players.map(()=>0),zones:[],projectiles:[],nextProjectileId:1,nextAttackId:1,random}}
+export function spawn(players,arena=ARENAS[0],seed=1,round=1,previousSlots=null,positions=null){const random=rng(seed),formation=positions?{slots:players.map((p,i)=>p.hp>0&&p.squad.length?i:null),points:positions}:spawnFormation(players,arena,seed+round*37,previousSlots),slots=formation.slots,stride=Math.max(100,...players.map(p=>p.squad?.length||0));return {phase:'fight',round,time:0,tick:0,events:[],visualEvents:[],arena,spawnSlots:slots.slice(),units:players.flatMap((p,i)=>p.hp<=0?[]:p.squad.map((chassis,j)=>{return initializeUnit(chassis,i,i*stride+j,p.squad.length,formation.points[i][j],arena,random)})),players,eliminations:[],damageDealt:players.map(()=>0),zones:[],projectiles:[],nextProjectileId:1,nextAttackId:1,random}}
 
 export function placementGroups(state){const active=state.players.map((p,i)=>p.hp>0?i:-1).filter(i=>i>=0);const alive=active.filter(i=>state.units.some(u=>u.owner===i&&u.hp>0));const dead=active.filter(i=>!alive.includes(i));const groups=[];const survivors=[...alive].sort((a,b)=>teamPercent(state,b)-teamPercent(state,a));for(const i of survivors){const score=teamPercent(state,i),last=groups.at(-1);if(last&&last[0].survivor&&Math.abs(last[0].score-score)<1e-9)last.push({owner:i,score,survivor:true});else groups.push([{owner:i,score,survivor:true}])}
  const deathTicks=new Map(state.eliminations.map(e=>[e.owner,e.tick]));dead.sort((a,b)=>(deathTicks.get(b)||0)-(deathTicks.get(a)||0));for(const i of dead){const score=deathTicks.get(i)||0,last=groups.at(-1);if(last&&!last[0].survivor&&last[0].score===score)last.push({owner:i,score,survivor:false});else groups.push([{owner:i,score,survivor:false}])}return groups.map(g=>g.map(x=>x.owner))}

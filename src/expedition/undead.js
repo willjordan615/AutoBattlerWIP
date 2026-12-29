@@ -1,11 +1,11 @@
 import {sources,heatAt} from './heat.js?v=land1';
 // The menu owns the roster, spawning, combat tick, deaths and difficulty.
 // Supply only world positions and the engine's existing exploration goals.
-import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=crowns1';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {visible,sightRadius} from './cover.js?v=land1';
-import {deploy} from './travel.js?v=land1';
+import {deploy,formationPoint} from './travel.js?v=land1';
 
 export function encounter(arena,origin,seed,storage,cycle){
  const saved=readMenuRun(storage);
@@ -23,7 +23,7 @@ export function assignPoint(b,id){
  b.state.exploration.march=['Extract','Flee'].includes(b.directive)?null:p;
  if(!p)return;
  for(const [i,u] of party.entries()){
-  goals[u.id]={x:p.x+(i-(party.length-1)/2)*56,y:p.y};
+  goals[u.id]=formationPoint(p,i,party.length,56);
  }
 }
 // Local expedition has a single squad. Keep full strength at three survivors.

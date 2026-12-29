@@ -8,7 +8,10 @@ export function deploymentPicker(deploy,say){
  function describe(){
   const squad=selected();
   if(!squad)return say(exhausted);
-  const types=squad.types.map(t=>t[0].toUpperCase()+t.slice(1)).join(' / ');
+  const types=[...new Set(squad.types)].map(t=>{
+   const n=squad.types.filter(type=>type===t).length;
+   return t[0].toUpperCase()+t.slice(1)+(n>1?' ×'+n:'');
+  }).join(' / ');
   const detail=types+' · '+squad.modules+' upgrade'+(squad.modules===1?'':'s');
   byId('lineup').textContent=detail;
   say(choices.filter(s=>!s.used).length+' ready · '+detail);
