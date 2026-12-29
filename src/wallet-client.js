@@ -44,7 +44,6 @@ export function installWallet(game){
   try{const data=await walletRequest();if(seq===request)show(data);}
   catch{if(seq===request){counter.setAttribute('aria-label','Wallet unavailable. Tap to retry.');counter.textContent='♛ —';$('walletTotal').textContent='Wallet unavailable';rows.replaceChildren();}}
  }
- game.refreshWallet=refresh;
  counter.onclick=()=>{
   $('walletAccount').hidden=!['mode','options'].includes(game.view)||!!(game.armoryScene||game.championSceneActive||game.codexPlayer?.active);
   panel.showModal();refresh();
@@ -57,5 +56,5 @@ export function installWallet(game){
  window.addEventListener('wallet-change',()=>refresh());
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['mode','options'].includes(game.view))refresh();});
- refresh();
+ refresh();return refresh;
 }
