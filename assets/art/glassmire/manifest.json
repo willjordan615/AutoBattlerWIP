@@ -113,126 +113,126 @@
       "id": "jade-banner",
       "file": "assets/art/glassmire/jade-banner.webp",
       "dimensions": [
-        176,
-        256
+        132,
+        164
       ],
-      "bytes": 13200,
-      "sha256": "272b16999b1f631a66e90e931f9d5140dde57e4d732f7132d62016f6bcd268b3",
-      "git_blob_sha1": "06c516320a3cecdee38382b77fc3919248a1e42c",
+      "bytes": 7358,
+      "sha256": "ba504fbeebfd2f6e5a19511825716a0d35eb8f35c0160dfad08a752934f5072b",
+      "git_blob_sha1": "159a0e4ab2fa984a70efb48341e949cdf573990e",
       "sources": [
-        "jade-banner"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "ivy-sconce",
       "file": "assets/art/glassmire/ivy-sconce.webp",
       "dimensions": [
-        168,
-        256
+        95,
+        164
       ],
-      "bytes": 16346,
-      "sha256": "1a6b222acc5ff275e32a0150ffa95c23f25ec7995baaeb323500091ff1f56179",
-      "git_blob_sha1": "17f9da75bd4aa554ec8d5934e9e73cb8ac7580e6",
+      "bytes": 7412,
+      "sha256": "e37f88e5c5cc5797f97442a73f89522fe6c046858bf92c1df955ae22c862087b",
+      "git_blob_sha1": "8433c1cd48dba9666978609f09c4dd57604f5ad0",
       "sources": [
-        "ivy-sconce"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "hanging-wisteria",
       "file": "assets/art/glassmire/hanging-wisteria.webp",
       "dimensions": [
-        152,
-        256
+        120,
+        164
       ],
-      "bytes": 16180,
-      "sha256": "cdfcb07b5b367015de9e3424e750992dbd49dbabe60043b428b0c8e82eaa2ff8",
-      "git_blob_sha1": "a3143211cd81cf770d938cc6e517b368f0c4e3f5",
+      "bytes": 10140,
+      "sha256": "da6a8916f01ff00d822e80f26ab36483d3b744b3a4655e4bb004374000e0be46",
+      "git_blob_sha1": "ac6a731635356671c9ad0df77e7262207df9ae1e",
       "sources": [
-        "hanging-wisteria"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "white-lily-urn",
       "file": "assets/art/glassmire/white-lily-urn.webp",
       "dimensions": [
-        160,
-        256
+        129,
+        164
       ],
-      "bytes": 16608,
-      "sha256": "fbd3a8abc3450677ebe4f11466fac725fa459c6c087901cd146e49a977a16a0d",
-      "git_blob_sha1": "a609a8d08792f837b9dbe4e50f8c97b97efee8f0",
+      "bytes": 9508,
+      "sha256": "eb58c6c1c34832b4b8355a3f7df4334ef81bd3835e2877be6665e11b44bd8279",
+      "git_blob_sha1": "4b704581fb95fe586e64c9c64c8d5d95222c4dd4",
       "sources": [
-        "white-lily-urn"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "globe-lantern",
       "file": "assets/art/glassmire/globe-lantern.webp",
       "dimensions": [
-        137,
-        256
+        101,
+        164
       ],
-      "bytes": 15552,
-      "sha256": "eb09cb1c82f7c6beaffafb132f63521a5ffe75c802bf17d6a97bf1a9cde5f3ae",
-      "git_blob_sha1": "ddd136ecd05f05c34baafcd6590624431bafc638",
+      "bytes": 6922,
+      "sha256": "87def8c09a81f1ba1dbf7c70d5c132f47583d210bea909b05f490ef28e96141d",
+      "git_blob_sha1": "dba4d8ef63127f86431dd4f488c73a5e29ac93db",
       "sources": [
-        "globe-lantern"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "violet-planter",
       "file": "assets/art/glassmire/violet-planter.webp",
       "dimensions": [
-        227,
-        256
+        138,
+        164
       ],
-      "bytes": 21172,
-      "sha256": "f6ab7ea8eda16643968252e1216bfc9813e9d857fa77f2c36f62b5cbec3ded54",
-      "git_blob_sha1": "2899c62e97aa5da108c692ff8b4825df6071486b",
+      "bytes": 10444,
+      "sha256": "c8a7374643ebcfec499304e4f8a43d714a9d516d5528dd49509421706e488ae9",
+      "git_blob_sha1": "05cf33f4a4fb3f90c230851c265f09a35d5318ce",
       "sources": [
-        "violet-planter"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "orchid-cloche",
       "file": "assets/art/glassmire/orchid-cloche.webp",
       "dimensions": [
-        146,
-        256
+        127,
+        164
       ],
-      "bytes": 14200,
-      "sha256": "2303f476e32c3e343aa0035564efeff8e8371567df89c293d4d5ec242d33cc65",
-      "git_blob_sha1": "bad813a394d1a08e26ad67d2620c6a4b1ca8865b",
+      "bytes": 9162,
+      "sha256": "2bf2abf1c050b420d781dcc3040809f745b87be04402b2fd2c85ca7743f52934",
+      "git_blob_sha1": "3e638d67278b8cd85d6c10af2d6cd89dd5e64364",
       "sources": [
-        "orchid-cloche"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "lily-planter",
       "file": "assets/art/glassmire/lily-planter.webp",
       "dimensions": [
-        223,
-        223
+        164,
+        164
       ],
-      "bytes": 15428,
-      "sha256": "ef0b3ad35a98ea42591833ae1ea44e9900a1281efd1678b4d2947fddd87c1f37",
-      "git_blob_sha1": "b37a7816e1a3529c612746e12184cb2e2aaebbb6",
+      "bytes": 13842,
+      "sha256": "48eb0d954f7703b3ebf5dddf2be7de5b4c5feb2969b277725b43533189fd1037",
+      "git_blob_sha1": "a8ed8157400a78cd47b696325f9e79289f8320e4",
       "sources": [
-        "lily-planter"
+        "b2-glassmire-decor"
       ]
     },
     {
       "id": "greenhouse-cloche",
       "file": "assets/art/glassmire/greenhouse-cloche.webp",
       "dimensions": [
-        139,
-        256
+        127,
+        164
       ],
-      "bytes": 13824,
-      "sha256": "8d1dc1b1e58ce2ad6fa91c7e3818a84b36c638fbdc90796b0b08cf54df23209a",
-      "git_blob_sha1": "20247a5a73962518a19d7cd221b8485aad698a9a",
+      "bytes": 9992,
+      "sha256": "745e71d00b65a44e4ce6c87287a91d2ddb818496630188c4b7b823abc97f5f61",
+      "git_blob_sha1": "ab4ca54d0308cd10b008ae1c89b7a026b2d29026",
       "sources": [
-        "greenhouse-cloche"
+        "b2-glassmire-decor"
       ]
     },
     {
@@ -308,19 +308,14 @@
   ],
   "source_selection": [
     "b2-glassmire-architecture",
+    "b2-glassmire-decor",
     "glass-rail-a",
     "glass-rail-b",
-    "globe-lantern",
-    "greenhouse-cloche",
     "hanging-wisteria",
-    "ivy-sconce",
-    "jade-banner",
     "jade-ceramic",
-    "lily-planter",
     "limestone",
     "moss-limestone",
     "obstacle-jade-square",
-    "orchid-cloche",
     "violet-planter",
     "white-lily-urn"
   ]

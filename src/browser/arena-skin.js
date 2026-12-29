@@ -1,7 +1,7 @@
 import {obstacleProjection} from './obstacle-art.js?v=2026-12-20-population-rate-6122';
-import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=b2-architecture';
-import {createEnvironmentPainter} from './arena-skin-environment.js?v=arena-skin-stage-4';
-const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='b2-architecture';
+import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=b2-decor';
+import {createEnvironmentPainter} from './arena-skin-environment.js?v=b2-decor';
+const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='b2-decor';
 const getStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export function readEquippedArena(storage=getStorage(),catalog=makeArenaCatalog()){
  let v;try{v=JSON.parse(storage?.getItem(KEY)||storage?.getItem(OLD_KEY)||'null');}catch{}

@@ -1,4 +1,4 @@
-import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=2026-12-20-population-rate-6122';
+import {ambientPose,bannerProximity} from './courtyard-ambient.js?v=b2-decor';
 import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-20-population-rate-6122';
 // Bounded, shared cosmetic sprite cache. No new particle simulation or per-frame gradients.
 const cache=createVfxSpriteCache(16);

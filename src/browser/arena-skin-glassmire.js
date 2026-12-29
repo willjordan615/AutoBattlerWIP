@@ -223,10 +223,7 @@ export default {
         "reactivity": 0
       },
       "light": {
-        "anchor": [
-          0.43,
-          0.57
-        ],
+        "anchor": [0.54, 0.61],
         "color": "#ffc66c",
         "wallRadius": [
           95,
@@ -249,10 +246,7 @@ export default {
         "reactivity": 0
       },
       "light": {
-        "anchor": [
-          0.53,
-          0.55
-        ],
+        "anchor": [0.5, 0.59],
         "color": "#ffc66c",
         "wallRadius": [
           95,
@@ -305,10 +299,7 @@ export default {
     },
     "orchid-cloche": {
       "reflect": {
-        "anchor": [
-          0.43,
-          0.39
-        ],
+        "anchor": [0.27, 0.34],
         "radius": 8,
         "color": "#c2f2ff",
         "alpha": 0.48
@@ -316,10 +307,7 @@ export default {
     },
     "greenhouse-cloche": {
       "reflect": {
-        "anchor": [
-          0.43,
-          0.39
-        ],
+        "anchor": [0.27, 0.34],
         "radius": 8,
         "color": "#c2f2ff",
         "alpha": 0.48

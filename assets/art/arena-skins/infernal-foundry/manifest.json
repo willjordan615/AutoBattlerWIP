@@ -206,188 +206,188 @@
     {
       "id": "brazier",
       "file": "assets/art/arena-skins/infernal-foundry/brazier.webp",
-      "bytes": 11790,
-      "sha256": "6b78c024ddb13c47681ff6c2fd5f8319e151afb09ca9f8b4dc54d8638c8e23b5",
-      "git_blob_sha1": "af0e9d40bce2cac0a0815426d9e5ccee1f7cf4bc",
+      "bytes": 9436,
+      "sha256": "cccbfc95a2d4973567c9cb3415d4385679c8822efe7741253e4b4a6925e29148",
+      "git_blob_sha1": "ad621473660f37a4197ea3afc2caa9793ce6ae5b",
       "dimensions": [
-        199,
-        301
+        121,
+        164
       ]
     },
     {
       "id": "lantern",
       "file": "assets/art/arena-skins/infernal-foundry/lantern.webp",
-      "bytes": 10392,
-      "sha256": "5726e549423e998f5a77df9982df1cd504e736770f171775178c5244e6ecbca4",
-      "git_blob_sha1": "ca14c876759dffb74785b508654770608d398dd6",
+      "bytes": 6610,
+      "sha256": "5c96f5fd83fa5a2f33fa8b3c961b33e9db5e050fb7cfb047ad1efc0152149b21",
+      "git_blob_sha1": "fa85fe44e6a9c7a8b70bd0b46c79cb2a8d8adb6c",
       "dimensions": [
-        195,
-        297
+        88,
+        164
       ]
     },
     {
       "id": "chain-drape",
       "file": "assets/art/arena-skins/infernal-foundry/chain-drape.webp",
-      "bytes": 14132,
-      "sha256": "208b4c9b4404de219b5edeb0d5da2298f5dbcd08d513e2a27b03d5990532976d",
-      "git_blob_sha1": "39db2cf32d1f771847d086ccf4b203d7f55630e7",
+      "bytes": 10118,
+      "sha256": "f791e8b93a6efcd998661de97691c37fa84ff86491c62bb67f58d75b4046ecfe",
+      "git_blob_sha1": "02288b1c44c9907dda336966547a90b32612daf1",
       "dimensions": [
-        263,
-        279
+        215,
+        164
       ]
     },
     {
       "id": "chain-hook",
       "file": "assets/art/arena-skins/infernal-foundry/chain-hook.webp",
-      "bytes": 5454,
-      "sha256": "f3bc2f241363b6c711898b190b0092aebcacdcf95a54c1c8cdb346fb543948be",
-      "git_blob_sha1": "d854022fecfe5a6154c0743f26b59627dc7fa0d6",
+      "bytes": 4822,
+      "sha256": "16ae2c828ecfea5e0674c229e1632d0198de57e5f471348e65d1ca9582e72371",
+      "git_blob_sha1": "d4ebd30b2b09bbc73b6c1c21a74e191d547f6d86",
       "dimensions": [
-        93,
-        302
+        63,
+        164
       ]
     },
     {
       "id": "banner-flame",
       "file": "assets/art/arena-skins/infernal-foundry/banner-flame.webp",
-      "bytes": 7868,
-      "sha256": "502a1ad1213283191b2fe93749622f14483b91f83df32993f8424af8dd5fe4e9",
-      "git_blob_sha1": "bc37c20af78c631fbe4d468242b35d33732abca2",
+      "bytes": 6050,
+      "sha256": "2fb7e98c4ff6845849b118a389729456069dfa046a6a7a3a1467ebc67385a98f",
+      "git_blob_sha1": "0a0c7665528557ffda22b1dcd7623a2a62891dc3",
       "dimensions": [
-        241,
-        303
+        132,
+        164
       ]
     },
     {
       "id": "banner-gear",
       "file": "assets/art/arena-skins/infernal-foundry/banner-gear.webp",
-      "bytes": 8132,
-      "sha256": "a93e9aaa170e393b2ffc2f1d9f159477aa17d221fafb4a056fa17544c2de6b83",
-      "git_blob_sha1": "3db5cdac84a413959860b2d271f65a126c773f78",
+      "bytes": 6178,
+      "sha256": "8b4673bf2069c38048801ae881f9a9dc8e585c6daa0cb10a2543350d7d6aa9db",
+      "git_blob_sha1": "da99e5497d069bbd5d5d0206c96d294462f71228",
       "dimensions": [
-        218,
-        278
+        135,
+        164
       ]
     },
     {
       "id": "pouring-ladle",
       "file": "assets/art/arena-skins/infernal-foundry/pouring-ladle.webp",
-      "bytes": 12300,
-      "sha256": "56ff92375f9aa41cd01115b9c329ecfffe81a4df11286d2e2e599151c23295a1",
-      "git_blob_sha1": "163003ee2dde1180efc9d34825faac8101db6bb0",
+      "bytes": 7492,
+      "sha256": "476938d974841f7fe5153ddeaff5b159a3a3a759c0cd7f36a269f4bff52ed6ad",
+      "git_blob_sha1": "e65d3430c974610614679c2260a57aead6c658ee",
       "dimensions": [
-        202,
-        306
+        155,
+        164
       ]
     },
     {
       "id": "crucible",
       "file": "assets/art/arena-skins/infernal-foundry/crucible.webp",
-      "bytes": 12958,
-      "sha256": "77fe52cfe3d8fb3a6683a9aa4a497e043ccaa70943a65dffbe3407f1e01d670e",
-      "git_blob_sha1": "36631a806054bca2a539a7f6d76e7b79a028945b",
+      "bytes": 10380,
+      "sha256": "95734578625eb1c322ae61f580434824b28e35193a7862f9ea8d0899f0586221",
+      "git_blob_sha1": "6e9b444f4519a067a1e0a3538d539913c208697f",
       "dimensions": [
-        259,
-        238
+        180,
+        164
       ]
     },
     {
       "id": "bellows",
       "file": "assets/art/arena-skins/infernal-foundry/bellows.webp",
-      "bytes": 11650,
-      "sha256": "8703d2cf4df0c872f6d234bdce6729b8fd9b65b6558efd912e7564834a0ab5c3",
-      "git_blob_sha1": "22e1fec23143f5a30a1fef579a8468d1121e4396",
+      "bytes": 9518,
+      "sha256": "583da9eaa1ce6cea0efb4147cca60e149b2b0a9012c1df6b3f7c5c1adc5c3fd6",
+      "git_blob_sha1": "c5de13d4f2aee023887b25ebd6e1b14db5c9fa94",
       "dimensions": [
-        318,
-        230
+        192,
+        164
       ]
     },
     {
       "id": "gear",
       "file": "assets/art/arena-skins/infernal-foundry/gear.webp",
-      "bytes": 10132,
-      "sha256": "6de6cbab45154b54bf251a4ae5b77da2b644897bf15cfde575ad60697d44e95d",
-      "git_blob_sha1": "dce426fac23eb9aa83651afb733ced77f186412c",
+      "bytes": 9026,
+      "sha256": "6dfd6f06f8bcd2e458310985fded1976c02a27c0affa07ea63eb115add910c7a",
+      "git_blob_sha1": "acde3e1a8605dd0c72abcd8431fa37ac9f177ad9",
       "dimensions": [
-        220,
-        222
+        163,
+        164
       ]
     },
     {
       "id": "valve",
       "file": "assets/art/arena-skins/infernal-foundry/valve.webp",
-      "bytes": 8384,
-      "sha256": "2d6be51780931afbae4c1571472789772f5d6a65c6482f086bafd3a7e97e58b8",
-      "git_blob_sha1": "93ab372404089e32dec67279253c0e7d32036ed7",
+      "bytes": 10026,
+      "sha256": "034aab2ff49b960a0b162f42ec24f2ac82afbafbac58ba93283ff231a81d7b0e",
+      "git_blob_sha1": "754ddfb9f20da47584eb38210bef55f7930090f7",
       "dimensions": [
-        169,
-        244
+        162,
+        164
       ]
     },
     {
       "id": "pipes",
       "file": "assets/art/arena-skins/infernal-foundry/pipes.webp",
-      "bytes": 9524,
-      "sha256": "8bb92bf5e7de1bd26d1a69fe8d628ca4f410ea3cdbe8f2688742c4947ead80b6",
-      "git_blob_sha1": "21ceffbd2241b6ecf208aa57796a500c1436011c",
+      "bytes": 6790,
+      "sha256": "50161292a5b41868e09986077774baedf351020c15f74123c5dd9ef71dc6f75b",
+      "git_blob_sha1": "76f3c890e76e1a791c650d72c49276e4667c4d4f",
       "dimensions": [
-        184,
-        270
+        143,
+        164
       ]
     },
     {
       "id": "bell",
       "file": "assets/art/arena-skins/infernal-foundry/bell.webp",
-      "bytes": 8078,
-      "sha256": "f76cd8aef5a9d6bd5a624a0b29a15ec2d64d6a7568e249dce315623b0285d22d",
-      "git_blob_sha1": "06bc15849e31a8673bb14d049eebc0b0876b2ac8",
+      "bytes": 6312,
+      "sha256": "9e346d1484bb92f7415c823cc22019827933e87419b9f367395894090aefe596",
+      "git_blob_sha1": "483c14001652bab18bfc02a64acc3cfabd47fe7b",
       "dimensions": [
-        169,
-        270
+        115,
+        164
       ]
     },
     {
       "id": "furnace-grate",
       "file": "assets/art/arena-skins/infernal-foundry/furnace-grate.webp",
-      "bytes": 10502,
-      "sha256": "80a03d9301ca53f577295b7bddfa324dd0ec0fa1309c6fe83e82786ea961084a",
-      "git_blob_sha1": "0593a3fc0fdef9571c7c25fe93689d392b5dcf59",
+      "bytes": 9796,
+      "sha256": "d0a8d2974cf587af5680ef58c2ff41cd90198a121168609dfdd132100ce34ad4",
+      "git_blob_sha1": "ba52e7f87d501d2db9ae2e7cdd9550c5e09cac29",
       "dimensions": [
-        234,
-        224
+        170,
+        164
       ]
     },
     {
       "id": "ore-cart",
       "file": "assets/art/arena-skins/infernal-foundry/ore-cart.webp",
-      "bytes": 11592,
-      "sha256": "462a5a3d2d546f1d2be1f3f29131f50615c52890f52ff5fca74c1c756450ff89",
-      "git_blob_sha1": "4a9d0d1ba5de3c2806d0abf91413dede41981654",
+      "bytes": 8930,
+      "sha256": "6a2f4ff346c967343a658fe0f1fb082acf4ee497a1a42cff554428a5c49e3738",
+      "git_blob_sha1": "3d6d690325d965fa015b43c72332cf3be64232ab",
       "dimensions": [
-        226,
-        211
+        161,
+        164
       ]
     },
     {
       "id": "anvil",
       "file": "assets/art/arena-skins/infernal-foundry/anvil.webp",
-      "bytes": 10904,
-      "sha256": "6b9a4ac5f3db4d8e254f4f7245d80caa2d682156a960cf0eeb82da6c1063209e",
-      "git_blob_sha1": "ccaf24c6d7faa1a11912937202652a454394ca4c",
+      "bytes": 8946,
+      "sha256": "4c5c5df8830f300a5c577664f8d4527432b0cee00604b9ecb3a924a2cb2043bc",
+      "git_blob_sha1": "769d460a1b4d4ea4f601b38979be348408d67057",
       "dimensions": [
-        228,
-        212
+        204,
+        164
       ]
     },
     {
       "id": "molten-ore",
       "file": "assets/art/arena-skins/infernal-foundry/molten-ore.webp",
-      "bytes": 9064,
-      "sha256": "5e9445a0e7ed5bba406705cdd4c905d94d03d40ad30d3c1492f0744cc080169e",
-      "git_blob_sha1": "77a35206d98ff32a8584c90ec4a6c696100d8e90",
+      "bytes": 9490,
+      "sha256": "9e6ac95c38e3089fea67ef983195dd29ddaf3bcec2df4eef50cddf5d88840009",
+      "git_blob_sha1": "77133d314166254162f25e42591cb561c2bbab6e",
       "dimensions": [
-        226,
-        214
+        202,
+        164
       ]
     }
   ],

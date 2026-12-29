@@ -1,7 +1,7 @@
 import {courtyardStone,stoneBarrier} from "./browser/courtyard-stone.js";
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {createArenaSkin} from './browser/arena-skin.js?v=b2-architecture';
+import {createArenaSkin} from './browser/arena-skin.js?v=b2-decor';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-20-population-rate-6122';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './character-motion.js?v=2026-12-20-population-rate-6122';
@@ -13,7 +13,7 @@ import {drawHealthFill,healthBarShake} from './browser/health-trail.js?v=2026-12
 import {defeatPose,drawDefeatSparks} from './browser/defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {radiusOf} from './simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-20-population-rate-6122';
-import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=2026-12-20-population-rate-6122';
+import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=b2-decor';
 import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-20-population-rate-6122';
 import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=b2-stone';
 import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-20-population-rate-6122';

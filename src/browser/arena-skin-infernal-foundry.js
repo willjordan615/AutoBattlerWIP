@@ -417,8 +417,8 @@ export default {
     {
       "slot": "hanging",
       "x": 194,
-      "bottom": -18,
-      "height": 90
+      "bottom": -30,
+      "height": 78
     },
     {
       "slot": "banner",
@@ -434,7 +434,7 @@ export default {
     },
     {
       "slot": "machine",
-      "x": 288,
+      "x": 301,
       "bottom": -3,
       "height": 54
     }
@@ -447,10 +447,7 @@ export default {
         "reactivity": 1.4
       },
       "light": {
-        "anchor": [
-          0.51,
-          0.68
-        ],
+        "anchor": [0.5, 0.61],
         "color": "#ff9a42",
         "wallRadius": [
           85,
@@ -473,10 +470,7 @@ export default {
         "reactivity": 0.5
       },
       "light": {
-        "anchor": [
-          0.27,
-          0.68
-        ],
+        "anchor": [0.5, 0.63],
         "color": "#ffbc62",
         "wallRadius": [
           85,
@@ -527,10 +521,7 @@ export default {
         "reactivity": 0.5
       },
       "light": {
-        "anchor": [
-          0.61,
-          0.57
-        ],
+        "anchor": [0.22, 0.56],
         "color": "#ff9a42",
         "wallRadius": [
           65,
@@ -557,10 +548,7 @@ export default {
     },
     "crucible": {
       "light": {
-        "anchor": [
-          0.5,
-          0.37
-        ],
+        "anchor": [0.5, 0.22],
         "color": "#ff9a42",
         "wallRadius": [
           75,
@@ -608,10 +596,7 @@ export default {
     },
     "furnace-grate": {
       "light": {
-        "anchor": [
-          0.5,
-          0.72
-        ],
+        "anchor": [0.5, 0.67],
         "color": "#ff9a42",
         "wallRadius": [
           70,
@@ -629,10 +614,7 @@ export default {
     },
     "ore-cart": {
       "reflect": {
-        "anchor": [
-          0.54,
-          0.19
-        ],
+        "anchor": [0.5, 0.24],
         "color": "#ffc568",
         "radius": 9,
         "alpha": 0.5
@@ -641,10 +623,7 @@ export default {
     "anvil": {},
     "molten-ore": {
       "reflect": {
-        "anchor": [
-          0.53,
-          0.52
-        ],
+        "anchor": [0.5, 0.46],
         "color": "#ffc568",
         "radius": 9,
         "alpha": 0.5

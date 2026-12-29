@@ -1,7 +1,7 @@
-import glassmire from './arena-skin-glassmire.js?v=b2-architecture';
+import glassmire from './arena-skin-glassmire.js?v=b2-decor';
 // Data-only registry: add a manifest here, not a renderer per collection.
-import infernalFoundry from './arena-skin-infernal-foundry.js?v=b2-architecture';
-import kagiFort from './arena-skin-kagi-fort.js?v=b2-architecture';
+import infernalFoundry from './arena-skin-infernal-foundry.js?v=b2-decor';
+import kagiFort from './arena-skin-kagi-fort.js?v=b2-decor';
 export const ARENA_SKINS=Object.freeze([glassmire,infernalFoundry,kagiFort]);
 const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const number=(x)=>typeof x==='number'&&Number.isFinite(x);

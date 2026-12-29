@@ -283,7 +283,7 @@ export default {
     },
     {
       "slot": "chime",
-      "x": 189,
+      "x": 174,
       "bottom": -17,
       "height": 83
     },
@@ -309,10 +309,7 @@ export default {
   "props": {
     "stone-lantern": {
       "light": {
-        "anchor": [
-          0.5,
-          0.43
-        ],
+        "anchor": [0.5, 0.44],
         "color": "#ffc76e",
         "wallRadius": [
           80,
@@ -335,10 +332,7 @@ export default {
         "reactivity": 1.7
       },
       "reflect": {
-        "anchor": [
-          0.67,
-          0.43
-        ],
+        "anchor": [0.32, 0.3],
         "color": "#cbe5ff",
         "radius": 5,
         "alpha": 0.35
@@ -367,10 +361,7 @@ export default {
     },
     "water-basin": {
       "reflect": {
-        "anchor": [
-          0.45,
-          0.46
-        ],
+        "anchor": [0.43, 0.52],
         "color": "#9bdbed",
         "radius": 7,
         "alpha": 0.35
