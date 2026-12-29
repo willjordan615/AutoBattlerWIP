@@ -1,11 +1,11 @@
-import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=2026-12-20-population-rate-6122';
+import {performanceTelemetry,presetForScale} from './performance-telemetry.js?v=b3-621';
 import {beginWorldFrame} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {ENTRANCE_MS} from '../armory-emotes.js?v=2026-12-20-population-rate-6122';
 import {summonPose,sceneSummonPose,drawSummonGround,drawSummonMotes} from './summoning.js?v=2026-12-20-population-rate-6122';
-import {drawCastGround} from './vfx-cast-utilities.js?v=2026-12-20-population-rate-6122';
-import {animationFields} from './animation-motion.js?v=2026-12-20-population-rate-6122';
+import {drawCastGround} from './vfx-cast-utilities.js?v=b3-621';
+import {animationFields} from './animation-motion.js?v=b3-621';
 // Arena drawing and interchangeable character presentation.
-import {drawGroundLighting} from './ground-lighting.js?v=2026-12-20-population-rate-6122';
+import {drawGroundLighting} from './ground-lighting.js?v=b3-621';
 import {drawHealthFill,healthBarShake} from './health-trail.js?v=2026-12-20-population-rate-6122';
 import {drawDefeatSparks} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {victoryHop,highFiveStage} from './victory-replay.js?v=2026-12-20-population-rate-6122';

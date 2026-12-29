@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baselineCommit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b",
-  "scope": "Existing fitted head, armor and outerwear only; development metadata; no entitlements",
+  "scope": "Fitted head, armor and outerwear; development metadata only; no entitlements",
   "records": [
     {
       "id": "head-01",
@@ -2308,6 +2308,1986 @@
       "provenance": {
         "source": "existing repository armory catalog",
         "commit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b"
+      }
+    },
+    {
+      "id": "head-17",
+      "name": "Gilt barbute",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "royal-guard",
+      "themes": [
+        "royal-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          6,
+          1,
+          83,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          329,
+          4,
+          598,
+          309
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          48,
+          -12,
+          157,
+          178
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-18",
+      "name": "Embroidered merchant cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "traveling-merchants",
+      "themes": [
+        "traveling-merchants"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          97,
+          1,
+          93,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          633,
+          322,
+          919,
+          610
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          43,
+          -12,
+          162,
+          166
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-19",
+      "name": "Bronze pin turban",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "traveling-merchants",
+      "themes": [
+        "traveling-merchants"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          193,
+          1,
+          94,
+          93
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          952,
+          325,
+          1246,
+          618
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          43,
+          1,
+          162,
+          162
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-20",
+      "name": "Antler coronet",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          289,
+          1,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          7,
+          629,
+          311,
+          931
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          32,
+          -34,
+          184,
+          184
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-21",
+      "name": "Leaf brim cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          1,
+          104,
+          94,
+          80
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          317,
+          659,
+          622,
+          919
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          28,
+          -16,
+          188,
+          160
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-22",
+      "name": "Broken coronet",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          97,
+          98,
+          94,
+          91
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          639,
+          643,
+          924,
+          918
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          40,
+          -4,
+          167,
+          160
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-23",
+      "name": "Bone-rib hood",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          193,
+          97,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          957,
+          632,
+          1241,
+          914
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          44,
+          3,
+          159,
+          164
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-24",
+      "name": "Legion crest helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "imperial-legion",
+      "themes": [
+        "imperial-legion"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          292,
+          97,
+          87,
+          94
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 13,
+        "sourceCrop": [
+          7,
+          932,
+          293,
+          1242
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          46,
+          -23,
+          151,
+          174
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-25",
+      "name": "Foundry lantern helm",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "foundry-workers",
+      "themes": [
+        "foundry-workers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          1,
+          194,
+          94,
+          92
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 14,
+        "sourceCrop": [
+          319,
+          953,
+          614,
+          1242
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          40,
+          -1,
+          165,
+          167
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-26",
+      "name": "Jester bell cap",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "court-jesters",
+      "themes": [
+        "court-jesters"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          97,
+          198,
+          94,
+          83
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 15,
+        "sourceCrop": [
+          622,
+          949,
+          946,
+          1234
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          28,
+          -12,
+          184,
+          161
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "head-27",
+      "name": "Crescent scholar hat",
+      "kind": "cosmetic",
+      "slot": "head",
+      "collection": "arcane-scholars",
+      "themes": [
+        "arcane-scholars"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-head-2.webp",
+        "rect": [
+          193,
+          196,
+          94,
+          87
+        ],
+        "tintMask": "assets/art/armory-head-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 16,
+        "sourceCrop": [
+          946,
+          945,
+          1251,
+          1228
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "headFront",
+        "dest": [
+          32,
+          -29,
+          185,
+          170
+        ],
+        "occupies": [
+          "head"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master headwear.png",
+        "sha256": "957b59012bc05d2460fcf07c01d4a1375b435514b07debdd7d55783e85a6c4ca",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-17",
+      "name": "Diagonal gambeson",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "adventuring-peasantry",
+      "themes": [
+        "adventuring-peasantry"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          1,
+          1,
+          94,
+          93
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          14,
+          17,
+          307,
+          307
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-18",
+      "name": "Sunburst guard plate",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "royal-guard",
+      "themes": [
+        "royal-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          98,
+          1,
+          92,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          325,
+          17,
+          613,
+          310
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-19",
+      "name": "Highway sash vest",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "highwaymen",
+      "themes": [
+        "highwaymen"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          193,
+          1,
+          93,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          643,
+          18,
+          927,
+          305
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-20",
+      "name": "Scout doublet",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "highwaymen",
+      "themes": [
+        "highwaymen"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          289,
+          2,
+          94,
+          91
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          956,
+          23,
+          1245,
+          303
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-21",
+      "name": "Apothecary flask coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "plague-doctors",
+      "themes": [
+        "plague-doctors"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          1,
+          97,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          16,
+          330,
+          304,
+          618
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-22",
+      "name": "Surgeon apron",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "plague-doctors",
+      "themes": [
+        "plague-doctors"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          97,
+          99,
+          94,
+          89
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          320,
+          333,
+          625,
+          620
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-23",
+      "name": "Brocade merchant vest",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "traveling-merchants",
+      "themes": [
+        "traveling-merchants"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          193,
+          98,
+          94,
+          92
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          637,
+          331,
+          930,
+          619
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-24",
+      "name": "Striped peasant tunic",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "adventuring-peasantry",
+      "themes": [
+        "adventuring-peasantry"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          289,
+          99,
+          94,
+          89
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          950,
+          335,
+          1245,
+          613
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-25",
+      "name": "Bark cuirass",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          1,
+          195,
+          94,
+          90
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          13,
+          644,
+          310,
+          930
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-26",
+      "name": "Forest heraldry tunic",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          98,
+          193,
+          92,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          324,
+          641,
+          615,
+          936
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-27",
+      "name": "Fallen baron coat",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          193,
+          196,
+          94,
+          88
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          624,
+          639,
+          936,
+          931
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-28",
+      "name": "Bone cuirass",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          289,
+          196,
+          94,
+          88
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          941,
+          642,
+          1247,
+          930
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-29",
+      "name": "Bronze legion lorica",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "imperial-legion",
+      "themes": [
+        "imperial-legion"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          1,
+          289,
+          94,
+          94
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 13,
+        "sourceCrop": [
+          14,
+          954,
+          305,
+          1246
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-30",
+      "name": "Smith apron",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "foundry-workers",
+      "themes": [
+        "foundry-workers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          97,
+          291,
+          94,
+          89
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 14,
+        "sourceCrop": [
+          317,
+          957,
+          622,
+          1246
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-31",
+      "name": "Jester motley",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "court-jesters",
+      "themes": [
+        "court-jesters"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          193,
+          289,
+          94,
+          93
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 15,
+        "sourceCrop": [
+          637,
+          955,
+          927,
+          1241
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "armor-32",
+      "name": "Crescent scholar robe",
+      "kind": "cosmetic",
+      "slot": "armor",
+      "collection": "arcane-scholars",
+      "themes": [
+        "arcane-scholars"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-armor-2.webp",
+        "rect": [
+          289,
+          291,
+          94,
+          89
+        ],
+        "tintMask": "assets/art/armory-armor-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 16,
+        "sourceCrop": [
+          942,
+          955,
+          1245,
+          1241
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "torsoFront",
+        "dest": [
+          53,
+          119,
+          132,
+          94
+        ],
+        "occupies": [
+          "armor"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master armor.png",
+        "sha256": "104da16a1d892f91b75e7ae90214e00b09fa26b8b9561b9cb8ce5deb2f30aca9",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-17",
+      "name": "Gilded leaf stole",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "royal-guard",
+      "themes": [
+        "royal-guard"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          1,
+          5,
+          94,
+          86
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          335,
+          37,
+          627,
+          303
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-18",
+      "name": "Pouch bandolier",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "highwaymen",
+      "themes": [
+        "highwaymen"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          97,
+          5,
+          94,
+          86
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          954,
+          43,
+          1243,
+          307
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-19",
+      "name": "Traveler bedroll wrap",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "traveling-merchants",
+      "themes": [
+        "traveling-merchants"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          193,
+          7,
+          94,
+          82
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          948,
+          355,
+          1242,
+          609
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-20",
+      "name": "Feather mantle",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "forest-wardens",
+      "themes": [
+        "forest-wardens"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          289,
+          9,
+          94,
+          78
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          322,
+          651,
+          618,
+          896
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-21",
+      "name": "Fallen noble cloak",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          1,
+          98,
+          94,
+          91
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          635,
+          641,
+          929,
+          926
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-22",
+      "name": "Bone collar cape",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "undead-nobility",
+      "themes": [
+        "undead-nobility"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "prestige"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          97,
+          102,
+          94,
+          84
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          953,
+          650,
+          1239,
+          905
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-23",
+      "name": "Smith shoulder guards",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "foundry-workers",
+      "themes": [
+        "foundry-workers"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "common"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          193,
+          105,
+          94,
+          77
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 14,
+        "sourceCrop": [
+          318,
+          959,
+          621,
+          1208
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-24",
+      "name": "Bell point ruff",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "court-jesters",
+      "themes": [
+        "court-jesters"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          289,
+          105,
+          94,
+          77
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 15,
+        "sourceCrop": [
+          628,
+          963,
+          934,
+          1211
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
+      }
+    },
+    {
+      "id": "outer-25",
+      "name": "Crescent stole",
+      "kind": "cosmetic",
+      "slot": "outer",
+      "collection": "arcane-scholars",
+      "themes": [
+        "arcane-scholars"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "tags": [
+        "premium"
+      ],
+      "status": "integrated",
+      "review": "owner-approved",
+      "art": {
+        "atlas": "assets/art/armory-outer-2.webp",
+        "rect": [
+          1,
+          198,
+          94,
+          83
+        ],
+        "tintMask": "assets/art/armory-outer-2-mask.png",
+        "teamTint": true,
+        "sourceCell": 16,
+        "sourceCrop": [
+          954,
+          959,
+          1239,
+          1212
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-expansion-data.js",
+        "layer": "outerFront",
+        "dest": [
+          49,
+          119,
+          146,
+          94
+        ],
+        "occupies": [
+          "outer"
+        ],
+        "page": 1
+      },
+      "provenance": {
+        "source": "Original ChatGPT-generated source master outerwear.png",
+        "sha256": "c0b35a1b2cc973d406103df85c6c62aea9d005de3266977e2342e1b12f1623dd",
+        "collectionRecord": "art-library/collections/beta-b3-wearables-wave1.json"
       }
     }
   ]

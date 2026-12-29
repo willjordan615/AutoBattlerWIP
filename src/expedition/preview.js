@@ -37,8 +37,8 @@ import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './m
 import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=polish16i';
 import {concealed,spotted,visible} from './cover.js?v=land1';
-import {encounter} from './undead.js?v=land1';
-import {createLiveView} from './live-view.js?v=polish16i';
+import {encounter} from './undead.js?v=b3-621';
+import {createLiveView} from './live-view.js?v=b3-621';
 import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);

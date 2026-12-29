@@ -1,17 +1,18 @@
+import {createExpansionGear} from './armory-expansion-renderer.js?v=b3-621';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=2026-12-20-population-rate-6122';
+import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=b3-621';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {createFaceRenderer} from './armory-face-renderer.js?v=2026-12-20-population-rate-6122';
+import {createFaceRenderer} from './armory-face-renderer.js?v=b3-621';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-20-population-rate-6122';
-import {ARMORY} from './armory-data.js?v=2026-12-20-population-rate-6122';
-import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=2026-12-20-population-rate-6122';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=2026-12-20-population-rate-6122';
-import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=2026-12-20-population-rate-6122';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
+import {ARMORY} from './armory-data.js?v=b3-621';
+import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=b3-621';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=b3-621';
+import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=b3-621';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=b3-621';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=b3-621';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -50,6 +51,11 @@ export const HEADWEAR_OCCLUSION=Object.freeze({
  'head-14':{rear:[[[.78,.32],[1,.32],[1,1],[.62,1],[.66,.80],[.72,.58]]]},
  'head-15':{rear:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
  'head-16':{omit:[[[.80,.34],[1,.30],[1,.68],[.71,.68],[.75,.59],[.78,.47]]]},
+ // New front-only overlays inspected at zero nudges; open brims have rear cuts.
+ 'head-17':{},'head-18':{},'head-19':{},'head-20':{},'head-22':{},'head-23':{},'head-24':{},'head-25':{},'head-26':{},
+ // New open brims pass behind the face; the upper brim stays in front.
+ 'head-21':{rear:[[[.81,.48],[1,.45],[1,1],[.72,1],[.78,.79],[.83,.61]]]},
+ 'head-27':{rear:[[[.79,.55],[1,.49],[1,1],[.71,1],[.79,.77],[.81,.65]]]},
  'outer-01':{omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
  'outer-02':{}
 });
@@ -62,7 +68,7 @@ export function armoryDrawList(value,pose='idle'){
   if(side&&isHand&&reach!==1)dest=[dest[0]+(q[side].grip[0]-pivot[0])*(reach-1),...dest.slice(1)];
   result.push({kind:'base',partId:id,...resolveBodyPart(mod,id,ARMORY.base.parts[id],dest),...(side?{side,pivot,angle:p[side],...(!isHand&&reach!==1?{reach}:{})}:{})});
  };
- const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
+ const item=(id,extra={})=>{const e=armoryItem(id);if(e){const [x,y]=outfitOffset(outfit,e.slot),[l,t,w,h]=e.dest;result.push({kind:e.slot,id,page:e.page||0,source:e.rect,dest:scaledPieceDest([l,t,w,h],pieceScale(outfit,e.slot),[x,y]),...extra});}};
  const tails=OUTER_TAILS[outfit.outer];if(tails)item(outfit.outer,{clip:tails,segment:'back',pivot:[120,135],angle:p.clothAngle||0});
  part(q.far.arm,q.far.armDest,'far');
  const legId=p.legs?'legs-'+p.legs:q.legs,legDest=p.legs?ARMORY_LEG_STANCES[p.legs]:q.legsDest;
@@ -100,6 +106,7 @@ export function armoryDrawList(value,pose='idle'){
 export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,onReady=()=>{},teamLimit=4,frameLimit=64}={}){
  let base=null,loaded=null,loading=null,error=null,propAtlas=null,propMask=null;
  const teams=new RasterCache(RESOURCE_BUDGETS.teams,v=>Object.values(v).reduce((n,c)=>n+rgbaBytes(c),0)),frames=new RasterCache(RESOURCE_BUDGETS.frames),masks=[],bodyAssets=new Map(),bodyLoading=new Map(),skinAtlases=new RasterCache(RESOURCE_BUDGETS.skin);
+ const expansion=createExpansionGear({makeCanvas,load,tint:tintPixels,onReady:()=>{frames.clear();onReady();}});
  const faces=createFaceRenderer({makeCanvas,load,onReady:()=>{frames.clear();onReady();}});
  const ready=()=>!!base&&!!loaded&&!error;
  function prepare(){
@@ -125,7 +132,12 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   }).catch(()=>false));
   return bodyLoading.get(mod.id);
  }
- function effectiveOutfit(value){const id=bodyModId(value);if(id==='default'||bodyAssets.has(id))return value;prepareBody(id);return {...value,bodyMod:'default'};}
+ function effectiveOutfit(value){
+  let result=value;const id=bodyModId(value);
+  if(id!=='default'&&!bodyAssets.has(id)){prepareBody(id);result={...result,bodyMod:'default'};}
+  for(const slot of ARMORY_GROUPS){const item=armoryItem(result?.[slot]);if(item?.page&&!expansion.ready(slot)){expansion.prepare(slot);result={...result,[slot]:slot==='armor'?'armor-02':''};}}
+  return result;
+ }
  function remember(map,key,value,limit){map.set(key,value);while(map.size>Math.max(1,limit))map.delete(map.keys().next().value);return value;}
  function hit(map,key){const value=map.get(key);if(value){map.delete(key);map.set(key,value);}return value;}
  function classicSkin(value){
@@ -171,9 +183,10 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
      if(part.layer==='under'&&faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
      faces.draw(ctx,value,part.layer);
     }else{
-     const image=part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
-     if(part.angle||part.reach||part.clip||part.exclude){ctx.save();try{if(part.angle||part.reach){ctx.translate(...part.pivot);ctx.rotate(part.angle||0);if(part.reach)ctx.scale(part.reach,1);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...part.source,...part.dest);}finally{ctx.restore();}}
-     else ctx.drawImage(image,...part.source,...part.dest);
+     const image=part.page?expansion.art(armoryItem(part.id),teamHex(color)):part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
+     if(!image)continue;const source=part.page?[0,0,image.width,image.height]:part.source;
+     if(part.angle||part.reach||part.clip||part.exclude){ctx.save();try{if(part.angle||part.reach){ctx.translate(...part.pivot);ctx.rotate(part.angle||0);if(part.reach)ctx.scale(part.reach,1);ctx.translate(-part.pivot[0],-part.pivot[1]);}applyArmoryClip(ctx,part);ctx.drawImage(image,...source,...part.dest);}finally{ctx.restore();}}
+     else ctx.drawImage(image,...source,...part.dest);
      if(part.partId?.startsWith('hand-')&&part.side==='far'&&!motion.freeFarHand&&propNames.includes('shield'))drawArmoryProp(ctx,atlases.props,'shield',pose);
     }
     }finally{ctx.restore();}
@@ -195,8 +208,8 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
   if(!draw(g,value,color,p,{type}))return null;
   return remember(frames,key,c,frameLimit);
  }
- function thumbnail(id,color){if(!ready())return null;const item=armoryItem(id);if(!item)return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(tinted(color)[item.slot],x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;}
- function resourceStats(){return {frames:frames.stats(),teams:teams.stats(),skin:skinAtlases.stats(),bodies:rasterStats([...bodyAssets.values()].flatMap(v=>[v.body===base?null:v.body,v.overlay])),source:rasterStats([base,...(loaded||[]),propAtlas]),masksBytes:masks.reduce((n,m)=>n+(m?.byteLength||0),0)+(propMask?.byteLength||0),faces:faces.resourceStats(),pendingBodies:Math.max(0,bodyLoading.size-bodyAssets.size)};}
- function trim(level='warm'){trimOldest(frames,level==='pressure'?0:64);trimOldest(teams,level==='pressure'?0:4);trimOldest(skinAtlases,level==='pressure'?0:2);faces.trim(level);if(level==='pressure'){for(const key of bodyAssets.keys()){bodyAssets.delete(key);bodyLoading.delete(key);}}}
- return {resourceStats,trim,ready,prepare,prepareFaces:faces.prepare,facesReady:faces.ready,faceThumbnail:faces.thumbnail,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
+ function thumbnail(id,color){if(!ready())return null;const item=armoryItem(id);if(!item)return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);const image=item.page?expansion.art(item,teamHex(color)):tinted(color)[item.slot];if(!image)return null;g.drawImage(image,item.page?0:x,item.page?0:y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;}
+ function resourceStats(){return {frames:frames.stats(),teams:teams.stats(),skin:skinAtlases.stats(),bodies:rasterStats([...bodyAssets.values()].flatMap(v=>[v.body===base?null:v.body,v.overlay])),source:rasterStats([base,...(loaded||[]),propAtlas]),masksBytes:masks.reduce((n,m)=>n+(m?.byteLength||0),0)+(propMask?.byteLength||0),expansion:expansion.stats(),faces:faces.resourceStats(),pendingBodies:Math.max(0,bodyLoading.size-bodyAssets.size)};}
+ function trim(level='warm'){trimOldest(frames,level==='pressure'?0:64);trimOldest(teams,level==='pressure'?0:4);trimOldest(skinAtlases,level==='pressure'?0:2);faces.trim(level);expansion.trim(level);if(level==='pressure'){for(const key of bodyAssets.keys()){bodyAssets.delete(key);bodyLoading.delete(key);}}}
+ return {resourceStats,trim,ready,prepare,prepareExpansion:expansion.prepareAll,expansionReady:expansion.ready,prepareFaces:faces.prepare,facesReady:faces.ready,faceThumbnail:faces.thumbnail,prepareBody,bodyReady:id=>id==='default'||bodyAssets.has(id),draw,frame,thumbnail,error:()=>error,cacheSizes:()=>({teams:teams.size,frames:frames.size})};
 }

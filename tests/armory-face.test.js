@@ -92,7 +92,7 @@ test('headwear rear, face and foreground layers respect real covering and indepe
   const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'&&p.segment!=='headMid'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
   const rear=parts.findIndex(p=>p.id===item.id&&p.segment==='headRear');
   assert.ok(head>=0&&head<under&&under<gear,item.id+' '+pose);
-  const open=['head-03','head-04','head-09','head-15'].includes(item.id);
+  const open=['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26'].includes(item.id);
   assert.ok(open?gear<over:over===-1,item.id+' beard '+pose);
   assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
   assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');

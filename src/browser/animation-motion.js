@@ -1,5 +1,5 @@
 // Presentation-only displacement, weight, bob and recoil for the shared Armory rig.
-import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../character-motion.js?v=2026-12-20-population-rate-6122';
+import {armoryAttackVariant,ARMORY_MOBILITY_DURATION,ARMORY_MOVEMENT_ATTACKS} from '../character-motion.js?v=b3-621';
 import {ATTACK_TIMING,attackTimeScale,attackWindup,CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {EMOTE_SECONDS} from '../armory-emotes.js?v=2026-12-20-population-rate-6122';
 const clamp=x=>Math.max(0,Math.min(1,x));

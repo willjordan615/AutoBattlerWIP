@@ -1,27 +1,27 @@
-import {createShop} from './armory-shop.js?v=wallet1';
+import {createShop} from './armory-shop.js?v=b3-621';
 import {bindArmoryVoice} from './browser-armory-voice.js?v=voices2';
-import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=2026-12-20-population-rate-6122';
+import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=b3-621';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
-import {performanceTelemetry} from './browser/performance-telemetry.js?v=2026-12-20-population-rate-6122';
+import {performanceTelemetry} from './browser/performance-telemetry.js?v=b3-621';
 import {resizeBacking,clearSurface} from './browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {skinToneFor,cycleSkinTone} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {pieceScale,PIECE_SCALE_MIN,PIECE_SCALE_MAX,PIECE_SCALE_STEP} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=2026-12-20-population-rate-6122';
+import {FACE_SLOTS,FACE_ITEMS,faceItem,faceColor,faceOffset,updateFace,isNaturalHairSlot,naturalHairColor,cycleHairColor} from './armory-face-data.js?v=b3-621';
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,saveSettings} from './performance-settings.js?v=2026-12-20-population-rate-6122';
-import {ARMORY} from './armory-data.js?v=2026-12-20-population-rate-6122';
-import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=2026-12-20-population-rate-6122';
-import {createArmoryRenderer} from './armory-renderer.js?v=2026-12-20-population-rate-6122';
-import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './character-motion.js?v=2026-12-20-population-rate-6122';
+import {ARMORY} from './armory-data.js?v=b3-621';
+import {ARMORY_GROUPS as groups,normalizeOutfit,armoryItem,STARTER_OUTFITS,defaultArmoryProfile,readArmoryProfile,saveArmoryProfile,outfitOffset,nudgeOutfit,equipArmoryItem,ARMORY_NUDGE_LIMIT,armoryRangedWeapon,setArmoryWeapon,setArmoryBody,setPieceScale,setSkinTone} from './armory-outfit.js?v=b3-621';
+import {createArmoryRenderer} from './armory-renderer.js?v=b3-621';
+import {ARMORY_CLIPS,sampleArmoryClip,ARMORY_MOBILITY_LABELS,ARMORY_MOVEMENT_ATTACKS} from './character-motion.js?v=b3-621';
 import {EMOTE_GROUPS,EMOTE_NAMES,EMOTE_SECONDS,equippedEmotes,toggleEmote} from './armory-emotes.js?v=2026-12-20-population-rate-6122';
-export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=2026-12-20-population-rate-6122';
+export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=b3-621';
 export async function startArmory({root=document,sharedRenderer=null,onExit=()=>{location.href='./';},external=false,onPlaybackChange=()=>{},onDraw=()=>{}}={}){
  const $=id=>root.querySelector('#'+id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
  const roles=[...root.querySelectorAll('.armory-roles button')],tabs=[...root.querySelectorAll('.armory-tabs button[data-slot]')],swatches=[...root.querySelectorAll('.armory-swatches button')];
  let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
  try{profile=readArmoryProfile(localStorage)||profile;}catch{}
- const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),...Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit)))]);
+ const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),renderer.prepareExpansion(),...Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit)))]);
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
  const lifetime=new AbortController(),clock=createSceneClock();let playing=false,start=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
  const voiceStyle=bindArmoryVoice(root,()=>role,status);
@@ -41,7 +41,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  function updatePersonal(){const visible=facial();$('personalColorPanel').hidden=!visible;if(visible){$('personalColorLabel').textContent=({hair:'Hair color',eyes:'Iris color',mouth:'Mouth color',beard:'Facial hair color'})[slot];const natural=isNaturalHairSlot(slot),current=faceColor(outfit(),slot);$('personalColor').hidden=natural;$('personalColor').value=current;$('personalColor').disabled=!faceReady||natural;$('naturalColorCycle').hidden=!natural;if(natural){const swatch=naturalHairColor(current);$('naturalColorName').textContent=swatch.name;$('naturalColorSwatch').style.backgroundColor=swatch.color;}for(const id of ['naturalColorPrev','naturalColorNext'])$(id).disabled=!faceReady||!natural;$('faceNote').textContent=bodyModId(outfit())!=='default'?'This body style has an authored face. Your selections are retained for Classic.':!faceReady?'Facial artwork unavailable.':'Personal colors are independent of team colors. Full headwear can cover hair and facial features.';}}
 
  function render(pose){
-  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:previewFps,canvas,estimate:()=>{const c=renderer.cacheSizes();return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4;}}):null;
+  const sample=performanceTelemetry.enabled?performanceTelemetry.begin({scene:'armory',active:playing,preset:'legacy',fps:previewFps,canvas,estimate:()=>{const c=renderer.cacheSizes();const e=renderer.resourceStats().expansion;return c.frames*128*144*4+c.teams*(3*384*384+576*240)*4+e.source.estimatedBytes+e.pieces.estimatedBytes;}}):null;
   resizeBacking(canvas,264,280);
   clearSurface(ctx);ctx.save();ctx.translate(12,25);
   try{renderer.draw(ctx,outfit(),color,pose==='idle'?sampleArmoryClip(role+'Idle',0):pose,{coin:true,type:role});}finally{ctx.restore();if(sample)performanceTelemetry.finish(sample);onDraw();}
@@ -70,13 +70,14 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   shop.update();
  }
  function choose(id){
+  if(!facial()&&armoryItem(id)?.page&&!renderer.expansionReady(slot)){status.textContent='Artwork unavailable; existing outfit retained.';return;}
   stop();if(facial())setFace({id});else profile[role]=equipArmoryItem(outfit(),slot,id);draw();
  }
  function gear(){
   $('gear').replaceChildren();
   const items=slotItems(slot);
   for(const item of items){
-   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=item.name.toLowerCase();
+   const b=document.createElement('button');b.type='button';b.className='choice armory-item';b.dataset.item=item.id;b.dataset.name=[item.name,item.collection,item.rarity].filter(Boolean).join(' ').toLowerCase();if(item.page&&!renderer.expansionReady(slot))b.disabled=true;
    const art=facial()?renderer.faceThumbnail(item.id,outfit()):renderer.thumbnail(item.id,color);if(art){art.setAttribute('aria-hidden','true');b.append(art);}else{const empty=document.createElement('span');empty.className='armory-empty';empty.textContent='—';b.append(empty);}
    const title=document.createElement('span');title.textContent=shop.price(item.id)+item.name;b.append(title);b.onclick=()=>choose(item.id);$('gear').append(b);
   }
@@ -135,7 +136,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   }
  });
  $('random').disabled=$('reset').disabled=false;
- $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g);return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw();};
+ $('random').onclick=()=>{stop();profile[role]=normalizeOutfit({...Object.fromEntries(groups.map(g=>{const choices=ARMORY.items.filter(x=>x.slot===g&&(!x.page||renderer.expansionReady(g)));return [g,choices[Math.floor(Math.random()*choices.length)].id];})),weapon:outfit().weapon,bodyMod:outfit().bodyMod,face:outfit().face,skinTone:outfit().skinTone,emotes:outfit().emotes});gear();draw();};
  $('reset').onclick=()=>{stop();profile[role]={...STARTER_OUTFITS[role]};gear();draw();};
  clips();gear();draw();if(!external)shop.open();
  return {openShop:shop.open,frame:tick,draw:()=>render($('pose').value),get targetFps(){return previewFps;},get playing(){return playing;},dispose(){lifetime.abort();bodyRequest++;stop();}};

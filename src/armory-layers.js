@@ -15,7 +15,23 @@ export const ARMOR_SLEEVES=Object.freeze({
  'armor-13':sleeves(.31,.62,.70,.61),
  'armor-14':sleeves(.30,.57,.72,.58),
  'armor-15':sleeves(.30,.59,.70,.60),
- 'armor-16':sleeves(.29,.65,.71,.65)
+ 'armor-16':sleeves(.29,.65,.71,.65),
+ 'armor-17':sleeves(.30,.58,.70,.56),
+ 'armor-18':sleeves(.29,.57,.71,.56),
+ 'armor-19':sleeves(.29,.59,.73,.57),
+ 'armor-20':sleeves(.29,.61,.71,.59),
+ 'armor-21':sleeves(.29,.64,.73,.61),
+ 'armor-22':sleeves(.30,.65,.71,.64),
+ 'armor-23':sleeves(.28,.63,.73,.61),
+ 'armor-24':sleeves(.30,.62,.71,.61),
+ 'armor-25':sleeves(.29,.62,.73,.59),
+ 'armor-26':sleeves(.28,.62,.74,.61),
+ 'armor-27':sleeves(.28,.54,.74,.54),
+ 'armor-28':sleeves(.28,.59,.73,.59),
+ 'armor-29':sleeves(.29,.59,.71,.57),
+ 'armor-30':sleeves(.30,.65,.70,.63),
+ 'armor-31':sleeves(.29,.57,.72,.58),
+ 'armor-32':sleeves(.29,.66,.72,.63)
 });
 // Collar stays front; only the visually separated tails pass behind the body.
 export const OUTER_TAILS=Object.freeze({

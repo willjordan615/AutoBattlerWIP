@@ -129,3 +129,15 @@ test('pre-store winning squads keep their gear and new paid drafts share the led
  assert.equal(latest.crowns,0);
  assert.deepEqual(latest.history.map(e=>e.kind),['draft','extraction']);
 });
+
+test('new wearable unlock is charged once and remains account-wide',t=>{
+ const {h,id}=setup(t);t.after(()=>h.close());
+ const fit=defaultArmoryProfile();fit.bruiser.head=fit.rogue.head='head-17';
+ const cost=prices['head-17'];h.extractionBank.record(id,'wave-one',5000);
+ const initial=h.wallet.read(id);assert.equal(h.wallet.forMatch(id,fit),null);
+ assert.throws(()=>h.wallet.equip(id,{profile:fit,cost:1,revision:initial.revision}),/Price/);
+ const purchased=h.wallet.equip(id,{profile:fit,cost,revision:initial.revision});
+ assert.equal(purchased.crowns,5000-cost);assert.deepEqual(purchased.owned,['head-17']);
+ assert.deepEqual(h.wallet.forMatch(id,fit),fit);
+ assert.equal(h.wallet.equip(id,{profile:fit,cost:0,revision:purchased.revision}).crowns,5000-cost);
+});

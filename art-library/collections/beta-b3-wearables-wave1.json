@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "beta-b3-wearables-wave1",
   "skillVersion": "1.4.0",
-  "stage": "creative",
-  "status": "complete",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
   "toolCommit": null,
-  "nextAction": "Stage B: select novel candidates, use checked-in batch preparation tooling, fit against current shared rig, build tint masks, inspect actual assembled poses/mobile-scale before staging.",
+  "nextAction": "Verify production deployment; then replenish remaining wearable categories and expand weapons, bodies, celebrations, entrances and bases.",
   "artifacts": [
     {
       "kind": "source-master-archive",
@@ -15,6 +15,48 @@
       "bytes": 5170990,
       "sourceSheets": 3,
       "candidates": 48
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-2-mask.png",
+      "bytes": 16372,
+      "sha256": "9d1599f361829fc431eeb101783ed1f2da8785d1ea54c77387cc7eca98230244",
+      "gitBlobSha": "e5c231b20f56ea064f8adb6291aae321292716b9"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-2.webp",
+      "bytes": 79580,
+      "sha256": "d336a6a915e538a5a8d0fd54d55a6d9997acc0181c46c7afb2e3e718ab8dda84",
+      "gitBlobSha": "1b4e9a076b581ca1f722a10579dc29a980898543"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-2-mask.png",
+      "bytes": 12506,
+      "sha256": "d59c70fa305d1f31ced5ab307eb36853efe22facf87cec2e2640373ccd7ed704",
+      "gitBlobSha": "680cadbbf2b3f28ae212e5a9e4a52050fca9126c"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-2.webp",
+      "bytes": 50786,
+      "sha256": "9d2106fb7af55fd0e27808d9041f9f1e7baae0ec214ed231f3b6aac2403f1058",
+      "gitBlobSha": "ece11796dd0ad76c022d76cefa76e85a1d59b723"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-2-mask.png",
+      "bytes": 7757,
+      "sha256": "418b30e180ce82139aced03aebe65967f9dffbeb3814c0243d98454b207800e8",
+      "gitBlobSha": "0996c47044ea9772c6ad4234ac597bf5f6df1b95"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-2.webp",
+      "bytes": 36548,
+      "sha256": "e46efc0afe5a8ac4f8c4309c4baef413829935196ad7e577ed5e46fbac818734",
+      "gitBlobSha": "f08a893f1cf6bfe852dbe4b4db7f3d67cc609bc6"
     }
   ],
   "stageMetrics": {
@@ -26,15 +68,15 @@
     "toolingMinutes": null
   },
   "gates": {
-    "producerVisualReview": "source-review-pass-only",
-    "manifestPreflight": "pending",
-    "byteVerification": "pending",
-    "browserQA": "pending",
-    "regressionQA": "pending",
+    "producerVisualReview": "passed actual shared renderer on CPU Canvas; 36 accepted at zero nudges",
+    "manifestPreflight": "passed catalog rectangles, prices, stable ownership IDs",
+    "byteVerification": "six Git blob hashes verified",
+    "browserQA": "not run; user requests no automatic browser QA",
+    "regressionQA": "56 focused Node tests passed; architecture audit passed",
     "deployment": "pending",
     "phonePlaytest": "pending",
-    "ownerArtApproval": "pending",
-    "livePromotion": "not-authorized"
+    "ownerArtApproval": "owner authorized merge in conversation",
+    "livePromotion": "authorized"
   },
   "evidence": {
     "stagingBranch": null,
@@ -44,8 +86,9 @@
   },
   "blockers": [],
   "exceptions": [
-    "Some source pieces repeat existing headwear/outerwear shapes; source archive lists preliminary omissions. No accepted count yet.",
-    "All three source sheets decode as 1254x1254 RGBA. Actual fit, crop, tint and motion remain unverified.",
-    "B3 catalog and runtime expansion is not yet done; no production changes."
+    "12 source candidates omitted for similarity or fit risk. 36 accepted: 11 headwear, 16 armor, 9 outerwear.",
+    "Physical handset acceptance remains pending.",
+    "Three additional optional slot pages; source cache at most 3.375 MiB, tint cache at most 2 MiB. No separate color variants.",
+    "This is the first B3 wave, not the complete 264-target catalog."
   ]
 }

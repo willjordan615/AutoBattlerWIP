@@ -8,9 +8,9 @@ The current fitted gear catalog contains 16 heads, 16 armors and 16 outerwear it
 
 | Category | Target | Current B3 wave |
 | --- | ---: | --- |
-| Headwear | 64 | 16 source candidates |
-| Armor | 64 | 16 source candidates |
-| Outerwear | 48 | 16 source candidates |
+| Headwear | 64 | first wave fitted |
+| Armor | 64 | first wave fitted |
+| Outerwear | 48 | first wave fitted |
 | Weapon appearances | 36 | future wave; preserve chassis/attack readability |
 | Body styles | 12 additional | future wave; fit and body atlas gates |
 | Victory celebrations | 12 additional | future wave; existing motion semantics |
@@ -39,3 +39,6 @@ Use searchable collection and rarity metadata in the eventual catalog. Preserve 
 - New headwear requires explicit occlusion and beard/hair fit checks; new armor and outerwear require sleeve and cloak motion checks where applicable. Do not invent fits from source art alone.
 - Weapons, bases, bodies, entrances and celebrations need their own category-specific compatibility/motion/entitlement checks before shipping. Do not add placeholder purchases.
 - Verify exact binary identity, static asset delivery, profile migration and validation, lock/purchase semantics, shared rendering, fallbacks, and memory/tint-cache bounds. Perform targeted tests once per batch; user handles final device acceptance. Explicit owner approval gates live art promotion; no automatic browser QA.
+
+## First wearable wave
+36 fitted new items (11 headwear, 16 armor, 9 outerwear), bringing existing fitted gear to 84. Source archive and crop metadata are recorded by the beta-b3-wearables-wave1 collection. New pages load by slot on demand during combat; the Armory requests available pages for browsing. The optional piece tint cache is limited to 2 MiB, and original full-team atlas caches are unchanged. The 13 free starter pieces and all original prices remain stable. New items use the proposed 500/1500/3000 Crown bands. Artist review used the actual shared renderer on CPU Canvas, not device/browser automation. Additional collection waves and category expansion remain pending.

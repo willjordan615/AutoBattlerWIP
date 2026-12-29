@@ -1,5 +1,5 @@
 // ui setup for the persistent game controller.
-import {installWallet} from '../wallet-client.js?v=wallet1';
+import {installWallet} from '../wallet-client.js?v=b3-621';
 import {loadGuest} from '../guest-client.js?v=2026-12-20-population-rate-6122';
 import {setupHistory} from '../history-client.js?v=2026-12-20-population-rate-6122';
 import {createChampionsUI} from '../champions-client.js?v=crowns620&finish=1&crowns=1';

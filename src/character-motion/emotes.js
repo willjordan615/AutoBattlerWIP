@@ -31,9 +31,9 @@ import {syncDance as syncDanceClip} from './clips/emotes/sync-dance.js?v=2026-12
 import {groupBow as groupBowClip} from './clips/emotes/group-bow.js?v=2026-12-20-population-rate-6122';
 import {role,readyPoseKey} from './action-poses.js?v=2026-12-20-population-rate-6122';
 import {clamp,TAU} from './math.js?v=2026-12-20-population-rate-6122';
-import {normalizeArmoryPose} from './pose-library.js?v=2026-12-20-population-rate-6122';
-import {segment} from './interpolation.js?v=2026-12-20-population-rate-6122';
-import {sampleHighFive} from './clips/high-five.js?v=2026-12-20-population-rate-6122';
+import {normalizeArmoryPose} from './pose-library.js?v=b3-621';
+import {segment} from './interpolation.js?v=b3-621';
+import {sampleHighFive} from './clips/high-five.js?v=b3-621';
 // Cartoon gesture keys: pose contrasts, a held expression, then accessory settle.
 // All prop and body transforms remain shared; no new sprites or renderer.
 const emoteKeys=new Map();

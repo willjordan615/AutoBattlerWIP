@@ -1,4 +1,4 @@
-import {ARMORY} from '../armory-data.js?v=2026-12-20-population-rate-6122';
+import {ARMORY} from '../armory-data.js?v=b3-621';
 import {clamp,TAU} from './math.js?v=2026-12-20-population-rate-6122';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.

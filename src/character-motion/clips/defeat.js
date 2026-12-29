@@ -4,8 +4,8 @@ import {kneel} from './defeat/kneel.js?v=2026-12-20-population-rate-6122';
 import {sit} from './defeat/sit.js?v=2026-12-20-population-rate-6122';
 import {role,readyPoseKey} from '../action-poses.js?v=2026-12-20-population-rate-6122';
 import {clamp} from '../math.js?v=2026-12-20-population-rate-6122';
-import {normalizeArmoryPose} from '../pose-library.js?v=2026-12-20-population-rate-6122';
-import {segment} from '../interpolation.js?v=2026-12-20-population-rate-6122';
+import {normalizeArmoryPose} from '../pose-library.js?v=b3-621';
+import {segment} from '../interpolation.js?v=b3-621';
 // Non-graphic miniature exits use the same body/limb rig as the living art.
 export function sampleArmoryDefeat(type,variant,t){
  type=role(type);t=clamp(t,0,1);const ready=readyPoseKey(type);

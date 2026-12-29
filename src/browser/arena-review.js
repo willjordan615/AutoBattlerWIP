@@ -1,11 +1,11 @@
 import {ARENAS,makeChassis,spawn,tick,STEP} from '../simulation.js?v=engine-360-r16';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=bridge-depth6';
-import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';
+import {createStandeeRenderer} from '../standee-renderer.js?v=b3-621';
+import {drawArena} from './arena-renderer.js?v=b3-621';
+import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=b3-621';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=b3-621';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=b3-621';
 import {renderProfile} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {loadArenaSkin,setArenaSkin,mountArenaSkinControls,arenaSkinStatus} from './arena-skin.js?v=arena-skin-stage-4';
+import {loadArenaSkin,setArenaSkin,mountArenaSkinControls,arenaSkinStatus} from './arena-skin.js?v=b2-ground';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d'),COLORS=['#64b3ff','#f58086','#f4d16f','#d3a2ff'];
 const standees=createStandeeRenderer();standees.setArmoryEnabled(true);standees.setAppearanceSeed(19);const particles=createParticles();
 const terrain=[{x:112,y:128,w:100,h:100,shape:'circle',tags:['damage']},{x:508,y:128,w:100,h:100,shape:'circle',tags:['damage','periodic'],properties:{damagePerSecond:16},cycle:{period:3.5,active:1.25,offset:.5}},{x:112,y:325,w:100,h:100,shape:'circle',tags:['slow']},{x:508,y:325,w:100,h:100,shape:'circle',tags:['beneficial']},{x:310,y:28,w:100,h:100,shape:'circle',tags:['obscure']}];

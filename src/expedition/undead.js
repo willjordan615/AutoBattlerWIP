@@ -1,7 +1,7 @@
 import {sources,heatAt} from './heat.js?v=land1';
 // The menu owns the roster, spawning, combat tick, deaths and difficulty.
 // Supply only world positions and the engine's existing exploration goals.
-import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=crowns1';
+import {createMenuEncounter,readMenuRun,menuDifficulty} from '../browser/menu-encounter.js?v=b3-621';
 import {rng,distance} from '../simulation.js?v=engine-360-r16';
 import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
 import {visible,sightRadius} from './cover.js?v=land1';

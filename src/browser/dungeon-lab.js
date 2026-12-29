@@ -1,19 +1,19 @@
 import {createResourceGovernor,createSceneClock} from './resource-governor.js?v=2026-12-20-population-rate-6122';
 import {loadSettings,renderProfile,ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=2026-12-20-population-rate-6122';
-import {createStandeeRenderer} from '../standee-renderer.js?v=2026-12-20-population-rate-6122';
+import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=b3-621';
+import {createStandeeRenderer} from '../standee-renderer.js?v=b3-621';
 import {advanceZoomProgress,interpolatedWorldCamera,resetOverviewTier,overviewTier} from './arena-lod.js';
 import {portraitBacking} from './portrait-camera.js?v=2026-12-20-population-rate-6122';
-import {drawArena} from './arena-renderer.js?v=bridge-depth6';
+import {drawArena} from './arena-renderer.js?v=b3-621';
 import {resizeBacking,TEAM_COLORS} from './render-surface.js?v=2026-12-20-population-rate-6122';
-import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
+import {createAnimationMotion} from './animation-motion.js?v=b3-621';
 import {motionSnapshot,liveRenderBattle,tokenMotionSnapshot,tokenRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
 import {createHealthTrails} from './health-trail.js?v=2026-12-20-population-rate-6122';
 import {createDefeatTracker} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
-import {createParticles,drawParticles2D} from './vfx-particles.js?v=2026-12-20-population-rate-6122';
+import {createParticles,drawParticles2D} from './vfx-particles.js?v=b3-621';
 import {createParticleGPU} from './vfx-webgl.js?v=2026-12-20-population-rate-6122';
-import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=2026-12-20-population-rate-6122';
-import {visualCue} from './visual-cues.js?v=2026-12-20-population-rate-6122';
+import {drawCombatEffects,drawMovementEffects} from './effects-renderer.js?v=b3-621';
+import {visualCue} from './visual-cues.js?v=b3-621';
 import {createExpedition,startRoom,stepExpedition,advanceRoom,LAB_REWARDS} from '../dungeon-lab.js';
 import {createCourse,stepCourse} from '../dungeon-course.js?v=course-1';
 import {createDescent,stepDescent} from '../dungeon-descent.js?v=descent-1';
@@ -25,7 +25,7 @@ import {createDungeonLabControls,updatePlannerDataset} from './dungeon-lab-contr
 import {renderDungeonHud} from './dungeon-lab-hud.js';
 import {createPhaseProfiler} from '../engine/phase-profiler.js?v=engine-360-r16';
 import {createDungeonPhasePanel} from './dungeon-phase-panel.js?v=phase-profiler-1';
-import {createDungeonBenchmarkTelemetry} from './dungeon-benchmark-telemetry.js';
+import {createDungeonBenchmarkTelemetry} from './dungeon-benchmark-telemetry.js?v=b3-621';
 export function mountDungeonLab({root=document,sharedCanvas=null,sharedStandees=null,sharedGPU=null,external=false,onPlaybackChange=()=>{},preview=false}={}){
 const $=id=>root.querySelector('#'+id),canvas=sharedCanvas||$('field'),ctx=canvas.getContext('2d');
 // FFA has independent simulation owners, but a bounded presentation palette.

@@ -1,9 +1,9 @@
 // match screen for the persistent game controller.
-import {performanceTelemetry} from '../browser/performance-telemetry.js?v=2026-12-20-population-rate-6122';
+import {performanceTelemetry} from '../browser/performance-telemetry.js?v=b3-621';
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {TUTORIAL_ROUNDS,tutorialLesson} from '../tutorial.js?v=2026-12-20-population-rate-6122';
 import {renderDraftView,renderOpponentBuilds} from '../browser/draft-view.js?v=crowns1';
-import {readMenuRun} from '../browser/menu-encounter.js?v=crowns1';
+import {readMenuRun} from '../browser/menu-encounter.js?v=b3-621';
 export function createGameMatchScreen(game){
 function button(text,detail,fn){const b=document.createElement('button');b.className='choice';const title=document.createElement('strong');title.textContent=text;const desc=document.createElement('span');desc.textContent=detail;b.append(title,desc);b.onclick=fn;return b}
 // Retain the native text and previous glyph until the illustration loads.

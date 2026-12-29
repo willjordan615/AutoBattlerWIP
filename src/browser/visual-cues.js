@@ -1,5 +1,5 @@
 // Shared timing and semantic event mapping. Scene hosts choose visibility policy.
-import {castCueDuration} from './vfx-cast-utilities.js?v=2026-12-20-population-rate-6122';
+import {castCueDuration} from './vfx-cast-utilities.js?v=b3-621';
 import {isUtilityAfterimage,AFTERIMAGE_DURATION} from '../mobility-visual.js?v=2026-12-20-population-rate-6122';
 export function visualCue(event,now,{afterimages=true,damageNumbers=true,reducedMotion=false,qualityFps=30}={}){
  const e=event;let duration,kind=e.kind;

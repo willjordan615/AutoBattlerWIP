@@ -7,3 +7,5 @@
 Armory preview: original owner-approved OpenAI-generated headgear, armor and outerwear overlays (48 items); independent pixel-aligned fabric masks and separately packed neutral pose kit. Transparent WebP artwork and PNG masks. No third-party artwork. Used by the shared illustrated character system.
 
 - `armory-face-{hair,eyes,mouth,beard}.png`: source-derived from owner-approved ChatGPT-generated facial overlay sheets (2026-12-03), cropped and palette-packed with personal pigment tags. `armory-face-crew.png`: derived from the shared neutral head silhouette. All are original project artwork.
+
+B3 wearable expansion: 36 original OpenAI-generated fitted clothing/armor overlays, three transparent WebP pages and grayscale team-tint masks (`armory-{head,armor,outer}-2.webp` and corresponding PNG masks). Source masters retained in the B3 collection record. No third-party artwork.

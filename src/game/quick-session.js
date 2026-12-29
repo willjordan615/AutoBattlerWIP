@@ -1,6 +1,6 @@
 // quick session for the persistent game controller.
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
-import {QuickClient} from '../quick-client.js?v=arena-hosting-1';
+import {QuickClient} from '../quick-client.js?v=b3-621';
 import {loadGuest} from '../guest-client.js?v=2026-12-20-population-rate-6122';
 import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-20-population-rate-6122';
 import {paintOnlineClock} from '../browser/match-hud.js?v=2026-12-20-population-rate-6122';
