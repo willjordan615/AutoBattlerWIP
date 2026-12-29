@@ -123,7 +123,7 @@ test('shared Extraction IDs draw full standees for local and remote parties afte
  }
 });
 
-test('courtyard shares one decoded atlas and rebuilds cached barriers once',async()=>{
+test('courtyard decodes both surfaces once and rebuilds cached barriers once',async()=>{
  const old=globalThis.Image;
  let decodes=0;
  globalThis.Image=class {async decode(){decodes++;}};
@@ -137,9 +137,10 @@ test('courtyard shares one decoded atlas and rebuilds cached barriers once',asyn
    renderer.terrain(ctx,arena,true,1);
    renderer.obstacle(ctx,o,true,1);
   }
-  assert.equal(decodes,1);
+  assert.equal(decodes,2);
   assert.equal(canvases.length,4);
   const draws=calls.filter(([name,image])=>name==='drawImage'&&image instanceof Image);
+  assert.equal(draws.filter(call=>call[1].src.includes('/ground.webp')).length,1);
   assert.ok(draws.some(call=>call[2]===193),'rear arches');
   assert.equal(draws.filter(call=>call[2]===194).length,4,'four cap slabs');
   assert.ok(!draws.some(call=>call[2]===2),'no crest on shallow walls');

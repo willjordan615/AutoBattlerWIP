@@ -18,67 +18,56 @@
       "id": "floor-limestone",
       "file": "assets/art/glassmire/floor-limestone.webp",
       "dimensions": [
-        1020,
-        720
+        680,
+        480
       ],
-      "bytes": 23736,
-      "sha256": "7461805d406a03eec9d0c7153e8af24fa94a6a86fc0c707f741cebd749c1e833",
-      "git_blob_sha1": "a0f1fda70a94234286f77f49f7bdc48692094e7d",
+      "bytes": 16156,
+      "sha256": "6c9f5417534c29bba5b8b60aae163402079e8ef742fffdee1e34290e36eaa208",
+      "git_blob_sha1": "428f73a0b34a2f44a6d7fef5570399397dcddde9",
       "sources": [
-        "jade-ceramic",
-        "limestone",
-        "moss-limestone"
+        "b2-glassmire-ground"
       ]
     },
     {
       "id": "floor-moonstone",
       "file": "assets/art/glassmire/floor-moonstone.webp",
       "dimensions": [
-        1020,
-        720
+        680,
+        480
       ],
-      "bytes": 23714,
-      "sha256": "25f42039461a44e1ce0f24eeb951239d083785c78f158c7e343e572a80cb8a11",
-      "git_blob_sha1": "2267486c02da4d0aa9ea4001addf7443bebd42dd",
+      "bytes": 19542,
+      "sha256": "f2c6eb6bf6284acbcc09d44048aaa31e4dc954611255f27eba421977907d624b",
+      "git_blob_sha1": "4d0cd19a18aeeed042c6ce7b191403c89c56b68d",
       "sources": [
-        "jade-ceramic",
-        "limestone",
-        "moss-limestone"
+        "b2-glassmire-ground"
       ]
     },
     {
       "id": "floor-warmstone",
       "file": "assets/art/glassmire/floor-warmstone.webp",
       "dimensions": [
-        1020,
-        720
+        680,
+        480
       ],
-      "bytes": 23432,
-      "sha256": "6a21a1e7a27429bd7a95b60a007bdf3ce11b0f0031687594f2ee981dc4dd0cad",
-      "git_blob_sha1": "c08947212c09e09eb255a1482536c860dfce2c00",
+      "bytes": 19108,
+      "sha256": "4617bfa74f06074fa28edb1ca007f434b5f5219ca232c7e1826fb3174a7fd63a",
+      "git_blob_sha1": "2300222021332739c228c42207ddb9de4814b176",
       "sources": [
-        "jade-ceramic",
-        "limestone",
-        "moss-limestone"
+        "b2-glassmire-ground"
       ]
     },
     {
       "id": "perimeter",
       "file": "assets/art/glassmire/perimeter.webp",
       "dimensions": [
-        1080,
-        780
+        720,
+        520
       ],
-      "bytes": 30260,
-      "sha256": "e295be699e40da3190e89ba71f24377cccc0fd74b6a51f7bbfd505323037dc43",
-      "git_blob_sha1": "b82700f82eea98bddc31ea783892e26830a1e286",
+      "bytes": 23872,
+      "sha256": "24269712663f922ee998c4768699107d78fe759a0c950961d04df72ebf9111d7",
+      "git_blob_sha1": "d17b5693f4235dff4f374fc994b386f35653b761",
       "sources": [
-        "glass-rail-a",
-        "glass-rail-b",
-        "obstacle-jade-square",
-        "hanging-wisteria",
-        "violet-planter",
-        "white-lily-urn"
+        "b2-glassmire-ground"
       ]
     },
     {
@@ -309,14 +298,6 @@
   "source_selection": [
     "b2-glassmire-architecture",
     "b2-glassmire-decor",
-    "glass-rail-a",
-    "glass-rail-b",
-    "hanging-wisteria",
-    "jade-ceramic",
-    "limestone",
-    "moss-limestone",
-    "obstacle-jade-square",
-    "violet-planter",
-    "white-lily-urn"
+    "b2-glassmire-ground"
   ]
 }

@@ -1,8 +1,9 @@
-import {arcade} from "./browser/courtyard-stone.js";
-import {obstacleProjection} from './browser/obstacle-art.js?v=2026-12-20-population-rate-6122';
+import {arcade} from "./browser/courtyard-stone.js?v=b2-ground";
+import {paintGroundLight} from './browser/arena-ground-light.js';
 // Original, low-contrast tactical surface. Cached by standee-renderer, no simulation RNG.
 // Keep all visual boundaries aligned to their existing logical footprints.
-export function paintCourtyard(c,arena,detail=true){
+export function paintCourtyard(c,arena,detail=true,ground=null){
+ if(ground){c.drawImage(ground,0,0,720,520);paintGroundLight(c,arena);return;}
  c.fillStyle='#252b2c';c.fillRect(0,0,720,520);
  c.save();c.beginPath();c.rect(20,20,680,480);c.clip();
  const floor=c.createLinearGradient(20,20,700,500);floor.addColorStop(0,'#484d49');floor.addColorStop(1,'#3e4543');c.fillStyle=floor;c.fillRect(20,20,680,480);
@@ -12,12 +13,8 @@ export function paintCourtyard(c,arena,detail=true){
   c.stroke();
   c.strokeStyle='rgba(192,176,132,.09)';c.lineWidth=1.5;for(const r of [79,86]){c.beginPath();c.arc(360,260,r,0,Math.PI*2);c.stroke()}
  }
- // Static directional obstacle shadows share the miniatures' lower-right light direction.
- for(const o of arena?.obstacles||[]){
-  const {height,rise}=obstacleProjection(o),depth=Math.max(rise,Math.min(24,height*.42)),dx=depth*.85,dy=depth*.50;
-  for(let k=3;k>=1;k--){const spread=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+o.h+dy+spread);c.lineTo(o.x+o.w+dx+spread,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}
- }
  c.restore();
+ paintGroundLight(c,arena);
  // Decorative frame is outside the playable area.
  c.fillStyle='#393d38';c.fillRect(0,0,720,18);c.fillRect(0,502,720,18);c.fillRect(0,18,18,484);c.fillRect(702,18,18,484);
  c.strokeStyle='#92866c';c.lineWidth=1.5;c.strokeRect(19.5,19.5,681,481);

@@ -6,7 +6,9 @@ export function courtyardStone(){
  if(!pending){
   const image=new Image();
   image.src=new URL('../../assets/art/arena-skins/courtyard/stone.webp?v=b2',import.meta.url).href;
-  pending=image.decode().then(()=>image,()=>null);
+  const ground=new Image();
+  ground.src=new URL('../../assets/art/arena-skins/courtyard/ground.webp?v=1',import.meta.url).href;
+  pending=Promise.all([image,ground].map(im=>im.decode().then(()=>im,()=>null)));
  }
  return pending;
 }

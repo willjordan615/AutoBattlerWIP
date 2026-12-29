@@ -137,48 +137,44 @@ export default {
   },
   "floor": {
     "castiron": {
-      "mode": "tile",
+      "mode": "image",
       "asset": "floor-castiron",
       "rect": [
         20,
         20,
         680,
         480
-      ],
-      "tileWidth": 240
+      ]
     },
     "basalt": {
-      "mode": "tile",
+      "mode": "image",
       "asset": "floor-basalt",
       "rect": [
         20,
         20,
         680,
         480
-      ],
-      "tileWidth": 240
+      ]
     },
     "steel": {
-      "mode": "tile",
+      "mode": "image",
       "asset": "floor-steel",
       "rect": [
         20,
         20,
         680,
         480
-      ],
-      "tileWidth": 240
+      ]
     },
     "firebrick": {
-      "mode": "tile",
+      "mode": "image",
       "asset": "floor-firebrick",
       "rect": [
         20,
         20,
         680,
         480
-      ],
-      "tileWidth": 240
+      ]
     }
   },
   "wall": {

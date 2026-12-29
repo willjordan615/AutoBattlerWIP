@@ -174,7 +174,7 @@ export default {
           680,
           20
         ],
-        "tileWidth": 42
+        "tileWidth": 40
       },
       {
         "mode": "tile",
@@ -185,7 +185,7 @@ export default {
           680,
           20
         ],
-        "tileWidth": 42
+        "tileWidth": 40
       },
       {
         "mode": "tile",

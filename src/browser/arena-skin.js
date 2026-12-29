@@ -1,7 +1,8 @@
+import {paintGroundLight} from './arena-ground-light.js';
 import {obstacleProjection} from './obstacle-art.js?v=2026-12-20-population-rate-6122';
-import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=b2-decor';
+import {ARENA_SKINS,makeArenaCatalog,normalizeSkinSelection} from './arena-skin-catalog.js?v=b2-ground';
 import {createEnvironmentPainter} from './arena-skin-environment.js?v=b2-decor';
-const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='b2-decor';
+const KEY='ab-arena-skin-v2',OLD_KEY='ab-glassmire-stage-v1',VERSION='b2-ground';
 const getStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export function readEquippedArena(storage=getStorage(),catalog=makeArenaCatalog()){
  let v;try{v=JSON.parse(storage?.getItem(KEY)||storage?.getItem(OLD_KEY)||'null');}catch{}
@@ -21,7 +22,7 @@ function layer(c,images,l){
  else if(l.crop)crop(c,images,l.asset,l.crop,...l.rect);
  else draw(c,images,l.asset,...l.rect);
 }
-function shadow(c,arena){c.save();c.beginPath();c.rect(20,20,680,480);c.clip();for(const o of arena?.obstacles||[]){const {height,rise}=obstacleProjection(o),depth=Math.max(rise,Math.min(24,height*.42)),dx=depth*.85,dy=depth*.50;for(let k=3;k>=1;k--){const s=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+s,o.y+o.h+dy+s);c.lineTo(o.x+o.w+dx+s,o.y+o.h+dy+s);c.lineTo(o.x+o.w+dx+s,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}}c.restore();}
+
 function obstacle(c,o,m,images,selection){
  const {height:H,capDepth:D,rise:R}=obstacleProjection(o),{x,y,w,h}=o,top=y-R,tb=top+D,b=y+h,v=m.obstacle;c.save();c.beginPath();c.rect(x,top,w,b-top);c.clip();c.fillStyle=v.color;c.fillRect(x,top,w,b-top);
  repeat(c,images,v.surface,x,tb,w,H,v.tileWidth);
@@ -77,7 +78,7 @@ export function createArenaSkinSystem({manifests=ARENA_SKINS,storage,loadImage,d
   if(loader){listeners.add(onChange);load();}
   const environment=createEnvironmentPainter();
   return {active,resourceStats,key:()=>selectionKey,
-   terrain(c,arena){if(!active())return;const m=catalog.byId.get(selection.skin);layer(c,images,m.wall[selection.wall]);layer(c,images,m.floor[selection.floor]);layer(c,images,m.perimeter);shadow(c,arena);},
+   terrain(c,arena){if(!active())return;const m=catalog.byId.get(selection.skin);layer(c,images,m.wall[selection.wall]);layer(c,images,m.floor[selection.floor]);layer(c,images,m.perimeter);paintGroundLight(c,arena);},
    obstacle(c,o){if(active())obstacle(c,o,catalog.byId.get(selection.skin),images,selection);},
    environment(c,arena,time,opts){if(active())environment(c,catalog.byId.get(selection.skin),selection,images,arena,time,opts);},
    dispose(){listeners.delete(onChange);}

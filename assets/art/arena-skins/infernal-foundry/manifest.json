@@ -19,45 +19,45 @@
     {
       "id": "floor-castiron",
       "file": "assets/art/arena-skins/infernal-foundry/floor-castiron.webp",
-      "bytes": 11314,
-      "sha256": "926feafefc4e76b61c8366e701cf29a9c3f1167d37794cfef217ddd4cdb6eebb",
-      "git_blob_sha1": "6bd07e23867f0a4eedd6f1b33d4e8541f8143964",
+      "bytes": 14762,
+      "sha256": "dd6b8c16f7d54fd97e78776b08c50992121d5fcf8b9fce93f3c12209edd0a91b",
+      "git_blob_sha1": "b2e00c806d9c9f6513c131b98ce5332c6fed3350",
       "dimensions": [
-        512,
-        512
+        680,
+        480
       ]
     },
     {
       "id": "floor-basalt",
       "file": "assets/art/arena-skins/infernal-foundry/floor-basalt.webp",
-      "bytes": 7834,
-      "sha256": "812082c040ecf3143b3ad252b069ff03e9661a7b4d7a9d1f9a4a5032bfa3ebaa",
-      "git_blob_sha1": "3e3397960e368aeb69e08a575afd570c9f26ac1f",
+      "bytes": 14924,
+      "sha256": "5df96ca89a69c6a0c0d557e384c8c0b4808afd79c765cc3be46aae003278711e",
+      "git_blob_sha1": "d952875f8f0ed577ff40e5bb2ae5fba33d641c05",
       "dimensions": [
-        512,
-        512
+        680,
+        480
       ]
     },
     {
       "id": "floor-steel",
       "file": "assets/art/arena-skins/infernal-foundry/floor-steel.webp",
-      "bytes": 10808,
-      "sha256": "ae6512c655c99c08b7910f60edf55dd34822247fc511136f204050f650f6aa59",
-      "git_blob_sha1": "27bd5cc3655d7b1eba293e6dd2612e9fd75b06d6",
+      "bytes": 13170,
+      "sha256": "a2d0f04ff7acae1ddcaa6f8c363523db0f14fc8b419d3cf7fb4dcdcd516fc32b",
+      "git_blob_sha1": "e0f79fb85623593222b4d905443c76b60f9da800",
       "dimensions": [
-        512,
-        512
+        680,
+        480
       ]
     },
     {
       "id": "floor-firebrick",
       "file": "assets/art/arena-skins/infernal-foundry/floor-firebrick.webp",
-      "bytes": 9768,
-      "sha256": "6361566ae9659995147257fd23b81527b5f320542014ab64e841df92c27dbe62",
-      "git_blob_sha1": "e723bfb3143e01d604825256fdcefacd18536dc4",
+      "bytes": 15578,
+      "sha256": "d9beb8e76d3c48f6b3664be9aea4c089145eed241c005f325230e0939e8c2dec",
+      "git_blob_sha1": "01d012225a54aacb2edb620a9defe2714ae535e3",
       "dimensions": [
-        512,
-        512
+        680,
+        480
       ]
     },
     {
@@ -107,34 +107,34 @@
     {
       "id": "edge-horizontal",
       "file": "assets/art/arena-skins/infernal-foundry/edge-horizontal.webp",
-      "bytes": 4740,
-      "sha256": "91d92a69b44150268ecd6183a384b36ba34d56f0c56fbefd768e6b22493c2ebe",
-      "git_blob_sha1": "cb5ac843c8b955dd8c393b2bdfdb7f10828f5de9",
+      "bytes": 2178,
+      "sha256": "92b171307e31ee0f9b0dd0976f497aff6c37d0130ccb72ec4a76749ba501ae93",
+      "git_blob_sha1": "258b91c8c319387baaf4424f30a596cddcb2aefe",
       "dimensions": [
-        331,
-        162
+        120,
+        60
       ]
     },
     {
       "id": "edge-vertical",
       "file": "assets/art/arena-skins/infernal-foundry/edge-vertical.webp",
-      "bytes": 4634,
-      "sha256": "11ead3299f2c0887d11d9b76221b06d4eff8f0f5ec5539286a856a68d3829ecb",
-      "git_blob_sha1": "73984f37d353e77c9c34e6053b29689b96d77a10",
+      "bytes": 2334,
+      "sha256": "9607557f006cf90ec1e0d081ac20ce69cb0705384917bf9ce13e8f2d203a50e0",
+      "git_blob_sha1": "444adf54906d07e6b616f1922ca87fa764f8f568",
       "dimensions": [
-        162,
-        331
+        60,
+        120
       ]
     },
     {
       "id": "edge-corner",
       "file": "assets/art/arena-skins/infernal-foundry/edge-corner.webp",
-      "bytes": 952,
-      "sha256": "9c36b96ad079afc945eab91b3cf1baeaff69e7755fbe11106ed5502935708a4a",
-      "git_blob_sha1": "693a6165b746a7ae00246b6fe40d02cebec4870f",
+      "bytes": 1376,
+      "sha256": "73a6afd7cfa7c4c8155f0b76a26b6e732d03ff5073980efe5ba0aab3c6622473",
+      "git_blob_sha1": "a963beb0909e5e9c8da4573614b7d3b2369e559d",
       "dimensions": [
-        80,
-        80
+        60,
+        60
       ]
     },
     {

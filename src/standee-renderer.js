@@ -1,7 +1,7 @@
-import {courtyardStone,stoneBarrier} from "./browser/courtyard-stone.js";
+import {courtyardStone,stoneBarrier} from "./browser/courtyard-stone.js?v=b2-ground";
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {createArenaSkin} from './browser/arena-skin.js?v=b2-decor';
+import {createArenaSkin} from './browser/arena-skin.js?v=b2-ground';
 import {bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {createArmoryRenderer,ARMORY_BATTLE_SCALE} from './armory-renderer.js?v=2026-12-20-population-rate-6122';
 import {armoryMotionPose, sampleArmoryClip,armoryWarmPoses,sampleArmoryMobility,ARMORY_MOBILITY_LABELS,armoryUpperPoint,armoryRollTransform,armoryGrip,sampleHighFive,sampleArmoryDefeat} from './character-motion.js?v=2026-12-20-population-rate-6122';
@@ -15,7 +15,7 @@ import {radiusOf} from './simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM} from './performance-settings.js?v=2026-12-20-population-rate-6122';
 import {drawCourtyardAmbient} from './browser/courtyard-ambient.js?v=b2-decor';
 import {obstacleStyle,obstacleProjection,paintObstacle} from './browser/obstacle-art.js?v=2026-12-20-population-rate-6122';
-import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=b2-stone';
+import {paintCourtyard,paintRearWall} from './courtyard-art.js?v=b2-ground';
 import {drawWeaponGlow} from './browser/weapon-glow.js?v=2026-12-20-population-rate-6122';
 import {drawFadingTrail} from './mobility-visual.js?v=2026-12-20-population-rate-6122';
 // All inputs are presentation snapshots; never mutate units, terrain, or engine RNG.
@@ -83,7 +83,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  const stages=new RasterCache(RESOURCE_BUDGETS.terrain),obstacleSprites=new RasterCache(RESOURCE_BUDGETS.obstacles,v=>rgbaBytes(v.c));
  const lodFrames=new RasterCache(2*1024*1024);
  const skin=skinFactory(()=>{invalidateTerrain();onReady();});
- let stone=null,requestedStone=false;
+ let stone=null,ground=null,requestedStone=false;
  const armory=createArmoryRenderer({makeCanvas,onReady:()=>{lodFrames.clear();onReady();},frameLimit:256,...(loadArmory?{load:loadArmory}:{})});let armoryEnabled=false,armorySeats=[null,null,null,null],portraitSeat=0,armoryKey='';
  function prewarmBodies(){if(!armoryEnabled||typeof Image!=='function')return;for(const fit of armorySeats)if(fit)for(const type of ['bruiser','rogue','ranged']){const body=bodyModId(outfitForChassis(fit,type));if(body!=='default')armory.prepareBody(body);}}
  function setArmoryEnabled(value){const changed=armoryEnabled!==!!value;armoryEnabled=!!value;if(changed)lodFrames.clear();if(armoryEnabled&&(loadArmory||typeof Image==='function')){armory.prepare().catch(()=>{});armory.prepareFaces();}if(changed)prewarmBodies();return changed;}
@@ -116,15 +116,15 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function prepareTerrain(arena,grid,scale=1){
   if(!skin.active()&&!requestedStone){
    requestedStone=true;
-   courtyardStone()?.then(image=>{
-    if(!image)return;
-    stone=image;
+   courtyardStone()?.then(([image,surface])=>{
+    if(!image&&!surface)return;
+    stone=image;ground=surface;
     if(!skin.active()){sampledWall=null;invalidateTerrain();onReady();}
    });
   }
   const key=JSON.stringify([arena?.obstacles||[],!!grid,scale,skin.active()?skin.key():null]);
   if(stages.has(key))return stages.get(key);
-  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);if(skin.active())skin.terrain(g,arena);else{paintRearWall(g,ARENA_HEADROOM,grid,false,stone);paintCourtyard(g,arena,grid);}
+  try{const c=makeCanvas(Math.round(720*scale),Math.round((520+ARENA_HEADROOM)*scale)),g=c.getContext('2d');if(!g)return null;g.setTransform(scale,0,0,scale,0,ARENA_HEADROOM*scale);if(skin.active())skin.terrain(g,arena);else{paintRearWall(g,ARENA_HEADROOM,grid,false,stone);paintCourtyard(g,arena,grid,ground);}
    sampleWall(g,scale,skin.active()?skin.key():'courtyard');
    if(stages.size>=2)stages.delete(stages.keys().next().value);stages.set(key,c);return c;
   }catch{return null;}

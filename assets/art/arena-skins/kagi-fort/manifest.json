@@ -22,9 +22,9 @@
         680,
         480
       ],
-      "bytes": 34202,
-      "sha256": "72396c814567014874f5775d193280fddebb25edcdb804553d47f3f1a9d35fd9",
-      "git_blob_sha1": "7e1292d131785691a8c15609ba57107874e6080a",
+      "bytes": 12074,
+      "sha256": "95962bf406316b7ffbab1cf65402257cef7261b696195fa75c42af5bfe3ac88e",
+      "git_blob_sha1": "3ab193811e13abbef479bb902c191cf9138cb37b",
       "file": "assets/art/arena-skins/kagi-fort/floor-cedar.webp"
     },
     {
@@ -33,9 +33,9 @@
         680,
         480
       ],
-      "bytes": 22528,
-      "sha256": "cdf5e6aa05dedbe54a43e49bd782d542981f3d2316c039d81daae983d1c5c98c",
-      "git_blob_sha1": "0cfb88cc5cc07681d767bd306af8d182bd2a5a51",
+      "bytes": 14656,
+      "sha256": "57ca45cc51f17b25e347338f19ab721351ca39400b0dd8356d89a108b389d7b5",
+      "git_blob_sha1": "18f0e9f0433df504fab0cd4193b16ef780825ef3",
       "file": "assets/art/arena-skins/kagi-fort/floor-earth.webp"
     },
     {
@@ -44,9 +44,9 @@
         680,
         480
       ],
-      "bytes": 40406,
-      "sha256": "7e683b4d2559774088a59ca5d9e24407637b08a083147f120b7ad69d2d72499b",
-      "git_blob_sha1": "a69f18d54f6baf856a13e54f744a11cfc9a8c32b",
+      "bytes": 20700,
+      "sha256": "3c0aa3d39ebc3604c51b33d6a34f84cf334e8e9b3e30f17ccf1a32dd7c8333af",
+      "git_blob_sha1": "32603a9026f8e4129aed933645cedc00b215dab2",
       "file": "assets/art/arena-skins/kagi-fort/floor-flagstone.webp"
     },
     {
@@ -75,33 +75,33 @@
       "id": "edge-horizontal",
       "dimensions": [
         120,
-        57
+        60
       ],
-      "bytes": 1906,
-      "sha256": "a49c8363570c624630e0bd3ad3ccaacbe02b796f7be1b2181f9dd66e818e7110",
-      "git_blob_sha1": "cc92a275f7a06075624e27f19b60a6a549363690",
+      "bytes": 2280,
+      "sha256": "d50e7a96735b118cc17f02d85b0c59eec923cb35bcd698d0bf3d5d5b750350b0",
+      "git_blob_sha1": "90a64557d5e002e82922f015a0cd6820f4407b01",
       "file": "assets/art/arena-skins/kagi-fort/edge-horizontal.webp"
     },
     {
       "id": "edge-vertical",
       "dimensions": [
-        57,
-        182
+        60,
+        120
       ],
-      "bytes": 2938,
-      "sha256": "ab0f1cbd4ce8c6319bba16072cc7e28e9c4749b2e596ae6b2b43ed9b377b82c4",
-      "git_blob_sha1": "9774138fb3a4f957628e356a71f6d6b6ab450470",
+      "bytes": 2398,
+      "sha256": "c94cfe727859ad1527b1847a0ad6cb9afa7206337a920bc937b70620d876e5e0",
+      "git_blob_sha1": "d2cf7d5463ddc15a3440f1a9b7f2058484f12145",
       "file": "assets/art/arena-skins/kagi-fort/edge-vertical.webp"
     },
     {
       "id": "edge-corner",
       "dimensions": [
-        64,
-        64
+        60,
+        60
       ],
-      "bytes": 1262,
-      "sha256": "759eb92cdfaedb46cffc2a6a1f5d9bd3194f5d9f797a38486c49b02286b8d81c",
-      "git_blob_sha1": "f33036fd7e0d7c32c75f3961e0bb0b921ff9023b",
+      "bytes": 1458,
+      "sha256": "7b3a7c9338e00822ee984ac5c35399585d9620284b90ab35f01b7e9a8bf68861",
+      "git_blob_sha1": "7c6a0676ae1663f2fb22a2576514785a7e0146af",
       "file": "assets/art/arena-skins/kagi-fort/edge-corner.webp"
     },
     {
