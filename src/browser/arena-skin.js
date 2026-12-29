@@ -24,11 +24,20 @@ function layer(c,images,l){
 function shadow(c,arena){c.save();c.beginPath();c.rect(20,20,680,480);c.clip();for(const o of arena?.obstacles||[]){const {height,rise}=obstacleProjection(o),depth=Math.max(rise,Math.min(24,height*.42)),dx=depth*.85,dy=depth*.50;for(let k=3;k>=1;k--){const s=k*3;c.fillStyle=k===1?'rgba(18,21,20,.22)':'rgba(18,21,20,.075)';c.beginPath();c.moveTo(o.x,o.y+o.h);c.lineTo(o.x+dx+s,o.y+o.h+dy+s);c.lineTo(o.x+o.w+dx+s,o.y+o.h+dy+s);c.lineTo(o.x+o.w+dx+s,o.y+dy);c.lineTo(o.x+o.w,o.y);c.lineTo(o.x+o.w,o.y+o.h);c.closePath();c.fill();}}c.restore();}
 function obstacle(c,o,m,images,selection){
  const {height:H,capDepth:D,rise:R}=obstacleProjection(o),{x,y,w,h}=o,top=y-R,tb=top+D,b=y+h,v=m.obstacle;c.save();c.beginPath();c.rect(x,top,w,b-top);c.clip();c.fillStyle=v.color;c.fillRect(x,top,w,b-top);
- repeat(c,images,v.surface,x,tb,w,H,v.tileWidth);crop(c,images,v.top,v.topCrop,x,top,w,D);
- const id=v.insets[selection.obstacle],im=images.get(id),cw=w*.82,ch=Math.min(cw*im.height*v.insetCrop[3]/(im.width*v.insetCrop[2]),H-12);
- if(ch>10)crop(c,images,id,v.insetCrop,x+(w-cw)/2,tb+(H-ch)/2,cw,ch);
+ repeat(c,images,v.surface,x,tb,w,H,v.tileWidth);
+ const slabs=Math.max(1,Math.round(w/Math.max(32,2*D)));
+ for(let i=0;i<slabs;i++)crop(c,images,v.top,v.topCrop,x+i*w/slabs,top,w/slabs,D);
+ // Fit whole ornaments between the rails without distorting their aspect.
+ const id=v.insets[selection.obstacle],im=images.get(id);
+ const ratio=im.width*v.insetCrop[2]/(im.height*v.insetCrop[3]);
+ const ch=Math.min(w*.82/ratio,H-10),cw=ch*ratio;
+ const bays=Math.max(1,Math.floor(w/Math.max(44,cw*1.12)));
+ if(ch>10)for(let i=0;i<bays;i++){
+  const center=x+(i+.5)*w/bays;
+  crop(c,images,id,v.insetCrop,center-cw/2,tb+(H-ch)/2,cw,ch);
+ }
  crop(c,images,v.trim,[0,0,1,.17],x,tb,w,Math.min(5,H));crop(c,images,v.trim,[0,.84,1,.16],x,b-5,w,5);
- const g=c.createLinearGradient(0,tb,0,b);g.addColorStop(0,'rgba('+v.shade+',.18)');g.addColorStop(1,'rgba('+v.shade+',.40)');c.fillStyle=g;c.fillRect(x,tb,w,H);c.strokeStyle=v.stroke;c.lineWidth=1;c.strokeRect(x+.5,top+.5,w-1,b-top-1);c.beginPath();c.moveTo(x,tb);c.lineTo(x+w,tb);c.stroke();c.restore();
+ const g=c.createLinearGradient(0,tb,0,b);g.addColorStop(0,'rgba('+v.shade+',.18)');g.addColorStop(1,'rgba('+v.shade+',.32)');c.fillStyle=g;c.fillRect(x,tb,w,H);c.strokeStyle=v.stroke;c.lineWidth=2;c.strokeRect(x+1,top+1,w-2,b-top-2);c.beginPath();c.moveTo(x,tb);c.lineTo(x+w,tb);c.stroke();c.restore();
 }
 // Injected catalog/image loader allows data-only second-skin and load-failure tests.
 // Keep only the selected collection's decoded images; stale loads cannot replace current selection.

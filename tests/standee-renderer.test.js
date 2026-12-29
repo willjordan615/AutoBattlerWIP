@@ -122,3 +122,26 @@ test('shared Extraction IDs draw full standees for local and remote parties afte
   }
  }
 });
+
+test('courtyard shares one decoded atlas and rebuilds cached barriers once',async()=>{
+ const old=globalThis.Image;
+ let decodes=0;
+ globalThis.Image=class {async decode(){decodes++;}};
+ try{
+  const {renderer,ctx,canvases,calls}=harness();
+  const o=Object.freeze({x:90,y:90,w:120,h:18}),arena={obstacles:[o]};
+  renderer.terrain(ctx,arena,true,1);
+  renderer.obstacle(ctx,o,true,1);
+  await new Promise(resolve=>setImmediate(resolve));
+  for(let i=0;i<3;i++){
+   renderer.terrain(ctx,arena,true,1);
+   renderer.obstacle(ctx,o,true,1);
+  }
+  assert.equal(decodes,1);
+  assert.equal(canvases.length,4);
+  const draws=calls.filter(([name,image])=>name==='drawImage'&&image instanceof Image);
+  assert.ok(draws.some(call=>call[2]===193),'rear arches');
+  assert.equal(draws.filter(call=>call[2]===194).length,4,'four cap slabs');
+  assert.ok(!draws.some(call=>call[2]===2),'no crest on shallow walls');
+ }finally{if(old===undefined)delete globalThis.Image;else globalThis.Image=old;}
+});

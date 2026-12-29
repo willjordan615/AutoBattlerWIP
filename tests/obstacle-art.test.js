@@ -43,3 +43,20 @@ test('optional scene depth items draw between fighters on both sides of a front 
   }
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });
+
+test('themed barrier ornaments preserve the source crop across aspect ratios',async()=>{
+ const {createArenaSkinSystem}=await import('../src/browser/arena-skin.js');
+ const system=createArenaSkinSystem({storage:null,loadImage:async url=>({url,width:192,height:128})});
+ const skin=system.create();
+ for(const m of system.catalog.list){
+  system.set({skin:m.id},{persist:false});await system.load();
+  const v=m.obstacle,file=m.assets[v.insets[system.current().obstacle]];
+  const {ctx,calls}=context();
+  skin.obstacle(ctx,{x:0,y:0,w:160,h:36});
+  const panels=calls.filter(([name,image])=>name==='drawImage'&&image.url.includes('/'+file+'?'));
+  const inserts=panels.filter(call=>call[4]===192*v.insetCrop[2]&&call[5]===128*v.insetCrop[3]);
+  assert.ok(inserts.length>0,m.id);
+  for(const call of inserts)assert.ok(Math.abs(call[8]/call[9]-call[4]/call[5])<1e-8);
+ }
+ system.dispose();
+});
