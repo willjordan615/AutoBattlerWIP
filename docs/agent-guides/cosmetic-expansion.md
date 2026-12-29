@@ -1,0 +1,41 @@
+# B3 — Cosmetic expansion production standard
+
+Scope: presentation-only collectible expansion after the B2 arena baseline. The approved shared miniature rig remains the fit authority. Follow miniature-art-direction.md, character-art-production.md and character-cosmetics.md. Do not change combat, saved IDs, starter equipment, entitlement semantics or existing Crown prices.
+
+## Catalog baseline and targets
+
+The current fitted gear catalog contains 16 heads, 16 armors and 16 outerwear items (48 items, 13 free). Target approximately 264 collectible entries across these expansion categories; count unique usable designs, not team recolors or existing face variations.
+
+| Category | Target | Current B3 wave |
+| --- | ---: | --- |
+| Headwear | 64 | 16 source candidates |
+| Armor | 64 | 16 source candidates |
+| Outerwear | 48 | 16 source candidates |
+| Weapon appearances | 36 | future wave; preserve chassis/attack readability |
+| Body styles | 12 additional | future wave; fit and body atlas gates |
+| Victory celebrations | 12 additional | future wave; existing motion semantics |
+| Entrance appearances | 12 | future wave; presentation only |
+| Coin bases | 16 | future wave; preserve ownership and ground anchor |
+
+These are breadth targets, not accepted counts. Existing identity/customization remains available. Distinct silhouettes and motifs, not palette duplicates. The same clothing works for every chassis.
+
+## Thematic collections
+
+Royal Guard, Highwaymen, Plague Doctors, Traveling Merchants, Forest Wardens, Undead Nobility, Imperial Legion, Cult of the Bell, Foundry Workers, Court Jesters, Adventuring Peasantry, Arcane Scholars. Each collection is a mix-and-match family, not a required set. Add compatible pieces in coherent waves. Start with the first 48 candidate wearable designs, then replenish rejected pieces and diversify remaining families.
+
+## Rarity standard
+
+Common: attractive practical silhouettes, clear materials and one strong accent.
+Premium: distinctive silhouette, deliberate material contrast and a recognizable thematic motif.
+Prestige: exceptional silhouette and controlled ornament, not visual noise, larger hitboxes, brighter effects that obscure combat, or better stats.
+
+Use searchable collection and rarity metadata in the eventual catalog. Preserve prices/ownership of all existing items. For new paid gear, proposed prices use the existing 500/1500/3000 Crown bands, subject to user confirmation before live promotion. Never conflate rarity with team color or chassis.
+
+## Acceptance and runtime
+
+- A: reference current fitted head/armor/outerwear and base atlases; generate independent transparent components grouped by compatible geometry, preserve native master sheets. Reject repeated recolors, wrong perspective, baked mannequin/face, shadows and distorted fit.
+- B: extract clean cells with actual measured bounds; prepare compact WebP + masks, stable descriptors and source provenance. Compare actual packed artwork at phone-scale fight and Armory zoom, all ownership tints, open/closed headwear and mixed outfits. Validate existing authored motion and mirrored poses. Replenish only failures.
+- C: integrate accepted assets in a staged batch. Existing three 384x384 gear atlases are fixed-size with per-slot tint caches and hardcoded fit exceptions. Do not enlarge all eagerly-loaded atlases as a shortcut. Prefer bounded, 384x384-compatible pages, loaded by selected outfit or catalog page, with page-aware region and thumbnail lookup, existing fallback and resource accounting. Preserve existing rects and IDs. Add explicit price/collection/rarity metadata for new IDs, validated server-side. Keep ownership purchases account-bound.
+- New headwear requires explicit occlusion and beard/hair fit checks; new armor and outerwear require sleeve and cloak motion checks where applicable. Do not invent fits from source art alone.
+- Weapons, bases, bodies, entrances and celebrations need their own category-specific compatibility/motion/entitlement checks before shipping. Do not add placeholder purchases.
+- Verify exact binary identity, static asset delivery, profile migration and validation, lock/purchase semantics, shared rendering, fallbacks, and memory/tint-cache bounds. Perform targeted tests once per batch; user handles final device acceptance. Explicit owner approval gates live art promotion; no automatic browser QA.
