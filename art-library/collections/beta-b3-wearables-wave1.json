@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-wearables-wave1",
+  "skillVersion": "1.4.0",
+  "stage": "creative",
+  "status": "complete",
+  "toolCommit": null,
+  "nextAction": "Stage B: select novel candidates, use checked-in batch preparation tooling, fit against current shared rig, build tint masks, inspect actual assembled poses/mobile-scale before staging.",
+  "artifacts": [
+    {
+      "kind": "source-master-archive",
+      "name": "Rabble-Rumble-B3-Wave1-Sources.zip",
+      "libraryFileId": "libfile_fde3_f-7fadbd0314d88191aafec4ad98318e25_826beb44295481918d7a378811ca54de",
+      "sha256": "c394d9aa574394586fe7263e136966df2ae42d6196ddbdb8e4a37ada2c25eea7",
+      "bytes": 5170990,
+      "sourceSheets": 3,
+      "candidates": 48
+    }
+  ],
+  "stageMetrics": {
+    "creativeMinutes": null,
+    "acceptanceMinutes": null,
+    "transferMinutes": null,
+    "qaMinutes": null,
+    "deliveryMinutes": null,
+    "toolingMinutes": null
+  },
+  "gates": {
+    "producerVisualReview": "source-review-pass-only",
+    "manifestPreflight": "pending",
+    "byteVerification": "pending",
+    "browserQA": "pending",
+    "regressionQA": "pending",
+    "deployment": "pending",
+    "phonePlaytest": "pending",
+    "ownerArtApproval": "pending",
+    "livePromotion": "not-authorized"
+  },
+  "evidence": {
+    "stagingBranch": null,
+    "stagingCommit": null,
+    "qaRunUrl": null,
+    "playtestUrl": null
+  },
+  "blockers": [],
+  "exceptions": [
+    "Some source pieces repeat existing headwear/outerwear shapes; source archive lists preliminary omissions. No accepted count yet.",
+    "All three source sheets decode as 1254x1254 RGBA. Actual fit, crop, tint and motion remain unverified.",
+    "B3 catalog and runtime expansion is not yet done; no production changes."
+  ]
+}
