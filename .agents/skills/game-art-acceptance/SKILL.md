@@ -2,7 +2,10 @@
 name: game-art-acceptance
 description: Select and batch-process creative source sheets into fitted, masked, independently usable game art and consolidated actual-pixel review previews.
 ---
-# Stage B — batch acceptance and preparation (v1.3.1)
+# Stage B — batch acceptance and preparation (v1.4.0)
+
+For arena architecture, including targeted replacements, apply the [approved courtyard baseline](../game-art-direction/references/courtyard-baseline.md). It governs visual quality and phone-scale review across stages. Full collection defaults apply only to collection requests.
+
 Read [staged contract](../game-art-direction/references/staged-pipeline.md), [wearable occlusion](../game-art-direction/references/wearable-occlusion.md), [review assembly](../game-art-direction/references/review-assembly.md), [catalog contract](../game-art-direction/references/catalog-contract.md) and relevant existing [art production](../../../docs/agent-guides/character-art-production.md). No generation or production uploads in this stage by default.
 Load candidate sheet originals and actual current references; visually triage the whole pool for recognizable object, novelty, style and theme. Select the strongest pieces to meet the standard target; retain good surplus separately. Reject obvious failures without attempting costly repair.
 Calibrate each sheet family once: inspect dimensions, cell layout, actual alpha/content bounds, gutters and scale against existing rig destinations and packed resolution. Use a single repeatable local script to extract, clean alpha, crop, fit, derive tint masks and resize for the current runtime, with per-item override data for exceptions. Never erase intended foreground coverage, stretch artwork to force fit, or invent missing pixels. Preserve sheet master and native-resolution crops; no artificial 1000px per-item requirement. Use existing fitting tools and verified reference plates. Make actual-pixel contact sheets of all viable candidates at enlarged and gameplay sizes; assemble actual arena components, test seams and terrain semantics. No image generator for fitting. Label computational previews versus live runtime.

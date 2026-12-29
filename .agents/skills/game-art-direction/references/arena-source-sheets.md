@@ -1,7 +1,9 @@
-# Arena source sheet contract — v1.3
+# Arena source sheet contract — v1.4.0
 Creative output is isolated components, not a finished scene. A thematic arena request is an orchestration instruction, not an image assignment. Never send a request to illustrate an arena, board, battlefield layout or a collection overview to the image generator. Use the actual game camera and renderer geometry for the parts, not the perspective of a concept illustration.
 
-## Source batches
+Apply the [courtyard baseline](courtyard-baseline.md) to all architecture. For targeted repairs generate only the affected components.
+
+## Source batches for full collections
 Choose a theme once. Inspect actual arena renderer and references. Then create the following distinct image assignments, batching as much as actual resolution and separability allow:
 1. Ground materials: a sheet of separate edge-to-edge orthographic floor texture swatches and compatible obstacle top materials. Each swatch is independently repeatable or correctable; no perspective, walls, fixtures, arena outline or layout. Use equal regular cells where practical and clear boundaries; no decorative frames. If a continuous texture needs greater resolution, make a dedicated swatch.
 2. Architecture: two or more distinct isolated horizontal rear-wall strips, plus compatible perimeter/edge/corner and obstacle side modules on a proportional sheet or separate sheet when their geometry differs. Match the measured real camera and side/top rendering. No floor scene, horizon composition, attached fixtures or gameplay layout. Transparent or clean flat contrasting background outside the individual shapes.
