@@ -92,7 +92,7 @@ test('headwear rear, face and foreground layers respect real covering and indepe
   const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'&&p.segment!=='headMid'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
   const rear=parts.findIndex(p=>p.id===item.id&&p.segment==='headRear');
   assert.ok(head>=0&&head<under&&under<gear,item.id+' '+pose);
-  const open=['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-35','head-38','head-39','head-40'].includes(item.id);
+  const open=['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-35','head-38','head-39','head-40','head-44','head-46','head-49','head-50','head-52','head-53','head-55','head-57','head-58','head-60','head-61','head-62','head-63','head-65'].includes(item.id);
   assert.ok(open?gear<over:over===-1,item.id+' beard '+pose);
   assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
   assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');
@@ -131,7 +131,9 @@ test('headwear split follows saved offsets and scales without moving head or lim
 
 test('far-side headwear remains visible outside the face and is not erased',async()=>{
  const {armoryDrawList,HEADWEAR_OCCLUSION}=await import('../src/armory-renderer.js');
- for(const id of ['head-10','head-11','head-12','head-14','head-15']){
+ // Remastered mail coif (head-12) has a clean open-face silhouette; no legacy rear cut.
+ assert.deepEqual(HEADWEAR_OCCLUSION['head-12'],{});
+ for(const id of ['head-10','head-11','head-14','head-15']){
   assert.ok(HEADWEAR_OCCLUSION[id].rear.length);assert.equal(HEADWEAR_OCCLUSION[id].omit,undefined);assert.equal(HEADWEAR_OCCLUSION[id].head,undefined);
   for(const pose of ['idle','step','wide','reach'])for(const face of [undefined,{beard:'beard-04',eyes:'eyes-01'}]){
    const parts=armoryDrawList({...outfit,head:id,face},pose),rear=parts.findIndex(p=>p.id===id&&p.segment==='headRear'),head=parts.findIndex(p=>p.partId==='head-3q'),front=parts.findIndex(p=>p.id===id&&p.segment==='headFront');

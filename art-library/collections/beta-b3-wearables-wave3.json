@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-wearables-wave3",
+  "skillVersion": "1.4.0",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
+  "toolCommit": "ff84fef54a8908cc9dadf964db73aecfd87406a0",
+  "nextAction": "Verify production deployment and physical handset acceptance; then proceed to non-wearable cosmetics.",
+  "artifacts": [
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave3-Headwear.png",
+      "libraryFileId": "libfile_fde3_f-88c2872603f8819186aaabe6f586ab0a_826beb44295481918d7a378811ca54de",
+      "bytes": 2059155,
+      "sha256": "94131b03e0dbc2db7bd21a84ed5aa4a74a98406152a7f6da7a55a00d716b0ad2",
+      "gitBlobSha": "dbaa795265f46c246032b7e8e60c747f57c74da8"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave3-Armor.png",
+      "libraryFileId": "libfile_fde3_f-4980f7efb8dc819183d35355a84b258e_826beb44295481918d7a378811ca54de",
+      "bytes": 2307950,
+      "sha256": "7942a3e3ae1a55c7b50ed13e47c34665bd9faf8baea48133abbb7f97bf7e1856",
+      "gitBlobSha": "43b84a0d210608441db22cfb36fed91c0a5bb5a2"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave3-Outerwear.png",
+      "libraryFileId": "libfile_fde3_f-3ddeb6d214708191bf1195e73293bc35_826beb44295481918d7a378811ca54de",
+      "bytes": 2094268,
+      "sha256": "6efa2cc1138d618ac4e3848e4c9c42970de682d6fc25224c95b0273d0170b57c",
+      "gitBlobSha": "1bfd6c24392540222a0427af23867e466e86c519"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Wave3-Mixed.png",
+      "libraryFileId": "libfile_fde3_f-43ca936453a48191b40c7b2bbd9cf037_826beb44295481918d7a378811ca54de",
+      "bytes": 2214399,
+      "sha256": "6b3741815b05f5ceea96771c7f2809f22a1087d8c249a826523b34f4e8e7bfb8",
+      "gitBlobSha": "ab2ac09bb80f6d0d60c0ad1da3beb031ca8549f8"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-5.webp",
+      "bytes": 77442,
+      "sha256": "1de915da0db5fcdcf5f06f43169c7fefcadc8be2bfd3e671ba540433bf7e026e",
+      "gitBlobSha": "36af32ccb66539433f4fe06a1dcbf55bf3597460"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-5-mask.png",
+      "bytes": 15048,
+      "sha256": "d00e8006f5647af7ea02920abde420287c54bd0b5dc420a3c98718814f458c6e",
+      "gitBlobSha": "36bdc4a8d128a02db20c6d43334ec5d7af2e5eac"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-6.webp",
+      "bytes": 40374,
+      "sha256": "ee66ba96d235d9f5dadcd6477a6ffdd9de47225bc88b95aed836598c3ae061aa",
+      "gitBlobSha": "27e3a4437b4ee8fa0aa50aa6a698df52c110b667"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-6-mask.png",
+      "bytes": 10072,
+      "sha256": "c6f93102a6c70efe0ff6c1ce3f511efd49922e4dad9a54e49aa028c762eb46e2",
+      "gitBlobSha": "14290b737e595b81b6924408cf59171a59f34788"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-4.webp",
+      "bytes": 83670,
+      "sha256": "5eaf634407863f750d3b4806d5695813cb456423b3ee4ad51c0d1ee62bea6756",
+      "gitBlobSha": "29cd44b4ac93310bca3118951718037a901283cc"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-4-mask.png",
+      "bytes": 21984,
+      "sha256": "c1c6e9248ce2107e89484090c4db302e25e0ce398f680719c6d94878fa102fe9",
+      "gitBlobSha": "cd5b5edc79911f2e01646eeb842a50a0df97423d"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-5.webp",
+      "bytes": 44874,
+      "sha256": "8329ecd59c379738edb896d496067e4ada92dd2699aaf7ef8227fc1e890f36cc",
+      "gitBlobSha": "ed7bdb0b0a00feddedf1d3a2947c2b67eeb19f08"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-5-mask.png",
+      "bytes": 12956,
+      "sha256": "ef06baa03bf7b43ad435587f72481e01cf303b196afe4d361747c0d73fbf2f83",
+      "gitBlobSha": "5704675203e1c9e48a1b412bfc5f34dba26b730e"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-4.webp",
+      "bytes": 79450,
+      "sha256": "279b05e7deb819e07e2bb314f52054e550ead364044bdf96635c8d22abf0ea47",
+      "gitBlobSha": "a44e81006fff76b26a5fd96e480c046e4b176cec"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-4-mask.png",
+      "bytes": 20158,
+      "sha256": "5f3219b53ba2e1ee5f9903d3321dbf776c1ae32f731d5294b519afc4717586df",
+      "gitBlobSha": "75dcbec4aa829caa66b70b636086849611324196"
+    }
+  ],
+  "gates": {
+    "producerVisualReview": "64 fitted items reviewed via shared CPU Canvas renderer, idle, attack, mirrored frames; four head fits adjusted; two stable-ID legacy remasters.",
+    "manifestPreflight": "page rectangles, prices, entitlements and fit checks verified",
+    "byteVerification": "runtime blob hashes verified before branch promotion",
+    "browserQA": "not run; user requests no automatic browser QA",
+    "regressionQA": "focused Node and architecture tests; see release verification",
+    "deployment": "pending",
+    "phonePlaytest": "pending",
+    "ownerArtApproval": "owner authorized ongoing direct merge in conversation",
+    "livePromotion": "authorized"
+  },
+  "exceptions": [
+    "62 new IDs and two original artwork replacements under existing IDs; all remain same ownership semantics and prices.",
+    "Five additional optional 384x384 pages; 5.625 MiB additional decoded sources only if all are loaded. Existing 2 MiB piece-tint cache stays bounded.",
+    "No new engine behavior; no physical phone test."
+  ],
+  "blockers": []
+}

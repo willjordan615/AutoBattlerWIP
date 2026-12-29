@@ -8,8 +8,8 @@ import {defaultArmoryProfile,validateArmoryProfile} from '../src/armory-outfit.j
 const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
 const image=name=>({naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384});
 test('expansion pages preserve legacy IDs, prices and legal nonoverlapping rects',()=>{
- assert.equal(EXPANSION_ITEMS.length,80);
- assert.equal(new Set(ARMORY.items.map(e=>e.id)).size,116);
+ assert.equal(EXPANSION_ITEMS.length,144);
+ assert.equal(new Set(ARMORY.items.map(e=>e.id)).size,178);
  const page=ARMORY.items.filter(x=>x.page);
  for(const item of page){
   assert.equal(prices[item.id],item.price);assert.ok(item.price>0||item.replacesLegacy);
@@ -34,11 +34,14 @@ test('new art loads only selected pages, shares in-flight loads and bounds per-p
  assert.ok(r.frame({head:'head-43',armor:'armor-02'},'#123456'));
  await new Promise(resolve=>setImmediate(resolve));
  assert.ok(r.expansionReady('head',3));
+ assert.ok(r.frame({head:'head-64',armor:'armor-02'},'#123456'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(r.expansionReady('head',5));
  assert.ok(!r.expansionReady('armor',2));
  await r.prepareExpansion();assert.equal(names.filter(n=>/-2(?:-mask)?\./.test(n)).length,6);
  for(let i=0;i<20;i++)for(const e of EXPANSION_ITEMS)r.thumbnail(e.id,'#'+(0x100000+i*1000).toString(16));
  const stats=r.resourceStats().expansion;assert.ok(stats.pieces.estimatedBytes<=stats.pieces.budgetBytes);
- assert.equal(stats.source.entries,14);r.trim('pressure');assert.equal(r.resourceStats().expansion.source.entries,0);
+ assert.equal(stats.source.entries,24);r.trim('pressure');assert.equal(r.resourceStats().expansion.source.entries,0);
 });
 test('unavailable optional atlas retains existing fighter and blocks thumbnail without breaking base',async()=>{
  const r=createArmoryRenderer({makeCanvas,load:async name=>{if(name==='armory-armor-2.webp')throw Error('missing');return image(name);}});
@@ -49,8 +52,8 @@ test('unavailable optional atlas retains existing fighter and blocks thumbnail w
 
 test('similarity-only remasters keep the original ID, price, selected fit and ownership',()=>{
  const replacements=EXPANSION_ITEMS.filter(e=>e.replacesLegacy);
- assert.equal(replacements.length,12);
- assert.equal(new Set(replacements.map(e=>e.id)).size,12);
+ assert.equal(replacements.length,14);
+ assert.equal(new Set(replacements.map(e=>e.id)).size,14);
  for(const e of replacements){
   assert.equal(ARMORY.items.filter(x=>x.id===e.id).length,1);
   assert.equal(ARMORY.items.find(x=>x.id===e.id).page,e.page);

@@ -84,7 +84,7 @@ export function updateFace(value,slot,patch){
  return normalizeFace(face);
 }
 export const faceKey=value=>JSON.stringify(normalizeFace(value?.face)||null);
-const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-35','head-38','head-39','head-40']);
+const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-35','head-38','head-39','head-40','head-44','head-46','head-49','head-50','head-52','head-53','head-55','head-57','head-58','head-60','head-61','head-62','head-63','head-65']);
 // Closed coverings occlude facial hair by their actual alpha. Open hats and bare
 // heads retain the independent foreground beard; saved selections are unchanged.
 export function beardBehindHeadwear(value){
