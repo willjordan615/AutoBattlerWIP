@@ -7,7 +7,7 @@ export function createGameSceneNavigation(game){
 function warmArmory(){
  if(typeof DOMParser==='undefined')return Promise.resolve(null);
  if(!game.armoryWarm){
-  const pending=import('../browser/armory-scene.js?v=2026-12-20-population-rate-6122&armory=12')
+  const pending=import('../browser/armory-scene.js?v=crowns620&armory=12')
    .then(({prepareArmoryScene})=>prepareArmoryScene({canvas:game.canvas,decision:game.$('decision'),layout:game.$('layout'),sharedRenderer:game.standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:game.restartFrame,reducedMotion:()=>game.settings.reducedMotion}));
   game.armoryWarm=pending;pending.catch(()=>{if(game.armoryWarm===pending)game.armoryWarm=null;});
  }

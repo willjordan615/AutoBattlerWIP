@@ -44,7 +44,7 @@ export function createChampionsUI({prepare,showDetails,onOpen=()=>{},onClose=()=
    }
    busy=true;b.disabled=true;
    try{
-    const v=await request(payload);
+    const v=await request(payload);if(payload.draw)globalThis.window?.dispatchEvent?.(new Event('wallet-change'));
     if(!active||seq!==revision)return;
     if(payload.candidate)selected=payload.candidate;
     if(payload.draw)selected=payload.draw;

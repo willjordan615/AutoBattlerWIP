@@ -28,10 +28,10 @@ import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-po
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
 import {createMenuScene} from './browser/menu-scene.js?v=crowns1';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
-import {createGameSceneNavigation} from './game/scene-navigation.js?v=2026-12-20-population-rate-6122';
+import {createGameSceneNavigation} from './game/scene-navigation.js?v=crowns620';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=2026-12-20-population-rate-6122';
-import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=crowns1';
+import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=crowns620';
 import {createGameDraftController} from './game/draft-controller.js?v=crowns1';
 import {createGameRoundFinale} from './game/round-finale.js?v=2026-12-20-population-rate-6122';
 import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122';
@@ -41,9 +41,9 @@ import {createGameCombatVisuals} from './game/combat-visuals.js?v=2026-12-20-pop
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';
 import {createGameQuickSession} from './game/quick-session.js?v=2026-12-20-population-rate-6122';
 import {createGameDeveloperDiagnostics} from './game/developer-diagnostics.js?v=2026-12-20-population-rate-6122';
-import {createGameUiBindings} from './game/ui-bindings.js?v=2026-12-20-population-rate-6122';
+import {createGameUiBindings} from './game/ui-bindings.js?v=crowns620';
 import {createGameBoot} from './game/boot.js?v=crowns1';
-import {createGameUiSetup} from './game/ui-setup.js?v=crowns1';
+import {createGameUiSetup} from './game/ui-setup.js?v=crowns620';
 // Live match state and feature operations share this explicit context. State is initialized
 // in the original startup order below; services are accessed lazily during composition.
 const game={

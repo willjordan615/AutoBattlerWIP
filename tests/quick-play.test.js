@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoryArenaHosting} from '../server/arena-hosting.js';
 import {createQuickPlay,RULES} from '../server/quick-play.js';
+import {openHistory} from '../server/history.js';
+import {createGuests} from '../server/guest.js';
 import {createApp} from '../server/index.js';
 import {legal,canEquip,beginCombat,rankRound} from '../src/headless.js';
 import {STEP,tick,rng} from '../src/simulation.js';
@@ -60,10 +62,13 @@ test('manual picks always receive 20 seconds next round regardless of unused tim
  }
 });
 test('two clients share one match and can resume without resetting a running clock',async()=>{
- const {q,advance}=setup(),server=createApp({service:q});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+ const {q,advance}=setup(),history=openHistory(),guests=createGuests(),server=createApp({service:q,history,guests});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
  const cookies=await Promise.all([0,1].map(async()=>{const res=await fetch(url+'api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return res.headers.get('set-cookie').split(';')[0];}));
  const fetchFor=i=>(path,opts)=>fetch(new URL(path,url),{...opts,headers:{...opts.headers,Cookie:cookies[i]}});
  const sharedProfile={bruiser:{head:'head-01',armor:'armor-01',outer:'',offsets:{head:[1,-4]}},rogue:{head:'head-10',armor:'armor-08',outer:'',bodyMod:'furry'},ranged:{head:'head-03',armor:'armor-12',outer:'outer-09',offsets:{outer:[-2,3]},weapon:'bow',bodyMod:'skeletal'}};
+ const owner=guests.read(cookies[0]).id;
+ history.extractionBank.record(owner,'gear',3500);
+ history.wallet.equip(owner,{revision:history.wallet.read(owner).revision,profile:sharedProfile,cost:3500});
  const state=[null,null],clients=[0,1].map(i=>new QuickClient({onState:s=>state[i]=s,pollMs:1e9,fetcher:fetchFor(i),getOutfit:()=>i===0?sharedProfile:null}));
  try{
   await clients[0].start('rogue');advance(60000);await clients[1].start('ranged');advance(60000);

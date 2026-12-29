@@ -37,6 +37,7 @@ export function createChampionRewards({q,tx,hash}){
   const keys=[];
   while(keys.length<4)keys.push(pool.splice(randomInt(pool.length),1)[0].key);
   if(!spend.run(quote,id,quote).changes)return false;
+  q("INSERT INTO crown_log(account_id,at,kind,delta,balance,detail) SELECT account_id,?,'draft',?,crowns,? FROM extraction_banks WHERE account_id=?").run(Date.now(),-quote,entryId,id);
   save.run('draw-'+randomUUID(),entryId,JSON.stringify(keys));
   return true;
  });}

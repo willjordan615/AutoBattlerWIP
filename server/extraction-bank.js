@@ -11,6 +11,21 @@ export function openExtractionBank(db,{now=Date.now}={}){
   PRIMARY KEY(account_id,receipt)
  );
  CREATE INDEX IF NOT EXISTS extraction_receipts_updated ON extraction_receipts(updated);`);
+ db.exec(` CREATE TABLE IF NOT EXISTS crown_log(
+  seq INTEGER PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL, kind TEXT NOT NULL, delta INTEGER NOT NULL, balance INTEGER NOT NULL, detail TEXT
+ );
+ CREATE INDEX IF NOT EXISTS crown_log_owner ON crown_log(account_id,seq);
+ CREATE TRIGGER IF NOT EXISTS trim_crown_log AFTER INSERT ON crown_log BEGIN
+  DELETE FROM crown_log WHERE account_id=NEW.account_id AND seq<=(
+   SELECT seq FROM crown_log WHERE account_id=NEW.account_id ORDER BY seq DESC LIMIT 1 OFFSET 200);
+ END;
+ CREATE TABLE IF NOT EXISTS crown_economy(
+  day INTEGER PRIMARY KEY, runs INTEGER NOT NULL, seconds INTEGER NOT NULL, secured INTEGER NOT NULL
+ );`);
+ const economy=db.prepare('INSERT INTO crown_economy VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET runs=runs+1,seconds=seconds+excluded.seconds,secured=secured+excluded.secured');
+ const stats=db.prepare('SELECT SUM(runs) AS runs,SUM(seconds) AS seconds,SUM(secured) AS secured FROM crown_economy WHERE day>=?');
+ const trim=db.prepare('DELETE FROM crown_economy WHERE day<?');
  const lookup=db.prepare('SELECT crowns,result FROM extraction_banks WHERE account_id=?');
  const create=db.prepare('INSERT OR IGNORE INTO extraction_banks(account_id) SELECT id FROM accounts WHERE id=?');
  const exists=db.prepare('SELECT 1 FROM accounts WHERE id=?');
@@ -32,6 +47,11 @@ export function openExtractionBank(db,{now=Date.now}={}){
    const previous=prior.get(id,receipt),current=previous?.secured??0;
    if(!previous?.terminal&&secured>=current){
     write.run(id,receipt,secured,now(),Number(!!result));credit.run(secured-current,id);
+    if(secured>current)db.prepare("INSERT INTO crown_log(account_id,at,kind,delta,balance) SELECT account_id,?,'extraction',?,crowns FROM extraction_banks WHERE account_id=?").run(now(),secured-current,id);
+    if(result&&Number.isSafeInteger(result.seconds)&&result.seconds>=0){
+     const day=Math.floor(now()/86400000);
+     economy.run(day,result.seconds,secured);trim.run(day-29);
+    }
     if(result)finish.run(JSON.stringify({...result,receipt}),id);
    }
    // Worker receipts cannot replay after their 90-minute world expires.
@@ -40,5 +60,9 @@ export function openExtractionBank(db,{now=Date.now}={}){
    return read(id);
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,record,clear:id=>finish.run(null,id)};
+ function report(){
+  const {runs,seconds,secured}=stats.get(Math.floor(now()/86400000)-29);
+  return {runs:runs??0,seconds:seconds??0,secured:secured??0,perHour:seconds?Math.round(secured*3600/seconds):null};
+ }
+ return {read,record,report,clear:id=>finish.run(null,id)};
 }

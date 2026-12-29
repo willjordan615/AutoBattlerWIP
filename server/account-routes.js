@@ -23,6 +23,16 @@ export async function handleAccountRoute({req,res,path,accounts,accountFor,ident
    const result=accounts.signIn(v.code);if(!result)throw new QuickError(401,'Invalid recovery code');
    res.setHeader('Set-Cookie',result.cookie);return json(res,200,{account:true,name:result.account.name});
   }
+  if(path==='/api/account/replace-code'){
+   if(!account)throw new QuickError(401,'Sign in first');
+   requireIdle(account.id);
+   if(!exact([])&&!exact(['code']))throw new QuickError(400,'Invalid request');
+   const r=accounts.replacement(req.headers.cookie,v.code);
+   if(!r)throw new QuickError(409,'Replacement expired. Request a new code.');
+   if(r.pendingCode)return json(res,200,r);
+   res.setHeader('Set-Cookie',r.cookie);
+   return json(res,200,{account:true,name:r.account.name});
+  }
   if(path==='/api/account/rename'){
    if(!exact(['name'])||typeof v.name!=='string')throw new QuickError(400,'Expected a display name');
    if(!account)throw new QuickError(401,'Sign in first');

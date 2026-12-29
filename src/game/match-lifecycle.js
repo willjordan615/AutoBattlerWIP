@@ -51,6 +51,12 @@ function presentResult(result,draft){
  if(game.mode!=='tutorial'&&(game.match.phase==='finished'||game.match.players[game.localSeat]?.hp<=0)){const fit=game.onlineState?.outfits?.[game.localSeat]||game.localOutfit||defaultArmoryProfile();saveMenuSquad(game.menuStorage,game.match.players[game.localSeat]?.squad,fit);}
  game.view=game.match.phase==='finished'?'over':'results';game.$('speed').disabled=true;if(!game.online&&game.mode==='solo'){if(game.view==='over'){recordSolo(game.match);clearSolo();}else checkpoint();}
  renderRoundResults({$:game.$,result,match:game.match,localSeat:game.localSeat,COLORS:game.COLORS,view:game.view,log:game.log,reset,playAgain});
+ if(game.view==='over'){
+  const feedback=document.createElement('button');
+  feedback.type='button';feedback.className='secondary';feedback.textContent='Send feedback';
+  feedback.onclick=()=>window.dispatchEvent(new Event('open-feedback'));
+  game.$('roundSummary').append(feedback);
+ }
  if(game.view==='over'&&game.online&&game.match.players[game.localSeat]?.hp>0){const b=document.createElement('button');b.type='button';b.className='secondary champion-victory-action';b.textContent='Nominate for Champions Day';b.onclick=()=>{reset();game.handoff(()=>game.championsUI?.open({victory:true}),false);};game.$('matchActions').querySelector('.match-actions')?.append(b);}
  if(game.mode==='tutorial'){const recap=document.createElement('div');recap.className='tutorial-recap';const title=document.createElement('strong');title.textContent=result.round>=TUTORIAL_ROUNDS?'Tutorial complete':'Lesson '+result.round+'/'+TUTORIAL_ROUNDS+' · '+tutorialLesson(result.round).title;const note=document.createElement('p');note.textContent=tutorialResult(result,draft,game.match);recap.append(title,note);game.$('results').append(recap);}
  game.render();

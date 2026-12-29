@@ -111,3 +111,22 @@ main:has(>#layout[data-phase=mode][data-armory=true])>#gameHud{position:relative
  order:2;flex:none;--expand-icon:"";font-size:0;width:40px;min-height:38px;
  padding:0;background:none;border:0;box-shadow:none
 }
+#gameHud #crownBalance{
+ grid-area:2/1;justify-self:start;min-width:64px;margin:0;padding:1px 5px;min-height:19px;
+ border:0;background:none;box-shadow:none;color:#ffdb80;white-space:nowrap;
+ font:700 12px/1.15 var(--heading,system-ui);text-shadow:0 1px 3px #100907;pointer-events:auto
+}
+:is(#walletDialog,#reportDialog){
+ width:min(360px,92vw);max-height:84dvh;overflow:auto;overscroll-behavior:contain;
+ background:var(--ui-plate,#30231a);color:#fff2d3;padding:16px;
+ border:2px solid #a5763c;border-radius:12px;font-size:14px
+}
+:is(#walletDialog,#reportDialog)::backdrop{background:#100908bd}
+:is(#walletDialog,#reportDialog)>form[method=dialog]{float:right}
+:is(#walletDialog,#reportDialog) h2{margin:4px 0 16px;color:#ffda87}
+#reportDialog :is(label,input,textarea,select){display:block;width:100%;margin:8px 0}
+#reportDialog textarea{min-height:110px}
+#walletEntries{padding:0}
+#walletEntries li{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-top:1px solid #b3804d66}
+#walletEntries small{grid-column:1/-1;opacity:.8}
+#walletEntries b{color:#ffda87}

@@ -268,7 +268,7 @@ function roomLabel(){
 }
 const spentSite=site=>!!site?.outdoor&&country.stashes.some(c=>c.center.id===site.id&&c.refillAt!=null);
 function controls(){
- $('investCrowns').hidden=!!battle&&!finished;
+ $('extractionFeedback').hidden=$('investCrowns').hidden=!!battle&&!finished;
  $('tactics').hidden=!!finished;
  const landmarkHost=battle?$('moreLandmark'):$('deployment');
  if($('places').parentElement!==landmarkHost)landmarkHost.append($('places'));

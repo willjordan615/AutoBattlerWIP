@@ -1,7 +1,7 @@
 // Daily aggregate counts only. No individual reports, guest ids, IPs, UA,
  // request timestamps, hardware details or arbitrary strings are retained.
 import {readFileSync} from 'node:fs';
-const BUILD=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).version;
+const BUILD=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).release;
 const DAY=86400000;
 const scenes=['menu','solo','quick','tutorial','codex','armory','dungeon'],presets=['saver','balanced','high','legacy'];
 const fields=['schema','build','scene','preset','fps','frames','work','gaps','backingChanges','peakRasterMiB'];

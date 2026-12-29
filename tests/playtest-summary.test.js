@@ -1,3 +1,4 @@
+import release from '../build.json' with {type:'json'};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {summarizeMatch,renderMatchSummary} from '../src/match-summary.js';
@@ -19,7 +20,7 @@ test('optional anonymous analytics count foreground time and deduplicate complet
  a.enable(false);const n=sent.length;a.flush();assert.equal(sent.length,n);
 });
 test('activity reports reject additional identifying fields and invalid counts',()=>{
- const v={schema:1,build:'2026-12-20-population-rate-6122',soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
+ const v={schema:1,build:release.release,soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0};
  assert.equal(validActivityReport(v),true);assert.equal(validActivityReport({...v,ip:'x'}),false);assert.equal(validActivityReport({...v,finishes:1001}),false);
 });
 
