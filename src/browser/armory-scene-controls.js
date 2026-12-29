@@ -20,7 +20,7 @@ export function mountArmorySceneControls(root,onExit,redraw){
  }
  footer.append(top.querySelector('#choices'),actions);
  const fittingTabs=[...top.querySelectorAll('.armory-tabs')];
- outfitGroup.rows.append($('rangedEquipment'));bodyGroup.rows.append($('skinTonePanel'));
+ outfitGroup.rows.append($('rangedEquipment'),preview.querySelector('.armory-team'));bodyGroup.rows.append($('skinTonePanel'));
  top.prepend(outfitGroup.group,bodyGroup.group);dock.append(top);
  const browse=document.createElement('details'),browseSummary=document.createElement('summary');browse.className='option-group';browseSummary.textContent='Browse / favorites';
  browse.append(browseSummary,bottom.querySelector('.armory-browser'));bottom.prepend(browse);
@@ -41,7 +41,7 @@ export function mountArmorySceneControls(root,onExit,redraw){
  // participate in the primary tray layout.
  compact.append(settings,pad);
  const more=document.createElement('details'),moreSummary=document.createElement('summary');more.className='option-group armory-adjust-more';moreSummary.textContent='More options';
- more.append(moreSummary,$('nudgeStep'),...fittingTabs,$('personalColorPanel'),stage.querySelector('.armory-team'),bottom,$('status'));
+ more.append(moreSummary,$('nudgeStep'),...fittingTabs,$('personalColorPanel'),bottom,$('status'));
  for(const tabs of fittingTabs)tabs.hidden=true;
  stage.hidden=true;
  fitContent.append(compact,more);

@@ -17,11 +17,11 @@ export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutf
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
 export function tintPixels(data,mask,hex){
- const color=teamHex(hex),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),max=Math.max(1,...rgb);
+ const color=teamHex(hex),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
  for(let i=0;i<data.length;i+=4){
   const w=Math.max(0,(mask[i]-20)/235);if(!w||!data[i+3])continue;
   const peak=Math.max(data[i],data[i+1],data[i+2]),value=Math.min(255,peak*1.18);
-  for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-w)+value*rgb[k]/max*w);
+  for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-w)+value*rgb[k]/255*w);
  }
 }
 const loadImage=name=>new Promise((resolve,reject)=>{

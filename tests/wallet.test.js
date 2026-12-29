@@ -141,3 +141,13 @@ test('new wearable unlock is charged once and remains account-wide',t=>{
  assert.deepEqual(h.wallet.forMatch(id,fit),fit);
  assert.equal(h.wallet.equip(id,{profile:fit,cost:0,revision:purchased.revision}).crowns,5000-cost);
 });
+
+test('team tint is a free account-wide cosmetic and survives match snapshots',t=>{
+ const {h,id}=setup(t);t.after(()=>h.close());
+ const profile={...defaultArmoryProfile(),tint:'#a1B2c3'};
+ const saved=h.wallet.equip(id,{profile,cost:0,revision:h.wallet.read(id).revision});
+ assert.equal(saved.crowns,0);assert.equal(saved.profile.tint,'#a1b2c3');
+ assert.deepEqual(h.wallet.forMatch(id,null),saved.profile);
+ assert.deepEqual(h.wallet.read(id).profile,saved.profile);
+ assert.throws(()=>h.wallet.equip(id,{profile:{...profile,tint:'invalid'},cost:0,revision:saved.revision}),/Invalid/);
+});

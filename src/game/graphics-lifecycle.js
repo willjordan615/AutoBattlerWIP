@@ -1,3 +1,4 @@
+import {resolveTeamTints} from '../team-tints.js?v=tints622';
 // graphics lifecycle for the persistent game controller.
 import {sceneFps} from '../browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -46,9 +47,12 @@ function syncArmory(){
  if(game.mode==='quick'&&game.onlineState?.status==='matched')setArenaSkin(game.onlineState?.arenaHost?.selection||{skin:'courtyard'},{persist:false});else reloadEquippedArena();
  const shared=game.mode==='quick'&&Array.isArray(game.onlineState?.outfits)?game.onlineState.outfits:null;
  const values=shared||[game.localOutfit||defaultArmoryProfile(),null,null,null],seat=shared&&Number.isInteger(game.onlineState?.seat)?game.onlineState.seat:0;
+ const palette=resolveTeamTints(values),colors=game.COLORS;
+ const tintChanged=Array.isArray(colors)&&palette.some((color,i)=>color!==colors[i]);
+ if(tintChanged)colors.splice(0,colors.length,...palette);
  const changed=game.standees.setArmoryOutfits(values,seat);
  const enabled=game.standees.setArmoryEnabled(showArmoryOutfits(game.settings.theme,game.menuViewport()?'solo':game.mode,shared));
- if(changed||enabled)game.chassisPortraits.refresh(game.standees,{force:true});
+ if(changed||enabled||tintChanged)game.chassisPortraits.refresh(game.standees,{force:true});
 }
 function prepareGraphics(force=false){
  if(game.sceneHost?.active||game.armoryScene||game.view==='fight'||document.hidden){game.prewarmer.stop();game.warmKey='';return;}

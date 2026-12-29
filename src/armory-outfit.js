@@ -4,6 +4,7 @@ import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=b3-621
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
 import {ARMORY} from './armory-data.js?v=b3-621';
 import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-20-population-rate-6122';
+import {normalizeTeamTint} from './team-tints.js?v=tints622';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
@@ -80,12 +81,13 @@ export const STARTER_OUTFITS=Object.freeze({
  ranged:Object.freeze({head:'head-03',armor:'armor-12',outer:''})
 });
 export function validateArmoryProfile(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==3)return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_CHASSIS.includes(k)&&k!=='tint'))return null;
  const result={};
  for(const type of ARMORY_CHASSIS){
   if(!Object.hasOwn(value,type))return null;
   const fit=validateWireOutfit(value[type]);if(!fit||type!=='ranged'&&Object.hasOwn(value[type],'weapon'))return null;result[type]=fit;
  }
+ if(Object.hasOwn(value,'tint')){const tint=normalizeTeamTint(value.tint);if(!tint)return null;result.tint=tint;}
  return result;
 }
 // Accept earlier clients and existing live matches as well as three-spec profiles.

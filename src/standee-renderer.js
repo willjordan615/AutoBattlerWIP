@@ -97,7 +97,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function emotesFor(p,group){return equippedEmotes(armoryOutfit(p),group);}
  function groupEmotesFor(p){return emotesFor(p,'group');}
  function emoteFor(p,group,round,occurrence=0){return selectEmote(armoryOutfit(p),group,appearanceSeed,p.id,round,occurrence);}
- function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.color,armoryMotionPose(p,time,animate),p.type):null;}
+ function customFrame(p,time,animate){const outfit=armoryOutfit(p);return outfit?armory.frame(outfit,p.displayTint||p.color,armoryMotionPose(p,time,animate),p.type):null;}
  function projectileAppearance(source){const outfit=armoryOutfit(source);return source?.type==='ranged'&&outfit?(armoryRangedWeapon(outfit)==='bow'?0:5):null;}
  function projectileSocket(source,animate=true){
   const fit=armoryOutfit(source);
@@ -151,8 +151,8 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
   const unique=new Map();for(const p of pieces){const fit=armoryOutfit(p);if(fit)unique.set(p.type+':'+p.color+':'+outfitKey(fit),p);}
   for(const p of unique.values()){
    const fit=armoryOutfit(p);
-   yield ()=>armory.frame(fit,p.color,sampleArmoryClip(p.type+'Idle',0),p.type);
-   if(animate)for(const pose of armoryWarmPoses(p.type))yield ()=>armory.frame(fit,p.color,pose,p.type);
+   yield ()=>armory.frame(fit,p.displayTint||p.color,sampleArmoryClip(p.type+'Idle',0),p.type);
+   if(animate)for(const pose of armoryWarmPoses(p.type))yield ()=>armory.frame(fit,p.displayTint||p.color,pose,p.type);
   }
  }
  function base(ctx,p,ghost=false){
@@ -203,7 +203,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  }
  function defeat(ctx,p,age,reducedMotion=false){
   if(age<0||age>=.6)return;
-  const {x,y,r,type}=p,fit=armoryOutfit(p),pose=defeatPose(age,type,false,p.variant),motion=sampleArmoryDefeat(type,p.variant,Math.min(1,age/.30)),art=fit?armory.frame(fit,p.color,motion,type):null,scale=artScale(r,y,0,type);
+  const {x,y,r,type}=p,fit=armoryOutfit(p),pose=defeatPose(age,type,false,p.variant),motion=sampleArmoryDefeat(type,p.variant,Math.min(1,age/.30)),art=fit?armory.frame(fit,p.displayTint||p.color,motion,type):null,scale=artScale(r,y,0,type);
   const flip=Math.cos(p.facing||0)<-.1?-1:1,side=p.direction||1;
   // The miniature and its coin base topple/fade; detached costume/equipment
   // layers are existing tinted WebP tiles, not anatomical effects.
@@ -225,7 +225,7 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
  function ghost(ctx,p,t,animate=true){
   if(!Number.isInteger(p.id))return false;
   const fit=armoryOutfit(p),pose=animate&&p.ability==='phantom'?sampleArmoryClip(p.type+'Recovery',0):animate&&Object.hasOwn(ARMORY_MOBILITY_LABELS,p.ability)?sampleArmoryMobility(p.type,p.ability,.22):sampleArmoryClip(p.type+'Idle',0);
-  const art=fit?armory.frame(fit,p.color,pose,p.type):null;if(!art)return false;
+  const art=fit?armory.frame(fit,p.displayTint||p.color,pose,p.type):null;if(!art)return false;
   if(t>=1)return false;
   ctx.save();const s=artScale(p.r,p.y,0,p.type),fade=1-t;
   drawFadingTrail(ctx,p.x,p.y,p.toX,p.toY,p.trailColor||p.color,fade*fade*(p.trailColor?.78:.36),p.trailColor?3:2);

@@ -18,10 +18,12 @@ export {DEFAULT_OUTFIT,normalizeOutfit,tintPixels} from './armory-renderer.js?v=
 export async function startArmory({root=document,sharedRenderer=null,onExit=()=>{location.href='./';},external=false,onPlaybackChange=()=>{},onDraw=()=>{}}={}){
  const $=id=>root.querySelector('#'+id),status=$('status'),canvas=$('preview'),ctx=canvas.getContext('2d');
  const desktop=globalThis.matchMedia?.('(min-width:960px)');
- const roles=[...root.querySelectorAll('.armory-roles button')],tabs=[...root.querySelectorAll('.armory-tabs button[data-slot]')],swatches=[...root.querySelectorAll('.armory-swatches button')];
+ const roles=[...root.querySelectorAll('.armory-roles button')],tabs=[...root.querySelectorAll('.armory-tabs button[data-slot]')],tintPicker=$('teamTint'),autoTint=$('autoTint');
  let profile=defaultArmoryProfile(),role='bruiser',slot='head',color='#64b3ff';
  try{profile=readArmoryProfile(localStorage)||profile;}catch{}
- const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),renderer.prepareExpansion(),...Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit)))]);
+ function syncTint(){color=profile.tint||'#64b3ff';tintPicker.value=color;autoTint.setAttribute('aria-pressed',String(!profile.tint));}
+ syncTint();
+ const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),renderer.prepareExpansion(),...['bruiser','rogue','ranged'].map(type=>renderer.prepareBody(bodyModId(profile[type])))]);
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
  const lifetime=new AbortController(),clock=createSceneClock();let playing=false,start=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
  const voiceStyle=bindArmoryVoice(root,()=>role,status);
@@ -105,7 +107,9 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  for(const [id,step] of [['naturalColorPrev',-1],['naturalColorNext',1]])$(id).onclick=()=>{if(!isNaturalHairSlot(slot)||!faceReady)return;stop();setFace({color:cycleHairColor(faceColor(outfit(),slot),step).color});gear();draw();};
  $('personalColor').oninput=()=>{stop();if(facial()&&!isNaturalHairSlot(slot)){setFace({color:$('personalColor').value});draw();}};
  $('personalColor').onchange=()=>{if(facial())gear();};
- for(const b of swatches){b.style.setProperty('--swatch',b.dataset.color);b.onclick=()=>{stop();color=b.dataset.color;for(const s of swatches)s.setAttribute('aria-pressed',String(s===b));gear();draw();};}
+ tintPicker.oninput=()=>{stop();profile.tint=tintPicker.value;color=profile.tint;autoTint.setAttribute('aria-pressed','false');render($('pose').value);};
+ tintPicker.onchange=()=>{syncTint();gear();draw();};
+ autoTint.onclick=()=>{stop();delete profile.tint;syncTint();gear();draw();};
  for(const [id,step] of [['skinTonePrev',-1],['skinToneNext',1]])$(id).onclick=()=>{if(bodyModId(outfit())!=='default')return;stop();profile[role]=setSkinTone(outfit(),cycleSkinTone(outfit(),step).id);draw();};
  let bodyRequest=0;
  $('bodyMod').onchange=async()=>{const id=$('bodyMod').value,chosenRole=role,request=++bodyRequest;stop();$('bodyMod').disabled=true;const ok=await renderer.prepareBody(id);$('bodyMod').disabled=false;updateCycles();if(request!==bodyRequest)return;if(ok){profile[chosenRole]=setArmoryBody(profile[chosenRole],id);draw();}else{$('bodyMod').value=bodyModId(outfit());status.textContent='Body artwork unavailable; existing outfit retained.';}};
@@ -125,8 +129,8 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
   restore(saved){
    if(saved)profile=saved;
    else try{profile=readArmoryProfile(localStorage)||defaultArmoryProfile();}catch{}
-   gear();draw();
-   Promise.all(Object.values(profile).map(fit=>renderer.prepareBody(bodyModId(fit)))).then(()=>{if(!lifetime.signal.aborted)draw();}).catch(()=>{});
+   syncTint();gear();draw();
+   Promise.all(['bruiser','rogue','ranged'].map(type=>renderer.prepareBody(bodyModId(profile[type])))).then(()=>{if(!lifetime.signal.aborted)draw();}).catch(()=>{});
   },
   commit(saved,online){
    stop();let stored=false;

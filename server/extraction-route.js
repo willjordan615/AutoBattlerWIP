@@ -1,7 +1,7 @@
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
-export function extractionRoute({extractionBank:bank,extractionEntries:entries,extractionStock:stock}){
+export function extractionRoute({extractionBank:bank,extractionEntries:entries,extractionStock:stock,wallet}){
  const streams=new Map(),pending=new Map(),joining=new Map();
  let worker,retry,latest,stockRetry;
  function saveStock(){
@@ -103,8 +103,11 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
    const admission=streams.get(key).admission;
    if(!admission||joining.has(key)||admission.epoch!==cmd.epoch||!admission.posts.includes(cmd.goal))
     return json(res,409,{error:'Check the current map and choose a watch post.'});
+   const equipped=wallet?.forMatch(key,null);
    deployment=entries.reserve(key,admission.epoch,cmd.squadId);
    if(!deployment)return json(res,409,{error:'Squad unavailable. Choose another or win Quick Play.'});
+   if(!deployment.outfit)deployment.outfit=equipped;
+   deployment.tint=equipped?.tint??null;
    joining.set(key,deployment);
   }
   worker.postMessage({kind:'command',key,cmd,deployment});

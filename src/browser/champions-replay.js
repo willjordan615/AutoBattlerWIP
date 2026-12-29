@@ -4,6 +4,7 @@ import {presentPublicNames} from './public-player-names.js?v=public-alias-1';
 // Scheduled Champions Day spectator: uses the same simulation and arena renderer as normal combat.
 import {championBattle,championRoundWinner,ROUND_SLOT_MS,SERIES_SLOT_MS} from '../champions-match.js?v=2026-12-20-population-rate-6122';
 import {STEP,tick,radiusOf} from '../simulation.js?v=engine-360-r16';
+import {resolveTeamTints} from '../team-tints.js?v=tints622';
 import {resolveArmoryOutfit} from '../armory-outfit.js?v=b3-621';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {fullFieldBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
@@ -19,7 +20,8 @@ import {createHealingReadouts} from './healing-readouts.js?v=2026-12-20-populati
 import {createHealthTrails} from './health-trail.js?v=2026-12-20-population-rate-6122';
 import {createDefeatTracker} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=b3-621';
-export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors,particleGPU,onChange=()=>{}}){
+export function createChampionsReplay({canvas,standees,settingsFor,profileFor,illustratedFor,colors:baseColors,particleGPU,onChange=()=>{}}){
+ const colors=[...baseColors];
  const ctx=canvas.getContext('2d'),motion=createAnimationMotion({chooseEmote:(u,g,n)=>standees.emoteFor(u,g,1,n)});
  const healingReadouts=createHealingReadouts(),healthTrails=createHealthTrails(),defeatTracker=createDefeatTracker(),particles=createParticles(),liveFeed=new URLSearchParams(globalThis.location?.search||'').get('liveChampions')==='1',storageKey='champions-watch-v1:'+liveFeed;
  let previous=null,alpha=1,clockBase=0,outfitCache=new Map(),waiting=null,waitingKey='',followName='',followAt=null,details=null,prevArena=null,scoreKey='',resultBanner=null,resultKey='',roundResult=null,arrivalAt=null,catching=false,catchTimer=null,catchPainted=false,catchStarted=0,autoLane=null,autoSlot='',autoSeen=new Set(),rotationKey='';
@@ -74,6 +76,7 @@ export function createChampionsReplay({canvas,standees,settingsFor,profileFor,il
    const p=value.playback,next=p?.round?value.eventId+':'+p.index+':'+p.round.number:'';
    telemetry.rememberBuilds(value);if(next!==key){
     telemetry.resetStats();key=next;clearResult();rotationKey='';arrivalAt=clock();catching=!!p&&clock()-p.roundStarts>STEP*1000*5;catchStarted=catching?performance.now():0;effects=[];previous=null;alpha=1;particles.clear();outfitCache.clear();motion.reset();done=false;
+    colors.splice(0,colors.length,...resolveTeamTints(p?.teams?.map(t=>t.outfit)||[]));
     battle=p?.round?championBattle(p.teams,p.round):null;
     visual=battle?motion.decorate(battle):null;healthTrails.reset(battle);defeatTracker.reset();
    }

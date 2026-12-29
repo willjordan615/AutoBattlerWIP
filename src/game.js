@@ -3,7 +3,7 @@ import {createResourceGovernor,createSceneClock} from './browser/resource-govern
 import {createAssetLifecycle} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {TEAM_COLORS} from './browser/render-surface.js?v=2026-12-20-population-rate-6122';
 import {readArmoryProfile} from './armory-outfit.js?v=b3-621';
-import {createChassisPortraits} from './browser/chassis-portraits.js?v=2026-12-20-population-rate-6122';
+import {createChassisPortraits} from './browser/chassis-portraits.js?v=tints622';
 import {QuickClient,savedSession} from './quick-client.js?v=b3-621';
 import {createOpeningPresentation} from './browser/opening-presentation.js?v=b3-621';
 import {createGameTelemetry} from './browser/game-telemetry.js?v=b3-621';
@@ -131,7 +131,7 @@ const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext(
 game.menuDemo=null;game.recognitionUI=null;game.codexPlayer=null;game.codexFocus=null;game.sceneHandoff=null;
 const introBoard=()=>!!opening.viewport&&(game.view==='intro'||game.view==='draft'&&game.mode!=='tutorial');
 const menuStorage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)};
-const COLORS=TEAM_COLORS;
+const COLORS=[...TEAM_COLORS];
 const opening=createOpeningPresentation({$,canvas,ctx,COLORS,getState:()=>({match:game.match,onlineState:game.onlineState,localSeat:game.localSeat,standeeActive:game.standeeActive,standees,settings:game.settings,profile:game.profile}),
  estimatedServerTime:game.estimatedServerTime,syncPortraitCamera:game.syncPortraitCamera,currentDraftScout:game.currentDraftScout,appearanceFor:unit=>appearanceFor(unit)});
 const {startIntroViewport,openingElapsed,updateIntroViewport,openingFormationForMatch,drawOpeningArena,drawOpeningDraft,clearHostBanner,showHostBanner}=opening;
@@ -164,7 +164,7 @@ const cosmeticFor=(_owner,_fighter,_effect)=>null;
 const appearanceFor=unit=>unit&&game.standeeActive?(standees.projectileAppearance(unit)??5):0;
 const frameGate=createFrameGate(),advisor=createPerformanceAdvisor(),combatGovernor=createResourceGovernor(),sceneClock=createSceneClock();
 game.combatScale=null;
-const chassisPortraits=createChassisPortraits();
+const chassisPortraits=createChassisPortraits({color:()=>COLORS[game.onlineState?.seat??0]});
 const standees=createStandeeRenderer({
  onWallColor:color=>$('gameHud').parentElement.style.setProperty('--wall-color',color),
  onReady:()=>{chassisPortraits.refresh(standees,{force:true});if(game.standeeActive){standees.preview($('standeePreview'));game.draw();}if(game.view!=='fight')game.prepareGraphics(true);}}); game.standeeActive=false;

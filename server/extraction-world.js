@@ -8,6 +8,7 @@ import {generateWorld} from '../src/expedition/world.js';
 import {landscape,deploy,formationPoint} from '../src/expedition/travel.js';
 import {encounter} from '../src/expedition/undead.js';
 import {initializeUnit} from '../src/engine/round.js';
+import {resolveTeamTint,normalizeTeamTint} from '../src/team-tints.js';
 import {outfitForChassis} from '../src/armory-outfit.js';
 import {pack} from '../src/expedition/loot.js';
 import {cancelSweep} from '../src/expedition/sweep.js';
@@ -75,11 +76,16 @@ export function join(r,key,c,rival=null,deployment=null){
  const squad=deployment?structuredClone(deployment.squad):types.map(makeChassis),random=rng(r.seed+owner);
  const center=deploy(site.id);
  const start=squad.length<=3?pos:{x:center.x+(pos.x-center.x)*.25,y:center.y+(pos.y-center.y)*.25};
+ const preferredTint=normalizeTeamTint(deployment&&Object.hasOwn(deployment,'tint')?deployment.tint:deployment?.outfit?.tint);
+ // Automatic outfits retain the old local/undead/contact palette, limiting
+ // tinted atlas churn on low-end phones. Explicit shades stay fixed per run.
+ const displayTint=preferredTint?resolveTeamTint(preferredTint,[...r.parties.values()].filter(p=>!p.done).map(p=>p.displayTint)):undefined;
  const team=squad.map((chassis,i)=>{
   const point=formationPoint(start,i,squad.length,squad.length<=3?64:60);
   const u=initializeUnit(chassis,owner,r.nextId++,squad.length,point,r.arena,random);
   const fit=outfitForChassis(deployment?.outfit,u.type);
   if(fit)u.menuOutfitOverride=fit;
+  if(displayTint)u.displayTint=displayTint;
   return u;
  });
  const state=Object.create(r.state);
@@ -87,7 +93,7 @@ export function join(r,key,c,rival=null,deployment=null){
  const bag={...r.stock,items:[],carryLimit};
  // The existing contact label displays the suffix of the run ID.
  const runId=r.epoch+'-'+(rival?'AI':'')+team[0].id;
- const p={runId,rival,owner,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
+ const p={runId,rival,owner,displayTint,state,world:r.world,arena:r.arena,team,bag,queue:[],stance:'Normal',directive:'Rally',message:'',lastPlayerAt:r.clock};
  r.state.players[owner]={name:'Your squad',hp:100,squad};r.state.damageDealt[owner]=0;
  p.signalFixture=cache=>ringFixture(r,cache);p.fixtureClock=()=>r.clock;
  beginRun(p,r.state.time);register(r,p);

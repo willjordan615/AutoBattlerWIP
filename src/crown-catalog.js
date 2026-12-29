@@ -6,6 +6,6 @@ export const prices=Object.freeze(Object.fromEntries(ARMORY.items.map(({id,price
 })));
 export function lockedGear(profile,owned){
  if(!profile)return [];
- const fits=profile.bruiser?Object.values(profile):[profile];
+ const fits=profile.bruiser?[profile.bruiser,profile.rogue,profile.ranged]:[profile];
  return [...new Set(fits.flatMap(f=>[f.head,f.armor,f.outer]))].filter(id=>prices[id]>0&&!owned.includes(id));
 }

@@ -4,7 +4,7 @@ import {sweepRectangle} from './portrait-camera.js?v=2026-12-20-population-rate-
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {resizeBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {ARMORY_SCENE_STYLES} from './armory-scene-styles.js?v=2026-12-20-population-rate-6122';
-import {mountArmorySceneControls} from './armory-scene-controls.js?v=2026-12-20-population-rate-6122';
+import {mountArmorySceneControls} from './armory-scene-controls.js?v=tints622';
 const SWEEP_MS=450, FIT_SWEEP_MS=320;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -100,7 +100,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
   ctx.save();try{
    ctx.setTransform(canvas.width/surface.width,0,0,canvas.height/surface.height,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,surface.width,surface.height);
    ctx.drawImage(backdrop,sx,sy,cropWidth,cropHeight,rect.left-surface.left,rect.top-surface.top,rect.width,rect.height);
-   const color=root.querySelector('.armory-swatches [aria-pressed=true]')?.dataset.color||'#64b3ff';
+   const color=root.querySelector('#teamTint')?.value||'#64b3ff';
    const effect=fn=>{ctx.save();try{ctx.translate(x+w/2,y+h*.85);ctx.scale(w/132,w/132);ctx.translate(-360,-260);fn();}finally{ctx.restore();}};
    if(!arenas&&summon)effect(()=>drawSummonGround(ctx,{units:[{id:0,owner:0,x:360,y:260,hp:1}]},[color],summon));
    ctx.globalAlpha=summon?.opacity??1;

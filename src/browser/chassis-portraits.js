@@ -10,7 +10,7 @@ export function createChassisPortraits({root=globalThis.document?.documentElemen
   for(const type of PORTRAIT_TYPES){
    if(ready.has(type))continue;
    try{
-    const art=renderer.portrait(type,color);
+    const art=renderer.portrait(type,typeof color==='function'?color():color);
     if(!art?.toDataURL)continue;
     const url=art.toDataURL('image/png');
     if(!url.startsWith('data:image/png;base64,'))continue;
