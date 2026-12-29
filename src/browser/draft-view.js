@@ -106,12 +106,12 @@ if(view==='draft'){
  const detail=document.createElement('div');detail.className='draft-selection-head';
  const ownPick=draft.picks.find(p=>p.player===localSeat);const heading=document.createElement('strong');heading.textContent=pending?'Submitting choice…':ownPick?(ownPick.skipped?'Draft skipped':'Acquired · '+ownPick.card.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,'')):card?card.name:chosen==='skip'?'Skip selected':'Choose an upgrade';
  detail.append(heading);
- const details=card&&(card.kind==='unit'&&recruitCopy?recruitCopy.details:cardDetail(card));
- if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=()=>showDetails(card.name,details);detail.append(more);}
+ const recruit=card?.kind==='unit'&&recruitCopy;
+ if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=recruit?()=>showDetails(card.name,recruit.details):()=>showDetails(card.name,cardDetail(card));detail.append(more);}
  selection.append(detail);
  if(card){
   const description=document.createElement('p');description.className='draft-desktop-detail';
-  description.textContent=details;selection.append(description);
+  description.textContent=recruit?recruit.details:cardDetail(card);selection.append(description);
  }
 }
 if(card&&card.kind!=='unit'){
