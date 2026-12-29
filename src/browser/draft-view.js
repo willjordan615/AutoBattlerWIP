@@ -5,12 +5,13 @@ import {legal,canEquip} from '../headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
 import {previewDraftAssignment,cleanName} from '../draft-assignment-preview.js?v=round-ledger-1';
 export {previewDraftAssignment};
-function updateAssignment(selection,player,card){
- const slot=selection.children?Array.from(selection.children).find(n=>n.id==='slot'):null;
- const passive=Array.from(selection.children).find(n=>n.id==='passiveSlot');
+function updateAssignment(selection,player,card,prefix=''){
+ const slot=selection.children?Array.from(selection.children).find(n=>n.id===prefix+'slot'):null;
+ const passive=Array.from(selection.children).find(n=>n.id===prefix+'passiveSlot');
  const output=Array.from(selection.children).find(n=>n.className==='draft-assignment-preview');
  const index=Number(slot?.value||0),preview=previewDraftAssignment(player,card,index,Number(passive?.value||0));
  if(output){output.textContent=preview?preview.recipient+' · '+preview.changes.slice(0,preview.condition?2:3).join(' · '):'';output.title=preview?preview.changes.join(' · '):'';output.setAttribute('aria-label',preview?preview.recipient+' · '+preview.changes.join(' · '):'');}
+ if(prefix)return; // The stable has its own fighter tabs.
  for(const row of Array.from(document.getElementById('squad').children)){
   if(row.dataset.draftSlot===undefined)continue;
   const active=!!preview&&card.kind!=='unit'&&Number(row.dataset.draftSlot)===index;
@@ -61,12 +62,12 @@ export function renderOpponentBuilds({root,match,localSeat,COLORS,view,showDetai
  }
  root.append(grid);
 }
-export function renderDraftView({view,completedDraft,match,status,phase,info,online,onlineState,localSeat,root,button,choose,chosen,COLORS,advance,skip,selection,pending=false,showDetails}){
+export function renderDraftView({view,completedDraft,match,status,phase,info,online,onlineState,localSeat,root,button,choose,chosen,COLORS,advance,skip,selection,pending=false,showDetails,prefix='',recruitCopy=null}){
  if(view==='draft'||view==='fight'||view==='results'||view==='over'){const draft=view==='results'||view==='over'?completedDraft:match.draft;status.textContent='Shared draft';phase.textContent='Round '+match.round+' draft';info.textContent=view==='draft'?(online?(onlineState?.turn===localSeat?'Your turn · highlighted upgrade locks in at timeout.':'Waiting for '+(match.players[onlineState?.turn]?.name||'other players')+'.'):'Choose an upgrade or skip.'):'Round picks';for(const card of draft.originalPool){
  const pick=draft.picks.find(p=>p.uid===card.uid);
  const available=draft.pool.some(p=>p.uid===card.uid);
  const allowed=view==='draft'&&!pending&&available&&legal(match.players[localSeat],card)&&(!online||onlineState?.turn===localSeat);
- const b=button(card.name.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,''),view==='draft'?(SUMMARIES[card.kind+':'+card.key]||cardSummary(card)):cardSummary(card),()=>{if(allowed)choose(card)});b.setAttribute('data-kind',card.kind);b.setAttribute('data-art',card.key);applyModuleGlyph(b,card.key,card.kind);const kind=document.createElement('small');kind.className='card-kind';kind.textContent=({attack:'Attack',target:'Tactics',utility:'Utility',passive:'Passive',morphology:'Morphology',unit:'Recruit'})[card.kind];b.append(kind);
+ const b=button(card.name.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,''),view==='draft'?(card.kind==='unit'&&recruitCopy?recruitCopy.summary:SUMMARIES[card.kind+':'+card.key]||cardSummary(card)):cardSummary(card),()=>{if(allowed)choose(card)});b.setAttribute('data-kind',card.kind);b.setAttribute('data-art',card.key);applyModuleGlyph(b,card.key,card.kind);const kind=document.createElement('small');kind.className='card-kind';kind.textContent=({attack:'Attack',target:'Tactics',utility:'Utility',passive:'Passive',morphology:'Morphology',unit:'Recruit'})[card.kind];b.append(kind);
  b.classList.add('draft-card');
  b.setAttribute('aria-pressed',String(chosen===card.uid));
  if(chosen===card.uid)b.classList.add('selected');
@@ -105,15 +106,16 @@ if(view==='draft'){
  const detail=document.createElement('div');detail.className='draft-selection-head';
  const ownPick=draft.picks.find(p=>p.player===localSeat);const heading=document.createElement('strong');heading.textContent=pending?'Submitting choice…':ownPick?(ownPick.skipped?'Draft skipped':'Acquired · '+ownPick.card.replace(/^(Attack|Targeting|Tactics|Utility|Morphology): /,'')):card?card.name:chosen==='skip'?'Skip selected':'Choose an upgrade';
  detail.append(heading);
- if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=()=>showDetails(card.name,cardDetail(card));detail.append(more);}
+ const recruit=card?.kind==='unit'&&recruitCopy;
+ if(card){const more=document.createElement('button');more.type='button';more.className='secondary draft-more';more.textContent='Details';more.onclick=recruit?()=>showDetails(card.name,recruit.details):()=>showDetails(card.name,cardDetail(card));detail.append(more);}
  selection.append(detail);
  if(card){
   const description=document.createElement('p');description.className='draft-desktop-detail';
-  description.textContent=cardDetail(card);selection.append(description);
+  description.textContent=recruit?recruit.details:cardDetail(card);selection.append(description);
  }
 }
 if(card&&card.kind!=='unit'){
- const slot=document.createElement('select');slot.id='slot';
+ const slot=document.createElement('select');slot.id=prefix+'slot';
  match.players[localSeat].squad.forEach((u,i)=>{
   if(!canEquip(u,card))return;
   const opt=document.createElement('option');opt.value=i;
@@ -123,11 +125,11 @@ if(card&&card.kind!=='unit'){
  });
  slot.disabled=pending;slot.setAttribute('aria-label','Fighter to upgrade');selection.append(slot);
  if(card.kind==='passive'||card.kind==='utility'){
-  const passive=document.createElement('select');passive.id='passiveSlot';
+  const passive=document.createElement('select');passive.id=prefix+'passiveSlot';
   const updateSlots=()=>{passive.replaceChildren();const u=match.players[localSeat].squad[Number(slot.value)||0];const upgrade=card.kind==='utility'&&u.passives.includes(card.key);for(let i=0;i<2;i++){const opt=document.createElement('option');opt.value=i;opt.textContent=upgrade?'Upgrade existing '+card.key:u.passives.length<2?'Use empty utility slot':'Replace '+u.passives[i];passive.append(opt)}passive.disabled=pending||upgrade||u.passives.length<2;};slot.onchange=updateSlots;updateSlots();passive.setAttribute('aria-label','Utility slot');selection.append(passive);
  }
 }
-if(view==='draft'&&card){const preview=document.createElement('output');preview.className='draft-assignment-preview';preview.setAttribute('aria-live','polite');selection.append(preview);const slot=Array.from(selection.children).find(n=>n.id==='slot'),passive=Array.from(selection.children).find(n=>n.id==='passiveSlot');const update=()=>updateAssignment(selection,match.players[localSeat],card);if(slot){const prior=slot.onchange;slot.onchange=()=>{prior?.();update();};}if(passive)passive.onchange=update;update();}
+if(view==='draft'&&card){const preview=document.createElement('output');preview.className='draft-assignment-preview';preview.setAttribute('aria-live','polite');selection.append(preview);const slot=Array.from(selection.children).find(n=>n.id===prefix+'slot'),passive=Array.from(selection.children).find(n=>n.id===prefix+'passiveSlot');const update=()=>updateAssignment(selection,match.players[localSeat],card,prefix);if(slot){const prior=slot.onchange;slot.onchange=()=>{prior?.();update();};}if(passive)passive.onchange=update;update();}
 if(view==='draft'){const yourTurn=online?onlineState?.turn===localSeat:match.draft.order[match.draft.turn]===localSeat;advance.style.display='';advance.disabled=pending||!chosen||!yourTurn;advance.textContent=pending?'Submitting…':chosen==='skip'?'Confirm skip':'Confirm pick';skip.style.display='';skip.disabled=pending||!yourTurn;skip.textContent=chosen==='skip'?'Cancel skip':'Skip';skip.setAttribute('aria-pressed',String(chosen==='skip'));}}
 }
 export function draftScoutOrder(match,localSeat){return [localSeat,...(match?.players||[]).map((p,i)=>i===localSeat||p.hp<=0||!p.squad?.length?null:i).filter(i=>i!==null)];}

@@ -5,7 +5,7 @@ import {beginRun} from './extraction-exit.js';
 import {rules,register,retire,reviewTargets} from './extraction-diplomacy.js';
 import {tick,STEP,rng,makeChassis} from '../src/simulation.js?v=engine-360-r16';
 import {generateWorld} from '../src/expedition/world.js';
-import {landscape,deploy} from '../src/expedition/travel.js';
+import {landscape,deploy,formationPoint} from '../src/expedition/travel.js';
 import {encounter} from '../src/expedition/undead.js';
 import {initializeUnit} from '../src/engine/round.js';
 import {outfitForChassis} from '../src/armory-outfit.js';
@@ -73,8 +73,10 @@ export function join(r,key,c,rival=null,deployment=null){
  }
  const types=Array.isArray(c.types)&&c.types.length&&c.types.length<=3&&c.types.every(t=>['bruiser','rogue','ranged'].includes(t))?c.types:['bruiser','rogue','ranged'];
  const squad=deployment?structuredClone(deployment.squad):types.map(makeChassis),random=rng(r.seed+owner);
+ const center=deploy(site.id);
+ const start=squad.length<=3?pos:{x:center.x+(pos.x-center.x)*.25,y:center.y+(pos.y-center.y)*.25};
  const team=squad.map((chassis,i)=>{
-  const point={x:pos.x+(i-(squad.length-1)/2)*64,y:pos.y};
+  const point=formationPoint(start,i,squad.length,squad.length<=3?64:60);
   const u=initializeUnit(chassis,owner,r.nextId++,squad.length,point,r.arena,random);
   const fit=outfitForChassis(deployment?.outfit,u.type);
   if(fit)u.menuOutfitOverride=fit;

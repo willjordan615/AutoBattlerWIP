@@ -32,3 +32,17 @@
 .recognition-medal-collection{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .recognition-medal-item{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--ui-text)}
 @media(max-width:360px){.champion-team-medal{--medal-size:30px}.champion-team-label{gap:2px}}
+
+#championsPanel .champion-investment{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;padding:6px 0;border-block:1px solid var(--ui-divider)}
+.champion-investment>div{flex:1 1 110px;font-size:12px;color:var(--ui-gold)}
+#championsPanel .champion-investment button{flex:1 0 auto;min-height:38px;font-variant-numeric:tabular-nums}
+#championsPanel .champion-investment button:disabled{opacity:.78}
+#championsPanel .champion-draw-rules{margin:0 0 6px}
+#championsPanel .champion-draw-rules summary{min-height:26px;cursor:pointer}
+#championsPanel .champion-confirm button{width:100%;min-height:38px}
+#championsPanel .draft-selection-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--ui-gold)}
+#championsPanel .draft-desktop-detail{display:none}
+#championsPanel .draft-assignment-preview{display:block;flex:auto;padding:3px;color:var(--ui-gold)}
+#championsPanel .champion-fighter-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#championsPanel .champion-fighter-tabs button{flex:1 0 auto}
+@media(min-width:900px) and (min-height:640px){#championsPanel .draft-desktop-detail{display:block}}

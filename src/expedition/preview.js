@@ -54,7 +54,8 @@ let landscapeArt=null;
 const art=new Image(),detail=new Image(),harvest=new Image(),woodland=new Image();
 let world,arena,country,battle,order,room,leaving,finished,watch,gate,lastReport;
 const pending=[],camera=followCamera();
-const selectors=[0,1,2].map(i=>$('mate'+i));
+const selectors=Array.from($('health').children);
+let lastWatch=null;
 function selectMate(u){
  if(!u||u.hp<=0||finished)return;
  watch=u.id;
@@ -62,6 +63,11 @@ function selectMate(u){
  draw();
 }
 function updateMates(){
+ while(selectors.length<battle.team.length){
+  const i=selectors.length,button=selectors[0].cloneNode(true);
+  button.id='mate'+i;button.onclick=()=>selectMate(battle?.team[i]);
+  $('health').append(button);selectors.push(button);
+ }
  selectors.forEach((button,i)=>{
   const u=battle.team[i];
   button.hidden=!u;
@@ -77,6 +83,11 @@ function updateMates(){
   button.disabled=finished||u.hp<=0;
   const pressed=String(u.id===watch&&u.hp>0&&!atMap());
   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+  if(pressed==='true'&&lastWatch!==watch){
+   lastWatch=watch;
+   const rail=$('health');
+   rail.scrollLeft+=button.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-button.offsetWidth)/2;
+  }
  });
 }
 const zoom=$('worldZoom');
@@ -257,6 +268,7 @@ function roomLabel(){
 }
 const spentSite=site=>!!site?.outdoor&&country.stashes.some(c=>c.center.id===site.id&&c.refillAt!=null);
 function controls(){
+ $('investCrowns').hidden=!!battle&&!finished;
  $('tactics').hidden=!!finished;
  const landmarkHost=battle?$('moreLandmark'):$('deployment');
  if($('places').parentElement!==landmarkHost)landmarkHost.append($('places'));
@@ -281,7 +293,7 @@ function reset(){
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
- $('pace').dataset.pressure='quiet';camera.reset();selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
+ $('pace').dataset.pressure='quiet';camera.reset();lastWatch=null;$('health').scrollLeft=0;selectors.forEach(button=>button.hidden=true);$('cover').textContent='';
  say(world.archetype+' · Choose a watch post.');
  $('places').value='';controls();draw();
 }

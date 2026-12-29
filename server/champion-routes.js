@@ -1,6 +1,11 @@
 import {QuickError} from './quick-play.js';
 import {body,json} from './http-response.js';
 import {CHAMPION_LANES} from '../src/champions-match.js';
+function stable(history,id){
+ return {...history.champions.read(id),crowns:history.extractionBank.read(id).total,
+  nomination:history.championsDay.nomination(id),lastEvent:history.championsDay.latestCompleted(id),
+  rewards:history.championsDay.rewards(id)};
+}
 export async function handleChampionRoute({req,res,path,url,history,identity,budget,requireIdle}){
  if(path==='/api/champions/day'&&req.method==='GET'){
   const a=identity(req),raw=url.searchParams.get('lane'),lane=raw===null?null:Number(raw);
@@ -20,13 +25,15 @@ export async function handleChampionRoute({req,res,path,url,history,identity,bud
  }
  if(path==='/api/champions'){
   const a=identity(req);if(!a)throw new QuickError(401,'Profile required');
-  if(req.method==='GET')return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id),rewards:history.championsDay.rewards(a.id)});
+  if(req.method==='GET')return json(res,200,stable(history,a.id));
   if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
   budget('account');const v=await body(req);
   if(identity(req)?.id!==a.id)throw new QuickError(401,'Profile session changed');
   requireIdle(a.id);
   const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
-  if(Object.keys(v).length===5&&validId(v.entryId)&&typeof v.eventId==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.eventId)&&typeof v.module==='string'&&Number.isInteger(v.slot)&&Number.isInteger(v.passiveSlot)){
+  if(Object.keys(v).length===3&&validId(v.draw)&&Number.isSafeInteger(v.draftRevision)&&Number.isSafeInteger(v.cost)){
+   if(!history.championsDay.buyDraw(a.id,v.draw,v.draftRevision,v.cost))throw new QuickError(409,'Draw unavailable. Check the squad and your Crown balance.');
+  }else if(Object.keys(v).length===5&&validId(v.entryId)&&typeof v.eventId==='string'&&/^(?:\d{4}-\d{2}-\d{2}|draw-[a-f0-9-]{36})$/.test(v.eventId)&&typeof v.module==='string'&&Number.isInteger(v.slot)&&Number.isInteger(v.passiveSlot)){
    if(!history.championsDay.claim(a.id,v.eventId,v.entryId,v.module,v.slot,v.passiveSlot))throw new QuickError(409,'Reward or module unavailable; reopen the stable.');
   }else if(Object.keys(v).length===1&&Object.hasOwn(v,'nominate')&&(v.nominate===null||validId(v.nominate))){
    if(!history.championsDay.nominate(a.id,v.nominate))throw new QuickError(404,'Eligible squad unavailable');
@@ -36,6 +43,6 @@ export async function handleChampionRoute({req,res,path,url,history,identity,bud
    const result=history.champions.accept(a.id,v.candidate,v.replace);
    if(result!==200)throw new QuickError(result,result===409?'Stable full; choose a squad to replace.':'Squad unavailable; reopen the stable.');
   }else throw new QuickError(400,'Invalid stable action');
-  return json(res,200,{...history.champions.read(a.id),nomination:history.championsDay.nomination(a.id),lastEvent:history.championsDay.latestCompleted(a.id),rewards:history.championsDay.rewards(a.id)});
+  return json(res,200,stable(history,a.id));
  }
 }

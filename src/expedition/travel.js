@@ -4,6 +4,15 @@ import {W,H,col,row,open} from './world.js?v=land1';
 export const scale=20;
 const tile=20*scale;
 const center=id=>({id,x:(col(id)+.5)*tile,y:(row(id)+.5)*tile});
+// Fold larger teams into rows inside the destination tile. Keep ordinary
+// one-to-three-fighter goals identical, including precise right-click orders.
+export function formationPoint(p,index,size,spacing){
+ const columns=size<=3?size:Math.min(5,Math.ceil(Math.sqrt(size)));
+ const rows=Math.ceil(size/columns),row=Math.floor(index/columns);
+ const width=Math.min(columns,size-row*columns);
+ return {x:p.x+(index%columns-(width-1)/2)*spacing,
+  y:p.y+(row-(rows-1)/2)*Math.min(spacing,260/Math.max(1,rows-1))};
+}
 export function landscape(w){
  const obstacles=[],cells=new Uint8Array(W*H).fill(1);
  const rooms=new Map(w.rooms.map(s=>[s.plan.lot,s.plan])),doors={};

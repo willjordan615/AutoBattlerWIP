@@ -7,7 +7,7 @@ import {fullFieldBacking} from './render-surface.js?v=2026-12-20-population-rate
 import {drawMenuTerrain,drawMenuTerrainPrompt,drawMenuTerrainSelection,emitMenuTerrain} from './menu-terrain.js?v=2026-12-20-population-rate-6122';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=2026-12-20-population-rate-6122';
+import {createMenuEncounter,readMenuRun,recordMenuSurvival,MENU_ENEMY_BODY,menuDifficulty,menuSpawnOpacity} from './menu-encounter.js?v=crowns1';
 import {createAnimationMotion} from './animation-motion.js?v=2026-12-20-population-rate-6122';
 import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from './arena-renderer.js?v=bridge-depth6';
@@ -37,7 +37,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
  let enduranceSeed=null,preview=null,previewKey='';
  function reset(){
   camera.reset();
-  seed=enduranceSeed===null?seedFor():enduranceSeed++;run=preview||readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit);nextRecord=10;
+  seed=enduranceSeed===null?seedFor():enduranceSeed++;run=preview||readMenuRun(storage);encounter=createMenuEncounter(run.squad,seed,run.outfit,null,!!preview);nextRecord=10;
   attacks=0;defeats=0;animatedAttackFrames=0;showcase.reset();motion.reset();visual=motion.decorate(encounter.battle);previous=null;nextDraw=0;effects=[];particles.clear();acc=0;last=performance.now();
  }
  function step(p){
@@ -123,7 +123,7 @@ export function createMenuScene({canvas,standees,settingsFor,profileFor,illustra
   active=true;reset();champions.sync(true);refresh();
  }
  globalThis.addEventListener?.('resize',()=>{if(active)draw();});
- function selectPreviewFighter(x,y){if(!preview||!encounter)return null;const u=encounter.battle.units.filter(u=>u.owner===0&&u.id<100&&u.hp>0).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];return u&&Math.hypot(u.x-x,u.y-y)<60?u.id%100:null;}
+ function selectPreviewFighter(x,y){if(!preview||!encounter)return null;const u=encounter.battle.units.filter(u=>u.owner===0&&u.id<preview.squad.length&&u.hp>0).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];return u&&Math.hypot(u.x-x,u.y-y)<60?u.id:null;}
  function tap(x,y,now=performance.now()){if(!active||suspended||paused()||champions.active||!encounter||encounter.finished||document.hidden)return false;const changed=encounter.terrain.tap(x,y,now);if(changed){particles.clearTerrain();visual=motion.decorate(encounter.battle);previous=null;draw();}return changed;}
  return {selectPreviewFighter,preview(entry,slot=0){if(!entry){if(preview){preview=null;previewKey='';suspended=true;reset();}delete canvas.dataset.championPreviewTick;return;}const key=JSON.stringify([entry.id,entry.squad,entry.outfit]);const changed=key!==previewKey; if(!preview)flushRecord();preview={squad:entry.squad,outfit:entry.outfit,slot};previewKey=key;if(changed){champions.sync(false);reset();}refresh();},resumePreview(){if(!preview)return;suspended=false;refresh();},endPreview(){if(!preview)return;preview=null;previewKey='';reset();delete canvas.dataset.championPreview;delete canvas.dataset.championPreviewTick;},beginEndurance(seed){enduranceSeed=seed>>>0;reset();draw();},advanceEndurance(ticks,drawEvery){if(enduranceSeed===null||!active||suspended||paused())throw Error('Menu endurance not active');let restarts=0,draws=0;for(let i=0;i<ticks;i++){step(menuProfile());if(encounter.restartReady){flushRecord();reset();restarts++;}if((i+1)%drawEvery===0){draw(1);draws++;}}return {ticks,restarts,draws,kills:encounter.kills};},endEndurance(){enduranceSeed=null;refresh();},sync,refresh,draw,frame,flushRecord,tap,suspend(){suspended=true;champions.sync(false);governor.suspend();},resume(){suspended=false;if(active)champions.sync(true);refresh();},resourceStats:()=>({active,suspended,units:encounter?.battle?.units?.length||0,effects:effects.length,particles:particles.active.length,governor:governor.stats()}),openChampionsStandings:()=>champions.openStandings(),get championsActive(){return champions.active;},get targetFps(){return champions.active&&!preview?championsProfile().fps:menuProfile().fps;},get playing(){return active&&!suspended&&!paused();}};
 }

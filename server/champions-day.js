@@ -18,7 +18,6 @@ export function openChampionsDay(db,{now=Date.now}={}){
  -- Account honors have their own lifetime, independent of squads and expiring replay records.
  CREATE TABLE IF NOT EXISTS champion_honor_events(event_id TEXT PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS champion_account_honors(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,event_id TEXT NOT NULL REFERENCES champion_honor_events(event_id),placement INTEGER NOT NULL CHECK(placement>=1),wins INTEGER CHECK(wins>=0),played INTEGER CHECK(played>=wins),PRIMARY KEY(account_id,event_id));
- CREATE TABLE IF NOT EXISTS champion_rewards(event_id TEXT NOT NULL,entry_id TEXT NOT NULL REFERENCES champion_stable(id) ON DELETE CASCADE,offers TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event_id,entry_id));
  `);
  const columns=db.prepare('PRAGMA table_info(champion_entrants)').all().map(c=>c.name);
  if(!columns.includes('bot_id'))db.exec('ALTER TABLE champion_entrants ADD COLUMN bot_id INTEGER');
@@ -57,7 +56,7 @@ export function openChampionsDay(db,{now=Date.now}={}){
  const saveBadge=q('INSERT INTO champion_contest_badges(entry_id,event_id,wins,played,placement) VALUES(?,?,?,?,?) ON CONFLICT(entry_id,event_id) DO UPDATE SET placement=excluded.placement WHERE champion_contest_badges.placement IS NULL');
  const missingBadgeEvents=q("SELECT DISTINCT e.id FROM champion_events e JOIN champion_entrants c ON c.event_id=e.id WHERE e.status='settled' AND c.account_id IS NOT NULL AND ((c.entry_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM champion_contest_badges b WHERE b.entry_id=c.entry_id AND b.event_id=e.id AND b.placement IS NOT NULL)) OR NOT EXISTS(SELECT 1 FROM champion_account_honors h WHERE h.account_id=c.account_id AND h.event_id=e.id AND h.wins IS NOT NULL AND h.played IS NOT NULL))");
  const saveReward=q('INSERT OR IGNORE INTO champion_rewards(event_id,entry_id,offers) VALUES(?,?,?)');
- const {rewards,claim,rewardOffers}=createChampionRewards({q,tx,hash});
+ const {rewards,claim,rewardOffers,buyDraw}=createChampionRewards({q,tx,hash});
  const expireEvents=q("DELETE FROM champion_events WHERE status='settled' AND ends<?");
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  function activity(id){const day=Math.floor(now()/DAY);addActivity.run(id,day);prune.run(day-29);}
@@ -177,5 +176,5 @@ export function openChampionsDay(db,{now=Date.now}={}){
  function accountHonors(id){const latest=accountLastHonor.get(id);if(!latest)return null;const totals={gold:0,silver:0,bronze:0,participant:0};for(const {tier,n} of accountHonorCounts.all(id))totals[['','gold','silver','bronze','participant'][tier]]=n;return {latest:{...latest},totals,records:accountHonorRecords.all(id).map(r=>({...r}))};}
  function latestContestPlacement(id){return latestContestHonor.get(id)?.placement||null;}
  backfillBadges();
- return {setExternalAgentsEnabled:v=>{externalAgentsEnabled=v===true;},accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,pendingWeekly,view,settle,settleDue,abort,latestCompleted,rewards,claim,bots,status:id=>getEvent.get(id)?.status||null};
+ return {setExternalAgentsEnabled:v=>{externalAgentsEnabled=v===true;},accountHonors,latestContestPlacement,activity,nomination,nominate,prepare,batch,pendingWeekly,view,settle,settleDue,abort,latestCompleted,rewards,claim,buyDraw,bots,status:id=>getEvent.get(id)?.status||null};
 }
