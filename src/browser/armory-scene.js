@@ -15,7 +15,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=2026-12-20-population-rate-6122&armory=12'),import('./armory-arena.js?v=2026-12-20-population-rate-6122&armory=10')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=crowns620&armory=12'),import('./armory-arena.js?v=2026-12-20-population-rate-6122&armory=10')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
@@ -119,6 +119,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  element.remove();
  return {
   activate(){
+   fighter.openShop();
    original={menu:menu.style.cssText,canvas:canvas.style.cssText,decision:decision.style.cssText,decisionInert:decision.inert,width:canvas.width,height:canvas.height};
    backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdrop.getContext('2d').drawImage(canvas,0,0);
    focus=document.activeElement;previousChildren=[...decision.children].filter(child=>child!==element).map(child=>[child,child.inert,child.style.visibility]);

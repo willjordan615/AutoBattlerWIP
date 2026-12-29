@@ -1,3 +1,5 @@
+import {startSnapshots} from './snapshots.js';
+import {walletRoute} from './wallet.js';
 import {extractionRoute} from './extraction-route.js';
 import {createServer} from 'node:http';
 import {validFeedbackToken} from './feedback.js';
@@ -152,6 +154,7 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
     if(!report)throw new QuickError(400,'Choose a category and enter a short message (up to 1000 characters and 1500 UTF-8 bytes).');
     return json(res,201,{ok:true});
    }
+   if(path==='/api/wallet')return await walletRoute({req,res,identity,history,budget});
    if(path==='/api/account'||path.startsWith('/api/account/'))return await handleAccountRoute({req,res,path,accounts,accountFor,identity,requireIdle,budget,guests});
    if((req.method==='GET'&&['/api/recognition/queue','/api/recognition/feed','/api/recognition/profile'].includes(path))||['/api/recognition','/api/recognition/award','/api/recognition/privacy'].includes(path))return await handleRecognitionRoute({req,res,path,url,admission,queueStream,presence,identity,agentPresence,history,budget});
    if((path==='/api/champions/day'&&req.method==='GET')||path==='/api/champions')return await handleChampionRoute({req,res,path,url,history,identity,budget,requireIdle});
@@ -201,6 +204,10 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
  let lastPerformanceReview='';
  const maintenance=setInterval(()=>{try{
   history.feedback.cleanup();history.performanceTelemetry.cleanup();history.activityTelemetry.cleanup();history.draftInsights.cleanup();history.combatTelemetry.cleanup();
+  const capacity=accounts.capacity();
+  if(capacity.nearLimit)console.warn(JSON.stringify({type:'profile_capacity',...capacity}));
+  const economy=history.extractionBank.report();
+  if(economy.runs>=10)console.info(JSON.stringify({type:'extraction_economy_30d',...economy}));
   const rows=history.performanceTelemetry.report(1).filter(r=>r.reports>=10).sort((a,b)=>b.frames-a.frames).slice(0,12);
   const activity=history.activityTelemetry.report(1).filter(r=>r.reports>=10);
   const signature=JSON.stringify([rows,activity]);
@@ -215,5 +222,7 @@ export function createApp({history=openHistory(),roundPool=null,service=createQu
  server.requestTimeout=10000;server.headersTimeout=10000;server.keepAliveTimeout=5000;server.maxRequestsPerSocket=1000;
  return server;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:');const port=Number(process.env.PORT||3000);const workers=Number(process.env.QUICK_ROUND_WORKERS??'1');const roundPool=workers===0?null:createQuickRoundPool({workers,maxJobs:RULES.maxMatches});const server=createApp({history,roundPool});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.env.RAILWAY_ENVIRONMENT_ID&&!process.env.GUEST_SIGNING_KEY)throw Error('Configure GUEST_SIGNING_KEY before starting Railway');const dir=process.env.RAILWAY_VOLUME_MOUNT_PATH||process.env.HISTORY_DATA_DIR;if(process.env.RAILWAY_ENVIRONMENT_ID&&!dir)throw Error('Persistent history volume required');if(dir)mkdirSync(dir,{recursive:true});const history=openHistory(dir?resolve(dir,'history.sqlite'):':memory:',{dailyDeviceAdmissions:process.env.DAILY_DEVICE_ADMISSIONS?Number(process.env.DAILY_DEVICE_ADMISSIONS):undefined});
+if(dir)startSnapshots(dir);
+const port=Number(process.env.PORT||3000);const workers=Number(process.env.QUICK_ROUND_WORKERS??'1');const roundPool=workers===0?null:createQuickRoundPool({workers,maxJobs:RULES.maxMatches});const server=createApp({history,roundPool});const stopChampions=startChampionScheduler(history.championsDay);const stopTraining=startChampionTraining(history.championsDay);server.once('close',()=>{stopChampions();stopTraining();});server.listen(port,'0.0.0.0',()=>console.log('Quick Play listening on '+port));}
 

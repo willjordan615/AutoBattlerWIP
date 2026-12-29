@@ -22,6 +22,10 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL
  );
  CREATE INDEX IF NOT EXISTS account_sessions_owner ON account_sessions(account_id,created_at);
+ CREATE TABLE IF NOT EXISTS replacement_codes(
+  token_hash TEXT PRIMARY KEY REFERENCES account_sessions(token_hash) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL
+ );
  CREATE INDEX IF NOT EXISTS account_sessions_expiry ON account_sessions(expires_at);
  CREATE TABLE IF NOT EXISTS account_display_tags (
   account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
@@ -97,6 +101,25 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
   });
  }
  function signIn(code){if(typeof code!=='string'||!CODE.test(code))return null;return transaction(()=>{const a=byCode.get(digest(code));return a?session(a):null;});}
+ // Stage a replacement without invalidating the only working credential.
+ function replacement(header,code){
+  return transaction(()=>{
+   const a=read(header);
+   if(!a)return null;
+   const token=digest(cookieValue(header));
+   if(code===undefined){
+    const next='ab1_'+randomBytes(32).toString('base64url');
+    db.prepare('INSERT OR REPLACE INTO replacement_codes VALUES(?,?,?)').run(token,digest(next),now()+600000);
+    return {pendingCode:next};
+   }
+   if(typeof code!=='string'||!CODE.test(code))return null;
+   const hash=digest(code);
+   if(!db.prepare('DELETE FROM replacement_codes WHERE token_hash=? AND code_hash=? AND expires_at>?').run(token,hash,now()).changes)return null;
+   setRecovery.run(hash,a.id);
+   db.prepare('DELETE FROM account_sessions WHERE account_id=?').run(a.id);
+   return session(a);
+  });
+ }
  function signOut(header){const token=cookieValue(header);if(TOKEN.test(token||''))revoke.run(digest(token));return cookie('',0);}
  function deleteAccount(id,code){if(typeof code!=='string'||!CODE.test(code))return false;return transaction(()=>{const a=byId.get(id);if(!a||!timingSafeEqual(Buffer.from(a.recovery_hash,'hex'),Buffer.from(digest(code),'hex')))return false;deleteHistory.run(id);remove.run(id);return true;});}
  function rename(id,value){
@@ -117,5 +140,10 @@ export function openAccounts(db,{now=Date.now,secure=!!process.env.RAILWAY_ENVIR
    updateName.run(name,id);return {status:200,name};
   });
  }
- return {read,ensureDevice,create,signIn,signOut,deleteAccount,rename};
+ function capacity(){
+  const profiles=countDevices.get().n,accounts=count.get().n,today=admissionCount.get(Math.floor(now()/86400000))?.creations??0;
+  return {profiles,accounts,today,dailyDeviceAdmissions,accountLimit:MAX_ACCOUNTS,deviceLimit:MAX_DEVICES,
+   nearLimit:profiles>=.8*MAX_DEVICES||accounts>=.8*MAX_ACCOUNTS||today>=.8*dailyDeviceAdmissions};
+ }
+ return {capacity,read,ensureDevice,create,signIn,signOut,replacement,deleteAccount,rename};
 }

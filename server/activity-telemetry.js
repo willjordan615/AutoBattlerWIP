@@ -1,6 +1,6 @@
 // Only daily totals; anonymous bounded deltas, not raw player/session reports.
 import {readFileSync} from 'node:fs';
-const BUILD=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).version,DAY=86400000;
+const BUILD=JSON.parse(readFileSync(new URL('../build.json',import.meta.url),'utf8')).release,DAY=86400000;
 const fields=['soloSeconds','quickSeconds','starts','finishes','exits'];
 const keys=['schema','build',...fields];
 export function validActivityReport(v,build=BUILD){return !!v&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))&&v.schema===1&&v.build===build&&fields.every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<=(k.endsWith('Seconds')?86400:1000))&&fields.some(k=>v[k]>0);}

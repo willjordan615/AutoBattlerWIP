@@ -1,3 +1,4 @@
+import {openWallet} from './wallet.js';
 import {openExtractionStock} from './extraction-stock-store.js';
 import {openExtractionEntries} from './extraction-entries.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -38,6 +39,7 @@ export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}
  const accounts=openAccounts(db,{now,dailyDeviceAdmissions});
  const extractionBank=openExtractionBank(db,{now});
  const champions=openChampions(db,{now});
+ const wallet=openWallet(db,{now});
  const extractionEntries=openExtractionEntries(db),extractionStock=openExtractionStock(db);
  const championsDay=openChampionsDay(db,{now});
  const agents=openAgentPlayers(db,{now});
@@ -67,5 +69,5 @@ export function openHistory(path=':memory:',{now=Date.now,dailyDeviceAdmissions}
    db.exec('COMMIT');return !!changed;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {read,set,record,extractionBank,extractionEntries,extractionStock,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,dungeonBenchmarkTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
+ return {read,set,record,wallet,extractionBank,extractionEntries,extractionStock,feedback,agents,accounts,champions,championsDay,recognition,draftInsights,combatTelemetry,performanceTelemetry,dungeonBenchmarkTelemetry,activityTelemetry,arenaHosting,close:()=>db.close()};
 }

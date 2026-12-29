@@ -15,3 +15,17 @@ if(form){
   finally{button.disabled=false;}
  });
 }
+if(form){
+ const panel=document.getElementById('feedbackPanel'),dialog=document.getElementById('reportDialog');
+ const content=panel.querySelector('.option-content');
+ function openReport(){
+  if(dialog.open)return;
+  dialog.append(content);dialog.showModal();
+ }
+ dialog.addEventListener('close',()=>panel.append(content));
+ window.addEventListener('open-feedback',openReport);
+ if(location.hash==='#feedback'){
+  history.replaceState(null,'',location.pathname+location.search);
+  openReport();
+ }
+}

@@ -1,9 +1,10 @@
+import release from '../build.json' with {type:'json'};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {openActivityTelemetry,validActivityReport} from '../server/activity-telemetry.js';
 import {createPlayAnalytics} from '../src/play-analytics.js';
-const build='2026-12-20-population-rate-6122',DAY=86400000;
+const build=release.release,DAY=86400000;
 const report=()=>({schema:1,build,soloSeconds:12,quickSeconds:0,starts:1,finishes:0,exits:0});
 test('daily activity aggregation rejects identifiers and expires data',()=>{
  let t=100*DAY;const db=new DatabaseSync(':memory:');try{const sink=openActivityTelemetry(db,{now:()=>t,build,limit:2}),v=report();
