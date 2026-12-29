@@ -15,24 +15,25 @@ function setup(){
  const b=join(r,'two',{goal:starts[1].id});
  return {r,a,b};
 }
-test('16 active player squads share the map across posts, excluding rivals and completed runs',()=>{
+test('active player squad limit spans all posts and excludes rivals and completed runs',()=>{
+ const limit=20;
  const r=createWorld(128),posts=r.world.sites.filter(s=>s.kind==='start');
  const enter=i=>join(r,'p'+i,{goal:posts[i%posts.length].id});
  join(r,'rival',{goal:posts[0].id},{key:'rival'});
  const first=enter(0);
- for(let i=1;i<16;i++)enter(i);
+ for(let i=1;i<limit;i++)enter(i);
  const next=r.nextId;
  assert.equal(enter(0),first);
- assert.throws(()=>enter(16),/Map full/);
+ assert.throws(()=>enter(limit),/Map full \(20 squads\)/);
  assert.equal(r.nextId,next);
- assert.ok(!r.parties.has('p16'));
- assert.equal(snapshot(r).count,16);
+ assert.ok(!r.parties.has('p'+limit));
+ assert.equal(snapshot(r).count,limit);
  finishRun(first,'eliminated');
- assert.equal(enter(16).owner,first.owner);
- assert.throws(()=>enter(17),/Map full/);
+ assert.equal(enter(limit).owner,first.owner);
+ assert.throws(()=>enter(limit+1),/Map full/);
  leave(r,'p1');
- assert.ok(enter(17));
- assert.equal(snapshot(r).count,16);
+ assert.ok(enter(limit+1));
+ assert.equal(snapshot(r).count,limit);
 });
 test('hour and a half boundary, quiet periods and distinct squad counts',()=>{
  assert.equal(lifetime,5400);

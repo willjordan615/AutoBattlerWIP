@@ -26,7 +26,7 @@ import {createClues,updateClues} from "./extraction-clues.js";
 import {createEvents,idleEvents,updateEvents,eventGoals,eventDeaths} from "./extraction-events.js";
 
 export const lifetime=90*60;
-const playerSquadLimit=16;
+const playerSquadLimit=20;
 export const rotation=now=>Math.floor(now/(lifetime*1000));
 export const mapSeed=epoch=>Math.imul(epoch,0x9e3779b1)>>>0;
 export function createWorld(epoch,clock=0){
