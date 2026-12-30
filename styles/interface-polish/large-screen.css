@@ -43,17 +43,27 @@
   position:absolute;z-index:3;inset:auto 0 var(--south) 0;
   box-sizing:border-box;width:var(--large-dock);max-width:var(--large-dock);
   height:auto;min-height:0;max-height:42dvh;margin:0 auto;padding:8px 12px;
-  overflow:auto;overscroll-behavior:contain;border:0;border-radius:8px;
-  background:var(--large-plate);box-shadow:none
+  overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;
+  background:transparent;box-shadow:none
  }
  #layout[data-phase=mode]:not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision::after{content:none}
  #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
-  --sign:clamp(80px,13dvh,120px);--shelf:clamp(84px,12dvh,112px);
+  --sign:clamp(72px,10dvh,100px);--shelf:clamp(76px,10dvh,100px);
   grid-template-rows:var(--sign) var(--shelf);gap:2px 0
  }
  #layout[data-phase=mode] #decision #choices>.illustrated strong{font-size:15px;min-height:1.4em}
  #layout[data-phase=mode] #decision #choices>.illustrated:not([data-art=solo],[data-art=quick],[data-art=extraction]) img{
   height:calc(100% - 24px);object-position:center bottom
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]) #recognitionMenu{
+  color:#fff0ca;text-shadow:0 1px 3px #160905
+ }
+ #layout[data-phase=mode] #recognitionMenu .recognition-bar:has(select:disabled):not(:has(option:nth-child(2))){display:none}
+ #layout:is([data-phase=mode],[data-phase=queue]) #achievementTicker{
+  background:#1c110dd9;border-radius:4px
+ }
+ #layout[data-phase=queue] #phaseInfo,#layout[data-phase=queue] #queueChassisStats{
+  background:#1c110dd9;border-radius:4px;color:#fff0ce
  }
  #layout[data-phase=queue] #queueChassis{min-height:88px}
  #layout[data-phase=queue] #choices .queue-actions{grid-template-columns:58fr 42fr;grid-template-rows:auto}
@@ -90,5 +100,21 @@
   position:absolute;inset:calc(var(--north) + 54px) var(--large-edge) var(--south) auto;
   width:clamp(300px,32vw,460px);height:auto;max-height:none;margin:0;
   overflow:auto;overscroll-behavior:contain;z-index:3
+ }
+}
+
+/* In the living menu only, crop surplus world art like portrait follow.
+   No stretch, extra canvas, decorative side pillars or visible frame.
+   The queued encounter keeps exactly the same projected rectangle. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena{
+  align-items:flex-start
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena:not([data-champions=true]){
+  width:max(100cqw,calc(100cqh*720/520));height:auto;max-width:none;max-height:none;
+  aspect-ratio:720/520;object-fit:contain;flex:none
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=true]:not([data-champions=true]){
+  width:max(100cqw,calc(100cqh*720/632));aspect-ratio:720/632
  }
 }

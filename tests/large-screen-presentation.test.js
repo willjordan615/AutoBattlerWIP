@@ -18,6 +18,8 @@ test('menu and queue retain a shared edge-to-edge scene beneath the dock',()=>{
  assert.match(menu,/#layout:is\(\[data-phase=mode\],\[data-phase=queue\]\).*?>#menuArena\{\s*position:absolute;inset:0;width:100%;height:100%/);
  assert.match(menu,/#layout:is\(\[data-phase=mode\],\[data-phase=queue\]\).*?>#decision\{\s*position:absolute;z-index:3;inset:auto 0 var\(--south\) 0/);
  assert.match(menu,/#menuArena>#arena\{\s*border:0;border-radius:0;box-shadow:none/);
+ assert.match(menu,/width:max\(100cqw,calc\(100cqh\*720\/632\)\)/);
+ assert.match(menu,/width:max\(100cqw,calc\(100cqh\*720\/520\)\)/);
  assert.match(menu,/#gameHud\{[\s\S]*?pointer-events:none;/);
  assert.match(menu,/#gameHud button\{\s*pointer-events:auto/);
 });
