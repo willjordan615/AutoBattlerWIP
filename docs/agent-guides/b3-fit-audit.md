@@ -7,7 +7,9 @@ Baseline: main 184dcd6bf13f11ddb72e76c2f21236ede7826ac1 (6.2.18). Apparel artwor
 - First screen: all 178 live apparel IDs (65 head, 64 torso, 49 outer), native shared CPU Canvas renderer. Classic at default 100% scale/zero nudge, full-size Bruiser idle and three role attack miniatures. Every contact sheet opened and inspected. The sheet numbers/cells below are stable serials generated from sorted live IDs.
 - Correction tranche: 8 outer transforms and 3 headwear item-specific clip repairs. Compared large idle (including Rogue and facial stress for heads), after/before all-role idle, walk, windup, recovery frames, and stills across all six body styles. No source raster changes. Rejected three visor/cap lowering trials and one lateral cap trial because fit worsened. Android device confirmation pending.
 - Second tranche: all 65 headwear IDs inspected with hair-01, beard-04, eyes-01 and mouth-01 on a large Rogue idle and three attack miniatures. Seven corrections: six closed-crown hair masks (four also trim skull behind brim), plus headwrap skull trim. Before/after sheets `h2-selected-before/after`, `h2-motion/1–4` (all three roles idle, walk, windup, recovery; attack in large stress sheets), and `h2-bodies-selected/after` (six body variants, alternating team tints in windup) opened and inspected. Open crowns retain their intentional exposed hair; raised visors remain raised. No art or general rig changes.
-- Remaining: large alternate-role/motion and companion/body/tint inspection for 160 apparel items; headwear concerns flagged below. 30 weapon appearances and 6 body styles remain their own full audit; 65 older facial pieces are stress companions unless separately requested. No presumption of fit.
+- Third tranche: all 64 torso armors opened at large Rogue windup plus three role attack miniatures, compared with initial Bruiser idle. 27 items corrected: 26 item-specific sleeve masks follow the actual cuff hem, and armor-40 (raven) keeps its mantle static. No per-item destination, original atlas, or universal rig change; no blanket resize. Rejected armor-48 mask trial because it did not clearly improve the intentional vest silhouette.
+- Third tranche evidence: `a3-windup` baseline all 64; `a3-trial`, `a3-trial2`, `a3-61-final` enlarged correction views; `a3-motion-final/1–9` exact before/after walk, windup, recovery across all three roles; `a3-idle-final` large Rogue idle and all-role attack frames; `a3-bodies/armor-01–06` corrected 27 across six bodies with crown and alternating red/blue tints, alternate rows with outer-24/no outer. All sheets named above (except the full rerender used as pixel-diff input) opened visually. The 37 unmodified windup/attack cells matched baseline pixel-for-pixel.
+- Remaining: large alternate-role/motion and companion/body/tint inspection for 133 apparel items; headwear concerns flagged below. 30 weapon appearances and 6 body styles remain their own full audit; 65 older facial pieces are stress companions unless separately requested. No presumption of fit.
 - Existing player nudges/scales remain unchanged and may look different on resized pieces; review reset-to-default experience.
 - Reproduce baseline sheets using `ARMORY_CANVAS_MODULE=/path/to/adapter/index.js node scripts/armory-fit-review.mjs /tmp/b3-before head` (repeat armor/outer) on baseline source or copied renderer. Adapter is optional audit tooling only, not an app dependency. Filters: comma-separated IDs as fourth argument; ROLE, STRESS, BODY, POSE, PHASE environment options. Use the personal armory-fit skill for full audit rules. No browser QA invoked.
 
@@ -82,70 +84,70 @@ Baseline: main 184dcd6bf13f11ddb72e76c2f21236ede7826ac1 (6.2.18). Apparel artwor
 | head-63 | 26,-14,192,149 | head-08.png / 7 | PENDING — Initial screen and Rogue hair/beard stress inspected; remaining motion/fit cases not cleared. |
 | head-64 | 42,-5,164,162 | head-08.png / 8 | CHECK: beard protrusion through cheek guard/face opening; verify intended layers.  Stress view suggests intentional opening/raised visor; alternate-body verification pending. |
 | head-65 | 30,-9,183,148 | head-09.png / 1 | CORRECTED — LAYER-MASK: Hair-only trim clears falconer crown and feather. |
-| armor-01 | 53,119,132,94 | armor-01.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-02 | 53,119,132,94 | armor-01.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-03 | 53,119,132,94 | armor-01.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-04 | 53,119,132,94 | armor-01.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-05 | 53,119,132,94 | armor-01.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-06 | 53,119,132,94 | armor-01.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-07 | 53,119,132,94 | armor-01.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-08 | 53,119,132,94 | armor-01.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-09 | 53,119,132,94 | armor-02.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-10 | 53,119,132,94 | armor-02.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-11 | 53,119,132,94 | armor-02.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-12 | 53,119,132,94 | armor-02.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-13 | 53,119,132,94 | armor-02.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-14 | 53,119,132,94 | armor-02.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-15 | 53,119,132,94 | armor-02.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-16 | 53,119,132,94 | armor-02.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-17 | 53,119,132,94 | armor-03.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-18 | 53,119,132,94 | armor-03.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-19 | 53,119,132,94 | armor-03.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-20 | 53,119,132,94 | armor-03.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-21 | 53,119,132,94 | armor-03.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-22 | 53,119,132,94 | armor-03.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-23 | 53,119,132,94 | armor-03.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-24 | 53,119,132,94 | armor-03.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-25 | 53,119,132,94 | armor-04.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-26 | 53,119,132,94 | armor-04.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-27 | 53,119,132,94 | armor-04.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-28 | 53,119,132,94 | armor-04.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-29 | 53,119,132,94 | armor-04.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-30 | 53,119,132,94 | armor-04.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-31 | 53,119,132,94 | armor-04.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-32 | 53,119,132,94 | armor-04.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-33 | 53,119,132,94 | armor-05.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-34 | 53,119,132,94 | armor-05.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-35 | 53,119,132,94 | armor-05.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-36 | 53,119,132,94 | armor-05.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-37 | 53,119,132,94 | armor-05.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-38 | 53,119,132,94 | armor-05.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-39 | 53,119,132,94 | armor-05.png / 7 | CHECK: unusually bright tint; inspect on dark/light swatches. |
-| armor-40 | 53,119,132,94 | armor-05.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-41 | 53,119,132,94 | armor-06.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-42 | 53,119,132,94 | armor-06.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-43 | 53,119,132,94 | armor-06.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-44 | 53,119,132,94 | armor-06.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-45 | 53,119,132,94 | armor-06.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-46 | 53,119,132,94 | armor-06.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-47 | 53,119,132,94 | armor-06.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-48 | 53,119,132,94 | armor-06.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-49 | 53,119,132,94 | armor-07.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-50 | 53,119,132,94 | armor-07.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-51 | 53,119,132,94 | armor-07.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-52 | 53,119,132,94 | armor-07.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-53 | 53,119,132,94 | armor-07.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-54 | 53,119,132,94 | armor-07.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-55 | 53,119,132,94 | armor-07.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-56 | 53,119,132,94 | armor-07.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-57 | 53,119,132,94 | armor-08.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-58 | 53,119,132,94 | armor-08.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-59 | 53,119,132,94 | armor-08.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-60 | 53,119,132,94 | armor-08.png / 4 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-61 | 53,119,132,94 | armor-08.png / 5 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-62 | 53,119,132,94 | armor-08.png / 6 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-63 | 53,119,132,94 | armor-08.png / 7 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
-| armor-64 | 53,119,132,94 | armor-08.png / 8 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
+| armor-01 | 53,119,132,94 | armor-01.png / 1 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-02 | 53,119,132,94 | armor-01.png / 2 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-03 | 53,119,132,94 | armor-01.png / 3 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-04 | 53,119,132,94 | armor-01.png / 4 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-05 | 53,119,132,94 | armor-01.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-06 | 53,119,132,94 | armor-01.png / 6 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-07 | 53,119,132,94 | armor-01.png / 7 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-08 | 53,119,132,94 | armor-01.png / 8 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-09 | 53,119,132,94 | armor-02.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-10 | 53,119,132,94 | armor-02.png / 2 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-11 | 53,119,132,94 | armor-02.png / 3 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-12 | 53,119,132,94 | armor-02.png / 4 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-13 | 53,119,132,94 | armor-02.png / 5 | CHECK: Far sleeve/torso seam visible during windup; inspect enlarged alternate-role poses. Initial idle/attack and Rogue windup inspected. |
+| armor-14 | 53,119,132,94 | armor-02.png / 6 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-15 | 53,119,132,94 | armor-02.png / 7 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-16 | 53,119,132,94 | armor-02.png / 8 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-17 | 53,119,132,94 | armor-03.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-18 | 53,119,132,94 | armor-03.png / 2 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-19 | 53,119,132,94 | armor-03.png / 3 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-20 | 53,119,132,94 | armor-03.png / 4 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-21 | 53,119,132,94 | armor-03.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-22 | 53,119,132,94 | armor-03.png / 6 | CHECK: Far sleeve edge near pouch; preserve apron pocket in any seam correction. Initial idle/attack and Rogue windup inspected. |
+| armor-23 | 53,119,132,94 | armor-03.png / 7 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-24 | 53,119,132,94 | armor-03.png / 8 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-25 | 53,119,132,94 | armor-04.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-26 | 53,119,132,94 | armor-04.png / 2 | CHECK: Large shoulder mantle intersects far sleeve; verify mantle versus sleeve movement. Initial idle/attack and Rogue windup inspected. |
+| armor-27 | 53,119,132,94 | armor-04.png / 3 | CHECK: Tattered coat edge/near sleeve boundary ambiguous; inspect in more poses before changing intentional torn hem. Initial idle/attack and Rogue windup inspected. |
+| armor-28 | 53,119,132,94 | armor-04.png / 4 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-29 | 53,119,132,94 | armor-04.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-30 | 53,119,132,94 | armor-04.png / 6 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-31 | 53,119,132,94 | armor-04.png / 7 | CHECK: Far shoulder seam; verify whether cut exposes base fabric. Initial idle/attack and Rogue windup inspected. |
+| armor-32 | 53,119,132,94 | armor-04.png / 8 | CHECK: Far shoulder seam visible; verify motion and cloak pair. Initial idle/attack and Rogue windup inspected. |
+| armor-33 | 53,119,132,94 | armor-05.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-34 | 53,119,132,94 | armor-05.png / 2 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-35 | 53,119,132,94 | armor-05.png / 3 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-36 | 53,119,132,94 | armor-05.png / 4 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-37 | 53,119,132,94 | armor-05.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-38 | 53,119,132,94 | armor-05.png / 6 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-39 | 53,119,132,94 | armor-05.png / 7 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-40 | 53,119,132,94 | armor-05.png / 8 | CORRECTED — LAYER-MASK: Kept embroidered mantle torso-fixed rather than rotating its cut-off flap as a sleeve. |
+| armor-41 | 53,119,132,94 | armor-06.png / 1 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-42 | 53,119,132,94 | armor-06.png / 2 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-43 | 53,119,132,94 | armor-06.png / 3 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-44 | 53,119,132,94 | armor-06.png / 4 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-45 | 53,119,132,94 | armor-06.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-46 | 53,119,132,94 | armor-06.png / 6 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-47 | 53,119,132,94 | armor-06.png / 7 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-48 | 53,119,132,94 | armor-06.png / 8 | CHECK: Puffed flotation vest intentionally bulky; revised cut trial did not clearly improve it; reverted. Initial idle/attack and Rogue windup inspected. |
+| armor-49 | 53,119,132,94 | armor-07.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-50 | 53,119,132,94 | armor-07.png / 2 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-51 | 53,119,132,94 | armor-07.png / 3 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-52 | 53,119,132,94 | armor-07.png / 4 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-53 | 53,119,132,94 | armor-07.png / 5 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-54 | 53,119,132,94 | armor-07.png / 6 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-55 | 53,119,132,94 | armor-07.png / 7 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-56 | 53,119,132,94 | armor-07.png / 8 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-57 | 53,119,132,94 | armor-08.png / 1 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-58 | 53,119,132,94 | armor-08.png / 2 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-59 | 53,119,132,94 | armor-08.png / 3 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-60 | 53,119,132,94 | armor-08.png / 4 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-61 | 53,119,132,94 | armor-08.png / 5 | CORRECTED — LAYER-MASK: Corrected cuff/shoulder split to move complete sleeve with arm, avoiding remnant at stationary torso edge. |
+| armor-62 | 53,119,132,94 | armor-08.png / 6 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-63 | 53,119,132,94 | armor-08.png / 7 | PENDING — Initial idle/attack and large Rogue windup inspected; alternate-body and companion cases not cleared. |
+| armor-64 | 53,119,132,94 | armor-08.png / 8 | CHECK: Far sleeve and breastplate edge separation in windup; inspect additional poses. Initial idle/attack and Rogue windup inspected. |
 | outer-01 | 43,8,157,176 | outer-01.png / 1 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
 | outer-02 | 39,4,165,184 | outer-01.png / 2 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |
 | outer-03 | 49,119,146,94 | outer-01.png / 3 | PENDING — Initial visual screen opened; remaining motion/fit cases not cleared. |

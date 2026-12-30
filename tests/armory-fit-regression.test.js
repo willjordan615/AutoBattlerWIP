@@ -38,3 +38,25 @@ test('brim-specific hair masks follow the gear while beard and eyes remain separ
  }
  assert.equal(armoryDrawList({head:'head-04',face:{hair:'hair-01'}}).find(x=>x.kind==='face').hairFit,undefined);
 });
+test('fitted cuffs partition each armor with the original arm pivots, and the raven mantle stays fixed',async()=>{
+ const {ARMOR_SLEEVES}=await import('../src/armory-layers.js');
+ const ids=['04','09','14','15','17','18','19','20','23','24','25','33','34','39','42','43','44','46','47','49','51','52','57','58','59','61'].map(id=>'armor-'+id);
+ for(const id of ids){
+  const gear=ARMORY.items.find(x=>x.id===id),masks=ARMOR_SLEEVES[id];
+  for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+   const parts=armoryDrawList({armor:id},sampleArmoryClip(role+pose,.6)).filter(p=>p.id===id);
+   assert.equal(parts.length,3);
+   const torso=parts.find(p=>p.segment==='torso');assert.deepEqual(torso.exclude,masks);
+   for(const [i,side] of ['near','far'].entries()){
+    const sleeve=parts.find(p=>p.segment===side+'Sleeve');
+    assert.deepEqual(sleeve.clip,[masks[i]]);assert.deepEqual(sleeve.dest,gear.dest);assert.deepEqual(sleeve.pivot,ARMORY.base.slots[side+'Arm'].pivot);
+   }
+   assert.deepEqual(torso.dest,gear.dest);
+  }
+ }
+ assert.equal(ARMOR_SLEEVES['armor-40'],undefined);
+ for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+  const mantle=armoryDrawList({armor:'armor-40'},sampleArmoryClip(role+pose,.6)).filter(p=>p.id==='armor-40');
+  assert.equal(mantle.length,1);assert.equal(mantle[0].angle,undefined);assert.equal(mantle[0].clip,undefined);
+ }
+});
