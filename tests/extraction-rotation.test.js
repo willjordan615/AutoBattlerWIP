@@ -22,7 +22,7 @@ test('worker settles occupied world once and rejoins the same client after rotat
   worker.on('message',m=>{
    try{
     if(m.ready)return worker.postMessage({key:'one',kind:'connect'});
-    if(m.award){awards.push(m.award);return;}
+    if(m.worldCheckpoint){awards.push(...m.effects.flatMap(e=>e.award?[e.award]:[]));return;}
     if(!m.text)return;
     const d=JSON.parse(m.text);
     assert.ok(!d.error,d.error);
@@ -68,7 +68,7 @@ test('last viewer can disconnect beyond former grace, resume the same run, and s
  `,{eval:true});
  t.after(()=>worker.terminate());
  const awards=[];
- worker.on('message',m=>{if(m.award)awards.push(m.award);});
+ worker.on('message',m=>{if(m.worldCheckpoint)awards.push(...m.effects.flatMap(e=>e.award?[e.award]:[]));});
  function wait(check,action){
   return new Promise((resolve,reject)=>{
    function clean(){worker.off('message',receive);worker.off('error',fail);}

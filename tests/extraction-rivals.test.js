@@ -150,8 +150,11 @@ test('the real worker settles only the human account on rotation with rivals pre
      for(const step of [250,12000,45000])worker.postMessage({kind:'pulse',step});
      worker.postMessage({key,kind:'connect',step:5400000});
     }else{
+     if(m.worldCheckpoint){
+      for(const effect of m.effects){assert.equal(effect.key,key);if(effect.award)awards.push(effect.award.result.reason);}
+      return;
+     }
      assert.equal(m.key,key);
-     if(m.award)awards.push(m.award.result.reason);
      if(!m.text)return;
      const data=JSON.parse(m.text);
      assert.ok(!data.error);

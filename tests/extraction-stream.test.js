@@ -68,3 +68,92 @@ test('two guest streams share a map, reconnect and leave independently',{timeout
  assert.equal((await restored.cmd('Join',sites[0].id)).status,409);
  await restored.close();await b.close();
 });
+
+// Independent app instances use the same real SQLite volume and signed profile.
+// Closing without the shutdown hook deliberately discards in-memory worker state.
+test('persistent server recovers admitted squads after abrupt loss and saves exact orders on shutdown',{timeout:15000},async ctx=>{
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {openHistory}=await import('../server/history.js');
+ const {createGuests}=await import('../server/guest.js');
+ const folder=await mkdtemp(join(tmpdir(),'extraction-recovery-'));
+ const db=join(folder,'history.sqlite'),guests=createGuests({key:'recovery-test-key-not-for-production'});
+ let app;
+ async function start(){
+  app=createApp({history:openHistory(db),guests});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  return 'http://127.0.0.1:'+app.address().port;
+ }
+ async function stop(graceful){
+  if(graceful)await app.checkpointExtraction();
+  app.closeAllConnections();await new Promise(resolve=>app.close(resolve));app=null;
+ }
+ ctx.after(async()=>{if(app)await stop(false);await rm(folder,{recursive:true,force:true});});
+ let url=await start();
+ const a=await client(url);
+ const sites=generateWorld(a.info.seed,archetypeAt(a.info.epoch)).sites.filter(s=>s.kind==='start');
+ await a.cmd('Join',sites[0].id);const admitted=await a.next(d=>d.active);
+ const ids=admitted.units.filter(u=>u.owner===0).map(u=>u.id);
+ await a.close();await stop(false);
+ url=await start();
+ // An offline squad continues before the first new connection.
+ await new Promise(resolve=>setTimeout(resolve,350));
+ const b=await client(url,a.cookie);
+ assert.equal(b.info.runId,admitted.runId);
+ assert.deepEqual(b.info.units.filter(u=>u.owner===0).map(u=>u.id),ids);
+ assert.ok(b.info.tick>admitted.tick);
+ await b.cmd('Rally',sites[1].id);const ordered=await b.next(d=>d.order?.goal===sites[1].id);
+ await b.close();await stop(true);
+ url=await start();
+ const c=await client(url,a.cookie);
+ assert.equal(c.info.runId,admitted.runId);assert.equal(c.info.order.goal,sites[1].id);assert.ok(c.info.tick>=ordered.tick);
+ await c.cmd('Reset');const result=await c.next(d=>!d.active&&d.result?.reason==='abandoned');
+ await c.close();await stop(false);
+ url=await start();const d=await client(url,a.cookie);
+ assert.ok(!d.info.active);assert.equal(d.info.result.receipt,result.result.receipt);
+ assert.equal(d.info.squads[0].used,true);assert.equal(d.info.bankTotal,result.bankTotal);
+ await d.close();
+});
+
+test('real server process survives SIGKILL and SIGTERM using the same persistent volume',{timeout:20000},async ctx=>{
+ const {spawn}=await import('node:child_process');
+ const {once}=await import('node:events');
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const folder=await mkdtemp(join(tmpdir(),'extraction-process-'));
+ let child;
+ async function start(){
+  const env={...process.env,PORT:'0',HISTORY_DATA_DIR:folder,GUEST_SIGNING_KEY:'test-extraction-restart-key-123456789',QUICK_ROUND_WORKERS:'0'};
+  delete env.RAILWAY_ENVIRONMENT_ID;delete env.RAILWAY_VOLUME_MOUNT_PATH;
+  child=spawn(process.execPath,['server/index.js'],{env,stdio:['ignore','pipe','pipe']});
+  const current=child;
+  return new Promise((resolve,reject)=>{
+   let output='';
+   current.stderr.on('data',data=>{output+=data;});
+   current.stdout.on('data',data=>{
+    output+=data;const match=output.match(/Quick Play listening on (\d+)/);
+    if(match)resolve('http://127.0.0.1:'+match[1]);
+   });
+   current.once('error',reject);current.once('exit',(code,signal)=>reject(Error('Server exited '+code+'/'+signal+' '+output)));
+  });
+ }
+ async function stop(signal){
+  const current=child;if(!current||current.exitCode!==null||current.signalCode!==null)return;
+  const exited=once(current,'exit');current.kill(signal);const [code,actual]=await exited;child=null;
+  if(signal==='SIGTERM')assert.equal(code,0);else assert.equal(actual,signal);
+ }
+ ctx.after(async()=>{await stop('SIGKILL');await rm(folder,{recursive:true,force:true});});
+ const first=await client(await start());
+ const sites=generateWorld(first.info.seed,archetypeAt(first.info.epoch)).sites.filter(s=>s.kind==='start');
+ await first.cmd('Join',sites[0].id);const joined=await first.next(d=>d.active);
+ await stop('SIGKILL');await first.close().catch(()=>{});
+ const second=await client(await start(),first.cookie);
+ assert.equal(second.info.runId,joined.runId);
+ await second.cmd('Rally',sites[1].id);await second.next(d=>d.order?.goal===sites[1].id);
+ await stop('SIGTERM');await second.close().catch(()=>{});
+ const third=await client(await start(),first.cookie);
+ assert.equal(third.info.runId,joined.runId);assert.equal(third.info.order.goal,sites[1].id);
+ await third.close();await stop('SIGTERM');
+});

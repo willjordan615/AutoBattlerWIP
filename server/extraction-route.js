@@ -1,68 +1,47 @@
 import {Worker} from 'node:worker_threads';
 import {body,headers,json} from './http-response.js';
 
-export function extractionRoute({extractionBank:bank,extractionEntries:entries,extractionStock:stock,wallet}){
- const streams=new Map(),pending=new Map(),joining=new Map();
- let worker,retry,latest,stockRetry;
- function saveStock(){
-  if(!latest)return;
-  try{stock.save(latest);latest=null;}
-  catch(error){
-   console.error('Extraction stock save failed',error);
-   stockRetry??=setTimeout(()=>{stockRetry=null;saveStock();},2000);
-   stockRetry.unref();
-  }
- }
- function flush(key){
-  const queue=pending.get(key);
-  if(!queue)return;
-  try{
-   while(queue.length){
-    const entry=queue[0];
-    if(entry)bank.record(key,entry.receipt,entry.secured,entry.result);
-    else bank.clear(key);
-    queue.shift();
-   }
-   pending.delete(key);
-  }catch(e){
-   console.error('Extraction bank write failed',e);
-   retry??=setTimeout(()=>{
-    retry=null;
-    for(const id of pending.keys())flush(id);
-   },2000);
-   retry.unref();
-  }
- }
+export function extractionRoute({extractionBank:bank,extractionEntries:entries,extractionStock:stock,extractionCheckpoint:checkpoint,wallet}){
+ const streams=new Map(),joining=new Map();
+ let worker,retry,closing=false,shutdownResolve,shutdownReject,backoff=2000;
+ // A reservation not included in a committed checkpoint was never admitted.
+ entries.releasePending();
  function start(){
-  const w=new Worker(new URL('./extraction-worker.js',import.meta.url),{workerData:{stock:latest??stock.read()}});
-  w.on('message',({key,text,award,clear,posts,accepted,rejected,checkpoint})=>{
-   if(checkpoint){latest=checkpoint;saveStock();return;}
-   const entry=joining.get(key);
-   if(entry&&(accepted||rejected)===entry.ticket){
-    joining.delete(key);
-    if(rejected)entries.reject(key,entry);
-    else if(streams.has(key))streams.get(key).admission=null;
+  const w=new Worker(new URL('./extraction-worker.js',import.meta.url),{workerData:{stock:stock.read(),world:checkpoint.read()}});
+  let failed=false;
+  w.on('message',({key,text,posts,rejected,worldCheckpoint,depletion,effects,shutdown})=>{
+   if(worker!==w||failed)return;
+   try{
+    if(worldCheckpoint){
+     checkpoint.save(worldCheckpoint,depletion,effects);backoff=2000;
+     for(const effect of effects)if(effect.accepted){
+      joining.delete(effect.key);
+      if(streams.has(effect.key))streams.get(effect.key).admission=null;
+     }
+     if(shutdown)shutdownResolve?.();
+     return;
+    }
+    const entry=joining.get(key);
+    if(rejected){
+     if(entry?.ticket===rejected){entries.reject(key,entry);joining.delete(key);}
+     return;
+    }
+    const res=streams.get(key);
+    if(!res)return;
+    if(res.writableLength>256000){res.destroy();return;}
+    const frame=JSON.parse(text);
+    if(!frame.error){
+     res.admission=posts?{epoch:frame.epoch,posts}:null;
+     if(posts)frame.squads=entries.list(key,frame.epoch);
+     const saved=bank.read(key);frame.bankTotal=saved.total;
+     if(!frame.active||frame.done)frame.result=saved.result??frame.result;
+    }
+    res.write('data: '+JSON.stringify(frame)+'\n\n');
+   }catch(error){
+    // Do not expose frames or awards from a world whose durable write failed.
+    failed=true;console.error('Extraction persistence failed',error);
+    shutdownReject?.(error);void w.terminate();
    }
-   if(rejected)return;
-   // Persist awards even when the client has disconnected. FIFO messages
-   // guarantee the bank update precedes the corresponding result frame.
-   if(award||clear){
-    const queue=pending.get(key)??[];
-    queue.push(award??null);pending.set(key,queue);
-   }
-   flush(key);
-   if(award||clear)return;
-   const res=streams.get(key);
-   if(!res)return;
-   if(res.writableLength>256000){res.destroy();return;}
-   const frame=JSON.parse(text);
-   if(!frame.error){
-    res.admission=posts?{epoch:frame.epoch,posts}:null;
-    if(posts)frame.squads=entries.list(key,frame.epoch);
-    const saved=bank.read(key);frame.bankTotal=pending.has(key)?null:saved.total;
-    if(!frame.active||frame.done)frame.result=pending.has(key)?frame.result:saved.result??frame.result;
-   }
-   res.write('data: '+JSON.stringify(frame)+'\n\n');
   });
   w.on('error',e=>console.error('Extraction worker',e));
   w.on('exit',()=>{
@@ -71,10 +50,17 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
    joining.clear();
    for(const res of streams.values())res.end();
    streams.clear();
+   if(closing){shutdownReject?.(Error('Extraction worker stopped before checkpoint'));return;}
+   try{entries.releasePending();}catch(error){console.error('Extraction reservation recovery failed',error);}
+   // Resume offline parties even if nobody has reconnected yet.
+   retry=setTimeout(()=>{retry=null;if(!closing&&!worker)worker=start();},backoff);
+   retry.unref();backoff=Math.min(backoff*2,30000);
   });
   w.unref();return w;
  }
+ if(checkpoint.read())worker=start();
  async function handle(req,res,identity,traffic,ip){
+  if(closing)return json(res,503,{error:'Server restarting. Reconnect shortly.'});
   const key=identity(req)?.id;
   if(!key)return json(res,401,{error:'Guest profile required'});
   if(req.method==='GET'){
@@ -97,14 +83,14 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
   }
   if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
   const cmd=await body(req);
-  if(!streams.has(key)||!worker||identity(req)?.id!==key)return json(res,409,{error:'Reconnect to the map'});
+  if(closing||!streams.has(key)||!worker||identity(req)?.id!==key)return json(res,409,{error:'Reconnect to the map'});
   let deployment;
   if(cmd?.action==='Join'){
    const admission=streams.get(key).admission;
    if(!admission||joining.has(key)||admission.epoch!==cmd.epoch||!admission.posts.includes(cmd.goal))
     return json(res,409,{error:'Check the current map and choose a watch post.'});
    const equipped=wallet?.forMatch(key,null);
-   deployment=entries.reserve(key,admission.epoch,cmd.squadId);
+   deployment=entries.reserve(key,admission.epoch,cmd.squadId,{pending:true});
    if(!deployment)return json(res,409,{error:'Squad unavailable. Choose another or win Quick Play.'});
    if(!deployment.outfit)deployment.outfit=equipped;
    deployment.tint=equipped?.tint??null;
@@ -113,6 +99,25 @@ export function extractionRoute({extractionBank:bank,extractionEntries:entries,e
   worker.postMessage({kind:'command',key,cmd,deployment});
   return json(res,202,{ok:true});
  }
- handle.close=()=>{clearTimeout(retry);clearTimeout(stockRetry);for(const res of streams.values())res.end();worker?.terminate();};
+ handle.shutdown=async()=>{
+  closing=true;clearTimeout(retry);
+  const w=worker;
+  if(!w)return;
+  w.ref();
+  let timeout;
+  try{
+   await new Promise((resolve,reject)=>{
+    shutdownResolve=resolve;shutdownReject=reject;
+    timeout=setTimeout(()=>reject(Error('Extraction shutdown checkpoint timed out')),4000);
+    w.postMessage({kind:'shutdown'});
+   });
+  }finally{clearTimeout(timeout);shutdownResolve=shutdownReject=null;handle.close();}
+ };
+ handle.close=()=>{
+  closing=true;clearTimeout(retry);
+  const w=worker;worker=null;
+  for(const res of streams.values())res.end();streams.clear();
+  if(w)void w.terminate();
+ };
  return handle;
 }

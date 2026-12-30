@@ -38,11 +38,11 @@ export function openExtractionBank(db,{now=Date.now}={}){
   const row=lookup.get(id);
   return {total:row?.crowns??0,result:row?.result?JSON.parse(row.result):null};
  }
- function record(id,receipt,secured,result){
+ function record(id,receipt,secured,result,inTransaction=false){
   if(!Number.isSafeInteger(secured)||secured<0)throw Error('Invalid extraction award');
-  db.exec('BEGIN IMMEDIATE');
+  if(!inTransaction)db.exec('BEGIN IMMEDIATE');
   try{
-   if(!exists.get(id)){db.exec('COMMIT');return read(id);}
+   if(!exists.get(id)){if(!inTransaction)db.exec('COMMIT');return read(id);}
    create.run(id);
    const previous=prior.get(id,receipt),current=previous?.secured??0;
    if(!previous?.terminal&&secured>=current){
@@ -56,9 +56,9 @@ export function openExtractionBank(db,{now=Date.now}={}){
    }
    // Worker receipts cannot replay after their 90-minute world expires.
    prune.run(now()-2*86400000);
-   db.exec('COMMIT');
+   if(!inTransaction)db.exec('COMMIT');
    return read(id);
-  }catch(e){db.exec('ROLLBACK');throw e;}
+  }catch(e){if(!inTransaction)db.exec('ROLLBACK');throw e;}
  }
  function report(){
   const {runs,seconds,secured}=stats.get(Math.floor(now()/86400000)-29);

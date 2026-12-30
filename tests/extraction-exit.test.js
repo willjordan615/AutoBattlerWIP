@@ -82,8 +82,8 @@ test('partial survival, death on completion tick, and dropped cargo cannot bank 
  assert.equal(a.result.secured,55);assert.equal(a.bag.drops[0].value,20);
  finishRun(a,'rotation');assert.equal(a.result.reason,'partial');
 });
-test('rotation or disconnect expiry during channel forfeits unsecured cargo but records survivors',()=>{
- for(const reason of ['rotation','disconnect','abandoned']){
+test('rotation or deliberate abandonment during channel forfeits unsecured cargo but records survivors',()=>{
+ for(const reason of ['rotation','abandoned']){
   const {r,a}=setup(['bruiser','rogue']),[u,v]=a.team;
   cargo(a,u,100);cargo(a,v,20);arrive(a,u);step(r,a,0);step(r,a,30);
   arrive(a,v);step(r,a,31);step(r,a,33);

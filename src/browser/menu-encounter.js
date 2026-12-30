@@ -168,6 +168,6 @@ export function createMenuEncounter(squad,seed=1,outfit=null,world=null,stablePr
   battle.events.length=0;battle.eliminations.length=0;
   return defeated;
  }
- return {battle,step,terrain,...(world?{spawnAt:point=>addEnemy(null,point)}:{}),get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
+ return {battle,step,terrain,...(world?{spawnAt:point=>addEnemy(null,point),spawnRandom:random}:{}),get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
 }
 
