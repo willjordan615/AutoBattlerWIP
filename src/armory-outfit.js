@@ -1,3 +1,4 @@
+import {weaponSkinItem,normalizeWeaponCosmetics,validWeaponCosmetics} from './armory-weapon-cosmetics.js?v=b3-626';
 import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
 import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=b3-621';
@@ -9,11 +10,11 @@ export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);
 const byId=new Map(ARMORY.items.map(x=>[x.id,x]));
 export const DEFAULT_OUTFIT=Object.freeze({head:'head-02',armor:'armor-02',outer:''});
 export const ARMORY_STORAGE_KEY='ab.armory.preview.v1';
-export const armoryItem=id=>byId.get(id);
+export const armoryItem=id=>byId.get(id)||weaponSkinItem(id);
 export const ARMORY_NUDGE_LIMIT=24;
 export const ARMORY_RANGED_WEAPONS=Object.freeze(['staff','bow']);
 export const armoryRangedWeapon=value=>value?.weapon==='bow'?'bow':'staff';
-export function setArmoryWeapon(value,weapon){return normalizeOutfit({...value,weapon});}
+export function setArmoryWeapon(value,weapon){const next={...value,weapon};if(weaponSkinItem(next.weaponSkin)?.kind!==weapon)delete next.weaponSkin;return normalizeOutfit(next);}
 const bounded=n=>Number.isFinite(n)?Math.max(-ARMORY_NUDGE_LIMIT,Math.min(ARMORY_NUDGE_LIMIT,Math.round(n))):0;
 export function outfitOffset(value,slot){
  const offset=value?.offsets?.[slot];
@@ -42,6 +43,7 @@ export function normalizeOutfit(value={}){
  const offsets={};for(const slot of ARMORY_GROUPS){if(!result[slot])continue;const p=outfitOffset(value,slot);if(p[0]||p[1])offsets[slot]=p;}
  if(Object.keys(offsets).length)result.offsets=offsets;
  if(value?.weapon==='bow')result.weapon='bow';
+ Object.assign(result,normalizeWeaponCosmetics(value));
  const body=bodyModId(value);if(body!=='default')result.bodyMod=body;
  const skin=skinToneId(value);if(skin!=='original')result.skinTone=skin;
  const face=normalizeFace(value?.face);if(face)result.face=face;
@@ -49,12 +51,12 @@ export function normalizeOutfit(value={}){
  const emotes=normalizeEmotes(value?.emotes);if(emotes)result.emotes=emotes;
  return result;
 }
-export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':')+'|'+armoryRangedWeapon(s)+'|'+bodyModId(s)+'|'+faceKey(s)+'|'+JSON.stringify(s.scales||null)+'|'+(bodyModId(s)==='default'?skinToneId(s):'original');}
+export function outfitKey(value){const s=normalizeOutfit(value);return ARMORY_GROUPS.map(slot=>s[slot]+':'+outfitOffset(s,slot).join(',')).join(':')+'|'+armoryRangedWeapon(s)+'|'+(s.weaponSkin||'')+'|'+(s.shieldSkin||'')+'|'+bodyModId(s)+'|'+faceKey(s)+'|'+JSON.stringify(s.scales||null)+'|'+(bodyModId(s)==='default'?skinToneId(s):'original');}
 export function readOutfit(storage){try{const raw=storage.getItem(ARMORY_STORAGE_KEY);return raw?normalizeOutfit(JSON.parse(raw)):null;}catch{return null;}}
 export function saveOutfit(storage,value){try{storage.setItem(ARMORY_STORAGE_KEY,JSON.stringify(normalizeOutfit(value)));return true;}catch{return false;}}
 // Wire input permits only catalog IDs and bounded integer cosmetic offsets, never stats or user text.
 export function validateWireOutfit(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'&&k!=='weapon'&&k!=='bodyMod'&&k!=='face'&&k!=='scales'&&k!=='skinTone'&&k!=='emotes'))return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!ARMORY_GROUPS.includes(k)&&k!=='offsets'&&k!=='weapon'&&k!=='weaponSkin'&&k!=='shieldSkin'&&k!=='bodyMod'&&k!=='face'&&k!=='scales'&&k!=='skinTone'&&k!=='emotes'))return null;
  for(const slot of ARMORY_GROUPS){
   if(!Object.hasOwn(value,slot)||typeof value[slot]!=='string')return null;
   if(value[slot]===''&&slot!=='armor')continue;
@@ -66,6 +68,7 @@ export function validateWireOutfit(value){
  if(Object.hasOwn(value,'scales')&&!validatePieceScales(value))return null;
  if(Object.hasOwn(value,'bodyMod')&&!BODY_MODS.has(value.bodyMod))return null;
  if(Object.hasOwn(value,'weapon')&&!ARMORY_RANGED_WEAPONS.includes(value.weapon))return null;
+ if(!validWeaponCosmetics(value))return null;
  if(Object.hasOwn(value,'offsets')){
   const offsets=value.offsets;if(!offsets||typeof offsets!=='object'||Array.isArray(offsets))return null;
   for(const [slot,p] of Object.entries(offsets))if(!ARMORY_GROUPS.includes(slot)||!value[slot]||!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isInteger(n)&&Math.abs(n)<=ARMORY_NUDGE_LIMIT))return null;
@@ -85,7 +88,7 @@ export function validateArmoryProfile(value){
  const result={};
  for(const type of ARMORY_CHASSIS){
   if(!Object.hasOwn(value,type))return null;
-  const fit=validateWireOutfit(value[type]);if(!fit||type!=='ranged'&&Object.hasOwn(value[type],'weapon'))return null;result[type]=fit;
+  const fit=validateWireOutfit(value[type]);if(!fit||type!=='ranged'&&Object.hasOwn(value[type],'weapon')||!validWeaponCosmetics(value[type],type))return null;result[type]=fit;
  }
  if(Object.hasOwn(value,'tint')){const tint=normalizeTeamTint(value.tint);if(!tint)return null;result.tint=tint;}
  return result;
@@ -103,7 +106,7 @@ export function readArmoryProfile(storage){
   if(raw){const profile=validateArmoryProfile(JSON.parse(raw));if(profile)return profile;}
  }catch{}
  const old=readOutfit(storage);
- return old?Object.fromEntries(ARMORY_CHASSIS.map(type=>[type,{...old}])):null;
+ return old?Object.fromEntries(ARMORY_CHASSIS.map(type=>{const fit={...old};if(type!=='ranged')delete fit.weapon;if(!validWeaponCosmetics(fit,type)){delete fit.weaponSkin;delete fit.shieldSkin;}return [type,fit];})):null;
 }
 export function saveArmoryProfile(storage,value){
  const clean=validateArmoryProfile(value);if(!clean)return false;

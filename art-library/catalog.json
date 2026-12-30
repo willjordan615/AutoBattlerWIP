@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baselineCommit": "ebb9d8a265e15727ff0b1e7c5da907f783188d2b",
-  "scope": "Fitted head, armor and outerwear; development metadata only; no entitlements",
+  "scope": "Fitted apparel and held weapon appearances; development metadata only; no entitlements",
   "records": [
     {
       "id": "head-01",
@@ -10427,6 +10427,1758 @@
         "sourceLibraryFileId": "libfile_fde3_f-3ddeb6d214708191bf1195e73293bc35_826beb44295481918d7a378811ca54de",
         "sha256": "6efa2cc1138d618ac4e3848e4c9c42970de682d6fc25224c95b0273d0170b57c",
         "collectionRecord": "art-library/collections/beta-b3-wearables-wave3.json"
+      }
+    },
+    {
+      "id": "sword-01",
+      "name": "Arming Sword",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          1,
+          27,
+          94,
+          41
+        ],
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          39,
+          176,
+          329,
+          305
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          20.8
+        ],
+        "tip": [
+          90.2,
+          20.0
+        ],
+        "page": 1,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "sword-02",
+      "name": "Falchion",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          97,
+          30,
+          94,
+          35
+        ],
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          393,
+          182,
+          694,
+          298
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          17.7,
+          20.1
+        ],
+        "tip": [
+          90.2,
+          3.1
+        ],
+        "page": 1,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "sword-03",
+      "name": "Cavalry Sabre",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          193,
+          32,
+          94,
+          32
+        ],
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          749,
+          190,
+          1053,
+          297
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          17.4
+        ],
+        "tip": [
+          90.2,
+          3.1
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "sword-04",
+      "name": "Gladius",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          289,
+          30,
+          94,
+          35
+        ],
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          1097,
+          179,
+          1402,
+          297
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          17.7
+        ],
+        "tip": [
+          90.2,
+          17.0
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "sword-05",
+      "name": "Duellist Blade",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          1,
+          122,
+          94,
+          44
+        ],
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          38,
+          454,
+          347,
+          602
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          17.7,
+          23.2
+        ],
+        "tip": [
+          90.2,
+          21.5
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "sword-06",
+      "name": "Blacksteel Sword",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "prestige",
+        "sword"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          97,
+          126,
+          94,
+          35
+        ],
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          393,
+          467,
+          721,
+          592
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "sword",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          17.7
+        ],
+        "tip": [
+          90.2,
+          17.0
+        ],
+        "page": 1,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-01",
+      "name": "Dirk",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          193,
+          121,
+          94,
+          45
+        ],
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          768,
+          472,
+          1015,
+          592
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          23.3
+        ],
+        "tip": [
+          90.2,
+          22.0
+        ],
+        "page": 1,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-02",
+      "name": "Hooked Dagger",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          289,
+          122,
+          94,
+          44
+        ],
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          1110,
+          470,
+          1370,
+          595
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          22.4
+        ],
+        "tip": [
+          88.3,
+          35.7
+        ],
+        "page": 1,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-03",
+      "name": "Stiletto",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          1,
+          221,
+          94,
+          38
+        ],
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          39,
+          766,
+          343,
+          891
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          19.2
+        ],
+        "tip": [
+          90.2,
+          18.5
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-04",
+      "name": "Bronze Leaf",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          97,
+          221,
+          94,
+          37
+        ],
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          393,
+          772,
+          690,
+          890
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          18.7
+        ],
+        "tip": [
+          90.2,
+          18.0
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-05",
+      "name": "Rondel",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          193,
+          219,
+          94,
+          41
+        ],
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          739,
+          759,
+          1046,
+          895
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          19.5,
+          20.8
+        ],
+        "tip": [
+          90.2,
+          20.0
+        ],
+        "page": 1,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "dagger-06",
+      "name": "Nightsteel Dagger",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "prestige",
+        "dagger"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-1.webp",
+        "tintMask": "assets/art/armory-weapons-1-mask.png",
+        "rect": [
+          289,
+          220,
+          94,
+          40
+        ],
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          1097,
+          760,
+          1411,
+          897
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "dagger",
+        "layer": "heldProp",
+        "grip": [
+          18.6,
+          20.3
+        ],
+        "tip": [
+          90.2,
+          19.5
+        ],
+        "page": 1,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Melee.png",
+        "sourceLibraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+        "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-01",
+      "name": "Ashwood Wand",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          1,
+          37,
+          94,
+          21
+        ],
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          43,
+          150,
+          331,
+          219
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          23.2,
+          10.0
+        ],
+        "tip": [
+          87.4,
+          10.0
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-02",
+      "name": "Sapphire Scepter",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          97,
+          29,
+          94,
+          38
+        ],
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          396,
+          123,
+          684,
+          242
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          27.9,
+          18.5
+        ],
+        "tip": [
+          74.4,
+          18.5
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-03",
+      "name": "Knotwood Wand",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          193,
+          36,
+          94,
+          24
+        ],
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          752,
+          144,
+          1053,
+          223
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          24.2,
+          11.5
+        ],
+        "tip": [
+          87.4,
+          11.5
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-04",
+      "name": "Ruby Channeler",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          289,
+          29,
+          94,
+          37
+        ],
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          1116,
+          123,
+          1411,
+          242
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          27.9,
+          18.0
+        ],
+        "tip": [
+          74.4,
+          18.0
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-05",
+      "name": "Ivory Wand",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          1,
+          132,
+          94,
+          23
+        ],
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          38,
+          481,
+          329,
+          557
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          22.3,
+          11.0
+        ],
+        "tip": [
+          87.4,
+          11.0
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "staff-06",
+      "name": "Silver Crescent",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "prestige",
+        "staff"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          97,
+          121,
+          94,
+          45
+        ],
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          396,
+          447,
+          686,
+          587
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "staff",
+        "layer": "heldProp",
+        "grip": [
+          29.8,
+          22.0
+        ],
+        "tip": [
+          78.1,
+          22.0
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-01",
+      "name": "Woodland Bow",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          214,
+          97,
+          52,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 7,
+        "sourceCrop": [
+          824,
+          363,
+          995,
+          672
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          41.8,
+          46.5
+        ],
+        "tips": [
+          [
+            6.6,
+            4.2
+          ],
+          [
+            6.6,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-02",
+      "name": "Horn Recurve",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          310,
+          97,
+          52,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 8,
+        "sourceCrop": [
+          1188,
+          362,
+          1362,
+          672
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          42.3,
+          46.5
+        ],
+        "tips": [
+          [
+            6.6,
+            4.2
+          ],
+          [
+            6.6,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-03",
+      "name": "Flatbow",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          19,
+          193,
+          57,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 9,
+        "sourceCrop": [
+          81,
+          718,
+          271,
+          1028
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          44.8,
+          46.5
+        ],
+        "tips": [
+          [
+            7.3,
+            4.2
+          ],
+          [
+            7.3,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-04",
+      "name": "Ash Longbow",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          118,
+          193,
+          52,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 10,
+        "sourceCrop": [
+          453,
+          699,
+          644,
+          1037
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          42.3,
+          46.5
+        ],
+        "tips": [
+          [
+            6.6,
+            4.2
+          ],
+          [
+            6.6,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-05",
+      "name": "Gilded Bow",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          214,
+          193,
+          51,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 11,
+        "sourceCrop": [
+          812,
+          701,
+          999,
+          1036
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          41.0,
+          46.5
+        ],
+        "tips": [
+          [
+            6.5,
+            4.2
+          ],
+          [
+            6.5,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "bow-06",
+      "name": "Silverwood Bow",
+      "kind": "cosmetic",
+      "slot": "weapon",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "prestige",
+        "bow"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-2.webp",
+        "tintMask": "assets/art/armory-weapons-2-mask.png",
+        "rect": [
+          310,
+          193,
+          52,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 12,
+        "sourceCrop": [
+          1175,
+          700,
+          1364,
+          1040
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "bow",
+        "layer": "heldProp",
+        "grip": [
+          42.3,
+          46.5
+        ],
+        "tips": [
+          [
+            6.6,
+            4.2
+          ],
+          [
+            6.6,
+            88.8
+          ]
+        ],
+        "page": 2,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Ranged.png",
+        "sourceLibraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+        "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-01",
+      "name": "Plank Buckler",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          6,
+          1,
+          84,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 1,
+        "sourceCrop": [
+          95,
+          76,
+          448,
+          470
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          43.2,
+          46.5
+        ],
+        "page": 3,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-02",
+      "name": "Gilded Heater",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "common",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          109,
+          1,
+          70,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 2,
+        "sourceCrop": [
+          616,
+          66,
+          926,
+          480
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          34.5,
+          45.6
+        ],
+        "page": 3,
+        "price": 500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-03",
+      "name": "Ironbound Kite",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          203,
+          1,
+          74,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 3,
+        "sourceCrop": [
+          1114,
+          71,
+          1437,
+          480
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          36.5,
+          46.5
+        ],
+        "page": 3,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-04",
+      "name": "Bronze Oval",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          304,
+          1,
+          63,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 4,
+        "sourceCrop": [
+          122,
+          557,
+          417,
+          996
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          31.0,
+          46.5
+        ],
+        "page": 3,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-05",
+      "name": "Guard Shield",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "premium",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          6,
+          97,
+          83,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 5,
+        "sourceCrop": [
+          607,
+          591,
+          932,
+          960
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          41.0,
+          46.5
+        ],
+        "page": 3,
+        "price": 1500
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
+      }
+    },
+    {
+      "id": "shield-06",
+      "name": "Silver Crest",
+      "kind": "cosmetic",
+      "slot": "shield",
+      "collection": "armory-forged",
+      "themes": [
+        "armory-forged"
+      ],
+      "materials": [
+        "mixed"
+      ],
+      "tags": [
+        "prestige",
+        "shield"
+      ],
+      "status": "integrated",
+      "review": "producer-reviewed; owner authorized merge; device pending",
+      "art": {
+        "atlas": "assets/art/armory-weapons-3.webp",
+        "tintMask": "assets/art/armory-weapons-3-mask.png",
+        "rect": [
+          108,
+          97,
+          72,
+          94
+        ],
+        "teamTint": true,
+        "sourceCell": 6,
+        "sourceCrop": [
+          1118,
+          565,
+          1445,
+          993
+        ]
+      },
+      "runtime": {
+        "catalog": "src/armory-weapon-data.js",
+        "kind": "shield",
+        "layer": "heldProp",
+        "grip": [
+          36.2,
+          46.5
+        ],
+        "page": 3,
+        "price": 3000
+      },
+      "provenance": {
+        "source": "Rabble-Rumble-B3-Weapons-Shields.png",
+        "sourceLibraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+        "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+        "collectionRecord": "art-library/collections/beta-b3-weapon-appearances.json"
       }
     }
   ]

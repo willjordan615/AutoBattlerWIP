@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-weapon-appearances",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
+  "baselineCommit": "7839ff7e4942425acba59808216b9b506d7e1e71",
+  "artifacts": [
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Weapons-Melee.png",
+      "libraryFileId": "libfile_fde3_f-e849f82e14908191b1a948fad29db15f_826beb44295481918d7a378811ca54de",
+      "bytes": 616193,
+      "sha256": "1b2537728cee37835d09d9a9052d49d84c1b79cb2b7e2554cca81fe502ee7ae7",
+      "gitBlobSha": "c3b422b3a2edd0a28b99c17f0e11e80aefef0b06"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Weapons-Ranged.png",
+      "libraryFileId": "libfile_fde3_f-0009b9462a288191a36c9363b4a813a6_826beb44295481918d7a378811ca54de",
+      "bytes": 701888,
+      "sha256": "449da8145ebf99b133352ebd7b5ba313fbd56bf815c8343dc8fb518946ace3b3",
+      "gitBlobSha": "17590813211db3547b1b7f8e62c0ba077898a3e8"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Weapons-Shields.png",
+      "libraryFileId": "libfile_fde3_f-820f0f3db26881919c0c8caf82736ab0_826beb44295481918d7a378811ca54de",
+      "bytes": 1756351,
+      "sha256": "a3ca70388717b0738af777c7e316adef03680a7cf3107b8c1e6abe812323a6d9",
+      "gitBlobSha": "48c935764bc1c1629560344d6cbb795b3bc21e0f"
+    },
+    {
+      "kind": "runtime-mask",
+      "path": "assets/art/armory-weapons-1-mask.png",
+      "bytes": 4240,
+      "sha256": "9ba4f9e163edd57d05797ac82c5e1abc425f03dbe81f95da240caa493139c629",
+      "gitBlobSha": "adaf6b10d5ad14cee57b13fa7310535cf6ca3c18"
+    },
+    {
+      "kind": "runtime-atlas",
+      "path": "assets/art/armory-weapons-1.webp",
+      "bytes": 24530,
+      "sha256": "ad25f8a0029632abeb81aada328dd87382364f59cb35bb92760e3a79fc39a94e",
+      "gitBlobSha": "d90394d1cfad362757cb9a00f405d27a781b3f95"
+    },
+    {
+      "kind": "runtime-mask",
+      "path": "assets/art/armory-weapons-2-mask.png",
+      "bytes": 3890,
+      "sha256": "b96975211eab8d330365e44d4710a120db17ed0851390a098dd6433e92d7fa86",
+      "gitBlobSha": "ab1031489b78b9b952dbb40e74e0466dd730b832"
+    },
+    {
+      "kind": "runtime-atlas",
+      "path": "assets/art/armory-weapons-2.webp",
+      "bytes": 27974,
+      "sha256": "328272c9db1aab90278c1a4d8ece6ad6b69cf25870893b6011bd0832c92d5768",
+      "gitBlobSha": "444acb7c2d6a4d0e43e1d78f162ba8037689634b"
+    },
+    {
+      "kind": "runtime-mask",
+      "path": "assets/art/armory-weapons-3-mask.png",
+      "bytes": 9022,
+      "sha256": "7b05874d18f0a43cc9c7cbb1936a4af4d2c086ead9032c9ce07dd26d6e31390b",
+      "gitBlobSha": "f1e188f4167d17ca695fb27d22654f6e734408cf"
+    },
+    {
+      "kind": "runtime-atlas",
+      "path": "assets/art/armory-weapons-3.webp",
+      "bytes": 19646,
+      "sha256": "a396a4cb293ce33daa905ff3277236857965266cbae4e4540dbc2a2ccfb5b71c",
+      "gitBlobSha": "ff46f432ecb1ad46d7d9ef7ae2a3c0f285c8a853"
+    }
+  ],
+  "counts": {
+    "accepted": 30,
+    "sword": 6,
+    "shield": 6,
+    "dagger": 6,
+    "staff": 6,
+    "bow": 6
+  },
+  "nextAction": "Physical phone acceptance; expand other cosmetic categories."
+}

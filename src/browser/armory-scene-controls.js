@@ -12,11 +12,11 @@ export function mountArmorySceneControls(root,onExit,redraw){
  outfitGroup.group.open=true;
  for(const [current,other] of [[outfitGroup,bodyGroup],[bodyGroup,outfitGroup]])current.group.addEventListener('toggle',()=>{if(current.group.open)other.group.open=false;});
 
- for(const [key,label] of [['head','Head'],['armor','Armor'],['outer','Outerwear'],['body','Body'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']]){
+ for(const [key,label] of [['head','Head'],['armor','Armor'],['outer','Outerwear'],['weapon','Weapon'],['shield','Shield'],['body','Body'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']]){
   const row=document.createElement('div');row.className='armory-cycle';row.dataset.cycleSlot=key;
   const arrow=step=>{const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.cycleStep=String(step);button.textContent=step<0?'‹':'›';button.setAttribute('aria-label',(step<0?'Previous ':'Next ')+label);return button;};
   const select=document.createElement('button');select.type='button';select.className='secondary';select.dataset.cycleSelect='';select.setAttribute('aria-label',key==='body'?'Body style':'Select '+label+' for fitting');
-  const name=document.createElement('span');name.textContent=label;const value=document.createElement('output');value.textContent='—';select.append(name,value);row.append(arrow(-1),select,arrow(1));(['head','armor','outer'].includes(key)?outfitGroup:bodyGroup).rows.append(row);
+  const name=document.createElement('span');name.textContent=label;const value=document.createElement('output');value.textContent='—';select.append(name,value);row.append(arrow(-1),select,arrow(1));(['head','armor','outer','weapon','shield'].includes(key)?outfitGroup:bodyGroup).rows.append(row);
  }
  footer.append(top.querySelector('#choices'),actions);
  const fittingTabs=[...top.querySelectorAll('.armory-tabs')];

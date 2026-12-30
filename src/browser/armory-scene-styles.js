@@ -23,6 +23,7 @@ export const ARMORY_SCENE_STYLES=`
  .armory-page .armory-fit-toggle[open]{width:min(100%,540px);margin-inline:auto}
  .armory-page .armory-fit-content>.armory-stage{margin-bottom:4px}
  .armory-cycles{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+ .armory-cycle[hidden],.armory-tabs [hidden]{display:none!important}
  .armory-cycle{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:2px;min-height:31px;height:34px;flex:none;max-height:48px}
  .armory-page .armory-cycle button{margin:0!important;padding:1px!important;min-width:0;min-height:0!important;max-height:none;height:100%;font:600 18px/1 system-ui!important}
  .armory-page .armory-cycle [data-cycle-select]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;overflow:hidden}

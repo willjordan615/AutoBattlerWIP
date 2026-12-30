@@ -151,3 +151,16 @@ test('team tint is a free account-wide cosmetic and survives match snapshots',t=
  assert.deepEqual(h.wallet.read(id).profile,saved.profile);
  assert.throws(()=>h.wallet.equip(id,{profile:{...profile,tint:'invalid'},cost:0,revision:saved.revision}),/Invalid/);
 });
+
+test('weapon skins use the same account wallet and reject unowned or incompatible loadouts',t=>{
+ const {h,id}=setup(t);t.after(()=>h.close());
+ const profile=defaultArmoryProfile();profile.bruiser.weaponSkin='sword-01';profile.bruiser.shieldSkin='shield-06';profile.ranged.weapon='bow';profile.ranged.weaponSkin='bow-02';
+ h.extractionBank.record(id,'weapon-skins',5000);
+ const cost=prices['sword-01']+prices['shield-06']+prices['bow-02'],initial=h.wallet.read(id);
+ assert.equal(h.wallet.forMatch(id,profile),null);
+ assert.throws(()=>h.wallet.equip(id,{profile,cost:0,revision:initial.revision}),/Price/);
+ const purchased=h.wallet.equip(id,{profile,cost,revision:initial.revision});
+ assert.equal(purchased.crowns,5000-cost);assert.deepEqual([...purchased.owned].sort(),['bow-02','shield-06','sword-01']);
+ assert.deepEqual(h.wallet.forMatch(id,profile),profile);
+ assert.equal(h.wallet.equip(id,{profile,cost:0,revision:purchased.revision}).crowns,5000-cost);
+});

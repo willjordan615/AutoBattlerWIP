@@ -1,10 +1,11 @@
+import {WEAPON_SKINS} from './armory-weapon-cosmetics.js?v=b3-626';
 // Equipment catalog filtering, pagination and persisted favorites.
 import {FACE_ITEMS} from './armory-face-data.js?v=b3-621';
 import {ARMORY} from './armory-data.js?v=b3-621';
 
 export function createArmoryCatalogBrowser({$,getSlot,selected,lifetime,onFailure}){
  const favoriteKey='autobattler.armory.favorites.v1';
- const knownFavorites=new Set([...ARMORY.items,...FACE_ITEMS].map(item=>item.slot+':'+item.id));
+ const knownFavorites=new Set([...ARMORY.items,...FACE_ITEMS,...WEAPON_SKINS].map(item=>item.slot+':'+item.id));
  let favorites=new Set();
  try{const saved=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(saved))favorites=new Set(saved.filter(id=>knownFavorites.has(id)));}catch{}
  const favoriteId=id=>getSlot()+':'+id;

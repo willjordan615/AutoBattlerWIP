@@ -243,6 +243,6 @@ export function createStandeeRenderer({makeCanvas=makeDefaultCanvas,onReady=()=>
    ctx.fillStyle='#e8e3d6';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(type[0].toUpperCase()+type.slice(1),x,y+14);
   });return true;
  }
- function estimatedRasterBytes(){const c=armory.resourceStats();return c.frames.estimatedBytes+c.teams.estimatedBytes+c.skin.estimatedBytes+c.faces.derived.estimatedBytes +stages.bytes+obstacleSprites.bytes+lodFrames.bytes;}
+ function estimatedRasterBytes(){const c=armory.resourceStats();return c.frames.estimatedBytes+c.teams.estimatedBytes+c.skin.estimatedBytes+c.faces.derived.estimatedBytes+c.weapons.source.estimatedBytes+c.weapons.pieces.estimatedBytes +stages.bytes+obstacleSprites.bytes+lodFrames.bytes;}
  return {estimatedRasterBytes,resourceStats:()=>({terrain:stages.stats(),obstacles:obstacleSprites.stats(),lod:lodFrames.stats(),armory:armory.resourceStats(),skin:skin.resourceStats?.()||null}),trim(level){lodFrames.clear();if(level==='pressure')invalidateTerrain();armory.trim(level);},armoryRenderer:armory,dispose:()=>{lodFrames.clear();skin.dispose?.();invalidateTerrain();},emoteFor,emotesFor,groupEmotesFor,renderedBodyStyle,armoryReady:armory.ready,setArmoryEnabled,setArmoryOutfits,projectileAppearance,projectileSocket,available,portrait,terrain,invalidateTerrain,obstacle,environment:(...args)=>skin.active()?skin.environment(...args):drawCourtyardAmbient(...args),piece,lodPiece,defeat,label,ghost,preview,setAppearanceSeed,weaponPoint,warmTasks};
 }
