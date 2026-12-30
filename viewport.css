@@ -109,3 +109,17 @@ main[data-screen=guide] .legend{position:absolute;bottom:32%;background:#20140dd
  }
  main[data-screen=armory]:not(.armory-menu-workbench) .armory-heading-block{max-height:16dvh!important}
 }
+
+
+/* Extraction's camera measures the two overlays. Keep them aligned on the
+   same side in landscape and full-width in portrait so the existing safe-field
+   calculation remains correct; only the native controls use local scrolling. */
+@media(orientation:landscape) and (min-width:760px) and (min-height:600px){
+ main[data-screen=expedition] [data-overlay]{width:clamp(310px,32vw,440px)}
+ main[data-screen=expedition] .hud{max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+ main[data-screen=expedition] footer{max-height:44dvh;overflow:auto;overscroll-behavior:contain}
+}
+@media(orientation:portrait) and (min-width:700px) and (min-height:700px){
+ main[data-screen=expedition] .hud,main[data-screen=expedition] footer{max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+ main[data-screen=expedition] :is(.hud,footer)>*{width:min(100%,760px);margin-inline:auto}
+}

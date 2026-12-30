@@ -1,0 +1,101 @@
+/* B7/B8: presentation-only corrections, after the B4–B6 screen rules.
+   The compact phone layout and the existing world projection are unchanged. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px),
+       (orientation:portrait) and (min-width:1101px){
+ /* At exactly 600px the compact event rule spans the playback row.
+    Use the inspector's own lane even when the event feed is open. */
+ main[data-screen=game] #layout[data-phase=fight][data-event-tray=open] #fighterInfo[open]{
+  grid-area:inspector;min-height:0;overflow:auto
+ }
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
+  box-sizing:border-box;overflow:hidden
+ }
+ main[data-screen=game] #layout[data-phase=fight] #arenaSurface #standings .stand>span:first-child{
+  font-size:12px
+ }
+ main[data-screen=game] #layout[data-phase=fight] #eventTrayToggle{width:36px;height:36px}
+ main[data-screen=game] #layout[data-phase=fight] #combatEventTray{
+  max-height:min(32dvh,280px);overflow:hidden
+ }
+ main[data-screen=game] #layout[data-phase=fight] #combatEventFeed{font-size:12px;overflow:auto}
+ main[data-screen=game] #layout[data-phase=results]>#decision{
+  max-height:27dvh;overflow:auto;overscroll-behavior:contain
+ }
+}
+/* A tall tablet keeps portrait follow in combat, but its completed round
+   needs an independent fitted court and a shallow report dock. */
+@media (orientation:portrait) and (min-width:700px) and (max-width:1100px) and (min-height:700px){
+ main[data-screen=game] #layout[data-phase=results]{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;
+  align-items:stretch;gap:5px
+ }
+ main[data-screen=game] #layout[data-phase=results]>#battlePanel{display:contents}
+ main[data-screen=game] #layout[data-phase=results] #arenaStage{
+  position:absolute;inset:0;z-index:0;display:grid;place-items:center;
+  container-type:size;padding:0;pointer-events:none
+ }
+ main[data-screen=game] #layout[data-phase=results] #arenaSurface{
+  width:min(100cqw,calc(100cqh*720/520));margin:0;
+  border:0;border-radius:0;box-shadow:none;pointer-events:none
+ }
+ main[data-screen=game] #layout[data-phase=results] #arenaSurface:has(#arena[data-wall=true]){
+  width:min(100cqw,calc(100cqh*720/632))
+ }
+ main[data-screen=game] #layout[data-phase=results] #arenaSurface #arena{width:100%;height:auto;pointer-events:auto}
+ main[data-screen=game] #layout[data-phase=results]>:is(.standings-panel,#decision,#resultsPanel,#advancedPanel),
+ main[data-screen=game] #layout[data-phase=results] :is(#arenaHeading,#fighterInfo){
+  position:relative;inset:auto;grid-column:1;z-index:5;min-height:0;
+  width:min(100%,760px);max-width:100%;margin:0 auto;box-sizing:border-box;
+  background:var(--large-plate);border:0;box-shadow:none
+ }
+ main[data-screen=game] #layout[data-phase=results]>.standings-panel{grid-row:1}
+ main[data-screen=game] #layout[data-phase=results] #arenaHeading{grid-row:2}
+ main[data-screen=game] #layout[data-phase=results] #fighterInfo{grid-row:4;max-height:16dvh;overflow:auto}
+ main[data-screen=game] #layout[data-phase=results]>#resultsPanel{grid-row:5;max-height:22dvh}
+ main[data-screen=game] #layout[data-phase=results]>#decision{grid-row:6;max-height:22dvh}
+ main[data-screen=game] #layout[data-phase=results]>#advancedPanel{grid-row:7;max-height:10dvh}
+}
+/* Spectator controls must not sit under the global profile/fullscreen HUD.
+   During expanded standings, the list and its control dock use separate
+   lanes so the right-side telemetry surface cannot cover the table. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ main[data-screen=game] #layout[data-phase=mode]{--spectator-rail:clamp(300px,32vw,460px)}
+ main[data-screen=game] #layout[data-phase=mode] .champions-menu-strip{
+  top:var(--hud-bottom);left:var(--west);right:var(--east);
+  width:min(600px,var(--safe-width));margin-inline:auto
+ }
+ main[data-screen=game] #layout[data-champion-standings=true] .champions-menu-strip{
+  right:calc(var(--spectator-rail) + var(--large-edge) + 8px);
+  width:auto;max-width:600px
+ }
+ main[data-screen=game] #layout[data-champion-standings=true][data-standings-expanded=true]>#decision{
+  top:auto;bottom:var(--south);height:132px;max-height:132px
+ }
+ main[data-screen=game] #layout[data-champion-standings=true][data-standings-expanded=true] #championsStandingsPanel{
+  top:var(--hud-bottom);right:max(var(--east),var(--large-edge));
+  bottom:calc(var(--south) + 140px);width:var(--spectator-rail);
+  max-height:none;padding:8px
+ }
+}
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px),
+       (orientation:portrait) and (min-width:700px) and (min-height:700px){
+ #layout .champions-menu-strip>strong{font-size:15px}
+ #layout .champions-menu-strip .champions-menu-controls .champions-nav-button{
+  width:38px;height:36px;min-height:36px
+ }
+ #layout .champions-menu-strip .champions-menu-controls .champions-watch-select{
+  max-width:260px;height:36px;min-height:36px;font-size:13px
+ }
+ #layout .champions-menu-strip .champions-standings-details>summary{height:36px;min-height:36px;font-size:13px}
+ #layout #championsTelemetryPanel .champions-telemetry-tabs{flex-wrap:wrap}
+ #layout #championsTelemetryPanel .champions-telemetry-tabs button{flex:1 1 90px;min-height:36px;font-size:12px}
+ #layout #championsStandingsPanel #championsFullStandings .champion-watch-row{min-height:34px;font-size:13px}
+ #layout #championsStandingsPanel :is(#championsStandingsBack,.champion-dialog-footer button){min-height:34px}
+ #layout #championsStandingsPanel #championsStandingsTitle{font-size:16px}
+ #layout #championsStandingsPanel #championsLiveStatus{font-size:12px}
+ #layout #championsStandingsPanel .champions-standings-help[open]{max-height:100px}
+ #layout[data-phase=draft] #choices>.draft-card strong{font-size:15px}
+ #layout[data-phase=draft] #choices>.draft-card>span:not(.draft-owner){font-size:12px}
+ #layout[data-phase=draft] #decision :is(#advance,#skipDraft){min-height:42px}
+}

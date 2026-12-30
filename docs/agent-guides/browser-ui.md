@@ -15,6 +15,10 @@ The B4 large-screen CSS modules are loaded after the base screen rules. They app
 
 Use the B5 roomy breakpoints for the Armory as well as ordinary menus. The same in-place workbench, courtyard renderer, native controls and art serve every device. On roomy screens the equipment categories and paginated searchable catalog occupy a bounded right-hand overlay; the fitting tray and actual miniature remain visible on the left. Keep browse, favorites, step size, offsets and reset accessible without closing the catalog. Reparent rather than duplicate controller nodes, and restore the compact presentation when rotating to a phone-sized view. Arena customization uses the same right-hand controls and unobscured fitted scene. Preserve the existing 264×280 miniature resolution on roomy screens. The Codex and Champions use the same rail material, readable controls and bounded scrolling; tablet portrait retains a wide lower dock. Options uses two columns only on roomy landscape with Back outside the scroll region. Do not add new art or render loops for layout.
 
+## B7/B8 large-screen experience audits
+
+Keep the final roomy corrections in `styles/interface-polish/large-experience.css`, after the B4–B6 layers. The 600px landscape boundary must keep the opened inspector in its own lane, including when the event tray is visible. Tablet portrait combat retains follow mode; results fit the existing final court independently of the bounded report, inspector and progression controls. Champions spectator scores sit below the global HUD; expanded standings and the telemetry buttons share separate right-side lanes, not overlapping panels. On roomy Extraction, the HUD and orders remain aligned on the same side in landscape and span the full safe width in portrait; the camera's measured safe-field calculation relies on that convention. Scroll dense reports within their existing controls, never the world. These are presentation-only corrections: no new assets, simulation, camera projection or renderer changes. Verify the crossover dimensions, both tray states, rotation and physical device presentation before treating the audits as visually accepted.
+
 ## Unified presentation architecture
 
 Portrait menu and queue use a full-height horizontal crop in styles/interface-polish/foreground.css. The camera in src/browser/menu-camera.js follows a survivor using the live focus resolver. Preserve the full backing canvas and its translated tap bounds. Reduced motion centers the crop. Inspection scenes and broadcasts retain their overview.
@@ -121,4 +125,5 @@ The persistent `src/game.js` composition root initializes the shared canvas, sta
 ## Responsive layout (B5)
 
 Use the phase's `--hud-bottom` for controls below the header. Set `--hud-height` on the screen or phase. The header and notices are siblings of the phase, so they use screen values directly. Keep left and right insets independent and cap centered docks at `--safe-width`. Resolve percentage widths against the full layout. Wide fight and results stages have zero padding. Standings float over the arena and consume no canvas height.
+
 
