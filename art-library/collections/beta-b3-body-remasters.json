@@ -1,0 +1,1304 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-body-remasters",
+  "baselineCommit": "6722914bfb0364d72f822ba2b7d0ceca4705ba8c",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
+  "remasters": [
+    {
+      "id": "furry",
+      "name": "Werewolf",
+      "source": {
+        "name": "Rabble-Rumble-B3-Body-Werewolf.png",
+        "libraryFileId": "libfile_fde3_f-ac0da6494c3c8191a245feab30087aed_826beb44295481918d7a378811ca54de",
+        "bytes": 1123822,
+        "sha256": "6de17501cd7a8cec8079134af675635b73326d7fadba4582466a948d84e97e44",
+        "gitBlobSha": "887bcad1b10faa0808bb97e4fe1646d079fdab60"
+      },
+      "runtime": {
+        "path": "assets/art/armory-body-furry.webp",
+        "size": [
+          512,
+          276
+        ],
+        "bytes": 44776,
+        "sha256": "8f4fea161037d42ed08e0e9e5ed8d210c90f238605cc1aec2d630f6953931ec4",
+        "gitBlobSha": "b733311743fcbbcb7aa41f11b519e07f36833d34",
+        "parts": [
+          {
+            "part": "head-3q",
+            "sourceCrop": [
+              21,
+              32,
+              234,
+              242
+            ],
+            "rect": [
+              3,
+              3,
+              68,
+              69
+            ],
+            "aspectRatioRelative": 1.02
+          },
+          {
+            "part": "torso",
+            "sourceCrop": [
+              271,
+              31,
+              487,
+              239
+            ],
+            "rect": [
+              343,
+              3,
+              134,
+              118
+            ],
+            "aspectRatioRelative": 0.915
+          },
+          {
+            "part": "arm-0",
+            "sourceCrop": [
+              550,
+              33,
+              705,
+              227
+            ],
+            "rect": [
+              3,
+              124,
+              38,
+              52
+            ],
+            "aspectRatioRelative": 1.086
+          },
+          {
+            "part": "arm-1",
+            "sourceCrop": [
+              805,
+              36,
+              956,
+              232
+            ],
+            "rect": [
+              44,
+              124,
+              38,
+              51
+            ],
+            "aspectRatioRelative": 1.021
+          },
+          {
+            "part": "arm-2",
+            "sourceCrop": [
+              1044,
+              35,
+              1221,
+              228
+            ],
+            "rect": [
+              85,
+              124,
+              48,
+              52
+            ],
+            "aspectRatioRelative": 0.981
+          },
+          {
+            "part": "arm-3",
+            "sourceCrop": [
+              29,
+              285,
+              217,
+              472
+            ],
+            "rect": [
+              136,
+              124,
+              48,
+              46
+            ],
+            "aspectRatioRelative": 0.958
+          },
+          {
+            "part": "arm-4",
+            "sourceCrop": [
+              293,
+              279,
+              457,
+              472
+            ],
+            "rect": [
+              187,
+              124,
+              44,
+              52
+            ],
+            "aspectRatioRelative": 1.0
+          },
+          {
+            "part": "arm-5",
+            "sourceCrop": [
+              533,
+              279,
+              704,
+              475
+            ],
+            "rect": [
+              234,
+              124,
+              46,
+              52
+            ],
+            "aspectRatioRelative": 0.988
+          },
+          {
+            "part": "arm-6",
+            "sourceCrop": [
+              772,
+              327,
+              976,
+              445
+            ],
+            "rect": [
+              283,
+              124,
+              54,
+              34
+            ],
+            "aspectRatioRelative": 1.109
+          },
+          {
+            "part": "hand-0",
+            "sourceCrop": [
+              1031,
+              296,
+              1228,
+              466
+            ],
+            "rect": [
+              340,
+              124,
+              35,
+              30
+            ],
+            "aspectRatioRelative": 0.986
+          },
+          {
+            "part": "hand-1",
+            "sourceCrop": [
+              36,
+              541,
+              218,
+              708
+            ],
+            "rect": [
+              378,
+              124,
+              34,
+              31
+            ],
+            "aspectRatioRelative": 0.991
+          },
+          {
+            "part": "hand-2",
+            "sourceCrop": [
+              279,
+              523,
+              473,
+              716
+            ],
+            "rect": [
+              415,
+              124,
+              38,
+              34
+            ],
+            "aspectRatioRelative": 0.904
+          },
+          {
+            "part": "hand-3",
+            "sourceCrop": [
+              536,
+              541,
+              715,
+              711
+            ],
+            "rect": [
+              456,
+              124,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 0.93
+          },
+          {
+            "part": "hand-4",
+            "sourceCrop": [
+              788,
+              543,
+              976,
+              703
+            ],
+            "rect": [
+              3,
+              179,
+              32,
+              29
+            ],
+            "aspectRatioRelative": 1.069
+          },
+          {
+            "part": "hand-5",
+            "sourceCrop": [
+              1042,
+              529,
+              1214,
+              713
+            ],
+            "rect": [
+              38,
+              179,
+              31,
+              30
+            ],
+            "aspectRatioRelative": 0.913
+          },
+          {
+            "part": "hand-6",
+            "sourceCrop": [
+              30,
+              789,
+              232,
+              962
+            ],
+            "rect": [
+              72,
+              179,
+              33,
+              32
+            ],
+            "aspectRatioRelative": 1.13
+          },
+          {
+            "part": "hand-7",
+            "sourceCrop": [
+              284,
+              787,
+              462,
+              963
+            ],
+            "rect": [
+              108,
+              179,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 0.898
+          },
+          {
+            "part": "legs-0",
+            "sourceCrop": [
+              536,
+              793,
+              717,
+              953
+            ],
+            "rect": [
+              145,
+              179,
+              64,
+              44
+            ],
+            "aspectRatioRelative": 0.781
+          },
+          {
+            "part": "legs-1",
+            "sourceCrop": [
+              771,
+              795,
+              975,
+              952
+            ],
+            "rect": [
+              212,
+              179,
+              70,
+              44
+            ],
+            "aspectRatioRelative": 0.818
+          },
+          {
+            "part": "legs-2",
+            "sourceCrop": [
+              1026,
+              795,
+              1225,
+              951
+            ],
+            "rect": [
+              285,
+              179,
+              71,
+              45
+            ],
+            "aspectRatioRelative": 0.81
+          },
+          {
+            "part": "legs-3",
+            "sourceCrop": [
+              23,
+              1065,
+              226,
+              1194
+            ],
+            "rect": [
+              359,
+              179,
+              85,
+              44
+            ],
+            "aspectRatioRelative": 0.827
+          },
+          {
+            "part": "legs-4",
+            "sourceCrop": [
+              270,
+              1062,
+              473,
+              1194
+            ],
+            "rect": [
+              3,
+              227,
+              88,
+              46
+            ],
+            "aspectRatioRelative": 0.815
+          },
+          {
+            "part": "legs-5",
+            "sourceCrop": [
+              512,
+              1063,
+              727,
+              1197
+            ],
+            "rect": [
+              94,
+              227,
+              83,
+              44
+            ],
+            "aspectRatioRelative": 0.859
+          },
+          {
+            "part": "legs-6",
+            "sourceCrop": [
+              761,
+              1063,
+              980,
+              1198
+            ],
+            "rect": [
+              180,
+              227,
+              77,
+              44
+            ],
+            "aspectRatioRelative": 0.949
+          },
+          {
+            "part": "legs-7",
+            "sourceCrop": [
+              1013,
+              1062,
+              1243,
+              1197
+            ],
+            "rect": [
+              260,
+              227,
+              76,
+              44
+            ],
+            "aspectRatioRelative": 1.002
+          }
+        ]
+      }
+    },
+    {
+      "id": "spectral",
+      "name": "Spectral",
+      "source": {
+        "name": "Rabble-Rumble-B3-Body-Spectral.png",
+        "libraryFileId": "libfile_fde3_f-26a2b988d0a48191bcfc4f662791d253_826beb44295481918d7a378811ca54de",
+        "bytes": 1190710,
+        "sha256": "c139c34a01e6d76788f348ac3e9eb0c8a9b7d26bc595d39016bae3c5f5b92a07",
+        "gitBlobSha": "f15d31536325b589185d7b7edb002f974bfcc3f3"
+      },
+      "runtime": {
+        "path": "assets/art/armory-body-spectral.webp",
+        "size": [
+          512,
+          276
+        ],
+        "bytes": 49580,
+        "sha256": "a437964dd1a54fbed902366ef7e43223334eb59219c58121307b9c83420cf400",
+        "gitBlobSha": "53a3b5dbfe0c7c2a055668b141fa21043197cb9a",
+        "parts": [
+          {
+            "part": "head-3q",
+            "sourceCrop": [
+              23,
+              16,
+              230,
+              234
+            ],
+            "rect": [
+              3,
+              3,
+              68,
+              69
+            ],
+            "aspectRatioRelative": 0.958
+          },
+          {
+            "part": "torso",
+            "sourceCrop": [
+              274,
+              25,
+              493,
+              242
+            ],
+            "rect": [
+              343,
+              3,
+              134,
+              118
+            ],
+            "aspectRatioRelative": 0.889
+          },
+          {
+            "part": "arm-0",
+            "sourceCrop": [
+              554,
+              31,
+              698,
+              228
+            ],
+            "rect": [
+              3,
+              124,
+              38,
+              52
+            ],
+            "aspectRatioRelative": 0.996
+          },
+          {
+            "part": "arm-1",
+            "sourceCrop": [
+              804,
+              28,
+              945,
+              227
+            ],
+            "rect": [
+              44,
+              124,
+              38,
+              51
+            ],
+            "aspectRatioRelative": 0.941
+          },
+          {
+            "part": "arm-2",
+            "sourceCrop": [
+              1040,
+              33,
+              1224,
+              220
+            ],
+            "rect": [
+              85,
+              124,
+              48,
+              52
+            ],
+            "aspectRatioRelative": 1.06
+          },
+          {
+            "part": "arm-3",
+            "sourceCrop": [
+              30,
+              287,
+              222,
+              469
+            ],
+            "rect": [
+              136,
+              124,
+              48,
+              46
+            ],
+            "aspectRatioRelative": 1.007
+          },
+          {
+            "part": "arm-4",
+            "sourceCrop": [
+              293,
+              284,
+              457,
+              471
+            ],
+            "rect": [
+              187,
+              124,
+              44,
+              52
+            ],
+            "aspectRatioRelative": 1.045
+          },
+          {
+            "part": "arm-5",
+            "sourceCrop": [
+              540,
+              286,
+              710,
+              471
+            ],
+            "rect": [
+              234,
+              124,
+              46,
+              52
+            ],
+            "aspectRatioRelative": 1.03
+          },
+          {
+            "part": "arm-6",
+            "sourceCrop": [
+              772,
+              319,
+              970,
+              439
+            ],
+            "rect": [
+              283,
+              124,
+              54,
+              34
+            ],
+            "aspectRatioRelative": 1.071
+          },
+          {
+            "part": "hand-0",
+            "sourceCrop": [
+              1029,
+              300,
+              1226,
+              459
+            ],
+            "rect": [
+              340,
+              124,
+              35,
+              30
+            ],
+            "aspectRatioRelative": 1.076
+          },
+          {
+            "part": "hand-1",
+            "sourceCrop": [
+              37,
+              540,
+              221,
+              704
+            ],
+            "rect": [
+              378,
+              124,
+              34,
+              31
+            ],
+            "aspectRatioRelative": 1.032
+          },
+          {
+            "part": "hand-2",
+            "sourceCrop": [
+              282,
+              515,
+              457,
+              720
+            ],
+            "rect": [
+              415,
+              124,
+              38,
+              34
+            ],
+            "aspectRatioRelative": 0.769
+          },
+          {
+            "part": "hand-3",
+            "sourceCrop": [
+              537,
+              544,
+              713,
+              705
+            ],
+            "rect": [
+              456,
+              124,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 0.973
+          },
+          {
+            "part": "hand-4",
+            "sourceCrop": [
+              789,
+              548,
+              967,
+              699
+            ],
+            "rect": [
+              3,
+              179,
+              32,
+              29
+            ],
+            "aspectRatioRelative": 1.068
+          },
+          {
+            "part": "hand-5",
+            "sourceCrop": [
+              1042,
+              525,
+              1209,
+              709
+            ],
+            "rect": [
+              38,
+              179,
+              31,
+              30
+            ],
+            "aspectRatioRelative": 0.876
+          },
+          {
+            "part": "hand-6",
+            "sourceCrop": [
+              34,
+              778,
+              226,
+              955
+            ],
+            "rect": [
+              72,
+              179,
+              33,
+              32
+            ],
+            "aspectRatioRelative": 1.059
+          },
+          {
+            "part": "hand-7",
+            "sourceCrop": [
+              282,
+              791,
+              460,
+              949
+            ],
+            "rect": [
+              108,
+              179,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 0.991
+          },
+          {
+            "part": "legs-0",
+            "sourceCrop": [
+              535,
+              794,
+              713,
+              950
+            ],
+            "rect": [
+              145,
+              179,
+              64,
+              44
+            ],
+            "aspectRatioRelative": 0.793
+          },
+          {
+            "part": "legs-1",
+            "sourceCrop": [
+              771,
+              798,
+              972,
+              948
+            ],
+            "rect": [
+              212,
+              179,
+              70,
+              44
+            ],
+            "aspectRatioRelative": 0.85
+          },
+          {
+            "part": "legs-2",
+            "sourceCrop": [
+              1023,
+              795,
+              1227,
+              949
+            ],
+            "rect": [
+              285,
+              179,
+              71,
+              45
+            ],
+            "aspectRatioRelative": 0.837
+          },
+          {
+            "part": "legs-3",
+            "sourceCrop": [
+              17,
+              1060,
+              220,
+              1173
+            ],
+            "rect": [
+              359,
+              179,
+              85,
+              44
+            ],
+            "aspectRatioRelative": 0.927
+          },
+          {
+            "part": "legs-4",
+            "sourceCrop": [
+              269,
+              1058,
+              477,
+              1173
+            ],
+            "rect": [
+              3,
+              227,
+              88,
+              46
+            ],
+            "aspectRatioRelative": 0.974
+          },
+          {
+            "part": "legs-5",
+            "sourceCrop": [
+              509,
+              1056,
+              727,
+              1176
+            ],
+            "rect": [
+              94,
+              227,
+              83,
+              44
+            ],
+            "aspectRatioRelative": 0.99
+          },
+          {
+            "part": "legs-6",
+            "sourceCrop": [
+              758,
+              1055,
+              980,
+              1177
+            ],
+            "rect": [
+              180,
+              227,
+              77,
+              44
+            ],
+            "aspectRatioRelative": 1.07
+          },
+          {
+            "part": "legs-7",
+            "sourceCrop": [
+              1010,
+              1054,
+              1238,
+              1178
+            ],
+            "rect": [
+              260,
+              227,
+              76,
+              44
+            ],
+            "aspectRatioRelative": 1.089
+          }
+        ]
+      }
+    },
+    {
+      "id": "construct",
+      "name": "Construct",
+      "source": {
+        "name": "Rabble-Rumble-B3-Body-Construct.png",
+        "libraryFileId": "libfile_fde3_f-a18ae8b35f98819183a54eb19c94aba2_826beb44295481918d7a378811ca54de",
+        "bytes": 1213277,
+        "sha256": "7569b8c85df935fc7a70a10d179aba065ed5f3298fd26143389fabab070ee5a2",
+        "gitBlobSha": "5118cef0f296de6bfc297c17f77578ee42e186de"
+      },
+      "runtime": {
+        "path": "assets/art/armory-body-construct.webp",
+        "size": [
+          512,
+          276
+        ],
+        "bytes": 53510,
+        "sha256": "b03bcd54d6a078df64a22a9b74ddd5c571e9a824ad11e63c686fd8c8dae5f934",
+        "gitBlobSha": "b320d83376400ce55a7093ddf2d45052b2c7d4f4",
+        "parts": [
+          {
+            "part": "head-3q",
+            "sourceCrop": [
+              33,
+              31,
+              223,
+              224
+            ],
+            "rect": [
+              3,
+              3,
+              68,
+              69
+            ],
+            "aspectRatioRelative": 0.999
+          },
+          {
+            "part": "torso",
+            "sourceCrop": [
+              276,
+              37,
+              476,
+              226
+            ],
+            "rect": [
+              343,
+              3,
+              134,
+              118
+            ],
+            "aspectRatioRelative": 0.943
+          },
+          {
+            "part": "arm-0",
+            "sourceCrop": [
+              559,
+              38,
+              693,
+              223
+            ],
+            "rect": [
+              3,
+              124,
+              38,
+              52
+            ],
+            "aspectRatioRelative": 0.968
+          },
+          {
+            "part": "arm-1",
+            "sourceCrop": [
+              805,
+              38,
+              935,
+              225
+            ],
+            "rect": [
+              44,
+              124,
+              38,
+              51
+            ],
+            "aspectRatioRelative": 0.929
+          },
+          {
+            "part": "arm-2",
+            "sourceCrop": [
+              1039,
+              38,
+              1215,
+              219
+            ],
+            "rect": [
+              85,
+              124,
+              48,
+              52
+            ],
+            "aspectRatioRelative": 1.053
+          },
+          {
+            "part": "arm-3",
+            "sourceCrop": [
+              36,
+              290,
+              208,
+              463
+            ],
+            "rect": [
+              136,
+              124,
+              48,
+              46
+            ],
+            "aspectRatioRelative": 0.953
+          },
+          {
+            "part": "arm-4",
+            "sourceCrop": [
+              301,
+              285,
+              450,
+              468
+            ],
+            "rect": [
+              187,
+              124,
+              44,
+              52
+            ],
+            "aspectRatioRelative": 0.963
+          },
+          {
+            "part": "arm-5",
+            "sourceCrop": [
+              543,
+              287,
+              709,
+              469
+            ],
+            "rect": [
+              234,
+              124,
+              46,
+              52
+            ],
+            "aspectRatioRelative": 1.034
+          },
+          {
+            "part": "arm-6",
+            "sourceCrop": [
+              780,
+              329,
+              962,
+              435
+            ],
+            "rect": [
+              283,
+              124,
+              54,
+              34
+            ],
+            "aspectRatioRelative": 1.11
+          },
+          {
+            "part": "hand-0",
+            "sourceCrop": [
+              1032,
+              304,
+              1217,
+              462
+            ],
+            "rect": [
+              340,
+              124,
+              35,
+              30
+            ],
+            "aspectRatioRelative": 1.008
+          },
+          {
+            "part": "hand-1",
+            "sourceCrop": [
+              38,
+              544,
+              218,
+              705
+            ],
+            "rect": [
+              378,
+              124,
+              34,
+              31
+            ],
+            "aspectRatioRelative": 1.035
+          },
+          {
+            "part": "hand-2",
+            "sourceCrop": [
+              280,
+              538,
+              464,
+              713
+            ],
+            "rect": [
+              415,
+              124,
+              38,
+              34
+            ],
+            "aspectRatioRelative": 0.942
+          },
+          {
+            "part": "hand-3",
+            "sourceCrop": [
+              537,
+              555,
+              706,
+              704
+            ],
+            "rect": [
+              456,
+              124,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 1.017
+          },
+          {
+            "part": "hand-4",
+            "sourceCrop": [
+              785,
+              547,
+              963,
+              704
+            ],
+            "rect": [
+              3,
+              179,
+              32,
+              29
+            ],
+            "aspectRatioRelative": 1.037
+          },
+          {
+            "part": "hand-5",
+            "sourceCrop": [
+              1036,
+              543,
+              1201,
+              705
+            ],
+            "rect": [
+              38,
+              179,
+              31,
+              30
+            ],
+            "aspectRatioRelative": 0.98
+          },
+          {
+            "part": "hand-6",
+            "sourceCrop": [
+              44,
+              786,
+              218,
+              953
+            ],
+            "rect": [
+              72,
+              179,
+              33,
+              32
+            ],
+            "aspectRatioRelative": 1.012
+          },
+          {
+            "part": "hand-7",
+            "sourceCrop": [
+              285,
+              794,
+              455,
+              945
+            ],
+            "rect": [
+              108,
+              179,
+              34,
+              30
+            ],
+            "aspectRatioRelative": 0.997
+          },
+          {
+            "part": "legs-0",
+            "sourceCrop": [
+              539,
+              800,
+              707,
+              949
+            ],
+            "rect": [
+              145,
+              179,
+              64,
+              44
+            ],
+            "aspectRatioRelative": 0.778
+          },
+          {
+            "part": "legs-1",
+            "sourceCrop": [
+              777,
+              806,
+              967,
+              948
+            ],
+            "rect": [
+              212,
+              179,
+              70,
+              44
+            ],
+            "aspectRatioRelative": 0.844
+          },
+          {
+            "part": "legs-2",
+            "sourceCrop": [
+              1033,
+              806,
+              1220,
+              949
+            ],
+            "rect": [
+              285,
+              179,
+              71,
+              45
+            ],
+            "aspectRatioRelative": 0.842
+          },
+          {
+            "part": "legs-3",
+            "sourceCrop": [
+              22,
+              1067,
+              217,
+              1186
+            ],
+            "rect": [
+              359,
+              179,
+              85,
+              44
+            ],
+            "aspectRatioRelative": 0.863
+          },
+          {
+            "part": "legs-4",
+            "sourceCrop": [
+              276,
+              1068,
+              470,
+              1187
+            ],
+            "rect": [
+              3,
+              227,
+              88,
+              46
+            ],
+            "aspectRatioRelative": 0.871
+          },
+          {
+            "part": "legs-5",
+            "sourceCrop": [
+              522,
+              1068,
+              727,
+              1187
+            ],
+            "rect": [
+              94,
+              227,
+              83,
+              44
+            ],
+            "aspectRatioRelative": 0.917
+          },
+          {
+            "part": "legs-6",
+            "sourceCrop": [
+              771,
+              1067,
+              983,
+              1189
+            ],
+            "rect": [
+              180,
+              227,
+              77,
+              44
+            ],
+            "aspectRatioRelative": 1.006
+          },
+          {
+            "part": "legs-7",
+            "sourceCrop": [
+              1026,
+              1066,
+              1235,
+              1190
+            ],
+            "rect": [
+              260,
+              227,
+              76,
+              44
+            ],
+            "aspectRatioRelative": 0.997
+          }
+        ]
+      }
+    }
+  ],
+  "unchanged": [
+    "default",
+    "skeletal",
+    "withered"
+  ],
+  "visualReview": {
+    "articulatedParts": 75,
+    "allHeadwearAndCombinedMantlesPerBody": 67,
+    "chassis": [
+      "bruiser",
+      "rogue",
+      "ranged"
+    ],
+    "poses": [
+      "idle",
+      "attack",
+      "walk"
+    ],
+    "renderer": "shared CPU Canvas",
+    "deviceAcceptance": "pending"
+  },
+  "deferred": [
+    "new body styles",
+    "coin-base expansion",
+    "entrance/victory/emote/animated cosmetics"
+  ]
+}

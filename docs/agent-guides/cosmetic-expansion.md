@@ -4,18 +4,18 @@ Scope: presentation-only collectible expansion after the B2 arena baseline. The 
 
 ## Catalog baseline and targets
 
-The current fitted gear catalog contains 16 heads, 16 armors and 16 outerwear items (48 items, 13 free). Target approximately 264 collectible entries across these expansion categories; count unique usable designs, not team recolors or existing face variations.
+The current fitted gear catalog contains 16 heads, 16 armors and 16 outerwear items (48 items, 13 free). Initial breadth targets were aspirational; owner narrowed B3 to apparel, weapons and body quality. Count unique usable designs, not team recolors or existing face variations.
 
 | Category | Target | Current B3 wave |
 | --- | ---: | --- |
-| Headwear | 64 | first wave fitted |
-| Armor | 64 | first wave fitted |
-| Outerwear | 48 | first wave fitted |
-| Weapon appearances | 36 | future wave; preserve chassis/attack readability |
-| Body styles | 12 additional | future wave; fit and body atlas gates |
-| Victory celebrations | 12 additional | future wave; existing motion semantics |
-| Entrance appearances | 12 | future wave; presentation only |
-| Coin bases | 16 | future wave; preserve ownership and ground anchor |
+| Headwear | 64 | 65 fitted |
+| Armor | 64 | 64 fitted |
+| Outerwear | 48 | 49 fitted |
+| Weapon appearances | breadth target | 30 new, five classic |
+| Body styles | audit only | preserve all existing body IDs; no expansion |
+| Victory celebrations | deferred | dedicated animation batch |
+| Entrance appearances | deferred | dedicated animation batch |
+| Coin bases | unchanged | team-color rings only |
 
 These are breadth targets, not accepted counts. Existing identity/customization remains available. Distinct silhouettes and motifs, not palette duplicates. The same clothing works for every chassis.
 
@@ -64,3 +64,12 @@ All 34 flagged designs were remastered under their existing IDs (11 head, 10 arm
 ## v6.2.6 — weapon appearances
 
 30 original static weapon appearances: six each for swords, shields, daggers, staffs and bows; the existing five default appearances remain free. Apparel remains 178 entries. Designs prioritize credible fantasy materials, distinct recognizable silhouettes and restrained ornaments rather than oversized effects. Each family has two common (500 Crowns), three premium (1500) and one prestige (3000). The Armory offers weapon/shield cycling, search, favorites and purchase; shield is Bruiser-only, and Ranged keeps its separate staff/bow choice. Incompatible equipped skins clear when changing weapon family, but the account retains ownership. Existing combat sockets, reach, attack clips, projectile origins and stats are unchanged; new bows use the shared animated string, and all team-tinted surfaces use a single masked source per piece. Three optional 384×384 pages load on demand in combat and together in the Armory. A 512 KiB tinted-weapon cache is independently bounded. Hand-fitting was audited with the shared CPU renderer at miniature scale; physical phone acceptance remains pending.
+
+
+## B3 closeout — body quality only
+
+Owner narrowed the final pass to existing body art: Skeletal and Withered were already audited and must remain unchanged. The other three failed visual review: Furry looked like a fox mascot, Spectral was tinted human skin and an abstract head, and Construct was a box-like head on recolored human limbs. Replace the three as stable-ID remasters using the full shared 25-component atlas. Rename Furry to Werewolf without changing the stored `furry` ID. Werewolf must read as an actual feral lycanthrope, not a costume. Spectral needs static ectoplasmic forms, and Construct needs forged, articulated mechanics. Preserve all sockets, pose transforms, shared equipment and pricing; no expanded body catalog or animated effects. Team-color coin rings remain unchanged; entrance, victory, emote and animated prestige expansions are deferred to a separate animation batch.
+
+### v6.2.7 — B3 scoped work complete
+
+Three full-body stable-ID remasters, each with 25 illustrated components on an optional 512×276 WebP atlas. All 67 headwear and combined mantles were inspected on each remaster through the real shared CPU renderer, plus idle, walk and attack poses for all three chassis. Original Withered and Skeletal art and Classic remain untouched. Source masters, exact crop metadata and runtime hashes are recorded in `art-library/collections/beta-b3-body-remasters.json`. No additional cosmetic categories, animated effects or coin-base artwork were added. B3 implementation scope is complete; physical phone acceptance remains pending.

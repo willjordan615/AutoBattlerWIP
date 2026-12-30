@@ -5,12 +5,10 @@ export const BODY_MODS=createBodyModRegistry([
  {id:'default',name:'Classic',family:'human',face:'default'},
  {id:'withered',name:'Withered',family:'undead',face:'baked',asset:'armory-body-withered.svg',parts:face,palette:[[61,61,38],[137,139,78],[217,211,141]]},
  {id:'skeletal',name:'Skeletal',family:'undead',face:'baked',asset:'armory-body-skeletal.svg',parts:bones},
- {id:'furry',name:'Furry',family:'beastfolk',face:'baked',asset:'armory-body-furry.svg',parts:face,palette:[[72,42,34],[161,93,52],[242,191,120]],sockets:{back:[106,178],head:[61,17]},attachments:[
-  {id:'tail',layer:'back',socket:'back',offset:[-79,-12],size:[90,67],source:[340,179,90,67]},
-  {id:'ears',layer:'headBack',socket:'head',offset:[-5,-27],size:[126,79],source:[343,3,126,79],hideWhen:['head']}
- ]},
- {id:'spectral',name:'Spectral',family:'spirit',face:'baked',asset:'armory-body-spectral.svg',parts:face,palette:[[29,61,68],[77,160,162],[181,248,227]]},
- {id:'construct',name:'Construct',family:'construct',face:'baked',asset:'armory-body-construct.svg',parts:face,palette:[[68,54,47],[143,121,86],[224,204,152]]}
+ // Stable legacy IDs preserve saved selections; every animated component is authored art.
+ {id:'furry',name:'Werewolf',family:'beastfolk',face:'baked',asset:'armory-body-furry.webp',parts:bones},
+ {id:'spectral',name:'Spectral',family:'spirit',face:'baked',asset:'armory-body-spectral.webp',parts:bones},
+ {id:'construct',name:'Construct',family:'construct',face:'baked',asset:'armory-body-construct.webp',parts:bones}
 ]);
 export const bodyModId=value=>BODY_MODS.resolve(value?.bodyMod).id;
 export const bodyModFor=value=>BODY_MODS.resolve(value?.bodyMod);

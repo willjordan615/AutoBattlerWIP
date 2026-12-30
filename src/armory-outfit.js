@@ -2,7 +2,7 @@ import {weaponSkinItem,normalizeWeaponCosmetics,validWeaponCosmetics} from './ar
 import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
 import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=b3-621';
-import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=2026-12-20-population-rate-6122';
+import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=b3-627';
 import {ARMORY} from './armory-data.js?v=b3-621';
 import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-20-population-rate-6122';
 import {normalizeTeamTint} from './team-tints.js?v=tints622';
