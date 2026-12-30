@@ -48,3 +48,7 @@ Use searchable collection and rarity metadata in the eventual catalog. Preserve 
 
 ## Third wearable wave — v6.2.4
 62 new unique IDs (22 head, 24 armor, 16 outer) and two stable-ID legacy remasters, bringing fitted apparel to 178 entries (65 head, 64 armor, 49 outer). Wearable breadth targets met; further work shifts to weapon appearances, body styles, celebrations, entrances and coin bases. The same fitting and novelty standards apply. Five additional optional 384x384 pages; selected combat outfits continue to load their pages on demand. Source masters are retained individually with Library IDs and exact crop metadata. The shared CPU renderer was used for visual fitting; physical mobile acceptance remains pending.
+
+## Credibility correction — mandatory before category expansion
+
+Wearable breadth was reached numerically, but the owner rejected literal theme props attached to clothing. The [B3 complete credibility audit](b3-wearable-credibility-audit.md) supersedes the recommendation to immediately advance to weapons: 144 keep, 15 refine, 19 replace. Resolve these 34 review findings using stable IDs and existing ownership/prices before adding other cosmetic categories. No more numerical wearable targets until the repaired designs pass the actual garment-first quality gate.
