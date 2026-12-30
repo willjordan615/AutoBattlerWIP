@@ -4,13 +4,14 @@
 @media (orientation:landscape) and (min-width:760px) and (min-height:600px),
        (orientation:portrait) and (min-width:700px) and (min-height:700px){
  main[data-screen=game]{
-  --hud-height:54px;
+  --header-size:48px;
+  --hud-height:calc(var(--header-size) + 6px);
   --large-edge:clamp(12px,1.5vw,24px);
   --large-dock:min(760px,88vw);
   --large-plate:linear-gradient(180deg,#2c1b12ed,#170f0be8);
  }
  main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud{
-  display:flex;align-items:center;gap:12px;height:48px;min-height:48px;
+  display:flex;align-items:center;gap:12px;height:var(--header-size);min-height:var(--header-size);
   padding:0 var(--large-edge);overflow:visible;border:0;pointer-events:none;
   background:linear-gradient(90deg,#130c09e8,transparent 40% 60%,#130c09e8);
   color:#fff0ce;font-size:14px;text-shadow:0 1px 3px #120906
@@ -40,8 +41,8 @@
   position:absolute;inset:0;width:100%;height:100%;min-height:0;align-items:center
  }
  #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
-  position:absolute;z-index:3;inset:auto 0 var(--south) 0;
-  box-sizing:border-box;width:var(--large-dock);max-width:var(--large-dock);
+  position:absolute;z-index:3;inset:auto var(--east) var(--south) var(--west);
+  box-sizing:border-box;width:var(--large-dock);max-width:var(--safe-width);
   height:auto;min-height:0;max-height:42dvh;margin:0 auto;padding:8px 12px;
   overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;
   background:transparent;box-shadow:none
@@ -97,7 +98,7 @@
   position:absolute;inset:0;width:100%;height:100%;min-height:0
  }
  #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
-  position:absolute;inset:calc(var(--north) + 54px) var(--large-edge) var(--south) auto;
+  position:absolute;inset:var(--hud-bottom) max(var(--east),var(--large-edge)) var(--south) auto;
   width:clamp(300px,32vw,460px);height:auto;max-height:none;margin:0;
   overflow:auto;overscroll-behavior:contain;z-index:3
  }

@@ -2,7 +2,10 @@
 main[data-screen=game]{
  display:block!important;--hud-height:40px
 }
+/* Resolve on the phase to honor compact draft and setup HUD overrides. */
 main[data-screen=game]>#layout[data-phase]{
+ --hud-bottom:calc(var(--north) + var(--hud-height));
+ --safe-width:calc(100% - var(--west) - var(--east));
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
  max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
  margin:0!important;box-sizing:border-box;isolation:isolate
@@ -28,7 +31,7 @@ main[data-screen=game] #layout[data-phase=mode][data-armory=true]>#armoryScenePa
  main[data-screen=game] #layout[data-phase=mode][data-codex=true]>#menuArena{align-items:center}
 }
 main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-phase=draft],[data-phase=over],[data-phase=results],[data-phase=intro]){
- padding:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important;
+ padding:var(--hud-bottom) var(--east) var(--south) var(--west)!important;
  overflow:clip
 }
 main[data-screen=game] #layout:is([data-phase=start],[data-phase=options]){--hud-height:60px;align-content:safe center}
@@ -36,7 +39,7 @@ main[data-screen=game] #layout:is([data-phase=start],[data-phase=options],[data-
  min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
 }
 main[data-screen=game] #layout[data-phase=over]{
- inset:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important;
+ inset:var(--hud-bottom) var(--east) var(--south) var(--west)!important;
  height:auto!important;width:auto!important;padding:0!important;overflow:auto;overscroll-behavior:contain
 }
 /* A fixed presentation layer keeps the arena independent of inspection. */
@@ -65,11 +68,11 @@ main[data-screen=game] #layout[data-phase=fight] :is(#arenaHeading,#fighterInfo,
  }
  main[data-screen=game] #layout[data-phase=fight] #arenaHeading,
  main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
-  position:absolute!important;inset:calc(var(--north) + var(--hud-height)) var(--east) auto var(--west)!important;
+  position:absolute!important;inset:var(--hud-bottom) var(--east) auto var(--west)!important;
   z-index:5;width:auto!important;margin:0;min-height:36px;background:var(--rail);box-sizing:border-box
  }
  main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
-  top:calc(var(--north) + var(--hud-height) + 38px)!important
+  top:calc(var(--hud-bottom) + 38px)!important
  }
  main[data-screen=game] #layout[data-phase=fight] #portraitFighters:not([hidden]){
   position:absolute!important;inset:auto var(--east) var(--south) var(--west)!important;
@@ -78,9 +81,11 @@ main[data-screen=game] #layout[data-phase=fight] :is(#arenaHeading,#fighterInfo,
  main[data-screen=game] #layout[data-phase=fight] #cameraToggle:not([hidden]){
   bottom:calc(var(--south) + var(--dock) + 5px)!important;right:var(--east)
  }
- main[data-screen=game] #layout[data-phase=fight] #eventTrayToggle{top:calc(var(--north) + 120px);right:var(--east)}
+ main[data-screen=game] #layout[data-phase=fight]{--events-top:calc(var(--hud-bottom) + 80px)}
+ main[data-screen=game] #layout[data-phase=fight] #eventTrayToggle{top:var(--events-top);right:var(--east)}
  main[data-screen=game] #layout[data-phase=fight] #combatEventTray{
-  top:calc(var(--north) + 155px);max-height:calc(100% - 165px - var(--dock) - var(--north) - var(--south))
+  top:calc(var(--events-top) + 35px);
+  max-height:max(0px,calc(100% - var(--events-top) - 45px - var(--dock) - var(--south)))
  }
 }
 @media(orientation:landscape) and (min-width:500px){
@@ -88,7 +93,7 @@ main[data-screen=game] #layout[data-phase=fight] :is(#arenaHeading,#fighterInfo,
   padding:calc(var(--north) + 44px) var(--east) var(--south) var(--west)!important
  }
  main[data-screen=game] #layout[data-phase=fight]{
-  padding:calc(var(--north) + var(--hud-height)) var(--east) var(--south) var(--west)!important
+  padding:var(--hud-bottom) var(--east) var(--south) var(--west)!important
  }
  main[data-screen=game] #layout[data-phase=fight] #arenaStage{position:fixed!important}
  main[data-screen=game] #layout[data-phase=fight] #arenaHeading{position:relative}
@@ -98,7 +103,7 @@ main[data-screen=game] #layout[data-phase=fight] :is(#arenaHeading,#fighterInfo,
   position:fixed;inset:0;z-index:-1;place-items:start center
  }
  main[data-screen=game] #layout[data-phase=results] #arenaSurface{
-  margin-top:calc(var(--north) + var(--hud-height) + 90px);width:min(100%,61dvh)
+  margin-top:calc(var(--hud-bottom) + 90px);width:min(100%,61dvh)
  }
  main[data-screen=game] #layout[data-phase=results] #fighterInfo{grid-row:3}
  main[data-screen=game] #layout[data-phase=results] #arenaHeading{background:var(--rail)}

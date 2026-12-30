@@ -12,7 +12,7 @@
   display:grid;
   grid-template-columns:minmax(0,1fr) var(--info-width);
   gap:6px;align-content:stretch;
-  padding:calc(var(--north) + 54px) var(--overlay-edge) var(--south) var(--west)!important
+  padding:var(--hud-bottom) var(--overlay-edge) var(--south) var(--west)!important
  }
  main[data-screen=game] #layout[data-phase=fight]{
   grid-template-areas:"arena head" "arena squad" "arena inspector";
@@ -26,12 +26,12 @@
  main[data-screen=game] #layout:is([data-phase=fight],[data-phase=results]) #arenaStage{
   position:absolute!important;inset:0!important;grid-area:auto!important;
   display:grid;place-items:center;container-type:size;width:100%!important;height:100%!important;
-  min-width:0;min-height:0;padding:54px 0 0;box-sizing:border-box;z-index:0;
+  min-width:0;min-height:0;padding:0;box-sizing:border-box;z-index:0;
   pointer-events:none
  }
  main[data-screen=game] #layout:is([data-phase=fight],[data-phase=results]) #arenaSurface{
   display:flex;flex-direction:column;position:relative;min-width:0;
-  width:min(100cqw,calc(max(0px,100cqh - 36px)*720/520));
+  width:min(100cqw,calc(100cqh*720/520));
   border:0;border-radius:0;box-shadow:none;background:transparent;pointer-events:none
  }
  main[data-screen=game] #layout:is([data-phase=fight],[data-phase=results]) #arenaSurface:has(#arena[data-wall=true]){
@@ -44,7 +44,7 @@
  /* Keep all four HP values in their own overlay lane, completely
     clear of playback and squad controls on the right. */
  main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
-  position:fixed;inset:calc(var(--north) + 54px) calc(var(--info-width) + var(--overlay-edge) + 8px) auto var(--west);
+  position:fixed;inset:var(--hud-bottom) calc(var(--info-width) + var(--overlay-edge) + 8px) auto var(--west);
   width:auto;max-width:none;min-height:32px;pointer-events:auto;
   background:var(--large-plate,#21140feb);border-radius:4px
  }

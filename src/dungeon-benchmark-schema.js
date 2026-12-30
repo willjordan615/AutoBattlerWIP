@@ -1,5 +1,5 @@
 // Closed aggregate schema. No IDs, hardware strings, seeds or free-form fields.
-export const BENCHMARK_BUILD='2026-12-30-b4-menu-focus-631';
+export const BENCHMARK_BUILD='2026-12-30-b5-layout-632';
 export const BENCHMARK_REVISION=1;
 export const BENCHMARK_COHORTS=Object.freeze({
  layout:['ffa-concentrated','ffa-distributed'],

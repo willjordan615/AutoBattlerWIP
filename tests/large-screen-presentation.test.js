@@ -16,7 +16,7 @@ test('large-screen overlay rules are limited to tablet and larger viewports',()=
 });
 test('menu and queue retain a shared edge-to-edge scene beneath the dock',()=>{
  assert.match(menu,/#layout:is\(\[data-phase=mode\],\[data-phase=queue\]\).*?>#menuArena\{\s*position:absolute;inset:0;width:100%;height:100%/);
- assert.match(menu,/#layout:is\(\[data-phase=mode\],\[data-phase=queue\]\).*?>#decision\{\s*position:absolute;z-index:3;inset:auto 0 var\(--south\) 0/);
+ assert.match(menu,/#layout:is\(\[data-phase=mode\],\[data-phase=queue\]\).*?>#decision\{\s*position:absolute;z-index:3;inset:auto var\(--east\) var\(--south\) var\(--west\)/);
  assert.match(menu,/#menuArena>#arena\{\s*border:0;border-radius:0;box-shadow:none/);
  assert.match(menu,/width:max\(100cqw,calc\(100cqh\*720\/632\)\)/);
  assert.match(menu,/width:max\(100cqw,calc\(100cqh\*720\/520\)\)/);
@@ -26,7 +26,7 @@ test('menu and queue retain a shared edge-to-edge scene beneath the dock',()=>{
 test('combat and results keep the same full-screen scene fit independent of overlay state',()=>{
  assert.match(combat,/#layout:is\(\[data-phase=fight\],\[data-phase=results\]\) #arenaStage\{\s*position:absolute!important;inset:0!important;grid-area:auto!important/);
  assert.match(combat,/width:100%!important;height:100%!important/);
- assert.match(combat,/#arenaSurface\{[\s\S]*?width:min\(100cqw,calc\(max\(0px,100cqh - 36px\)\*720\/520\)\)/);
+ assert.match(combat,/#arenaSurface\{[\s\S]*?width:min\(100cqw,calc\(100cqh\*720\/520\)\)/);
  assert.match(combat,/#arenaSurface:has\(#arena\[data-wall=true\]\)\{\s*width:min\(100cqw,calc\(100cqh\*720\/632\)\)/);
  assert.match(combat,/#arenaSurface #arena\{\s*display:block;width:100%;height:auto/);
  assert.match(combat,/#layout\[data-phase=fight\]\[data-combat-tray=closed\]\{\s*grid-template-areas:/);
@@ -35,7 +35,7 @@ test('combat and results keep the same full-screen scene fit independent of over
 });
 
 test('large combat standings cannot occupy the right-side controls',()=>{
- assert.match(combat,/#arenaStage #arenaSurface>\.standings-panel\{\s*position:fixed;inset:calc\(var\(--north\) \+ 54px\) calc\(var\(--info-width\) \+ var\(--overlay-edge\) \+ 8px\) auto var\(--west\)/);
+ assert.match(combat,/#arenaStage #arenaSurface>\.standings-panel\{\s*position:fixed;inset:var\(--hud-bottom\) calc\(var\(--info-width\) \+ var\(--overlay-edge\) \+ 8px\) auto var\(--west\)/);
 });
 test('draft information does not stretch to fill the exposed character view',()=>{
  assert.match(menu,/#draftSelection\{\s*align-self:start;max-height:24dvh/);
@@ -61,4 +61,14 @@ test('living menu crops decorative headroom uniformly and seats the controls on 
   assert.ok(crop/scale>=79.99&&crop/scale<=96.01);
   assert.ok(width>=w&&width*632/720-crop>=h-0.01);
  }
+});
+
+test('phase HUD offsets and asymmetric safe edges stay on overlays',()=>{
+ const screen=read('styles/interface-polish/screen.css');
+ assert.ok(screen.includes('--hud-bottom:calc(var(--north) + var(--hud-height))'));
+ assert.ok(screen.includes('--safe-width:calc(100% - var(--west) - var(--east))'));
+ assert.ok(menu.includes('max-width:var(--safe-width)'));
+ assert.ok(menu.includes('inset:var(--hud-bottom) max(var(--east),var(--large-edge))'));
+ assert.match(combat,/#arenaStage\{[^}]*padding:0;/);
+ assert.doesNotMatch(combat,/54px|100cqh -/);
 });

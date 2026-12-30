@@ -113,3 +113,7 @@ Draft counterplay scouting: the squad heading cycles the local seat and survivin
 
 ## Game controller ownership
 The persistent `src/game.js` composition root initializes the shared canvas, state and services in order. `src/game/` owns scene navigation, graphics lifecycle, boot, match lifecycle, draft controller, online session, viewport layout, screen rendering, fighter interaction, combat visuals/frame loop, finale, UI bindings, tutorial and gated developer diagnostics. Feature methods operate on the same live state; never clone it into a stale asynchronous snapshot, add another canvas or schedule another loop. Use the existing direct feature modules under `src/browser/` for reusable renderers and views.
+
+## Responsive layout (B5)
+
+Use the phase's `--hud-bottom` for controls below the header. Set `--hud-height` on the screen or phase. The header and notices are siblings of the phase, so they use screen values directly. Keep left and right insets independent and cap centered docks at `--safe-width`. Resolve percentage widths against the full layout. Wide fight and results stages have zero padding. Standings float over the arena and consume no canvas height.
