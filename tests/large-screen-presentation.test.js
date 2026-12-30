@@ -40,3 +40,25 @@ test('large combat standings cannot occupy the right-side controls',()=>{
 test('draft information does not stretch to fill the exposed character view',()=>{
  assert.match(menu,/#draftSelection\{\s*align-self:start;max-height:24dvh/);
 });
+
+test('living menu crops decorative headroom uniformly and seats the controls on the existing rail',()=>{
+ const focus=read('styles/interface-polish/menu-focus.css');
+ const manifest=read('interface-polish.css');
+ assert.ok(manifest.indexOf('large-combat.css";')<manifest.indexOf('menu-focus.css";'));
+ assert.match(focus,/width:max\(100cqw,calc\(100cqh\*720\/552\)\);height:auto/);
+ assert.match(focus,/aspect-ratio:720\/632;translate:var\(--menu-pan,0%\) 0/);
+ assert.match(focus,/margin-top:max\(calc\(100cqh - var\(--menu-width\)\*632\/720\),calc\(var\(--menu-width\)\*-96\/720\)\)/);
+ assert.match(focus,/background:#321d14 url\("\.\.\/\.\.\/assets\/art\/menu\/rail\.webp\?v=rail1"\) center top\/100% auto no-repeat/);
+ for(const line of focus.split('\n').filter(s=>s.includes('#layout:'))){
+  assert.match(line,/\[data-phase=mode\],\[data-phase=queue\]/);
+  for(const state of ['armory','codex','champion-stable','champion-standings'])assert.ok(line.includes('[data-'+state+'=true]'));
+ }
+ // Representative wide geometries: preserve uniform scaling, cover the
+ // available height, and remove only decorative headroom from the top.
+ for(const [w,h] of [[760,600],[1024,768],[1363,936],[1920,1080],[2560,1080]]){
+  const width=Math.max(w,h*720/552),scale=width/720;
+  const crop=Math.min(width*632/720-h,96*scale);
+  assert.ok(crop/scale>=79.99&&crop/scale<=96.01);
+  assert.ok(width>=w&&width*632/720-crop>=h-0.01);
+ }
+});

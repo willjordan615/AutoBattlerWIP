@@ -1,0 +1,31 @@
+/* Living menu only: spend the overscan on the decorative wall, not the
+   fighting floor. The game canvas retains its full intrinsic coordinates. */
+@media (orientation:portrait){
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena:has(>#arena[data-wall=true]:not([data-champions=true])){
+  align-items:flex-end
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=true]:not([data-champions=true]){
+  width:max(100cqw,calc(100cqh*720/552));height:auto;max-width:none;max-height:none;
+  aspect-ratio:720/632;translate:var(--menu-pan,0%) 0
+ }
+}
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]) #menuArena>#arena[data-wall=true]:not([data-champions=true]){
+  --menu-width:max(100cqw,calc(100cqh*720/552));
+  width:var(--menu-width);
+  /* Crop at most 96 of the 112 wall units, even on ultrawide displays.
+     Never expose an empty region below the canvas. */
+  margin-top:max(calc(100cqh - var(--menu-width)*632/720),calc(var(--menu-width)*-96/720));
+  translate:var(--menu-pan,0%) 0
+ }
+}
+/* Reuse the illustrated foreground rail for the larger UI, not a new
+   window border. Keep the original menu/queue dock's width and scroll. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px),
+       (orientation:portrait) and (min-width:700px) and (min-height:700px){
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  background:#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center top/100% auto no-repeat;
+  padding:14px clamp(12px,6vw,76px) 6px;
+  color:#fff0ca;text-shadow:0 1px 3px #160905
+ }
+}
