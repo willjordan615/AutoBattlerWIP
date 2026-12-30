@@ -24,7 +24,7 @@ function flushStock(){
  parentPort.postMessage({checkpoint:stockCheckpoint(run)});
  dirty=false;
 }
-let rate,run,previous=Date.now(),lastSend=0,dead=[],events=[];
+let rate,run,previous=Date.now(),lastSend=0,dead=[],events=[],eventSeq=0;
 function clock(now){
  const epoch=rotation(now),seconds=now/1000-epoch*lifetime;
  if(run?.epoch!==epoch){
@@ -94,7 +94,7 @@ setInterval(()=>{
   simulated=pump(rate,run.state,elapsed,dt=>{
    dead.push(...(advance(run,run.clock,dt)||[]));
    flushStock();
-   events.push(...run.state.visualEvents);
+   for(const event of run.state.visualEvents)events.push({...event,eventSeq:++eventSeq});
    for(const [key,p] of run.parties)publish(key,p);
   });
  }else{
@@ -117,4 +117,5 @@ setInterval(()=>{
  }
  if(playing)observeRate(rate,elapsed,performance.now()-started,simulated);
 },16);
+
 

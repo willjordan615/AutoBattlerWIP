@@ -33,7 +33,7 @@ test('rally voice varies by fighter, respects mute and throttles without overlap
  let clock=0,hidden=false,volume=25;const clips=[];
  const voice=createOrderVoice({now:()=>clock,hidden:()=>hidden,settings:()=>({soundEnabled:true,interfaceVolume:volume}),
   makeMedia:url=>{const a={url,paused:true,ended:false,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;}};clips.push(a);return a;}});
- assert.equal(voice.play('bruiser'),true);assert.match(clips[0].url,/rally-heavy-1\.ogg/);assert.equal(clips[0].volume,.2125);
+ assert.equal(voice.play('bruiser'),true);assert.match(clips[0].url,/rally-heavy-1\.ogg/);assert.equal(clips[0].volume,.425);
  clock=200;assert.equal(voice.play('rogue'),false);
  clock=1600;assert.equal(voice.play('rogue'),false); // clip is still playing
  clips[0].ended=true;assert.equal(voice.play('rogue'),true);assert.match(clips[1].url,/rally-scout-1\.ogg/);
@@ -181,3 +181,4 @@ test('49 new callouts are compact, distinct and served as Ogg',async()=>{
  }
  assert.equal(hashes.size,49);assert.ok(bytes<750*1024,bytes);
 });
+

@@ -1,7 +1,7 @@
 import {fixedWeaponFit,weaponSlotItems,estimateArmoryBytes} from './armory-weapon-controls.js?v=b3-626';
 import {primaryWeapon,weaponSkinId,equipWeaponCosmetic} from './armory-weapon-cosmetics.js?v=b3-626';
 import {createShop} from './armory-shop.js?v=b3-621';
-import {bindArmoryVoice} from './browser-armory-voice.js?v=voices2';
+import {bindArmoryVoice} from './browser-armory-voice.js?v=b910-audio';
 import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=b3-621';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=b3-621';
@@ -150,3 +150,4 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
 }
 if(typeof document!=='undefined'&&document.querySelector('.armory-page')){const heartbeat=()=>{if(!document.hidden)fetch('./health',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>{});};import('./guest-client.js?v=2026-12-20-population-rate-6122').then(m=>m.loadGuest()).then(heartbeat).catch(()=>{});setInterval(heartbeat,30000);document.addEventListener('visibilitychange',heartbeat);}
 if(typeof document!=='undefined'&&document.querySelector('.armory-page'))startArmory().catch(e=>{document.getElementById('status').textContent=e.message;});
+

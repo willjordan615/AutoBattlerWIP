@@ -35,7 +35,7 @@ const audioURLs={
 // curves retain audible ambience at the default 30% with bounded peak levels.
 const cueLevels={grass:.9,road:.9,wheat:1.0,stone:2.2,door:1.12,chest:.95,undead:1.05,discovery:1.8,danger:1.2,channel:.8,blocked:.75,banked:.8,rummage:.9,'distant-combat':.82};
 export const fieldMix=(volume,{indoors=false,zoomed=true,tension=false,cue=null}={})=>
- Math.sqrt(Math.max(0,Math.min(1,volume)))*(cue?(cueLevels[cue]??1)*(zoomed?1:.86):(indoors?.94:zoomed?1.36:1.06)*(tension?.86:1));
+ Math.sqrt(Math.max(0,Math.min(1,volume)))*(cue?(cueLevels[cue]??1)*(zoomed?1:.86):(indoors?.94:zoomed?1.36:1.06)*(tension?.65:1));
 // Water and shelter retain their distinctive sound at night; open terrain
 // uses a nocturnal soundscape without another simultaneous looping source.
 export function ambientTarget(region,phase){
@@ -209,3 +209,4 @@ export function createFieldAudio({settings=loadSettings,hidden=()=>!!globalThis.
  function finish(cue){enabled=false;stop();if(cue==='banked')play(cue,5);}
  return {unlock,sync,finish,stop(){enabled=false;stop();},visibility(){if(hidden())stop();else{refresh();if(ctx)Promise.resolve(ctx.resume()).then(refresh).catch(()=>{});}}};
 }
+

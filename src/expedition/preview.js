@@ -24,8 +24,10 @@ import {pack} from './loot.js?v=land1';
 import {showLoot} from './loot-panel.js?v=gate30';
 import {searchSites,knownSites,outdoorSites} from "./story-sites.js?v=land1";
 import {encounterNames,prepareEventArt} from "./event-visual.js?v=roster1";
-import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=polish16i';
-import {createOrderVoice} from './order-voice.js?v=voices2';
+import {createFieldAudio,fieldMaterials,fieldCueTracker} from './field-audio.js?v=b910-audio';
+import {createOrderVoice} from './order-voice.js?v=b910-audio';
+import {createExtractionCombatAudio} from './combat-audio.js?v=b910-audio';
+import {createAudioManager} from '../audio-manager.js?v=2026-12-20-population-rate-6122';
 import {createBellCue} from "./event-bell.js?v=rooms1";
 let bag,send,epoch,mapTime=0,worldEvents=[];
 import {squadZoom,travelZoom,fieldSize,cameraBounds,mapFrame} from './viewport.js?v=land1';
@@ -44,8 +46,12 @@ import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
-const bell=createBellCue(),voice=createOrderVoice(),rally=rallyFeedback(),discovery=discoveries(),notice=noticeController($('fieldNotice'));
-const fieldAudio=createFieldAudio(),fieldCues=fieldCueTracker();
+// Share the ambient and combat output context on low-end phones.
+let audioContext;
+function fieldContext(){const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;return audioContext??=(Audio?new Audio():null);}
+const combatAudio=createExtractionCombatAudio({manager:createAudioManager({createContext:fieldContext})});
+const bell=createBellCue(),voice=createOrderVoice({onCommandFailure:()=>combatAudio.confirm()}),rally=rallyFeedback(),discovery=discoveries(),notice=noticeController($('fieldNotice'));
+const fieldAudio=createFieldAudio({makeContext:fieldContext}),fieldCues=fieldCueTracker();
 const scene=sceneFeedback(),enteredRooms=new Set();
 let materials,gateView,searches=[],pressure=null;
 let action=null,directive='Rally',pixelRatio=1,safeField;
@@ -231,30 +237,34 @@ let liveView=null;
 function dialContext(cx,cy){
  return resolveOrderContext(cx,cy,{battle,finished,canvas,sheet,liveView,atMap:atMap(),world,country,bag,directive,room,roomLabel,spentSite,worldEvents});
 }
+function confirmOrder(key,data){
+ if(!send(key,data))return false;
+ if(!voice.command(key,living()))combatAudio.confirm();
+ return true;
+}
 function command(key,target){
  if(!battle||finished)return;
  if(gate?.channels.length&&!allowedDuringExit(key))return notice.show('Extraction underway','channel',3);
  if(key==='Extract'&&!bag.value&&!bag.risk.secured)return notice.show('Collect loot first','loot',3);
  if(!['Stance','Default','Relation','Inherit','Priority'].includes(key))rally.clear();
- if(key==='Relation'||key==='Inherit')return send('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
- if(key==='Regroup')return send(key,{leader:watch});
+ if(key==='Relation'||key==='Inherit')return confirmOrder('Relation',{partyId:target.relation.id,value:!target.relation.hostile,inherit:key==='Inherit'});
+ if(key==='Regroup')return confirmOrder(key,{leader:watch});
  if(key==='Priority'){
   const modes=['Nearest','Value','Healing','Gear'];
-  return send(key,{value:modes[(modes.indexOf(target.priority)+1)%modes.length]});
+  return confirmOrder(key,{value:modes[(modes.indexOf(target.priority)+1)%modes.length]});
  }
- if(key==='Investigate')return target?.site&&send(key,{goal:target.site.id});
+ if(key==='Investigate')return target?.site&&confirmOrder(key,{goal:target.site.id});
  if(key==='Loot'){
-  if(target?.drop)return send('Recover',{x:target.drop.x,y:target.drop.y});
-  return send('Loot',{goal:(target?.site??room??action?.site)?.id});
+  if(target?.drop)return confirmOrder('Recover',{x:target.drop.x,y:target.drop.y});
+  return confirmOrder('Loot',{goal:(target?.site??room??action?.site)?.id});
  }
  const point=target?.point;
  if(key==='Rally'&&point&&target.goal!=null){
   const request=rally.request(target.goal,point,performance.now());
-  if(!send(key,{goal:target.goal,x:point.x,y:point.y,request}))rally.clear();
-  else voice.command(key,living());
+  if(!confirmOrder(key,{goal:target.goal,x:point.x,y:point.y,request}))rally.clear();
   draw();return;
  }
- if(send(key,{goal:target?.goal,x:point?.x,y:point?.y}))voice.command(key,living());
+ confirmOrder(key,{goal:target?.goal,x:point?.x,y:point?.y});
 }
 function showMode(id,value){
  const button=$(id);
@@ -289,7 +299,7 @@ function controls(){
  $('travel').dataset.action=$('travel').textContent=committed?'Locked':order?.extract?'Cancel':'Extract';
 }
 function reset(){
- fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedHeat=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
+ combatAudio.clear();fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedHeat=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
  pending.length=0;cancelAnimationFrame(timer);bank=0;battle=order=room=watch=null;leaving=false;
  finished=false;gate=null;zoom.value=0;
  showMode('hostility','Neutral');showMode('stance','Normal');
@@ -300,7 +310,7 @@ function reset(){
 function issue(id){
  if(!world||finished)return;
  if(!battle)return send('Join',{goal:id,stance:$('stance').textContent,hostility:$('hostility').textContent});
- send('Queue',{goal:world.rooms.find(s=>s.id===id)?.plan.doors[0].id??id});
+ confirmOrder('Queue',{goal:world.rooms.find(s=>s.id===id)?.plan.doors[0].id??id});
 }
 function frame(now){
  if(!battle||finished)return;
@@ -362,6 +372,7 @@ function receive(d,baseline=false){
   fillPlaces($('places'),world);
  }
  const dead=applySnapshot(battle,bag,d);
+ combatAudio.receive({runId:d.runId,tick:d.tick,units:battle.state.units,dead,events:d.visualEvents,watch,baseline:first||baseline,done:d.done});
  directive=d.directive??'Rally';rally.receive(d.rallyReceipt,first||baseline);
  gate=d.gate;gateView=gatePresentation(gate);bag.bankTotal=d.bankTotal;bag.risk=d.risk;
  battle.hostility=d.hostility;battle.priority=d.priority??'Nearest';
@@ -399,7 +410,7 @@ function receive(d,baseline=false){
  last=performance.now();
  if(!needsReset)try{live.capture(battle.state,dead,baseline);}catch(error){fallback(error);}
  if(d.done){
-  finished=true;fieldAudio.finish(voiced?null:context);fieldCues.clear();if(!voiced)voice.stop();rally.clear();notice.clear();
+  finished=true;combatAudio.stop();fieldAudio.finish(voiced?null:context);fieldCues.clear();if(!voiced)voice.stop();rally.clear();notice.clear();
   bag.result=d.result;
   lastReport=d.result?.receipt;
   gate=gateView=null;
@@ -416,16 +427,17 @@ function start(){
  installDial(canvas,dialContext,command,{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;draw();}}});
  canvas.addEventListener('pointerdown',bell.unlock);
  $('places').addEventListener('pointerdown',bell.unlock);
- document.addEventListener('pointerup',fieldAudio.unlock,{passive:true});
- document.addEventListener('keydown',fieldAudio.unlock,{passive:true});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){voice.stop();fieldCues.clear();scene.clear();}fieldAudio.visibility();});
- window.addEventListener('pagehide',()=>{fieldAudio.stop();voice.stop();});
+ const unlockAudio=()=>{fieldAudio.unlock();combatAudio.unlock();};
+ document.addEventListener('pointerup',unlockAudio,{passive:true,capture:true});
+ document.addEventListener('keydown',unlockAudio,{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){voice.stop();fieldCues.clear();scene.clear();}fieldAudio.visibility();combatAudio.visibility(document.hidden);});
+ window.addEventListener('pagehide',()=>{fieldAudio.stop();combatAudio.stop();voice.stop();});
  function cycle(id,action,modes){
   $(id).onclick=()=>{
    const values=Object.keys(modes);
    const next=values[(values.indexOf($(id).textContent)+1)%values.length];
    showMode(id,next);
-   if(battle)send(action,{value:next});
+   if(battle)confirmOrder(action,{value:next});
    say(modes[next]);
   };
  }
@@ -474,7 +486,7 @@ function start(){
  zoom.oninput=()=>{if(world&&!zoom.disabled){if(atMap()){fieldCues.clear();fieldAudio.sync({active:!!battle&&!finished,zoomed:false});}draw();}};
  $('enter').onclick=()=>{if(action)command('Loot',action);};
  $('reset').onclick=()=>{closeMore();if(!battle||finished||confirm('Abandon fighters and unsecured loot?'))send('Reset');};
- $('undo').onclick=()=>{closeMore();send('Undo');};
+ $('undo').onclick=()=>{closeMore();confirmOrder('Undo');};
  $('hold').onclick=()=>command('Hold');
  $('travel').onclick=()=>command(order?.extract?'Hold':'Extract');
 }
@@ -492,3 +504,4 @@ Promise.all([loadLandscapeArt(loadArt).then(art=>{landscapeArt=art;}),loadBuildi
  loadArt(detail,'./assets/art/arena-skins/expedition/country.webp'),
  loadArt(woodland,'./assets/art/arena-skins/expedition/woodland.webp?v=terrain1').catch(()=>{}),live.prepare(),prepareEventArt(),prepareStoryArt()])
  .then(start).catch(error=>{console.error(error);say('Terrain or fighters failed to load. Refresh to retry.');});
+
