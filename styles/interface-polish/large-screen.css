@@ -1,0 +1,94 @@
+/* B4: large screens are a single game scene. The full-world fit is
+   independent of overlay content; the surrounding artwork is non-playable.
+   Do not apply these rules to compact landscape phones or narrow portrait. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px),
+       (orientation:portrait) and (min-width:700px) and (min-height:700px){
+ main[data-screen=game]{
+  --hud-height:54px;
+  --large-edge:clamp(12px,1.5vw,24px);
+  --large-dock:min(760px,88vw);
+  --large-plate:linear-gradient(180deg,#2c1b12ed,#170f0be8);
+ }
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud{
+  display:flex;align-items:center;gap:12px;height:48px;min-height:48px;
+  padding:0 var(--large-edge);overflow:visible;border:0;pointer-events:none;
+  background:linear-gradient(90deg,#130c09e8,transparent 40% 60%,#130c09e8);
+  color:#fff0ce;font-size:14px;text-shadow:0 1px 3px #120906
+ }
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud button{
+  pointer-events:auto;min-height:36px
+ }
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud #guestName{
+  max-width:36%;padding-left:42px;min-height:40px;overflow:hidden;text-overflow:ellipsis;
+  background:url("../../assets/art/menu/profile.webp?v=1") left center/36px auto no-repeat;
+  text-decoration:none
+ }
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud #guestName::before{content:none}
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud #crownBalance{font-size:14px;min-height:36px}
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud .hud-connection{
+  position:static;margin-left:auto;min-width:0;align-items:center;font-size:12px
+ }
+ main[data-screen=game]:has(>#layout:is([data-phase=mode],[data-phase=queue],[data-phase=fight],[data-phase=results]))>#gameHud #fullscreenToggle{
+  order:2;width:44px;height:40px;border:0;background:none;box-shadow:none;font-size:0;--expand-icon:""
+ }
+ /* The menu and the queue use the exact same world rectangle. Only
+    the foreground controls change. No extra display or raster passes. */
+ main[data-screen=game] #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true]){
+  padding:0!important;display:block
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;align-items:center
+ }
+ #layout:is([data-phase=mode],[data-phase=queue]):not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  position:absolute;z-index:3;inset:auto 0 var(--south) 0;
+  box-sizing:border-box;width:var(--large-dock);max-width:var(--large-dock);
+  height:auto;min-height:0;max-height:42dvh;margin:0 auto;padding:8px 12px;
+  overflow:auto;overscroll-behavior:contain;border:0;border-radius:8px;
+  background:var(--large-plate);box-shadow:none
+ }
+ #layout[data-phase=mode]:not([data-armory=true],[data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision::after{content:none}
+ #layout[data-phase=mode] #decision #choices:has(>.mode-choice){
+  --sign:clamp(80px,13dvh,120px);--shelf:clamp(84px,12dvh,112px);
+  grid-template-rows:var(--sign) var(--shelf);gap:2px 0
+ }
+ #layout[data-phase=mode] #decision #choices>.illustrated strong{font-size:15px;min-height:1.4em}
+ #layout[data-phase=mode] #decision #choices>.illustrated:not([data-art=solo],[data-art=quick],[data-art=extraction]) img{
+  height:calc(100% - 24px);object-position:center bottom
+ }
+ #layout[data-phase=queue] #queueChassis{min-height:88px}
+ #layout[data-phase=queue] #choices .queue-actions{grid-template-columns:58fr 42fr;grid-template-rows:auto}
+ #layout[data-phase=queue] #phaseInfo,#layout[data-phase=queue] #queueChassisStats{font-size:14px}
+ #layout[data-phase=queue] #queueChassis button strong{font-size:15px}
+ #layout:is([data-phase=mode],[data-phase=queue]) #menuArena>#arena{
+  border:0;border-radius:0;box-shadow:none
+ }
+ /* More room for the existing codex and Champions controls; do not
+    apply the retired 440px keep-art padding to these views either. */
+ #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  min-height:0;margin:0;padding:8px;
+  width:clamp(300px,32vw,460px);max-width:100%;background:var(--large-plate);
+  border:0;box-shadow:none
+ }
+ #layout[data-phase=mode][data-armory=true]>#decision{min-height:0;margin:0;padding:0}
+ #layout[data-phase=options]>#decision{width:min(100%,680px);max-width:680px}
+ #layout[data-phase=options] .option-group>summary{min-height:48px}
+ #layout[data-intro-board=true]>#decision{
+  border:0;border-radius:0;box-shadow:none
+ }
+ #layout[data-intro-board=true] #decision>#arenaStage #arenaSurface{border-radius:0}
+}
+
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ /* Teaching and Champions overlays share the full scene, too. */
+ main[data-screen=game] #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true]){
+  display:block;padding:0!important
+ }
+ #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#menuArena{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0
+ }
+ #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  position:absolute;inset:calc(var(--north) + 54px) var(--large-edge) var(--south) auto;
+  width:clamp(300px,32vw,460px);height:auto;max-height:none;margin:0;
+  overflow:auto;overscroll-behavior:contain;z-index:3
+ }
+}

@@ -5,6 +5,12 @@ Use one fixed game screen on every route. Mount the world edge to edge and posit
 
 Mandatory repository instructions scoped to this subsystem. All file paths mentioned in prose are relative to the repository root unless specified otherwise. Follow [the root agent guide](../../AGENTS.md) as well.
 
+## Large-screen presentation (B4)
+
+The fullscreen scene is the product on tablet and desktop, just as it is on phone. Keep the game's live canvas in a full-screen presentation layer, with game-native HUD, navigation, roster, event feed and results as floating overlays. Do not make a bordered arena window, an unrelated masthead, or a permanent side panel that reduces the world rectangle. Fit the entire combat arena uniformly; surplus aspect-ratio space belongs to non-playable surrounding scene art, not additional simulation terrain. Overlays must not resize the arena when they open, close or update. Preserve tap mapping and allow collapse of optional combat information. Existing compact phone and short-landscape layouts remain the protected baseline.
+
+The B4 large-screen CSS modules are loaded after the base screen rules. They apply to roomy landscape (760px wide and 600px high) and tablet portrait (700px wide and 700px high); the established portrait follow camera remains in control on portrait tablets. Combat and round results use scene-wide fitting and floating info on roomy landscape, not the earlier permanent wide information rail. Continue adapting the existing Armory, Codex and Champions scene hosts, never creating another canvas. Preserve local scrolling for dense catalogs, settings and reports. Verify actual geometry at representative tablet/desktop sizes when a browser is available, and report physical-device verification separately.
+
 ## Unified presentation architecture
 
 Portrait menu and queue use a full-height horizontal crop in styles/interface-polish/foreground.css. The camera in src/browser/menu-camera.js follows a survivor using the live focus resolver. Preserve the full backing canvas and its translated tap bounds. Reduced motion centers the crop. Inspection scenes and broadcasts retain their overview.

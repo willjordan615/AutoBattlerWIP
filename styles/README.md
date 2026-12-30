@@ -13,6 +13,7 @@ Start with the relevant row. Search for a selector with `git grep -l -F '#dungeo
 | Champions | `interface-polish/champions.css`, `stable.css`, `spectator.css`, `standings.css`, `rewards.css` |
 | Draft cards, assignment, glyphs | `presentation/draft-board.css`, `game-shell/draft.css`, `presentation/*-glyphs.css` |
 | Combat HUD, roster, event tray, results | `game-shell/combat-hud.css`, `roster.css`, `event-tray.css`, `outcomes.css` |
+| Large tablet and desktop overlays | `interface-polish/large-screen.css`, `interface-polish/large-combat.css` |
 | Screen fit and orientation | `presentation/arena-fit.css`, `compact-layout.css`, `wide-layout.css`, `game-shell/portrait.css` |
 | Armory | `presentation/armory.css`, root `armory-layout.css`, `interface-polish/workbench.css` |
 | Options, settings and tutorial shortcuts | `interface-polish/options.css`, `header.css`, `index.html` |
