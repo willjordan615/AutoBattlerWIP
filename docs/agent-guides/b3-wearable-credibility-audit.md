@@ -261,3 +261,7 @@ Keep = passes this design gate, not proof of flawless motion or physical device 
 | outer-48 | Stained glass mosaic collar | Keep |
 | outer-49 | Wool shoulder roll | Keep |
 
+
+## Repair disposition — v6.2.5
+
+Owner clarified that high-value fantasy skins may be intentionally extravagant: sculpted skull and demon masks, magical materials, and later animated cosmetics are welcome. Do not confuse coherent imaginative fantasy with lazy props stapled to fabric. All 34 findings were addressed via stable-ID artwork replacements/refinements; this review table records the original v6.2.4 findings, not current unresolved failures. Current source and crop metadata: `art-library/collections/beta-b3-wearable-credibility-corrections.json`. Checks were performed on CPU Canvas; final handset acceptance is pending.

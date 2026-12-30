@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/armory-data.js';
 import {EXPANSION_ITEMS} from '../src/armory-expansion-data.js';
+import {CORRECTION_ITEMS} from '../src/armory-correction-data.js';
 import {prices,lockedGear} from '../src/crown-catalog.js';
 import {createArmoryRenderer} from '../src/armory-renderer.js';
 import {defaultArmoryProfile,validateArmoryProfile} from '../src/armory-outfit.js';
 const makeCanvas=(width,height)=>({width,height,getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},save(){},restore(){},translate(){},scale(){},rotate(){},fillRect(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){}})});
 const image=name=>({naturalWidth:name==='armory-base.webp'?512:name.startsWith('miniature-')?576:384,naturalHeight:name==='armory-base.webp'?276:name.startsWith('miniature-')?240:384});
 test('expansion pages preserve legacy IDs, prices and legal nonoverlapping rects',()=>{
- assert.equal(EXPANSION_ITEMS.length,144);
+ assert.equal(EXPANSION_ITEMS.length,145);
  assert.equal(new Set(ARMORY.items.map(e=>e.id)).size,178);
  const page=ARMORY.items.filter(x=>x.page);
  for(const item of page){
@@ -38,27 +39,48 @@ test('new art loads only selected pages, shares in-flight loads and bounds per-p
  await new Promise(resolve=>setImmediate(resolve));
  assert.ok(r.expansionReady('head',5));
  assert.ok(!r.expansionReady('armor',2));
+ assert.ok(r.frame({head:'head-23',armor:'armor-55',outer:'outer-44'},'#123456'));
+ await new Promise(resolve=>setImmediate(resolve));
+ for(const [s,p] of [['head',6],['armor',5],['outer',4]])assert.ok(r.expansionReady(s,p));
  await r.prepareExpansion();assert.equal(names.filter(n=>/-2(?:-mask)?\./.test(n)).length,6);
  for(let i=0;i<20;i++)for(const e of EXPANSION_ITEMS)r.thumbnail(e.id,'#'+(0x100000+i*1000).toString(16));
  const stats=r.resourceStats().expansion;assert.ok(stats.pieces.estimatedBytes<=stats.pieces.budgetBytes);
- assert.equal(stats.source.entries,24);r.trim('pressure');assert.equal(r.resourceStats().expansion.source.entries,0);
+ assert.equal(stats.source.entries,30);r.trim('pressure');assert.equal(r.resourceStats().expansion.source.entries,0);
 });
 test('unavailable optional atlas retains existing fighter and blocks thumbnail without breaking base',async()=>{
  const r=createArmoryRenderer({makeCanvas,load:async name=>{if(name==='armory-armor-2.webp')throw Error('missing');return image(name);}});
- await r.prepare();const results=await r.prepareExpansion();assert.deepEqual(results.slice(0,3),[true,false,true]);assert.ok(results.slice(3).every(Boolean));
+ await r.prepare();const results=await r.prepareExpansion();assert.equal(results.filter(x=>!x).length,1);assert.equal(r.expansionReady('armor',1),false);
  assert.ok(r.ready());assert.ok(r.frame({armor:'armor-18'},'#ff0000'));assert.equal(r.thumbnail('armor-18','#ff0000'),null);
  assert.ok(r.thumbnail('armor-01','#ff0000'));assert.equal(r.error(),null);
 });
 
 test('similarity-only remasters keep the original ID, price, selected fit and ownership',()=>{
  const replacements=EXPANSION_ITEMS.filter(e=>e.replacesLegacy);
- assert.equal(replacements.length,14);
- assert.equal(new Set(replacements.map(e=>e.id)).size,14);
+ assert.equal(replacements.length,15);
+ assert.equal(new Set(replacements.map(e=>e.id)).size,15);
  for(const e of replacements){
   assert.equal(ARMORY.items.filter(x=>x.id===e.id).length,1);
   assert.equal(ARMORY.items.find(x=>x.id===e.id).page,e.page);
   const fit=defaultArmoryProfile();fit.bruiser[e.slot]=e.id;
   assert.deepEqual(validateArmoryProfile(fit),fit);
   assert.deepEqual(lockedGear(fit,[e.id]),[]);
+ }
+});
+
+test('credibility remasters preserve all 34 selected IDs, prices, occupancy and entitlement access',()=>{
+ const expected={"head-13":[3000,"head",["head"]],"head-23":[3000,"head",["head"]],"head-30":[1500,"head",["head"]],"head-32":[1500,"head",["head"]],"head-34":[3000,"head",["head"]],"head-39":[500,"head",["head"]],"head-40":[1500,"head",["head"]],"head-09":[1500,"head",["head"]],"head-20":[3000,"head",["head"]],"head-29":[3000,"head",["head"]],"head-52":[3000,"head",["head"]],"armor-35":[1500,"armor",["armor"]],"armor-36":[1500,"armor",["armor"]],"armor-50":[500,"armor",["armor"]],"armor-55":[3000,"armor",["armor"]],"armor-56":[500,"armor",["armor"]],"armor-28":[3000,"armor",["armor"]],"armor-38":[1500,"armor",["armor"]],"armor-54":[500,"armor",["armor"]],"armor-62":[1500,"armor",["armor"]],"armor-63":[1500,"armor",["armor"]],"outer-26":[1500,"outer",["outer"]],"outer-28":[1500,"outer",["outer"]],"outer-34":[500,"outer",["outer"]],"outer-35":[3000,"outer",["outer"]],"outer-39":[500,"outer",["outer"]],"outer-43":[3000,"outer",["outer"]],"outer-44":[1500,"outer",["outer"]],"outer-22":[3000,"outer",["outer"]],"outer-30":[3000,"outer",["outer"]],"outer-32":[3000,"outer",["outer"]],"outer-38":[3000,"outer",["outer"]],"outer-42":[1500,"outer",["outer"]],"outer-46":[1500,"outer",["outer"]]};
+ assert.equal(CORRECTION_ITEMS.length,34);
+ assert.equal(new Set(CORRECTION_ITEMS.map(e=>e.id)).size,34);
+ for(const e of CORRECTION_ITEMS){
+  assert.deepEqual([prices[e.id],e.slot,e.occupies],expected[e.id]);
+  assert.equal(ARMORY.items.filter(x=>x.id===e.id).length,1);
+  assert.deepEqual(ARMORY.items.find(x=>x.id===e.id),e);
+  assert.deepEqual(EXPANSION_ITEMS.find(x=>x.id===e.id),e);
+  assert.equal(e.page,{head:6,armor:5,outer:4}[e.slot]);
+  for(const chassis of ['bruiser','rogue','ranged']){
+   const fit=defaultArmoryProfile();fit[chassis][e.slot]=e.id;
+   assert.deepEqual(validateArmoryProfile(fit),fit);
+   assert.deepEqual(lockedGear(fit,[e.id]),[]);
+  }
  }
 });

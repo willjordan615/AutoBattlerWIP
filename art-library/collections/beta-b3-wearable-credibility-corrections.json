@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "beta-b3-wearable-credibility-corrections",
+  "skillVersion": "1.4.0",
+  "stage": "delivery",
+  "status": "prepared-for-authorized-main-promotion",
+  "toolCommit": "0134903ae6afe0196ee0e0cf0312ae08a61e750e",
+  "nextAction": "Verify production delivery and physical handset acceptance. Proceed to non-wearable category expansion; preserve premium fantasy direction.",
+  "artifacts": [
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-Headwear.png",
+      "libraryFileId": "libfile_fde3_f-9614257f2b2481919e053e27e7df8ea0_826beb44295481918d7a378811ca54de",
+      "bytes": 1646765,
+      "sha256": "91a6ea376e57711956fea3388a847195995566c89eb650dad59419285d38dd24",
+      "gitBlobSha": "497880b66dd2b58878eb13f46f7845ddfe603a31"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-Armor.png",
+      "libraryFileId": "libfile_fde3_f-5cfcd710848c8191bccf29ea67e53fbd_826beb44295481918d7a378811ca54de",
+      "bytes": 2166642,
+      "sha256": "7bcdcfc5c7bb1a348d96bab8fc38625570444512102133aa90edca03cfdc3ad6",
+      "gitBlobSha": "d7be47b5420c958a472a83bddfe402b99daf556a"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-Outerwear.png",
+      "libraryFileId": "libfile_fde3_f-0c63977b3024819180cf8ba58451a75c_826beb44295481918d7a378811ca54de",
+      "bytes": 1714601,
+      "sha256": "68565d434a58d0c8a36af594bea7fb7e780e2b284ff5a3d342335e120e9691a2",
+      "gitBlobSha": "4feb69a4ff19176f20c3c394cb1ce0ded8a2ac07"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-WatchCapes.png",
+      "libraryFileId": "libfile_fde3_f-4115af940aa08191b55bea7f52cfa7ac_826beb44295481918d7a378811ca54de",
+      "bytes": 1055386,
+      "sha256": "18102b640b24af7b3e2cdada13e4c095cd5ef09620166362b49ed35b225656fd",
+      "gitBlobSha": "94e473cd31f5655296089079f86805a25a010dd7"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-Prestige.png",
+      "libraryFileId": "libfile_fde3_f-cd01302c6a288191bf1a0a171a17fe7f_826beb44295481918d7a378811ca54de",
+      "bytes": 1979033,
+      "sha256": "f21b73cf3a69949cd61df55836070976f0b49fa3606f7e4133559393ecca777b",
+      "gitBlobSha": "9befb94330a9abbbac133d33ea662161e17f3666"
+    },
+    {
+      "kind": "source-master",
+      "name": "Rabble-Rumble-B3-Repair-FrostCirclets.png",
+      "libraryFileId": "libfile_fde3_f-81429a3622cc81918bbd1d8f96e39766_826beb44295481918d7a378811ca54de",
+      "bytes": 1336315,
+      "sha256": "2aa3fe57ffc69bccf0db73eeb83a0dd31f85076f61c613e50b9a9a5b37b52640",
+      "gitBlobSha": "85af25810f28b66269c2e382f5b8f52e20242d99"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-7.webp",
+      "bytes": 53006,
+      "sha256": "9841b68ff069019918f27c11964a9ae1aee34eea0b8bdd226d5f892e51056af7",
+      "gitBlobSha": "49f57585208bd1463a7248e96c2b19af1fd92eae"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-head-7-mask.png",
+      "bytes": 14571,
+      "sha256": "d3f2a498895d714c9d0f83445dcd2c8acef2d203aad29c3e9e53a7345e3eb6aa",
+      "gitBlobSha": "951b1554520a68a6b55b4aa2ef582179a2bcd546"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-6.webp",
+      "bytes": 50236,
+      "sha256": "0538ba55b296c819a5ab55f610f887a08a440ca9d17004f4e80ebd7e626eed62",
+      "gitBlobSha": "0a405aa14619dc64cc71f3a2180357229c1737aa"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-armor-6-mask.png",
+      "bytes": 4159,
+      "sha256": "fbdbcde45ac0cc284f87da1eb8549e621139fb3fd16dcdc9514afb2244b3a067",
+      "gitBlobSha": "1030bf02645f564abee6b41cd52c15db41ae23e2"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-5.webp",
+      "bytes": 56608,
+      "sha256": "28d3774f5d9b3b836dfc644ad1c8811dbc8e6d8cea1e7c8d3cfdc67c217d4ee5",
+      "gitBlobSha": "81fb9b05c53c6b36a91131143a30d7f499043f7e"
+    },
+    {
+      "kind": "runtime-page",
+      "path": "assets/art/armory-outer-5-mask.png",
+      "bytes": 22420,
+      "sha256": "2c0f67104c5d5e01c67cdaed83976f00180a03eac3d8a0de8bc6edd7e012f840",
+      "gitBlobSha": "b61361a3bde4e4c23dc0a99fb0239f5efd231f08"
+    }
+  ],
+  "gates": {
+    "producerVisualReview": "34 corrected fitted items reviewed on actual shared CPU Canvas renderer, idle and three attack poses, mirrored head frames; separate prestige generation and frost-circlet refinement.",
+    "manifestPreflight": "34 stable IDs, prices and occupancy retained; 178 unique items",
+    "byteVerification": "runtime blob hashes verified before branch promotion",
+    "browserQA": "not run; user requests no automatic browser QA",
+    "regressionQA": "focused Node tests and architecture audit; see release verification",
+    "deployment": "pending",
+    "phonePlaytest": "pending",
+    "ownerArtApproval": "owner authorized corrections and ongoing direct merge in conversation",
+    "livePromotion": "authorized"
+  },
+  "exceptions": [
+    "19 replacements and 15 refinements under existing IDs (11 head, 10 armor, 13 outer); no new collectibles or price changes.",
+    "Three additional 384x384 optional pages, 3.375 MiB decoded sources if all loaded; piece tint cache stays 2 MiB.",
+    "No new combat engine behavior, no physical handset test, no new animated skins."
+  ],
+  "blockers": []
+}

@@ -52,3 +52,11 @@ Use searchable collection and rarity metadata in the eventual catalog. Preserve 
 ## Credibility correction — mandatory before category expansion
 
 Wearable breadth was reached numerically, but the owner rejected literal theme props attached to clothing. The [B3 complete credibility audit](b3-wearable-credibility-audit.md) supersedes the recommendation to immediately advance to weapons: 144 keep, 15 refine, 19 replace. Resolve these 34 review findings using stable IDs and existing ownership/prices before adding other cosmetic categories. No more numerical wearable targets until the repaired designs pass the actual garment-first quality gate.
+
+### Owner clarification: high-value fantasy cosmetics
+
+The garment-first gate rejects lazy prop-stapling, not fantasy or exuberance. Common gear should be attractive practical clothing; premium/prestige may use striking ceremonial monster/skull/demon masks, magical material forms, character transformations and optionally animated effects. These require a coherent visual concept, high-value silhouette, functional attachment/rig quality, and bounded runtime costs; never copy a particular third-party skin. Retain existing prices and ownership for remasters. Animation belongs to its own follow-up compatibility and performance pass, not an untested side effect of apparel art.
+
+## v6.2.5 — credibility correction complete
+
+All 34 flagged designs were remastered under their existing IDs (11 head, 10 armor, 13 outer). The catalog remains 178; prices and ownership are unchanged. Owner clarification preserved dramatic prestige fantasy with sculpted necromancer/demon helmets, fae and frost crowns, crystalline armor and articulated artificer shoulder guards instead of flattening those concepts into utility gear. Three optional pages are lazy-loaded per combat outfit; all Armory pages add 3.375 MiB of decoded source/masks. Per-piece tint cache remains capped at 2 MiB. Physical phone acceptance remains pending. Next category: weapon appearances.
