@@ -5,7 +5,7 @@ import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-life
 import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=b3-621';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {createFaceRenderer} from './armory-face-renderer.js?v=b3-621';
+import {createFaceRenderer} from './armory-face-renderer.js?v=b3-fit2';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=b3-627';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-20-population-rate-6122';
 import {ARMORY} from './armory-data.js?v=b3-621';
@@ -31,29 +31,31 @@ const loadImage=name=>new Promise((resolve,reject)=>{
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
+// Hair-only brim clips keep the beard independent; the lower polygon edge
+// extends beyond the headwear so visible side hair is not cut at the atlas box.
 export const HEADWEAR_OCCLUSION=Object.freeze({
  // Cut complete far-side returns along the actual opening; avoid the narrow
  // triangular remnants left by partial cuts. Preserve real forehead rims.
  // Owner-approved exception: knight far cheek lies over skull, under beard.
  'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],mid:[[[.83,.61],[1,.57],[1,1],[.78,1],[.81,.82]]]},
  'head-02':{omit:[[[.79,.35],[1,.34],[1,.83],[.68,.83],[.72,.74],[.76,.61],[.79,.49]]]},
- 'head-03':{omit:[[[.76,.65],[1,.57],[1,1],[.69,1],[.71,.81]]]},
+ 'head-03':{head:[[-1,.92],[0,.83],[.52,.67],[1,.53],[2,.53],[2,2],[-1,2]],hair:[[-1,.92],[0,.83],[.52,.67],[1,.53],[2,.53],[2,2],[-1,2]],omit:[[[.76,.65],[1,.57],[1,1],[.69,1],[.71,.81]]]},
  // Keep the gold band; remove its two low blue underside returns.
  'head-04':{omit:[[[0,.80],[.22,.69],[.34,.77],[.34,1],[0,1]],[[.77,.66],[1,.62],[1,1],[.67,1],[.70,.82]]]},
  'head-05':{},
  'head-06':{omit:[[[.80,.55],[1,.49],[1,1],[.73,1],[.76,.77]]]},
  'head-07':{},
- 'head-08':{head:[[.35,.04],[.55,0],[.82,.03],[1,.20],[1,1],[0,1],[0,.61],[.24,.48],[.23,.32],[.26,.17]],omit:[[[.87,.32],[1,.30],[1,.48],[.84,.48]]]},
+ 'head-08':{head:[[.35,.11],[.55,.07],[.82,.10],[1,.20],[1,1],[0,1],[0,.61],[.24,.48],[.23,.32],[.26,.17]],omit:[[[.87,.32],[1,.30],[1,.48],[.84,.48]]]},
  'head-09':{},
  'head-10':{rear:[[[.77,.49],[1,.45],[1,1],[.62,1],[.65,.81],[.72,.67]]]},
  'head-11':{rear:[[[.72,.60],[1,.59],[1,1],[.58,1],[.61,.82],[.67,.69]]]},
  'head-12':{},
  'head-13':{},
  'head-14':{rear:[[[.78,.32],[1,.32],[1,1],[.62,1],[.66,.80],[.72,.58]]]},
- 'head-15':{rear:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
+ 'head-15':{head:[[-1,.94],[0,.85],[.50,.62],[1,.45],[2,.45],[2,2],[-1,2]],hair:[[-1,.94],[0,.85],[.50,.62],[1,.45],[2,.45],[2,2],[-1,2]],rear:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
  'head-16':{omit:[[[.80,.34],[1,.30],[1,.68],[.71,.68],[.75,.59],[.78,.47]]]},
  // New front-only overlays inspected at zero nudges; open brims have rear cuts.
- 'head-17':{},'head-18':{},'head-19':{},'head-20':{},'head-22':{},'head-23':{},'head-24':{},'head-25':{},'head-26':{},
+ 'head-17':{},'head-18':{hair:[[-1,.78],[0,.76],[.30,.62],[.52,.53],[1,.56],[2,.56],[2,2],[-1,2]]},'head-19':{},'head-20':{},'head-22':{},'head-23':{},'head-24':{},'head-25':{},'head-26':{},
  // New open brims pass behind the face; the upper brim stays in front.
  'head-21':{rear:[[[.81,.48],[1,.45],[1,1],[.72,1],[.78,.79],[.83,.61]]]},
  'head-27':{rear:[[[.79,.55],[1,.49],[1,1],[.71,1],[.79,.77],[.81,.65]]]},
@@ -63,7 +65,7 @@ export const HEADWEAR_OCCLUSION=Object.freeze({
  'head-32':{},
  'head-33':{rear:[[[.80,.52],[1,.47],[1,1],[.72,1],[.78,.78]]]},
  'head-39':{},
- 'head-44':{},'head-45':{},'head-46':{},'head-47':{},'head-48':{},'head-49':{},'head-50':{},'head-51':{},'head-52':{},'head-53':{},'head-54':{},'head-55':{},'head-56':{omit:[[[.97,.58],[1,.58],[1,.70],[.97,.70]]]},'head-57':{omit:[[[0,.42],[.025,.42],[.025,.50],[0,.50]]]},'head-58':{},'head-59':{},'head-60':{},'head-61':{},'head-62':{},'head-63':{},'head-64':{},'head-65':{},
+ 'head-44':{},'head-45':{},'head-46':{},'head-47':{},'head-48':{},'head-49':{hair:[[-1,.87],[0,.82],[.5,.67],[1,.60],[2,.60],[2,2],[-1,2]],head:[[-1,.87],[0,.82],[.5,.67],[1,.60],[2,.60],[2,2],[-1,2]]},'head-50':{},'head-51':{},'head-52':{},'head-53':{},'head-54':{},'head-55':{},'head-56':{omit:[[[.97,.58],[1,.58],[1,.70],[.97,.70]]]},'head-57':{omit:[[[0,.42],[.025,.42],[.025,.50],[0,.50]]]},'head-58':{},'head-59':{},'head-60':{},'head-61':{},'head-62':{hair:[[-1,.87],[0,.81],[.5,.61],[1,.58],[2,.58],[2,2],[-1,2]],head:[[-1,.87],[0,.81],[.5,.61],[1,.58],[2,.58],[2,2],[-1,2]]},'head-63':{},'head-64':{},'head-65':{hair:[[-1,.79],[0,.74],[.50,.58],[1,.58],[2,.58],[2,2],[-1,2]]},
  'outer-01':{omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
  'outer-02':{}
 });
@@ -102,7 +104,11 @@ export function armoryDrawList(value,pose='idle'){
  part('head-3q',ARMORY.base.slots.head.dest);
  if(fit?.head){const e=armoryItem(coverId),offset=outfitOffset(outfit,e.slot);result.at(-1).headFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),offset),clip:[fit.head]};}
  if(fit?.mid?.length)item(coverId,{clip:fit.mid,segment:'headMid'});
- if(mod.face!=='baked')result.push({kind:'face',layer:'under'});
+ if(mod.face!=='baked'){
+  const under={kind:'face',layer:'under'};
+  if(fit?.hair){const e=armoryItem(coverId);under.hairFit={dest:scaledPieceDest(e.dest,pieceScale(outfit,e.slot),outfitOffset(outfit,e.slot)),clip:[fit.hair]};}
+  result.push(under);
+ }
  const cuts=[...(fit?.rear||[]),...(fit?.mid||[]),...(fit?.omit||[])];
  item(coverId,cuts.length?{exclude:cuts,segment:'headFront'}:{});
  if(mod.face!=='baked'&&outfit.face?.beard&&!beardBehindHeadwear(outfit))result.push({kind:'face',layer:'over'});
@@ -191,7 +197,7 @@ export function createArmoryRenderer({makeCanvas=defaultCanvas,load=loadImage,on
     }
     if(part.kind==='face'){
      if(part.layer==='under'&&faceSlotVisible(value,'eyes')&&(!value?.face?.eyes||!faces.ready())){ctx.fillStyle='#281c18';for(const rect of [[148,81,7,14],[175,76,5,13],[143,77,16,4],[172,73,10,4]])ctx.fillRect(...rect);}
-     faces.draw(ctx,value,part.layer);
+     faces.draw(ctx,value,part.layer,part.hairFit);
     }else{
      const image=part.page?expansion.art(armoryItem(part.id),teamHex(color)):part.kind==='base'||part.kind==='bodyAttachment'?bodyArt[part.atlas||'body']:atlases[part.kind];
      if(!image)continue;const source=part.page?[0,0,image.width,image.height]:part.source;

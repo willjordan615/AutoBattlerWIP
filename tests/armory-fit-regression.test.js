@@ -26,3 +26,15 @@ test('edge debris masks are item-specific and bandit skull trim preserves eye op
  const p=armoryDrawList({head:'head-28',armor:'armor-02'}).find(x=>x.partId==='head-3q');
  assert.deepEqual(p.headFit.clip,[HEADWEAR_OCCLUSION['head-28'].head]);
 });
+test('brim-specific hair masks follow the gear while beard and eyes remain separate',()=>{
+ for(const id of ['head-03','head-15','head-18','head-49','head-62','head-65']){
+  for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+   const parts=armoryDrawList({head:id,face:{hair:'hair-01',beard:'beard-04',eyes:'eyes-01'}},sampleArmoryClip(role+pose,.6));
+   const gear=parts.find(x=>x.id===id),under=parts.find(x=>x.kind==='face'&&x.layer==='under'),over=parts.find(x=>x.kind==='face'&&x.layer==='over');
+   assert.deepEqual(under.hairFit.dest,gear.dest);assert.deepEqual(under.hairFit.clip,[HEADWEAR_OCCLUSION[id].hair]);
+   assert.ok(over);assert.equal(over.hairFit,undefined);assert.equal(under.headGroup,true);
+   if(HEADWEAR_OCCLUSION[id].head)assert.deepEqual(parts.find(x=>x.partId==='head-3q').headFit.dest,gear.dest);
+  }
+ }
+ assert.equal(armoryDrawList({head:'head-04',face:{hair:'hair-01'}}).find(x=>x.kind==='face').hairFit,undefined);
+});

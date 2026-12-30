@@ -1,3 +1,4 @@
+import {applyArmoryClip} from './armory-layers.js?v=b3-621';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=b3-621';
@@ -30,11 +31,11 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
   g.drawImage(im,0,0);const pixels=g.getImageData(0,0,c.width,c.height);tintFacePixels(pixels.data,item.slot,value);g.putImageData(pixels,0,0);
   cache.set(key,c);while(cache.size>limit)cache.delete(cache.keys().next().value);return c;
  }
- function draw(ctx,value,layer='all'){
+ function draw(ctx,value,layer='all',hairFit=null){
   const list=faceParts(value,layer);
   if(list.length&&!ready())prepare();
   if(!ready())return false;
-  for(const item of list){const image=art(item,value);if(image)ctx.drawImage(image,...item.rect,...item.dest);}
+  for(const item of list){const image=art(item,value);if(image){if(item.slot==='hair'&&hairFit){ctx.save();try{applyArmoryClip(ctx,hairFit);ctx.drawImage(image,...item.rect,...item.dest);}finally{ctx.restore();}}else ctx.drawImage(image,...item.rect,...item.dest);}}
   return list.some(item=>item.slot==='eyes');
  }
  function thumbnail(id,value){

@@ -134,10 +134,10 @@ test('far-side headwear remains visible outside the face and is not erased',asyn
  // Remastered mail coif (head-12) has a clean open-face silhouette; no legacy rear cut.
  assert.deepEqual(HEADWEAR_OCCLUSION['head-12'],{});
  for(const id of ['head-10','head-11','head-14','head-15']){
-  assert.ok(HEADWEAR_OCCLUSION[id].rear.length);assert.equal(HEADWEAR_OCCLUSION[id].omit,undefined);assert.equal(HEADWEAR_OCCLUSION[id].head,undefined);
+  assert.ok(HEADWEAR_OCCLUSION[id].rear.length);assert.equal(HEADWEAR_OCCLUSION[id].omit,undefined);if(id==='head-15')assert.ok(HEADWEAR_OCCLUSION[id].head);else assert.equal(HEADWEAR_OCCLUSION[id].head,undefined);
   for(const pose of ['idle','step','wide','reach'])for(const face of [undefined,{beard:'beard-04',eyes:'eyes-01'}]){
    const parts=armoryDrawList({...outfit,head:id,face},pose),rear=parts.findIndex(p=>p.id===id&&p.segment==='headRear'),head=parts.findIndex(p=>p.partId==='head-3q'),front=parts.findIndex(p=>p.id===id&&p.segment==='headFront');
-   assert.ok(rear>=0&&rear<head&&head<front,id+' '+pose);assert.equal(parts[head].headFit,undefined);
+   assert.ok(rear>=0&&rear<head&&head<front,id+' '+pose);if(id==='head-15')assert.deepEqual(parts[head].headFit.clip,[HEADWEAR_OCCLUSION[id].head]);else assert.equal(parts[head].headFit,undefined);
    assert.deepEqual(parts[rear].source,parts[front].source);assert.deepEqual(parts[rear].dest,parts[front].dest);assert.deepEqual(parts[rear].clip,parts[front].exclude);
    assert.ok(parts.filter(p=>p.kind==='face').every(p=>parts.indexOf(p)>rear));
   }
