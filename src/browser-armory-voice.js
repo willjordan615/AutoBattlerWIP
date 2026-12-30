@@ -1,5 +1,5 @@
-import {readVoiceStyle,saveVoiceStyle,voiceStyles} from './armory-voice-style.js?v=voices1';
-import {createOrderVoice} from './expedition/order-voice.js?v=b910-audio';
+import {readVoiceStyle,saveVoiceStyle,voiceStyles} from './armory-voice-style.js?v=voice5';
+import {createOrderVoice} from './expedition/order-voice.js?v=voice5';
 // Reuses the existing personality disclosure in both Armory hosts.
 export function bindArmoryVoice(root,currentRole,status){
  const category=root.querySelector('#emoteCategory');

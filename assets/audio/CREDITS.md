@@ -21,3 +21,6 @@ Two original Artisticdude RPG Sound Pack WAVs imported byte-for-byte from Mcamen
 - The Old Tower Inn — RandomMind, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
 - Original: https://opengameart.org/content/medieval-the-old-tower-inn
 - Ogg copy imported byte-for-byte from https://github.com/GabrielGLevine/wandering-inn-rpg/blob/2cfcb44ff219440ca0fc84c2e2e48d6ff4a8d9ed/wandering_inn_game/assets/audio/music/randommind_old_tower_inn.ogg ; source and imported blob SHA 6e1fb384bddae15d6e8b2758243a53f5d4c7b098.
+
+## Original Extraction voices
+Grim and Warden: original generated dialogue, 23 separately trimmed and normalized mono Ogg clips for each profile. English scripts: docs/voice-lines-en.json.

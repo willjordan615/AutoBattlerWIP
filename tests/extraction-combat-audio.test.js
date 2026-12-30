@@ -28,17 +28,18 @@ test('snapshot audio skips baseline, duplicates, hidden and finished battles',()
  assert.ok(calls.includes('unlock')&&calls.includes('confirm')&&calls.includes(true));
  assert.equal(calls[0].interfaceVolume,50);assert.ok(calls[0].combatVolume>50&&calls[0].combatVolume<55);
 });
-test('explicit order preempts callout, rotates voice, and does not overlap explicit orders',()=>{
+test('shared squad speech cooldown covers automatic and explicit callouts',()=>{
  let time=0;const clips=[];
  const voice=createOrderVoice({now:()=>time,roleFor:t=>t==='bruiser'?'heavy':'scout',settings:()=>({soundEnabled:true,interfaceVolume:25}),
   makeMedia:url=>{const c={url,paused:false,ended:false,play(){return Promise.resolve()},pause(){this.paused=true}};clips.push(c);return c;}});
  const team=[{...own,type:'bruiser'},{...visible,owner:0,type:'rogue'}];
  assert.ok(voice.observe({team,context:'danger'}));time=100;
- assert.ok(voice.command('Regroup',team));assert.ok(clips[0].paused);assert.match(clips[1].url,/rally-scout/);
+ assert.equal(voice.command('Regroup',team),false);assert.equal(clips[0].paused,false);
+ time=5500;clips[0].ended=true;assert.ok(voice.command('Regroup',team));assert.match(clips[1].url,/rally-scout/);
  assert.equal(voice.command('Hold',team),false);
- time=2000;clips[1].ended=true;assert.ok(voice.command('Avoid',team));assert.match(clips[2].url,/heavy-flee/);
- time=4000;clips[2].ended=true;assert.ok(voice.command('Loot',team));assert.match(clips[3].url,/rally-scout/);
- assert.equal(clips[3].volume,.425);
+ time=11000;clips[1].ended=true;assert.ok(voice.command('Avoid',team));assert.match(clips[2].url,/heavy-flee/);
+ time=16500;clips[2].ended=true;assert.ok(voice.command('Loot',team));assert.match(clips[3].url,/rally-scout/);
+ assert.equal(clips[3].volume,.365);assert.equal(clips[3].playbackRate,.90);
 });
 test('a blocked native voice requests the nonverbal fallback once',async()=>{
  let fallback=0;

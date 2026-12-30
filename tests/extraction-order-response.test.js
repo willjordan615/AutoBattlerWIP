@@ -78,6 +78,8 @@ test('Armory voice choice is per chassis, independent and backward compatible',a
  assert.equal(readVoiceStyle('bruiser',storage),'female');
  assert.equal(readVoiceStyle('rogue',storage),'auto');
  assert.equal(readVoiceStyle('ranged',storage),'heavy');
+ assert.ok(saveVoiceStyle('rogue','warden',storage));assert.equal(readVoiceStyle('rogue',storage),'warden');
+ assert.ok(saveVoiceStyle('ranged','grim',storage));assert.equal(resolveVoiceStyle('ranged',readVoiceStyle('ranged',storage)),'grim');
  assert.equal(saveVoiceStyle('rogue','invalid',storage),false);
  assert.equal(resolveVoiceStyle('bruiser',readVoiceStyle('bruiser',storage)),'female');
 });
@@ -91,12 +93,12 @@ test('context speech is local, baseline silent, sparse, and respects the chosen 
  assert.equal(voice.observe(scene),false);assert.equal(urls.length,0);
  assert.equal(voice.observe({...scene,baseline:false}),true);assert.match(urls.at(-1),/heavy-discovery/);
  time=2000;assert.equal(voice.observe({...scene,baseline:false,context:'danger'}),false);
- assert.ok(voice.command('Hold',team));assert.match(urls.at(-1),/female-hold/);
- time=10000;assert.equal(voice.observe({...scene,baseline:false}),false);
+ assert.equal(voice.command('Hold',team),false);time=6000;assert.ok(voice.command('Hold',team));assert.match(urls.at(-1),/female-hold/);
+ time=12000;assert.equal(voice.observe({...scene,baseline:false}),false);
  assert.ok(voice.observe({...scene,baseline:false,context:'danger'}));assert.match(urls.at(-1),/heavy-danger/);
  time=19000;assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
  time=28000;assert.ok(voice.command('Hold',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/scout-hold/);
- time=30000;assert.ok(voice.command('Rally',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/rally-scout/);
+ time=34000;assert.ok(voice.command('Rally',[{id:3,type:'ranged',hp:30}]));assert.match(urls.at(-1),/rally-scout/);
  voice.clear();
  assert.equal(voice.observe({...scene,team:[],context:'banked',baseline:false,done:true}),false);
 });
@@ -107,7 +109,7 @@ test('rallies rotate among living speakers and cycle each voice’s own lines',(
   roleFor:t=>({bruiser:'heavy',rogue:'scout',ranged:'female'})[t],
   makeMedia:url=>{const a={url,paused:false,ended:false,play(){return Promise.resolve();},pause(){this.paused=true;}};clips.push(a);return a;}});
  const team=[{id:1,type:'bruiser',hp:30},{id:2,type:'rogue',hp:20},{id:3,type:'ranged',hp:10}];
- const rally=()=>{if(clips.length)clips.at(-1).ended=true;time+=2000;assert.ok(voice.command('Rally',team,1));};
+ const rally=()=>{if(clips.length)clips.at(-1).ended=true;time+=6000;assert.ok(voice.command('Rally',team,1));};
  for(let i=0;i<6;i++)rally();
  assert.deepEqual(clips.map(c=>c.url.split('/').at(-1).split('?')[0]),[
   'rally-heavy-1.ogg','rally-scout-1.ogg','extraction-voice-female-rally-1.ogg',
@@ -136,11 +138,11 @@ test('each profile rotates its distinct contextual takes without borrowing anoth
   const v=createOrderVoice({now:()=>time,roleFor:()=>role,settings:()=>({soundEnabled:true,interfaceVolume:50}),
    makeMedia:url=>{urls.push(url);return {paused:true,ended:true,play(){return Promise.resolve();},pause(){}};}});
   const team=[{id:1,type:'bruiser',hp:100,maxHp:100}];
-  for(let i=0;i<3;i++){assert.ok(v.observe({team,context:'discovery',finds:[]}));time+=26000;}
+  for(let i=0;i<3;i++){assert.ok(v.observe({team,context:'discovery',finds:[]}));time+=31000;}
   const files=urls.map(u=>u.split('/').at(-1).split('?')[0]);
   assert.ok(files.every(f=>f.startsWith('extraction-voice-'+role+'-discovery')));
   assert.equal(new Set(files).size,role==='scout'?2:3);
-  for(let i=0;i<3;i++){assert.ok(v.command('Extract',team));time+=3000;}
+  for(let i=0;i<3;i++){assert.ok(v.command('Extract',team));time+=6000;}
   assert.ok(urls.slice(3).every(u=>u.includes(role+'-extract')));
  }
 });
@@ -182,3 +184,30 @@ test('49 new callouts are compact, distinct and served as Ogg',async()=>{
  assert.equal(hashes.size,49);assert.ok(bytes<750*1024,bytes);
 });
 
+
+test('Grim and Warden have complete, compact and distinct voice packs',async()=>{
+ const {createStaticDelivery}=await import('../server/static-delivery.js');
+ const {createHash}=await import('node:crypto');
+ const scripts=JSON.parse(readFileSync(new URL('../docs/voice-lines-en.json',import.meta.url),'utf8'));
+ const serve=createStaticDelivery(),hashes=new Set();
+ for(const role of ['grim','warden']){
+  const cues=Object.keys(scripts[role]);
+  assert.equal(cues.length,23);
+  for(const cue of ['rally','hold','flee','extract','discovery','danger','loot','channel','blocked','banked','heard','horde','valuable','injured','bell'])assert.ok(cues.some(c=>c.startsWith(cue+'-')));
+  let bytes=0,time=0;const urls=[];
+  const voice=createOrderVoice({now:()=>time,roleFor:()=>role,settings:()=>({soundEnabled:true,interfaceVolume:25}),
+   makeMedia:url=>{urls.push(url);return {paused:true,ended:true,play(){return Promise.resolve()},pause(){}}}});
+  const team=[{id:1,type:'bruiser',hp:100}];
+  for(let i=0;i<4;i++){assert.ok(voice.command('Rally',team));time+=6000;}
+  assert.equal(new Set(urls).size,4);
+  for(const cue of cues){
+   const path='/assets/audio/extraction-voice-'+role+'-'+cue+'.ogg',data=readFileSync(new URL('..'+path,import.meta.url));bytes+=data.length;
+   assert.equal(data.subarray(0,4).toString(),'OggS');hashes.add(createHash('sha256').update(data).digest('hex'));
+   let status,headers,body;
+   await serve({method:'GET',url:path,headers:{}},{writeHead(s,h){status=s;headers=h},end(b){body=b}},path);
+   assert.equal(status,200);assert.equal(headers['Content-Type'],'audio/ogg');assert.deepEqual(body,data);
+  }
+  assert.ok(bytes<400*1024,bytes);
+ }
+ assert.equal(hashes.size,46);
+});
