@@ -7,7 +7,7 @@ import {rotation,lifetime,createWorld,advance,join,leave} from './extraction-wor
 import {snapshot} from './extraction-stream.js';
 import {command} from './extraction-party.js';
 
-const clients=new Set(),expires=new Map(),boot=randomUUID();
+const clients=new Set(),boot=randomUUID();
 function publish(key,p){
  if(p.rival||p.published===p.risk.revision)return;
  p.published=p.risk.revision;
@@ -32,7 +32,7 @@ function clock(now){
   rate=extractionRate();run=createWorld(epoch,seconds);idleAt=0;dirty=false;
   restoreStock(run,workerData?.stock);
   run.stock.onChange=()=>{dirty=true;};
-  dead=[];events=[];expires.clear();
+  dead=[];events=[];
  }
  run.clock=seconds;
  refreshStock(run);
@@ -48,11 +48,11 @@ parentPort.on('message',({key,kind,cmd,deployment})=>{
  clock(Date.now());
  if(kind==='disconnect'){
   clients.delete(key);
-  if(run.parties.has(key))expires.set(key,Date.now()+20000);
+  // A transport closing never abandons an admitted party.
   return;
  }
  if(kind==='connect'){
-  clients.add(key);expires.delete(key);send(key);return;
+  clients.add(key);send(key);return;
  }
  let admitted=false;
  if(deployment&&(!clients.has(key)||deployment.epoch!==run.epoch||run.parties.has(key))){
@@ -83,13 +83,18 @@ parentPort.on('message',({key,kind,cmd,deployment})=>{
  }
 });
 let inventoryAt=0,idleAt=0;
+function hasActiveRun(){
+ if(run)for(const p of run.parties.values())if(!p.done&&!p.rival)return true;
+ return false;
+}
 setInterval(()=>{
  const started=performance.now(),now=Date.now(),elapsed=Math.max(0,now-previous);
  let simulated=0;
- if(!clients.size&&!expires.size){previous=now;return;}
+ // The world stays alive for offline human parties, not just viewers.
+ // Stop ticking only once nobody is watching and all human runs are settled.
+ if(!clients.size&&!hasActiveRun()){previous=now;return;}
  clock(now);
- for(const [key,end] of expires)if(now>=end){depart(key,'disconnect');expires.delete(key);}
- const playing=[...run.parties.values()].some(p=>!p.done&&!p.rival);
+ const playing=hasActiveRun();
  if(playing){
   simulated=pump(rate,run.state,elapsed,dt=>{
    dead.push(...(advance(run,run.clock,dt)||[]));

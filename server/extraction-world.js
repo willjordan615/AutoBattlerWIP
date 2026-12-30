@@ -53,7 +53,7 @@ export function join(r,key,c,rival=null,deployment=null){
  const site=r.world.sites.find(s=>s.kind==='start'&&s.id===c.goal);
  if(!site)throw Error('Choose a blue watch post.');
  const taken=new Set([1]); // Undead
- // Admission is serialized here. Disconnected squads still play during reconnect grace.
+ // Admission is serialized here. Offline squads still occupy their seats until their runs settle.
  let players=0;
  for(const p of r.parties.values()){
   if(p.done)continue;
