@@ -1,6 +1,7 @@
 // Presentation state for the shared opening and preparation board. Match authority stays in game.js.
 import {openingScene,openingFormation,drawCourtNames,openingViewportGeometry,openingSurfaceCamera,preparationBoardCamera} from './match-intro.js?v=2026-12-20-population-rate-6122';
 import {INTRO_BANNER_MS,INTRO_ACTOR_MS,MATCH_INTRO_MS} from '../match-intro-timing.js?v=2026-12-20-population-rate-6122';
+import {largeDraftFrame} from './large-draft-frame.js?v=b4-630';
 import {portraitBacking} from './portrait-camera.js?v=2026-12-20-population-rate-6122';
 import {resizeBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from './arena-renderer.js?v=b3-621';
@@ -113,8 +114,9 @@ export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimate
   syncPortraitCamera(null,false,true);standees.setAppearanceSeed(match.seed);
   const {frame,scene,camera:ownCamera}=openingScene(match,localSeat,MATCH_INTRO_MS,{reduced:true,headroom,aspect:viewport.aspect,boardAspect:viewport.boardAspect,backingWidth:canvas.width,scale:profile.scale,saver:profile.qualityFps<=20,formation:openingFormationForMatch(),emoteFor:()=>null,preparation:true});
   const scout=currentDraftScout();
-  let rect=null;
-  if(viewport.aspect<=1){
+  const roomy=largeDraftFrame(scene.units,scout,viewport.rect,headroom);
+  let rect=roomy;
+  if(!rect&&viewport.aspect<=1){
    const roster=$('squad').getBoundingClientRect();
    const selection=$('draftSelection');
    const actions=(selection.hidden?$('advance'):selection).getBoundingClientRect();
@@ -123,7 +125,7 @@ export function createOpeningPresentation({$,canvas,ctx,COLORS,getState,estimate
   if(!rect&&scout!==localSeat)rect=preparationBoardCamera(scene,scout,viewport.aspect,viewport.boardAspect,headroom);
   const camera=rect?{...rect,zoom:canvas.width/(profile.scale*rect.width)}:ownCamera;
   drawArena({ctx,profile,standeeActive,standees,battle:scene,COLORS,localSeat,inspected:null,settings:{...settings,reducedMotion:true},camera,showLabels:false,localMarkerOnly:true,animatePieces:false,appearance:appearanceFor,drawEffects:()=>{}});
-  if(rect&&viewport.aspect<=1)extendDraftFloor(ctx,standeeActive?standees:null,scene.arena,profile,camera,headroom);
+  if(rect&&(roomy||viewport.aspect<=1))extendDraftFloor(ctx,standeeActive?standees:null,scene.arena,profile,camera,headroom);
   drawCourtNames(ctx,scene,camera,profile.scale,introNames,COLORS,viewport.rect.width,frame,localSeat);
   introViewport.camera=scout===localSeat?camera:ownCamera;canvas.dataset.scoutSeat=String(scout);canvas.dataset.preparationCamera=JSON.stringify([camera.left,camera.top,camera.width,camera.height]);canvas.dataset.preparationPositions=JSON.stringify(scene.units.map(u=>[u.id,u.x,u.y]));
  }

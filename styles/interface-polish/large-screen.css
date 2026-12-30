@@ -118,3 +118,35 @@
   width:max(100cqw,calc(100cqh*720/632));aspect-ratio:720/632
  }
 }
+
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ main[data-screen=game] #layout[data-intro-board=true][data-phase=draft]{
+  --intro-standings:48px;grid-template-rows:var(--intro-standings) minmax(0,1fr)
+ }
+ main[data-screen=game] #layout[data-intro-board=true][data-phase=draft]>.standings-panel{
+  position:relative;z-index:4;align-self:start;max-height:100%;
+  background:var(--large-plate);border:0;border-radius:4px;box-shadow:none
+ }
+ #layout[data-intro-board=true][data-phase=draft]>#decision{
+  grid-template-columns:minmax(0,1fr) minmax(220px,31%);
+  grid-template-areas:"title title" "info info" "cards squad" "cards selection" "opponents selection" "opponents confirm" "opponents skip";
+  grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;
+  gap:6px 12px;align-items:start;align-content:stretch
+ }
+ #layout[data-intro-board=true][data-phase=draft] #choices{
+  grid-template-columns:repeat(3,minmax(0,1fr));align-self:start
+ }
+ #layout[data-intro-board=true][data-phase=draft] #phaseTitle,
+ #layout[data-intro-board=true][data-phase=draft] #phaseInfo{
+  justify-self:start;width:min(100%,760px);box-sizing:border-box
+ }
+ #layout[data-intro-board=true][data-phase=draft] #draftSelection{
+  align-self:start;max-height:24dvh;min-height:0;overflow:auto;align-content:start;
+  background:var(--large-plate)
+ }
+ #layout[data-intro-board=true][data-phase=draft] #draftOpponents:not([hidden]){
+  align-self:start;max-height:28dvh;overflow:auto;overscroll-behavior:contain;
+  background:var(--large-plate);border:0;border-radius:4px;padding:8px
+ }
+ #layout[data-intro-board=true][data-phase=draft] #squadDock{min-height:0}
+}

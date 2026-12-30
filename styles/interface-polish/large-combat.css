@@ -41,7 +41,13 @@
   display:block;width:100%;height:auto;max-width:100%;max-height:none;margin:0;
   border:0;border-radius:0;box-shadow:none;pointer-events:auto
  }
- main[data-screen=game] #layout[data-phase=fight] #arenaSurface>.standings-panel{pointer-events:auto}
+ /* Keep all four HP values in their own overlay lane, completely
+    clear of playback and squad controls on the right. */
+ main[data-screen=game] #layout[data-phase=fight] #arenaStage #arenaSurface>.standings-panel{
+  position:fixed;inset:calc(var(--north) + 54px) calc(var(--info-width) + var(--overlay-edge) + 8px) auto var(--west);
+  width:auto;max-width:none;min-height:32px;pointer-events:auto;
+  background:var(--large-plate,#21140feb);border-radius:4px
+ }
  main[data-screen=game] #layout[data-phase=fight] #arenaHeading,
  main[data-screen=game] #layout[data-phase=fight]>#decision,
  main[data-screen=game] #layout[data-phase=fight] #fighterInfo{

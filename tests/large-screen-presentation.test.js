@@ -33,3 +33,10 @@ test('combat and results keep the same full-screen scene fit independent of over
  assert.doesNotMatch(combat,/\[data-combat-tray=closed\][^{]*#arena/);
  assert.match(combat,/#combatEventTray\{\s*position:fixed/);
 });
+
+test('large combat standings cannot occupy the right-side controls',()=>{
+ assert.match(combat,/#arenaStage #arenaSurface>\.standings-panel\{\s*position:fixed;inset:calc\(var\(--north\) \+ 54px\) calc\(var\(--info-width\) \+ var\(--overlay-edge\) \+ 8px\) auto var\(--west\)/);
+});
+test('draft information does not stretch to fill the exposed character view',()=>{
+ assert.match(menu,/#draftSelection\{\s*align-self:start;max-height:24dvh/);
+});
