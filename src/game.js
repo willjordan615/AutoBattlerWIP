@@ -28,7 +28,7 @@ import {createPortraitCamera} from './browser/portrait-camera.js?v=2026-12-20-po
 import {createDraftFeedback} from './browser/draft-feedback.js?v=2026-12-20-population-rate-6122';
 import {createMenuScene} from './browser/menu-scene.js?v=b3-621';
 import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/match-hud.js?v=2026-12-20-population-rate-6122';
-import {createGameSceneNavigation} from './game/scene-navigation.js?v=b3-621';
+import {createGameSceneNavigation} from './game/scene-navigation.js?v=b6-633';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=b3-621';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=2026-12-20-population-rate-6122';
 import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=b3-621';
@@ -221,3 +221,4 @@ if(typeof window!=='undefined'&&window.location?.hash==='#stable'&&!resumeToken&
  window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search);
  game.championsUI.open();
 }
+

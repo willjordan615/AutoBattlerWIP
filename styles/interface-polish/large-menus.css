@@ -1,0 +1,116 @@
+/* B6: workbench and secondary menus reuse the same game materials and scene.
+   The compact phone composition is intentionally untouched. */
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px),
+       (orientation:portrait) and (min-width:700px) and (min-height:700px){
+ main[data-screen=game] #layout[data-phase=mode][data-armory=true]>#armoryScenePanel{
+  top:var(--hud-bottom)!important;left:var(--west)!important;right:var(--east)!important
+ }
+ /* These rules also load inside the Armory's shared shadow-root stylesheet.
+    The qualified selectors take precedence over its compact scene rules. */
+ :host #armory-fighter-preview{pointer-events:none}
+ main.armory-menu-workbench.armory-page{--rail-width:clamp(320px,43%,580px);--footer-height:58px;--bench-gap:12px}
+ main.armory-menu-workbench.armory-page .armory-heading-block{
+  height:48px;padding:5px 12px;gap:12px;left:var(--bench-gap);right:var(--bench-gap)
+ }
+ main.armory-menu-workbench.armory-page .armory-header h1{font-size:20px}
+ main.armory-menu-workbench.armory-page .armory-mode-tabs{flex:0 1 320px;margin-inline:auto!important;gap:6px}
+ main.armory-menu-workbench.armory-page :is(.armory-mode-tabs button,.armory-back){
+  height:36px;min-height:36px!important;font-size:14px!important
+ }
+ main.armory-menu-workbench.armory-page .armory-catalog-dock{
+  top:60px;right:var(--bench-gap);bottom:calc(var(--footer-height) + 12px);
+  height:auto;max-height:none;width:var(--rail-width);padding:8px;gap:8px;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+ }
+ main.armory-menu-workbench.armory-page .armory-selection-top{overflow:visible;min-height:auto;flex:none;gap:8px}
+ main.armory-menu-workbench.armory-page .armory-cycles{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:5px;overflow:visible
+ }
+ main.armory-menu-workbench.armory-page .armory-cycle{
+  grid-template-columns:30px minmax(0,1fr) 30px;height:46px;max-height:none
+ }
+ main.armory-menu-workbench.armory-page .armory-cycle [data-cycle-select] span{font-size:14px}
+ main.armory-menu-workbench.armory-page .armory-cycle output{font-size:12px}
+ main.armory-menu-workbench.armory-page .armory-group>summary{min-height:40px;font-size:16px}
+ main.armory-menu-workbench.armory-page .armory-catalog-dock>.option-group{
+  flex:none;margin:0;padding:4px;background:var(--quiet-surface)
+ }
+ main.armory-menu-workbench.armory-page .armory-catalog-dock>.option-group>summary{min-height:36px;font-size:14px}
+ main.armory-menu-workbench.armory-page .armory-gear{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ main.armory-menu-workbench.armory-page .armory-gear .armory-item{min-height:80px;padding:5px 3px}
+ main.armory-menu-workbench.armory-page .armory-item canvas,
+ main.armory-menu-workbench.armory-page .armory-empty{max-width:52px}
+ main.armory-menu-workbench.armory-page .armory-item span:not(.armory-empty){font-size:12px;overflow-wrap:anywhere}
+ main.armory-menu-workbench.armory-page :is(.armory-browse-tools input,.armory-browse-tools button,.armory-browse-info button,.armory-page-nav button){
+  min-height:36px!important;height:36px;font-size:12px;padding:4px
+ }
+ main.armory-menu-workbench.armory-page .armory-footer{
+  left:var(--bench-gap);right:var(--bench-gap);bottom:4px;height:var(--footer-height);
+  flex-direction:row;align-items:center;gap:12px;padding:6px
+ }
+ main.armory-menu-workbench.armory-page .armory-footer>#choices,
+ main.armory-menu-workbench.armory-page .armory-footer>.armory-actions{flex:1;min-width:0}
+ main.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice,
+ main.armory-menu-workbench.armory-page .armory-actions button{
+  height:42px!important;min-height:42px!important;font-size:14px!important
+ }
+ main.armory-menu-workbench.armory-page #choices.armory-roles>.chassis-choice strong{font-size:14px!important}
+ /* The fitting tray occupies only the exposed fighter half, never the catalog. */
+ main.armory-menu-workbench.armory-page .armory-preview-column{
+  left:var(--bench-gap);right:calc(var(--rail-width) + 2 * var(--bench-gap));
+  bottom:calc(var(--footer-height) + 12px)
+ }
+ main.armory-menu-workbench.armory-page .armory-fit-toggle:not([open]){
+  width:100%;margin-inline:auto
+ }
+ main.armory-menu-workbench.armory-page .armory-fit-toggle[open]{
+  width:min(100%,360px);margin-inline:auto
+ }
+ main.armory-menu-workbench.armory-page .armory-fit-toggle>summary{min-height:34px;padding:7px 12px;font-size:14px}
+ main.armory-menu-workbench.armory-page .armory-adjust-controls{grid-template-columns:minmax(0,1fr) 110px;gap:8px;padding:6px}
+ main.armory-menu-workbench.armory-page .armory-adjust-controls .armory-dpad{
+  width:110px;grid-template-columns:repeat(3,35px);grid-template-rows:repeat(3,34px)
+ }
+ main.armory-menu-workbench.armory-page .armory-adjust-controls .armory-dpad button{width:35px;height:34px;min-height:34px!important;font-size:18px}
+ main.armory-menu-workbench.armory-page .armory-adjust-selection button,
+ main.armory-menu-workbench.armory-page .armory-adjust-controls .armory-piece-scale button{height:34px;min-height:34px!important}
+ main.armory-menu-workbench.armory-page .armory-adjust-info{display:flex;padding:3px;font-size:12px}
+ main.armory-menu-workbench.armory-page .armory-adjust-settings select{width:100%;min-height:30px;font-size:12px}
+ main.armory-menu-workbench.armory-page .armory-adjust-more>summary{min-height:30px;font-size:12px}
+ main.armory-menu-workbench.armory-page .armory-arena-panel{
+  top:60px;left:auto;right:var(--bench-gap);bottom:12px;width:var(--rail-width);height:auto;padding:12px
+ }
+ main.armory-menu-workbench.armory-page .armory-arena-field{font-size:14px}
+ main.armory-menu-workbench.armory-page .armory-arena-field select,
+ main.armory-menu-workbench.armory-page .armory-arena-actions button{height:42px;min-height:42px!important;font-size:14px!important}
+ main.armory-menu-workbench.armory-page :is(.armory-arena-note,.armory-arena-equipped){font-size:13px}
+ /* Consistent shelf treatment for both secondary menu overlays. */
+ #layout[data-codex=true] #codexPanel,
+ #layout[data-champion-stable=true] #championsPanel{
+  background:linear-gradient(#1d0e09a8,#150e0be8),#321d14 url("../../assets/art/menu/rail.webp?v=rail1") center/100% 100% no-repeat;
+  border:0;border-radius:4px;padding:12px;gap:8px
+ }
+ #codexPanel .codex-lesson,#championsPanel p{font-size:14px;line-height:1.4}
+ #codexPanel :is(input,select,button),#championsPanel button{min-height:40px;font-size:13px}
+ #codexPanel #name,.champion-stable-top strong{font-size:20px}
+ #championsPanel .champion-team-tabs small{font-size:11px}
+ #championsPanel .champion-module-chips{max-height:140px}
+ #championsPanel .champion-module-chips .module-chip{font-size:12px}
+ #layout[data-phase=start]:has(#dungeonPreview)>#decision{width:min(900px,92%);margin-inline:auto}
+}
+@media (orientation:landscape) and (min-width:760px) and (min-height:600px){
+ #layout[data-phase=options]>#decision{width:min(900px,90%);max-width:900px}
+ #layout[data-phase=options] #settingsPanel{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start;gap:8px 12px;
+ }
+ #layout[data-phase=options] #settingsPanel>.options-links{grid-column:1/-1}
+}
+@media (orientation:portrait) and (min-width:700px) and (min-height:700px){
+ /* Tablet portrait keeps the teaching field above a wide bottom dock. */
+ #layout[data-phase=mode]:is([data-codex=true],[data-champion-stable=true],[data-champion-standings=true])>#decision{
+  width:min(100%,760px);max-width:100%;margin-inline:auto
+ }
+}
+@media (min-width:1200px) and (min-height:600px){
+ main.armory-menu-workbench.armory-page .armory-gear{grid-template-columns:repeat(6,minmax(0,1fr))}
+}

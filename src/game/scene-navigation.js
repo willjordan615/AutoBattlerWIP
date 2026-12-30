@@ -7,7 +7,7 @@ export function createGameSceneNavigation(game){
 function warmArmory(){
  if(typeof DOMParser==='undefined')return Promise.resolve(null);
  if(!game.armoryWarm){
-  const pending=import('../browser/armory-scene.js?v=b3-621')
+  const pending=import('../browser/armory-scene.js?v=b6-633')
    .then(({prepareArmoryScene})=>prepareArmoryScene({canvas:game.canvas,decision:game.$('decision'),layout:game.$('layout'),sharedRenderer:game.standees.armoryRenderer,onExit:requestArmoryExit,onPlaybackChange:game.restartFrame,reducedMotion:()=>game.settings.reducedMotion}));
   game.armoryWarm=pending;pending.catch(()=>{if(game.armoryWarm===pending)game.armoryWarm=null;});
  }
@@ -112,4 +112,5 @@ function syncChampionsButton(){if(liveStandingsOpen()&&!game.menuDemo?.champions
 
 return {warmArmory,warmArmoryIdle,openArmory,requestArmoryExit,closeArmory,openSideScene,currentMenuScene,handoffPose,drawHandoff,finishHandoff,startArrival,handoff,updateHandoff,openChampionScene,closeChampionScene,liveStandingsOpen,openLiveStandings,closeLiveStandings,openCodex,closeCodex,syncChampionsButton};
 }
+
 

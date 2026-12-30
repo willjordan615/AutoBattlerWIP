@@ -11,6 +11,10 @@ The fullscreen scene is the product on tablet and desktop, just as it is on phon
 
 The B4 large-screen CSS modules are loaded after the base screen rules. They apply to roomy landscape (760px wide and 600px high) and tablet portrait (700px wide and 700px high); the established portrait follow camera remains in control on portrait tablets. Combat and round results use scene-wide fitting and floating info on roomy landscape, not the earlier permanent wide information rail. The four standings share a separate upper lane that cannot run under the playback controls. The roomy draft board uses a bounded, uniform camera on the actual selected formation and extends static scenery outside the court instead of magnifying a corner spawn; keep the assignment panel content-sized so the fighter remains visible. Continue adapting the existing Armory, Codex and Champions scene hosts, never creating another canvas. Preserve local scrolling for dense catalogs, settings and reports. Verify actual geometry at representative tablet/desktop sizes when a browser is available, and report physical-device verification separately.
 
+## Large-screen menus and Armory (B6)
+
+Use the B5 roomy breakpoints for the Armory as well as ordinary menus. The same in-place workbench, courtyard renderer, native controls and art serve every device. On roomy screens the equipment categories and paginated searchable catalog occupy a bounded right-hand overlay; the fitting tray and actual miniature remain visible on the left. Keep browse, favorites, step size, offsets and reset accessible without closing the catalog. Reparent rather than duplicate controller nodes, and restore the compact presentation when rotating to a phone-sized view. Arena customization uses the same right-hand controls and unobscured fitted scene. Preserve the existing 264×280 miniature resolution on roomy screens. The Codex and Champions use the same rail material, readable controls and bounded scrolling; tablet portrait retains a wide lower dock. Options uses two columns only on roomy landscape with Back outside the scroll region. Do not add new art or render loops for layout.
+
 ## Unified presentation architecture
 
 Portrait menu and queue use a full-height horizontal crop in styles/interface-polish/foreground.css. The camera in src/browser/menu-camera.js follows a survivor using the live focus resolver. Preserve the full backing canvas and its translated tap bounds. Reduced motion centers the crop. Inspection scenes and broadcasts retain their overview.
@@ -117,3 +121,4 @@ The persistent `src/game.js` composition root initializes the shared canvas, sta
 ## Responsive layout (B5)
 
 Use the phase's `--hud-bottom` for controls below the header. Set `--hud-height` on the screen or phase. The header and notices are siblings of the phase, so they use screen values directly. Keep left and right insets independent and cap centered docks at `--safe-width`. Resolve percentage widths against the full layout. Wide fight and results stages have zero padding. Standings float over the arena and consume no canvas height.
+

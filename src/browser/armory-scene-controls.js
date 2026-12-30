@@ -1,4 +1,6 @@
 // Assemble equipment cycling, fitting controls, and footer from the shared template.
+// Keep the same thresholds as the B5 shared layout.
+export const ROOMY_ARMORY_QUERY='(orientation:landscape) and (min-width:760px) and (min-height:600px), (orientation:portrait) and (min-width:700px) and (min-height:700px)';
 export function mountArmorySceneControls(root,onExit,redraw){
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
  back.textContent='Back';back.addEventListener('click',e=>{e.preventDefault();onExit();});
@@ -50,5 +52,20 @@ export function mountArmorySceneControls(root,onExit,redraw){
  panel.append(dock,preview,footer);
  details.addEventListener('toggle',()=>{if(!details.open)more.open=false;summary.textContent=details.open?'Adjust ▼':'Adjust ▲';redraw();});
  more.addEventListener('toggle',()=>redraw());
- return {$,back,dock,footer,preview,details};
+ const media=globalThis.matchMedia(ROOMY_ARMORY_QUERY);
+ let roomy=false,compactOpen=false,compactBrowseOpen=false;
+ function syncRoomy(){
+  if(media.matches===roomy)return roomy;
+  roomy=media.matches;
+  if(roomy){
+   compactOpen=details.open;compactBrowseOpen=browse.open;
+   dock.append(browse);settings.append($('nudgeStep'));browse.open=true;details.open=true;
+  }else{
+   bottom.prepend(browse);more.insertBefore($('nudgeStep'),fittingTabs[0]);
+   details.open=compactOpen;browse.open=compactBrowseOpen;
+  }
+  return roomy;
+ }
+ return {$,back,dock,footer,preview,details,syncRoomy};
 }
+
