@@ -1,7 +1,7 @@
 // combat visuals for the persistent game controller.
 import {visualCue} from '../browser/visual-cues.js?v=b3-621';
 import {fullFieldBacking} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
-import {resolveArmoryOutfit} from '../armory-outfit.js?v=b3-621';
+import {resolveArmoryOutfit} from '../armory-outfit.js?v=headwear-fit-642';
 import {STEP,tick} from '../simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {confirmedResultScene} from '../browser/results-view.js?v=2026-12-20-population-rate-6122';

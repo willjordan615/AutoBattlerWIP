@@ -1,5 +1,5 @@
 // match lifecycle for the persistent game controller.
-import {defaultArmoryProfile} from '../armory-outfit.js?v=b3-621';
+import {defaultArmoryProfile} from '../armory-outfit.js?v=headwear-fit-642';
 import {CHASSIS,rng} from '../simulation.js?v=engine-360-r16';
 import {createMatch,draftPool,assign,skipDraft,beginCombat,completeCombat} from '../headless.js?v=engine-360-r16';
 import {chooseCpuDraft} from '../draft-ai.js?v=engine-360-r16';

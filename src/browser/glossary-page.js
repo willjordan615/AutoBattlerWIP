@@ -6,7 +6,7 @@ import {entries,GROUPS,DUAL,createGlossaryBattle,advanceDemo,demoStats,demoNote}
 import {initialRule,observeBenefit} from './glossary-evidence.js?v=2026-12-20-population-rate-6122';
 import {STEP} from '../simulation.js?v=engine-360-r16';
 import {loadSettings,renderProfile,ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {createStandeeRenderer} from '../standee-renderer.js?v=b3-621';
+import {createStandeeRenderer} from '../standee-renderer.js?v=headwear-fit-642';
 import {createAnimationMotion} from './animation-motion.js?v=b3-621';
 import {motionSnapshot,liveRenderBattle} from './render-interpolation.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from './arena-renderer.js?v=b3-621';

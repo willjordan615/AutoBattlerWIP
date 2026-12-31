@@ -1,5 +1,5 @@
 import {ARENAS,makeChassis,spawn,tick,STEP} from '../simulation.js?v=engine-360-r16';
-import {createStandeeRenderer} from '../standee-renderer.js?v=b3-621';
+import {createStandeeRenderer} from '../standee-renderer.js?v=headwear-fit-642';
 import {drawArena} from './arena-renderer.js?v=b3-621';
 import {drawMenuTerrain,emitMenuTerrain} from './menu-terrain.js?v=b3-621';
 import {createParticles,drawParticles2D} from './vfx-particles.js?v=b3-621';
