@@ -2,7 +2,7 @@ import {animationFields} from './animation-motion.js?v=b3-621';
 // Ground-only cached light/shadow sprites. One bounded cache, no per-frame
 // blur filters or gradient creation on supported Canvas implementations.
 import {createVfxSpriteCache} from './vfx-sprite-cache.js?v=2026-12-20-population-rate-6122';
-import {poseFor} from '../standee-renderer.js?v=hardware-fit-643';
+import {poseFor} from '../standee-renderer.js?v=portrait-fit-644';
 import {radiusOf,CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {defeatPose} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
 import {victoryHop} from './victory-replay.js?v=2026-12-20-population-rate-6122';

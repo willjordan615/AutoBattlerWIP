@@ -1,4 +1,4 @@
-import {ARMORY} from '../armory-data.js?v=hardware-fit-643';
+import {ARMORY} from '../armory-data.js?v=portrait-fit-644';
 import {clamp,TAU} from './math.js?v=2026-12-20-population-rate-6122';
 const poses=ARMORY.base.poseExamples;
 // Independent side-specific arm drawings from the original production atlas.

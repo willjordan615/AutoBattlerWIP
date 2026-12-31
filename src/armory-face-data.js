@@ -1,5 +1,5 @@
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-// Source-derived transparent personal cosmetics. Material tags are intentionally independent of team fabric.
+// Original illustrated transparent raster personal cosmetics. Material tags are intentionally independent of team fabric.
 export const FACE_SLOTS=Object.freeze(['hair','eyes','mouth','beard']);
 export const FACE_COLORS=Object.freeze({hair:'#785237',eyes:'#765137',mouth:'#df858a',beard:'#785237'});
 export const NATURAL_HAIR_COLORS=Object.freeze([
@@ -9,29 +9,19 @@ export const NATURAL_HAIR_COLORS=Object.freeze([
  ['Red','#b24a2a'],['Ginger','#c97a4a'],['Gray','#9c9892'],['White','#e9e6df']
 ].map(([name,color])=>Object.freeze({name,color})));
 export const isNaturalHairSlot=slot=>slot==='hair'||slot==='beard';
-export const FACE_ATLASES=Object.freeze({hair:[224,224],eyes:[144,144],mouth:[96,96],beard:[192,192],crew:[64,43]});
-const RECTS={
-hair:[[1,4,54,48],[57,5,54,45],[113,5,54,45],[169,6,54,43],[1,59,54,50],[57,59,54,50],[113,60,54,47],[169,61,54,46],[4,113,48,54],[57,114,54,52],[113,117,54,46],[174,113,43,54],[1,170,54,51],[57,173,54,46],[113,169,54,53],[173,173,45,50]],
-eyes:[[1,6,34,23],[37,7,34,21],[73,9,34,17],[109,8,34,20],[1,43,34,21],[37,41,34,26],[73,44,34,20],[109,42,34,24],[1,79,34,21],[37,79,34,21],[73,77,34,25],[109,79,34,22],[1,116,34,19],[37,114,34,23],[73,118,34,16],[109,114,34,24]],
-mouth:[[1,9,22,6],[25,7,22,9],[49,5,22,14],[73,5,22,13],[1,31,22,10],[25,32,22,8],[49,27,22,18],[73,28,22,15],[1,56,22,8],[25,57,22,6],[49,54,22,12],[75,49,18,22],[1,77,22,13],[25,77,22,14],[49,79,22,10],[73,80,22,8]],
-beard:[[1,7,46,33],[49,7,46,33],[97,6,46,36],[145,5,46,38],[3,49,41,46],[53,49,38,46],[97,54,46,35],[145,54,46,35],[1,101,46,38],[49,112,46,16],[97,110,46,19],[145,107,46,26],[1,152,46,32],[49,154,46,27],[97,150,46,36],[145,152,46,31]]};
+export const FACE_ATLAS_EXT='webp';
+export const FACE_ATLASES=Object.freeze({"hair":[1246,1206],"eyes":[398,258],"mouth":[302,178],"beard":[678,608],"crew":[282,254]});
+const RECTS={"hair":[[2,2,282,250],[288,2,282,254],[574,2,290,252],[868,2,276,232],[2,260,294,276],[300,260,280,290],[584,260,290,254],[878,260,296,238],[2,554,284,302],[290,554,318,322],[612,554,330,234],[946,554,296,328],[2,886,302,298],[308,886,286,246],[598,886,296,296],[898,886,282,316]],"eyes":[[2,2,86,52],[92,2,96,52],[192,2,94,42],[290,2,98,52],[2,58,96,48],[102,58,90,60],[196,58,94,34],[294,58,94,52],[2,122,94,32],[100,122,96,36],[200,122,94,68],[298,122,96,52],[2,194,96,56],[102,194,94,60],[200,194,94,42],[298,194,94,56]],"mouth":[[2,2,60,20],[66,2,72,32],[142,2,76,40],[222,2,76,36],[2,46,68,28],[74,46,72,32],[150,46,72,52],[226,46,72,44],[2,102,68,24],[74,102,64,24],[142,102,72,32],[218,102,52,32],[2,138,68,32],[74,138,72,36],[150,138,68,32],[222,138,48,24]],"beard":[[2,2,158,94],[164,2,166,106],[334,2,166,108],[504,2,170,130],[2,136,162,182],[168,136,164,206],[336,136,162,100],[502,136,88,82],[2,346,100,112],[106,346,100,34],[210,346,112,42],[326,346,104,58],[2,462,160,104],[166,462,158,80],[328,462,112,128],[444,462,170,142]]};
 const NAMES={
 hair:['Short textured','Side swept','Tousled','Straight fringe','Wild spikes','Pompadour','Swept back','Bob','Long straight','Long wavy','Ponytail','Side braid','High bun','Curly','Mohawk','Twin braids'],
 eyes:['Bright','Determined','Calm','Fierce','Focused','Wide','Cheerful','Skeptical','Sleepy','Unimpressed','Surprised','Worried','Bold','Sparkle','Squeezed shut','Arcane'],
 mouth:['Neutral','Smile','Laugh','Toothy grin','Smirk','Confident','Shout','Open smile','Frown','Uneasy','Clenched','Surprise','Grimace','Fanged grin','Wry smile','Pout'],
 beard:['Stubble','Short full beard','Squared beard','Bushy beard','Long pointed beard','Braided beard','Chinstrap','Small goatee','Van Dyke','Classic mustache','Handlebar','Walrus','Full sideburns','Short sideburns','Imperial goatee','Rugged beard']};
-const HAIR_DEST=[[45,4,148,130],[45,4,148,123],[43,3,150,126],[45,6,148,119],[38,-3,155,143],[42,3,151,139],[42,3,151,131],[43,6,150,128],[49,6,144,161],[39,4,154,148],[16,-3,181,154],[48,4,145,184],[26,-6,171,161],[38,4,155,133],[32,-6,161,159],[40,15,156,169]];
-const BEARD_WIDTH=[100,100,100,110,110,105,94,90,61,49,49,51,105,100,59,101];
-function dest(slot,i,rect){
- const [, ,sw,sh]=rect;
- if(slot==='hair')return HAIR_DEST[i];
- if(slot==='eyes')return [132,72,43,Math.round(43*sh/sw)];
- if(slot==='mouth'){const w=i===11?10:20;return [158-Math.floor(w/2),108,w,Math.round(w*sh/sw)];}
- const w=BEARD_WIDTH[i],small=[8,9,10,11,14].includes(i),h=Math.round(w*sh/sw*(small?1:.80));
- return [small?158-Math.floor(w/2):184-w,small?104:88,w,h];
-}
+// Illustrated raster portraits are anchored directly in the shared head rig.
+const FACE_DEST={"hair":[[59,3,141,125],[58,1,141,127],[56,1,145,126],[59,10,138,116],[50,-10,147,138],[59,-15,140,145],[51,3,145,127],[50,7,148,119],[57,8,142,151],[43,3,159,161],[33,9,165,117],[48,4,148,164],[48,-21,151,149],[54,1,143,123],[50,-16,148,148],[56,9,141,158]],"eyes":[[141,71,43,26],[138,69,48,26],[139,71,47,21],[137,68,49,26],[138,70,48,24],[140,68,45,30],[139,74,47,17],[139,70,47,26],[139,73,47,16],[138,72,48,18],[139,65,47,34],[138,68,48,26],[138,69,48,28],[139,67,47,30],[139,70,47,21],[139,68,47,28]],"mouth":[[152,107,15,5],[151,106,18,8],[150,105,19,10],[150,105,19,9],[151,106,17,7],[151,106,18,8],[151,103,18,13],[151,104,18,11],[151,107,17,6],[152,107,16,6],[151,106,18,8],[153,106,13,8],[151,106,17,8],[151,105,18,9],[151,106,17,8],[154,107,12,6]],"beard":[[111,83,79,47],[109,82,83,53],[109,82,83,54],[108,82,85,65],[110,82,81,91],[110,82,82,103],[111,82,81,50],[139,97,44,41],[133,96,50,56],[135,98,50,17],[132,95,56,21],[135,97,52,29],[110,82,80,52],[110,82,79,40],[131,93,56,64],[108,82,85,71]]};
+function dest(slot,i){return FACE_DEST[slot][i];}
 const items=FACE_SLOTS.flatMap(slot=>RECTS[slot].map((rect,i)=>Object.freeze({id:slot+'-'+String(i+1).padStart(2,'0'),slot,atlas:slot,name:NAMES[slot][i],rect,dest:dest(slot,i,rect)})));
-items.push(Object.freeze({id:'hair-17',slot:'hair',atlas:'crew',name:'Crew cut',rect:[0,0,64,43],dest:[61,17,131,89]}));
+items.push(Object.freeze({id:'hair-17',slot:'hair',atlas:'crew',name:'Crew cut',rect:[2,2,276,248],dest:[59,6,138,124]}));
 export const FACE_ITEMS=Object.freeze(items);
 const byId=new Map(items.map(x=>[x.id,x]));
 export const faceItem=id=>byId.get(id);

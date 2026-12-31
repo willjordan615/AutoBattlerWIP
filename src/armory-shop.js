@@ -1,6 +1,6 @@
 import {prices,lockedGear} from './crown-catalog.js?v=b3-621';
 import {walletRequest,amount} from './wallet-client.js?v=b3-621';
-import {armoryItem} from './armory-outfit.js?v=hardware-fit-643';
+import {armoryItem} from './armory-outfit.js?v=portrait-fit-644';
 
 export function createShop({$,getProfile,restore,commit,signal}){
  const button=$('equip'),status=$('status'),editor=$('armory-fighter-top');

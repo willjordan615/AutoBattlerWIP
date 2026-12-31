@@ -1,7 +1,7 @@
 import {applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=hardware-fit-643';
+import {FACE_ATLAS_EXT,FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=portrait-fit-644';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){
@@ -19,27 +19,28 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
  const ready=()=>!!assets;
  function prepare(){
   if(!loading)loading=Promise.all(Object.entries(FACE_ATLASES).map(async ([group,size])=>{
-   const im=await load('armory-face-'+group+'.png');if(im.naturalWidth!==size[0]||im.naturalHeight!==size[1])throw Error('Unexpected '+group+' atlas size');return [group,im];
+   const im=await load('armory-face-'+group+'.'+FACE_ATLAS_EXT);if(im.naturalWidth!==size[0]||im.naturalHeight!==size[1])throw Error('Unexpected '+group+' atlas size');return [group,im];
   })).then(entries=>{assets=Object.fromEntries(entries);onReady();return true;}).catch(()=>false);
   return loading;
  }
  function art(item,value){
   if(!assets)return null;
-  const group=item.atlas,key=group+'|'+faceColor(value,item.slot)+'|'+(group==='eyes'?faceColor(value,'hair'):'');
+  // Cache only the selected high-resolution tile, not a full tinted atlas per color.
+  const group=item.atlas,key=item.id+'|'+faceColor(value,item.slot)+'|'+(group==='eyes'?faceColor(value,'hair'):'');
   if(cache.has(key)){const a=cache.get(key);cache.delete(key);cache.set(key,a);return a;}
-  const im=assets[group],c=makeCanvas(im.naturalWidth,im.naturalHeight),g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(im,0,0);const pixels=g.getImageData(0,0,c.width,c.height);tintFacePixels(pixels.data,item.slot,value);g.putImageData(pixels,0,0);
+  const im=assets[group],[x,y,w,h]=item.rect,c=makeCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(im,x,y,w,h,0,0,w,h);const pixels=g.getImageData(0,0,c.width,c.height);tintFacePixels(pixels.data,item.slot,value);g.putImageData(pixels,0,0);
   cache.set(key,c);while(cache.size>limit)cache.delete(cache.keys().next().value);return c;
  }
  function draw(ctx,value,layer='all',hairFit=null){
   const list=faceParts(value,layer);
   if(list.length&&!ready())prepare();
   if(!ready())return false;
-  for(const item of list){const image=art(item,value);if(image){if(item.slot==='hair'&&hairFit){ctx.save();try{applyArmoryClip(ctx,hairFit);ctx.drawImage(image,...item.rect,...item.dest);}finally{ctx.restore();}}else ctx.drawImage(image,...item.rect,...item.dest);}}
+  for(const item of list){const image=art(item,value);if(image){if(item.slot==='hair'&&hairFit){ctx.save();try{applyArmoryClip(ctx,hairFit);ctx.drawImage(image,0,0,image.width,image.height,...item.dest);}finally{ctx.restore();}}else ctx.drawImage(image,0,0,image.width,image.height,...item.dest);}}
   return list.some(item=>item.slot==='eyes');
  }
  function thumbnail(id,value){
-  const item=faceItem(id);if(!item||!ready())return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[x,y,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(art(item,value),x,y,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;
+  const item=faceItem(id);if(!item||!ready())return null;const c=makeCanvas(80,80),g=c.getContext('2d'),[, ,w,h]=item.rect,s=Math.min(70/w,70/h);g.drawImage(art(item,value),0,0,w,h,(80-w*s)/2,(80-h*s)/2,w*s,h*s);return c;
  }
  return {prepare,ready,draw,thumbnail,resourceStats:()=>({source:rasterStats(Object.values(assets||{})),derived:cache.stats()}),trim:level=>trimOldest(cache,level==='pressure'?0:8)};
 }

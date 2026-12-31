@@ -1,19 +1,19 @@
 import {createWeaponSkinRenderer} from './armory-weapon-renderer.js?v=b3-626';
-import {createExpansionGear} from './armory-expansion-renderer.js?v=hardware-fit-643';
+import {createExpansionGear} from './armory-expansion-renderer.js?v=portrait-fit-644';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=hardware-fit-643';
+import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=portrait-fit-644';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {createFaceRenderer} from './armory-face-renderer.js?v=hardware-fit-643';
+import {createFaceRenderer} from './armory-face-renderer.js?v=portrait-fit-644';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=b3-627';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-20-population-rate-6122';
-import {ARMORY} from './armory-data.js?v=hardware-fit-643';
+import {ARMORY} from './armory-data.js?v=portrait-fit-644';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=b3-621';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=b3-621';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=hardware-fit-643';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=hardware-fit-643';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=portrait-fit-644';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=portrait-fit-644';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -27,7 +27,7 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v='+(/^(armory-head-3\.webp|armory-head-3-mask\.png)$/.test(name)?'hardware-fit-643':'2026-12-20-population-rate-6122'),import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v='+(/^(armory-head-3\.webp|armory-head-3-mask\.png)$/.test(name)?'hardware-fit-643':name.startsWith('armory-face-')?'portrait-fit-644':'2026-12-20-population-rate-6122'),import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.

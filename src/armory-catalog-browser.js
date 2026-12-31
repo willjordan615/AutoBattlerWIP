@@ -1,7 +1,7 @@
 import {WEAPON_SKINS} from './armory-weapon-cosmetics.js?v=b3-626';
 // Equipment catalog filtering, pagination and persisted favorites.
-import {FACE_ITEMS} from './armory-face-data.js?v=hardware-fit-643';
-import {ARMORY} from './armory-data.js?v=hardware-fit-643';
+import {FACE_ITEMS} from './armory-face-data.js?v=portrait-fit-644';
+import {ARMORY} from './armory-data.js?v=portrait-fit-644';
 
 export function createArmoryCatalogBrowser({$,getSlot,selected,lifetime,onFailure}){
  const favoriteKey='autobattler.armory.favorites.v1';
