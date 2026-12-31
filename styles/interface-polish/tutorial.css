@@ -72,3 +72,23 @@
  #tutorialBriefing .tutorial-briefing-footer{padding:6px 14px 8px}
  #phaseInfo .tutorial-briefing-button{min-height:28px}
 }
+
+/* B11: compact illustrated cues, with static guidance when motion is disabled. */
+#phaseInfo .tutorial-prompt{flex-wrap:wrap;justify-content:center;gap:4px;min-height:32px}
+.tutorial-diagram,.tutorial-glyph-group{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.tutorial-diagram{flex:none;max-width:100%}
+.tutorial-glyph{display:inline-block;width:19px;height:19px;background:var(--ui-gold);mask:var(--glyph) center/contain no-repeat}
+.tutorial-glyph[data-glyph-kind=attack]{background:#f6ad79}
+.tutorial-glyph[data-glyph-kind=passive]{background:#9bd69b}
+.tutorial-glyph[data-glyph-kind=utility]{background:#9dcde8}
+.tutorial-percent{font-weight:700;color:var(--ui-text);font-size:10px}
+.tutorial-arrow{color:var(--ui-gold);font-size:14px}
+.tutorial-cue-label{font-size:11px;flex:1 1 90px;text-align:center}
+#phaseInfo .tutorial-briefing-button{min-width:36px;font-size:17px;line-height:1}
+#layout [data-tutorial-guide=true]{outline:2px solid #f6cb78;outline-offset:-2px;box-shadow:inset 0 0 0 1px #fff1b3,0 0 5px #f6cb7877}
+#layout[data-tutorial-motion=normal] [data-tutorial-guide=true]{animation:tutorial-guide 1.2s ease-in-out 3}
+@keyframes tutorial-guide{50%{outline-color:#fff4d2;box-shadow:inset 0 0 0 2px #ffe5a2,0 0 8px #f6cb78}}
+@media(prefers-reduced-motion:reduce){#layout[data-tutorial-motion=normal] [data-tutorial-guide=true]{animation:none}}
+.tutorial-recap details{font-size:12px;margin-top:4px}
+.tutorial-recap summary{color:var(--ui-gold);cursor:pointer}
+@media(max-width:360px){.tutorial-glyph{width:16px;height:16px}.tutorial-glyph-group{gap:2px}}

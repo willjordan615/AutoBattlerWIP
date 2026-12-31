@@ -150,6 +150,9 @@ try{
   await trainingPhase('draft');
   assert.match(await tutorialPage.locator('#phaseTitle').textContent(),new RegExp('Training '+round+'/4'));
   const briefing=tutorialPage.locator('#tutorialBriefing[open]');
+  assert.equal(await briefing.count(),0,'briefing is optional');
+  assert.ok(await tutorialPage.locator('.tutorial-diagram .tutorial-glyph').count()>0);
+  await tutorialPage.locator('.tutorial-briefing-button').click();
   await briefing.waitFor();
   assert.equal(await briefing.locator('[aria-current=step]').textContent(),String(round));
   assert.equal(await briefing.locator('.tutorial-briefing-body section').count(),3);
@@ -173,8 +176,15 @@ try{
   await briefing.waitFor();
   await tutorialPage.locator('#tutorialBriefingContinue').click();
 
+  if(round>=3){
+   const scout=tutorialPage.locator('#squad .draft-squad-more[data-tutorial-guide=true]');
+   await scout.click();
+   await tutorialPage.locator('#draftInfoDialog form button').click();
+   assert.ok(await tutorialPage.locator('#choices .draft-card[data-tutorial-guide=true]').count()>0);
+  }
   const card=round===2?tutorialPage.locator('#choices .draft-card[data-kind=unit]:not(:disabled)').first():tutorialPage.locator('#choices .draft-card:not(:disabled)').first();
   await card.click();
+  assert.equal(await tutorialPage.locator('#advance').getAttribute('data-tutorial-guide'),'true');
   await tutorialPage.screenshot({path:'qa-artifacts/training-draft-'+round+'.png'});
   await tutorialPage.locator('#advance').click();
   await trainingPhase('fight');
