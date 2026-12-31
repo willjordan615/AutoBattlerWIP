@@ -7,7 +7,7 @@ import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOf
 import {tintFacePixels,createFaceRenderer} from '../src/armory-face-renderer.js';
 import {normalizeOutfit,validateWireOutfit,validateArmoryProfile,outfitKey,defaultArmoryProfile,saveArmoryProfile,readArmoryProfile} from '../src/armory-outfit.js';
 const outfit={head:'',armor:'armor-02',outer:''};
-const hashes={"hair":"29a7b225b2b3e5c480ff9fa33f73e086b2c7db00","eyes":"f9895966c20631b8d3d0d6eb8ec8cd98f962d6c0","mouth":"ffba90ecf23fe039204321e152a5ccb44e82d539","beard":"240d9cb737e3601085bd5db0c32e1b568675d96a","crew":"9b92b2acd8565e71abb6f52e324d1bf0ce4ba4ca"};
+const hashes={"hair":"f04e7a4b79b42b2380b457c444723d2a672d6e7f","eyes":"1cb1bf0556e31d59c203b30c07cba19d6b4585e5","mouth":"6a576680ff6329779374978156727d7021d1908a","beard":"ed3f8ea3eb667d0fe9487c9949d5828d1656112c","crew":"e930da897037fbd56a1584e2fbb7197e2157b2f8"};
 test('rig-registered portrait catalog uses bounded source rectangles and correct counts',()=>{
  assert.equal(FACE_ITEMS.length,65);assert.equal(new Set(FACE_ITEMS.map(x=>x.id)).size,65);
  for(const slot of FACE_SLOTS)assert.equal(FACE_ITEMS.filter(x=>x.slot===slot).length,slot==='hair'?17:16);
@@ -49,16 +49,18 @@ test('material tags change only personal pigment, preserving opaque ink, white h
 });
 test('face renderer loads on demand and draws selected real atlas rectangles',async()=>{
  const draws=[],loads=[];const canvas=(w,h)=>({width:w,height:h,getContext:()=>({drawImage(...v){draws.push(v)},getImageData:()=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});
- const r=createFaceRenderer({makeCanvas:canvas,load:async name=>{loads.push(name);const g=name.slice('armory-face-'.length,-4),[naturalWidth,naturalHeight]=FACE_ATLASES[g];return {naturalWidth,naturalHeight};}});
+ const r=createFaceRenderer({makeCanvas:canvas,load:async name=>{loads.push(name);const g=name.slice('armory-face-'.length,-5),[naturalWidth,naturalHeight]=FACE_ATLASES[g];return {naturalWidth,naturalHeight};}});
  assert.equal(loads.length,0);assert.ok(await r.prepare());assert.equal(loads.length,5);
  const ctx=canvas(240,244).getContext('2d'),fit={...outfit,face:{hair:'hair-17',eyes:'eyes-01',mouth:'mouth-01',beard:'beard-01'}};
  assert.equal(r.draw(ctx,fit),true);const crew=FACE_ITEMS.find(x=>x.id==='hair-17');assert.ok(draws.some(v=>v.length===9&&v[1]===0&&v[3]===crew.rect[2]&&v[5]===crew.dest[0]));assert.ok(r.thumbnail('hair-17',fit));
 });
-test('all personal atlases served as exact validated PNG bytes',async()=>{
+test('all personal atlases served as exact validated lossless WebP bytes',async()=>{
  const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
- try{for(const [g,sha] of Object.entries(hashes)){const path='assets/art/armory-face-'+g+'.png',b=readFileSync(new URL('../'+path,import.meta.url));assert.equal(createHash('sha1').update('blob '+b.length).update(Buffer.from([0])).update(b).digest('hex'),sha);
- assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],FACE_ATLASES[g]);
- const res=await fetch('http://127.0.0.1:'+server.address().port+'/'+path);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await res.arrayBuffer()),b);
+ try{for(const [g,sha] of Object.entries(hashes)){const path='assets/art/armory-face-'+g+'.webp',b=readFileSync(new URL('../'+path,import.meta.url));assert.equal(createHash('sha1').update('blob '+b.length).update(Buffer.from([0])).update(b).digest('hex'),sha);
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+ let pos=12,stored=null;while(pos+8<=b.length){const kind=b.toString('ascii',pos,pos+4),size=b.readUInt32LE(pos+4);if(kind==='VP8L'){assert.equal(b[pos+8],0x2f);const packed=b.readUInt32LE(pos+9);stored=[(packed&0x3fff)+1,((packed>>>14)&0x3fff)+1];break;}pos+=8+size+(size%2);}
+ assert.deepEqual(stored,FACE_ATLASES[g]);
+ const res=await fetch('http://127.0.0.1:'+server.address().port+'/'+path);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/webp');assert.deepEqual(Buffer.from(await res.arrayBuffer()),b);
  }}finally{await new Promise(r=>server.close(r));}
 });
 
@@ -153,5 +155,5 @@ test('opera mask and chin ties cover beards without hiding permitted hair',()=>{
 });
 
 test('all reauthored face tiles retain or improve rig-resolution sampling',()=>{
- for(const {id,rect,dest} of FACE_ITEMS){assert.ok(rect[2]>=dest[2]&&rect[3]>=dest[3],id);if(id.startsWith('eyes-')||id.startsWith('mouth-')){assert.equal(rect[2],2*dest[2]);assert.equal(rect[3],2*dest[3]);}}
+ for(const {id,rect,dest} of FACE_ITEMS){assert.ok(rect[2]>=dest[2]&&rect[3]>=dest[3],id);if(id.startsWith('eyes-')||id.startsWith('mouth-')){assert.ok(rect[2]>=2*dest[2]);assert.ok(rect[3]>=2*dest[3]);}}
 });

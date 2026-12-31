@@ -1,7 +1,7 @@
 import {applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=portrait-fit-644';
+import {FACE_ATLAS_EXT,FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=portrait-fit-644';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){
@@ -19,7 +19,7 @@ export function createFaceRenderer({makeCanvas,load,onReady=()=>{},limit=32}){
  const ready=()=>!!assets;
  function prepare(){
   if(!loading)loading=Promise.all(Object.entries(FACE_ATLASES).map(async ([group,size])=>{
-   const im=await load('armory-face-'+group+'.png');if(im.naturalWidth!==size[0]||im.naturalHeight!==size[1])throw Error('Unexpected '+group+' atlas size');return [group,im];
+   const im=await load('armory-face-'+group+'.'+FACE_ATLAS_EXT);if(im.naturalWidth!==size[0]||im.naturalHeight!==size[1])throw Error('Unexpected '+group+' atlas size');return [group,im];
   })).then(entries=>{assets=Object.fromEntries(entries);onReady();return true;}).catch(()=>false);
   return loading;
  }
