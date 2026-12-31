@@ -184,3 +184,14 @@ test('both animated sleeves cover their corresponding base arms before the hands
   }
  }
 });
+
+test('iron nose guard uses its fitted full-mask geometry without removing the intentional face guard',()=>{
+ const id='head-64',dest=[56,6,136,134];
+ assert.deepEqual(ARMORY.items.find(x=>x.id===id).dest,dest);
+ assert.deepEqual(HEADWEAR_OCCLUSION[id],{});
+ for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+  const list=armoryDrawList({head:id,armor:'armor-02',face:{eyes:'eyes-01',beard:'beard-16'}},sampleArmoryClip(role+pose,.6));
+  const gear=list.filter(p=>p.id===id),face=list.findIndex(p=>p.kind==='face'&&p.layer==='under');
+  assert.equal(gear.length,1);assert.deepEqual(gear[0].dest,dest);assert.ok(face<list.indexOf(gear[0]));assert.ok(!(gear[0].exclude||[]).length);
+ }
+});
