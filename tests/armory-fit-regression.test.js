@@ -117,9 +117,9 @@ test('headwear eye-fit defaults remain registered across chassis, facial layers 
   "head-41":[31,-23,183,183],
   "head-42":[46,1,155,154],
   "head-44":[34,-3,179,136],
-  "head-46":[52,-14,146,152],
+  "head-46":[49,-18,151,149],
   "head-48":[48,1,147,147],
-  "head-49":[43,-2,158,129],
+  "head-49":[43,-6,158,129],
   "head-50":[44,2,159,129],
   "head-52":[44,-15,160,151],
   "head-53":[40,-5,167,143],
@@ -130,9 +130,9 @@ test('headwear eye-fit defaults remain registered across chassis, facial layers 
   "head-59":[50,-32,146,150],
   "head-60":[39,3,167,138],
   "head-61":[38,-16,169,149],
-  "head-62":[50,-18,145,143],
+  "head-62":[48,-23,149,143],
   "head-63":[35,-5,173,134],
-  "head-65":[39,0,165,133]
+  "head-65":[39,-4,165,133]
  };
  for(const [head,dest] of Object.entries(fitted)){
   const item=ARMORY.items.find(x=>x.id===head);assert.deepEqual(item.dest,dest);
@@ -147,5 +147,15 @@ test('headwear eye-fit defaults remain registered across chassis, facial layers 
    if(skull.headFit)assert.deepEqual(skull.headFit.dest,dest);
    if(face.hairFit)assert.deepEqual(face.hairFit.dest,dest);
   }
+ }
+});
+
+// Visual audit: each traced return has exactly one complementary foreground.
+test("re-audited far brim and cloth returns render below the skull in all bodies and poses",()=>{
+ const ids=["head-12","head-13","head-30","head-32","head-39","head-40","head-44","head-46","head-49","head-50","head-53","head-55","head-58","head-59","head-62","head-63","head-65","head-35","head-21"];
+ for(const head of ids)for(const bodyMod of ["default","withered","skeletal","furry","spectral","construct"])for(const role of ["bruiser","rogue","ranged"])for(const pose of ["Idle","Walk","Windup","Attack","Recovery"]){
+  const list=armoryDrawList({head,bodyMod,armor:"armor-02",face:{hair:"hair-01",beard:"beard-04",eyes:"eyes-01"}},sampleArmoryClip(role+pose,.6));
+  const rear=list.findIndex(p=>p.id===head&&p.segment==="headRear"),skull=list.findIndex(p=>p.partId==="head-3q"),front=list.findIndex(p=>p.id===head&&p.segment==="headFront");
+  assert.ok(rear>=0&&rear<skull&&skull<front,head);assert.deepEqual(list[rear].clip,HEADWEAR_OCCLUSION[head].rear);assert.deepEqual(list[rear].dest,list[front].dest);assert.deepEqual(list[front].exclude,[...(HEADWEAR_OCCLUSION[head].rear||[]),...(HEADWEAR_OCCLUSION[head].mid||[]),...(HEADWEAR_OCCLUSION[head].omit||[])]);
  }
 });
