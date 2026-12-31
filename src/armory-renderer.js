@@ -1,19 +1,19 @@
 import {createWeaponSkinRenderer} from './armory-weapon-renderer.js?v=b3-626';
-import {createExpansionGear} from './armory-expansion-renderer.js?v=headwear-fit-642';
+import {createExpansionGear} from './armory-expansion-renderer.js?v=hardware-fit-643';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=headwear-fit-642';
+import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=hardware-fit-643';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {createFaceRenderer} from './armory-face-renderer.js?v=headwear-fit-642';
+import {createFaceRenderer} from './armory-face-renderer.js?v=hardware-fit-643';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=b3-627';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-20-population-rate-6122';
-import {ARMORY} from './armory-data.js?v=headwear-fit-642';
+import {ARMORY} from './armory-data.js?v=hardware-fit-643';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=b3-621';
 import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=b3-621';
-import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=headwear-fit-642';
-export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=headwear-fit-642';
+import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=hardware-fit-643';
+export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=hardware-fit-643';
 // Match the original miniature atlas nominal height (76px * 1.27).
 export const ARMORY_BATTLE_SCALE=76*1.27/225;
 const teamHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():'#64b3ff';
@@ -27,46 +27,47 @@ export function tintPixels(data,mask,hex){
 }
 const loadImage=name=>new Promise((resolve,reject)=>{
  const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load '+name));
- im.src=new URL('../assets/art/'+name+'?v=2026-12-20-population-rate-6122',import.meta.url).href;
+ im.src=new URL('../assets/art/'+name+'?v='+(/^(armory-head-3\.webp|armory-head-3-mask\.png)$/.test(name)?'hardware-fit-643':'2026-12-20-population-rate-6122'),import.meta.url).href;
 });
 const defaultCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Local occlusion cuts, preserving original raster artwork and rig geometry.
 // Hair-only brim clips keep the beard independent; the lower polygon edge
 // extends beyond the headwear so visible side hair is not cut at the atlas box.
 export const HEADWEAR_OCCLUSION=Object.freeze({
+ // Retain far-side returns behind the skull, including former omitted regions.
  // Cut complete far-side returns along the actual opening; avoid the narrow
  // triangular remnants left by partial cuts. Preserve real forehead rims.
  // Owner-approved exception: knight far cheek lies over skull, under beard.
  'head-01':{head:[[.30,.18],[1,.18],[1,1],[.28,1],[.28,.78],[.30,.60],[.34,.42]],mid:[[[.83,.61],[1,.57],[1,1],[.78,1],[.81,.82]]]},
- 'head-02':{omit:[[[.79,.35],[1,.34],[1,.83],[.68,.83],[.72,.74],[.76,.61],[.79,.49]]]},
- 'head-03':{head:[[-1,.92],[0,.83],[.52,.67],[1,.53],[2,.53],[2,2],[-1,2]],hair:[[-1,.92],[0,.83],[.52,.67],[1,.53],[2,.53],[2,2],[-1,2]],omit:[[[.76,.65],[1,.57],[1,1],[.69,1],[.71,.81]]]},
- // Keep the gold band; remove its two low blue underside returns.
- 'head-04':{omit:[[[0,.80],[.22,.69],[.34,.77],[.34,1],[0,1]],[[.77,.66],[1,.62],[1,1],[.67,1],[.70,.82]]]},
+ 'head-02':{"rear":[[[0.79,0.35],[1,0.34],[1,0.83],[0.68,0.83],[0.72,0.74],[0.76,0.61],[0.79,0.49]]]},
+ 'head-03':{"head":[[-1,0.92],[0,0.83],[0.52,0.67],[1,0.53],[2,0.53],[2,2],[-1,2]],"hair":[[-1,0.92],[0,0.83],[0.52,0.67],[1,0.53],[2,0.53],[2,2],[-1,2]],"rear":[[[0.76,0.65],[1,0.57],[1,1],[0.69,1],[0.71,0.81]]]},
+ // Keep the gold band; retain its two underside returns behind the skull.
+ 'head-04':{"rear":[[[0,0.8],[0.22,0.69],[0.34,0.77],[0.34,1],[0,1]],[[0.77,0.66],[1,0.62],[1,1],[0.67,1],[0.7,0.82]]]},
  'head-05':{},
- 'head-06':{omit:[[[.80,.55],[1,.49],[1,1],[.73,1],[.76,.77]]]},
+ 'head-06':{"rear":[[[0.8,0.55],[1,0.49],[1,1],[0.73,1],[0.76,0.77]]]},
  'head-07':{},
- 'head-08':{head:[[.35,.11],[.55,.07],[.82,.10],[1,.20],[1,1],[0,1],[0,.61],[.24,.48],[.23,.32],[.26,.17]],omit:[[[.87,.32],[1,.30],[1,.48],[.84,.48]]]},
- 'head-09':{hair:[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.57],[1,0.55],[2,0.55],[2,2],[-1,2]]},
+ 'head-08':{"head":[[0.35,0.11],[0.55,0.07],[0.82,0.1],[1,0.2],[1,1],[0,1],[0,0.61],[0.24,0.48],[0.23,0.32],[0.26,0.17]],"rear":[[[0.87,0.32],[1,0.3],[1,0.48],[0.84,0.48]]]},
+ 'head-09':{"hair":[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.57],[1,0.55],[2,0.55],[2,2],[-1,2]],"rear":[[[0.72,0.54],[0.84,0.54],[0.95,0.55],[1,0.59],[1,1],[0.71,1]]]},
  'head-10':{rear:[[[.77,.49],[1,.45],[1,1],[.62,1],[.65,.81],[.72,.67]]]},
  'head-11':{rear:[[[.72,.60],[1,.59],[1,1],[.58,1],[.61,.82],[.67,.69]]]},
  'head-12':{"rear":[[[0.7,0.45],[0.87,0.44],[0.99,0.47],[1,0.52],[1,1],[0.7,1]]]},
  'head-13':{"rear":[[[0.7,0.4],[0.87,0.38],[1,0.4],[1,1],[0.71,1]]]},
  'head-14':{rear:[[[.78,.32],[1,.32],[1,1],[.62,1],[.66,.80],[.72,.58]]]},
  'head-15':{head:[[-1,.94],[0,.85],[.50,.62],[1,.45],[2,.45],[2,2],[-1,2]],hair:[[-1,.94],[0,.85],[.50,.62],[1,.45],[2,.45],[2,2],[-1,2]],rear:[[[.78,.50],[1,.44],[1,.80],[.72,.80]]]},
- 'head-16':{omit:[[[.80,.34],[1,.30],[1,.68],[.71,.68],[.75,.59],[.78,.47]]]},
+ 'head-16':{"rear":[[[0.8,0.34],[1,0.3],[1,0.68],[0.71,0.68],[0.75,0.59],[0.78,0.47]]]},
  // New front-only overlays inspected at zero nudges; open brims have rear cuts.
- 'head-17':{},'head-18':{hair:[[-1,.78],[0,.76],[.30,.62],[.52,.53],[1,.56],[2,.56],[2,2],[-1,2]]},'head-19':{},'head-20':{},'head-22':{},'head-23':{},'head-24':{},'head-25':{},'head-26':{hair:[[-1,0.94],[0,0.9],[0.28,0.72],[0.65,0.53],[1,0.55],[2,0.55],[2,2],[-1,2]]},
+ 'head-17':{},'head-18':{"hair":[[-1,0.78],[0,0.76],[0.3,0.62],[0.52,0.53],[1,0.56],[2,0.56],[2,2],[-1,2]],"rear":[[[0.73,0.59],[0.87,0.58],[1,0.61],[1,1],[0.71,1]]]},'head-19':{"rear":[[[0.73,0.56],[0.85,0.57],[1,0.62],[1,1],[0.7,1]]]},'head-20':{"rear":[[[0.77,0.57],[0.88,0.5],[0.95,0.48],[1,0.56],[1,1],[0.73,1]]]},'head-22':{"rear":[[[0.77,0.58],[0.89,0.59],[1,0.62],[1,1],[0.7,1]]]},'head-23':{},'head-24':{},'head-25':{"rear":[[[0.73,0.53],[0.88,0.51],[1,0.52],[1,1],[0.68,1]]]},'head-26':{"hair":[[-1,0.94],[0,0.9],[0.28,0.72],[0.65,0.53],[1,0.55],[2,0.55],[2,2],[-1,2]],"rear":[[[0.66,0.53],[0.74,0.53],[0.8,0.59],[0.79,0.73],[0.67,0.76]]]},
  // New open brims pass behind the face; the upper brim stays in front.
  'head-21':{"hair":[[-1,0.94],[0,0.9],[0.32,0.84],[0.65,0.62],[1,0.47],[2,0.47],[2,2],[-1,2]],"rear":[[[0.78,0.56],[0.85,0.5],[0.94,0.48],[1,0.49],[1,1],[0.68,1]]]},
  'head-27':{rear:[[[.79,.55],[1,.49],[1,1],[.71,1],[.79,.77],[.81,.65]]]},
  'head-28':{head:[[.38,.09],[1,.09],[1,1],[.18,1],[.18,.72],[.24,.60],[.25,.45],[.30,.24]]},
- 'head-29':{},'head-31':{},'head-34':{},'head-35':{"rear":[[[0.85,0.74],[1,0.73],[1,1],[0.79,1]]]},'head-36':{},'head-37':{},'head-38':{},'head-40':{"hair":[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.6],[1,0.51],[2,0.51],[2,2],[-1,2]],"rear":[[[0.72,0.52],[0.88,0.52],[1,0.52],[1,1],[0.68,1]]]},'head-41':{},'head-42':{},'head-43':{},
+ 'head-29':{},'head-31':{},'head-34':{"rear":[[[0.79,0.57],[0.88,0.52],[1,0.52],[1,1],[0.73,1]]]},'head-35':{"rear":[[[0.85,0.74],[1,0.73],[1,1],[0.79,1]]]},'head-36':{},'head-37':{},'head-38':{"rear":[[[0.74,0.52],[0.85,0.51],[0.95,0.54],[1,0.58],[1,1],[0.68,1]]]},'head-40':{"hair":[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.6],[1,0.51],[2,0.51],[2,2],[-1,2]],"rear":[[[0.72,0.52],[0.88,0.52],[1,0.52],[1,1],[0.68,1]]]},'head-41':{},'head-42':{},'head-43':{},
  'head-30':{"hair":[[-1,0.94],[0,0.9],[0.3,0.8],[0.65,0.61],[1,0.45],[2,0.45],[2,2],[-1,2]],"rear":[[[0.72,0.56],[0.84,0.46],[0.97,0.44],[1,0.45],[1,1],[0.7,1]]]},
  'head-32':{"hair":[[-1,0.94],[0,0.9],[0.3,0.78],[0.65,0.58],[1,0.45],[2,0.45],[2,2],[-1,2]],"rear":[[[0.73,0.5],[0.88,0.46],[1,0.45],[1,1],[0.68,1]]]},
  'head-33':{rear:[[[.80,.52],[1,.47],[1,1],[.72,1],[.78,.78]]]},
  'head-39':{"hair":[[-1,0.94],[0,0.9],[0.3,0.83],[0.65,0.62],[1,0.53],[2,0.53],[2,2],[-1,2]],"rear":[[[0.73,0.54],[0.89,0.52],[1,0.5],[1,1],[0.71,1]]]},
- 'head-44':{"hair":[[-1,0.94],[0,0.9],[0.3,0.81],[0.65,0.6],[1,0.43],[2,0.43],[2,2],[-1,2]],"rear":[[[0.63,0.5],[0.75,0.43],[0.86,0.39],[0.95,0.39],[1,0.42],[1,1],[0.63,1]]]},'head-45':{},'head-46':{"hair":[[-1,0.94],[0,0.9],[0.3,0.88],[0.65,0.68],[1,0.53],[2,0.53],[2,2],[-1,2]],"rear":[[[0.69,0.62],[0.85,0.62],[0.96,0.64],[1,0.65],[1,1],[0.68,1]]]},'head-47':{},'head-48':{},'head-49':{"hair":[[-1,0.87],[0,0.82],[0.5,0.67],[1,0.6],[2,0.6],[2,2],[-1,2]],"head":[[-1,0.87],[0,0.82],[0.5,0.67],[1,0.6],[2,0.6],[2,2],[-1,2]],"rear":[[[0.64,0.66],[0.79,0.62],[0.93,0.6],[1,0.63],[1,1],[0.65,1]]]},'head-50':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.58],[1,0.5],[2,0.5],[2,2],[-1,2]],"rear":[[[0.72,0.52],[0.86,0.5],[1,0.51],[1,1],[0.69,1]]]},'head-51':{},'head-52':{},'head-53':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.56],[1,0.46],[2,0.46],[2,2],[-1,2]],"rear":[[[0.72,0.49],[0.86,0.44],[1,0.45],[1,1],[0.71,1]]]},'head-54':{},'head-55':{"hair":[[-1,0.94],[0,0.9],[0.3,0.79],[0.65,0.59],[1,0.44],[2,0.44],[2,2],[-1,2]],"rear":[[[0.66,0.43],[0.78,0.4],[0.9,0.4],[1,0.43],[1,1],[0.62,1]]]},'head-56':{omit:[[[.97,.58],[1,.58],[1,.70],[.97,.70]]]},'head-57':{hair:[[-1,0.94],[0,0.9],[0.3,0.7],[0.65,0.58],[1,0.51],[2,0.51],[2,2],[-1,2]],omit:[[[0,.42],[.025,.42],[.025,.50],[0,.50]]]},'head-58':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.61],[1,0.54],[2,0.54],[2,2],[-1,2]],"rear":[[[0.67,0.56],[0.82,0.53],[0.96,0.53],[1,0.56],[1,1],[0.64,1]]]},'head-59':{"rear":[[[0.7,0.7],[0.86,0.67],[1,0.68],[1,1],[0.68,1]]]},'head-60':{hair:[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.56],[1,0.39],[2,0.39],[2,2],[-1,2]]},'head-61':{},'head-62':{"hair":[[-1,0.87],[0,0.81],[0.5,0.61],[1,0.58],[2,0.58],[2,2],[-1,2]],"head":[[-1,0.87],[0,0.81],[0.5,0.61],[1,0.58],[2,0.58],[2,2],[-1,2]],"rear":[[[0.73,0.6],[0.88,0.62],[1,0.66],[1,1],[0.7,1]]]},'head-63':{"hair":[[-1,0.94],[0,0.9],[0.3,0.75],[0.65,0.59],[1,0.57],[2,0.57],[2,2],[-1,2]],"rear":[[[0.7,0.54],[0.87,0.53],[1,0.55],[1,1],[0.69,1]]]},'head-64':{},'head-65':{"hair":[[-1,0.79],[0,0.74],[0.5,0.58],[1,0.58],[2,0.58],[2,2],[-1,2]],"rear":[[[0.7,0.61],[0.87,0.58],[1,0.59],[1,1],[0.69,1]]]},
- 'outer-01':{head:[[.50,.035],[1.25,.035],[1.25,1.20],[-.2,1.20],[-.2,.60],[.20,.49],[.20,.38],[.20,.32],[.23,.22],[.34,.12]],omit:[[[.81,.30],[1,.29],[1,.65],[.73,.65],[.75,.53],[.79,.40]]]},
+ 'head-44':{"hair":[[-1,0.94],[0,0.9],[0.3,0.81],[0.65,0.6],[1,0.43],[2,0.43],[2,2],[-1,2]],"rear":[[[0.63,0.5],[0.75,0.43],[0.86,0.39],[0.95,0.39],[1,0.42],[1,1],[0.63,1]]]},'head-45':{},'head-46':{"hair":[[-1,0.94],[0,0.9],[0.3,0.88],[0.65,0.68],[1,0.53],[2,0.53],[2,2],[-1,2]],"rear":[[[0.69,0.62],[0.85,0.62],[0.96,0.64],[1,0.65],[1,1],[0.68,1]]]},'head-47':{},'head-48':{},'head-49':{"hair":[[-1,0.87],[0,0.82],[0.5,0.67],[1,0.6],[2,0.6],[2,2],[-1,2]],"head":[[-1,0.87],[0,0.82],[0.5,0.67],[1,0.6],[2,0.6],[2,2],[-1,2]],"rear":[[[0.64,0.66],[0.79,0.62],[0.93,0.6],[1,0.63],[1,1],[0.65,1]]]},'head-50':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.58],[1,0.5],[2,0.5],[2,2],[-1,2]],"rear":[[[0.72,0.52],[0.86,0.5],[1,0.51],[1,1],[0.69,1]]]},'head-51':{},'head-52':{"rear":[[[0.75,0.55],[0.88,0.52],[1,0.55],[1,1],[0.71,1]]]},'head-53':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.56],[1,0.46],[2,0.46],[2,2],[-1,2]],"rear":[[[0.72,0.49],[0.86,0.44],[1,0.45],[1,1],[0.71,1]]]},'head-54':{},'head-55':{"hair":[[-1,0.94],[0,0.9],[0.3,0.79],[0.65,0.59],[1,0.44],[2,0.44],[2,2],[-1,2]],"rear":[[[0.66,0.43],[0.78,0.4],[0.9,0.4],[1,0.43],[1,1],[0.62,1]]]},'head-56':{omit:[[[.97,.58],[1,.58],[1,.70],[.97,.70]]]},'head-57':{hair:[[-1,0.94],[0,0.9],[0.3,0.7],[0.65,0.58],[1,0.51],[2,0.51],[2,2],[-1,2]],omit:[[[0,.42],[.025,.42],[.025,.50],[0,.50]]]},'head-58':{"hair":[[-1,0.94],[0,0.9],[0.3,0.76],[0.65,0.61],[1,0.54],[2,0.54],[2,2],[-1,2]],"rear":[[[0.67,0.56],[0.82,0.53],[0.96,0.53],[1,0.56],[1,1],[0.64,1]]]},'head-59':{"rear":[[[0.7,0.7],[0.86,0.67],[1,0.68],[1,1],[0.68,1]]]},'head-60':{hair:[[-1,0.94],[0,0.9],[0.3,0.77],[0.65,0.56],[1,0.39],[2,0.39],[2,2],[-1,2]]},'head-61':{"rear":[[[0.69,0.62],[0.79,0.56],[0.86,0.55],[1,0.58],[1,1],[0.67,1]]]},'head-62':{"hair":[[-1,0.87],[0,0.81],[0.5,0.61],[1,0.58],[2,0.58],[2,2],[-1,2]],"head":[[-1,0.87],[0,0.81],[0.5,0.61],[1,0.58],[2,0.58],[2,2],[-1,2]],"rear":[[[0.73,0.6],[0.88,0.62],[1,0.66],[1,1],[0.7,1]]]},'head-63':{"hair":[[-1,0.94],[0,0.9],[0.3,0.75],[0.65,0.59],[1,0.57],[2,0.57],[2,2],[-1,2]],"rear":[[[0.7,0.54],[0.87,0.53],[1,0.55],[1,1],[0.69,1]]]},'head-64':{},'head-65':{"hair":[[-1,0.79],[0,0.74],[0.5,0.58],[1,0.58],[2,0.58],[2,2],[-1,2]],"rear":[[[0.7,0.61],[0.87,0.58],[1,0.59],[1,1],[0.69,1]]]},
+ 'outer-01':{"head":[[0.5,0.035],[1.25,0.035],[1.25,1.2],[-0.2,1.2],[-0.2,0.6],[0.2,0.49],[0.2,0.38],[0.2,0.32],[0.23,0.22],[0.34,0.12]],"rear":[[[0.81,0.3],[1,0.29],[1,0.65],[0.73,0.65],[0.75,0.53],[0.79,0.4]]]},
  'outer-02':{head:[[.50,.035],[1.25,.035],[1.25,1.20],[-.2,1.20],[-.2,.60],[.20,.49],[.20,.38],[.20,.32],[.23,.22],[.34,.12]]}
 });
 export function armoryDrawList(value,pose='idle'){
@@ -95,10 +96,12 @@ export function armoryDrawList(value,pose='idle'){
  part('torso',ARMORY.base.slots.torso.dest);if(!p.front)part(q.near.arm,q.near.armDest,'near');
  const sleeves=ARMOR_SLEEVES[outfit.armor];
  item(outfit.armor,sleeves?{exclude:sleeves,segment:'torso'}:{});
- if(sleeves)for(const [i,side] of ['near','far'].entries())item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});
+ const sleeve=(side,i)=>{if(sleeves)item(outfit.armor,{clip:[sleeves[i]],segment:side+'Sleeve',pivot:ARMORY.base.slots[side+'Arm'].pivot,angle:p[side],...(p[side+'Reach']?{reach:p[side+'Reach']}:{} )});};
+ // A foreground arm must be drawn before its own sleeve, not over it.
+ if(!p.front)sleeve('near',0);sleeve('far',1);
  const combined=armoryItem(outfit.outer)?.occupies.includes('head');
  if(!combined)item(outfit.outer,tails?{exclude:tails,segment:'front'}:{});
- if(p.front)part(q.near.arm,q.near.armDest,'near');if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
+ if(p.front){part(q.near.arm,q.near.armDest,'near');sleeve('near',0);}if(!p.freeFarHand)part(q.far.hand,q.far.handDest,'far');if(!p.front)part(q.near.hand,q.near.handDest,'near');const headStart=result.length;result.push(...bodyAttachments(mod,'headBack',occupied));
  const coverId=combined?outfit.outer:outfit.head,fit=HEADWEAR_OCCLUSION[coverId];
  if(fit?.rear?.length)item(coverId,{clip:fit.rear,segment:'headRear'});
  part('head-3q',ARMORY.base.slots.head.dest);

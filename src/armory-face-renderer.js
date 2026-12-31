@@ -1,7 +1,7 @@
 import {applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=headwear-fit-642';
+import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=hardware-fit-643';
 // Explicit material tags: blue-shifted neutral hair, cool iris, warm mouth. Preserve ink, teeth, white highlights and alpha.
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function tintFacePixels(data,group,value){

@@ -1,7 +1,7 @@
 // round finale for the persistent game controller.
 import {radiusOf} from '../simulation.js?v=engine-360-r16';
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
-import {highFiveHandPoint} from '../standee-renderer.js?v=headwear-fit-642';
+import {highFiveHandPoint} from '../standee-renderer.js?v=hardware-fit-643';
 import {drawCombatEffects,drawMovementEffects} from '../browser/effects-renderer.js?v=b3-621';
 import {drawParticles2D} from '../browser/vfx-particles.js?v=b3-621';
 import {replayViewportCamera,replayFrame,pairGroupCelebrations} from '../browser/victory-replay.js?v=2026-12-20-population-rate-6122';

@@ -1,5 +1,5 @@
 // Cropped original miniature illustrations; no replacement/vector weapons.
-import {armoryRangedWeapon} from './armory-outfit.js?v=headwear-fit-642';
+import {armoryRangedWeapon} from './armory-outfit.js?v=hardware-fit-643';
 import {armoryGrip,normalizeArmoryPose,armoryUpperPoint} from './character-motion.js?v=b3-621';
 export const PROP_ATLAS='miniature-frames.webp',PROP_MASK='miniature-fabric.png';
 // Source coordinates are local to a 72 x 80 original pose cell. Polygon clips
