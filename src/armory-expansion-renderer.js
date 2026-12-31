@@ -1,7 +1,7 @@
 // Optional apparel pages: untinted source is loaded by slot; only cropped pieces
 // selected by the Armory or combat are tinted. The original team atlases stay fixed.
 import {RasterCache,rasterStats} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
-import {EXPANSION_ITEMS} from './armory-expansion-data.js?v=b3-621';
+import {EXPANSION_ITEMS} from './armory-expansion-data.js?v=b3-fit-639';
 const size=384;
 const groups=[...new Map(EXPANSION_ITEMS.map(e=>[e.slot+':'+e.page,[e.slot,e.page]])).values()];
 const keyFor=(slot,page)=>slot+':'+page;
