@@ -23,7 +23,7 @@ export function mountArmorySceneControls(root,onExit,redraw){
  footer.append(top.querySelector('#choices'),actions);
  const fittingTabs=[...top.querySelectorAll('.armory-tabs')];
  outfitGroup.rows.append($('rangedEquipment'),preview.querySelector('.armory-team'));bodyGroup.rows.append($('skinTonePanel'));
- top.prepend(outfitGroup.group,bodyGroup.group);dock.append(top);
+ top.prepend($('armoryVoicePanel'),outfitGroup.group,bodyGroup.group);dock.append(top);
  const browse=document.createElement('details'),browseSummary=document.createElement('summary');browse.className='option-group';browseSummary.textContent='Browse / favorites';
  browse.append(browseSummary,bottom.querySelector('.armory-browser'));bottom.prepend(browse);
  const stage=preview.querySelector('.armory-stage'),fit=stage.querySelector('.armory-fit'),nudge=fit.querySelector('.armory-nudge'),figure=fit.querySelector('.armory-figure'),pad=nudge.querySelector('.armory-dpad');

@@ -1,7 +1,7 @@
 import {fixedWeaponFit,weaponSlotItems,estimateArmoryBytes} from './armory-weapon-controls.js?v=b3-626';
 import {primaryWeapon,weaponSkinId,equipWeaponCosmetic} from './armory-weapon-cosmetics.js?v=b3-626';
 import {createShop} from './armory-shop.js?v=b3-621';
-import {bindArmoryVoice} from './browser-armory-voice.js?v=voice5';
+import {bindArmoryVoice} from './browser-armory-voice.js?v=voice-controls-640';
 import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=b3-621';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {performanceTelemetry} from './browser/performance-telemetry.js?v=b3-621';
@@ -28,7 +28,7 @@ export async function startArmory({root=document,sharedRenderer=null,onExit=()=>
  const renderer=sharedRenderer||createArmoryRenderer();await renderer.prepare();const [faceReady]=await Promise.all([renderer.prepareFaces(),renderer.prepareExpansion(),renderer.prepareWeapons(),...['bruiser','rogue','ranged'].map(type=>renderer.prepareBody(bodyModId(profile[type])))]);
  for(const id of BODY_MODS.ids)$('bodyMod').add(new Option(BODY_MODS.catalog[id].name,id));$('bodyMod').disabled=false;
  const lifetime=new AbortController(),clock=createSceneClock();let playing=false,start=0,nextDraw=0;const previewFps=sceneFps('armory',loadSettings().frameRate??(loadSettings().preset==='high'?60:loadSettings().preset==='saver'?20:30));
- const voiceStyle=bindArmoryVoice(root,()=>role,status);
+ const voiceStyle=bindArmoryVoice(root,()=>role);
  const outfit=()=>profile[role];
  const facial=()=>FACE_SLOTS.includes(slot);
  const heldSlot=key=>key==='weapon'||key==='shield',held=()=>heldSlot(slot),kindForSlot=key=>key==='shield'?'shield':primaryWeapon(role,outfit());

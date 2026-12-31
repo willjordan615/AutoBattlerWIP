@@ -4,7 +4,7 @@ import {sweepRectangle} from './portrait-camera.js?v=2026-12-20-population-rate-
 import {ARENA_HEADROOM} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {resizeBacking} from './render-surface.js?v=2026-12-20-population-rate-6122';
 import {ARMORY_SCENE_STYLES} from './armory-scene-styles.js?v=2026-12-20-population-rate-6122';
-import {mountArmorySceneControls} from './armory-scene-controls.js?v=b6-633';
+import {mountArmorySceneControls} from './armory-scene-controls.js?v=voice-controls-640';
 const SWEEP_MS=450, FIT_SWEEP_MS=320;
 const bounds=el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -15,7 +15,7 @@ export async function prepareArmoryScene({canvas,decision,layout,sharedRenderer,
  const response=await fetch('./armory.html');if(!response.ok)throw Error('Armory template unavailable');
  const parsed=new DOMParser().parseFromString(await response.text(),'text/html'),content=parsed.querySelector('main');
  if(!content)throw Error('Armory template unavailable');
- const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=voice5'),import('./armory-arena.js?v=b3-621')]);
+ const [fighterModule,arenaModule]=await Promise.all([import('../armory-preview.js?v=voice-controls-640'),import('./armory-arena.js?v=b3-621')]);
  const element=document.createElement('section');element.id='armoryScenePanel';element.setAttribute('aria-label','Armory');
  Object.assign(element.style,{position:'absolute',inset:'0',zIndex:'5',visibility:'hidden',overflow:'hidden',pointerEvents:'none',boxSizing:'border-box'});
  const root=element.attachShadow({mode:'open'}),ready=[];
