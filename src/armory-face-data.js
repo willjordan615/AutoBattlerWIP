@@ -88,7 +88,8 @@ const OPEN_HAIR=new Set(['head-03','head-04','head-09','head-15','head-18','head
 // Closed coverings occlude facial hair by their actual alpha. Open hats and bare
 // heads retain the independent foreground beard; saved selections are unchanged.
 export function beardBehindHeadwear(value){
- return ['outer-01','outer-02'].includes(value?.outer)||!!value?.head&&!OPEN_HAIR.has(value.head);
+ // Masks and chin-tied headwear may show hair but still occlude facial hair.
+ return ['outer-01','outer-02'].includes(value?.outer)||!!value?.head&&(['head-35','head-55','head-57','head-60'].includes(value.head)||!OPEN_HAIR.has(value.head));
 }
 export function faceSlotVisible(value,slot){
  if(value?.bodyMod&&value.bodyMod!=='default')return false;

@@ -92,7 +92,7 @@ test('headwear rear, face and foreground layers respect real covering and indepe
   const head=parts.findIndex(p=>p.partId==='head-3q'),under=parts.findIndex(p=>p.kind==='face'&&p.layer==='under'),gear=parts.findIndex(p=>p.id===item.id&&p.segment!=='headRear'&&p.segment!=='headMid'),over=parts.findIndex(p=>p.kind==='face'&&p.layer==='over');
   const rear=parts.findIndex(p=>p.id===item.id&&p.segment==='headRear');
   assert.ok(head>=0&&head<under&&under<gear,item.id+' '+pose);
-  const open=['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-35','head-38','head-39','head-40','head-44','head-46','head-49','head-50','head-52','head-53','head-55','head-57','head-58','head-60','head-61','head-62','head-63','head-65'].includes(item.id);
+  const open=['head-03','head-04','head-09','head-15','head-18','head-20','head-21','head-22','head-26','head-30','head-32','head-34','head-38','head-39','head-40','head-44','head-46','head-49','head-50','head-52','head-53','head-58','head-61','head-62','head-63','head-65'].includes(item.id);
   assert.ok(open?gear<over:over===-1,item.id+' beard '+pose);
   assert.deepEqual(faceParts(value,'over').map(p=>p.slot),open?['beard']:[]);
   assert.equal(faceParts(value).find(p=>p.slot==='beard').id,'beard-04');
@@ -141,5 +141,14 @@ test('far-side headwear remains visible outside the face and is not erased',asyn
    assert.deepEqual(parts[rear].source,parts[front].source);assert.deepEqual(parts[rear].dest,parts[front].dest);assert.deepEqual(parts[rear].clip,parts[front].exclude);
    assert.ok(parts.filter(p=>p.kind==='face').every(p=>parts.indexOf(p)>rear));
   }
+ }
+});
+
+test('opera mask and chin ties cover beards without hiding permitted hair',()=>{
+ for(const head of ['head-35','head-55','head-57','head-60']){
+  const value={...outfit,head,face:{hair:'hair-01',beard:'beard-04'}};
+  assert.ok(faceParts(value,'under').some(x=>x.slot==='hair'));
+  assert.ok(faceParts(value,'under').some(x=>x.slot==='beard'));
+  assert.equal(faceParts(value,'over').length,0);
  }
 });

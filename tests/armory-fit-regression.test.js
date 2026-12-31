@@ -27,12 +27,12 @@ test('edge debris masks are item-specific and bandit skull trim preserves eye op
  assert.deepEqual(p.headFit.clip,[HEADWEAR_OCCLUSION['head-28'].head]);
 });
 test('brim-specific hair masks follow the gear while beard and eyes remain separate',()=>{
- for(const id of ['head-03','head-15','head-18','head-49','head-62','head-65']){
+ for(const id of ['head-03','head-15','head-18','head-49','head-62','head-65','head-09','head-21','head-26','head-30','head-32','head-39','head-40','head-44','head-46','head-50','head-53','head-55','head-57','head-58','head-60','head-63']){
   for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
    const parts=armoryDrawList({head:id,face:{hair:'hair-01',beard:'beard-04',eyes:'eyes-01'}},sampleArmoryClip(role+pose,.6));
    const gear=parts.find(x=>x.id===id),under=parts.find(x=>x.kind==='face'&&x.layer==='under'),over=parts.find(x=>x.kind==='face'&&x.layer==='over');
    assert.deepEqual(under.hairFit.dest,gear.dest);assert.deepEqual(under.hairFit.clip,[HEADWEAR_OCCLUSION[id].hair]);
-   assert.ok(over);assert.equal(over.hairFit,undefined);assert.equal(under.headGroup,true);
+   if(['head-55','head-57','head-60'].includes(id))assert.equal(over,undefined);else{assert.ok(over);assert.equal(over.hairFit,undefined);}assert.equal(under.headGroup,true);
    if(HEADWEAR_OCCLUSION[id].head)assert.deepEqual(parts.find(x=>x.partId==='head-3q').headFit.dest,gear.dest);
   }
  }
@@ -82,5 +82,70 @@ test('combined hood skull trim follows the hood, including baked nonhuman heads'
   const head=parts.find(x=>x.partId==='head-3q'),hood=parts.find(x=>x.id===outer);
   assert.ok(head&&hood);assert.deepEqual(head.headFit.dest,hood.dest);assert.deepEqual(head.headFit.clip,[HEADWEAR_OCCLUSION[outer].head]);
   assert.ok(!parts.some(x=>x.id==='head-04'));assert.equal(head.headGroup,hood.headGroup);
+ }
+});
+
+test('headwear eye-fit defaults remain registered across chassis, facial layers and motion',()=>{
+ const fitted={
+  "head-08":[51,25,140,135],
+  "head-09":[39,4,166,125],
+  "head-10":[49,2,151,140],
+  "head-11":[32,-7,179,150],
+  "head-12":[47,6,151,143],
+  "head-13":[39,0,168,149],
+  "head-15":[39,2,162,122],
+  "head-17":[48,-23,157,178],
+  "head-18":[51,-7,146,149],
+  "head-19":[51,1,146,146],
+  "head-20":[40,-15,167,146],
+  "head-21":[37,-14,169,144],
+  "head-22":[48,4,150,144],
+  "head-23":[44,-9,159,159],
+  "head-25":[40,-6,165,167],
+  "head-26":[37,-3,166,145],
+  "head-28":[32,22,169,135],
+  "head-29":[43,-19,160,173],
+  "head-30":[38,1,169,131],
+  "head-32":[50,5,146,120],
+  "head-33":[38,-13,167,142],
+  "head-34":[43,-12,161,146],
+  "head-35":[31,-8,170,167],
+  "head-36":[45,0,155,158],
+  "head-38":[39,-17,166,148],
+  "head-39":[42,3,160,126],
+  "head-40":[47,1,155,131],
+  "head-41":[31,-23,183,183],
+  "head-42":[46,1,155,154],
+  "head-44":[34,-3,179,136],
+  "head-46":[52,-14,146,152],
+  "head-48":[48,1,147,147],
+  "head-49":[43,-2,158,129],
+  "head-50":[44,2,159,129],
+  "head-52":[44,-15,160,151],
+  "head-53":[40,-5,167,143],
+  "head-54":[42,5,161,152],
+  "head-55":[40,4,163,142],
+  "head-57":[33,-14,182,167],
+  "head-58":[38,1,171,130],
+  "head-59":[50,-32,146,150],
+  "head-60":[39,3,167,138],
+  "head-61":[38,-16,169,149],
+  "head-62":[50,-18,145,143],
+  "head-63":[35,-5,173,134],
+  "head-65":[39,0,165,133]
+ };
+ for(const [head,dest] of Object.entries(fitted)){
+  const item=ARMORY.items.find(x=>x.id===head);assert.deepEqual(item.dest,dest);
+  for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+   const list=armoryDrawList({head,armor:'armor-02',face:{eyes:'eyes-01',hair:'hair-01',beard:'beard-04'}},sampleArmoryClip(role+pose,.6));
+   const headParts=list.filter(p=>p.id===head);assert.ok(headParts.length);
+   for(const p of headParts){assert.deepEqual(p.dest,dest);assert.ok(p.headGroup);}
+   const face=list.find(p=>p.kind==='face'&&p.layer==='under');
+   assert.ok(face&&face.headGroup);
+   assert.ok(list.indexOf(face)<list.indexOf(headParts.at(-1)));
+   const skull=list.find(p=>p.partId==='head-3q');
+   if(skull.headFit)assert.deepEqual(skull.headFit.dest,dest);
+   if(face.hairFit)assert.deepEqual(face.hairFit.dest,dest);
+  }
  }
 });
