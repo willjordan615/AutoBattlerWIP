@@ -1,5 +1,10 @@
 // Assemble equipment cycling, fitting controls, and footer from the shared template.
 // Keep the same thresholds as the B5 shared layout.
+export function wireArmoryGroups(groups){
+ for(const group of groups)group.addEventListener('toggle',()=>{
+  if(group.open)for(const other of groups)if(other!==group)other.open=false;
+ });
+}
 export const ROOMY_ARMORY_QUERY='(orientation:landscape) and (min-width:760px) and (min-height:600px), (orientation:portrait) and (min-width:700px) and (min-height:700px)';
 export function mountArmorySceneControls(root,onExit,redraw){
  const $=id=>root.querySelector('#'+id),back=root.querySelector('.armory-back');
@@ -12,7 +17,8 @@ export function mountArmorySceneControls(root,onExit,redraw){
  const makeGroup=(key,label)=>{const group=document.createElement('details'),heading=document.createElement('summary'),rows=document.createElement('div');group.className='armory-group';group.dataset.armoryGroup=key;heading.textContent=label;rows.className='armory-cycles';group.append(heading,rows);return {group,rows};};
  const outfitGroup=makeGroup('outfit','Outfit'),bodyGroup=makeGroup('body','Body');
  outfitGroup.group.open=true;
- for(const [current,other] of [[outfitGroup,bodyGroup],[bodyGroup,outfitGroup]])current.group.addEventListener('toggle',()=>{if(current.group.open)other.group.open=false;});
+ const voiceGroup=$('armoryVoicePanel');
+ wireArmoryGroups([outfitGroup.group,bodyGroup.group,voiceGroup]);
 
  for(const [key,label] of [['head','Head'],['armor','Armor'],['outer','Outerwear'],['weapon','Weapon'],['shield','Shield'],['body','Body'],['hair','Hair'],['eyes','Eyes'],['mouth','Mouth'],['beard','Facial hair']]){
   const row=document.createElement('div');row.className='armory-cycle';row.dataset.cycleSlot=key;
@@ -23,7 +29,7 @@ export function mountArmorySceneControls(root,onExit,redraw){
  footer.append(top.querySelector('#choices'),actions);
  const fittingTabs=[...top.querySelectorAll('.armory-tabs')];
  outfitGroup.rows.append($('rangedEquipment'),preview.querySelector('.armory-team'));bodyGroup.rows.append($('skinTonePanel'));
- top.prepend($('armoryVoicePanel'),outfitGroup.group,bodyGroup.group);dock.append(top);
+ top.prepend(voiceGroup,outfitGroup.group,bodyGroup.group);dock.append(top);
  const browse=document.createElement('details'),browseSummary=document.createElement('summary');browse.className='option-group';browseSummary.textContent='Browse / favorites';
  browse.append(browseSummary,bottom.querySelector('.armory-browser'));bottom.prepend(browse);
  const stage=preview.querySelector('.armory-stage'),fit=stage.querySelector('.armory-fit'),nudge=fit.querySelector('.armory-nudge'),figure=fit.querySelector('.armory-figure'),pad=nudge.querySelector('.armory-dpad');

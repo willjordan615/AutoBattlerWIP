@@ -112,11 +112,14 @@
 @media(orientation:landscape) and (max-height:540px){.armory-arena-preview{position:static}}
 @media(max-width:330px){.armory-arena-fields{grid-template-columns:minmax(0,1fr)}}
 
-/* Persistent voice controls, above the equipment groups in the in-game rail. */
-.armory-page .armory-voice-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px;align-items:center;min-width:0;flex:none;margin:0 0 4px}
-.armory-page .armory-voice-picker label{grid-column:1/-1;font:600 12px/1.2 var(--heading);margin:0}
-.armory-page .armory-voice-picker select,.armory-page .armory-voice-picker button{min-width:0;min-height:32px;height:32px;margin:0;padding:3px 5px;font-size:12px}
-.armory-page .armory-voice-picker select{width:100%}
-.armory-page .armory-voice-picker button{width:auto;white-space:nowrap}
-.armory-page .armory-voice-picker output{grid-column:1/-1;font-size:11px;color:var(--paper)}
+/* Voice expands with the same equipment-group disclosure as Outfit and Body. */
+.armory-page #armoryVoicePanel{min-width:0;flex:none;margin:0}
+.armory-page #armoryVoicePanel>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;min-height:30px;padding:5px 7px;font:600 13px/1.1 var(--heading)}
+.armory-page #armoryVoicePanel>summary::-webkit-details-marker{display:none}
+.armory-page #armoryVoicePanel>summary::after{content:'▾';font:14px/1 system-ui}
+.armory-page #armoryVoicePanel[open]>summary::after{content:'▴'}
+.armory-page .armory-voice-picker{display:grid;gap:4px;min-width:0;padding-top:3px}
+.armory-page .armory-voice-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.armory-page .armory-voice-picker button{min-width:0;width:100%;min-height:32px;height:32px;margin:0;padding:3px 2px;font-size:12px}
+.armory-page .armory-voice-picker output{font-size:11px;color:var(--paper)}
 .armory-page .armory-voice-picker output[hidden]{display:none}
