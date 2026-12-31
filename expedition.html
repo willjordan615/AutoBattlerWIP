@@ -160,7 +160,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(orientation:landscape) and (max-height:440px){#health button{height:36px;padding:1px 3px 6px}}
 </style>
 <link rel="stylesheet" href="./viewport.css?v=b78-634">
-<link rel="stylesheet" href="./expedition-hud.css?v=roster16"></head>
+<link rel="stylesheet" href="./expedition-hud.css?v=roster16"><link rel="stylesheet" href="./extraction-guide.css?v=b12-626"></head>
 <body>
 <main data-screen="expedition" aria-label="The Restless Kingdom">
 <div class="hud" data-overlay="top">
@@ -173,7 +173,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <div id="parties" hidden aria-label="Tap a squad to change relations"></div>
 <div id="health" role="group" aria-label="Follow a squad member by name and health"><button hidden id="mate0"><b></b><small></small></button><button hidden id="mate1"><b></b><small></small></button><button hidden id="mate2"><b></b><small></small></button></div>
 </div>
-<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas><div id="fieldNotice" hidden role="status"><i hidden aria-hidden="true"></i><div><small hidden></small><span></span></div></div></div>
+<div class="field" data-world><canvas width="720" height="960" aria-label="Expedition map. Choose a watch post, then tap the field to rally."></canvas><div id="fieldNotice" hidden role="status"><i hidden aria-hidden="true"></i><div><small hidden></small><span></span></div></div><aside id="extractionGuide" hidden aria-label="Extraction guide"><span id="guideIcon" aria-hidden="true"></span><span id="guideLabel" role="status"></span><button id="guideNext" type="button" aria-label="Next tip" hidden>›</button><button id="guideClose" type="button" aria-label="Dismiss guide">×</button></aside></div>
 <footer data-overlay="bottom">
 <div id="tactics" role="group" aria-label="Squad tactics">
 <button id="stance" data-label="AGGRESSION" data-mode="Normal" title="Cycle engagement distance">Normal</button>
@@ -190,7 +190,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <dialog id="confirmRun" aria-labelledby="deployTitle">
 <h2 id="deployTitle"></h2>
 <p id="lineup"></p>
-<p>Each squad gets one run per map. You spend it when you deploy, even if you fall or leave. Collect loot before heading to Crown Gate.</p>
+<p>Live expedition · 1 run per squad per map. Collect loot → Crown Gate. Your run is spent when you deploy.</p>
 <form method="dialog"><button autofocus>Cancel</button><button type="button" id="deployNow">Deploy</button></form>
 </dialog>
 <dialog id="dial" aria-label="Party orders">
@@ -210,7 +210,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <dialog id="more" aria-labelledby="moreTitle">
 <h2 id="moreTitle">Squad orders</h2>
 <div id="moreLandmark" hidden></div>
-<div class="more-actions"><button id="undo" disabled>Undo order</button><button id="mapKeyToggle" type="button" aria-label="Tactical map key" aria-haspopup="dialog">Map key</button><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">Help</button><button id="reset">Reset run</button></div>
+<div class="more-actions"><button id="undo" disabled>Undo order</button><button id="mapKeyToggle" type="button" aria-label="Tactical map key" aria-haspopup="dialog">Map key</button><button id="helpToggle" type="button" aria-label="Extraction controls and help" aria-haspopup="dialog">Help</button><button id="replayFieldGuide" type="button">Replay guide</button><button id="reset">Reset run</button></div>
 <form method="dialog"><button>Back</button></form>
 </dialog>
 <dialog id="mapLegend" aria-labelledby="mapLegendTitle">
@@ -244,7 +244,7 @@ nav{grid-template-columns:minmax(0,1fr) auto auto auto}
 <ul id="finds"></ul><p id="effects"></p><form method="dialog"><a href="./#feedback" id="extractionFeedback">Feedback</a> <a id="investCrowns" hidden href="./#stable">Spend Crowns in the stable</a> <button id="closePack">Back</button></form>
 </dialog>
 </main>
-<script type="module" src="./src/expedition/preview.js?v=voice5"></script>
+<script type="module" src="./src/expedition/preview.js?v=b12-626"></script>
 </body></html>
 
 

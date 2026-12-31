@@ -1,3 +1,4 @@
+import {createExtractionGuide,guideLandmarks,drawGuideMarkers} from './training-guide.js?v=b12-626';
 import {allowedDuringExit} from './exit-rules.js?v=gate30';
 import {elapsedDay,daylightAt,paintDaylight} from './daylight.js?v=polish16i';
 import {loadLandscapeArt} from './terrain-materials.js?v=bridge-kit5';
@@ -45,7 +46,10 @@ import {STEP,distance} from '../simulation.js?v=engine-360-r16';
 
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+let guideStorage;try{guideStorage=globalThis.localStorage;}catch{}
+const guide=createExtractionGuide(document,guideStorage);
 const ground=canvas.cloneNode(),live=createLiveView(g),lootVisual=createLootVisual();
+$('extractionGuide').closest('main').dataset.guideMotion=live.reducedMotion?'static':'normal';
 // Share the ambient and combat output context on low-end phones.
 let audioContext;
 function fieldContext(){const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;return audioContext??=(Audio?new Audio():null);}
@@ -152,6 +156,11 @@ function showMap(){
  paintDaylight(g,country.light,sheet.x,sheet.y,ground.width,ground.height,.45);
  mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,mapTime),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
  if(!battle&&occupied.length)markOccupied();
+ if(guide.step){
+  const lead=battle?.team.find(u=>u.hp>0);
+  const markers=guideLandmarks(guide.step,{sites:world.sites,rooms:world.rooms,occupied,lead,point:deploy,doors:entrances});
+  drawGuideMarkers(g,markers,sheet,pixelRatio,id=>({x:X(id),y:Y(id)}));
+ }
 }
 function fitField(){
  const b=canvas.getBoundingClientRect();
@@ -165,6 +174,8 @@ function fitField(){
  safeField={left:0,right:side?(footer.left-b.left)*pixelRatio:width,top:side?0:(hud.bottom-b.top)*height/b.height,bottom:side?height:(footer.top-b.top)*height/b.height};
  $('fieldNotice').style.setProperty('--notice-top',(side?8:hud.bottom-b.top+8)+'px');
  $('fieldNotice').style.setProperty('--notice-width',(side?footer.left-b.left-16:b.width-16)+'px');
+ $('extractionGuide').style.setProperty('--guide-width',Math.max(0,side?footer.left-b.left-16:b.width-16)+'px');
+ $('extractionGuide').style.setProperty('--guide-bottom',Math.max(8,side?8:b.bottom-footer.top+8)+'px');
  sheet=mapFrame(width,height,(hud.bottom-b.top)*height/b.height,
   (footer.top-b.top)*height/b.height,footer.width<b.width*.8?(footer.left-b.left)*width/b.width:0);
  resizeBacking(ground,Math.round(mapWidth*sheet.zoom),Math.round(mapHeight*sheet.zoom));
@@ -297,6 +308,7 @@ function controls(){
  $('places').disabled=finished||committed||(!!room&&!leaving);
  $('travel').disabled=!battle||finished||committed;
  $('travel').dataset.action=$('travel').textContent=committed?'Locked':order?.extract?'Cancel':'Extract';
+ guide.refresh({interact:!$('enter').disabled,action:action?.label});
 }
 function reset(){
  combatAudio.clear();fieldAudio.stop();fieldCues.clear();scene.clear();enteredRooms.clear();searches=[];gateView=pressure=null;voice.clear();lootVisual.clear();rally.clear();discovery.clear();notice.clear();directive='Rally';country.visualRoom=null;country.region='field';country.doorMotion=null;country.clues=[];country.sounds=[];country.environment=[];country.stashes=[];bag=pack(world);paintedHeat=null;fillWatchPosts($('places'),world,occupied);$('pack').textContent='Loot · 0';
@@ -324,6 +336,7 @@ function load(seed){
  country.light=daylightAt(mapTime);fitField();reset();
 }
 function receive(d,baseline=false){
+ guide.observe(d,baseline);
  const priorLightBucket=Math.floor(mapTime/15);
  mapTime=elapsedDay(d.left);
  claimed=d.claimed??0;
@@ -351,6 +364,7 @@ function receive(d,baseline=false){
   occupied=next;
   if(battle)reset();
   else if(changed)fillWatchPosts($('places'),world,occupied);
+  guide.refresh({interact:false});
   bag.bankTotal=d.bankTotal;
   bag.result=d.result??null;
   if(d.result&&lastReport!==d.result.receipt){lastReport=d.result.receipt;showLoot(bag,mapTime);}
@@ -424,7 +438,7 @@ function receive(d,baseline=false){
 }
 function roomLabels(){updateLandmarks($('places'),world,bag,worldEvents,discovery,mapTime,claimed);}
 function start(){
- installDial(canvas,dialContext,command,{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;draw();}}});
+ installDial(canvas,dialContext,(key,target)=>{guide.event('radial');command(key,target);},{get:()=>!zoom.disabled&&!atMap()?Number(zoom.value):null,set:value=>{if(Number(zoom.value)!==value){zoom.value=value;guide.event('zoom',value);draw();}}});
  canvas.addEventListener('pointerdown',bell.unlock);
  $('places').addEventListener('pointerdown',bell.unlock);
  const unlockAudio=()=>{fieldAudio.unlock();combatAudio.unlock();};
@@ -447,6 +461,7 @@ function start(){
  const closeMore=()=>{if($('more').open)$('more').close();};
  $('moreToggle').onclick=()=>{if(finished)$('reset').click();else $('more').showModal();};
  $('helpToggle').onclick=()=>{closeMore();$('help').showModal();};
+ $('replayFieldGuide').onclick=()=>{closeMore();guide.replay();guide.refresh({interact:!!battle&&!$('enter').disabled,action:action?.label});if(world)draw();};
  $('mapKeyToggle').onclick=()=>{closeMore();$('mapLegend').showModal();};
  if(typeof ResizeObserver==='function'){
   const resize=new ResizeObserver(()=>{if(world&&!lost){fitField();draw();}});
@@ -483,7 +498,7 @@ function start(){
   if(goal!=null)command('Rally',{goal,point});
  };
  $('places').onchange=e=>{if(e.target.value)issue(Number(e.target.value));e.target.value='';closeMore();};
- zoom.oninput=()=>{if(world&&!zoom.disabled){if(atMap()){fieldCues.clear();fieldAudio.sync({active:!!battle&&!finished,zoomed:false});}draw();}};
+ zoom.oninput=()=>{if(world&&!zoom.disabled){guide.event('zoom',zoom.value);if(atMap()){fieldCues.clear();fieldAudio.sync({active:!!battle&&!finished,zoomed:false});}draw();}};
  $('enter').onclick=()=>{if(action)command('Loot',action);};
  $('reset').onclick=()=>{closeMore();if(!battle||finished||confirm('Abandon fighters and unsecured loot?'))send('Reset');};
  $('undo').onclick=()=>{closeMore();confirmOrder('Undo');};

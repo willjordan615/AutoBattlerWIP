@@ -1,0 +1,14 @@
+/* First expedition: a small non-modal cue above the existing lower rail. */
+#extractionGuide{position:absolute;z-index:3;left:8px;bottom:var(--guide-bottom,145px);width:min(380px,var(--guide-width,calc(100% - 16px)));display:flex;align-items:center;gap:6px;padding:3px 5px;border:1px solid #bd9860;border-radius:6px;background:linear-gradient(110deg,#26170fec,#51341de8);box-shadow:0 2px 4px #11090080;color:#ffe9b8;pointer-events:none}
+#extractionGuide[hidden],#extractionGuide button[hidden]{display:none}
+#guideIcon{color:#f5ce83;font-size:19px;white-space:nowrap;font-weight:700}
+#guideLabel{flex:1;min-width:0;font-size:12px;line-height:1.2}
+#extractionGuide button{pointer-events:auto;flex:none;width:44px;height:44px;padding:0;color:#ffe0a0;font-size:21px;background:#382319;border-color:#87643b}
+[data-field-guide=true]:not(:disabled){outline:2px solid #f5cc85;outline-offset:-2px;box-shadow:inset 0 0 0 1px #fff2bb}
+@media(prefers-reduced-motion:no-preference){
+ main[data-guide-motion=normal] [data-field-guide=true]:not(:disabled){animation:field-guide-pulse 1.1s ease-in-out 3}
+ @keyframes field-guide-pulse{50%{outline-color:#fff4d6;box-shadow:inset 0 0 0 2px #f9dfa0}}
+ main[data-guide-motion=normal] #guideIcon{animation:field-guide-gesture 1s ease-in-out 3}
+ @keyframes field-guide-gesture{50%{transform:translateY(-2px)}}
+}
+@media(max-height:440px){#extractionGuide{max-width:min(320px,var(--guide-width));padding:2px 4px}#guideLabel{font-size:11px}}
