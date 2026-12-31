@@ -1,4 +1,4 @@
-import {ARMORY} from '../armory-data.js?v=hardware-fit-643';
+import {ARMORY} from '../armory-data.js?v=portrait-fit-644';
 import {normalizeArmoryPose,armoryLimbPose} from './pose-library.js?v=b3-621';
 // Local coordinates are retained for limb and prop drawing. Apply this
 // additional whole-character transform once for world-space effect sockets.

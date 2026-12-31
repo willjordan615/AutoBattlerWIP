@@ -1,9 +1,9 @@
 import {weaponSkinItem,normalizeWeaponCosmetics,validWeaponCosmetics} from './armory-weapon-cosmetics.js?v=b3-626';
 import {skinToneId,isSkinTone} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {normalizePieceScales,validatePieceScales} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=hardware-fit-643';
+import {normalizeFace,validateFace,faceKey} from './armory-face-data.js?v=portrait-fit-644';
 import {BODY_MODS,bodyModId} from './armory-body-mods.js?v=b3-627';
-import {ARMORY} from './armory-data.js?v=hardware-fit-643';
+import {ARMORY} from './armory-data.js?v=portrait-fit-644';
 import {normalizeEmotes,validateEmotes} from './armory-emotes.js?v=2026-12-20-population-rate-6122';
 import {normalizeTeamTint} from './team-tints.js?v=tints622';
 export const ARMORY_GROUPS=Object.freeze(['head','armor','outer']);

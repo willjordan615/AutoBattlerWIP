@@ -1,6 +1,6 @@
 import {WEAPON_SKINS} from './armory-weapon-cosmetics.js?v=b3-626';
 // Stable gear identifiers. Facial features, bodies, voices and fit controls stay free.
-import {ARMORY} from './armory-data.js?v=hardware-fit-643';
+import {ARMORY} from './armory-data.js?v=portrait-fit-644';
 export const prices=Object.freeze(Object.fromEntries([...ARMORY.items,...WEAPON_SKINS].map(({id,price})=>{
  const n=Number(id.split('-')[1]);
  return [id,price??(n<=4||id==='armor-12'?0:n<=8?500:n<=12?1500:3000)];

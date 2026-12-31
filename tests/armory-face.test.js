@@ -7,8 +7,8 @@ import {FACE_SLOTS,FACE_ITEMS,FACE_ATLASES,faceParts,faceColor,updateFace,faceOf
 import {tintFacePixels,createFaceRenderer} from '../src/armory-face-renderer.js';
 import {normalizeOutfit,validateWireOutfit,validateArmoryProfile,outfitKey,defaultArmoryProfile,saveArmoryProfile,readArmoryProfile} from '../src/armory-outfit.js';
 const outfit={head:'',armor:'armor-02',outer:''};
-const hashes={"hair":"7ed23499888456f75424488ec0e872457eea81e4","eyes":"7f479a6c11ec1b344272b66abf33ec2c28a26a3c","mouth":"f83a537c82ae9a7dcb730fbba4fcdfe9c1232596","beard":"20e807387e7e963be472dcb118fbd2570ec263a5","crew":"4c879b7023578731ae4feddef51cbf42b4961ada"};
-test('source-derived facial catalog uses bounded source rectangles and correct counts',()=>{
+const hashes={"hair":"29a7b225b2b3e5c480ff9fa33f73e086b2c7db00","eyes":"f9895966c20631b8d3d0d6eb8ec8cd98f962d6c0","mouth":"ffba90ecf23fe039204321e152a5ccb44e82d539","beard":"240d9cb737e3601085bd5db0c32e1b568675d96a","crew":"9b92b2acd8565e71abb6f52e324d1bf0ce4ba4ca"};
+test('rig-registered portrait catalog uses bounded source rectangles and correct counts',()=>{
  assert.equal(FACE_ITEMS.length,65);assert.equal(new Set(FACE_ITEMS.map(x=>x.id)).size,65);
  for(const slot of FACE_SLOTS)assert.equal(FACE_ITEMS.filter(x=>x.slot===slot).length,slot==='hair'?17:16);
  for(const {rect:[x,y,w,h],dest,atlas} of FACE_ITEMS){const [aw,ah]=FACE_ATLASES[atlas];assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=aw&&y+h<=ah);assert.ok(dest.every(Number.isFinite));}
@@ -31,7 +31,7 @@ test('personal identity is bounded, validated and preserved in independent chass
 test('layering follows the face and headwear occupancy, preserving stored selections',()=>{
  const fit={...outfit,face:{hair:'hair-09',eyes:'eyes-01',mouth:'mouth-02',beard:'beard-04',offsets:{eyes:[1,-2]}}};
  assert.deepEqual(faceParts(fit).map(x=>x.slot),['eyes','mouth','hair','beard']);
- assert.deepEqual(faceParts(fit)[0].dest.slice(0,2),[133,70]);
+ const e=FACE_ITEMS.find(x=>x.id==='eyes-01');assert.deepEqual(faceParts(fit)[0].dest.slice(0,2),[e.dest[0]+1,e.dest[1]-2]);
  for(const head of ['head-01','head-07','head-08','head-13','head-16']){
   assert.deepEqual(faceParts({...fit,head},'under').map(x=>x.slot),['eyes','mouth','beard']);
   assert.deepEqual(faceParts({...fit,head},'over').map(x=>x.slot),[]);
@@ -52,7 +52,7 @@ test('face renderer loads on demand and draws selected real atlas rectangles',as
  const r=createFaceRenderer({makeCanvas:canvas,load:async name=>{loads.push(name);const g=name.slice('armory-face-'.length,-4),[naturalWidth,naturalHeight]=FACE_ATLASES[g];return {naturalWidth,naturalHeight};}});
  assert.equal(loads.length,0);assert.ok(await r.prepare());assert.equal(loads.length,5);
  const ctx=canvas(240,244).getContext('2d'),fit={...outfit,face:{hair:'hair-17',eyes:'eyes-01',mouth:'mouth-01',beard:'beard-01'}};
- assert.equal(r.draw(ctx,fit),true);assert.ok(draws.some(v=>v.length===9&&v[1]===0&&v[3]===64&&v[5]===61));assert.ok(r.thumbnail('hair-17',fit));
+ assert.equal(r.draw(ctx,fit),true);const crew=FACE_ITEMS.find(x=>x.id==='hair-17');assert.ok(draws.some(v=>v.length===9&&v[1]===0&&v[3]===crew.rect[2]&&v[5]===crew.dest[0]));assert.ok(r.thumbnail('hair-17',fit));
 });
 test('all personal atlases served as exact validated PNG bytes',async()=>{
  const server=createApp();await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -150,4 +150,8 @@ test('opera mask and chin ties cover beards without hiding permitted hair',()=>{
   assert.ok(faceParts(value,'under').some(x=>x.slot==='beard'));
   assert.equal(faceParts(value,'over').length,0);
  }
+});
+
+test('all reauthored face tiles retain or improve rig-resolution sampling',()=>{
+ for(const {id,rect,dest} of FACE_ITEMS){assert.ok(rect[2]>=dest[2]&&rect[3]>=dest[3],id);if(id.startsWith('eyes-')||id.startsWith('mouth-')){assert.equal(rect[2],2*dest[2]);assert.equal(rect[3],2*dest[3]);}}
 });

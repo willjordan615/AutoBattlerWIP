@@ -1,5 +1,5 @@
 import {loadGuest} from './guest-client.js?v=2026-12-20-population-rate-6122';
-import {armoryItem,saveArmoryProfile,defaultArmoryProfile} from './armory-outfit.js?v=hardware-fit-643';
+import {armoryItem,saveArmoryProfile,defaultArmoryProfile} from './armory-outfit.js?v=portrait-fit-644';
 
 export const amount=n=>n.toLocaleString('en-US');
 let generation=0;
