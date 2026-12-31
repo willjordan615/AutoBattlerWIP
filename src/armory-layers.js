@@ -67,12 +67,10 @@ export const ARMOR_SLEEVES=Object.freeze({
  'armor-63':sleeves(.29,.61,.72,.59),
  'armor-64':sleeves(.29,.61,.72,.59)
 });
-// Collar stays front; only the visually separated tails pass behind the body.
-export const OUTER_TAILS=Object.freeze({
- 'outer-04':[[[0,.43],[.25,.43],[.32,1],[0,1]],[[.75,.43],[1,.43],[1,1],[.68,1]]],
- 'outer-09':[[[0,.40],[.27,.40],[.38,1],[0,1]],[[.73,.40],[1,.40],[1,1],[.64,1]]],
- 'outer-10':[[[0,.44],[.30,.44],[.39,1],[0,1]],[[.70,.44],[1,.44],[1,1],[.60,1]]]
-});
+// Future genuinely separated cape tails may pass behind the body. The
+// high-collar, tattered and embroidered front-drape rasters are continuous;
+// arbitrary rear splits left holes and floating fabric in motion.
+export const OUTER_TAILS=Object.freeze({});
 function path(ctx,points,dest){const [x,y,w,h]=dest;points.forEach(([u,v],i)=>i?ctx.lineTo(x+u*w,y+v*h):ctx.moveTo(x+u*w,y+v*h));ctx.closePath();}
 export function applyArmoryClip(ctx,part){
  if(part.clip){ctx.beginPath();for(const p of part.clip)path(ctx,p,part.dest);ctx.clip();}

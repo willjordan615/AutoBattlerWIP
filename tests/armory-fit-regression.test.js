@@ -60,3 +60,27 @@ test('fitted cuffs partition each armor with the original arm pivots, and the ra
   assert.equal(mantle.length,1);assert.equal(mantle[0].angle,undefined);assert.equal(mantle[0].clip,undefined);
  }
 });
+test('outer accessory defaults preserve their neck anchor and full front-drape geometry',()=>{
+ const fitted={
+  'outer-11':[59,119,126,81], 'outer-18':[57,119,130,84], 'outer-23':[55,119,134,86],
+  'outer-29':[55,119,134,86], 'outer-31':[55,119,134,86], 'outer-33':[59,119,126,81],
+  'outer-37':[57,119,130,84], 'outer-42':[57,119,130,84], 'outer-48':[61,119,122,79],
+  'outer-04':[49,119,146,94], 'outer-09':[49,119,146,94], 'outer-10':[49,119,146,94]
+ };
+ for(const [id,dest] of Object.entries(fitted)){
+  assert.deepEqual(ARMORY.items.find(x=>x.id===id).dest,dest);
+  for(const role of ['bruiser','rogue','ranged'])for(const pose of ['Idle','Walk','Windup','Attack','Recovery']){
+   const pieces=armoryDrawList({armor:'armor-01',outer:id},sampleArmoryClip(role+pose,.6)).filter(p=>p.id===id);
+   assert.equal(pieces.length,1);assert.deepEqual(pieces[0].dest,dest);
+   assert.equal(pieces[0].clip,undefined);assert.equal(pieces[0].exclude,undefined);
+  }
+ }
+});
+test('combined hood skull trim follows the hood, including baked nonhuman heads',()=>{
+ for(const outer of ['outer-01','outer-02'])for(const bodyMod of ['default','withered','skeletal','furry','spectral','construct']){
+  const parts=armoryDrawList({head:'head-04',outer,bodyMod,armor:'armor-01'},'idle');
+  const head=parts.find(x=>x.partId==='head-3q'),hood=parts.find(x=>x.id===outer);
+  assert.ok(head&&hood);assert.deepEqual(head.headFit.dest,hood.dest);assert.deepEqual(head.headFit.clip,[HEADWEAR_OCCLUSION[outer].head]);
+  assert.ok(!parts.some(x=>x.id==='head-04'));assert.equal(head.headGroup,hood.headGroup);
+ }
+});
