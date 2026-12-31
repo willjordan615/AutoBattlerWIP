@@ -1,6 +1,6 @@
 # B3 fit audit — corrective pass in progress
 
-Baseline: main 184dcd6bf13f11ddb72e76c2f21236ede7826ac1 (6.2.18). Apparel artwork and core renderer/data verified against GitHub blob identities; no gameplay/entitlement changes. **Do not interpret the initial screen as final acceptance.** No production promotion until the remaining gates are cleared.
+Baseline: main 184dcd6bf13f11ddb72e76c2f21236ede7826ac1 (6.2.18). Apparel artwork and core renderer/data verified against GitHub blob identities; no gameplay/entitlement changes. **Do not interpret the initial screen as final acceptance.** Owner authorized an interim merge of the documented four corrective tranches; remaining gates still apply to final acceptance. No weapon or animation changes included.
 
 ## Evidence and next steps
 

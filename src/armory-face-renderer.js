@@ -1,4 +1,4 @@
-import {applyArmoryClip} from './armory-layers.js?v=b3-621';
+import {applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {RESOURCE_BUDGETS} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
 import {rasterStats,trimOldest,RasterCache} from './browser/asset-lifecycle.js?v=2026-12-20-population-rate-6122';
 import {FACE_ATLASES,faceItem,faceParts,faceColor} from './armory-face-data.js?v=b3-621';

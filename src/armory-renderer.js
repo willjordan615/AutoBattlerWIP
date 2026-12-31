@@ -5,12 +5,12 @@ import {rasterStats,trimOldest,RasterCache,rgbaBytes} from './browser/asset-life
 import {faceSlotVisible,beardBehindHeadwear} from './armory-face-data.js?v=b3-621';
 import {skinToneId,recolorClassicSkin} from './armory-skin-tones.js?v=2026-12-20-population-rate-6122';
 import {scaledPieceDest,pieceScale} from './armory-piece-scale.js?v=2026-12-20-population-rate-6122';
-import {createFaceRenderer} from './armory-face-renderer.js?v=b3-fit2';
+import {createFaceRenderer} from './armory-face-renderer.js?v=b3-fit-639';
 import {BODY_MODS,bodyModFor,bodyModId} from './armory-body-mods.js?v=b3-627';
 import {resolveBodyPart,bodyAttachments,recolorBodyPixels} from './paperdoll-body-mods.js?v=2026-12-20-population-rate-6122';
 import {ARMORY} from './armory-data.js?v=b3-621';
 import {PROP_ATLAS,PROP_MASK,armoryPropNames,drawArmoryProp,drawArmoryBow} from './armory-props.js?v=b3-621';
-import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=b3-621';
+import {ARMOR_SLEEVES,OUTER_TAILS,applyArmoryClip} from './armory-layers.js?v=b3-fit-639';
 import {normalizeArmoryPose,ARMORY_LEG_STANCES,armoryLimbPose,armoryRollTransform} from './character-motion.js?v=b3-621';
 import {ARMORY_GROUPS,armoryItem,normalizeOutfit,outfitKey,outfitOffset} from './armory-outfit.js?v=b3-621';
 export {ARMORY_GROUPS,DEFAULT_OUTFIT,ARMORY_STORAGE_KEY,armoryItem,normalizeOutfit,outfitKey,readOutfit,saveOutfit} from './armory-outfit.js?v=b3-621';
