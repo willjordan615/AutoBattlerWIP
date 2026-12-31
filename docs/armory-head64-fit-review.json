@@ -15,9 +15,13 @@
     134
   ],
   "ownerMaskInstruction": "Preserve full guard; intentional face mask may cover eyes and face. No rear cut on this full guard.",
-  "observations": "Original oversized shell projected too high and down onto neckline. Candidate 17% smaller and raised lower edge to jaw; full guard and nose piece unchanged. Owner fit approval pending.",
+  "observations": "Original oversized shell projected too high and down onto neckline. Candidate 17% smaller and raised lower edge to jaw; full guard and nose piece unchanged. Owner approved the screenshot fit. Broader catalog audit remains open.",
   "evidence": {
     "compare.png": "1cd2ea9aea5d8d9f68d3232bcf2c9b69c4714f774b3e0007f7c6b14a9f558f41",
     "motion.png": "c25eb6db540a7240eddfdd62317bcc5662975d01f3f318e125a366d598bbe0f8"
+  },
+  "ownerFitReview": {
+    "status": "approved",
+    "observation": "Owner said perspective of helmet is more three-quarter than paperdoll face (between three-quarter and profile), acceptable as intentional; good fix."
   }
 }
