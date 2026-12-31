@@ -1,6 +1,6 @@
 import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
 import {readEquippedArena} from './browser/arena-skin.js?v=b2-ground';
-import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=headwear-fit-642';
+import {readArmoryProfile,validateSeatOutfits} from './armory-outfit.js?v=hardware-fit-643';
 // Same-origin Quick Play. A lost tab can recover its existing authenticated seat.
 const KEY='autobattler-quick-session',LEAVE='autobattler-quick-pending-leave';
 const pendingLeave=()=>{try{return sessionStorage.getItem(LEAVE);}catch{return null;}};

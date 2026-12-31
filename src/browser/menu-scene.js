@@ -16,7 +16,7 @@ import {createParticles,drawParticles2D} from './vfx-particles.js?v=b3-621';
 import {defeatVariant,DEFEAT_DURATION} from './defeat-visual.js?v=2026-12-20-population-rate-6122';
 
 import {createMenuShowcase} from './menu-showcase.js?v=2026-12-20-population-rate-6122';
-import {highFiveHandPoint} from '../standee-renderer.js?v=headwear-fit-642';
+import {highFiveHandPoint} from '../standee-renderer.js?v=hardware-fit-643';
 
 export function createMenuScene({canvas,standees,settingsFor,profileFor,illustratedFor,colors,storage,seedFor,particleGPU,onPlaybackChange=()=>{},onMilestone=()=>{}}){
  const ctx=canvas.getContext('2d'),particles=createParticles();

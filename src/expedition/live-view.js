@@ -1,7 +1,7 @@
 import {paintSceneDaylight} from './daylight.js?v=polish16i';
 import {createTracks} from './tracks.js?v=travel1';
-import {createStandeeRenderer} from '../standee-renderer.js?v=headwear-fit-642';
-import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=headwear-fit-642';
+import {createStandeeRenderer} from '../standee-renderer.js?v=hardware-fit-643';
+import {readArmoryProfile,defaultArmoryProfile} from '../armory-outfit.js?v=hardware-fit-643';
 import {loadSettings,renderProfile,createFrameGate} from '../performance-settings.js?v=2026-12-20-population-rate-6122';
 import {drawArena} from '../browser/arena-renderer.js?v=b3-621';
 import {TEAM_COLORS} from '../browser/render-surface.js?v=2026-12-20-population-rate-6122';
@@ -95,3 +95,4 @@ export function createLiveView(ctx){
  }
  return {prepare,reset,capture,draw,sample,due:now=>gate.due(now,profile.fps),reducedMotion:settings.reducedMotion};
 }
+

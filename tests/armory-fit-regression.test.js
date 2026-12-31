@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/armory-data.js';
 import {armoryDrawList,HEADWEAR_OCCLUSION} from '../src/armory-renderer.js';
+import {ARMOR_SLEEVES} from '../src/armory-layers.js';
 import {sampleArmoryClip} from '../src/character-motion.js';
 const corrected={
  'outer-24':[62,120,120,77], 'outer-27':[57,119,130,84], 'outer-36':[57,119,130,84],
@@ -157,5 +158,29 @@ test("re-audited far brim and cloth returns render below the skull in all bodies
   const list=armoryDrawList({head,bodyMod,armor:"armor-02",face:{hair:"hair-01",beard:"beard-04",eyes:"eyes-01"}},sampleArmoryClip(role+pose,.6));
   const rear=list.findIndex(p=>p.id===head&&p.segment==="headRear"),skull=list.findIndex(p=>p.partId==="head-3q"),front=list.findIndex(p=>p.id===head&&p.segment==="headFront");
   assert.ok(rear>=0&&rear<skull&&skull<front,head);assert.deepEqual(list[rear].clip,HEADWEAR_OCCLUSION[head].rear);assert.deepEqual(list[rear].dest,list[front].dest);assert.deepEqual(list[front].exclude,[...(HEADWEAR_OCCLUSION[head].rear||[]),...(HEADWEAR_OCCLUSION[head].mid||[]),...(HEADWEAR_OCCLUSION[head].omit||[])]);
+ }
+});
+
+test('second audit keeps recovered rear material behind the head across all rigs',()=>{
+ for(const id of ['head-02','head-03','head-04','head-06','head-08','head-09','head-16','head-18','head-19','head-20','head-22','head-25','head-26','head-34','head-38','head-52','head-61','outer-01']){
+  const fit=HEADWEAR_OCCLUSION[id];assert.ok(fit.rear?.length);assert.equal(fit.omit,undefined);
+  for(const bodyMod of ['default','withered','skeletal','spectral','construct'])for(const role of ['bruiser','rogue','ranged'])for(const motion of ['Idle','Walk','Windup','Attack','Recovery']){
+   const list=armoryDrawList({[id.startsWith('outer')?'outer':'head']:id,bodyMod,armor:'armor-02'},sampleArmoryClip(role+motion,.6));
+   const rear=list.findIndex(p=>p.id===id&&p.segment==='headRear'),skull=list.findIndex(p=>p.partId==='head-3q'),front=list.findIndex(p=>p.id===id&&p.segment==='headFront');
+   assert.ok(rear>=0&&rear<skull&&skull<front,id);assert.deepEqual(list[rear].clip,fit.rear);assert.deepEqual(list[front].exclude,fit.rear);assert.deepEqual(list[rear].dest,list[front].dest);
+  }
+ }
+});
+test('both animated sleeves cover their corresponding base arms before the hands',()=>{
+ for(const armor of Object.keys(ARMOR_SLEEVES))for(const role of ['bruiser','rogue','ranged'])for(const motion of ['Idle','Walk','Windup','Attack','Recovery'])for(const t of [.2,.6,.9]){
+  const list=armoryDrawList({armor},sampleArmoryClip(role+motion,t));
+  for(const side of ['near','far']){
+   const arms=list.filter(p=>p.kind==='base'&&p.side===side&&!p.partId.startsWith('hand-'));
+   const sleeves=list.filter(p=>p.id===armor&&p.segment===side+'Sleeve');
+   const hand=list.find(p=>p.kind==='base'&&p.side===side&&p.partId.startsWith('hand-'));
+   assert.equal(arms.length,1);assert.equal(sleeves.length,1);
+   assert.ok(list.indexOf(arms[0])<list.indexOf(sleeves[0])&&list.indexOf(sleeves[0])<list.indexOf(hand),armor+' '+side);
+   assert.deepEqual(sleeves[0].pivot,arms[0].pivot);assert.equal(sleeves[0].angle,arms[0].angle);
+  }
  }
 });

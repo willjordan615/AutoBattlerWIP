@@ -1,7 +1,7 @@
 // Isolated survival encounter: no match object, authoritative RNG, draft or scoring.
 import {ARENAS,CHASSIS,STEP,spawn,tick,makeChassis,rng,bound,radiusOf,ATTACK_TIMING,attackTimeScale,attackWindup} from '../simulation.js?v=engine-360-r16';
 
-import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=headwear-fit-642';
+import {validateSeatOutfits,outfitForChassis} from '../armory-outfit.js?v=hardware-fit-643';
 
 import {createMenuTerrain} from './menu-terrain.js?v=b3-621';
 
@@ -168,6 +168,6 @@ export function createMenuEncounter(squad,seed=1,outfit=null,world=null,stablePr
   battle.events.length=0;battle.eliminations.length=0;
   return defeated;
  }
- return {battle,step,terrain,...(world?{spawnAt:point=>addEnemy(null,point),spawnRandom:random}:{}),get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
+ return {battle,step,terrain,...(world?{spawnAt:point=>addEnemy(null,point)}:{}),get kills(){return kills;},get survivalSeconds(){return finishedAt??battle.time;},get finished(){return finishedAt!==null;},get restartReady(){return finishedAt!==null&&battle.time-finishedAt>=2.5;}};
 }
 
