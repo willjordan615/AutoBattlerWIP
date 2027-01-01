@@ -1,0 +1,16 @@
+/* Compact instruction diagrams reuse the game's brass and walnut palette. */
+.context-paths{display:grid;gap:6px;margin:6px 0}
+.context-path{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:5px;border:1px solid var(--ui-divider,#a9844c66);border-radius:5px;background:#20150ebc;color:var(--ui-text,#ffebbe)}
+.context-step{display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+.context-icon{color:var(--ui-gold,#f3cd85);font:700 21px/1.1 system-ui;text-shadow:0 1px #1b0c05}
+.context-arrow{flex:none;color:var(--ui-gold,#f3cd85);font-size:13px}
+.champion-stable-actions>.context-path{grid-column:1/-1;width:100%}
+#progressionGuide #learningCodex{width:100%;min-height:44px}
+.draft-assignment-preview{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
+.context-draft-diagram{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;max-width:100%}
+.context-count{font-weight:700;color:var(--ui-gold,#f3cd85);font-size:11px}
+.context-draft-caption{min-width:0;flex:1 1 90px}
+.context-slot{position:relative;display:inline-grid;place-items:center;width:19px;height:19px;border:1px solid #a88c5b88;border-radius:3px;color:#a88c5b;background:#21140c}
+.context-slot-changed{border-color:#f6cd82;color:#f6cd82}
+.context-slot-glyph::before{content:"";width:14px;height:14px;background:currentColor;mask:var(--glyph) center/contain no-repeat}
+@media(max-width:360px){.context-step{font-size:10px}.context-icon{font-size:18px}.context-slot{width:17px;height:17px}}

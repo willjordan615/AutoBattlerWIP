@@ -31,19 +31,19 @@ import {createCombatTrays,createConnectionHud,createMatchMenu} from './browser/m
 import {createGameSceneNavigation} from './game/scene-navigation.js?v=portrait-fit-644';
 import {createGameGraphicsLifecycle} from './game/graphics-lifecycle.js?v=b3-621';
 import {createGameTutorialFlow} from './game/tutorial-flow.js?v=b11-625';
-import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=b11-625';
-import {createGameDraftController} from './game/draft-controller.js?v=crowns1';
+import {createGameMatchLifecycle} from './game/match-lifecycle.js?v=b13-627';
+import {createGameDraftController} from './game/draft-controller.js?v=b13-627';
 import {createGameRoundFinale} from './game/round-finale.js?v=b3-621';
 import {createGameViewportLayout} from './game/viewport-layout.js?v=2026-12-20-population-rate-6122';
-import {createGameMatchScreen} from './game/match-screen.js?v=b11-625';
+import {createGameMatchScreen} from './game/match-screen.js?v=b13-627';
 import {createGameFighterInteraction} from './game/fighter-interaction.js?v=2026-12-20-population-rate-6122';
 import {createGameCombatVisuals} from './game/combat-visuals.js?v=b3-621';
 import {createGameFrameLoop} from './game/frame-loop.js?v=2026-12-20-population-rate-6122';
 import {createGameQuickSession} from './game/quick-session.js?v=b3-621';
 import {createGameDeveloperDiagnostics} from './game/developer-diagnostics.js?v=2026-12-20-population-rate-6122';
-import {createGameUiBindings} from './game/ui-bindings.js?v=crowns620';
+import {createGameUiBindings} from './game/ui-bindings.js?v=b13-627';
 import {createGameBoot} from './game/boot.js?v=b3-621';
-import {createGameUiSetup} from './game/ui-setup.js?v=b3-621';
+import {createGameUiSetup} from './game/ui-setup.js?v=b13-627';
 // Live match state and feature operations share this explicit context. State is initialized
 // in the original startup order below; services are accessed lazily during composition.
 const game={

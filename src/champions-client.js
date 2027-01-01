@@ -1,7 +1,8 @@
 import {presentPublicNames} from './browser/public-player-names.js?v=public-alias-1';
 // Server-authoritative stable, staged in the existing arena viewport.
 import {moduleChip} from './browser/module-glyphs.js?v=2026-12-20-population-rate-6122';
-import {renderStableDraft} from './browser/stable-draft.js?v=crowns1';
+import {renderStableDraft} from './browser/stable-draft.js?v=b13-627';
+import {guidePath} from './browser/context-guide.js?v=b13-627';
 import {championMedal} from './browser/champion-medal.js?v=champion-medal-1';
 const amount=n=>n.toLocaleString('en-US');
 export function createChampionsUI({prepare,showDetails,onOpen=()=>{},onClose=()=>{},onPreview=()=>{},onRequestClose=null}){
@@ -71,7 +72,7 @@ export function createChampionsUI({prepare,showDetails,onOpen=()=>{},onClose=()=
    const fighters=el('div','','champion-fighter-tabs');for(const [slot,c] of current.squad.entries()){const b=el('button',String(slot+1)+'. '+c.type,'secondary');b.type='button';b.dataset.art=c.type;b.setAttribute('aria-pressed',String(slot===fighter));b.onclick=()=>selectFighter(slot);fighters.append(b);}row.append(fighters);
    const chips=el('div','','champion-module-chips'),counts=new Map();for(const mod of current.squad[fighter].modules||[]){const key=mod.key||current.squad[fighter].passives[mod.passiveSlot-1]||mod.name,old=counts.get(key);counts.set(key,{mod,n:(old?.n||0)+1});}for(const [key,{mod,n}] of counts){const label=(mod.name||mod.key).replace(/^(Attack|Targeting|Tactics|Utility|Morphology|Passive): /,'')+(n>1?' ×'+n:'');chips.append(moduleChip(key,label,mod.kind));}if(!counts.size)chips.append(el('span','Starting fighter','muted'));row.append(chips);
    const actions=el('div','','champion-stable-actions');
-   if(current.state==='candidate'){if(value.entries.length<value.limit)action(actions,'Save to empty slot',{candidate:current.id,replace:null},null,true);for(const [n,e] of value.entries.entries())if(e.state!=='entered'&&!paid(e.id))action(actions,'Replace Team '+(n+1),{candidate:current.id,replace:e.id},'The new winner will take this slot. The current squad will be permanently removed.');}
+   if(current.state==='candidate'){actions.append(guidePath(document,'candidate'));if(value.entries.length<value.limit)action(actions,'Save to empty slot',{candidate:current.id,replace:null},null,true);for(const [n,e] of value.entries.entries())if(e.state!=='entered'&&!paid(e.id))action(actions,'Replace Team '+(n+1),{candidate:current.id,replace:e.id},'The new winner will take this slot. The current squad will be permanently removed.');}
    else if(current.state==='entered')actions.append(el('p','In Champions Day · slot reserved','muted'));
    else{
     const reward=value.rewards?.find(r=>r.entryId===current.id&&!r.locked);
@@ -101,7 +102,7 @@ export function createChampionsUI({prepare,showDetails,onOpen=()=>{},onClose=()=
      action(bar,label,{draw:current.id,draftRevision:current.draftRevision,cost:current.drawCost},message,true).disabled=short>0;
      row.append(bar);
      const rules=el('details','','champion-draw-rules');
-     rules.append(el('summary','How Crown drafts work'),
+     rules.append(el('summary','How Crown drafts work'),guidePath(document,'permanent'),
       el('p','Bank Crowns in Extraction. Each draw offers four choices. Choose one upgrade or recruit. Each fighter after the first and each equipped module stack count toward this squad’s next price. Replaced modules stop counting. Champions Day rewards are free.'));
      row.append(rules);
     }

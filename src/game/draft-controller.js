@@ -1,6 +1,6 @@
 // draft controller for the persistent game controller.
 import {assign,skipDraft} from '../headless.js?v=engine-360-r16';
-import {renderSquadView,draftScoutOrder,nextDraftScoutSeat} from '../browser/draft-view.js?v=crowns1';
+import {renderSquadView,draftScoutOrder,nextDraftScoutSeat} from '../browser/draft-view.js?v=b13-627';
 export function createGameDraftController(game){
 function stageHighlighted(){
  if(game.view!=='draft'||game.pendingDraft||game.online&&game.onlineState?.turn!==game.localSeat)return;

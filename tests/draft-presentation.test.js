@@ -21,8 +21,10 @@ test('preview reports utility upgrades, replacements and recruit scaling',()=>{
  const apply=(c,slot=0)=>{const m={phase:'draft',players:[player],draft:{order:[0],turn:0,pool:[c],picks:[]}};assign(m,0,c.uid,0,slot);};
  apply(dash);apply(dodge);
  assert.ok(previewDraftAssignment(player,dash).changes.includes('Dash ×2'));
- assert.ok(previewDraftAssignment(player,flank,0,1).changes.includes('Replaces Dodge'));
- assert.ok(previewDraftAssignment(player,card('unit','rogue','Recruit: Rogue')).changes.includes('Squad 1 → 2'));
+ const replaced=previewDraftAssignment(player,flank,0,1);assert.ok(replaced.changes.includes('Replaces Dodge'));
+ assert.deepEqual(replaced.visual,{type:'slot',index:1,before:['dash','dodge'],after:['dash','flank']});
+ const recruited=previewDraftAssignment(player,card('unit','rogue','Recruit: Rogue'));assert.ok(recruited.changes.includes('Squad 1 → 2'));
+ assert.deepEqual(recruited.visual,{type:'recruit',beforeCount:1,afterCount:2,beforePercent:'100',afterPercent:'85'});
  assert.equal(previewDraftAssignment(player,flank,9),null);
 });
 

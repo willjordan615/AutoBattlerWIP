@@ -1,6 +1,6 @@
 // The stable supplies a one-seat board to Quick Play's existing draft view.
 // The server fixes the offers and validates the final recipient and slot.
-import {renderDraftView} from './draft-view.js?v=crowns1';
+import {renderDraftView} from './draft-view.js?v=b13-627';
 import {catalog} from '../headless.js?v=engine-360-r16';
 const cards=new Map(catalog.map(card=>[card.key,card]));
 

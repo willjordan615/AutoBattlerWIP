@@ -1,3 +1,4 @@
+import {guidePath} from '../browser/context-guide.js?v=b13-627';
 // ui bindings for the persistent game controller.
 
 export function createGameUiBindings(game){
@@ -6,7 +7,7 @@ game.$('exportMatch').onclick=()=>{if(!game.match)return;const data={version:'6.
 }
 function mountMenuSurfaces(){
 const menuMount=document.createElement('div');menuMount.id='menuArena';menuMount.hidden=true;game.$('layout').prepend(menuMount);
-const championGuide=document.createElement('div');championGuide.id='championsViewportGuide';championGuide.hidden=true;const championGuideDetails=document.createElement('details');championGuideDetails.id='championsGuideDetails';const championGuideTitle=document.createElement('summary');championGuideTitle.textContent='Champions Day';const championGuideText=document.createElement('p');championGuideText.textContent='Win Quick Play, then nominate a saved squad. Sunday’s public replays show every team facing every other team in best-of-three battles. All squads return intact; human top-three finishers earn one extra module draft.';championGuideDetails.append(championGuideTitle,championGuideText);const championEmptyGuide=document.createElement('p');championEmptyGuide.id='championsEmptyGuide';championEmptyGuide.hidden=true;championEmptyGuide.textContent='Win in Quick Play to promote a squad to the Champions Arena.';championGuide.append(championGuideDetails,championEmptyGuide);menuMount.append(championGuide);
+const championGuide=document.createElement('div');championGuide.id='championsViewportGuide';championGuide.hidden=true;const championGuideDetails=document.createElement('details');championGuideDetails.id='championsGuideDetails';const championGuideTitle=document.createElement('summary');championGuideTitle.textContent='Champions Day';const championGuideText=document.createElement('p');championGuideText.textContent='Win Quick Play, then nominate a saved squad. Sunday’s public replays show every team facing every other team in best-of-three battles. All squads return intact; human top-three finishers earn one extra module draft.';championGuideDetails.append(championGuideTitle,championGuideText);const championEmptyGuide=document.createElement('div');championEmptyGuide.id='championsEmptyGuide';championEmptyGuide.hidden=true;championEmptyGuide.append(guidePath(document,'arena'));championGuide.append(championGuideDetails,championEmptyGuide);menuMount.append(championGuide);
 }
 function installMenuVisibility(){
 globalThis.addEventListener?.('pagehide',()=>{if(game.menuViewport()){game.menuDemo.flushRecord();game.stopFrame();}});

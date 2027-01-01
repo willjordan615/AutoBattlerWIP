@@ -3,14 +3,15 @@ import {applyModuleGlyph} from './module-glyphs.js?v=2026-12-20-population-rate-
 import {CHASSIS} from '../simulation.js?v=engine-360-r16';
 import {legal,canEquip} from '../headless.js?v=engine-360-r16';
 import {cardDetail,cardSummary,SUMMARIES} from '../module-info.js?v=engine-360-r16';
-import {previewDraftAssignment,cleanName} from '../draft-assignment-preview.js?v=round-ledger-1';
+import {previewDraftAssignment,cleanName} from '../draft-assignment-preview.js?v=b13-627';
+import {renderDraftCue} from './context-guide.js?v=b13-627';
 export {previewDraftAssignment};
 function updateAssignment(selection,player,card,prefix=''){
  const slot=selection.children?Array.from(selection.children).find(n=>n.id===prefix+'slot'):null;
  const passive=Array.from(selection.children).find(n=>n.id===prefix+'passiveSlot');
  const output=Array.from(selection.children).find(n=>n.className==='draft-assignment-preview');
  const index=Number(slot?.value||0),preview=previewDraftAssignment(player,card,index,Number(passive?.value||0));
- if(output){output.textContent=preview?preview.recipient+' · '+preview.changes.slice(0,preview.condition?2:3).join(' · '):'';output.title=preview?preview.changes.join(' · '):'';output.setAttribute('aria-label',preview?preview.recipient+' · '+preview.changes.join(' · '):'');}
+ if(output)renderDraftCue(document,output,preview,card,applyModuleGlyph);
  if(prefix)return; // The stable has its own fighter tabs.
  for(const row of Array.from(document.getElementById('squad').children)){
   if(row.dataset.draftSlot===undefined)continue;
