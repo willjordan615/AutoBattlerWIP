@@ -152,3 +152,31 @@ The driver predicts static queries from prior goals and expiring plans. It waits
 Elapsed step times include grouping, speculation, dispatch, messaging, waiting and local work. They exclude checkpoint comparison, networking, storage and client updates. Compare decoded checkpoints every step including RNG and shared object references. Node can encode identical data differently after optimization. The CLI fails on state divergence, worker failures or missing path reuse on a long run.
 
 The experiment is opt-in and has no connection to the live server worker. A crowded region may leave no useful parallelism. Retest a faster serial baseline before considering enabling the pool. Require repeated wins including slow ticks and account for duplicated world memory.
+
+### 18D travel forecast comparison
+
+Run `node scripts/capacity/compare-travel.js ../reference` with a separate checkout of `7e89e707d2` at that path. The pool stays off. The two serial engines alternate who advances first. Checkpoints must match after every advance. The candidate excludes terrain with no movement or damage effects from repeated point tests in walk forecasts. Visibility, collision and dynamic damage still use their usual rules.
+
+Two local passes with 20 squads on epoch 128, 150 steps per layout at a simulated 10 Hz, gave these results. Each row compares the same layout within a single run.
+
+| Layout | Run | Mean ms before → after | p95 ms before → after | Steps over 100 ms before → after |
+| --- | --- | --- | --- | --- |
+| Spread | 1 | 76.4 → 42.8 | 256.9 → 94.9 | 32 → 6 |
+| Spread | 2 | 80.8 → 47.5 | 264.4 → 106.6 | 33 → 10 |
+| Crowded | 1 | 62.2 → 34.5 | 196.2 → 71.1 | 32 → 0 |
+| Crowded | 2 | 60.2 → 35.5 | 196.8 → 72.2 | 32 → 3 |
+
+These are short simulation timings on a development host. The spread case can still exceed the 100 ms budget at p95. Treat the forecast change as a separate candidate for broader testing. It can be cherry-picked independently from commit `99c7c5915b`.
+
+### Worker results and decision
+
+Both worker studies matched the serial checkpoint on all 900 comparisons per study with zero batch failures. Before the forecast change, four workers reduced mean spread time from 90.73 to 82.44 ms, but still exceeded 100 ms on 33 of 150 steps. Crowded runs exceeded 100 ms on 32 steps in both cases. After the forecast change the separate worker study produced the following timings.
+
+| Workers | Spread mean ms | Spread p95 ms | Spread over 100 | Crowded mean ms | Crowded p95 ms | Crowded over 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 49.93 | 103.26 | 10 | 38.72 | 85.18 | 6 |
+| 1 | 49.61 | 95.56 | 7 | 42.14 | 87.07 | 4 |
+| 2 | 51.06 | 98.52 | 6 | 44.61 | 106.55 | 8 |
+| 4 | 50.34 | 99.21 | 7 | 38.07 | 83.66 | 2 |
+
+Keep the pool off. Extra workers produced no consistent speedup. The crowded workload sent 31 batches regardless of pool size because the parties stayed together. Continue 18E interaction checks in shadow mode, retaining one authoritative world while validating when regions may safely separate.
