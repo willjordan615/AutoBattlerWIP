@@ -112,9 +112,13 @@ Keep at least 20 concurrent players together in one Extraction world. Regions ar
 | 18B | GPT-6.2 Sol, medium | Measure the same travel workload across five posts and at one crowded post. Rank CPU costs separately from uninstrumented elapsed time. |
 | 18C | GPT-6.3 Astra, high | Measure static terrain queries by region first. Prototype a conservative local obstacle index, then group interacting actors in shadow mode. Keep the serial engine authoritative. |
 | 18D | GPT-6.3 Astra, high | Compare one, two and four workers on identical inputs. Include scheduling, communication and merge time. Retain only measured wins with matching seeded results. |
-| 18E | GPT-6.3 Astra, high | Merge interacting areas before contact and split only after separation. Test projectiles, pursuit, visibility, noise, summons, overlapping parties, bell waves, crashes, reconnects and exactly-once awards. |
-| 18F | GPT-6.2 Sol, high | Challenge 20-player worlds across seeds, dense fights, open travel, seams, rotation and mixed traffic. Require the access and timing gates above, including a crowded bell event. |
-| 18G | GPT-6.3 Astra, high | Plan overflow routing and persistent ownership. Verify shared-network access, cancelled reservations, failed allocations, scale-down, rollback and cost on isolated staging. |
+| 18E | GPT-6.3 Astra, high | Profile combat dependencies and try concurrent attack geometry during movement in a crowded hostile fight. |
+| 18F | GPT-6.3 Astra, high | Evaluate bounded shared snapshots and a dynamic queue for expensive independent work. Compare to serial reuse alone. |
+| 18G | GPT-6.3 Astra, high | Try concurrent movement scoring and target evaluation. Revalidate changes in positions, health, focus and intent before accepting results. |
+| 18H | GPT-6.3 Astra, high | Test combat and environment jobs while preserving event order, shared randomness and authoritative damage. |
+| 18I | GPT-6.3 Astra, high | Combine useful jobs with region grouping. Merge before contact and split after separation. Test projectiles, pursuit, visibility, noise, summons, overlapping parties, bell waves, crashes, reconnects and exactly-once awards. |
+| 18J | GPT-6.2 Sol, high | Challenge shared worlds with 20, 30, 40 and 50 players in isolated tests across seeds, dense fights, open travel, seams, rotation and mixed traffic. Include a crowded bell event. Keep production admission unchanged during testing. |
+| Follow-up | GPT-6.3 Astra, high | Plan overflow routing and persistent ownership. Verify shared-network access, cancelled reservations, failed allocations, scale-down, rollback and cost on isolated staging. |
 
 ### 18B worker diagnostic
 
@@ -179,4 +183,27 @@ Both worker studies matched the serial checkpoint on all 900 comparisons per stu
 | 2 | 51.06 | 98.52 | 6 | 44.61 | 106.55 | 8 |
 | 4 | 50.34 | 99.21 | 7 | 38.07 | 83.66 | 2 |
 
-Keep the pool off. Extra workers produced no consistent speedup. The crowded workload sent 31 batches regardless of pool size because the parties stayed together. Continue 18E interaction checks in shadow mode, retaining one authoritative world while validating when regions may safely separate.
+Keep the pool off. Extra workers produced no consistent speedup. The crowded workload sent 31 batches regardless of pool size because the parties stayed together. Continue 18I interaction checks in shadow mode, retaining one authoritative world while validating when regions may safely separate.
+
+### 18E concurrent attack geometry
+
+Run `node scripts/capacity/combat-study.js 128 100` and repeat with 129. Each offline world starts 20 hostile squads of three at a single post. These are ten seconds of simulated combat at 10 Hz. A separate instrumented run measures phase costs. Inclusive movement and targeting timers overlap the phase totals. The first map averaged 59 ms in movement decisions and 11 ms in targeting, with about 1 ms resolving impacts. Each step scored around 517 positions.
+
+The intent pass writes focus and intent in actor order. During actions a fighter can move, change target, cast or interrupt an attack before the next fighter acts. Moving all attacks after movement would change what later fighters see. Instead, the prototype predicts one pure part of attack eligibility while the normal loop runs. Workers claim rows of nearby directed attack rays from an atomic cursor. Each has a static copy of the same seeded map. The coordinator receives answers through a fresh shared table per step. Only identical endpoints, actor identities, arena, delivery and area with zero extra clearance can reuse answers. All other queries use current geometry. Target choice, random draws, damage and movement stay serial.
+
+The driver rotates execution order and checks every decoded checkpoint against the ordinary serial world. Count -1 is serial, 0 is local reuse with the same table, and positive counts include concurrent calculations. Timings charge snapshot preparation, dispatch, the entire advance and draining workers. Individual checks never wait. Worker startup, verification, persistence and networking are excluded. A failed worker aborts this offline benchmark. There is no live pool.
+
+| Epoch | Configuration | Mean ms | p95 ms | Steps over 100 ms |
+| --- | --- | --- | --- | --- |
+| 128 | Serial | 93.26 | 179.21 | 31 |
+| 128 | Local reuse | 91.31 | 178.26 | 37 |
+| 128 | 1 worker | 88.11 | 162.05 | 30 |
+| 128 | 2 workers | 97.92 | 210.08 | 37 |
+| 128 | 4 workers | 96.86 | 188.74 | 35 |
+| 129 | Serial | 87.90 | 179.50 | 28 |
+| 129 | Local reuse | 85.81 | 175.22 | 28 |
+| 129 | 1 worker | 85.06 | 158.61 | 29 |
+| 129 | 2 workers | 88.23 | 166.03 | 31 |
+| 129 | 4 workers | 86.18 | 156.25 | 30 |
+
+All 800 comparisons matched. One worker improved p95 on both maps, but the combined 59 missed deadlines equalled serial. On epoch 129 the one-worker run computed 182,780 lines for 53,589 worker-result reads, including repeat reads. Another 105,090 calls required live checks. Keep this experiment offline. For 18F, prioritize movement scoring with bounded jobs for actual candidates and measure how often their inputs survive earlier actors moving. Preserve a local-only control and compare the deadline counts again.

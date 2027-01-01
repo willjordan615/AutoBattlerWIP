@@ -100,7 +100,18 @@ function compiledProjectileLine(a,b,arena=ARENAS[0],pad=0){return compiledLine(a
 // barrier may be physically impassable without blocking attacks.
 export let clearLine=referenceClearLine,movementLine=referenceMovementLine,projectileLine=referenceProjectileLine;
 // Clearance agrees with the actual game projectile collision radius.
+// Isolated synchronous benchmark scope. The normal path stays unchanged.
+let lookup=null;
+export function withAttackLines(fn,run){
+ const prior=lookup;
+ lookup=fn;
+ try{return run();}finally{lookup=prior;}
+}
 export function attackLine(a,b,arena,st,extra=0){
+ if(lookup)return lookup(a,b,arena,st,extra,exactAttackLine);
+ return exactAttackLine(a,b,arena,st,extra);
+}
+function exactAttackLine(a,b,arena,st,extra){
  const pad=st.delivery==='projectile'?PROJECTILE_RADIUS+Math.max(0,st.area||0)*3+extra:0;
  return clearLine(a,b,arena,pad)&&(!arena.terrain?.length||st.delivery!=='projectile'||projectileLine(a,b,arena,pad));
 }
