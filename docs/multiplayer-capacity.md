@@ -1,0 +1,73 @@
+# B18A multiplayer capacity tests
+
+The release question is how many people can start their chosen mode promptly and finish reliably while others arrive. A fast server that turns players away fails. The current limits are boundaries to test, never population targets to enforce.
+
+This is a test design. The arrival mix and timing thresholds below are initial hypotheses. Recalibrate the mix from aggregate beta observations, retaining the original scenarios for comparison. Record the build, machine, CPU and memory limits, region, worker count, data size and test seed with each result.
+
+## Player access contract
+
+- A legitimate player asking to play gets a match or playable world. Fill available space first, then start or route to additional capacity. Preserve party identity and existing world assignments. Never move a live squad to free a slot.
+- During startup, show the player their waiting status and let them cancel or reconnect without losing priority. Do not spend a squad entry, start a draft clock, or issue a duplicate seat while waiting. Revalidate eligibility on admission. A reservation is successful only when the player can act.
+- Count busy responses, rate limits on normal use, lost reservations, forced mode changes, timeouts, unresolved waits and disconnects in the original demand. Never silently drop, retry away or reclassify a failed attempt. Voluntary cancellations are reported separately. Solo remains available by choice.
+- Maintain abuse protection. Test legitimate shared connections separately. A production incident must give an honest retry path and preserve progress. Unbounded availability during an outage cannot be guaranteed.
+
+## Current boundaries to reproduce
+
+Read the checked-out source before each campaign. On v6.2.31 the following apply.
+
+| Path | Boundary | Decisive test |
+| --- | --- | --- |
+| Quick Play | 16 matches, 256 sessions, four seats per match | Fill 16 four-human games and request game 17. Repeat with partial bot-filled games and finished games awaiting cleanup. Count retained games separately. |
+| Extraction | 20 active player squads, 32 unique streams on one map | Request squad 21 with a valid entry. Separately open the 33rd viewer. Confirm the original 20 squads keep playing and new demand reaches another world. |
+| Shared network | Four simultaneous guarded streams per IP across news and Extraction, plus request budgets | Compare five legitimate players on one Wi-Fi network with five independent connections. Include a menu-to-map transition and reconnect. |
+| Round preparation | Default one worker, configurable from one to four | Compare one, two and four workers with identical arrival schedules and CPU limits. Measure extra time after the announced start. |
+
+Sources include server/quick-play.js, server/quick-round-pool.js, server/startup.js, server/extraction-world.js, server/extraction-route.js and server/traffic-guard.js. Current busy responses are expected baseline findings and fail the release contract. Do not lift limits just to make tests pass.
+
+## Population ladder
+
+These are concurrent people requesting each activity, including anyone waiting. Quick Play counts human players. Bots add simulation work but never count toward human capacity. Solo combat runs locally. Include its actual menu, profile and asset traffic only.
+
+| People | Quick Play | Extraction | Menu, Armory, account | Solo | Minimum games | Minimum worlds |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 4 | 2 | 3 | 1 | 1 | 1 |
+| 25 | 12 | 4 | 6 | 3 | 3 | 1 |
+| 50 | 24 | 8 | 12 | 6 | 6 | 1 |
+| 100 | 48 | 16 | 24 | 12 | 12 | 1 |
+| 250 | 120 | 40 | 60 | 30 | 30 | 2 |
+| 500 | 240 | 80 | 120 | 60 | 60 | 4 |
+| 1,000 | 480 | 160 | 240 | 120 | 120 | 8 |
+
+Minimums assume full groups with no spare capacity. Also run 100 people split 80/10/5/5 and 20/60/10/10 to expose mode-specific demand. Probe the exact admission boundaries even if the steady mix passes. Above current capacity, validate overflow with a small probe before committing resources to larger runs.
+
+## Execution
+
+1. Start a disposable local server with the production startup path, real workers and a temporary persistent database. Keep the driver on a separate machine or reserve its CPU separately. Use synthetic identities, no live credentials, payments, external agents or production writes. Repeat finalists on isolated production-sized staging. Set a spend ceiling and stop time before paid runs.
+2. Smoke test one real client journey per mode against the driver. Compare HTTP requests, stream lifetimes and bytes. Keep production guards enabled. Use genuine distinct egress addresses for independent household tests. Label a single-host run as shared-network traffic. Use direct service benchmarks only for diagnosis.
+3. For each tier, stagger arrivals uniformly over five minutes, hold for 20 minutes, then drain and reconcile. Schedule arrivals independently of response time. Replace departures during the hold, track demand and actual concurrency by second, and never replace a blocked user with a successful one in the report. Repeat with workload seeds 18, 118 and 218. Record actual match seeds and actions for replay.
+4. At the largest passing tier, add 25% new arrivals in 30 seconds, hold five minutes, then return to baseline. Repeat with simultaneous draft locks as a separate worst case. Keep all waiting users in the results through admission or timeout. Stop increasing load on sustained backlog growth, data inconsistency, worker crash or an exhausted test budget.
+5. Run a two-hour soak at the candidate tier across a 90-minute map rotation. Include late-game squads, a bell event, a crowded exit and the scheduled Champions workload on a private fixture. Check cleanup, outstanding sessions, disk growth and memory after drain.
+
+### Client actions
+
+- Quick Play uses the real 500 ms polling loop and normal backoff. Select legal picks after a seeded 2–12 seconds, capped below the remaining clock. In a separate cohort let 5% of turns expire. Exercise ready votes, the 120-second bot-fill path, early exits, full games and immediate replay. Keep some finished clients on results. Separate ordinary matchmaking time from infrastructure delay.
+- Extraction uses real event streams and legal commands. Split arrivals across watch posts, travel to loot, issue orders every 15–45 seconds and extract at a gate. Run a separate concentrated encounter with real spawns, guardians and bell waves. Measure actual living heroes, undead, elites, viewers and bytes. Use fresh eligible squads on turnover. Repeat with large earned squads.
+- Menu users alternate profile, Options, wallet, Armory and Champions views every 20–60 seconds. Mix 20% cold loads with 80% warm visits. Exercise account transfer and stale purchase quotes on dedicated fixtures. Verify that ownership, balance and identity persist across devices.
+- Disconnect 10% of active clients for 20 seconds during drafts, looting and the 30-second gate countdown. Separately test five minutes offline, a disconnect while waiting, a graceful restart and an abrupt worker loss. Compare recovery with uninterrupted controls. Record any unrecoverable Quick Play match as a failure. Verify exactly one settlement per eligible run, including on restart and world rotation.
+
+## Proposed release gates
+
+| Player outcome | Pass condition |
+| --- | --- |
+| Access | Zero capacity denials or lost requests from eligible players. For every mode, p95 extra capacity wait at most 5 seconds and maximum 15 seconds. Track total join-to-control time separately. |
+| Quick Play | Count pre-queue admission delay plus time from a match-ready group, unanimous ready vote or bot-fill deadline to allocation. A denied join always fails. Measure round lateness against the original preparation deadline, including the 1.5-second entrance inside the 3-second window. p95 lateness at most 250 ms, p99 at most 1 second. No dropped or duplicate picks. |
+| Extraction | Measure from valid deploy request to controllable squad, excluding player decisions. At least 10 simulation ticks per second on average in each active 10-second window, simulated time at least 98% of elapsed time, p95 active stream gap at most 500 ms. Exclude idle viewers and declared fault windows from timing only. |
+| Responsiveness | Same-region p95 ordinary API latency at most 300 ms and p99 at most 1 second. At least 99.9% successful ordinary requests. Report by route. Capacity refusals always fail independently. |
+| Continuity | After network restoration p95 time to usable state at most 5 seconds. No lost ownership, double charges, duplicate rewards, consumed unplayed entries or silent session resets. Reconcile all accounts and sessions after drain. |
+| Headroom | All three steady runs and the surge must pass, with no growing backlog. Compare post-drain memory and queue depth with the warm baseline. No worker crashes outside deliberate fault injection. |
+
+For each tier and mode publish requested, admitted, playable, waiting, denied, cancelled, disconnected, recovered and completed counts with timestamps. Reconcile unique attempts and report retries separately. Report sample counts and maxima alongside percentiles. Mark p99 provisional below 100 samples. Keep fault tests and ordinary traffic separate. Report server CPU, peak memory, event-loop delay, queue depth, worker time, database latency and outbound GB per 100 player-hours. Price observed usage at current rates, separately showing idle cost and peak headroom.
+
+## Decision after testing
+
+Start with the 10-player smoke run and the shared-Wi-Fi, 17th-match and 21st-squad probes. Report the first failed boundary even when CPU is idle. If admission fails first, prioritize routing, slot cleanup or shared-network handling. If round preparation backs up, compare worker counts. If a single world falls behind, profile simulation and snapshot delivery before multiplying worlds. If persistence stalls, measure contention before changing databases. Publish the highest verified passing mix, first failing mix and next corrective experiment. A failed tier guides engineering and must never become a player lockout policy.
