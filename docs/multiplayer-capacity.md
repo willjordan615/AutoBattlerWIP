@@ -71,3 +71,34 @@ For each tier and mode publish requested, admitted, playable, waiting, denied, c
 ## Decision after testing
 
 Start with the 10-player smoke run and the shared-Wi-Fi, 17th-match and 21st-squad probes. Report the first failed boundary even when CPU is idle. If admission fails first, prioritize routing, slot cleanup or shared-network handling. If round preparation backs up, compare worker counts. If a single world falls behind, profile simulation and snapshot delivery before multiplying worlds. If persistence stalls, measure contention before changing databases. Publish the highest verified passing mix, first failing mix and next corrective experiment. A failed tier guides engineering and must never become a player lockout policy.
+
+## Running the local screening harness
+
+Use Node 22.13 or later from the repository root. No live URL, credentials or external service is needed. Run one driver at a time.
+
+```sh
+node --test tests/capacity-harness.test.js
+node scripts/capacity/run.js
+node scripts/capacity/run.js mixed25
+node scripts/capacity/run.js mixed50
+node scripts/capacity/run.js mixed100
+```
+
+The default command runs the ten-person smoke and access probes. Individual arguments select any subset in order.
+
+| Scenario | Exercise |
+| --- | --- |
+| smoke, mixed25, mixed50, mixed100 | First round per Quick Play group alongside active squads, menu requests and Solo asset checks, following the population table |
+| wifi, separate | Five map viewers sharing one simulated address or using five distinct addresses |
+| transition | Four menu news streams on one address with a map connection opening before the old subscription closes |
+| quick | Seventeen groups of four, followed by authenticated state checks for every admitted seat |
+| squads | Twenty-one valid deployments, checking active frames, continued ticking and whether a rejected starter is still available |
+| viewers | Thirty-three authenticated map subscriptions without deployment |
+
+Read one JSON object per completed scenario. Exit 0 means the selected screening checks passed, 1 means at least one missed a target, and 2 indicates an interrupted measurement or fixture failure. A 202 response to Join only acknowledges receipt. The active stream determines admission. Routes report HTTP status counts and p95 time to headers, excluding response body transfer.
+
+Each case creates a fresh loopback HTTP server with the application routes, a temporary SQLite database, one combat worker, real Extraction worker and traffic guards. Only the local fixture trusts simulated household addresses. The driver shares the host with the server. It does not exercise Railway ingress, browser rendering, external agents, weekly scheduling or actual household networks.
+
+The driver staggers groups by 1.25 seconds, runs the real QuickClient poller, picks legal cards after 2–6.5 seconds, and compares first-round standings. Active squads rally to another post and remain connected until the last match reports. Menu clients open a news stream and read wallets every 20 seconds. Solo clients fetch the game entry module and build metadata once. This is a short concurrency screen with synthetic behavior. The live world epoch, match seeds and encounter density can vary between runs.
+
+For the short screen, every observed round must start within one second of schedule. Each squad must deploy within 15 seconds, confirm its rally, maintain p95 frame gaps at most 500 ms and keep up with at least 98% of elapsed time. The driver also checks 10 Hz and 98% pace over consecutive frame intervals of at least ten seconds. The incomplete tail contributes to overall pace. These client observations include delivery jitter. Inspect server-side timing before changing simulation policy. A failed screen calls for repeating and isolating that workload. Passing does not certify the longer campaign above.
