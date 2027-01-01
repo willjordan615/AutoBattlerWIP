@@ -13,6 +13,13 @@ import {prepareBoundScore} from './position-bound-score.js?v=engine-360-r16';
 import {batchedPositionContext} from './batched-movement-sample.js';
 import {movementCadenceActive,movementCadenceFrame,retainedLocalDirection,recordLocalCadence} from './workload-movement-cadence.js?v=engine-360-r16';
 
+// Offline synchronous experiment. Never retain a snapshot across actors.
+let splitSweep=null;
+export function withMovementSweep(split,run){
+ const prior=splitSweep;
+ splitSweep=split;
+ try{return run();}finally{splitSweep=prior;}
+}
 export function chooseWorkloadMovement(args){
  const p=activeTickProfile;if(!p)return chooseWorkloadMovementCore(args);
  p.count('workloadMovementCalls');const start=p.now();
@@ -52,10 +59,11 @@ function chooseWorkloadMovementCore(args){
   (frustration<.65||holdValue>0||u.attack)&&!live().position.allies.length&&
   live().position.enemyForecast.length>=24&&!live().position.enemyQuery?
   packedBoundKernel(state,u,target,st,live().position,sweepRadius,step):null;
+ const forecast=field||packed?undefined:splitSweep?.(args,candidates,live().position);
  const facts=p=>field?.(p)??null;
  const riskAt=(p,f)=>f?.risk??encirclementRisk(live().encirclement,p);
  const scoreAt=(p,d,old,risk,f)=>f?positionScore(state,u,target,p,st,enemies,null,batchedPositionContext,d,old,risk,f):
-  positionScore(state,u,target,p,st,enemies,live().encirclement,live().position,d,old,risk);
+  positionScore(state,u,target,p,st,enemies,live().encirclement,live().position,d,old,risk,forecast?.(p));
  const planningRisk=currentRisk;
  const referenceRisk=()=>field&&args.getLiveRisk?args.getLiveRisk():currentRisk;
  // Extra candidate bookkeeping pays off only for larger threat sets.
@@ -132,7 +140,9 @@ function chooseWorkloadMovementCore(args){
   if(trace)trace.push({...dir,score,pressure,progress,encirclementRisk:currentRisk,projectedRisk,holdBonus:!(dir.x||dir.y)?holdValue:0});
   if(score>best.score+1e-8){best={...dir,score};bestIndex=index;}
  };
- for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+ try{
+  for(let i=0;i<candidates.length;i++)evaluate(candidates[i],i===0?-1:(i-1)*stride);
+ }finally{forecast?.finish();}
  if(dense){
   // Hierarchical angular search: wide headings, neighboring half-angle,
   // then original 22.5-degree neighbors. Every sampled direction uses the

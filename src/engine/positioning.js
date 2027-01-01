@@ -84,17 +84,14 @@ export function boundMovementScoreContexts(u,st,radius,position,encirclement){
  return {position,encirclement};
 }
 
-export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies),knownDistance,knownOriginDistance,knownRisk,knownField){
- activeTickProfile?.count('positionScores');
- const w=u.chassis.weights,{allies,threatenedAllies,enemyForecast,yieldingAllies,coordinator}=context;
- const d=knownDistance??distance(point,target),old=knownOriginDistance??distance(u,target),visible=attackLine(point,target,state.arena,st);
+export function forecastPosition(state,u,target,point,st,context){
  // Anticipate where enemies are headed, rather than only where they stand.
  // Intent is captured before any unit moves this tick, so evaluation is order-independent.
  // Maintain the original arithmetic order of every sum, sharing distance
  // results and eliminating transient per-position forecast arrays.
- let nearest=knownField?.nearest??Infinity,threat=knownField?.threat??0,approachingThreat=knownField?.approachingThreat??0,pressure=knownField?.pressure??0,isolated=knownField?.isolated??true;
+ let nearest=Infinity,threat=0,approachingThreat=0,pressure=0,isolated=true;
  const safetyCap=Math.max(145,st.range*.95);
- if(!knownField)for(const row of (context.enemyQuery?.(point)??enemyForecast)){
+ for(const row of (context.enemyQuery?.(point)??context.enemyForecast)){
   const {e,es,future,aimed,envelope,stationary}=row;
   // All terms for a distant enemy are exactly zero or saturated. Preserve
   // global target eligibility; this only culls zero-contribution position terms.
@@ -112,6 +109,14 @@ export function positionScore(state,u,target,point,st,enemies,encirclement=encir
   }
   if(e!==target&&!(now>90))isolated=false;
  }
+ return {nearest,threat,approachingThreat,pressure,isolated};
+}
+
+export function positionScore(state,u,target,point,st,enemies,encirclement=encirclementContext(state,u,enemies),context=positionScoreContext(state,u,enemies),knownDistance,knownOriginDistance,knownRisk,knownField){
+ activeTickProfile?.count('positionScores');
+ const w=u.chassis.weights,{allies,threatenedAllies,yieldingAllies,coordinator}=context;
+ const d=knownDistance??distance(point,target),old=knownOriginDistance??distance(u,target),visible=attackLine(point,target,state.arena,st);
+ const {nearest,threat,approachingThreat,pressure,isolated}=knownField??forecastPosition(state,u,target,point,st,context);
  let allyDistance=allies.length?Infinity:120,protectionDistance=threatenedAllies.length?Infinity:120;
  for(const a of allies)if(!outsideEnvelope(point,a,Math.min(180,allyDistance)+1))allyDistance=Math.min(allyDistance,distance(point,a));
  for(const a of threatenedAllies)if(!outsideEnvelope(point,a,Math.min(180,protectionDistance)+1))protectionDistance=Math.min(protectionDistance,distance(point,a));

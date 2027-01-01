@@ -207,3 +207,30 @@ The driver rotates execution order and checks every decoded checkpoint against t
 | 129 | 4 workers | 86.18 | 156.25 | 30 |
 
 All 800 comparisons matched. One worker improved p95 on both maps, but the combined 59 missed deadlines equalled serial. On epoch 129 the one-worker run computed 182,780 lines for 53,589 worker-result reads, including repeat reads. Another 105,090 calls required live checks. Keep this experiment offline. For 18F, prioritize movement scoring with bounded jobs for actual candidates and measure how often their inputs survive earlier actors moving. Preserve a local-only control and compare the deadline counts again.
+
+### 18F split movement scoring
+
+Use an isolated checkout of 18E commit `32cb83fd13` as the reference. From the experimental checkout run `node scripts/capacity/sweep-study.js ../ref18e 128 100` and repeat with 129. Each run rotates four engines through the same 100 steps at 10 Hz with 20 hostile squads at one post. Count -1 is the original engine. Count 0 runs the extracted forecast function locally. Counts 1 and 2 use additional worker threads. The coordinator warms for five steps before fresh worlds and fresh worker pools start. The timer includes copying, worker synchronization, advance and merging. It excludes pool creation, checkpoint checks, client traffic and storage.
+
+Each fighter sees the current positions left by earlier fighters. Two workers take alternating candidate directions from that fighter's initial movement search. Each evaluates the same enemy forecast loop in the original order, returning nearest distance, threat, approaching threat, attack pressure and isolation. The main thread checks legality, resolves ally spacing, computes the remaining score, handles refinement and commits movement and attacks in order. There is no tick-wide assumption that other fighters stay still.
+
+Only the offline study installs this hook. Each pool owns one immutable seeded map per worker and fixed shared arrays for at most 256 forecast rows and 17 directions. Workers publish individual results through generation flags. Both must finish before the next actor overwrites inputs. Unsupported sweeps, spatial queries and additional points stay local. A timeout aborts the benchmark. Synchronous waits would block a live server thread, so this pool must stay out of the request path.
+
+| Epoch | Engine | Mean ms | p95 ms | Steps over 100 ms |
+| --- | --- | --- | --- | --- |
+| 128 | 18E serial | 86.98 | 174.92 | 27 |
+| 128 | Local | 81.39 | 148.48 | 26 |
+| 128 | 1 worker | 68.5 | 125.62 | 14 |
+| 128 | 2 workers | 69.43 | 147.23 | 13 |
+| 129 | 18E serial | 92.19 | 179.2 | 34 |
+| 129 | Local | 92.56 | 169.91 | 35 |
+| 129 | 1 worker | 80.67 | 138.93 | 24 |
+| 129 | 2 workers | 83.21 | 145.3 | 26 |
+| 128 repeat | 18E serial | 111.2 | 186.88 | 45 |
+| 128 repeat | Local | 109.46 | 192.51 | 46 |
+| 128 repeat | 1 worker | 88.12 | 141.78 | 29 |
+| 128 repeat | 2 workers | 95.76 | 167.45 | 39 |
+
+All 900 checkpoint comparisons matched. Across three equally sized runs, the original averaged 96.79 ms with 106 late ticks. Local scoring averaged 94.47 ms with 107 late ticks. One additional worker averaged 79.10 ms with 67 late ticks and two averaged 82.80 ms with 78 late ticks. Measured coordinator waiting averaged 7.54 and 9.49 ms per tick respectively. The repeat on 128 shows substantial host variation. Compare within runs and avoid extrapolating to Railway capacity.
+
+Keep this experimental. One worker had the lowest mean each time, but even that configuration exceeded 100 ms at p95 in every run. For 18G test whether the coordinator can score its share of candidate directions during worker computation and reduce waiting before expanding to more workers.
