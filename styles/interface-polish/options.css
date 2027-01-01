@@ -34,20 +34,19 @@ main:has(>#layout[data-phase=options])>#gameHud{flex:none}
 }
 #layout[data-phase=options] #settingsPanel>*{flex:none;min-width:0}
 .options-links{
- display:grid;grid-template-columns:1fr 1fr;align-items:stretch;
+ display:grid;grid-template-columns:1fr;align-items:stretch;
  background:url("../../assets/art/menu/shelf.webp?v=wood1") center/100% 100% no-repeat
 }
-#settingsPanel .options-links :is(#replayTutorial,a){
+#settingsPanel .options-links #replayTutorial{
  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
  min-width:0;padding:0 4px 10px;margin:0;text-decoration:none;text-align:center;
  background:none;border:0;box-shadow:none;color:#fff0ca;
  font:var(--options-label);text-shadow:var(--options-ink)
 }
-.options-links :is(button,a)::before{
+.options-links #replayTutorial::before{
  content:"";width:60px;height:clamp(40px,7dvh,60px);
  background:url("../../assets/art/menu/guide.webp?v=wood1") center/contain no-repeat
 }
-.options-links a::before{background-image:url("../../assets/art/menu/armory.webp?v=wood1")}
 #layout[data-phase=options] .option-group{
  margin:0;padding:0;border:0;background:none;box-shadow:none;color:#fff0ca
 }
