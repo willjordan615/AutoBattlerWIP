@@ -36,7 +36,7 @@ import {resizeBacking} from '../browser/render-surface.js?v=2026-12-20-populatio
 import {followCamera,nextFighter} from './follow.js?v=sweep1';
 import {prepareOcclusion} from './occlusion.js?v=polish16i';
 import {generateWorld,mapWidth,mapHeight} from './world.js?v=land1';
-import {paint,X,Y,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=polish16i';
+import {paint,X,Y,drawMapSheet,markOccupied,watchPostAt,markSearches,fillPlaces,prepareStoryArt} from './map.js?v=beta-checks-631';
 import {scale,landscape,deploy} from './travel.js?v=land1';
 import {prepareCountry} from './countryside.js?v=polish16i';
 import {concealed,spotted,visible} from './cover.js?v=land1';
@@ -124,21 +124,6 @@ canvas.oncontextrestored=()=>{
  say(battle?'Display restored. Slide right to follow.':'Choose a watch post.');
 };
 let sheet,paintedHeat,heatKey,claimed=0,occupied=[];
-function markOccupied(){
- g.save();
- g.translate(sheet.x,sheet.y);
- g.scale(ground.width/mapWidth,ground.height/mapHeight);
- g.textAlign='center';g.font='bold 32px sans-serif';
- for(const id of occupied){
-  const x=X(id),y=Y(id),tx=Math.max(110,Math.min(mapWidth-110,x));
-  g.beginPath();g.roundRect(x-43,y-75,86,89,15);
-  g.strokeStyle='#400e10';g.lineWidth=9;g.stroke();
-  g.strokeStyle='#ff443e';g.lineWidth=5;g.stroke();
-  g.fillStyle='#921c21';g.fillRect(tx-97,y+46,194,42);
-  g.fillStyle='#fff';g.fillText('Occupied',tx,y+78);
- }
- g.restore();
-}
 function showMap(){
  g.setTransform(1,0,0,1,0,0);
  if(paintedHeat!==heatKey){
@@ -148,14 +133,10 @@ function showMap(){
   paintHeat(bg,bag.cycle,mapTime,claimed);
   paintedHeat=heatKey;
  }
- g.fillStyle='#211810';
- g.fillRect(0,0,canvas.width,canvas.height);
- // A restrained map-sheet edge frames the fitted geography without changing projection.
- g.fillStyle='#493826';g.fillRect(sheet.x-2,sheet.y-2,ground.width+4,ground.height+4);
- g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+ drawMapSheet(g,sheet,ground,canvas);
  paintDaylight(g,country.light,sheet.x,sheet.y,ground.width,ground.height,.45);
  mapCues(g,sheet,pixelRatio,{sites:battle?[...world.sites,...world.cottages,...outdoorSites(world).filter(s=>discovery.visited.has(s.id))]:world.sites,events:worldEvents,hot:sources(bag.cycle,mapTime),visited:discovery.visited,occupied:battle?[]:occupied,joining:!battle,xy:id=>({x:X(id),y:Y(id)})});
- if(!battle&&occupied.length)markOccupied();
+ if(!battle&&occupied.length)markOccupied(g,sheet,ground,occupied);
  if(guide.step){
   const lead=battle?.team.find(u=>u.hp>0);
   const markers=guideLandmarks(guide.step,{sites:world.sites,rooms:world.rooms,occupied,lead,point:deploy,doors:entrances});

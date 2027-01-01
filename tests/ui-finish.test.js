@@ -43,19 +43,19 @@ test('squad actions require fresh consent and cancel on dismissal',async t=>{
  assert.deepEqual(posts[1],{candidate:'winner',replace:'saved'});assert.equal(posts.length,2);
 });
 
-test('Options opens the shared Armory and Escape respects an open dialog',t=>{
- const doc=globalThis.document,link=new Element(),nodes={},calls=[];
+test('Options omits Armory and Escape respects an open dialog',t=>{
+ const doc=globalThis.document,nodes={},calls=[];
  const root=new Element();root.querySelector=()=>({});
  globalThis.document=root;
  t.after(()=>{if(doc)globalThis.document=doc;else delete globalThis.document;});
  const game={view:'options',$:id=>nodes[id]??=new Element(),render(){calls.push(this.view);},openArmory(){calls.push('armory');},liveStandingsOpen:()=>false,championSceneActive:true,handoff:()=>calls.push('exit')};
- game.$('settingsPanel').querySelector=()=>link;
  createGameUiBindings(game).installNavigationBindings();
- const click=new Event('click',{cancelable:true});link.dispatchEvent(click);
- assert.ok(click.defaultPrevented);
  root.dispatchEvent(Object.assign(new Event('keydown'),{key:'Escape'}));
- assert.deepEqual(calls,['mode','armory']);
+ assert.deepEqual(calls,[]);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const panel=html.match(/<section id="settingsPanel"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+ assert.match(panel,/id="replayTutorial"/);
+ assert.doesNotMatch(panel,/armory\.html|>Armory</i);
  assert.match(html,/id="squadDecision"[^>]*>[\s\S]*?value="cancel" autofocus>Keep squad<\/button><button[^>]*value="accept"/);
 });
 

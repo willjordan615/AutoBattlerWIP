@@ -78,3 +78,27 @@ export function fillPlaces(select,world){
  world.fields.forEach((f,i)=>select.add(new Option('Wheat field '+(i+1),String(f.id))));
 }
 
+
+export function markOccupied(g,sheet,ground,occupied){
+ g.save();
+ g.translate(sheet.x,sheet.y);
+ g.scale(ground.width/mapWidth,ground.height/mapHeight);
+ g.textAlign='center';g.font='bold 32px sans-serif';
+ for(const id of occupied){
+  const x=X(id),y=Y(id),tx=Math.max(110,Math.min(mapWidth-110,x));
+  g.beginPath();g.roundRect(x-43,y-75,86,89,15);
+  g.strokeStyle='#400e10';g.lineWidth=9;g.stroke();
+  g.strokeStyle='#ff443e';g.lineWidth=5;g.stroke();
+  g.fillStyle='#921c21';g.fillRect(tx-97,y+46,194,42);
+  g.fillStyle='#fff';g.fillText('Occupied',tx,y+78);
+ }
+ g.restore();
+}
+
+export function drawMapSheet(g,sheet,ground,canvas){
+ g.fillStyle='#211810';
+ g.fillRect(0,0,canvas.width,canvas.height);
+ // A restrained map-sheet edge frames the fitted geography without changing projection.
+ g.fillStyle='#493826';g.fillRect(sheet.x-2,sheet.y-2,ground.width+4,ground.height+4);
+ g.drawImage(ground,sheet.x,sheet.y,ground.width,ground.height);
+}

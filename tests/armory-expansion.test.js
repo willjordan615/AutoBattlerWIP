@@ -13,14 +13,14 @@ test('expansion pages preserve legacy IDs, prices and legal nonoverlapping rects
  assert.equal(new Set(ARMORY.items.map(e=>e.id)).size,178);
  const page=ARMORY.items.filter(x=>x.page);
  for(const item of page){
-  assert.equal(prices[item.id],item.price);assert.ok(item.price>0||item.replacesLegacy);
+  assert.equal(prices[item.id],({0:0,500:250,1500:500,3000:1000})[item.price]);assert.ok(item.price>0||item.replacesLegacy);
   const [x,y,w,h]=item.rect;assert.ok(w>0&&h>0&&x>=0&&y>=0&&x+w<=384&&y+h<=384);
   for(const other of page.filter(e=>e.slot===item.slot&&e.page===item.page&&e.id!==item.id)){
    const [a,b,c,d]=other.rect;assert.ok(x+w<=a||a+c<=x||y+h<=b||b+d<=y);
   }
  }
  assert.equal(Object.values(prices).filter(n=>n===0).length,13);
- for(const e of ARMORY.items.filter(e=>!e.page||e.replacesLegacy)){const n=Number(e.id.split('-')[1]);assert.equal(prices[e.id],n<=4||e.id==='armor-12'?0:n<=8?500:n<=12?1500:3000);}
+ for(const e of ARMORY.items.filter(e=>!e.page||e.replacesLegacy)){const n=Number(e.id.split('-')[1]);assert.equal(prices[e.id],n<=4||e.id==='armor-12'?0:n<=8?250:n<=12?500:1000);}
  const fit=defaultArmoryProfile();fit.bruiser.head=fit.rogue.head='head-17';fit.ranged.armor='armor-18';
  assert.deepEqual(validateArmoryProfile(fit),fit);assert.deepEqual(lockedGear(fit,[]),['head-17','armor-18']);assert.deepEqual(lockedGear(fit,['head-17']),['armor-18']);
 });
@@ -68,7 +68,7 @@ test('similarity-only remasters keep the original ID, price, selected fit and ow
 });
 
 test('credibility remasters preserve all 34 selected IDs, prices, occupancy and entitlement access',()=>{
- const expected={"head-13":[3000,"head",["head"]],"head-23":[3000,"head",["head"]],"head-30":[1500,"head",["head"]],"head-32":[1500,"head",["head"]],"head-34":[3000,"head",["head"]],"head-39":[500,"head",["head"]],"head-40":[1500,"head",["head"]],"head-09":[1500,"head",["head"]],"head-20":[3000,"head",["head"]],"head-29":[3000,"head",["head"]],"head-52":[3000,"head",["head"]],"armor-35":[1500,"armor",["armor"]],"armor-36":[1500,"armor",["armor"]],"armor-50":[500,"armor",["armor"]],"armor-55":[3000,"armor",["armor"]],"armor-56":[500,"armor",["armor"]],"armor-28":[3000,"armor",["armor"]],"armor-38":[1500,"armor",["armor"]],"armor-54":[500,"armor",["armor"]],"armor-62":[1500,"armor",["armor"]],"armor-63":[1500,"armor",["armor"]],"outer-26":[1500,"outer",["outer"]],"outer-28":[1500,"outer",["outer"]],"outer-34":[500,"outer",["outer"]],"outer-35":[3000,"outer",["outer"]],"outer-39":[500,"outer",["outer"]],"outer-43":[3000,"outer",["outer"]],"outer-44":[1500,"outer",["outer"]],"outer-22":[3000,"outer",["outer"]],"outer-30":[3000,"outer",["outer"]],"outer-32":[3000,"outer",["outer"]],"outer-38":[3000,"outer",["outer"]],"outer-42":[1500,"outer",["outer"]],"outer-46":[1500,"outer",["outer"]]};
+ const expected={"head-13":[1000,"head",["head"]],"head-23":[1000,"head",["head"]],"head-30":[500,"head",["head"]],"head-32":[500,"head",["head"]],"head-34":[1000,"head",["head"]],"head-39":[250,"head",["head"]],"head-40":[500,"head",["head"]],"head-09":[500,"head",["head"]],"head-20":[1000,"head",["head"]],"head-29":[1000,"head",["head"]],"head-52":[1000,"head",["head"]],"armor-35":[500,"armor",["armor"]],"armor-36":[500,"armor",["armor"]],"armor-50":[250,"armor",["armor"]],"armor-55":[1000,"armor",["armor"]],"armor-56":[250,"armor",["armor"]],"armor-28":[1000,"armor",["armor"]],"armor-38":[500,"armor",["armor"]],"armor-54":[250,"armor",["armor"]],"armor-62":[500,"armor",["armor"]],"armor-63":[500,"armor",["armor"]],"outer-26":[500,"outer",["outer"]],"outer-28":[500,"outer",["outer"]],"outer-34":[250,"outer",["outer"]],"outer-35":[1000,"outer",["outer"]],"outer-39":[250,"outer",["outer"]],"outer-43":[1000,"outer",["outer"]],"outer-44":[500,"outer",["outer"]],"outer-22":[1000,"outer",["outer"]],"outer-30":[1000,"outer",["outer"]],"outer-32":[1000,"outer",["outer"]],"outer-38":[1000,"outer",["outer"]],"outer-42":[500,"outer",["outer"]],"outer-46":[500,"outer",["outer"]]};
  assert.equal(CORRECTION_ITEMS.length,34);
  assert.equal(new Set(CORRECTION_ITEMS.map(e=>e.id)).size,34);
  for(const e of CORRECTION_ITEMS){

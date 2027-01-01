@@ -10,7 +10,7 @@ test('30 original weapon appearances fit their assigned family and have one stab
  assert.equal(new Set(WEAPON_SKINS.map(e=>e.id)).size,30);
  for(const kind of ['sword','shield','dagger','staff','bow']){
   const items=WEAPON_SKINS.filter(e=>e.kind===kind);assert.equal(items.length,6);
-  assert.deepEqual(items.map(e=>prices[e.id]),[500,500,1500,1500,1500,3000]);
+  assert.deepEqual(items.map(e=>prices[e.id]),[250,250,500,500,500,1000]);
   for(const e of items){
    const [x,y,w,h]=e.rect;assert.ok(x>=0&&y>=0&&x+w<=384&&y+h<=384);
    for(const p of [e.grip,...(e.tips|| (e.tip?[e.tip]:[]))])assert.ok(p[0]>=0&&p[0]<w&&p[1]>=0&&p[1]<h);

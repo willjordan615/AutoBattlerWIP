@@ -73,6 +73,8 @@ test('explicit presentation body style uses the shared withered atlas without ch
  const profile=defaultArmoryProfile();renderer.setArmoryOutfits([profile,profile],0);
  for(const type of ARMORY_CHASSIS){
   const normal=actor(type,{id:100}),enemy={...normal,bodyModOverride:'withered'};
+  // Let optional face and gear sheets invalidate their provisional frames before comparing cache identity.
+  renderer.piece(ctx,normal,0,false);await new Promise(resolve=>setImmediate(resolve));
   renderer.piece(ctx,normal,0,false);const regularFrame=calls.filter(c=>c[0]==='drawImage').at(-1)[1];
   renderer.piece(ctx,enemy,0,false);await new Promise(resolve=>setImmediate(resolve));
   assert.equal(renderer.renderedBodyStyle(enemy),'withered');assert.equal(renderer.renderedBodyStyle(normal),'default');

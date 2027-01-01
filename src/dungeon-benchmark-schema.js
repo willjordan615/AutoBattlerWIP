@@ -1,5 +1,6 @@
 // Closed aggregate schema. No IDs, hardware strings, seeds or free-form fields.
-export const BENCHMARK_BUILD='2026-12-30-b5-layout-632';
+import {RELEASE as BENCHMARK_BUILD} from './release.js?v=beta-checks-631';
+export {BENCHMARK_BUILD};
 export const BENCHMARK_REVISION=1;
 export const BENCHMARK_COHORTS=Object.freeze({
  layout:['ffa-concentrated','ffa-distributed'],

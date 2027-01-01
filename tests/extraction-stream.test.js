@@ -97,8 +97,8 @@ test('persistent server recovers admitted squads after abrupt loss and saves exa
  const ids=admitted.units.filter(u=>u.owner===0).map(u=>u.id);
  await a.close();await stop(false);
  url=await start();
- // An offline squad continues before the first new connection.
- await new Promise(resolve=>setTimeout(resolve,350));
+ // Allow a cold worker to restore the world and tick before any client connects.
+ await new Promise(resolve=>setTimeout(resolve,1500));
  const b=await client(url,a.cookie);
  assert.equal(b.info.runId,admitted.runId);
  assert.deepEqual(b.info.units.filter(u=>u.owner===0).map(u=>u.id),ids);

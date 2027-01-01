@@ -61,14 +61,15 @@ test('manual picks always receive 20 seconds next round regardless of unused tim
   assert.equal(s.phase,'results');advance(RULES.resultMs);s=q.get(a[0].token);
  }
 });
-test('two clients share one match and can resume without resetting a running clock',async()=>{
+test('two clients share one match and can resume without resetting a running clock',async t=>{
  const {q,advance}=setup(),history=openHistory(),guests=createGuests(),server=createApp({service:q,history,guests});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
  const cookies=await Promise.all([0,1].map(async()=>{const res=await fetch(url+'api/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return res.headers.get('set-cookie').split(';')[0];}));
  const fetchFor=i=>(path,opts)=>fetch(new URL(path,url),{...opts,headers:{...opts.headers,Cookie:cookies[i]}});
  const sharedProfile={bruiser:{head:'head-01',armor:'armor-01',outer:'',offsets:{head:[1,-4]}},rogue:{head:'head-10',armor:'armor-08',outer:'',bodyMod:'furry'},ranged:{head:'head-03',armor:'armor-12',outer:'outer-09',offsets:{outer:[-2,3]},weapon:'bow',bodyMod:'skeletal'}};
  const owner=guests.read(cookies[0]).id;
- history.extractionBank.record(owner,'gear',3500);
- history.wallet.equip(owner,{revision:history.wallet.read(owner).revision,profile:sharedProfile,cost:3500});
+ history.extractionBank.record(owner,'gear',1250);
+ history.wallet.equip(owner,{revision:history.wallet.read(owner).revision,profile:sharedProfile,cost:1250});
  const state=[null,null],clients=[0,1].map(i=>new QuickClient({onState:s=>state[i]=s,pollMs:1e9,fetcher:fetchFor(i),getOutfit:()=>i===0?sharedProfile:null}));
  try{
   await clients[0].start('rogue');advance(60000);await clients[1].start('ranged');advance(60000);
@@ -77,7 +78,7 @@ test('two clients share one match and can resume without resetting a running clo
   const resumed=new QuickClient({onState:s=>state[0]=s,pollMs:1e9,fetcher:fetchFor(0)});clients[0]=resumed;await resumed.resume(token);assert.equal(state[0].clocks[0],18000);assert.deepEqual(state[0].outfits,[sharedProfile,null,null,null]);
   assert.ok(await resumed.pick(state[0].match.draft.pool[0].uid,0,0));await clients[1].poll();assert.equal(state[1].turn,1);assert.ok(await clients[1].pick(state[1].match.draft.pool[0].uid,0,0));await resumed.poll();assert.equal(state[0].phase,'combat');assert.equal(state[1].phase,'combat');assert.deepEqual(state[0].match.draft.picks,state[1].match.draft.picks);
   advance(state[0].deadline-state[0].serverNow);await resumed.poll();await clients[1].poll();assert.deepEqual(state[0].result,state[1].result);assert.equal(state[0].clocks[0],20000);
- }finally{clients.forEach(c=>c.stop(false));await new Promise(r=>server.close(r));}
+ }finally{clients.forEach(c=>c.stop(false));}
 });
 
 test('consecutive misses shorten subsequent turns by three seconds, manual pick clears streak',()=>{

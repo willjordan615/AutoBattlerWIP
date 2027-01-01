@@ -13,7 +13,7 @@ test('roomy audit is scoped to large viewports and loads after B6',()=>{
   assert.match(query[1],/min-width:(700|760|1101)px/);
   assert.match(query[1],/min-height:(600|700)px|min-width:1101px/);
  }
- assert.ok(read('index.html').includes('interface-polish.css?v=b78-634'));
+ assert.ok(read('index.html').includes('interface-polish.css?v=beta-checks-631'));
  assert.ok(read('expedition.html').includes('viewport.css?v=b78-634'));
 });
 test('roomy combat does not let an expanded inspector take the playback lane',()=>{
@@ -54,7 +54,7 @@ test('extraction keeps the camera safe-field convention and bounded controls',()
  assert.match(viewport,/\[data-screen=expedition\] footer\{max-height:44dvh;overflow:auto/);
 });
 
-test('Railway assembler includes the B7/B8 audit exactly once at the end',async()=>{
+test('Railway assembler includes the B7/B8 audit exactly once before contextual guidance',async()=>{
  const manifest=read('interface-polish.css');
  const paths=[...manifest.matchAll(/@import "([^"]+)";/g)].map(m=>m[1]);
  const expected=readdirSync(new URL('../styles/interface-polish',import.meta.url)).sort();
@@ -62,5 +62,5 @@ test('Railway assembler includes the B7/B8 audit exactly once at the end',async(
  for(const path of paths)assert.ok(Buffer.byteLength(read(path))<=10000);
  const assembled=await stylesheet('interface-polish.css');
  assert.equal(assembled,paths.map(p=>read(p).replaceAll('url("../../assets/','url("./assets/')).join(''));
- assert.ok(assembled.endsWith(css));
+ assert.ok(assembled.endsWith(css+read('styles/interface-polish/context-guide.css').replaceAll('url("../../assets/','url("./assets/')));
 });
