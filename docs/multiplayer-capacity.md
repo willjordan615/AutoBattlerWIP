@@ -102,3 +102,31 @@ Each case creates a fresh loopback HTTP server with the application routes, a te
 The driver staggers groups by 1.25 seconds, runs the real QuickClient poller, picks legal cards after 2–6.5 seconds, and compares first-round standings. Active squads rally to another post and remain connected until the last match reports. Menu clients open a news stream and read wallets every 20 seconds. Solo clients fetch the game entry module and build metadata once. This is a short concurrency screen with synthetic behavior. The live world epoch, match seeds and encounter density can vary between runs.
 
 For the short screen, every observed round must start within one second of schedule. Each squad must deploy within 15 seconds, confirm its rally, maintain p95 frame gaps at most 500 ms and keep up with at least 98% of elapsed time. The driver also checks 10 Hz and 98% pace over consecutive frame intervals of at least ten seconds. The incomplete tail contributes to overall pace. These client observations include delivery jitter. Inspect server-side timing before changing simulation policy. A failed screen calls for repeating and isolating that workload. Passing does not certify the longer campaign above.
+
+## Shared-world engineering assignments
+
+Keep at least 20 concurrent players together in one Extraction world. Regions are internal work assignments. Players can always meet, compete for the same loot and travel across boundaries. Use separate worlds for overflow only after reaching 20, with capacity prepared in advance. A slower area must never silently send a player to a different copy.
+
+| Batch | Recommended model and effort | Deliverable and verification |
+| --- | --- | --- |
+| 18B | GPT-6.2 Sol, medium | Measure the same travel workload across five posts and at one crowded post. Rank CPU costs separately from uninstrumented elapsed time. |
+| 18C | GPT-6.3 Astra, high | Measure static terrain queries by region first. Prototype a conservative local obstacle index, then group interacting actors in shadow mode. Keep the serial engine authoritative. |
+| 18D | GPT-6.3 Astra, high | Compare one, two and four workers on identical inputs. Include scheduling, communication and merge time. Retain only measured wins with matching seeded results. |
+| 18E | GPT-6.3 Astra, high | Merge interacting areas before contact and split only after separation. Test projectiles, pursuit, visibility, noise, summons, overlapping parties, bell waves, crashes, reconnects and exactly-once awards. |
+| 18F | GPT-6.2 Sol, high | Challenge 20-player worlds across seeds, dense fights, open travel, seams, rotation and mixed traffic. Require the access and timing gates above, including a crowded bell event. |
+| 18G | GPT-6.3 Astra, high | Plan overflow routing and persistent ownership. Verify shared-network access, cancelled reservations, failed allocations, scale-down, rollback and cost on isolated staging. |
+
+### 18B worker diagnostic
+
+Run each case in a fresh process. For example, use the following commands for one map seed derived from epoch 128.
+
+```sh
+node scripts/capacity/profile.js 20 spread 128
+node scripts/capacity/profile.js 20 crowded 128
+node scripts/capacity/profile.js 20 spread 128 cpu
+node scripts/capacity/profile.js 20 crowded 128 cpu
+```
+
+The local diagnostic warms a separate world for two seconds. The measured world advances 15 simulated seconds at fixed 10 Hz with normal population updates, starter squads, eight serialized frames per second per squad and one periodic checkpoint. Squads rally to the next watch post. Crowded means a shared starting location and goal, without forced hostility. This is a travel workload. It excludes the adaptive scheduler, additional event-driven saves, persistence writes and network delivery.
+
+At 10 Hz each step has 100 ms available. A budgetPct above 100 means that this workload cannot keep pace even at the configured floor on the test machine. Use timing runs for cost. CPU samples also cover world creation and profiling overhead. Inclusive percentages include callees and overlap. Repeat with other epochs before generalizing. Check behavioral parity on each tick before considering a production change.
