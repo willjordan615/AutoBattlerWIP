@@ -6,7 +6,7 @@ export {claimAttackEffect,applyRicochetSlide,resolveAttackModules} from './engin
 export {rng,makeChassis,squadStatMultiplier,resolveResistance,stats} from './engine/stats.js?v=engine-360-r16';
 export {distance,bound,clearLine,attackLine} from './engine/geometry.js?v=engine-360-r16';
 export {targetScoreDetails,chooseTarget} from './engine/targeting.js?v=engine-360-r16';
-export {steerAroundAllies} from './engine/navigation.js?v=engine-360-r16';
+export {steerAroundAllies} from './engine/navigation.js?v=navmesh1';
 export {recentMovement,collisionStability,resolveCollision} from './engine/collision.js?v=engine-360-r16';
 export {teamPercent,spawnSlots,spawn,placementGroups,placementDamage,resolvePlayerHP} from './engine/round.js?v=engine-360-r16';
 export {meleeAttackTargets,attackWindup,startAttack,advanceAttack,attackMovementMultiplier} from './engine/combat.js?v=engine-360-r16';

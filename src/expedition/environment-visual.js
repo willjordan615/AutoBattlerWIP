@@ -1,6 +1,6 @@
 // Small, analytic effects over existing artwork. Only server-authorized
 // visible sites are painted. No particles retained between frames.
-import {deploy,scale} from './travel.js?v=land1';
+import {deploy,scale} from './travel.js?v=navmesh1';
 
 const detail={
  fire:'Smoke and salvage · undead nearby',

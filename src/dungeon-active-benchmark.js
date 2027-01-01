@@ -2,7 +2,7 @@ import {dungeonRateSelection,dungeonStep,configureDungeonRate,advanceDungeonRate
 import {profileTick} from './engine/phase-profiler.js?v=engine-360-r16';
 // Scenario setup only: all decisions, movement and combat use the shared tick.
 import {makeChassis,spawn,stats,tick,distance} from './simulation.js?v=engine-360-r16';
-import {physicalLineClear} from './engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from './engine/navigation.js?v=navmesh1';
 import {arenaWidth,arenaHeight} from './engine/world-bounds.js?v=engine-360-r16';
 import {expeditionSquad} from './dungeon-draft.js';
 export const ACTIVE_WORKLOADS=Object.freeze(['roaming','distributed','concentrated']);

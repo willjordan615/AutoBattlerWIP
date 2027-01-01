@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createActionMovementIndex,actionClearanceCandidates,actionEnemyCandidates,actionEnemyById} from '../src/engine/action-movement-index.js?v=engine-360-r16';
 import {markActionPosition,trackActionPositions} from '../src/engine/action-position-tracking.js?v=engine-360-r16';
-import {actorClearance,clearanceContext} from '../src/engine/navigation.js?v=engine-360-r16';
+import {actorClearance,clearanceContext} from '../src/engine/navigation.js?v=navmesh1';
 import {positionScoreContext,positionScore,encirclementContext,encirclementRisk,boundMovementScoreContexts} from '../src/engine/positioning.js?v=engine-360-r16';
 import {makeChassis,stats} from '../src/engine/stats.js?v=engine-360-r16';
 import {createCourse,stepCourse} from '../src/dungeon-course.js';

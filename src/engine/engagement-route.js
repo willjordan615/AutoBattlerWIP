@@ -5,7 +5,7 @@ import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 import {objectiveCompetence} from './tactical-appraisal.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance,attackLine} from './geometry.js?v=engine-360-r16';
-import {navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {navigationPath,navigationCost,physicalLineClear} from './navigation.js?v=navmesh1';
 import {terrainLayer} from './terrain.js?v=engine-360-r16';
 import {groundDanger} from './terrain-mobility.js?v=engine-360-r16';
 export const routeAppraisalEnabled=s=>s.utilityRouteAppraisal!==false&&!s.mobilityTimingExperiment;

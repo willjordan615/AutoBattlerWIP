@@ -1,6 +1,6 @@
 // Shared extraction rules, enabled by the authoritative party pack.
 // Equipped equipment and spent potion receipts do not occupy cargo space.
-import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=navmesh1';
 export const carryLimit=24;
 const bulky=new Set(['Tin cup','Clay idol','Ivory rook','Silver astrolabe','Moon dial','Jade fox']);
 const light=new Set(['Amber bead','Silver pin','Quartz chip','Brass key','Royal signet','Gilded locket','Amber scarab','Ruby']);

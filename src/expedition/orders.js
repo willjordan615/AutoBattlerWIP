@@ -1,7 +1,7 @@
 import {W,H,open} from './world.js?v=land1';
-import {deploy,scale} from './travel.js?v=land1';
+import {deploy,scale} from './travel.js?v=navmesh1';
 import {spotted,sightRadius} from './cover.js?v=land1';
-import {physicalLineClear} from '../engine/navigation.js?v=engine-360-r16';
+import {physicalLineClear} from '../engine/navigation.js?v=navmesh1';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function contacts(b){

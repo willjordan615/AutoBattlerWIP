@@ -2,7 +2,7 @@
 // using ordinary engine terrain and bounded enemy density.
 import {dungeonDifficulty} from './dungeon-progression.js';
 import {rng} from './engine/stats.js?v=engine-360-r16';
-import {navigationPath,physicalLineClear} from './engine/navigation.js?v=engine-360-r16';
+import {navigationPath,physicalLineClear} from './engine/navigation.js?v=navmesh1';
 const wall=(x,y,w,h)=>Object.freeze({x,y,w,h});
 const zone=(x,y,w,h,tags,properties={},cycle=null)=>Object.freeze({x,y,w,h,tags:Object.freeze(tags),properties:Object.freeze(properties),cycle:cycle&&Object.freeze(cycle)});
 const types=['bruiser','rogue','ranged'];

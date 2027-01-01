@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STEP,bound,distance,stats} from '../src/simulation.js';
 import {createCourse,stepCourse,courseGoal,courseSummary,COURSE_ARENA,COURSE_ENEMIES,COURSE_CHECKPOINTS,COURSE_BRIDGES} from '../src/dungeon-course.js';
-import {recoverClearance,physicalLineClear} from '../src/engine/navigation.js?v=engine-360-r16';
+import {recoverClearance,physicalLineClear} from '../src/engine/navigation.js?v=navmesh1';
 import {defineTerrain,terrainActive} from '../src/engine/terrain.js?v=engine-360-r16';
 import {perceivedOpponents} from '../src/engine/exploration.js?v=engine-360-r16';
 test('expedition has all resident enemies and all eight terrain tags at tick zero',()=>{

@@ -3,7 +3,7 @@ import {predictsEncirclement} from './encirclement.js?v=engine-360-r16';
 import {arenaRight,arenaBottom} from './world-bounds.js?v=engine-360-r16';
 // Experimental movement evaluator; retain original production evaluator until a policy is selected.
 import {movementLine,distance,clamp,attackLine} from './geometry.js?v=engine-360-r16';
-import {clearanceContext,physicalLineClear} from './navigation.js?v=engine-360-r16';
+import {clearanceContext,physicalLineClear} from './navigation.js?v=navmesh1';
 import {positionScore,positionScoreContext,holdingOpportunity,encirclementRisk,boundMovementScoreContexts} from './positioning.js?v=engine-360-r16';
 import {measure} from './telemetry.js?v=engine-360-r16';
 import {resolveExposedPosition} from './exposed-movement.js?v=engine-360-r16';

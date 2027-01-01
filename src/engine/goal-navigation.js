@@ -5,7 +5,7 @@ import {cooperativeYield} from './cooperative-traffic.js?v=engine-360-r16';
 import {routeAction} from './terrain-route.js?v=engine-360-r16';
 import {radiusOf} from './config.js?v=engine-360-r16';
 import {distance} from './geometry.js?v=engine-360-r16';
-import {navigationPath,navigationCost,physicalLineClear,clearanceContext,recoverClearance} from './navigation.js?v=engine-360-r16';
+import {navigationPath,navigationCost,physicalLineClear,clearanceContext,recoverClearance} from './navigation.js?v=navmesh1';
 
 export function goalDirection(state,u,goal,speed,dt){
  const r=radiusOf(u)+3,arena=state.arena;

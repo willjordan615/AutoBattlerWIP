@@ -5,7 +5,7 @@ import {nearestOpen} from './orders.js?v=land1';
 import {knownSites} from './story-sites.js?v=land1';
 import {entrances} from './buildings.js?v=rooms1';
 import {W,mapWidth,mapHeight} from './world.js?v=land1';
-import {deploy,scale} from './travel.js?v=land1';
+import {deploy,scale} from './travel.js?v=navmesh1';
 import {distance} from '../simulation.js?v=engine-360-r16';
 export function resolveOrderContext(cx,cy,{battle,finished,canvas,sheet,liveView,atMap,world,country,bag,directive,room,roomLabel,spentSite,worldEvents}){
  if(!battle||finished)return null;
