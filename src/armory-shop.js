@@ -1,4 +1,4 @@
-import {prices,lockedGear} from './crown-catalog.js?v=b3-621';
+import {prices,lockedGear} from './crown-catalog.js?v=phase5-crowns-629';
 import {walletRequest,amount} from './wallet-client.js?v=b3-621';
 import {armoryItem} from './armory-outfit.js?v=portrait-fit-644';
 

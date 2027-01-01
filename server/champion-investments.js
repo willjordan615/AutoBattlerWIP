@@ -1,10 +1,11 @@
 import {UTILITY_MODULES} from '../src/headless.js';
 
-// Prices are quoted in whole Crowns. Above ten picks the first six extra
-// drafts double the price, with smaller increases as the squad grows.
+// The Crown floor covers the first ten active picks. Six further picks
+// double it; logarithmic growth continues in 250-Crown increments.
 export function drawCost(picks){
- if(picks<=10)return 4000*Math.max(1,picks);
- return 1000*Math.round(40*(1+Math.log2(1+(picks-10)/6)));
+ const base=5000,increment=250;
+ if(picks<=10)return base;
+ return increment*Math.round(base/increment*(1+Math.log2(1+(picks-10)/6)));
 }
 
 // The first fighter is free. Utility stacks occupy one slot and their

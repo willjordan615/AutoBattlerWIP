@@ -38,7 +38,7 @@ function fixture(t,appOwnsHistory=false){
  return {get h(){return h;},id,guests,a,b,entry,match,file,reopen(){h.close();h=openHistory(file);}};
 }
 test('only currently active stacks, morphology and recruits determine the price',()=>{
- assert.deepEqual([8,10,12,14,16,18,20,24,30].map(drawCost),[32,40,57,69,80,89,97,109,125].map(n=>n*1000));
+ assert.deepEqual([0,1,8,10,11,12,14,16,18,20,24,30].map(drawCost),[5000,5000,5000,5000,6000,7000,8750,10000,11000,12000,13750,15500]);
  const s=[makeChassis('rogue')];
  assert.equal(activePicks(s),0);assert.ok(drawCost(0)>0);
  for(const key of ['dash','dash','dodge','growth','shrink','piercing','piercing','bruiser'])pick(s,key);
@@ -49,24 +49,25 @@ test('only currently active stacks, morphology and recruits determine the price'
 });
 test('paid boards charge once, persist, reject stale quotes and survive a failed claim',t=>{
  const f=fixture(t),{id,entry,b}=f,e=entry.id;
- assert.equal(entry.draftCount,10);assert.equal(entry.drawCost,40000);
- const buy=(cost=40000)=>f.h.championsDay.buyDraw(id,e,0,cost);
+ assert.equal(entry.draftCount,10);assert.equal(entry.drawCost,5000);
+ const buy=(cost=5000)=>f.h.championsDay.buyDraw(id,e,0,cost);
  assert.equal(buy(),false);
  f.h.extractionBank.record(id,'loot',100000,{});
  assert.equal(buy(1),false);
- assert.equal(f.h.championsDay.buyDraw(b.profile.id,e,0,40000),false);
+ assert.equal(buy(40000),false);
+ assert.equal(f.h.championsDay.buyDraw(b.profile.id,e,0,5000),false);
  assert.equal(buy(),true);assert.equal(buy(),false);
  assert.equal(f.h.champions.discard(id,e),false);
  for(let i=0;i<3;i++)assert.ok(f.h.champions.record(id,'next'+i,f.match,0));
  const {candidate}=f.h.champions.read(id);
  assert.equal(f.h.champions.accept(id,candidate.id,e),404);
- assert.equal(f.h.championsDay.buyDraw(id,candidate.id,0,40000),false);
+ assert.equal(f.h.championsDay.buyDraw(id,candidate.id,0,5000),false);
  const [r]=f.h.championsDay.rewards(id);
  assert.ok(r.paid);assert.equal(r.offers.length,4);
  assert.equal(new Set(r.offers.map(o=>o.key)).size,4);
  f.reopen();
  assert.deepEqual(f.h.championsDay.rewards(id),[r]);
- assert.equal(f.h.extractionBank.record(id,'loot',100000,{}).total,60000);
+ assert.equal(f.h.extractionBank.record(id,'loot',100000,{}).total,95000);
  const o=r.offers[0],target=o.targets[0],args=[r.eventId,e,o.key,target.slot,target.passiveSlot];
  assert.equal(f.h.championsDay.claim(b.profile.id,...args),false);
  assert.equal(f.h.championsDay.claim(id,r.eventId,e,o.key,99,0),false);
@@ -75,7 +76,7 @@ test('paid boards charge once, persist, reject stale quotes and survive a failed
  assert.equal(buy(),false);
  const upgraded=f.h.champions.read(id).entries.find(x=>x.id===e);
  assert.equal(upgraded.draftCount,11);assert.equal(upgraded.draftRevision,1);
- assert.equal(f.h.extractionBank.read(id).total,60000);
+ assert.equal(f.h.extractionBank.read(id).total,95000);
 });
 test('free recruits above three join the stable, its preview, Champions Day and the next Extraction squad',t=>{
  const f=fixture(t),{id,entry}=f;
@@ -115,16 +116,17 @@ test('the stable API rejects forged prices and concurrent duplicate purchases',a
  }
  try{
   h.extractionBank.record(id,'receipt',80000,{});
-  const payload={draw:entry.id,cost:40000,draftRevision:0};
+  const payload={draw:entry.id,cost:5000,draftRevision:0};
   assert.equal((await request({...payload,cost:0}))[0],409);
+  assert.equal((await request({...payload,cost:40000}))[0],409);
   assert.equal((await request(payload,b))[0],409);
   const results=await Promise.all([request(payload),request(payload)]);
   assert.deepEqual(results.map(r=>r[0]).sort(),[200,409]);
   const [,state]=await request(),[r]=state.rewards,o=r.offers[0];
-  assert.equal(state.crowns,40000);assert.equal(r.offers.length,4);
+  assert.equal(state.crowns,75000);assert.equal(r.offers.length,4);
   const {slot,passiveSlot}=o.targets[0];
   const [status,next]=await request({eventId:r.eventId,entryId:entry.id,module:o.key,slot,passiveSlot});
-  assert.equal(status,200);assert.equal(next.crowns,40000);assert.deepEqual(next.rewards,[]);
+  assert.equal(status,200);assert.equal(next.crowns,75000);assert.deepEqual(next.rewards,[]);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 test('a paid fourth fighter can equip a replacement without increasing the price or reusing a quote',t=>{

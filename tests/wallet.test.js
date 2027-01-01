@@ -23,9 +23,11 @@ function setup(t){
 test('wallet uses secured deltas, a single price per item, and actual finished run time',t=>{
  const {h,profile,id}=setup(t);t.after(()=>h.close());
  const w=h.wallet;
+ assert.deepEqual([...new Set(Object.values(prices))].sort((a,b)=>a-b),[0,250,500,1000]);
  assert.equal(Object.values(prices).filter(n=>n===0).length,13);
+ assert.deepEqual([prices["head-06"],prices["head-17"],prices["head-20"],prices["sword-01"],prices["sword-03"],prices["sword-06"]],[250,500,1000,250,500,1000]);
  assert.deepEqual(lockedGear(defaultArmoryProfile(),[]),[]);
- const order={profile,cost:500,revision:w.read(id).revision};
+ const order={profile,cost:250,revision:w.read(id).revision};
  assert.equal(w.forMatch(id,profile),null);
  assert.throws(()=>w.equip(id,order),/enough/);
  h.extractionBank.record(id,'run',300);
@@ -35,14 +37,15 @@ test('wallet uses secured deltas, a single price per item, and actual finished r
  h.extractionBank.record(id,'empty',0,{seconds:300});
  assert.deepEqual(h.extractionBank.report(),{runs:2,seconds:900,secured:900,perHour:3600});
  assert.throws(()=>w.equip(id,{...order,cost:1}),/Price/);
+ assert.throws(()=>w.equip(id,{...order,cost:500}),/Price/);
  assert.throws(()=>w.equip(id,{...order,owned:['head-06']}),/Invalid/);
  assert.throws(()=>w.equip(id,{...order,profile:{...profile,rogue:{...profile.rogue,damage:110}}}),/Invalid/);
  const data=w.equip(id,order);
- assert.deepEqual(data.history.map(r=>[r.delta,r.balance]),[[-500,400],[600,900],[300,300]]);
+ assert.deepEqual(data.history.map(r=>[r.delta,r.balance]),[[-250,650],[600,900],[300,300]]);
  assert.deepEqual(data.owned,['head-06']);
  assert.throws(()=>w.equip(id,order),/changed/);
  assert.deepEqual(w.forMatch(id,null),profile);
- assert.equal(w.equip(id,{...order,revision:data.revision,cost:0}).crowns,400);
+ assert.equal(w.equip(id,{...order,revision:data.revision,cost:0}).crowns,650);
  const account=h.accounts.create({id,name:'test'});
  assert.ok(h.accounts.deleteAccount(id,account.code));
  assert.equal(h.extractionBank.read(id).total,0);
@@ -58,7 +61,7 @@ test('two devices share purchases, stale requests fail and a replacement revokes
  const revision=(await (await call('wallet',raw(a.cookie))).json()).revision;
  const upgrade=await call('account/create',raw(a.cookie),{}),first=cookie(upgrade),code=(await upgrade.json()).recoveryCode;
  const second=cookie(await call('account/sign-in','',{code}));
- const results=await Promise.all([first,second].map(c=>call('wallet',c,{profile,cost:500,revision})));
+ const results=await Promise.all([first,second].map(c=>call('wallet',c,{profile,cost:250,revision})));
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
  assert.equal((await call('wallet','')).status,401);
  const other=guests.issue();h.accounts.ensureDevice(other.profile);
@@ -71,7 +74,7 @@ test('two devices share purchases, stale requests fail and a replacement revokes
  assert.equal((await call('account/sign-in','',{code})).status,401);
  const restored=cookie(await call('account/sign-in','',{code:pendingCode}));
  for(const c of [restored,next]){
-  const state=await (await call('wallet',c)).json();assert.equal(state.crowns,1500);assert.deepEqual(state.profile,profile);
+  const state=await (await call('wallet',c)).json();assert.equal(state.crowns,1750);assert.deepEqual(state.profile,profile);
  }
  const guestData=await (await call('wallet',raw(other.cookie))).json();
  assert.equal(guestData.crowns,0);assert.deepEqual(guestData.owned,[]);
@@ -81,7 +84,7 @@ test('restore a verified WAL snapshot to another database and bound daily retent
  const {h,id,a,dir,profile}=setup(t);t.after(()=>h.close());
  const account=h.accounts.create(a.profile);
  h.extractionBank.record(id,'loot',1000);
- h.wallet.equip(id,{revision:h.wallet.read(id).revision,profile,cost:500});
+ h.wallet.equip(id,{revision:h.wallet.read(id).revision,profile,cost:250});
  const day=n=>new Date(Date.UTC(2026,11,n));
  const saved=await snapshot(dir,day(1));assert.ok(saved);
  assert.equal(await snapshot(dir,day(1)),undefined);
@@ -90,9 +93,9 @@ test('restore a verified WAL snapshot to another database and bound daily retent
  const restored=openHistory(clone);
  try{
   assert.equal(restored.accounts.signIn(account.code).account.id,id);
-  assert.equal(restored.wallet.read(id).crowns,500);
+  assert.equal(restored.wallet.read(id).crowns,750);
   assert.deepEqual(restored.wallet.read(id).profile,profile);
-  assert.equal(h.wallet.read(id).crowns,900);
+  assert.equal(h.wallet.read(id).crowns,1150);
  }finally{restored.close();}
  for(let n=2;n<=4;n++)await snapshot(dir,day(n));
  assert.equal(readdirSync(join(dir,'snapshots')).length,3);

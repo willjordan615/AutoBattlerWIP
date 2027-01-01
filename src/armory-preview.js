@@ -1,6 +1,6 @@
 import {fixedWeaponFit,weaponSlotItems,estimateArmoryBytes} from './armory-weapon-controls.js?v=b3-626';
 import {primaryWeapon,weaponSkinId,equipWeaponCosmetic} from './armory-weapon-cosmetics.js?v=b3-626';
-import {createShop} from './armory-shop.js?v=b3-621';
+import {createShop} from './armory-shop.js?v=phase5-crowns-629';
 import {bindArmoryVoice} from './browser-armory-voice.js?v=voice-menu-641';
 import {createArmoryCatalogBrowser} from './armory-catalog-browser.js?v=portrait-fit-644';
 import {sceneFps,createSceneClock} from './browser/resource-governor.js?v=2026-12-20-population-rate-6122';
